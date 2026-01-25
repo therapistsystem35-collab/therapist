@@ -51,7 +51,7 @@ To protect focus and prevent scope creep, the following are explicitly excluded 
 - ❌ Video calls / telemedicine
 - ❌ AI-based diagnosis or recommendations
 - ❌ Automated exercise generation
-- ❌ Online payments or insurance billing
+- ✅ Online payments or insurance billing
 - ❌ Patient self-service portals or logins
 
 *These may be considered in later phases.*
