@@ -13,7 +13,7 @@ class LoginResponse implements LoginResponseContract
     /**
      * Redirect path after login or for authenticated users visiting /login.
      * - admin → /admin-dashboard
-     * - therapist + type physio → /physio-dashboard
+     * - therapist (physio type) → /physio-dashboard
      * - otherwise → null (caller should logout and redirect to /login).
      */
     public static function redirectPathForUser(?User $user): ?string
@@ -36,7 +36,7 @@ class LoginResponse implements LoginResponseContract
         $path = self::redirectPathForUser($user);
 
         if ($path !== null) {
-            return redirect()->intended($path);
+            return redirect($path);
         }
 
         Auth::guard('web')->logout();
