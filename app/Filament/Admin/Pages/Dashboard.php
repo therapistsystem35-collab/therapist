@@ -52,7 +52,7 @@ class Dashboard extends Page
                         ->schema([
                             Text::make('3')->size(TextSize::Large)->weight(FontWeight::Bold),
                             Text::make('Total Therapists')->size(TextSize::Small)->color('gray'),
-                            Text::make('Active physiotherapists')->size(TextSize::ExtraSmall)->color('gray'),
+                            Text::make('Active therapists')->size(TextSize::ExtraSmall)->color('gray'),
                         ]),
                     Section::make()
                         ->contained()

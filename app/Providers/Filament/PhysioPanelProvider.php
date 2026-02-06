@@ -2,7 +2,8 @@
 
 namespace App\Providers\Filament;
 
-use Filament\Http\Middleware\Authenticate;
+use App\Http\Middleware\EnsureUserIsPhysioTherapist;
+use App\Http\Middleware\FilamentRedirectToLogin;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -23,8 +24,8 @@ class PhysioPanelProvider extends PanelProvider
     {
         return $panel
             ->id('physio')
-            ->path('physio')
-            ->login()
+            ->path('physio-dashboard')
+            ->login(false)
             ->brandName('Thera-Link')
             ->colors([
                 'primary' => Color::Blue,
@@ -46,7 +47,8 @@ class PhysioPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
-                Authenticate::class,
+                FilamentRedirectToLogin::class,
+                EnsureUserIsPhysioTherapist::class,
             ]);
     }
 }

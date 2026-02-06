@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    'home' => '/login',
 
     /*
     |--------------------------------------------------------------------------
@@ -101,7 +101,10 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => [
+        'web',
+        \App\Http\Middleware\RedirectAuthenticatedUsersByRole::class,
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -143,8 +146,13 @@ return [
     |
     */
 
+    'redirects' => [
+        'logout' => '/login',
+    ],
+
     'features' => [
-        Features::registration(),
+        // Registration disabled: admins create users via admin panel or seeders.
+        // Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         // Features::updateProfileInformation(),
@@ -152,7 +160,6 @@ return [
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
-            // 'window' => 0,
         ]),
     ],
 

@@ -4,6 +4,11 @@
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
+        @if (session('error'))
+            <div class="text-center text-sm font-medium text-red-600 dark:text-red-400">
+                {{ session('error') }}
+            </div>
+        @endif
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf

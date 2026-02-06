@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Responses\LoginResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,7 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Authenticated users visiting /login (guest route) redirect to their dashboard by role.
+        $middleware->redirectUsersTo(function (Request $request): string {
+            $path = LoginResponse::redirectPathForUser($request->user());
+            return $path ?? '/login';
+        });
     })
     
     ->withExceptions(function (Exceptions $exceptions): void {

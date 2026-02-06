@@ -42,21 +42,23 @@ class UsersManagement extends Page
 
         $tableRows = array_merge(
             [
-                Grid::make(['default' => 2, 'md' => 6])
+                Grid::make(['default' => 2, 'md' => 7])
                     ->schema([
                         Text::make('Name')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Email')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Role')->size(TextSize::Small)->weight(FontWeight::SemiBold),
+                        Text::make('Type')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Status')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Last Login')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Patients')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                     ]),
             ],
-            array_map(fn (array $u): Grid => Grid::make(['default' => 2, 'md' => 6])
+            array_map(fn (array $u): Grid => Grid::make(['default' => 2, 'md' => 7])
                 ->schema([
                     Text::make($u['name'])->size(TextSize::Small),
                     Text::make($u['email'])->size(TextSize::Small)->color('gray'),
-                    Text::make($u['role'])->size(TextSize::Small)->color('gray'),
+                    Text::make(ucfirst($u['role']))->size(TextSize::Small)->color('gray'),
+                    Text::make($u['type'] ? ucfirst($u['type']) : '—')->size(TextSize::Small)->color('gray'),
                     Text::make($u['status'])->size(TextSize::Small)->badge()->color($u['status'] === 'Active' ? 'success' : 'gray'),
                     Text::make($u['last_login'])->size(TextSize::Small)->color('gray'),
                     Text::make((string) $u['patients_count'])->size(TextSize::Small)->color('gray'),
@@ -92,15 +94,15 @@ class UsersManagement extends Page
         ]);
     }
 
-    /** @return array<int, array{id: int, name: string, email: string, role: string, status: string, last_login: string, patients_count: int}> */
+    /** @return array<int, array{id: int, name: string, email: string, role: string, type: string|null, status: string, last_login: string, patients_count: int}> */
     protected function getDummyUsers(): array
     {
         return [
-            ['id' => 1, 'name' => 'Dr. Sarah Johnson', 'email' => 'sarah.johnson@example.com', 'role' => 'Doctor', 'status' => 'Active', 'last_login' => '2024-01-15 14:30', 'patients_count' => 45],
-            ['id' => 2, 'name' => 'Dr. Michael Chen', 'email' => 'michael.chen@example.com', 'role' => 'Doctor', 'status' => 'Active', 'last_login' => '2024-01-15 12:15', 'patients_count' => 32],
-            ['id' => 3, 'name' => 'Emily Rodriguez', 'email' => 'emily.rodriguez@example.com', 'role' => 'Receptionist', 'status' => 'Active', 'last_login' => '2024-01-15 10:45', 'patients_count' => 0],
-            ['id' => 4, 'name' => 'Dr. Ahmed Al-Mansouri', 'email' => 'ahmed.almansouri@example.com', 'role' => 'Doctor', 'status' => 'Inactive', 'last_login' => '2024-01-10 09:20', 'patients_count' => 18],
-            ['id' => 5, 'name' => 'Admin User', 'email' => 'admin@therapist-system.com', 'role' => 'Admin', 'status' => 'Active', 'last_login' => '2024-01-15 16:00', 'patients_count' => 0],
+            ['id' => 1, 'name' => 'Dr. Sarah Johnson', 'email' => 'sarah.johnson@example.com', 'role' => 'therapist', 'type' => 'physio', 'status' => 'Active', 'last_login' => '2024-01-15 14:30', 'patients_count' => 45],
+            ['id' => 2, 'name' => 'Dr. Michael Chen', 'email' => 'michael.chen@example.com', 'role' => 'therapist', 'type' => 'physio', 'status' => 'Active', 'last_login' => '2024-01-15 12:15', 'patients_count' => 32],
+            ['id' => 3, 'name' => 'Emily Rodriguez', 'email' => 'emily.rodriguez@example.com', 'role' => 'therapist', 'type' => 'physio', 'status' => 'Active', 'last_login' => '2024-01-15 10:45', 'patients_count' => 0],
+            ['id' => 4, 'name' => 'Dr. Ahmed Al-Mansouri', 'email' => 'ahmed.almansouri@example.com', 'role' => 'therapist', 'type' => 'physio', 'status' => 'Inactive', 'last_login' => '2024-01-10 09:20', 'patients_count' => 18],
+            ['id' => 5, 'name' => 'Admin User', 'email' => 'admin@therapist-system.com', 'role' => 'admin', 'type' => null, 'status' => 'Active', 'last_login' => '2024-01-15 16:00', 'patients_count' => 0],
         ];
     }
 }

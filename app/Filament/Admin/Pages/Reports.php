@@ -35,7 +35,7 @@ class Reports extends Page
     {
         $data = $this->getDummyReports();
         $activity = $data['Recent Activity'] ?? [];
-        $doctors = $data['Top Doctors'] ?? [];
+        $therapists = $data['Top Therapists'] ?? [];
         $overview = $data['Overview'] ?? [];
 
         $activityRows = array_map(fn (array $a): Section => Section::make()
@@ -45,11 +45,11 @@ class Reports extends Page
                 Text::make($a['date'] . ' — ' . $a['count'] . ' items')->size(TextSize::Small)->color('gray'),
             ]), $activity);
 
-        $doctorsTableRows = array_merge(
+        $therapistsTableRows = array_merge(
             [
                 Grid::make(3)
                     ->schema([
-                        Text::make('Doctor Name')->size(TextSize::Small)->weight(FontWeight::SemiBold),
+                        Text::make('Therapist Name')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Patients')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                         Text::make('Sessions')->size(TextSize::Small)->weight(FontWeight::SemiBold),
                     ]),
@@ -59,11 +59,11 @@ class Reports extends Page
                     Text::make($d['name'])->size(TextSize::Small),
                     Text::make((string) $d['patients'])->size(TextSize::Small)->color('gray'),
                     Text::make((string) $d['sessions'])->size(TextSize::Small)->color('gray'),
-                ]), $doctors)
+                ]), $therapists)
         );
 
         $totalUsers = $overview['Total Users'] ?? 0;
-        $activeDoctors = $overview['Active Doctors'] ?? 0;
+        $activeTherapists = $overview['Active Therapists'] ?? 0;
         $totalPatients = $overview['Total Patients'] ?? 0;
         $monthlyRevenue = $overview['Monthly Revenue'] ?? '$0';
 
@@ -80,8 +80,8 @@ class Reports extends Page
                                 ]),
                             Section::make()->contained()->icon('heroicon-o-user-plus')->iconColor('primary')
                                 ->schema([
-                                    Text::make((string) $activeDoctors)->size(TextSize::Large)->weight(FontWeight::Bold),
-                                    Text::make('Active Doctors')->size(TextSize::Small)->color('gray'),
+                                    Text::make((string) $activeTherapists)->size(TextSize::Large)->weight(FontWeight::Bold),
+                                    Text::make('Active Therapists')->size(TextSize::Small)->color('gray'),
                                 ]),
                             Section::make()->contained()->icon('heroicon-o-user-group')->iconColor('primary')
                                 ->schema([
@@ -97,20 +97,20 @@ class Reports extends Page
                     Section::make('Recent Activity')
                         ->contained()
                         ->schema($activityRows),
-                    Section::make('Top Performing Doctors')
+                    Section::make('Top Performing Therapists')
                         ->contained()
-                        ->schema($doctorsTableRows),
+                        ->schema($therapistsTableRows),
                 ]),
         ]);
     }
 
-    /** @return array{Overview: array<string, int|string>, Recent Activity: array<int, array{date: string, action: string, count: int}>, Top Doctors: array<int, array{name: string, patients: int, sessions: int}>} */
+    /** @return array{Overview: array<string, int|string>, Recent Activity: array<int, array{date: string, action: string, count: int}>, Top Therapists: array<int, array{name: string, patients: int, sessions: int}>} */
     protected function getDummyReports(): array
     {
         return [
             'Overview' => [
                 'Total Users' => 156,
-                'Active Doctors' => 42,
+                'Active Therapists' => 42,
                 'Total Patients' => 1234,
                 'Monthly Revenue' => '$45,230',
             ],
@@ -120,7 +120,7 @@ class Reports extends Page
                 ['date' => '2024-01-14', 'action' => 'Appointments scheduled', 'count' => 67],
                 ['date' => '2024-01-13', 'action' => 'Notes created', 'count' => 89],
             ],
-            'Top Doctors' => [
+            'Top Therapists' => [
                 ['name' => 'Dr. Sarah Johnson', 'patients' => 145, 'sessions' => 234],
                 ['name' => 'Dr. Michael Chen', 'patients' => 132, 'sessions' => 198],
                 ['name' => 'Dr. Ahmed Al-Mansouri', 'patients' => 98, 'sessions' => 156],

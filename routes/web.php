@@ -2,12 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
+// Auth-first: root must redirect to login (no public pages).
 Route::get('/', function () {
-    return view('welcome');
+    return redirect('/login');
 })->name('home');
-
-Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
-
-require __DIR__.'/settings.php';
