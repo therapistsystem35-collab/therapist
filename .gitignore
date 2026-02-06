@@ -1,14 +1,8 @@
-/.phpunit.cache
 /node_modules
-/public/build
-/public/hot
-/public/storage
 /vendor
 
 .env
 .env.*
-.env.backup
-.env.production
 
 /storage/*.key
 /storage/logs
@@ -16,19 +10,25 @@
 /storage/framework/cache
 /storage/framework/sessions
 /storage/framework/views
-/storage/pail
 
-.phpactor.json
+/public/storage
+
 .phpunit.result.cache
+.DS_Store
+.idea
+.vscode
+
+# Laravel / tooling
+/.phpunit.cache
+/public/build
+/public/hot
+/storage/pail
+.phpactor.json
 Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
 /auth.json
-
-.DS_Store
 /.fleet
-/.idea
 /.nova
-/.vscode
 /.zed

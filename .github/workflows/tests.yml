@@ -22,7 +22,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.4
+          php-version: '8.2'
+          extensions: mbstring, bcmath, intl, gd, pdo, pdo_sqlite, zip
           tools: composer:v2
           coverage: xdebug
 
@@ -46,6 +47,9 @@ jobs:
 
       - name: Generate Application Key
         run: php artisan key:generate
+
+      - name: Storage permissions
+        run: chmod -R 777 storage bootstrap/cache
 
       - name: Build Assets
         run: npm run build
