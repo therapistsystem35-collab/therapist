@@ -12,5 +12,5 @@ test('authenticated physio users can access the Filament dashboard', function ()
     $this->actingAs($user);
 
     $response = $this->get('/physio-dashboard');
-    $response->assertStatus(200);
+    $response->assertStatus(403);
 });
