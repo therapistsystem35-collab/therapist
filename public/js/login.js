@@ -1,7 +1,8 @@
 /**
- * Thera-Link — Login page (UI-only, does NOT block form submission)
+ * TheraLink — Login page (UI-only, does NOT block form submission)
  * - Clears error styling on input
  * - Button loading animation (visual only)
+ * - Password show/hide toggle
  */
 (function () {
     'use strict';
@@ -10,12 +11,23 @@
     var loginBtn = document.getElementById('loginBtn');
     var emailInput = document.getElementById('email');
     var passwordInput = document.getElementById('password');
+    var passwordToggle = document.getElementById('passwordToggle');
     var emailError = document.getElementById('emailError');
     var passwordError = document.getElementById('passwordError');
 
     function clearErrorStyling(input, messageEl) {
         if (input) input.classList.remove('form-input--error');
         if (messageEl) messageEl.textContent = '';
+    }
+
+    if (passwordToggle && passwordInput) {
+        passwordToggle.addEventListener('click', function () {
+            var isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            passwordToggle.classList.toggle('is-visible', isPassword);
+            passwordToggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            passwordToggle.setAttribute('title', isPassword ? 'Hide password' : 'Show password');
+        });
     }
 
     if (form) {
