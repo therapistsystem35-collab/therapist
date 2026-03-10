@@ -1,7 +1,7 @@
 <?php
 
-test('returns a successful response', function () {
-    $response = $this->get(route('home'));
+test('login page returns a successful response', function () {
+    $response = $this->get('/login');
 
     $response->assertStatus(200);
 });

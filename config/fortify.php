@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    'home' => '/login',
 
     /*
     |--------------------------------------------------------------------------
@@ -101,7 +101,10 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => [
+        'web',
+        \App\Http\Middleware\RedirectAuthenticatedUsersByRole::class,
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -127,6 +130,8 @@ return [
     | Here you may specify if the routes returning views should be disabled as
     | you may not need them when building your own application. This may be
     | especially true if you're writing a custom single-page application.
+
+    | When true, Fortify registers GET /login (and other view routes).
     |
     */
 
@@ -143,8 +148,13 @@ return [
     |
     */
 
+    'redirects' => [
+        'logout' => '/login',
+    ],
+
     'features' => [
-        Features::registration(),
+        // Registration disabled: admins create users via admin panel or seeders.
+        // Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         // Features::updateProfileInformation(),
@@ -152,7 +162,6 @@ return [
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
-            // 'window' => 0,
         ]),
     ],
 
