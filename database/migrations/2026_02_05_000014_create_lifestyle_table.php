@@ -17,7 +17,7 @@ return new class extends Migration
                 ->constrained('tenants')
                 ->cascadeOnDelete();
             $table->foreignId('physio_case_id')
-                ->constrained('physio_cases')
+                ->constrained('physio_cases')//encrypted
                 ->cascadeOnDelete();
             $table->string('smoking')->nullable();
             $table->string('smoking_frequency')->nullable();

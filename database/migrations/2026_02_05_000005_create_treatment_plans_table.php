@@ -19,9 +19,9 @@ return new class extends Migration
             $table->foreignId('physio_case_id')
                 ->constrained('physio_cases')
                 ->cascadeOnDelete();
-            $table->string('treatment_type')->nullable();
-            $table->text('plan_description');
-            $table->string('team_members')->nullable();
+            $table->string('treatment_type')->nullable();//encrypted
+            $table->text('plan_description');//encrypted
+            $table->string('team_members')->nullable();//encrypted
             $table->timestamps();
         });
     }

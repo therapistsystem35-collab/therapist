@@ -19,8 +19,8 @@ return new class extends Migration
             $table->foreignId('patient_id')
                 ->constrained('patients')
                 ->cascadeOnDelete();
-            $table->string('diagnosis');
-            $table->text('diagnosis_notes')->nullable();
+            $table->string('diagnosis');//encrypted
+            $table->text('diagnosis_notes')->nullable();//encrypted
             $table->enum('case_status', ['active', 'closed'])->default('active');
             $table->date('opened_at')->nullable();
             $table->date('closed_at')->nullable();

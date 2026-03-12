@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('tenant_name');
             $table->enum('therapist_type', ['physio', 'dietitian', 'psychologist']);
-            $table->string('license_number')->nullable();
-            $table->date('license_expiry')->nullable();
+            $table->string('license_number')->nullable();//encrypted
+            $table->date('license_expiry')->nullable();//encrypted
             $table->enum('subscription_status', ['active', 'suspended'])->default('active');
             $table->timestamps();
         });
@@ -30,7 +30,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password');//hashed
             $table->enum('role', ['admin', 'therapist']);
             $table->string('type', 50)->nullable();
             $table->boolean('is_active')->default(true);

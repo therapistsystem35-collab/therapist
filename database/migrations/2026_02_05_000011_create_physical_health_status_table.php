@@ -19,11 +19,11 @@ return new class extends Migration
             $table->foreignId('physio_case_id')
                 ->constrained('physio_cases')
                 ->cascadeOnDelete();
-            $table->text('digestive')->nullable();
-            $table->text('respiratory')->nullable();
-            $table->text('cardiovascular')->nullable();
-            $table->text('genitourinary')->nullable();
-            $table->text('sensory_motor')->nullable();
+            $table->text('digestive')->nullable();//encrypted
+            $table->text('respiratory')->nullable();//encrypted
+            $table->text('cardiovascular')->nullable();//encrypted
+            $table->text('genitourinary')->nullable();//encrypted
+            $table->text('sensory_motor')->nullable();//encrypted
             $table->timestamps();
         });
     }

@@ -17,12 +17,12 @@ return new class extends Migration
                 ->constrained('tenants')
                 ->cascadeOnDelete();
             $table->foreignId('physio_case_id')
-                ->constrained('physio_cases')
+                ->constrained('physio_cases')//encrypted
                 ->cascadeOnDelete();
-            $table->text('depression')->nullable();
-            $table->text('stress')->nullable();
-            $table->text('anxiety')->nullable();
-            $table->text('behavioral_notes')->nullable();
+            $table->text('depression')->nullable();//encrypted
+            $table->text('stress')->nullable();//encrypted
+            $table->text('anxiety')->nullable();//encrypted
+            $table->text('behavioral_notes')->nullable();//encrypted
             $table->timestamps();
         });
     }

@@ -21,9 +21,9 @@ return new class extends Migration
                 ->cascadeOnDelete();
             $table->integer('session_number');
             $table->date('session_date');
-            $table->text('treatment_given')->nullable();
-            $table->text('patient_feedback')->nullable();
-            $table->text('next_session_plan')->nullable();
+            $table->text('treatment_given')->nullable();//encrypted
+            $table->text('patient_feedback')->nullable();//encrypted
+            $table->text('next_session_plan')->nullable();//encrypted
             $table->timestamps();
         });
     }
