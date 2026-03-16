@@ -3,9 +3,13 @@
 namespace App\Filament\Physio\Pages;
 
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 
 class Appointments extends Page
 {
@@ -20,79 +24,155 @@ class Appointments extends Page
         return 'Appointments';
     }
 
+    public function getSubheading(): ?string
+    {
+        return 'Manage your schedule and upcoming patient sessions.';
+    }
+
     public function content(Schema $schema): Schema
     {
         return $schema->components([
+            // SECTION 1 — PAGE HEADER
             Section::make()
                 ->schema([
-                    Html::make(fn () => $this->getAppointmentsHtml()),
+                    Grid::make(['default' => 1, 'lg' => 2])
+                        ->schema([
+                            Grid::make(1)->schema([
+                                Text::make('Appointments')
+                                    ->size(TextSize::Large)
+                                    ->weight(FontWeight::Bold),
+                                Text::make('Manage your schedule and upcoming patient sessions.')
+                                    ->size(TextSize::Small)
+                                    ->color('gray'),
+                            ]),
+                            Html::make(fn () => $this->renderHeaderActions()),
+                        ])
+                        ->columns(['default' => 1, 'lg' => 2]),
+                ]),
+
+            // SECTION 2 + 3 + 4 — CALENDAR CONTROLS, MAIN CALENDAR, SIDE PANEL
+            Grid::make(['default' => 1, 'lg' => 3])
+                ->schema([
+                    // Main area: controls + calendar
+                    Grid::make(1)->columnSpan(['default' => 1, 'lg' => 2])->schema([
+                        Section::make()
+                            ->contained()
+                            ->schema([
+                                Html::make(fn () => $this->renderCalendarControls()),
+                            ]),
+                        Section::make('Today – March 16, 2026')
+                            ->contained()
+                            ->description('Your appointment blocks for today.')
+                            ->schema([
+                                Html::make(fn () => $this->renderCalendarBlocks()),
+                            ]),
+                    ]),
+                    // Side panel
+                    Grid::make(1)->columnSpan(['default' => 1, 'lg' => 1])->schema([
+                        Section::make('Upcoming Appointments')
+                            ->contained()
+                            ->schema($this->getUpcomingAppointmentsSchema()),
+                        Section::make('Today Summary')
+                            ->contained()
+                            ->schema($this->getTodaySummarySchema()),
+                        Section::make('Available Slots')
+                            ->contained()
+                            ->schema($this->getAvailableSlotsSchema()),
+                    ]),
                 ]),
         ]);
     }
 
-    protected function getAppointmentsHtml(): string
+    protected function renderHeaderActions(): string
     {
-        $calSvg = '<svg style="width:16px;height:16px" class="shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>';
-        $clockSvg = '<svg style="width:14px;height:14px" class="shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
-        $plusSvg = '<svg style="width:16px;height:16px" class="shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>';
+        $svg = fn (string $path) => '<svg class="fi-btn-icon shrink-0" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="' . $path . '"/></svg>';
+        $plus = 'M12 4.5v15m7.5-7.5h-15';
+        $block = 'M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372v8.367z';
 
-        $dates = [
-            ['date' => 'Thursday, February 5, 2026', 'items' => [
-                ['time' => '09:00', 'duration' => '45m', 'patient' => 'John Anderson', 'condition' => 'Lower back pain', 'status' => 'scheduled'],
-                ['time' => '10:30', 'duration' => '60m', 'patient' => 'Sarah Mitchell', 'condition' => 'Follow Up', 'status' => 'scheduled'],
-            ]],
+        return '<div class="flex flex-wrap items-center justify-end gap-2">'
+            . '<button type="button" class="fi-btn fi-btn-color-primary fi-btn-size-sm fi-btn-outline gap-1.5 px-3 py-2 text-sm inline-flex items-center font-semibold rounded-lg">' . $svg($plus) . ' Create Appointment</button>'
+            . '<button type="button" class="fi-btn fi-btn-color-gray fi-btn-size-sm fi-btn-outline gap-1.5 px-3 py-2 text-sm inline-flex items-center font-semibold rounded-lg">' . $svg($block) . ' Block Time</button>'
+            . '</div>';
+    }
+
+    protected function renderCalendarControls(): string
+    {
+        $searchPath = 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z';
+        $searchSvg = '<svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 shrink-0 text-gray-400" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="' . $searchPath . '"/></svg>';
+
+        $inputClass = 'fi-input block w-full rounded-lg border-gray-300 shadow-sm text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white py-2';
+        $selectClass = 'fi-select block w-full rounded-lg border-gray-300 shadow-sm text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white py-2 px-3';
+
+        return '<div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">'
+            . '<div class="flex items-center gap-2">'
+            . '<button type="button" class="fi-btn fi-btn-color-primary fi-btn-size-sm px-3 py-2 text-sm rounded-lg font-medium bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400">Today</button>'
+            . '<button type="button" class="fi-btn fi-btn-ghost fi-btn-color-gray fi-btn-size-sm px-3 py-2 text-sm rounded-lg">Week</button>'
+            . '<button type="button" class="fi-btn fi-btn-ghost fi-btn-color-gray fi-btn-size-sm px-3 py-2 text-sm rounded-lg">Month</button>'
+            . '</div>'
+            . '<div class="relative flex-1 min-w-0 sm:max-w-xs">'
+            . $searchSvg
+            . '<input type="text" placeholder="Search patient" class="' . $inputClass . ' pl-10 pr-3" readonly>'
+            . '</div>'
+            . '<select class="' . $selectClass . '" aria-label="Session type"><option value="">Session type</option><option>Initial Assessment</option><option>Follow-up</option><option>Exercise progression</option><option>Evaluation</option></select>'
+            . '</div>';
+    }
+
+    protected function renderCalendarBlocks(): string
+    {
+        $appointments = [
+            ['patient' => 'Robert Lee', 'time' => '11:30 – 12:15', 'type' => 'Exercise progression', 'status' => 'In Progress', 'badge' => 'success'],
+            ['patient' => 'Alex Garcia', 'time' => '14:00 – 14:45', 'type' => 'Follow-up', 'status' => 'Scheduled', 'badge' => 'primary'],
         ];
 
-        $html = '<div class="space-y-6">';
-        $html .= '<div class="mb-6">';
-        $html .= '<h2 class="text-xl font-semibold text-gray-950 dark:text-white">Appointment Scheduling</h2>';
-        $html .= '<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your appointment calendar</p>';
-        $html .= '</div>';
-        $html .= '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">';
-        $html .= '<div class="physio-view-toggle">';
-        $html .= '<button type="button" class="physio-view-active">Day View</button>';
-        $html .= '<button type="button">Week View</button>';
-        $html .= '</div>';
-        $html .= '<button type="button" class="physio-btn-primary">' . $plusSvg . ' Create Appointment</button>';
-        $html .= '</div>';
-
-        $html .= '<div class="grid gap-4 sm:grid-cols-4">';
-        $html .= '<div class="physio-stat-card"><p class="text-2xl font-bold" style="color:#0f172a">4</p><p class="text-sm font-medium" style="color:#475569">Scheduled</p></div>';
-        $html .= '<div class="physio-stat-card"><p class="text-2xl font-bold" style="color:#0f172a">0</p><p class="text-sm font-medium" style="color:#475569">Completed</p></div>';
-        $html .= '<div class="physio-stat-card"><p class="text-2xl font-bold" style="color:#0f172a">0</p><p class="text-sm font-medium" style="color:#475569">Missed</p></div>';
-        $html .= '<div class="physio-stat-card"><p class="text-2xl font-bold" style="color:#0f172a">0</p><p class="text-sm font-medium" style="color:#475569">Cancelled</p></div>';
-        $html .= '</div>';
-
-        foreach ($dates as $group) {
-            $html .= '<div class="physio-card" style="overflow:hidden;background:#fff;border-radius:1rem;box-shadow:0 1px 3px 0 rgb(0 0 0/0.08)">';
-            $html .= '<div style="padding:0.75rem 1.5rem;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:0.5rem">';
-            $html .= '<span style="color:#207Fbf;display:flex">' . $calSvg . '</span>';
-            $html .= '<h3 style="font-size:0.875rem;font-weight:600;color:#334155">' . e($group['date']) . '</h3>';
-            $html .= '</div>';
-            $html .= '<div>';
-
-            foreach ($group['items'] as $a) {
-                $badgeClass = match ($a['status']) {
-                    'completed' => 'physio-badge-completed',
-                    'missed' => 'physio-badge-missed',
-                    'cancelled' => 'physio-badge-cancelled',
-                    default => 'physio-badge-scheduled',
-                };
-                $html .= '<div class="physio-appt-row">';
-                $html .= '<div class="physio-time-block">' . $clockSvg . ' ' . e($a['time']) . ' ' . e($a['duration']) . '</div>';
-                $html .= '<div style="flex:1;min-width:0">';
-                $html .= '<div style="font-weight:500;color:#0f172a">' . e($a['patient']) . '</div>';
-                $html .= '<div style="font-size:0.875rem;color:#64748b">' . e($a['condition']) . '</div>';
-                $html .= '</div>';
-                $html .= '<span class="' . $badgeClass . '">' . ucfirst($a['status']) . '</span>';
-                $html .= '<button type="button" class="physio-btn-secondary">Edit</button>';
-                $html .= '</div>';
-            }
-            $html .= '</div></div>';
+        $html = '<div class="grid gap-4 sm:grid-cols-2">';
+        foreach ($appointments as $a) {
+            $badgeClass = $a['badge'] === 'success' ? 'fi-badge-success' : 'fi-badge-primary';
+            $html .= '<div class="fi-section rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800/50">'
+                . '<div class="font-medium text-gray-950 dark:text-white">' . e($a['patient']) . '</div>'
+                . '<div class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">' . e($a['time']) . '</div>'
+                . '<div class="text-sm text-gray-600 dark:text-gray-300 mt-1">' . e($a['type']) . '</div>'
+                . '<span class="fi-badge fi-badge-sm ' . $badgeClass . ' inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium mt-2">' . e($a['status']) . '</span>'
+                . '</div>';
         }
-
         $html .= '</div>';
 
         return $html;
+    }
+
+    /** @return array<int, \Filament\Schemas\Components\Text> */
+    protected function getUpcomingAppointmentsSchema(): array
+    {
+        return [
+            Text::make('Robert Lee')->size(TextSize::Small)->weight(FontWeight::Medium),
+            Text::make('11:30 – 12:15')->size(TextSize::Small)->color('gray'),
+            Text::make('Alex Garcia')->size(TextSize::Small)->weight(FontWeight::Medium),
+            Text::make('14:00 – 14:45')->size(TextSize::Small)->color('gray'),
+        ];
+    }
+
+    /** @return array<int, \Filament\Schemas\Components\Grid> */
+    protected function getTodaySummarySchema(): array
+    {
+        $stats = [
+            ['label' => 'Total Sessions Today', 'value' => '9'],
+            ['label' => 'Completed Sessions', 'value' => '4'],
+            ['label' => 'Remaining Sessions', 'value' => '5'],
+        ];
+
+        return array_map(fn (array $s): Grid => Grid::make(['default' => 2])
+            ->schema([
+                Text::make($s['label'])->size(TextSize::Small)->weight(FontWeight::SemiBold),
+                Text::make($s['value'])->size(TextSize::Small)->weight(FontWeight::Bold)->color('gray'),
+            ]), $stats);
+    }
+
+    /** @return array<int, \Filament\Schemas\Components\Text> */
+    protected function getAvailableSlotsSchema(): array
+    {
+        return [
+            Text::make('10:00 – Free')->size(TextSize::Small)->color('gray'),
+            Text::make('12:30 – Free')->size(TextSize::Small)->color('gray'),
+            Text::make('16:00 – Free')->size(TextSize::Small)->color('gray'),
+        ];
     }
 }
