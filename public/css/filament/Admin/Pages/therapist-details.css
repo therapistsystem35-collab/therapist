@@ -1,0 +1,646 @@
+.therapist-details {
+    padding: 1.25rem;
+}
+
+.therapist-details__header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.dark .therapist-details__header {
+    border-bottom-color: rgba(148, 163, 184, 0.22);
+}
+
+@media (min-width: 1024px) {
+    .therapist-details__header {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+}
+
+.therapist-details__identity {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.therapist-details__avatar {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    border: 1px solid #dbe7fb;
+    background: #eaf0f8;
+    color: #3e6ab3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 950;
+    letter-spacing: -0.02em;
+}
+
+.dark .therapist-details__avatar {
+    background: rgba(62, 106, 179, 0.2);
+    border-color: rgba(147, 180, 232, 0.35);
+    color: #93b4e8;
+}
+
+.therapist-details__identity-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.therapist-details__title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 950;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: #111827;
+}
+
+.dark .therapist-details__title {
+    color: #f8fafc;
+}
+
+.therapist-details__email {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.95rem;
+    line-height: 1.3;
+}
+
+.dark .therapist-details__email {
+    color: #94a3b8;
+}
+
+.therapist-details__header-right {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.therapist-details__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.therapist-details__quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.therapist-details__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.95rem;
+    border-radius: 0.9rem;
+    border: 1px solid transparent;
+    text-decoration: none;
+    font-weight: 850;
+    font-size: 0.93rem;
+    color: #111827;
+    background: #f8fafc;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.therapist-details__btn:hover {
+    background: #eaf0f8;
+    transform: translateY(-1px);
+}
+
+.therapist-details__btn-icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    color: #6b7280;
+}
+
+.therapist-details__btn--primary {
+    background: rgba(62, 106, 179, 0.11);
+    border-color: rgba(62, 106, 179, 0.22);
+    color: #245a9e;
+}
+
+.therapist-details__btn--primary:hover {
+    background: rgba(62, 106, 179, 0.16);
+    border-color: rgba(62, 106, 179, 0.35);
+}
+
+.therapist-details__btn--danger {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.22);
+    color: #b91c1c;
+}
+
+.therapist-details__btn--danger:hover {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+.therapist-details__btn--neutral {
+    background: #ffffff;
+    border-color: #e5e7eb;
+    color: #111827;
+}
+
+.therapist-details__btn--neutral:hover {
+    background: #f8fafc;
+    border-color: #d1d5db;
+}
+
+.dark .therapist-details__btn {
+    background: rgba(148, 163, 184, 0.08);
+    color: #f8fafc;
+}
+
+.dark .therapist-details__btn:hover {
+    background: rgba(148, 163, 184, 0.12);
+}
+
+.dark .therapist-details__btn--neutral {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+.therapist-details__overview {
+    margin-top: 1.2rem;
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.95rem;
+}
+
+@media (min-width: 768px) {
+    .therapist-details__overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .therapist-details__overview {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.therapist-details__overview-card {
+    border-radius: 1rem;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    padding: 0.95rem 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .therapist-details__overview-card {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: #0f172a;
+    box-shadow: none;
+}
+
+.therapist-details__overview-label {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.dark .therapist-details__overview-label {
+    color: #94a3b8;
+}
+
+.therapist-details__overview-value {
+    margin: 0.35rem 0 0;
+    font-weight: 950;
+    letter-spacing: -0.02em;
+    font-size: 1.2rem;
+    color: #111827;
+    line-height: 1.25;
+}
+
+.dark .therapist-details__overview-value {
+    color: #f8fafc;
+}
+
+.therapist-details__muted {
+    font-weight: 800;
+    color: #6b7280;
+    font-size: 0.95rem;
+}
+
+.dark .therapist-details__muted {
+    color: #94a3b8;
+}
+
+.therapist-details__grid {
+    margin-top: 1.05rem;
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.95rem;
+}
+
+@media (min-width: 1024px) {
+    .therapist-details__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.therapist-details__section-card {
+    border-radius: 1rem;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    padding: 1rem 1.05rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .therapist-details__section-card {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: #0f172a;
+    box-shadow: none;
+}
+
+.therapist-details__section-title {
+    margin: 0 0 0.85rem;
+    font-size: 0.95rem;
+    font-weight: 950;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #3e6ab3;
+}
+
+.dark .therapist-details__section-title {
+    color: #93b4e8;
+}
+
+.therapist-details__kv-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+@media (min-width: 768px) {
+    .therapist-details__kv-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.therapist-details__kv {
+    border-radius: 0.95rem;
+    border: 1px solid rgba(229, 231, 235, 0.9);
+    background: rgba(248, 250, 252, 0.65);
+    padding: 0.85rem 0.9rem;
+}
+
+.dark .therapist-details__kv {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.therapist-details__kv-label {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.dark .therapist-details__kv-label {
+    color: #94a3b8;
+}
+
+.therapist-details__kv-value {
+    margin: 0.35rem 0 0;
+    font-weight: 950;
+    color: #111827;
+    letter-spacing: -0.02em;
+}
+
+.dark .therapist-details__kv-value {
+    color: #f8fafc;
+}
+
+.therapist-details__kv-sub {
+    margin: 0.35rem 0 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.dark .therapist-details__kv-sub {
+    color: #94a3b8;
+}
+
+.therapist-details__license-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+    .therapist-details__license-grid {
+        grid-template-columns: 0.95fr 1.05fr;
+    }
+}
+
+.therapist-details__license-preview {
+    border-radius: 1rem;
+    border: 1px dashed rgba(62, 106, 179, 0.45);
+    background: rgba(234, 240, 248, 0.35);
+    padding: 1.05rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+}
+
+.dark .therapist-details__license-preview {
+    border-color: rgba(147, 180, 232, 0.35);
+    background: rgba(147, 180, 232, 0.12);
+}
+
+.therapist-details__license-preview-icon svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    color: #3e6ab3;
+}
+
+.therapist-details__license-preview-icon {
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 1rem;
+    background: rgba(62, 106, 179, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.therapist-details__license-preview-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 950;
+    letter-spacing: -0.01em;
+    color: #111827;
+}
+
+.dark .therapist-details__license-preview-title {
+    color: #f8fafc;
+}
+
+.therapist-details__license-preview-sub {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.dark .therapist-details__license-preview-sub {
+    color: #94a3b8;
+}
+
+.therapist-details__link-btn {
+    margin-top: 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    font-weight: 900;
+    color: #245a9e;
+}
+
+.therapist-details__link-btn:hover {
+    text-decoration: underline;
+}
+
+.dark .therapist-details__link-btn {
+    color: #93b4e8;
+}
+
+.therapist-details__license-right {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+}
+
+.therapist-details__license-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.therapist-details__notes-placeholder {
+    border-radius: 1rem;
+    border: 1px solid rgba(229, 231, 235, 0.9);
+    background: rgba(248, 250, 252, 0.65);
+    padding: 0.95rem 1rem;
+}
+
+.dark .therapist-details__notes-placeholder {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.therapist-details__notes-text {
+    margin: 0.4rem 0 0;
+    color: #111827;
+    font-weight: 750;
+    line-height: 1.45;
+}
+
+.dark .therapist-details__notes-text {
+    color: #f8fafc;
+}
+
+.therapist-details__notes-hint {
+    margin: 0.5rem 0 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.dark .therapist-details__notes-hint {
+    color: #94a3b8;
+}
+
+.therapist-details__sub-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+@media (min-width: 768px) {
+    .therapist-details__sub-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.therapist-details__storage-top {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .therapist-details__storage-top {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+    }
+}
+
+.therapist-details__storage-value {
+    margin: 0.35rem 0 0;
+    font-weight: 950;
+    color: #111827;
+    letter-spacing: -0.02em;
+    font-size: 1.2rem;
+}
+
+.dark .therapist-details__storage-value {
+    color: #f8fafc;
+}
+
+.therapist-details__storage-meta {
+    border-radius: 0.95rem;
+    border: 1px solid rgba(229, 231, 235, 0.9);
+    background: rgba(248, 250, 252, 0.65);
+    padding: 0.75rem 0.85rem;
+    min-width: 8.5rem;
+}
+
+.dark .therapist-details__storage-meta {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.therapist-details__storage-percent {
+    margin: 0.35rem 0 0;
+    font-weight: 950;
+    color: #111827;
+    font-size: 1.2rem;
+}
+
+.dark .therapist-details__storage-percent {
+    color: #f8fafc;
+}
+
+.therapist-details__progress {
+    margin-top: 1rem;
+    height: 0.55rem;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+
+.dark .therapist-details__progress {
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.therapist-details__progress-bar {
+    height: 100%;
+    width: var(--therapist-details-progress, 0%);
+    background: #3e6ab3;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+}
+
+.therapist-details__storage-hint {
+    margin: 0.7rem 0 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.dark .therapist-details__storage-hint {
+    color: #94a3b8;
+}
+
+.therapist-details__activity {
+    grid-column: auto;
+}
+
+.therapist-details__activity-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.therapist-details__activity-item {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid rgba(229, 231, 235, 0.9);
+}
+
+.therapist-details__activity-item:last-child {
+    border-bottom: 0;
+}
+
+.dark .therapist-details__activity-item {
+    border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+.therapist-details__activity-dot {
+    flex-shrink: 0;
+    width: 0.52rem;
+    height: 0.52rem;
+    border-radius: 999px;
+    background: #3e6ab3;
+    margin-top: 0.45rem;
+    opacity: 0.9;
+}
+
+.therapist-details__activity-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.therapist-details__activity-text {
+    margin: 0;
+    font-weight: 850;
+    color: #111827;
+    line-height: 1.35;
+}
+
+.dark .therapist-details__activity-text {
+    color: #f8fafc;
+}
+
+.therapist-details__activity-meta {
+    margin: 0.3rem 0 0;
+    font-size: 0.9rem;
+    color: #6b7280;
+    line-height: 1.35;
+}
+
+.dark .therapist-details__activity-meta {
+    color: #94a3b8;
+}
+
+.therapist-details__activity-aside {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.therapist-details__activity-time {
+    margin: 0;
+    font-weight: 900;
+    color: #6b7280;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.dark .therapist-details__activity-time {
+    color: #94a3b8;
+}
+

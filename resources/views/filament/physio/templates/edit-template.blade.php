@@ -1,6 +1,6 @@
 <x-filament::page>
     @assets
-        <link href="{{ asset('css/Filament/Pages/templates.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
     @endassets
 
     <div class="templates-page template-builder-page">

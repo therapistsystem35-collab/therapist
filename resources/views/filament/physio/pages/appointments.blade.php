@@ -1,5 +1,5 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Pages/appointments.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/appointments.css') }}" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
 
     <div class="appointments-page">

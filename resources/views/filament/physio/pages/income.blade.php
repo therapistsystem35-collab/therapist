@@ -1,5 +1,5 @@
 <x-filament::page>
-    <link href="{{ asset('css/Filament/Pages/income.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/income.css') }}" rel="stylesheet">
 
     <div class="income-page">
         <div class="income-filters card-surface">

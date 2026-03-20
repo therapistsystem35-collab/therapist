@@ -1,5 +1,5 @@
 <x-filament::page>
-    <link href="{{ asset('css/Filament/Pages/templates.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
 
     <div class="templates-page">
         <div class="templates-header">

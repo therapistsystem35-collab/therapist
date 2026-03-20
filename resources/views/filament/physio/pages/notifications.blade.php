@@ -1,5 +1,5 @@
 <x-filament::page>
-    <link href="{{ asset('css/Filament/Pages/notifications.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/notifications.css') }}" rel="stylesheet">
 
     <div class="notifications-page">
         <div class="notifications-header">

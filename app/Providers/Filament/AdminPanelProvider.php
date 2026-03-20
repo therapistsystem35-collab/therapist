@@ -7,6 +7,7 @@ use App\Http\Middleware\FilamentRedirectToLogin;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -31,6 +32,14 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => '#3E6AB3',
                 'success' => '#4CAF93',
             ])
+            ->collapsibleNavigationGroups(false)
+            ->navigationGroups([
+                NavigationGroup::make('MAIN')->collapsible(false),
+                NavigationGroup::make('MANAGEMENT')->collapsible(false),
+                NavigationGroup::make('BUSINESS')->collapsible(false),
+                NavigationGroup::make('SYSTEM')->collapsible(false),
+                NavigationGroup::make('CONFIGURATION')->collapsible(false),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->middleware([
@@ -48,6 +57,16 @@ class AdminPanelProvider extends PanelProvider
                 FilamentRedirectToLogin::class,
                 EnsureUserIsAdmin::class,
             ])
-            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render(), 'admin');
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render(), 'admin')
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_LOGO_AFTER,
+                fn (): string => view('filament.admin.sidebar-brand')->render(),
+                'admin',
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_FOOTER,
+                fn (): string => view('filament.admin.sidebar-footer')->render(),
+                'admin',
+            );
     }
 }
