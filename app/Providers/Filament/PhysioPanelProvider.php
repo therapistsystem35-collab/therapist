@@ -2,11 +2,14 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Physio\Pages\Settings;
 use App\Http\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Middleware\FilamentRedirectToLogin;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -31,7 +34,27 @@ class PhysioPanelProvider extends PanelProvider
                 'primary' => '#207Fbf',
                 'success' => '#4CAF93',
             ])
+            ->collapsibleNavigationGroups(false)
+            ->navigationGroups([
+                NavigationGroup::make('Finance')->collapsible(false),
+                NavigationGroup::make('System')->collapsible(false),
+            ])
+            ->userMenuItems([
+                'account' => fn (Action $action): Action => $action
+                    ->label(filament()->getUserName(filament()->auth()->user()))
+                    ->icon(null)
+                    ->url(null),
+                Action::make('accountSettings')
+                    ->label('Account Settings')
+                    ->icon('heroicon-o-user-circle')
+                    ->url(fn (): string => Settings::getUrl(['section' => 'account'], panel: 'physio'))
+                    ->sort(-10),
+                'logout' => fn (Action $action): Action => $action
+                    ->label('Sign out'),
+            ])
             ->discoverPages(in: app_path('Filament/Physio/Pages'), for: 'App\Filament\Physio\Pages')
+            ->discoverPages(in: app_path('Filament/Physio/Patient'), for: 'App\Filament\Physio\Patient')
+            ->discoverPages(in: app_path('Filament/Physio/Template'), for: 'App\Filament\Physio\Template')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
@@ -51,6 +74,7 @@ class PhysioPanelProvider extends PanelProvider
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPhysioTherapist::class,
             ])
-            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render(), 'physio');
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render(), 'physio')
+            ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): string => view('filament.physio.sidebar-footer')->render(), 'physio');
     }
 }
