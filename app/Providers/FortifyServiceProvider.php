@@ -2,15 +2,15 @@
 
 namespace App\Providers;
 
-use App\Actions\Fortify\CreateNewUser;
-use App\Actions\Fortify\ResetUserPassword;
-use App\Http\Responses\LoginResponse;
+use App\Core\Auth\Responses\LoginResponse;
+use App\Core\Auth\Responses\TwoFactorLoginResponse;
+use App\Core\Auth\Services\CreateNewUser;
+use App\Core\Auth\Services\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use App\Http\Responses\TwoFactorLoginResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;

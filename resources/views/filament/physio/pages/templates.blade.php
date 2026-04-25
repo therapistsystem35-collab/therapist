@@ -2,9 +2,9 @@
     <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
 
     @php
-        $createUrl = \App\Filament\Physio\Template\EditTemplate::getUrl(panel: 'physio');
-        $detailsUrl = \App\Filament\Physio\Template\TemplateDetails::getUrl(panel: 'physio');
-        $previewUrl = \App\Filament\Physio\Template\PreviewTemplate::getUrl(panel: 'physio');
+        $createUrl = \App\Filament\Physio\Templates\EditTemplate::getUrl(panel: 'physio');
+        $detailsUrl = \App\Filament\Physio\Templates\TemplateDetails::getUrl(panel: 'physio');
+        $previewUrl = \App\Filament\Physio\Templates\PreviewTemplate::getUrl(panel: 'physio');
     @endphp
 
     <div class="templates-page">

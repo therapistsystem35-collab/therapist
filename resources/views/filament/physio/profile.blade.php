@@ -3,7 +3,7 @@
 
     <div
         class="patients-page page-container"
-        data-folder-base-url="{{ \App\Filament\Physio\Patient\PatientFolderPage::getUrl() }}"
+        data-folder-base-url="{{ \App\Filament\Physio\Patients\Pages\PatientFolder::getUrl(panel: 'physio') }}"
         data-patient-id="{{ $patientId }}"
         data-folders='@json($folders)'
         x-data="physioProfilePage($el)"

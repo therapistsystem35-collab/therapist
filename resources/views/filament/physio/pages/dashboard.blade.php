@@ -33,7 +33,7 @@
                 Quick Actions
             </h2>
             <div class="actions-grid">
-                <a href="{{ \App\Filament\Physio\Pages\Patients::getUrl(panel: 'physio') }}" class="action-btn primary">
+                <a href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}" class="action-btn primary">
                     Add Patient
                 </a>
                 <a href="{{ \App\Filament\Physio\Pages\Notifications::getUrl(panel: 'physio') }}" class="action-btn success">

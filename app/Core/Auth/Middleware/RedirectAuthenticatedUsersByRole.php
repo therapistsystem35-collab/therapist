@@ -2,7 +2,7 @@
 
 namespace App\Core\Auth\Middleware;
 
-use App\Http\Responses\LoginResponse;
+use App\Core\Auth\Responses\LoginResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

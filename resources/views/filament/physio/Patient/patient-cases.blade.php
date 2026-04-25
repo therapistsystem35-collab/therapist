@@ -27,7 +27,7 @@
                         <button
                             type="button"
                             class="primary-btn small"
-                            data-nav-url="{{ \App\Filament\Physio\Patient\PatientCaseDetailsPage::getUrl(['patient_id' => request()->get('patient_id', 1)]) }}"
+                            data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDetails::getUrl(['patient_id' => request()->get('patient_id', 1)], panel: 'physio') }}"
                         >
                             View
                         </button>
@@ -43,7 +43,7 @@
                         <button
                             type="button"
                             class="primary-btn small"
-                            data-nav-url="{{ \App\Filament\Physio\Patient\PatientCaseDetailsPage::getUrl(['patient_id' => request()->get('patient_id', 1)]) }}"
+                            data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDetails::getUrl(['patient_id' => request()->get('patient_id', 1)], panel: 'physio') }}"
                         >
                             View
                         </button>

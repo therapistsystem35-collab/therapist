@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Domains\Users\Models\User;
 
 test('guests are redirected to the login page when visiting Filament panel', function () {
     $response = $this->get('/physio-dashboard');

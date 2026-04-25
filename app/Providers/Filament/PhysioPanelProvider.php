@@ -3,8 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Physio\Pages\Settings;
-use App\Http\Middleware\EnsureUserIsPhysioTherapist;
-use App\Http\Middleware\FilamentRedirectToLogin;
+use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
+use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -53,8 +53,8 @@ class PhysioPanelProvider extends PanelProvider
                     ->label('Sign out'),
             ])
             ->discoverPages(in: app_path('Filament/Physio/Pages'), for: 'App\Filament\Physio\Pages')
-            ->discoverPages(in: app_path('Filament/Physio/Patient'), for: 'App\Filament\Physio\Patient')
-            ->discoverPages(in: app_path('Filament/Physio/Template'), for: 'App\Filament\Physio\Template')
+            ->discoverPages(in: app_path('Filament/Physio/Patients/Pages'), for: 'App\Filament\Physio\Patients\Pages')
+            ->discoverPages(in: app_path('Filament/Physio/Templates'), for: 'App\Filament\Physio\Templates')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,

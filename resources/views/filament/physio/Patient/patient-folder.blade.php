@@ -7,7 +7,7 @@
                 <p class="page-eyebrow">Patient Folder</p>
                 <h1 class="page-title">{{ $this->getTitle() }}</h1>
                 <p class="page-subtitle">
-                    {{ \App\Filament\Physio\Patient\Support\PatientFolderStore::descriptionFor($folderType) }}
+                    {{ \App\Filament\Physio\Patients\Support\PatientFolderStore::descriptionFor($folderType) }}
                 </p>
             </div>
 

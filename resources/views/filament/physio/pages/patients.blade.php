@@ -42,7 +42,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patient\PatientProfile::getUrl() }}" data-status="active" data-search="John Anderson +961 71 123 456 34 Active Mar 10">
+                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}" data-status="active" data-search="John Anderson +961 71 123 456 34 Active Mar 10">
                         <td>
                             <div class="patient-cell">
                                 <div class="patient-avatar">JA</div>
@@ -65,7 +65,7 @@
                             <button
                                 type="button"
                                 class="view-btn row-action"
-                                data-nav-url="{{ \App\Filament\Physio\Patient\PatientProfile::getUrl() }}"
+                                data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}"
                             >
                                 View
                             </button>
@@ -78,7 +78,7 @@
                             </div>
                         </td>
                     </tr>
-                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patient\PatientProfile::getUrl() }}" data-status="recovery" data-search="Sarah Ahmed +961 76 987 654 29 Recovery Mar 8">
+                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}" data-status="recovery" data-search="Sarah Ahmed +961 76 987 654 29 Recovery Mar 8">
                         <td>
                             <div class="patient-cell">
                                 <div class="patient-avatar secondary">SA</div>
@@ -101,7 +101,7 @@
                             <button
                                 type="button"
                                 class="view-btn row-action"
-                                data-nav-url="{{ \App\Filament\Physio\Patient\PatientProfile::getUrl() }}"
+                                data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}"
                             >
                                 View
                             </button>
@@ -114,7 +114,7 @@
                             </div>
                         </td>
                     </tr>
-                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patient\PatientProfile::getUrl() }}" data-status="new" data-search="Michael Smith +961 70 555 111 42 New Mar 5">
+                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}" data-status="new" data-search="Michael Smith +961 70 555 111 42 New Mar 5">
                         <td>
                             <div class="patient-cell">
                                 <div class="patient-avatar accent">MS</div>
@@ -137,7 +137,7 @@
                             <button
                                 type="button"
                                 class="view-btn row-action"
-                                data-nav-url="{{ \App\Filament\Physio\Patient\PatientProfile::getUrl() }}"
+                                data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}"
                             >
                                 View
                             </button>

@@ -103,7 +103,7 @@ return [
 
     'middleware' => [
         'web',
-        \App\Http\Middleware\RedirectAuthenticatedUsersByRole::class,
+        \App\Core\Auth\Middleware\RedirectAuthenticatedUsersByRole::class,
     ],
 
     /*

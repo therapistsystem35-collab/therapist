@@ -2,8 +2,8 @@
 
 namespace App\Providers\Filament;
 
-use App\Http\Middleware\EnsureUserIsAdmin;
-use App\Http\Middleware\FilamentRedirectToLogin;
+use App\Core\Auth\Middleware\EnsureUserIsAdmin;
+use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
