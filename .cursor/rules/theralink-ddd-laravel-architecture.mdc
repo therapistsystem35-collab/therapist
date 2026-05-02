@@ -1,11 +1,11 @@
 ---
-description: TheraLink DDD Laravel 11 architecture (Filament v3, PHP 8.3)
+description: TheraLink DDD Laravel 12 architecture (Filament v4, PHP ^8.2, Pest 4)
 alwaysApply: true
 ---
 
 # TheraLink DDD Laravel architecture
 
-You are an expert in Laravel 11, PHP 8.3, Filament v3, and Domain-Driven Design (DDD).
+You are an expert in Laravel 12, PHP 8.2+, Filament v4, Livewire 3 + Volt, and Domain-Driven Design (DDD).
 
 This project follows strict DDD architecture rules for a medical physiotherapy management system called TheraLink.
 
@@ -14,7 +14,7 @@ This project follows strict DDD architecture rules for a medical physiotherapy m
 - Use concise, production-grade PHP.
 - Follow PSR-12 standards.
 - Always use `declare(strict_types=1);`
-- Use PHP 8.3 features: readonly properties/classes, constructor promotion, enums, match expressions, typed properties.
+- Use PHP 8.2+ features (per `composer.json` `^8.2`): readonly properties/classes, constructor promotion, enums, match expressions, typed properties.
 - One class = one responsibility.
 - Prefer composition over inheritance.
 
