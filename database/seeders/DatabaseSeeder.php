@@ -2,27 +2,33 @@
 
 namespace Database\Seeders;
 
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Seed demo accounts for local/Docker login (password: "password" from {@see UserFactory}).
+     *
+     * - Admin: http://localhost:8080/admin-dashboard (after APP_URL)
+     * - Physio therapist: http://localhost:8080/physio-dashboard
      */
     public function run(): void
     {
-        // Admin account (role = admin, type = null)
         User::factory()->admin()->create([
             'name' => 'Admin User',
             'email' => 'admin@example.com',
         ]);
 
-        // Physio therapist account (role = therapist, type = physio)
-        User::factory()->therapist('physio')->create([
+        $therapist = User::factory()->therapist()->create([
             'name' => 'Physio Therapist',
-            'email' => 'physio@example.com',
+            'email' => 'therapist@example.com',
         ]);
+
+        TherapistProfile::factory()
+            ->physicalTherapist()
+            ->for($therapist)
+            ->create();
     }
 }
