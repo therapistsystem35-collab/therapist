@@ -9,13 +9,13 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserIsPhysioTherapist
 {
     /**
-     * Restrict panel access to users with role === 'therapist' and type === 'physio'.
+     * Restrict panel to therapists whose profile type is Physical Therapist.
      */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
-        if (! $user || ! $user->isTherapistType('physio')) {
+        if (! $user || ! $user->isPhysioTherapist()) {
             abort(403, 'Access denied. Physio therapist access only.');
         }
 

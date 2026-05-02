@@ -11,7 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TherapistProfile extends Model
 {
+    /** @use HasFactory<\Database\Factories\TherapistProfileFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\TherapistProfileFactory
+    {
+        return \Database\Factories\TherapistProfileFactory::new();
+    }
 
     /**
      * @return list<string>

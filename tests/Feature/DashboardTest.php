@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 test('guests are redirected to the login page when visiting Filament panel', function () {
@@ -8,9 +9,15 @@ test('guests are redirected to the login page when visiting Filament panel', fun
 });
 
 test('authenticated physio users can access the Filament dashboard', function () {
-    $user = User::factory()->create(['role' => 'therapist', 'type' => 'physio']);
+    $user = User::factory()->therapist()->create();
+
+    TherapistProfile::factory()
+        ->physicalTherapist()
+        ->for($user)
+        ->create();
+
     $this->actingAs($user);
 
     $response = $this->get('/physio-dashboard');
-    $response->assertStatus(403);
+    $response->assertSuccessful();
 });

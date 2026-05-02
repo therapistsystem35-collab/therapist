@@ -16,6 +16,9 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,9 +27,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Database\Factories\UserFactory;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -87,6 +89,35 @@ class User extends Authenticatable
     public function isPatient(): bool
     {
         return $this->role === 'patient';
+    }
+
+    /**
+     * Physio Filament panel: therapists whose profile type is Physical Therapist.
+     */
+    public function isPhysioTherapist(): bool
+    {
+        if ($this->role !== 'therapist') {
+            return false;
+        }
+
+        return $this->therapistProfile?->type === 'Physical Therapist';
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return match ($panel->getId()) {
+            'admin' => $this->isAdmin(),
+            'physio' => $this->isPhysioTherapist(),
+            default => false,
+        };
+    }
+
+    /**
+     * Legacy helper kept for middleware naming; only 'physio' is supported and maps to {@see isPhysioTherapist()}.
+     */
+    public function isTherapistType(string $type): bool
+    {
+        return $type === 'physio' && $this->isPhysioTherapist();
     }
 
     public function therapistProfile(): HasOne

@@ -12,9 +12,11 @@ class LoginResponse implements LoginResponseContract
 {
     /**
      * Redirect path after login or for authenticated users visiting /login.
+     * Therapist specialization lives on therapist_profiles; panel access is enforced by middleware.
+     *
      * - admin → /admin-dashboard
-     * - therapist (physio type) → /physio-dashboard
-     * - otherwise → null (caller should logout and redirect to /login).
+     * - therapist → /physio-dashboard (EnsureUserIsPhysioTherapist may still return 403 until profile fits)
+     * - patient → null until a patient dashboard route exists
      */
     public static function redirectPathForUser(?User $user): ?string
     {
@@ -24,9 +26,10 @@ class LoginResponse implements LoginResponseContract
         if ($user->role === 'admin') {
             return '/admin-dashboard';
         }
-        if ($user->role === 'therapist' && $user->isTherapistType('physio')) {
+        if ($user->role === 'therapist') {
             return '/physio-dashboard';
         }
+
         return null;
     }
 
