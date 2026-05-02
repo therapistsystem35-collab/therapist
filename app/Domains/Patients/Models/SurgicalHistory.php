@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Domains\Patients\Models;
+
+use App\Domains\Users\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class SurgicalHistory extends Model
+{
+    use HasFactory;
+
+    protected $table = 'surgical_history';
+
+    protected $fillable = [
+        'user_id',
+        'surgery_name',
+        'surgery_date',
+        'hospital',
+        'surgeon',
+        'notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'surgery_date' => 'date',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function patient(): BelongsTo
+    {
+        return $this->belongsTo(Patient::class, 'user_id', 'user_id');
+    }
+}

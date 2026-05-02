@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Domains\Subscriptions\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Payment extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'subscription_id',
+        'amount',
+        'currency',
+        'payment_provider',
+        'transaction_id',
+        'status',
+        'paid_at',
+        'failed_at',
+        'invoice_number',
+        'provider_response',
+        'notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'float',
+            'paid_at' => 'datetime',
+            'failed_at' => 'datetime',
+            'provider_response' => 'array',
+        ];
+    }
+
+    public function subscription(): BelongsTo
+    {
+        return $this->belongsTo(Subscription::class);
+    }
+}

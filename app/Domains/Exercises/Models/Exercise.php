@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Domains\Exercises\Models;
+
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Exercise extends Model
+{
+    use HasFactory;
+
+    protected $table = 'exercise';
+
+    protected $fillable = [
+        'name',
+        'desc',
+        'instructions',
+        'target_munscle',
+        'body_area',
+        'difficulety_klevel',
+        'equipment_needed',
+    ];
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ExerciseImage::class, 'exercise_id');
+    }
+
+    public function sessionExercises(): HasMany
+    {
+        return $this->hasMany(SessionExercise::class, 'exercise_id');
+    }
+
+    public function sessions(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            WorkoutSession::class,
+            'session_exercise',
+            'exercise_id',
+            'session_id'
+        )->withPivot([
+            'reps',
+            'sets',
+            'weight',
+            'duration_seconds',
+            'eequipment',
+            'notes',
+        ])->withTimestamps();
+    }
+}

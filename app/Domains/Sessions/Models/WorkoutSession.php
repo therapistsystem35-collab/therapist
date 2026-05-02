@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Domains\Sessions\Models;
+
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Users\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class WorkoutSession extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'injury_id',
+        'therapist_id',
+        'session_date',
+        'pain_level_before',
+        'pain_level_after',
+        'progression_evaluation',
+        'duration_minutes',
+        'notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'session_date' => 'date',
+            'pain_level_before' => 'integer',
+            'pain_level_after' => 'integer',
+            'duration_minutes' => 'integer',
+        ];
+    }
+
+    public function injury(): BelongsTo
+    {
+        return $this->belongsTo(Injury::class);
+    }
+
+    public function therapist(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'therapist_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(SessionDocument::class, 'session_id');
+    }
+
+    public function sessionExercises(): HasMany
+    {
+        return $this->hasMany(SessionExercise::class, 'session_id');
+    }
+
+    public function exercises(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Exercise::class,
+            'session_exercise',
+            'session_id',
+            'exercise_id'
+        )->withPivot([
+            'reps',
+            'sets',
+            'weight',
+            'duration_seconds',
+            'eequipment',
+            'notes',
+        ])->withTimestamps();
+    }
+}

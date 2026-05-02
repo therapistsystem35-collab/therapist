@@ -1,0 +1,211 @@
+<?php
+
+namespace App\Domains\Users\Models;
+
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Models\Reminder;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Sessions\Models\SessionDocument;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\System_Loggings\Models\SystemError;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<\Database\Factories\UserFactory> */
+    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'role',
+        'is_active',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function allowedRoles(): array
+    {
+        return config('therapist.roles', ['admin', 'therapist', 'patient']);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isTherapist(): bool
+    {
+        return $this->role === 'therapist';
+    }
+
+    public function isPatient(): bool
+    {
+        return $this->role === 'patient';
+    }
+
+    public function therapistProfile(): HasOne
+    {
+        return $this->hasOne(TherapistProfile::class);
+    }
+
+    public function patient(): HasOne
+    {
+        return $this->hasOne(Patient::class);
+    }
+
+    public function therapistPatients(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'patient_therapist_visits',
+            'therapist_user_id',
+            'patient_user_id'
+        )->withPivot([
+            'first_visited_at',
+            'last_visited_at',
+            'visits_count',
+            'is_active',
+            'note',
+        ])->withTimestamps();
+    }
+
+    public function patientTherapists(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'patient_therapist_visits',
+            'patient_user_id',
+            'therapist_user_id'
+        )->withPivot([
+            'first_visited_at',
+            'last_visited_at',
+            'visits_count',
+            'is_active',
+            'note',
+        ])->withTimestamps();
+    }
+
+    public function sentNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'from_user_id');
+    }
+
+    public function receivedNotifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'to_user_id');
+    }
+
+    public function therapistAppointments(): HasMany
+    {
+        return $this->hasMany(AppointmentSchedule::class, 'therapist_id');
+    }
+
+    public function patientAppointments(): HasMany
+    {
+        return $this->hasMany(AppointmentSchedule::class, 'user_id');
+    }
+
+    public function uploadedPatientDocuments(): HasMany
+    {
+        return $this->hasMany(PatientDocument::class, 'uploaded_by');
+    }
+
+    public function templates(): HasMany
+    {
+        return $this->hasMany(Template::class, 'therapist_id');
+    }
+
+    public function injuries(): HasMany
+    {
+        return $this->hasMany(Injury::class, 'therapist_id');
+    }
+
+    public function patientInjuries(): HasMany
+    {
+        return $this->hasMany(Injury::class, 'user_id');
+    }
+
+    public function workoutSessions(): HasMany
+    {
+        return $this->hasMany(WorkoutSession::class, 'therapist_id');
+    }
+
+    public function uploadedSessionDocuments(): HasMany
+    {
+        return $this->hasMany(SessionDocument::class, 'uploaded_by');
+    }
+
+    public function uploadedInjuryDocuments(): HasMany
+    {
+        return $this->hasMany(InjuryDocument::class, 'uploaded_by');
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+
+    public function systemErrors(): HasMany
+    {
+        return $this->hasMany(SystemError::class);
+    }
+
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class, 'therapist_id');
+    }
+
+    public function initials(): string
+    {
+        return Str::of($this->name)
+            ->explode(' ')
+            ->take(2)
+            ->map(fn ($word) => Str::substr($word, 0, 1))
+            ->implode('');
+    }
+}

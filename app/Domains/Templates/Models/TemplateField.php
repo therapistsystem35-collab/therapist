@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Domains\Templates\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class TemplateField extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'template_id',
+        'label',
+        'field_key',
+        'type',
+        'required',
+        'option_json',
+        'order_indx',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'required' => 'boolean',
+            'option_json' => 'array',
+            'order_indx' => 'integer',
+        ];
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(Template::class);
+    }
+
+    public function answers(): HasMany
+    {
+        return $this->hasMany(FormAnswer::class);
+    }
+}
