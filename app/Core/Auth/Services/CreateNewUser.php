@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core\Auth\Services;
 
 use App\Domains\Users\Models\User;
@@ -35,7 +37,7 @@ class CreateNewUser implements CreatesNewUsers
             'email' => $input['email'],
             'password' => $input['password'],
             'role' => 'therapist',
-            'type' => 'physio',
+            'is_active' => true,
         ]);
     }
 }

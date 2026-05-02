@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Domains\Users\Models\User;
@@ -8,25 +10,15 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
-    /**
-     * The name of the factory's corresponding model.
-     *
-     * @var class-string<User>
-     */
     protected $model = User::class;
 
-    /**
-     * The current password being used by the factory.
-     */
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -38,16 +30,13 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'role' => 'therapist',
-            'type' => 'physio',
+            'is_active' => true,
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -55,9 +44,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Indicate that the model has two-factor authentication configured.
-     */
     public function withTwoFactor(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -67,25 +53,24 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Indicate that the user is an admin (role = admin, type = null).
-     */
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => 'admin',
-            'type' => null,
         ]);
     }
 
-    /**
-     * Indicate that the user is a therapist of the given type.
-     */
-    public function therapist(string $type = 'physio'): static
+    public function therapist(): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => 'therapist',
-            'type' => $type,
+        ]);
+    }
+
+    public function patient(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'patient',
         ]);
     }
 }

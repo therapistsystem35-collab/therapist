@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Therapists\Models;
 
 use App\Domains\Users\Models\User;
@@ -10,6 +12,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TherapistProfile extends Model
 {
     use HasFactory;
+
+    /**
+     * @return list<string>
+     */
+    public static function allowedTypes(): array
+    {
+        return config('therapist.therapist_profile_types', []);
+    }
 
     protected $fillable = [
         'user_id',

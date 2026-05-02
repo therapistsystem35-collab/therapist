@@ -1,28 +1,36 @@
 <?php
 
+declare(strict_types=1);
+
 return [
 
     /*
     |--------------------------------------------------------------------------
     | User Roles
     |--------------------------------------------------------------------------
-    | Only these roles are allowed. Authorization checks must use these values.
+    |
+    | Stored on users.role. Authorization must use these values only.
+    |
     */
     'roles' => [
         'admin',
         'therapist',
+        'patient',
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Therapist Types (specialization)
+    | Therapist profile types (specialization)
     |--------------------------------------------------------------------------
-    | Allowed values for user.type when role is therapist. Add new types here
-    | and in validation when you introduce new therapist specializations.
+    |
+    | Stored on therapist_profiles.type — not on users. Values must match the
+    | therapist_profiles.type enum in your migrations.
+    |
     */
-    'therapist_types' => [
-        'physio',
-        // Future: 'dietitian', 'psychologist', ...
+    'therapist_profile_types' => [
+        'Physical Therapist',
+        'psychologists',
+        'psychiatrists',
     ],
 
 ];
