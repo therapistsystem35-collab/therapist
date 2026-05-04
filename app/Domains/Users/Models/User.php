@@ -2,6 +2,7 @@
 
 namespace App\Domains\Users\Models;
 
+use App\Core\Auth\Models\Session;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -235,6 +236,11 @@ class User extends Authenticatable implements FilamentUser
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class, 'therapist_id');
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(Session::class);
     }
 
     public function initials(): string
