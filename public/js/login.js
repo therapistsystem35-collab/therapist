@@ -1,7 +1,7 @@
 /**
- * TheraLink — Login page (UI-only, does NOT block form submission)
+ * TheraLink — Login page with double-submit protection.
+ * - Uses sessionStorage + button state to instantly block duplicate submissions
  * - Clears error styling on input
- * - Button loading animation (visual only)
  * - Password show/hide toggle
  */
 (function () {
@@ -14,6 +14,7 @@
     var passwordToggle = document.getElementById('passwordToggle');
     var emailError = document.getElementById('emailError');
     var passwordError = document.getElementById('passwordError');
+    var loginSubmitCount = 0;
 
     function clearErrorStyling(input, messageEl) {
         if (input) input.classList.remove('form-input--error');
@@ -41,8 +42,30 @@
                 clearErrorStyling(passwordInput, passwordError);
             });
         }
-        form.addEventListener('submit', function () {
-            if (loginBtn) loginBtn.classList.add('is-loading');
+        form.addEventListener('submit', function (e) {
+            if (!loginBtn) return;
+
+            if (sessionStorage.getItem('loginSubmitting') === '1') {
+                e.preventDefault();
+                return;
+            }
+
+            if (loginBtn.disabled) {
+                e.preventDefault();
+                return;
+            }
+
+            sessionStorage.setItem('loginSubmitting', '1');
+            loginBtn.disabled = true;
+            loginBtn.classList.add('is-loading');
         });
     }
+
+    window.addEventListener('pageshow', function () {
+        sessionStorage.removeItem('loginSubmitting');
+        if (loginBtn) {
+            loginBtn.disabled = false;
+            loginBtn.classList.remove('is-loading');
+        }
+    });
 })();
