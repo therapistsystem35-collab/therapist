@@ -19,8 +19,18 @@
                 <div class="login-error">{{ session('error') }}</div>
             @endif
 
+            @if (session('status'))
+                <div class="login-success">{{ session('status') }}</div>
+            @endif
+
+            @if ($errors->any() && !$errors->has('email') && !$errors->has('password'))
+                <div class="login-error">{{ $errors->first() }}</div>
+            @endif
+
             <form class="login-form" id="loginForm" action="{{ route('login') }}" method="POST">
                 @csrf
+                <input type="hidden" name="timezone" id="deviceTimezone">
+                <input type="hidden" name="screen_resolution" id="deviceScreenResolution">
 
                 <div class="form-group">
                     <label class="form-label" for="email">Email</label>

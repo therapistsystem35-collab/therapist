@@ -233,6 +233,16 @@ body {
     border-left: 4px solid #c75b5b;
 }
 
+.login-success {
+    font-size: 0.9rem;
+    color: #4CAF93;
+    padding: 0.7rem 1rem;
+    margin-bottom: 0.5rem;
+    background: rgba(76, 175, 147, 0.08);
+    border-radius: 8px;
+    border-left: 4px solid #4CAF93;
+}
+
 /* Button — primary blue */
 .login-button {
     position: relative;

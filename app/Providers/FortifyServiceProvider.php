@@ -73,7 +73,12 @@ class FortifyServiceProvider extends ServiceProvider
 
             return [
                 Limit::perMinute(60)->by('persecond:'.$throttleKey),
-                Limit::perMinute(3)->by($throttleKey),
+                Limit::perMinute(3)->by($throttleKey)->response(function () {
+                    return redirect('/login')->with(
+                        'error',
+                        'Too many login attempts. Please wait 1 minute before trying again.'
+                    );
+                }),
             ];
         });
     }

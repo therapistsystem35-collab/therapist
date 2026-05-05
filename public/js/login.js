@@ -7,6 +7,16 @@
 (function () {
     'use strict';
 
+    // Collect device signals for fingerprinting
+    var tzInput = document.getElementById('deviceTimezone');
+    var screenInput = document.getElementById('deviceScreenResolution');
+    if (tzInput) {
+        try { tzInput.value = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e) {}
+    }
+    if (screenInput) {
+        screenInput.value = screen.width + 'x' + screen.height;
+    }
+
     var form = document.getElementById('loginForm');
     var loginBtn = document.getElementById('loginBtn');
     var emailInput = document.getElementById('email');

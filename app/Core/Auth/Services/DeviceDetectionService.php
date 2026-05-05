@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Auth\Services;
+
+use App\Core\Auth\Models\DeviceFingerprint;
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Users\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class DeviceDetectionService
+{
+    private const MAX_DEVICES = 3;
+
+    /**
+     * Build a fingerprint hash from request device signals.
+     */
+    public static function getFingerprint(Request $request): string
+    {
+        return md5(
+            $request->userAgent() . '|' .
+            $request->input('timezone', 'unknown') . '|' .
+            $request->input('screen_resolution', 'unknown')
+        );
+    }
+
+    public static function parseBrowser(string $userAgent): string
+    {
+        $agent = strtolower($userAgent);
+
+        if (str_contains($agent, 'edg')) {
+            return 'Edge';
+        }
+        if (str_contains($agent, 'opr') || str_contains($agent, 'opera')) {
+            return 'Opera';
+        }
+        if (str_contains($agent, 'chrome')) {
+            return 'Chrome';
+        }
+        if (str_contains($agent, 'firefox')) {
+            return 'Firefox';
+        }
+        if (str_contains($agent, 'safari')) {
+            return 'Safari';
+        }
+
+        return 'Unknown';
+    }
+
+ 
+    public static function parseOS(string $userAgent): string
+    {
+        $agent = strtolower($userAgent);
+
+        if (str_contains($agent, 'windows')) {
+            return 'Windows';
+        }
+        if (str_contains($agent, 'macintosh') || str_contains($agent, 'mac os')) {
+            return 'MacOS';
+        }
+        if (str_contains($agent, 'iphone')) {
+            return 'iPhone';
+        }
+        if (str_contains($agent, 'android')) {
+            return 'Android';
+        }
+        if (str_contains($agent, 'linux')) {
+            return 'Linux';
+        }
+
+        return 'Unknown';
+    }
+
+    /**
+     * Handle therapist device tracking and max-device enforcement.
+     *
+     * Returns:
+     * - null for allowed login
+     * - 'max_devices' when user reached max allowed devices
+     */
+    public static function handle(User $user, Request $request): ?string
+    {
+        if (! $user->isTherapist()) {
+            return null;
+        }
+
+        $fingerprint = self::getFingerprint($request);
+        $sessionId = $request->session()->getId();
+
+        if (DeviceFingerprint::isKnownDevice((int) $user->id, $fingerprint)) {
+            DeviceFingerprint::query()
+                ->forUser((int) $user->id)
+                ->where('fingerprint_hash', $fingerprint)
+                ->update([
+                    'last_seen_at' => now(),
+                    'session_id' => $sessionId,
+                ]);
+
+            return null;
+        }
+
+        $activeSessionCount = \App\Core\Auth\Models\Session::where('user_id', $user->id)->count();
+        if ($activeSessionCount >= self::MAX_DEVICES) {
+            return 'max_devices';
+        }
+
+        $userAgent = (string) $request->userAgent();
+        $browser = self::parseBrowser($userAgent);
+        $os = self::parseOS($userAgent);
+
+        DeviceFingerprint::create([
+            'user_id' => $user->id,
+            'fingerprint_hash' => $fingerprint,
+            'browser_name' => $browser,
+            'os_name' => $os,
+            'ip_address' => $request->ip(),
+            'session_id' => $sessionId,
+            'last_seen_at' => now(),
+        ]);
+
+        Notification::create([
+            'from_user_id' => $user->id,
+            'to_user_id' => $user->id,
+            'title' => 'New Device Login Detected',
+            'message' => 'A new device logged into your account: ' . $browser . ' on ' . $os . ' (IP: ' . $request->ip() . '). If this was not you, please change your password immediately or contact your administrator.',
+            'type' => 'security',
+            'status' => 'unread',
+        ]);
+
+        return null;
+    }
+}

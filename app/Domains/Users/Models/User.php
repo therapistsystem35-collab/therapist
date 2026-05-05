@@ -243,6 +243,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Session::class);
     }
 
+    public function deviceFingerprints(): HasMany
+    {
+        return $this->hasMany(\App\Core\Auth\Models\DeviceFingerprint::class);
+    }
+
     public function initials(): string
     {
         return Str::of($this->name)

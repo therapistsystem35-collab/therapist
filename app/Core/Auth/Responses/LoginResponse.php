@@ -2,9 +2,11 @@
 
 namespace App\Core\Auth\Responses;
 
+use App\Core\Auth\Services\DeviceDetectionService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -36,6 +38,17 @@ class LoginResponse implements LoginResponseContract
     public function toResponse($request): Response
     {
         $user = $request->user();
+
+        if ($user && $user->isTherapist()) {
+            $deviceResult = DeviceDetectionService::handle($user, $request);
+            if ($deviceResult === 'max_devices') {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.');
+            }
+        }
+
         $path = self::redirectPathForUser($user);
 
         if ($path !== null) {
