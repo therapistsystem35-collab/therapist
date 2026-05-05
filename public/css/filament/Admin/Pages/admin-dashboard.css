@@ -416,3 +416,11 @@
     width: 1rem;
     height: 1rem;
 }
+
+.admin-sidebar-brand-logo {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+    margin-bottom: 8px;
+}

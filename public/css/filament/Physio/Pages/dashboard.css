@@ -135,3 +135,19 @@
 .view-btn:hover {
     opacity: 0.9;
 }
+
+.physio-sidebar-logo-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px 12px 8px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 8px;
+}
+
+.physio-sidebar-logo {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}

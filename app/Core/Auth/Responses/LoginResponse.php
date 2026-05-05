@@ -37,6 +37,23 @@ class LoginResponse implements LoginResponseContract
 
     public function toResponse($request): Response
     {
+        // Check if account is blocked or locked
+        $loginUser = \App\Domains\Users\Models\User::where('email', $request->input('email', ''))->first();
+        if ($loginUser) {
+            $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($loginUser->email);
+            if ($lockStatus['locked']) {
+                \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect('/login')
+                    ->withInput($request->only('email'))
+                    ->with('error', $lockStatus['message'])
+                    ->with('locked_until', $lockStatus['locked_until']?->timestamp);
+            }
+            // Reset attempts on successful login
+            \App\Core\Auth\Services\LoginAttemptService::resetAttempts($loginUser->email);
+        }
+
         $user = $request->user();
 
         if ($user && $user->isTherapist()) {

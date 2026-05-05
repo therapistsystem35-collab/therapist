@@ -48,6 +48,9 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'role',
         'is_active',
+        'login_attempts',
+        'locked_until',
+        'blocked_at',
     ];
 
     /**
@@ -66,6 +69,9 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'blocked_at' => 'datetime',
+            'locked_until' => 'datetime',
+            'login_attempts' => 'integer',
         ];
     }
 
@@ -85,6 +91,22 @@ class User extends Authenticatable implements FilamentUser
     public function isTherapist(): bool
     {
         return $this->role === 'therapist';
+    }
+
+    /**
+     * Determine whether the account is permanently blocked.
+     */
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
+    /**
+     * Determine whether the account is temporarily locked.
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked_until !== null && $this->locked_until->isFuture();
     }
 
     public function isPatient(): bool

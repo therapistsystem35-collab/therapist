@@ -67,6 +67,20 @@ body {
     margin-bottom: 24px;
 }
 
+.login-card__logo-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.login-card__logo {
+    height: 64px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
 .login-card__title {
     margin: 0 0 0.35rem 0;
     font-size: 30px;

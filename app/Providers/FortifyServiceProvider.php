@@ -34,6 +34,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->configureFailedLoginListener();
     }
 
     /**
@@ -69,17 +70,41 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $throttleKey = Str::transliterate(
+                Str::lower($request->input(Fortify::username())) . '|' . $request->ip()
+            );
 
-            return [
-                Limit::perMinute(60)->by('persecond:'.$throttleKey),
-                Limit::perMinute(3)->by($throttleKey)->response(function () {
-                    return redirect('/login')->with(
-                        'error',
-                        'Too many login attempts. Please wait 1 minute before trying again.'
-                    );
-                }),
-            ];
+            // Check if account is locked or blocked BEFORE attempting login
+            $email = (string) $request->input(Fortify::username(), '');
+            if ($email) {
+                $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($email);
+                if ($lockStatus['locked']) {
+                    return Limit::perMinute(0)->by($throttleKey)->response(function () use ($lockStatus) {
+                        return redirect('/login')
+                            ->withInput(request()->only('email'))
+                            ->with('error', $lockStatus['message'])
+                            ->with('locked_until', $lockStatus['locked_until']?->timestamp);
+                    });
+                }
+            }
+
+            return Limit::perMinute(60)->by('persecond:' . $throttleKey);
         });
+    }
+
+    private function configureFailedLoginListener(): void
+    {
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Auth\Events\Failed::class,
+            function (\Illuminate\Auth\Events\Failed $event): void {
+                $email = $event->credentials['email'] ?? '';
+                if ($email) {
+                    $result = \App\Core\Auth\Services\LoginAttemptService::recordFailedAttempt($email);
+                    // Store message in session for display
+                    session()->flash('error', $result['message']);
+                    session()->flash('locked_until', $result['locked_until']?->timestamp);
+                }
+            }
+        );
     }
 }

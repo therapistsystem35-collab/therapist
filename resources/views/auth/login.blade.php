@@ -10,7 +10,15 @@
     <div class="login-page">
         <div class="login-card">
             <header class="login-card__header">
-                <h1 class="login-card__title">TheraLink</h1>
+                <div class="login-card__logo-wrap">
+                    <img
+                        src="{{ asset('Images/Logo.png') }}"
+                        alt="TheraLink Logo"
+                        class="login-card__logo"
+                        loading="eager"
+                        style="height: 72px; width: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;"
+                    >
+                </div>
                 <p class="login-card__tagline">Therapist Management System</p>
                 <p class="login-card__context">Secure access for therapists and administrators</p>
             </header>
@@ -27,7 +35,13 @@
                 <div class="login-error">{{ $errors->first() }}</div>
             @endif
 
-            <form class="login-form" id="loginForm" action="{{ route('login') }}" method="POST">
+            <form
+                class="login-form"
+                id="loginForm"
+                action="{{ route('login') }}"
+                method="POST"
+                data-locked-until="{{ session('locked_until') ?? '' }}"
+            >
                 @csrf
                 <input type="hidden" name="timezone" id="deviceTimezone">
                 <input type="hidden" name="screen_resolution" id="deviceScreenResolution">
