@@ -49,7 +49,7 @@
                     </div>
 
                     <div class="therapists-page__filterbar-right" aria-label="Top action">
-                        <button class="therapists-page__primary-btn" type="button">
+                        <button class="therapists-page__primary-btn" type="button" onclick="openAddTherapist()">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14"></path>
                                 <path d="M5 12h14"></path>
@@ -558,4 +558,8 @@
             </section>
         </div>
     </div>
+
+    @include('filament.admin.TherapistPage.AddTherapist')
+
+    <script src="/js/filament/Therapist/AddTherapistJS.js" defer></script>
 </x-filament::page>
