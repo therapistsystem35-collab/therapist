@@ -48,7 +48,7 @@
                     </div>
 
                     <div class="therapists-page__filterbar-right" aria-label="Top action">
-                        <button class="therapists-page__primary-btn" type="button" onclick="openAddTherapist()">
+                        <button class="therapists-page__primary-btn" type="button" data-at-open>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14"></path>
                                 <path d="M5 12h14"></path>
@@ -69,7 +69,6 @@
                                 <th>Email</th>
                                 <th>Subscription Status</th>
                                 <th>Patients Count</th>
-                                <th>Storage Used</th>
                                 <th>Account Status</th>
                                 <th class="therapists-page__actions-col">Actions</th>
                             </tr>
@@ -144,7 +143,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" style="text-align:center;padding:2rem;color:#9ca3af;">
+                                    <td colspan="7" class="therapists-page__empty">
                                         No therapists found.
                                     </td>
                                 </tr>

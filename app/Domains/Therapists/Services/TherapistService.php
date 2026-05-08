@@ -62,8 +62,40 @@ class TherapistService implements ITherapistService
     {
         $profile = $this->therapistRepository->findById($therapistId);
 
-        if ($dto->name) {
-            $profile->user->update(['name' => $dto->name]);
+        $userUpdates = array_filter([
+            'name' => $dto->name,
+            'email' => $dto->email,
+        ], static fn ($value) => $value !== null && $value !== '');
+
+        if ($dto->password !== null && $dto->password !== '') {
+            $userUpdates['password'] = Hash::make($dto->password);
+        }
+
+        if ($userUpdates !== []) {
+            $profile->user->update($userUpdates);
+        }
+
+        if ($dto->planId !== null || $dto->durationMonths !== null) {
+            $latestSubscription = $profile->user
+                ->subscriptions()
+                ->latest('id')
+                ->first();
+
+            if ($latestSubscription !== null) {
+                $subscriptionUpdates = [];
+
+                if ($dto->planId !== null) {
+                    $subscriptionUpdates['plan_id'] = $dto->planId;
+                }
+
+                if ($dto->durationMonths !== null) {
+                    $newEnd = now()->addMonths($dto->durationMonths);
+                    $subscriptionUpdates['end_date'] = $newEnd;
+                    $subscriptionUpdates['renewal_date'] = $newEnd;
+                }
+
+                $latestSubscription->update($subscriptionUpdates);
+            }
         }
 
         return $this->therapistRepository->update($profile, $dto->toArray());

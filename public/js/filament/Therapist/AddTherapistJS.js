@@ -65,18 +65,30 @@ function atUpdatePrice() {
     }
 }
 
+function atBindTriggers() {
+    document.querySelectorAll('[data-at-open]').forEach((el) => {
+        if (el.dataset.atBound === '1') return;
+        el.dataset.atBound = '1';
+        el.addEventListener('click', openAddTherapist);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    atBindTriggers();
+
     const planEl = document.getElementById('at-plan');
     const durationEl = document.getElementById('at-duration');
-    if (!planEl || !durationEl) return;
-
-    planEl.addEventListener('change', atUpdatePrice);
-    durationEl.addEventListener('change', atUpdatePrice);
+    if (planEl && durationEl) {
+        planEl.addEventListener('change', atUpdatePrice);
+        durationEl.addEventListener('change', atUpdatePrice);
+    }
 
     window.addEventListener('close-add-therapist', () => {
         closeAddTherapist();
     });
 });
+
+document.addEventListener('livewire:navigated', atBindTriggers);
 
 /* Submit (frontend only - no DB) */
 function submitAddTherapist(e) {

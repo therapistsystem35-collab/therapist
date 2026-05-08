@@ -14,6 +14,7 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Admin/Pages/therapist-modal.css') }}" rel="stylesheet">
 
     <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
@@ -47,18 +48,24 @@
                     </div>
 
                     <div class="therapist-details__quick-actions" aria-label="Quick actions">
-                        <a class="therapist-details__btn therapist-details__btn--primary" href="#" onclick="return false;">
+                        <button
+                            type="button"
+                            class="therapist-details__btn therapist-details__btn--primary"
+                            data-et-open
+                        >
                             <span class="therapist-details__btn-icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 11c0-2 2-3 2-5s-1-4-4-4-4 2-4 4c0 2 2 3 2 5"></path>
-                                    <path d="M12 20v-5"></path>
-                                    <path d="M8 20h8"></path>
+                                    <path d="M12 20h9"/>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
                                 </svg>
                             </span>
-                            Change password
-                        </a>
+                            Edit therapist
+                        </button>
 
-                        <a class="therapist-details__btn therapist-details__btn--danger" href="#" onclick="return false;">
+                        <button
+                            type="button"
+                            class="therapist-details__btn therapist-details__btn--danger"
+                        >
                             <span class="therapist-details__btn-icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"></path>
@@ -66,7 +73,7 @@
                                 </svg>
                             </span>
                             Suspend account
-                        </a>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -133,4 +140,10 @@
             </section>
         </div>
     </div>
+
+    {{-- Edit Therapist Modal --}}
+    @include('filament.admin.TherapistPage.EditTherapist')
+
+    {{-- Edit Therapist JS --}}
+    <script src="{{ asset('js/filament/Therapist/EditTherapistJS.js') }}"></script>
 </x-filament::page>

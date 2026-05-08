@@ -370,14 +370,10 @@
     white-space: nowrap;
 }
 
-/* Hide extra legacy columns (UI-only): Patients Count, Storage Used, Account Status */
-.therapists-page__table th:nth-child(5),
-.therapists-page__table td:nth-child(5),
-.therapists-page__table th:nth-child(6),
-.therapists-page__table td:nth-child(6),
-.therapists-page__table th:nth-child(7),
-.therapists-page__table td:nth-child(7) {
-    display: none;
+.therapists-page__empty {
+    text-align: center;
+    padding: 2rem;
+    color: #9ca3af;
 }
 
 .therapists-page__phone {

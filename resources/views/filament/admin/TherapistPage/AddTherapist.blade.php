@@ -336,6 +336,8 @@
                     <button
                         id="at-submit"
                         type="submit"
+                        wire:loading.attr="disabled"
+                        wire:target="createTherapist"
                         style="
                             height:2.5rem;padding:0 1.25rem;
                             border:1px solid #3e6ab3;border-radius:0.65rem;
@@ -350,7 +352,8 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                             <path d="M12 5v14M5 12h14"/>
                         </svg>
-                        Create therapist
+                        <span wire:loading.remove wire:target="createTherapist">Create therapist</span>
+                        <span wire:loading wire:target="createTherapist">Creating…</span>
                     </button>
                 </div>
 
