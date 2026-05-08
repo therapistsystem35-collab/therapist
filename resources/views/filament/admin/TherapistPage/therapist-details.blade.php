@@ -1,7 +1,7 @@
 @php
     $subscriptionVariant = match ($subscriptionStatus) {
         'Active' => 'success',
-        'Trial' => 'neutral',
+        'Trial', 'None' => 'neutral',
         default => 'danger',
     };
 
@@ -63,16 +63,33 @@
                         </button>
 
                         <button
+                            class="therapist-details__btn {{ $this->isActive ? 'therapist-details__btn--danger' : 'therapist-details__btn--success' }}"
                             type="button"
-                            class="therapist-details__btn therapist-details__btn--danger"
+                            wire:click="toggleStatus"
+                            wire:confirm="{{ $this->isActive ? 'Are you sure you want to suspend this therapist? They will lose access immediately.' : 'Are you sure you want to activate this therapist?' }}"
+                            wire:loading.attr="disabled"
+                            wire:target="toggleStatus"
                         >
-                            <span class="therapist-details__btn-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"></path>
-                                    <path d="M6 14h12l-2 8H8l-2-8Z"></path>
-                                </svg>
+                            <span class="therapist-details__btn-inner" wire:loading.remove wire:target="toggleStatus">
+                                <span class="therapist-details__btn-icon" aria-hidden="true">
+                                    @if ($this->isActive)
+                                        {{-- Suspend icon --}}
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
+                                            <path d="M6 14h12l-2 8H8l-2-8Z"/>
+                                        </svg>
+                                    @else
+                                        {{-- Activate icon --}}
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                                        </svg>
+                                    @endif
+                                </span>
+                                {{ $this->isActive ? 'Suspend account' : 'Activate account' }}
                             </span>
-                            Suspend account
+                            <span wire:loading wire:target="toggleStatus">
+                                Processing…
+                            </span>
                         </button>
                     </div>
                 </div>

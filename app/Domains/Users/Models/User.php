@@ -134,8 +134,8 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return match ($panel->getId()) {
-            'admin' => $this->isAdmin(),
-            'physio' => $this->isPhysioTherapist(),
+            'admin' => $this->isAdmin() && (bool) $this->is_active,
+            'physio' => $this->isPhysioTherapist() && (bool) $this->is_active,
             default => false,
         };
     }
