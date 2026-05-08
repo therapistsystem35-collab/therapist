@@ -65,7 +65,7 @@
             </div>
 
             {{-- FORM --}}
-            <form id="at-form" onsubmit="submitAddTherapist(event)" novalidate>
+            <form id="at-form" wire:submit="createTherapist" novalidate>
 
                 {{-- ── SECTION 1: Account credentials ── --}}
                 <div style="padding:1.1rem 1.5rem 0;">
@@ -81,6 +81,7 @@
                             </label>
                             <input
                                 id="at-email" name="email" type="email"
+                                wire:model.defer="createData.email"
                                 placeholder="doctor@clinic.com" required autocomplete="off"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -96,6 +97,7 @@
                             <div style="position:relative;">
                                 <input
                                     id="at-password" name="password" type="password"
+                                    wire:model.defer="createData.password"
                                     placeholder="Min. 8 characters" required autocomplete="new-password"
                                     style="height:2.5rem;padding:0 2.6rem 0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                     onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -132,7 +134,8 @@
                                 Full name <span style="color:#ef4444;">*</span>
                             </label>
                             <input
-                                id="at-fullname" name="fullname" type="text"
+                                id="at-fullname" name="name" type="text"
+                                wire:model.defer="createData.name"
                                 placeholder="Dr. First Last" required
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -147,6 +150,7 @@
                             </label>
                             <input
                                 id="at-phone" name="phone" type="tel"
+                                wire:model.defer="createData.phone"
                                 placeholder="+1 (555) 000-0000" required
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -161,6 +165,7 @@
                             </label>
                             <input
                                 id="at-dob" name="dob" type="date" required
+                                wire:model.defer="createData.dob"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
                                 onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
@@ -186,14 +191,13 @@
                             </label>
                             <select
                                 id="at-type" name="type" required
+                                wire:model.defer="createData.type"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3'"
                                 onblur="this.style.borderColor='#d1d5db'"
                             >
                                 <option value="" disabled selected>Select type…</option>
                                 <option value="Physical Therapist">Physical Therapist</option>
-                                <option value="psychologists">Psychologist</option>
-                                <option value="psychiatrists">Psychiatrist</option>
                             </select>
                         </div>
 
@@ -204,6 +208,7 @@
                             </label>
                             <input
                                 id="at-license-nb" name="license_nb" type="text"
+                                wire:model.defer="createData.license_nb"
                                 placeholder="e.g. PT-2024-00123" required
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -218,6 +223,7 @@
                             </label>
                             <input
                                 id="at-clinic-address" name="clinic_address" type="text"
+                                wire:model.defer="createData.clinic_address"
                                 placeholder="123 Main St, City, State" required
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -243,15 +249,21 @@
                                 Plan <span style="color:#ef4444;">*</span>
                             </label>
                             <select
-                                id="at-plan" name="subscription_plan" required
+                                id="at-plan" name="plan_id" required
+                                wire:model.defer="createData.plan_id"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3'"
                                 onblur="this.style.borderColor='#d1d5db'"
                             >
                                 <option value="" disabled selected>Select plan…</option>
-                                <option value="basic">Basic — $19 / mo</option>
-                                <option value="professional">Professional — $49 / mo</option>
-                                <option value="enterprise">Enterprise — $99 / mo</option>
+                                @foreach ($this->selectableSubscriptionPlans as $dbPlan)
+                                    @php
+                                        $planEnum = \App\Domains\Subscriptions\Enums\SubscriptionPlan::tryFrom($dbPlan->name);
+                                    @endphp
+                                    @if ($planEnum !== null)
+                                        <option value="{{ $dbPlan->id }}">{{ $planEnum->label() }} — ${{ $planEnum->monthlyPriceUsd() }} / mo</option>
+                                    @endif
+                                @endforeach
                             </select>
                         </div>
 
@@ -261,7 +273,8 @@
                                 Duration <span style="color:#ef4444;">*</span>
                             </label>
                             <select
-                                id="at-duration" name="subscription_duration" required
+                                id="at-duration" name="duration_months" required
+                                wire:model.defer="createData.duration_months"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3'"
                                 onblur="this.style.borderColor='#d1d5db'"

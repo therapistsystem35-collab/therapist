@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,16 +23,13 @@ class TherapistProfileFactory extends Factory
     {
         return [
             'user_id' => User::factory()->therapist(),
-            'fullname' => fake()->name(),
-            'type' => fake()->randomElement(TherapistProfile::allowedTypes()),
+            'type' => fake()->randomElement(array_map(
+                static fn (TherapistType $type): string => $type->value,
+                TherapistType::cases(),
+            )),
             'license_nb' => fake()->bothify('LIC-####'),
-            'lisence_expiry' => now()->addYear(),
             'phone' => fake()->phoneNumber(),
             'dob' => now()->subYears(30),
-            'highest_degree' => 'BSc',
-            'university' => fake()->company(),
-            'years_experience' => fake()->numberBetween(1, 20),
-            'clinic_name' => fake()->company(),
             'clinic_address' => fake()->address(),
         ];
     }

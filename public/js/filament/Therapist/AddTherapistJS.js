@@ -37,8 +37,12 @@ function atTogglePw() {
         : '<path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>';
 }
 
-/* Live price preview */
-const AT_PRICES = { basic: 19, professional: 49, enterprise: 99 };
+/* Live price preview — amounts come from enum-backed server map (plan DB id → USD/mo) */
+function atPlanPricesById() {
+    return window.AT_PLAN_MONTHLY_PRICES_BY_ID && typeof window.AT_PLAN_MONTHLY_PRICES_BY_ID === 'object'
+        ? window.AT_PLAN_MONTHLY_PRICES_BY_ID
+        : {};
+}
 
 function atUpdatePrice() {
     const planEl = document.getElementById('at-plan');
@@ -48,11 +52,12 @@ function atUpdatePrice() {
 
     if (!planEl || !durationEl || !preview || !total) return;
 
-    const plan = planEl.value;
+    const planId = planEl.value;
     const duration = Number.parseInt(durationEl.value, 10);
+    const pricePerMo = atPlanPricesById()[planId];
 
-    if (plan && duration) {
-        const amount = AT_PRICES[plan] * duration;
+    if (planId && duration && typeof pricePerMo === 'number') {
+        const amount = pricePerMo * duration;
         total.textContent = '$' + amount.toLocaleString() + ' total';
         preview.style.display = 'flex';
     } else {
@@ -67,6 +72,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     planEl.addEventListener('change', atUpdatePrice);
     durationEl.addEventListener('change', atUpdatePrice);
+
+    window.addEventListener('close-add-therapist', () => {
+        closeAddTherapist();
+    });
 });
 
 /* Submit (frontend only - no DB) */

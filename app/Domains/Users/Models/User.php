@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Users\Models;
 
 use App\Core\Auth\Models\Session;
@@ -16,7 +18,9 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -66,6 +70,7 @@ class User extends Authenticatable implements FilamentUser
     protected function casts(): array
     {
         return [
+            'role' => UserRole::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
@@ -85,12 +90,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === UserRole::Admin;
     }
 
     public function isTherapist(): bool
     {
-        return $this->role === 'therapist';
+        return $this->role === UserRole::Therapist;
     }
 
     /**
@@ -111,7 +116,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function isPatient(): bool
     {
-        return $this->role === 'patient';
+        return $this->role === UserRole::Patient;
     }
 
     /**
@@ -119,11 +124,11 @@ class User extends Authenticatable implements FilamentUser
      */
     public function isPhysioTherapist(): bool
     {
-        if ($this->role !== 'therapist') {
+        if ($this->role !== UserRole::Therapist) {
             return false;
         }
 
-        return $this->therapistProfile?->type === 'Physical Therapist';
+        return $this->therapistProfile?->type === TherapistType::PhysicalTherapist;
     }
 
     public function canAccessPanel(Panel $panel): bool

@@ -3,10 +3,9 @@
 namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,10 +24,12 @@ class LoginResponse implements LoginResponseContract
         if (! $user) {
             return null;
         }
-        if ($user->role === 'admin') {
+
+        if ($user->role === UserRole::Admin) {
             return '/admin-dashboard';
         }
-        if ($user->role === 'therapist') {
+
+        if ($user->role === UserRole::Therapist) {
             return '/physio-dashboard';
         }
 
@@ -45,6 +46,7 @@ class LoginResponse implements LoginResponseContract
                 \Illuminate\Support\Facades\Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
+
                 return redirect('/login')
                     ->withInput($request->only('email'))
                     ->with('error', $lockStatus['message'])
@@ -62,6 +64,7 @@ class LoginResponse implements LoginResponseContract
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
+
                 return redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.');
             }
         }

@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('therapist_profiles', function (Blueprint $table) {
+            $table->dropColumn([
+                'fullname',
+                'lisence_expiry',
+                'highest_degree',
+                'years_experience',
+                'clinic_name',
+            ]);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('therapist_profiles', function (Blueprint $table) {
+            $table->string('fullname')->nullable();
+            $table->date('lisence_expiry')->nullable();
+            $table->string('highest_degree')->nullable();
+            $table->unsignedInteger('years_experience')->nullable();
+            $table->string('clinic_name')->nullable();
+        });
+    }
+};

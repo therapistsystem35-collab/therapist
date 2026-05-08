@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Therapists\Services;
+
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Therapists\DTO\CreateTherapistDTO;
+use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class TherapistService implements ITherapistService
+{
+    public function __construct(
+        private readonly ITherapistRepository $therapistRepository,
+    ) {}
+
+    public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
+    {
+        return DB::transaction(function () use ($dto) {
+
+            $user = User::create([
+                'name' => $dto->name,
+                'email' => $dto->email,
+                'password' => Hash::make($dto->password),
+                'role' => UserRole::Therapist->value,
+                'is_active' => true,
+            ]);
+
+            $profile = $this->therapistRepository->create($user, [
+                'type' => $dto->type->value,
+                'license_nb' => $dto->licenseNb,
+                'phone' => $dto->phone,
+                'dob' => $dto->dob,
+                'clinic_address' => $dto->clinicAddress,
+            ]);
+
+            Subscription::create([
+                'therapist_id' => $user->id,
+                'plan_id' => $dto->planId,
+                'status' => SubscriptionStatus::Trial->value,
+                'start_date' => now(),
+                'end_date' => now()->addMonths($dto->durationMonths),
+                'renewal_date' => now()->addMonths($dto->durationMonths),
+                'auto_renew' => false,
+            ]);
+
+            return $profile;
+        });
+    }
+
+    // kel shi mntrko fade bel dtos bthoto null d8re
+    public function updateTherapist(int $therapistId, UpdateTherapistDTO $dto): TherapistProfile
+    {
+        $profile = $this->therapistRepository->findById($therapistId);
+
+        if ($dto->name) {
+            $profile->user->update(['name' => $dto->name]);
+        }
+
+        return $this->therapistRepository->update($profile, $dto->toArray());
+    }
+
+    public function toggleTherapistStatus(int $therapistId, bool $isActive): void
+    {
+        $profile = $this->therapistRepository->findById($therapistId);
+
+        $profile->user->update(['is_active' => $isActive]);
+
+        $profile->user
+            ->subscriptions()
+            ->whereIn('status', [
+                SubscriptionStatus::Active->value,
+                SubscriptionStatus::Trial->value,
+                SubscriptionStatus::Suspended->value,
+            ])
+            ->update([
+                'status' => $isActive
+                    ? SubscriptionStatus::Active->value
+                    : SubscriptionStatus::Suspended->value,
+            ]);
+    }
+
+    public function deleteTherapist(int $therapistId): void
+    {
+        $profile = $this->therapistRepository->findById($therapistId);
+
+        // cascadeOnDelete on user_id handles profile deletion
+        $profile->user->delete();
+    }
+
+    public function getAll(): Collection
+    {
+        return $this->therapistRepository->getAll();
+    }
+
+    public function findById(int $id): TherapistProfile
+    {
+        return $this->therapistRepository->findById($id);
+    }
+}
