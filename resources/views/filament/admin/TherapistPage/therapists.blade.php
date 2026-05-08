@@ -4,15 +4,6 @@
 
     <div class="admin-page-shell">
         <div class="admin-page-shell__card therapists-page">
-            <header class="therapists-page__header">
-                <div>
-                    <h1 class="therapists-page__title">Therapists</h1>
-                    <p class="therapists-page__subtitle">
-                        Manage therapist accounts, subscriptions, verification, and storage usage in one place.
-                    </p>
-                </div>
-            </header>
-
             <section class="therapists-page__toolbar" aria-label="Therapist filters">
                 <div class="therapists-page__filterbar">
                     <div class="therapists-page__filterbar-left" role="group" aria-label="Filter controls">
@@ -59,8 +50,30 @@
                 </div>
             </section>
 
-            <section class="therapists-page__table-scroller" aria-label="Therapists table">
-                <div class="therapists-page__table-wrap">
+            <section
+                id="therapists-table-section"
+                class="therapists-page__table-scroller"
+                aria-label="Therapists table"
+            >
+                <div class="therapists-page__table-container" style="position:relative;">
+
+                    {{-- Loading overlay --}}
+                    <div
+                        wire:loading
+                        wire:target="goToPage"
+                        class="therapists-page__table-loading"
+                    >
+                        <div class="therapists-page__table-loading-bar"></div>
+                    </div>
+
+                    {{-- Dim the table while loading --}}
+                    <div
+                        wire:loading
+                        wire:target="goToPage"
+                        style="position:absolute;inset:0;background:rgba(255,255,255,0.6);z-index:5;border-radius:0.5rem;"
+                    ></div>
+
+                    <div class="therapists-page__table-wrap">
                     <table class="therapists-page__table">
                         <thead>
                             <tr>
@@ -150,8 +163,103 @@
                             @endforelse
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </section>
+
+            @php
+                $paginator    = $this->therapists;
+                $total        = $paginator->total();
+                $currentPage  = $paginator->currentPage();
+                $lastPage     = $paginator->lastPage();
+                $from         = $paginator->firstItem() ?? 0;
+                $to           = $paginator->lastItem() ?? 0;
+
+                // Build page range: show max 5 page buttons around current page
+                $start = max(1, $currentPage - 2);
+                $end   = min($lastPage, $currentPage + 2);
+            @endphp
+
+            @if ($total > 0)
+            <section class="therapists-page__pagination" aria-label="Pagination">
+                <div class="therapists-page__pagination-wrap">
+
+                    {{-- Showing info --}}
+                    <p class="therapists-page__pagination-info">
+                        Showing <strong>{{ $from }}–{{ $to }}</strong>
+                        of <strong>{{ $total }}</strong> therapists
+                    </p>
+
+                    {{-- Page controls --}}
+                    @if ($lastPage > 1)
+                    <div class="therapists-page__pagination-controls" role="navigation" aria-label="Page navigation">
+
+                        {{-- Previous --}}
+                        <button
+                            class="therapists-page__page-btn therapists-page__page-btn--arrow"
+                            type="button"
+                            aria-label="Previous page"
+                            wire:click="goToPage({{ $currentPage - 1 }})"
+                            @if($currentPage <= 1) disabled @endif
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m15 18-6-6 6-6"/>
+                            </svg>
+                        </button>
+
+                        {{-- First page if not in range --}}
+                        @if ($start > 1)
+                            <button
+                                class="therapists-page__page-btn"
+                                type="button"
+                                wire:click="goToPage(1)"
+                            >1</button>
+                            @if ($start > 2)
+                                <span class="therapists-page__page-dots">…</span>
+                            @endif
+                        @endif
+
+                        {{-- Page number buttons --}}
+                        @for ($i = $start; $i <= $end; $i++)
+                            <button
+                                class="therapists-page__page-btn {{ $i === $currentPage ? 'therapists-page__page-btn--active' : '' }}"
+                                type="button"
+                                wire:click="goToPage({{ $i }})"
+                                @if($i === $currentPage) aria-current="page" @endif
+                            >{{ $i }}</button>
+                        @endfor
+
+                        {{-- Last page if not in range --}}
+                        @if ($end < $lastPage)
+                            @if ($end < $lastPage - 1)
+                                <span class="therapists-page__page-dots">…</span>
+                            @endif
+                            <button
+                                class="therapists-page__page-btn"
+                                type="button"
+                                wire:click="goToPage({{ $lastPage }})"
+                            >{{ $lastPage }}</button>
+                        @endif
+
+                        {{-- Next --}}
+                        <button
+                            class="therapists-page__page-btn therapists-page__page-btn--arrow"
+                            type="button"
+                            aria-label="Next page"
+                            wire:click="goToPage({{ $currentPage + 1 }})"
+                            @if($currentPage >= $lastPage) disabled @endif
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m9 18 6-6-6-6"/>
+                            </svg>
+                        </button>
+
+                    </div>
+                    @endif
+
+                </div>
+            </section>
+            @endif
 
         </div>
     </div>
@@ -162,4 +270,14 @@
         window.AT_PLAN_MONTHLY_PRICES_BY_ID = @json($this->planMonthlyPricesById);
     </script>
     <script src="{{ asset('js/filament/Therapist/AddTherapistJS.js') }}"></script>
+
+    <script>
+        // Scroll to top of table after Livewire page change
+        window.addEventListener('page-changed', () => {
+            const section = document.getElementById('therapists-table-section');
+            if (section) {
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    </script>
 </x-filament::page>

@@ -12,10 +12,11 @@ use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use UnitEnum;
 
@@ -30,6 +31,10 @@ class Therapists extends Page
     protected static ?string $title = 'Therapists';
 
     protected static ?int $navigationSort = 10;
+
+    public int $currentPage = 1;
+
+    public int $perPage = 10;
 
     public array $createData = [
         'email' => '',
@@ -53,20 +58,16 @@ class Therapists extends Page
 
     protected ToggleTherapistStatusAction $toggleAction;
 
-    protected ITherapistService $therapistService;
-
     public function boot(
         CreateTherapistAction $createAction,
         UpdateTherapistAction $updateAction,
         DeleteTherapistAction $deleteAction,
         ToggleTherapistStatusAction $toggleAction,
-        ITherapistService $therapistService,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->deleteAction = $deleteAction;
         $this->toggleAction = $toggleAction;
-        $this->therapistService = $therapistService;
     }
 
     protected function rules(): array
@@ -140,9 +141,21 @@ class Therapists extends Page
     }
 
     // ── Provides therapist list to the blade view ──
-    public function getTherapistsProperty(): Collection
+    public function getTherapistsProperty(): LengthAwarePaginator
     {
-        return $this->therapistService->getAll();
+        return TherapistProfile::with([
+            'user',
+            'user.subscriptions.plan',
+            'user.therapistPatients',
+        ])
+            ->orderBy('id', 'desc')
+            ->paginate($this->perPage, ['*'], 'page', $this->currentPage);
+    }
+
+    public function goToPage(int $page): void
+    {
+        $this->currentPage = $page;
+        $this->dispatch('page-changed');
     }
 
     /**

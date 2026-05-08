@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
@@ -16,7 +18,7 @@ class LoginResponse implements LoginResponseContract
      * Therapist specialization lives on therapist_profiles; panel access is enforced by middleware.
      *
      * - admin → /admin-dashboard
-     * - therapist → /physio-dashboard (EnsureUserIsPhysioTherapist may still return 403 until profile fits)
+     * - therapist → /physio-dashboard (wrong specialization still yields 403 via Filament auth)
      * - patient → null until a patient dashboard route exists
      */
     public static function redirectPathForUser(?User $user): ?string
@@ -57,6 +59,16 @@ class LoginResponse implements LoginResponseContract
         }
 
         $user = $request->user();
+
+        if ($user instanceof User && ! $user->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')
+                ->withInput($request->only('email'))
+                ->with('error', 'Your account is suspended. Contact your administrator.');
+        }
 
         if ($user && $user->isTherapist()) {
             $deviceResult = DeviceDetectionService::handle($user, $request);

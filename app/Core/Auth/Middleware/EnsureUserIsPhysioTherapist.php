@@ -28,7 +28,7 @@ class EnsureUserIsPhysioTherapist
             $request->session()->regenerateToken();
 
             return redirect('/login')
-                ->with('error', 'Your account has been suspended. Please contact your administrator.');
+                ->with('error', 'Your account is suspended. Contact your administrator.');
         }
 
         return $next($request);
