@@ -22,6 +22,16 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Therapists\Interface\Services\ITherapistService::class,
             \App\Domains\Therapists\Services\TherapistService::class,
         );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository::class,
+            \App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService::class,
+            \App\Domains\Subscriptions\Services\SubscriptionPlanService::class,
+        );
     }
 
     /**
@@ -29,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Subscriptions\Models\SubscriptionPlan::class,
+            \App\Domains\Subscriptions\Policies\SubscriptionPlanPolicy::class,
+        );
+
         \Illuminate\Support\Facades\Event::listen(
             \Illuminate\Auth\Events\Logout::class,
             function (\Illuminate\Auth\Events\Logout $event): void {

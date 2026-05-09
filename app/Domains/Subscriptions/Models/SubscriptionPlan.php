@@ -2,6 +2,7 @@
 
 namespace App\Domains\Subscriptions\Models;
 
+use App\Domains\Subscriptions\Enums\BillingCycle;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,7 @@ class SubscriptionPlan extends Model
     {
         return [
             'price' => 'float',
+            'billing_cycle' => BillingCycle::class,
             'is_active' => 'boolean',
             'max_patients' => 'integer',
             'max_documents' => 'integer',
