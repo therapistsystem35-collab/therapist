@@ -14,10 +14,17 @@ use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
+use Livewire\WithPagination;
 use UnitEnum;
 
 class ActivityLogs extends Page
 {
+    use WithPagination;
+
+    private const LOGS_PER_PAGE = 50;
+
+    private const LOGS_MAX_PAGES = 200;
+
     protected static ?string $slug = 'logs';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
@@ -40,6 +47,72 @@ class ActivityLogs extends Page
         'class' => 'activity-logs-page',
     ];
 
+    public string $filterSearch = '';
+
+    public string $filterRole = '';
+
+    public string $filterActionKey = '';
+
+    public string $filterDatePreset = 'all';
+
+    public ?string $filterDateFrom = null;
+
+    public ?string $filterDateTo = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $detailRow = null;
+
+    public function updatedFilterSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterRole(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterActionKey(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterDatePreset(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterDateFrom(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterDateTo(): void
+    {
+        $this->resetPage();
+    }
+
+    public function openDetail(int $logId): void
+    {
+        $log = $this->auditLogRepository()->find($logId);
+        $this->detailRow = $log !== null ? $this->formatLogRow($log) : null;
+    }
+
+    public function closeDetail(): void
+    {
+        $this->detailRow = null;
+    }
+
+    public function hasActiveFilters(): bool
+    {
+        return $this->filterSearch !== ''
+            || $this->filterRole !== ''
+            || $this->filterActionKey !== ''
+            || $this->filterDatePreset !== 'all'
+            || filled($this->filterDateFrom)
+            || filled($this->filterDateTo);
+    }
+
     public function getHeading(): string|Htmlable|null
     {
         return null;
@@ -55,37 +128,38 @@ class ActivityLogs extends Page
      */
     protected function getViewData(): array
     {
-        $logRows = $this->formattedLogRows();
+        $paginator = $this->auditLogRepository()->paginateForAdminTable(
+            page: $this->getPage(),
+            perPage: self::LOGS_PER_PAGE,
+            maxPages: self::LOGS_MAX_PAGES,
+            search: $this->filterSearch !== '' ? $this->filterSearch : null,
+            roleFilter: $this->filterRole !== '' ? $this->filterRole : null,
+            actionKey: $this->filterActionKey !== '' ? $this->filterActionKey : null,
+            datePreset: $this->filterDatePreset,
+            dateFrom: $this->filterDateFrom,
+            dateTo: $this->filterDateTo,
+        );
+
+        $logRows = $paginator->getCollection()
+            ->map(fn (AuditLog $log): array => $this->formatLogRow($log))
+            ->values()
+            ->all();
+
+        $actionFilterOptions = [];
+        foreach ($this->auditLogRepository()->listDistinctActions() as $action) {
+            $actionFilterOptions[] = [
+                'value' => $action,
+                'label' => $this->actionLabel($action),
+            ];
+        }
 
         return array_merge(parent::getViewData(), [
+            'logsPaginator' => $paginator,
             'logRows' => $logRows,
-            'actionFilterOptions' => $this->buildActionFilterOptions($logRows),
+            'actionFilterOptions' => $actionFilterOptions,
             'insights' => $this->insightsCards(),
+            'filtersActive' => $this->hasActiveFilters(),
         ]);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $logRows
-     * @return list<array{value: string, label: string}>
-     */
-    private function buildActionFilterOptions(array $logRows): array
-    {
-        $map = [];
-        foreach ($logRows as $row) {
-            $key = (string) ($row['action_key'] ?? '');
-            if ($key === '') {
-                continue;
-            }
-            $map[$key] ??= (string) ($row['action'] ?? $key);
-        }
-        ksort($map);
-
-        $out = [];
-        foreach ($map as $value => $label) {
-            $out[] = ['value' => $value, 'label' => $label];
-        }
-
-        return $out;
     }
 
     private function auditLogRepository(): IAuditLogRepository
@@ -131,16 +205,6 @@ class ActivityLogs extends Page
                 'meta' => 'Events without user_id',
             ],
         ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function formattedLogRows(): array
-    {
-        return $this->auditLogRepository()->listRecent(100)
-            ->map(fn (AuditLog $log): array => $this->formatLogRow($log))
-            ->all();
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Domains\System_Loggings\Interface\Repositories;
 use App\Domains\System_Loggings\Models\AuditLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 interface IAuditLogRepository
 {
@@ -27,4 +28,29 @@ interface IAuditLogRepository
     public function countWithUserSince(Carbon $moment): int;
 
     public function countWithoutUserSince(Carbon $moment): int;
+
+    public function find(int $id): ?AuditLog;
+
+    /**
+     * Distinct `action` values, sorted ascending (for filter dropdowns).
+     *
+     * @return list<string>
+     */
+    public function listDistinctActions(): array;
+
+    /**
+     * Paginated audit rows for the admin logs UI (newest first).
+     * Total rows are capped at `$maxPages * $perPage` so navigation never exceeds `$maxPages` pages.
+     */
+    public function paginateForAdminTable(
+        int $page,
+        int $perPage,
+        int $maxPages,
+        ?string $search,
+        ?string $roleFilter,
+        ?string $actionKey,
+        string $datePreset,
+        ?string $dateFrom,
+        ?string $dateTo,
+    ): LengthAwarePaginator;
 }

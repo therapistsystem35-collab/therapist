@@ -11,6 +11,10 @@
     padding: 1.25rem;
 }
 
+.dark .logs-page {
+    color-scheme: dark;
+}
+
 .logs-page__filters {
     display: grid;
     gap: 1rem;
@@ -18,6 +22,10 @@
     padding-bottom: 1rem;
     margin-bottom: 1rem;
     border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.dark .logs-page__filters {
+    border-bottom-color: rgba(148, 163, 184, 0.22);
 }
 
 .logs-page__filter {
@@ -42,6 +50,21 @@
     font-size: 0.92rem;
     background-color: #ffffff;
     color: #0f172a;
+}
+
+.dark .logs-page__label {
+    color: rgba(148, 163, 184, 0.92);
+}
+
+.dark .logs-page__input,
+.dark .logs-page__select {
+    border-color: rgba(148, 163, 184, 0.32);
+    background-color: rgba(15, 23, 42, 0.65);
+    color: #f1f5f9;
+}
+
+.dark .logs-page__input::placeholder {
+    color: rgba(148, 163, 184, 0.55);
 }
 
 .logs-page__insights {
@@ -73,9 +96,50 @@
 .logs-page__summary-card {
     border-radius: 1rem;
     border: 1px solid rgba(148, 163, 184, 0.55);
+    border-left-width: 4px;
+    border-left-color: rgba(148, 163, 184, 0.75);
     padding: 1rem 1.25rem;
     background: linear-gradient(145deg, rgba(248, 250, 252, 0.98), rgba(255, 255, 255, 0.92));
     box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+}
+
+/* Accent stripes — order matches ActivityLogs insights: today, plans week, actors week, system week */
+.logs-page__insights-grid .logs-page__summary-card:nth-child(1) {
+    border-left-color: #3e6ab3;
+}
+
+.logs-page__insights-grid .logs-page__summary-card:nth-child(2) {
+    border-left-color: #4caf93;
+}
+
+.logs-page__insights-grid .logs-page__summary-card:nth-child(3) {
+    border-left-color: #f59e0b;
+}
+
+.logs-page__insights-grid .logs-page__summary-card:nth-child(4) {
+    border-left-color: #8b5cf6;
+}
+
+.dark .logs-page__insights-grid .logs-page__summary-card:nth-child(1) {
+    border-left-color: #7c9fd9;
+}
+
+.dark .logs-page__insights-grid .logs-page__summary-card:nth-child(2) {
+    border-left-color: #6fd4b4;
+}
+
+.dark .logs-page__insights-grid .logs-page__summary-card:nth-child(3) {
+    border-left-color: #fbbf24;
+}
+
+.dark .logs-page__insights-grid .logs-page__summary-card:nth-child(4) {
+    border-left-color: #a78bfa;
+}
+
+.dark .logs-page__summary-card {
+    border-color: rgba(148, 163, 184, 0.26);
+    background: linear-gradient(155deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.92));
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.4);
 }
 
 .logs-page__summary-label {
@@ -101,6 +165,18 @@
     color: rgba(100, 116, 139, 0.98);
 }
 
+.dark .logs-page__summary-label {
+    color: rgba(148, 163, 184, 0.88);
+}
+
+.dark .logs-page__summary-value {
+    color: #f8fafc;
+}
+
+.dark .logs-page__summary-meta {
+    color: rgba(148, 163, 184, 0.88);
+}
+
 .logs-page__table-section {
     margin-top: 0.25rem;
 }
@@ -111,6 +187,7 @@
 
 .logs-page__table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 0.86rem;
 }
@@ -130,10 +207,67 @@
     border-bottom: 1px solid rgba(226, 232, 240, 0.95);
 }
 
+.logs-page__th--narrow {
+    width: 9rem;
+}
+
+.logs-page__th--status {
+    width: 6.5rem;
+}
+
+.logs-page__th--action {
+    width: 3.25rem;
+}
+
 .logs-page__table td {
     padding: 0.85rem 0.75rem;
     border-bottom: 1px solid rgba(226, 232, 240, 0.88);
     vertical-align: middle;
+}
+
+.logs-page__cell--ellipsis {
+    overflow: hidden;
+    max-width: 0;
+}
+
+.logs-page__ellipsis {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.logs-page__cell--status {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.logs-page__user--clip {
+    min-width: 0;
+}
+
+.logs-page__user--clip .logs-page__user-meta {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dark .logs-page__table thead tr {
+    background-color: rgba(30, 41, 59, 0.92);
+}
+
+.dark .logs-page__table th {
+    color: rgba(203, 213, 225, 0.96);
+    border-bottom-color: rgba(148, 163, 184, 0.28);
+}
+
+.dark .logs-page__table td {
+    border-bottom-color: rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+}
+
+.dark .logs-page__table tbody tr:hover td {
+    background-color: rgba(30, 41, 59, 0.42);
 }
 
 .logs-page__datetime {
@@ -172,12 +306,21 @@
     color: #0f172a;
 }
 
+.dark .logs-page__datetime {
+    color: #cbd5e1;
+}
+
+.dark .logs-page__user-name {
+    color: #f8fafc;
+}
+
+.dark .logs-page__target {
+    color: #e2e8f0;
+}
+
 .logs-page__target {
-    display: inline-block;
-    max-width: 260px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: block;
+    max-width: 100%;
 }
 
 .logs-page__empty-cell {
@@ -187,10 +330,76 @@
     font-size: 0.92rem;
 }
 
-@media (max-width: 720px) {
-    .logs-page__target {
-        max-width: 160px;
-    }
+.dark .logs-page__empty-cell {
+    color: rgba(148, 163, 184, 0.95);
+}
+
+/* Pagination (default Laravel / Livewire views) */
+.logs-page__pagination {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: center;
+}
+
+.logs-page__pagination nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem 0.5rem;
+}
+
+.logs-page__pagination a,
+.logs-page__pagination span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0 0.5rem;
+    border-radius: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.logs-page__pagination a {
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    background: #ffffff;
+    color: #334155;
+}
+
+.logs-page__pagination a:hover {
+    border-color: #3e6ab3;
+    color: #3e6ab3;
+}
+
+.logs-page__pagination span[aria-current="page"] span,
+.logs-page__pagination span[aria-current="page"] {
+    border-radius: 0.5rem;
+}
+
+.logs-page__pagination span.text-gray-700,
+.logs-page__pagination .pagination .active span {
+    background: #3e6ab3;
+    border-color: #3e6ab3;
+    color: #ffffff;
+}
+
+.logs-page__pagination span.text-gray-500,
+.logs-page__pagination .disabled span {
+    opacity: 0.45;
+}
+
+.dark .logs-page__pagination a {
+    border-color: rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+}
+
+.dark .logs-page__pagination a:hover {
+    border-color: #7c9fd9;
+    color: #93b4e8;
 }
 
 body.logs-page__modal-open {
@@ -201,6 +410,10 @@ body.logs-page__modal-open {
     margin: 0 0 0.75rem;
     font-size: 0.82rem;
     color: rgba(100, 116, 139, 0.98);
+}
+
+.dark .logs-page__filter-hint {
+    color: rgba(148, 163, 184, 0.9);
 }
 
 .logs-page__input--date {
@@ -346,6 +559,10 @@ body.logs-page__modal-open {
     color: rgba(100, 116, 139, 0.98);
 }
 
+.dark .logs-page__modal-sub {
+    color: rgba(148, 163, 184, 0.88);
+}
+
 .logs-page__modal-close {
     flex-shrink: 0;
     display: inline-flex;
@@ -364,6 +581,11 @@ body.logs-page__modal-open {
 .dark .logs-page__modal-close {
     background: rgba(30, 41, 59, 0.85);
     color: #94a3b8;
+}
+
+.dark .logs-page__modal-close:hover {
+    background: rgba(51, 65, 85, 0.9);
+    color: #f1f5f9;
 }
 
 .logs-page__modal-close:hover {
@@ -411,6 +633,10 @@ body.logs-page__modal-open {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: rgba(100, 116, 139, 0.96);
+}
+
+.dark .logs-page__detail-pair dt {
+    color: rgba(148, 163, 184, 0.88);
 }
 
 .logs-page__detail-pair dd {
@@ -462,6 +688,10 @@ body.logs-page__modal-open {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: rgba(100, 116, 139, 0.96);
+}
+
+.dark .logs-page__json-title {
+    color: rgba(148, 163, 184, 0.88);
 }
 
 .logs-page__json-pre {

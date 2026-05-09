@@ -1,115 +1,15 @@
+@php
+    /** @var \Illuminate\Pagination\LengthAwarePaginator $logsPaginator */
+    /** @var list<array<string, mixed>> $logRows */
+    /** @var list<array{value: string, label: string}> $actionFilterOptions */
+    /** @var bool $filtersActive */
+@endphp
+
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/logs.css') }}" rel="stylesheet">
 
-    @once
-        <script>
-            (function () {
-                if (window.__theralinkLogsTableAlpine) {
-                    return;
-                }
-                window.__theralinkLogsTableAlpine = true;
-                document.addEventListener('alpine:init', () => {
-                    Alpine.data('logsTable', (rows) => ({
-                        rows: Array.isArray(rows) ? rows : [],
-                        search: '',
-                        userType: '',
-                        actionKey: '',
-                        datePreset: 'all',
-                        dateFrom: '',
-                        dateTo: '',
-                        modalOpen: false,
-                        selected: null,
-
-                        init() {
-                            this.$watch('modalOpen', (value) => {
-                                document.body.classList.toggle('logs-page__modal-open', Boolean(value));
-                            });
-                        },
-
-                        openDetail(row) {
-                            this.selected = row;
-                            this.modalOpen = true;
-                        },
-
-                        closeModal() {
-                            this.modalOpen = false;
-                            this.selected = null;
-                        },
-
-                        formatJson(val) {
-                            if (val === null || val === undefined) {
-                                return '—';
-                            }
-                            if (typeof val === 'object' && Object.keys(val).length === 0) {
-                                return '—';
-                            }
-
-                            return JSON.stringify(val, null, 2);
-                        },
-
-                        get filteredRows() {
-                            const rows = this.rows;
-                            const now = Math.floor(Date.now() / 1000);
-                            let minTs = 0;
-                            let maxTs = Number.MAX_SAFE_INTEGER;
-
-                            switch (this.datePreset) {
-                                case '24h':
-                                    minTs = now - 86400;
-                                    break;
-                                case '7d':
-                                    minTs = now - 86400 * 7;
-                                    break;
-                                case '30d':
-                                    minTs = now - 86400 * 30;
-                                    break;
-                                case 'custom':
-                                    if (this.dateFrom) {
-                                        minTs = Math.floor(new Date(this.dateFrom + 'T00:00:00').getTime() / 1000);
-                                    }
-                                    if (this.dateTo) {
-                                        maxTs = Math.floor(new Date(this.dateTo + 'T23:59:59').getTime() / 1000);
-                                    }
-                                    break;
-                                default:
-                                    break;
-                            }
-
-                            const q = (this.search || '').trim().toLowerCase();
-
-                            return rows.filter((row) => {
-                                const ts = Number(row.timestamp) || 0;
-                                if (ts < minTs || ts > maxTs) {
-                                    return false;
-                                }
-                                if (this.userType && row.role !== this.userType) {
-                                    return false;
-                                }
-                                if (this.actionKey && row.action_key !== this.actionKey) {
-                                    return false;
-                                }
-                                if (!q) {
-                                    return true;
-                                }
-                                const hay = [row.user, row.action, row.target, row.action_key || '']
-                                    .join(' ')
-                                    .toLowerCase();
-
-                                return hay.includes(q);
-                            });
-                        },
-                    }));
-                });
-            })();
-        </script>
-    @endonce
-
-    <div
-        class="admin-page-shell"
-        x-data="logsTable(@js($logRows))"
-        @keydown.escape.window="modalOpen && closeModal()"
-    >
+    <div class="admin-page-shell" wire:keydown.escape.window="closeDetail">
         <div class="admin-page-shell__card logs-page">
             <section class="logs-page__filters" aria-label="Log filters">
                 <div class="logs-page__filter">
@@ -119,14 +19,14 @@
                         type="search"
                         class="logs-page__input"
                         placeholder="Search user, action, or target..."
-                        x-model.debounce.300ms="search"
+                        wire:model.live.debounce.300ms="filterSearch"
                         autocomplete="off"
                     />
                 </div>
 
                 <div class="logs-page__filter">
                     <label class="logs-page__label" for="log-user-type">Filter by user type</label>
-                    <select id="log-user-type" class="logs-page__select" x-model="userType">
+                    <select id="log-user-type" class="logs-page__select" wire:model.live="filterRole">
                         <option value="">All users</option>
                         <option value="Admin">Admin</option>
                         <option value="Therapist">Therapist</option>
@@ -137,7 +37,7 @@
 
                 <div class="logs-page__filter">
                     <label class="logs-page__label" for="log-action-type">Filter by action type</label>
-                    <select id="log-action-type" class="logs-page__select" x-model="actionKey">
+                    <select id="log-action-type" class="logs-page__select" wire:model.live="filterActionKey">
                         <option value="">All actions</option>
                         @foreach ($actionFilterOptions as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
@@ -147,7 +47,7 @@
 
                 <div class="logs-page__filter">
                     <label class="logs-page__label" for="log-date">Filter by date</label>
-                    <select id="log-date" class="logs-page__select" x-model="datePreset">
+                    <select id="log-date" class="logs-page__select" wire:model.live="filterDatePreset">
                         <option value="all">All time</option>
                         <option value="24h">Last 24 hours</option>
                         <option value="7d">Last 7 days</option>
@@ -156,23 +56,27 @@
                     </select>
                 </div>
 
-                <div
-                    class="logs-page__filter logs-page__filter--custom-dates"
-                    x-show="datePreset === 'custom'"
-                    x-cloak
-                >
-                    <label class="logs-page__label" for="log-date-from">From</label>
-                    <input id="log-date-from" type="date" class="logs-page__input logs-page__input--date" x-model="dateFrom" />
-                </div>
+                @if ($filterDatePreset === 'custom')
+                    <div class="logs-page__filter logs-page__filter--custom-dates">
+                        <label class="logs-page__label" for="log-date-from">From</label>
+                        <input
+                            id="log-date-from"
+                            type="date"
+                            class="logs-page__input logs-page__input--date"
+                            wire:model.live="filterDateFrom"
+                        />
+                    </div>
 
-                <div
-                    class="logs-page__filter logs-page__filter--custom-dates"
-                    x-show="datePreset === 'custom'"
-                    x-cloak
-                >
-                    <label class="logs-page__label" for="log-date-to">To</label>
-                    <input id="log-date-to" type="date" class="logs-page__input logs-page__input--date" x-model="dateTo" />
-                </div>
+                    <div class="logs-page__filter logs-page__filter--custom-dates">
+                        <label class="logs-page__label" for="log-date-to">To</label>
+                        <input
+                            id="log-date-to"
+                            type="date"
+                            class="logs-page__input logs-page__input--date"
+                            wire:model.live="filterDateTo"
+                        />
+                    </div>
+                @endif
             </section>
 
             <section class="logs-page__insights" aria-label="Audit summaries">
@@ -188,57 +92,67 @@
             </section>
 
             <section class="logs-page__table-section" aria-label="Audit log table">
-                <p class="logs-page__filter-hint" x-show="rows.length > 0">
-                    Showing <span x-text="filteredRows.length"></span> of <span x-text="rows.length"></span> loaded entries
-                </p>
+                @if ($logsPaginator->total() > 0)
+                    <p class="logs-page__filter-hint">
+                        Showing {{ $logsPaginator->firstItem() }}–{{ $logsPaginator->lastItem() }}
+                        of {{ number_format($logsPaginator->total()) }}
+                        @if ($logsPaginator->hasPages())
+                            · Page {{ $logsPaginator->currentPage() }} of {{ $logsPaginator->lastPage() }}
+                        @endif
+                    </p>
+                @endif
 
                 <div class="logs-page__table-wrap">
                     <table class="logs-page__table">
                         <thead>
                             <tr>
-                                <th>Date/Time</th>
-                                <th>User</th>
-                                <th>Role</th>
-                                <th>Action</th>
-                                <th>Target</th>
-                                <th>Status</th>
-                                <th><span class="logs-page__sr-only">Details</span></th>
+                                <th class="logs-page__th logs-page__th--narrow">Date/Time</th>
+                                <th class="logs-page__th">User</th>
+                                <th class="logs-page__th logs-page__th--narrow">Role</th>
+                                <th class="logs-page__th">Action</th>
+                                <th class="logs-page__th">Target</th>
+                                <th class="logs-page__th logs-page__th--status">Status</th>
+                                <th class="logs-page__th logs-page__th--action"><span class="logs-page__sr-only">Details</span></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @if (count($logRows) === 0)
+                            @if ($logsPaginator->total() === 0 && ! $filtersActive)
                                 <tr>
                                     <td colspan="7" class="logs-page__empty-cell">No audit records yet.</td>
                                 </tr>
+                            @elseif ($logsPaginator->total() === 0 && $filtersActive)
+                                <tr>
+                                    <td colspan="7" class="logs-page__empty-cell">No logs match your filters.</td>
+                                </tr>
                             @else
-                                <template x-for="row in filteredRows" :key="row.id">
-                                    <tr>
-                                        <td class="logs-page__datetime" x-text="row.datetime"></td>
-                                        <td>
-                                            <div class="logs-page__user">
-                                                <span class="logs-page__avatar" aria-hidden="true" x-text="(row.user === '—' ? 'SY' : ((row.user.split('@')[0] || '?').slice(0, 2).toUpperCase()))"></span>
+                                @foreach ($logRows as $row)
+                                    <tr wire:key="audit-log-row-{{ $row['id'] }}">
+                                        <td class="logs-page__cell logs-page__cell--ellipsis logs-page__datetime">{{ $row['datetime'] }}</td>
+                                        <td class="logs-page__cell logs-page__cell--ellipsis">
+                                            <div class="logs-page__user logs-page__user--clip">
+                                                <span class="logs-page__avatar" aria-hidden="true">
+                                                    {{ strtoupper(mb_substr(explode('@', $row['user'] === '—' ? 'system@local' : $row['user'])[0], 0, 2)) }}
+                                                </span>
                                                 <div class="logs-page__user-meta">
-                                                    <p class="logs-page__user-name" x-text="row.user"></p>
+                                                    <p class="logs-page__user-name logs-page__ellipsis">{{ $row['user'] }}</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td x-text="row.role"></td>
-                                        <td x-text="row.action"></td>
-                                        <td>
-                                            <span class="logs-page__target" x-bind:title="row.target" x-text="row.target"></span>
+                                        <td class="logs-page__cell logs-page__cell--ellipsis">{{ $row['role'] }}</td>
+                                        <td class="logs-page__cell logs-page__cell--ellipsis"><span class="logs-page__ellipsis">{{ $row['action'] }}</span></td>
+                                        <td class="logs-page__cell logs-page__cell--ellipsis">
+                                            <span class="logs-page__target logs-page__ellipsis" title="{{ $row['target'] }}">{{ $row['target'] }}</span>
                                         </td>
-                                        <td>
-                                            <span
-                                                class="admin-dashboard__badge"
-                                                x-bind:class="'admin-dashboard__badge--' + (row.badge || 'neutral')"
-                                                x-text="row.status"
-                                            ></span>
+                                        <td class="logs-page__cell logs-page__cell--status">
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $row['badge'] }}">
+                                                {{ $row['status'] }}
+                                            </span>
                                         </td>
-                                        <td class="logs-page__actions-cell">
+                                        <td class="logs-page__cell logs-page__actions-cell">
                                             <button
                                                 type="button"
                                                 class="logs-page__icon-btn"
-                                                @click="openDetail(row)"
+                                                wire:click="openDetail({{ (int) $row['id'] }})"
                                                 aria-label="View log details"
                                             >
                                                 <svg class="logs-page__icon-btn-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
@@ -248,118 +162,121 @@
                                             </button>
                                         </td>
                                     </tr>
-                                </template>
-                                <tr x-show="rows.length > 0 && filteredRows.length === 0" x-cloak>
-                                    <td colspan="7" class="logs-page__empty-cell">No logs match your filters.</td>
-                                </tr>
+                                @endforeach
                             @endif
                         </tbody>
                     </table>
                 </div>
+
+                @if ($logsPaginator->hasPages())
+                    <div class="logs-page__pagination">
+                        {{ $logsPaginator->links() }}
+                    </div>
+                @endif
             </section>
 
-            {{-- Client-side detail dialog --}}
-            <div
-                class="logs-page__modal-root"
-                x-show="modalOpen && selected"
-                x-cloak
-                role="presentation"
-            >
-                <div
-                    class="logs-page__modal-backdrop"
-                    x-transition.opacity
-                    @click="closeModal()"
-                ></div>
+            @if ($detailRow !== null)
+                <div class="logs-page__modal-root" role="presentation">
+                    <div class="logs-page__modal-backdrop" wire:click="closeDetail"></div>
 
-                <div
-                    class="logs-page__modal-panel"
-                    x-transition
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="logs-detail-modal-title"
-                    @click.stop
-                >
-                <div class="logs-page__modal-dialog">
-                    <header class="logs-page__modal-header">
-                        <div>
-                            <h2 id="logs-detail-modal-title" class="logs-page__modal-title">Audit log detail</h2>
-                            <p class="logs-page__modal-sub" x-show="selected" x-text="selected?.datetime_full ?? ''"></p>
-                        </div>
-                        <button type="button" class="logs-page__modal-close" @click="closeModal()" aria-label="Close">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" class="logs-page__modal-close-svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </header>
+                    <div
+                        class="logs-page__modal-panel"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="logs-detail-modal-title"
+                        wire:click.stop
+                    >
+                        <div class="logs-page__modal-dialog">
+                            <header class="logs-page__modal-header">
+                                <div>
+                                    <h2 id="logs-detail-modal-title" class="logs-page__modal-title">Audit log detail</h2>
+                                    <p class="logs-page__modal-sub">{{ $detailRow['datetime_full'] }}</p>
+                                </div>
+                                <button type="button" class="logs-page__modal-close" wire:click="closeDetail" aria-label="Close">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" class="logs-page__modal-close-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </header>
 
-                    <div class="logs-page__modal-body">
-                        <dl class="logs-page__detail-grid">
-                            <div class="logs-page__detail-pair">
-                                <dt>User</dt>
-                                <dd x-text="selected?.user ?? '—'"></dd>
-                            </div>
-                            <div class="logs-page__detail-pair">
-                                <dt>Role</dt>
-                                <dd x-text="selected?.role ?? '—'"></dd>
-                            </div>
-                            <div class="logs-page__detail-pair">
-                                <dt>Action</dt>
-                                <dd x-text="selected?.action ?? '—'"></dd>
-                            </div>
-                            <div class="logs-page__detail-pair">
-                                <dt>Action key</dt>
-                                <dd><code class="logs-page__code" x-text="selected?.action_key ?? '—'"></code></dd>
-                            </div>
-                            <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                <dt>Target</dt>
-                                <dd x-text="selected?.target ?? '—'"></dd>
-                            </div>
-                            <div class="logs-page__detail-pair">
-                                <dt>Status</dt>
-                                <dd>
-                                    <span
-                                        class="admin-dashboard__badge"
-                                        x-bind:class="selected ? 'admin-dashboard__badge--' + (selected.badge || 'neutral') : 'admin-dashboard__badge--neutral'"
-                                        x-text="selected?.status ?? ''"
-                                    ></span>
-                                </dd>
-                            </div>
-                            <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                <dt>Entity type</dt>
-                                <dd><code class="logs-page__code" x-text="selected?.entity_type ?? '—'"></code></dd>
-                            </div>
-                            <div class="logs-page__detail-pair">
-                                <dt>Entity ID</dt>
-                                <dd x-text="selected?.entity_id ?? '—'"></dd>
-                            </div>
-                            <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                <dt>IP address</dt>
-                                <dd x-text="selected?.ip_address ?? '—'"></dd>
-                            </div>
-                            <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                <dt>User agent</dt>
-                                <dd class="logs-page__detail-break" x-text="selected?.user_agent ?? '—'"></dd>
-                            </div>
-                        </dl>
+                            <div class="logs-page__modal-body">
+                                <dl class="logs-page__detail-grid">
+                                    <div class="logs-page__detail-pair">
+                                        <dt>User</dt>
+                                        <dd>{{ $detailRow['user'] }}</dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair">
+                                        <dt>Role</dt>
+                                        <dd>{{ $detailRow['role'] }}</dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair">
+                                        <dt>Action</dt>
+                                        <dd>{{ $detailRow['action'] }}</dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair">
+                                        <dt>Action key</dt>
+                                        <dd><code class="logs-page__code">{{ $detailRow['action_key'] }}</code></dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                        <dt>Target</dt>
+                                        <dd>{{ $detailRow['target'] }}</dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair">
+                                        <dt>Status</dt>
+                                        <dd>
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $detailRow['badge'] }}">
+                                                {{ $detailRow['status'] }}
+                                            </span>
+                                        </dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                        <dt>Entity type</dt>
+                                        <dd><code class="logs-page__code">{{ $detailRow['entity_type'] ?? '—' }}</code></dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair">
+                                        <dt>Entity ID</dt>
+                                        <dd>{{ $detailRow['entity_id'] ?? '—' }}</dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                        <dt>IP address</dt>
+                                        <dd>{{ $detailRow['ip_address'] ?? '—' }}</dd>
+                                    </div>
+                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                        <dt>User agent</dt>
+                                        <dd class="logs-page__detail-break">{{ $detailRow['user_agent'] ?? '—' }}</dd>
+                                    </div>
+                                </dl>
 
-                        <div class="logs-page__json-blocks">
-                            <div class="logs-page__json-block">
-                                <h3 class="logs-page__json-title">Previous values</h3>
-                                <pre class="logs-page__json-pre" x-text="formatJson(selected?.old_values ?? null)"></pre>
+                                @php
+                                    $oldVals = $detailRow['old_values'] ?? null;
+                                    $newVals = $detailRow['new_values'] ?? null;
+                                    $oldPretty = is_array($oldVals) && count($oldVals) > 0
+                                        ? json_encode($oldVals, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                                        : '—';
+                                    $newPretty = is_array($newVals) && count($newVals) > 0
+                                        ? json_encode($newVals, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                                        : '—';
+                                @endphp
+
+                                <div class="logs-page__json-blocks">
+                                    <div class="logs-page__json-block">
+                                        <h3 class="logs-page__json-title">Previous values</h3>
+                                        <pre class="logs-page__json-pre">{{ $oldPretty }}</pre>
+                                    </div>
+                                    <div class="logs-page__json-block">
+                                        <h3 class="logs-page__json-title">New values</h3>
+                                        <pre class="logs-page__json-pre">{{ $newPretty }}</pre>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="logs-page__json-block">
-                                <h3 class="logs-page__json-title">New values</h3>
-                                <pre class="logs-page__json-pre" x-text="formatJson(selected?.new_values ?? null)"></pre>
-                            </div>
+
+                            <footer class="logs-page__modal-footer">
+                                <button type="button" class="logs-page__modal-btn" wire:click="closeDetail">Close</button>
+                            </footer>
                         </div>
                     </div>
-
-                    <footer class="logs-page__modal-footer">
-                        <button type="button" class="logs-page__modal-btn" @click="closeModal()">Close</button>
-                    </footer>
                 </div>
-                </div>
-            </div>
+            @endif
         </div>
     </div>
 </x-filament::page>

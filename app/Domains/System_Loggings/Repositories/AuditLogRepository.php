@@ -6,8 +6,11 @@ namespace App\Domains\System_Loggings\Repositories;
 
 use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Users\Enums\UserRole;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 final class AuditLogRepository implements IAuditLogRepository
 {
@@ -19,6 +22,72 @@ final class AuditLogRepository implements IAuditLogRepository
             ->orderByDesc('id')
             ->limit(max(1, min($limit, 500)))
             ->get();
+    }
+
+    public function find(int $id): ?AuditLog
+    {
+        return AuditLog::query()
+            ->with(['user:id,name,email,role'])
+            ->find($id);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function listDistinctActions(): array
+    {
+        /** @var list<string> */
+        return AuditLog::query()
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action')
+            ->map(fn (mixed $a): string => (string) $a)
+            ->values()
+            ->all();
+    }
+
+    public function paginateForAdminTable(
+        int $page,
+        int $perPage,
+        int $maxPages,
+        ?string $search,
+        ?string $roleFilter,
+        ?string $actionKey,
+        string $datePreset,
+        ?string $dateFrom,
+        ?string $dateTo,
+    ): LengthAwarePaginator {
+        $perPage = max(1, $perPage);
+        $maxPages = max(1, $maxPages);
+        $cap = $perPage * $maxPages;
+
+        $query = AuditLog::query()->with(['user:id,name,email,role']);
+        $this->applyAdminFilters($query, $search, $roleFilter, $actionKey, $datePreset, $dateFrom, $dateTo);
+        $query->orderByDesc($query->qualifyColumn('created_at'))
+            ->orderByDesc($query->qualifyColumn('id'));
+
+        $fullCount = (clone $query)->count();
+        $total = min($fullCount, $cap);
+
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($page, $lastPage));
+
+        /** @var Collection<int, AuditLog> $items */
+        $items = (clone $query)
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return new LengthAwarePaginator(
+            $items,
+            $total,
+            $perPage,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => 'page',
+            ],
+        );
     }
 
     public function countCreatedSince(Carbon $moment): int
@@ -48,5 +117,71 @@ final class AuditLogRepository implements IAuditLogRepository
             ->where('created_at', '>=', $moment)
             ->whereNull('user_id')
             ->count();
+    }
+
+    private function applyAdminFilters(
+        Builder $query,
+        ?string $search,
+        ?string $roleFilter,
+        ?string $actionKey,
+        string $datePreset,
+        ?string $dateFrom,
+        ?string $dateTo,
+    ): void {
+        if ($search !== null && $search !== '') {
+            $term = '%'.$this->escapeLike($search).'%';
+            $query->where(function (Builder $q) use ($term): void {
+                $q->where($q->qualifyColumn('action'), 'like', $term)
+                    ->orWhere($q->qualifyColumn('entity_type'), 'like', $term)
+                    ->orWhereHas('user', function (Builder $uq) use ($term): void {
+                        $uq->where('email', 'like', $term);
+                    });
+            });
+        }
+
+        if ($actionKey !== null && $actionKey !== '') {
+            $query->where($query->qualifyColumn('action'), $actionKey);
+        }
+
+        match ($roleFilter) {
+            'Admin' => $query->whereHas('user', fn (Builder $uq): Builder => $uq->where('role', UserRole::Admin)),
+            'Therapist' => $query->whereHas('user', fn (Builder $uq): Builder => $uq->where('role', UserRole::Therapist)),
+            'Patient' => $query->whereHas('user', fn (Builder $uq): Builder => $uq->where('role', UserRole::Patient)),
+            'System' => $query->whereNull($query->qualifyColumn('user_id')),
+            default => null,
+        };
+
+        $now = Carbon::now();
+        match ($datePreset) {
+            '24h' => $query->where($query->qualifyColumn('created_at'), '>=', $now->copy()->subDay()),
+            '7d' => $query->where($query->qualifyColumn('created_at'), '>=', $now->copy()->subDays(7)),
+            '30d' => $query->where($query->qualifyColumn('created_at'), '>=', $now->copy()->subDays(30)),
+            'custom' => $this->applyCustomDateRange($query, $dateFrom, $dateTo),
+            default => null,
+        };
+    }
+
+    private function applyCustomDateRange(Builder $query, ?string $dateFrom, ?string $dateTo): void
+    {
+        if ($dateFrom !== null && $dateFrom !== '') {
+            try {
+                $start = Carbon::parse($dateFrom)->startOfDay();
+                $query->where($query->qualifyColumn('created_at'), '>=', $start);
+            } catch (\Throwable) {
+            }
+        }
+
+        if ($dateTo !== null && $dateTo !== '') {
+            try {
+                $end = Carbon::parse($dateTo)->endOfDay();
+                $query->where($query->qualifyColumn('created_at'), '<=', $end);
+            } catch (\Throwable) {
+            }
+        }
+    }
+
+    private function escapeLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
     }
 }

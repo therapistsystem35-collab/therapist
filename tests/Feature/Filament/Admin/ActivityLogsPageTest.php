@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ActivityLogs;
@@ -33,7 +34,62 @@ it('returns logs content over HTTP at admin-dashboard/logs', function () {
     $response->assertSee('logs-page__insights', false);
 });
 
-it('shows client-side filters and the detail trigger when audit rows exist', function () {
+it('caps paginated total at maxPages times perPage', function () {
+    for ($i = 0; $i < 120; $i++) {
+        AuditLog::query()->create([
+            'user_id' => null,
+            'action' => 'cap.probe',
+            'entity_type' => null,
+            'entity_id' => null,
+            'old_values' => null,
+            'new_values' => null,
+            'ip_address' => null,
+            'user_agent' => null,
+        ]);
+    }
+
+    $paginator = app(IAuditLogRepository::class)->paginateForAdminTable(
+        page: 1,
+        perPage: 50,
+        maxPages: 2,
+        search: null,
+        roleFilter: null,
+        actionKey: null,
+        datePreset: 'all',
+        dateFrom: null,
+        dateTo: null,
+    );
+
+    expect($paginator->total())->toBe(100)
+        ->and($paginator->lastPage())->toBe(2);
+});
+
+it('shows fifty rows per page with pagination controls', function () {
+    $admin = User::factory()->admin()->create();
+
+    for ($i = 0; $i < 52; $i++) {
+        AuditLog::query()->create([
+            'user_id' => null,
+            'action' => 'page.probe',
+            'entity_type' => null,
+            'entity_id' => null,
+            'old_values' => null,
+            'new_values' => null,
+            'ip_address' => null,
+            'user_agent' => null,
+        ]);
+    }
+
+    $this->actingAs($admin);
+
+    Livewire::test(ActivityLogs::class)
+        ->assertSuccessful()
+        ->assertSee('Page 1 of 2')
+        ->call('gotoPage', 2)
+        ->assertSee('Page 2 of 2');
+});
+
+it('shows filters and the detail trigger when audit rows exist', function () {
     $admin = User::factory()->admin()->create();
 
     AuditLog::query()->create([
