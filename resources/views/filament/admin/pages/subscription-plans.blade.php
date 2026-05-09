@@ -46,6 +46,16 @@
                 default => '',
             };
         };
+
+        /** Value for `data-subscription-plan-billing-cycle` (monthly|quarterly|yearly). */
+        $billingCycleDataAttr = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string {
+            $cycle = $plan->billing_cycle;
+            if ($cycle instanceof \App\Domains\Subscriptions\Enums\BillingCycle) {
+                return $cycle->value;
+            }
+
+            return strtolower((string) $cycle);
+        };
     @endphp
 
     <div class="admin-page-shell">
@@ -62,18 +72,66 @@
                 </div>
 
                 <div class="subscription-plans-page__toolbar-right" wire:ignore>
-                    <label class="subscription-plans-page__label" for="plan-status-filter">
-                        Plan status
-                    </label>
-                    <select
-                        id="plan-status-filter"
-                        class="subscription-plans-page__select"
-                        aria-label="Filter plans by status (local only)"
-                    >
-                        <option value="all">All statuses</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                    </select>
+                    <div class="subscription-plans-page__toolbar-filters">
+                        <div class="subscription-plans-page__filter-group">
+                            <label class="subscription-plans-page__label" for="plan-status-filter">
+                                Plan status
+                            </label>
+                            <select
+                                id="plan-status-filter"
+                                class="subscription-plans-page__select"
+                                aria-label="Filter plans by status (local only)"
+                            >
+                                <option value="all">All statuses</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+
+                        <div class="subscription-plans-page__filter-group">
+                            <span class="subscription-plans-page__label" id="plan-billing-filter-label">
+                                Billing period
+                            </span>
+                            <div
+                                class="subscription-plans-page__billing-toggle"
+                                role="group"
+                                aria-labelledby="plan-billing-filter-label"
+                            >
+                                <button
+                                    type="button"
+                                    class="subscription-plans-page__billing-toggle-btn subscription-plans-page__billing-toggle-btn--active"
+                                    data-plan-billing-filter="all"
+                                    aria-pressed="true"
+                                >
+                                    All
+                                </button>
+                                <button
+                                    type="button"
+                                    class="subscription-plans-page__billing-toggle-btn"
+                                    data-plan-billing-filter="monthly"
+                                    aria-pressed="false"
+                                >
+                                    Monthly
+                                </button>
+                                <button
+                                    type="button"
+                                    class="subscription-plans-page__billing-toggle-btn"
+                                    data-plan-billing-filter="quarterly"
+                                    aria-pressed="false"
+                                >
+                                    Quarterly
+                                </button>
+                                <button
+                                    type="button"
+                                    class="subscription-plans-page__billing-toggle-btn"
+                                    data-plan-billing-filter="yearly"
+                                    aria-pressed="false"
+                                >
+                                    Yearly
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -111,7 +169,7 @@
                         aria-live="polite"
                     >
                         <p class="subscription-plans-page__filter-empty-title">No plans match this filter</p>
-                        <p class="subscription-plans-page__filter-empty-sub">Choose &ldquo;All statuses&rdquo; or switch the filter to see other plans.</p>
+                        <p class="subscription-plans-page__filter-empty-sub">Adjust plan status or billing period filters to see matching plans.</p>
                     </div>
 
                     <div class="subscription-plans-page__grid" id="subscription-plans-cards-grid">
@@ -122,12 +180,14 @@
                                 $stateBadge = $isActive ? 'success' : 'neutral';
                                 $stateLabel = $isActive ? 'Active' : 'Inactive';
                                 $planActiveAttr = $isActive ? '1' : '0';
+                                $planBillingAttr = $billingCycleDataAttr($plan);
                             @endphp
 
                             <article
                                 class="subscription-plans-page__plan subscription-plans-page__plan--{{ $stateClass }}"
                                 aria-label="{{ $plan->name }} plan card"
                                 data-subscription-plan-active="{{ $planActiveAttr }}"
+                                data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
                             >
                                 <div class="subscription-plans-page__plan-top">
                                     <div>
@@ -186,6 +246,13 @@
                                 </div>
 
                                 <div class="subscription-plans-page__plan-actions" aria-label="Plan actions">
+                                    <a
+                                        href="{{ \App\Filament\Admin\Pages\PlanDetails::getUrl(['plan_id' => (int) $plan->id], panel: 'admin') }}"
+                                        class="subscription-plans-page__view-btn"
+                                        wire:navigate
+                                    >
+                                        View
+                                    </a>
                                     <button
                                         class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $stateClass }}"
                                         type="button"
@@ -227,10 +294,14 @@
                                             $badge = $isActive ? 'success' : 'neutral';
                                             $label = $isActive ? 'Active' : 'Inactive';
                                             $planActiveAttr = $isActive ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
                                         @endphp
-                                        <th data-subscription-plan-active="{{ $planActiveAttr }}">
+                                        <th
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >
                                             <div class="subscription-plans-page__table-tier">
-                                                {{ $plan->name }}
+                                                <span class="subscription-plans-page__table-tier-name">{{ $plan->name }}</span>
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--{{ $badge }}">{{ $label }}</span>
                                             </div>
                                         </th>
@@ -242,50 +313,92 @@
                                 <tr>
                                     <td>Price</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">{{ $formatPrice($plan) }} {{ $billingCyclePeriod($plan) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >{{ $formatPrice($plan) }} {{ $billingCyclePeriod($plan) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Billing cycle</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">{{ $billingCycleLabel($plan) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >{{ $billingCycleLabel($plan) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Storage limit</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Max patients</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">Up to {{ number_format((int) $plan->max_patients) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >Up to {{ number_format((int) $plan->max_patients) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Max documents</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">Up to {{ number_format((int) $plan->max_documents) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >Up to {{ number_format((int) $plan->max_documents) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Max templates</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">Up to {{ number_format((int) $plan->max_templates) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >Up to {{ number_format((int) $plan->max_templates) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Workout sessions / month</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">{{ number_format((int) $plan->max_workout_sessions_per_month) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planBillingAttr = $billingCycleDataAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-billing-cycle="{{ $planBillingAttr }}"
+                                        >{{ number_format((int) $plan->max_workout_sessions_per_month) }}</td>
                                     @endforeach
                                 </tr>
                             </tbody>
@@ -299,6 +412,7 @@
     @include('filament.admin.SubscriptionPlansPage.AddPlan')
     @include('filament.admin.SubscriptionPlansPage.EditPlan')
 
+    <script src="{{ asset('js/filament/SubscriptionPlans/PlanValidationJS.js') }}"></script>
     <script src="{{ asset('js/filament/SubscriptionPlans/AddPlanJS.js') }}"></script>
     <script src="{{ asset('js/filament/SubscriptionPlans/EditPlanJS.js') }}"></script>
     <script src="{{ asset('js/filament/SubscriptionPlans/PlanStatusFilterJS.js') }}"></script>

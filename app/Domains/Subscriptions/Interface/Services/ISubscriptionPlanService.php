@@ -13,4 +13,6 @@ interface ISubscriptionPlanService
     public function createPlan(CreateSubscriptionPlanDTO $dto): SubscriptionPlan;
 
     public function updatePlan(int $planId, UpdateSubscriptionPlanDTO $dto): SubscriptionPlan;
+
+    public function deletePlan(int $planId): void;
 }

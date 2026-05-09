@@ -256,3 +256,160 @@ it('exposes the billing cycle options for the modal selects', function () {
         ['value' => 'yearly', 'label' => 'Yearly'],
     ]);
 });
+
+/* ============================================================
+ * Field-level constraints (frontend hints + backend rules)
+ * ============================================================ */
+
+it('rejects a price equal to or above the upper bound', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['price' => 5000]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.price']);
+});
+
+it('accepts a price just under the upper bound', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['price' => 4999.99]))
+        ->call('createPlan')
+        ->assertHasNoErrors();
+});
+
+it('rejects a negative price', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['price' => -1]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.price']);
+});
+
+it('rejects a plan name shorter than the minimum', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['name' => 'Pr']))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.name']);
+});
+
+it('rejects a plan name longer than the maximum', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['name' => str_repeat('a', 121)]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.name']);
+});
+
+it('rejects a sort_order above 99', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['sort_order' => 100]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.sort_order']);
+});
+
+it('rejects max_patients at or above 5000', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['max_patients' => 5000]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.max_patients']);
+});
+
+it('rejects max_documents at or above 30000', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['max_documents' => 30000]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.max_documents']);
+});
+
+it('rejects max_templates above 100', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['max_templates' => 101]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.max_templates']);
+});
+
+it('rejects max_storage_mb above 102400', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['max_storage_mb' => 102401]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.max_storage_mb']);
+});
+
+it('rejects max_workout_sessions_per_month above 10000', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['max_workout_sessions_per_month' => 10001]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.max_workout_sessions_per_month']);
+});
+
+it('rejects a description longer than 1000 characters', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['desc' => str_repeat('x', 1001)]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.desc']);
+});
+
+it('forces currency to USD even if the client tampers with it', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['currency' => 'EUR', 'name' => 'Pro EUR']))
+        ->call('createPlan')
+        ->assertHasNoErrors();
+
+    $plan = SubscriptionPlan::query()->where('name', 'Pro EUR')->first();
+    expect($plan)->not->toBeNull()
+        ->and($plan->currency)->toBe('USD');
+});
+
+it('forces currency to USD on update too', function () {
+    actingAsAdmin();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Original',
+        'currency' => 'USD',
+        'price' => 19.0,
+    ]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('editingPlanId', $plan->id)
+        ->set('editData', [
+            'plan_id' => $plan->id,
+            'name' => 'Original',
+            'price' => 22,
+            'currency' => 'EUR',
+            'billing_cycle' => 'monthly',
+            'max_patients' => 60,
+            'max_documents' => 300,
+            'max_templates' => 12,
+            'max_storage_mb' => 2048,
+            'max_workout_sessions_per_month' => 500,
+            'desc' => null,
+            'is_active' => true,
+            'sort_order' => 1,
+        ])
+        ->call('updatePlan')
+        ->assertHasNoErrors();
+
+    expect($plan->fresh()->currency)->toBe('USD');
+});

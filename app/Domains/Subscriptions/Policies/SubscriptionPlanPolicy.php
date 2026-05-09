@@ -24,6 +24,11 @@ class SubscriptionPlanPolicy
         return $user->isAdmin();
     }
 
+    public function view(User $user, SubscriptionPlan $plan): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function delete(User $user, SubscriptionPlan $plan): bool
     {
         return $user->isAdmin();

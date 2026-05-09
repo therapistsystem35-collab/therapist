@@ -3,15 +3,20 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\BillingCycle;
+use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('binds the repository interface to the eloquent implementation', function () {
@@ -153,3 +158,105 @@ it('reports existsByName accurately', function () {
     expect($repo->existsByName('Pro'))->toBeTrue()
         ->and($repo->existsByName('does-not-exist'))->toBeFalse();
 });
+
+it('lists occupied sort orders and can exclude one plan', function () {
+    $a = SubscriptionPlan::factory()->create(['sort_order' => 1, 'name' => 'Plan A']);
+    SubscriptionPlan::factory()->create(['sort_order' => 5, 'name' => 'Plan B']);
+
+    $repo = app(ISubscriptionPlanRepository::class);
+
+    expect($repo->occupiedSortOrders(null))->toBe([1, 5])
+        ->and($repo->occupiedSortOrders($a->id))->toBe([5]);
+});
+
+it('assigns the first free sort_order on create when the requested slot is taken', function () {
+    SubscriptionPlan::factory()->create(['sort_order' => 0, 'name' => 'Taken']);
+
+    $dto = new CreateSubscriptionPlanDTO(
+        name: 'Next',
+        price: 19.0,
+        currency: 'USD',
+        billingCycle: BillingCycle::Monthly,
+        maxPatients: 10,
+        maxDocuments: 50,
+        maxTemplates: 5,
+        maxStorageMb: 512,
+        maxWorkoutSessionsPerMonth: 100,
+        desc: null,
+        isActive: true,
+        sortOrder: 0,
+    );
+
+    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+
+    expect($plan->sort_order)->toBe(1);
+});
+
+it('assigns the first free sort_order on update when another plan owns the requested slot', function () {
+    SubscriptionPlan::factory()->create(['sort_order' => 0, 'name' => 'Alpha']);
+    $beta = SubscriptionPlan::factory()->create(['sort_order' => 2, 'name' => 'Beta']);
+
+    $dto = new UpdateSubscriptionPlanDTO(
+        name: 'Beta Plus',
+        price: 29.0,
+        currency: 'USD',
+        billingCycle: BillingCycle::Monthly,
+        maxPatients: 20,
+        maxDocuments: 80,
+        maxTemplates: 8,
+        maxStorageMb: 1024,
+        maxWorkoutSessionsPerMonth: 200,
+        desc: null,
+        isActive: true,
+        sortOrder: 0,
+    );
+
+    $updated = app(UpdateSubscriptionPlanAction::class)->execute($beta->id, $dto);
+
+    expect($updated->sort_order)->toBe(1);
+});
+
+it('keeps the requested sort_order when updating if another plan does not occupy it', function () {
+    SubscriptionPlan::factory()->create(['sort_order' => 0, 'name' => 'Alpha']);
+    $beta = SubscriptionPlan::factory()->create(['sort_order' => 1, 'name' => 'Beta']);
+
+    $dto = new UpdateSubscriptionPlanDTO(
+        name: 'Beta Plus',
+        price: 29.0,
+        currency: 'USD',
+        billingCycle: BillingCycle::Monthly,
+        maxPatients: 20,
+        maxDocuments: 80,
+        maxTemplates: 8,
+        maxStorageMb: 1024,
+        maxWorkoutSessionsPerMonth: 200,
+        desc: null,
+        isActive: true,
+        sortOrder: 9,
+    );
+
+    $updated = app(UpdateSubscriptionPlanAction::class)->execute($beta->id, $dto);
+
+    expect($updated->sort_order)->toBe(9);
+});
+
+it('deletes a plan when no subscriptions reference it', function () {
+    $plan = SubscriptionPlan::factory()->create();
+
+    app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
+
+    $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
+});
+
+it('refuses to delete a plan that still has subscriptions', function () {
+    $plan = SubscriptionPlan::factory()->create();
+    $therapist = User::factory()->create();
+
+    Subscription::query()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+        'status' => 'trial',
+    ]);
+
+    app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
+})->throws(SubscriptionPlanCannotBeDeleted::class);

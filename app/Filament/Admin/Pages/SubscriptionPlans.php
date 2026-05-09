@@ -15,6 +15,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 class SubscriptionPlans extends Page
@@ -82,49 +83,113 @@ class SubscriptionPlans extends Page
         $this->planRepository = $planRepository;
     }
 
+    /**
+     * Shared numeric / textual constraints exposed to the UI hints
+     * and enforced by both rules() and the JS client-side validator.
+     *
+     * @return array<string, int|float|string>
+     */
+    public static function planFieldConstraints(): array
+    {
+        return [
+            'name_min' => 3,
+            'name_max' => 120,
+            'desc_max' => 1000,
+            'price_min' => 0,
+            'price_lt' => 5000,
+            'sort_order_max' => (int) config('subscriptions.plan_sort_order_max', 99),
+            'max_patients_lt' => 5000,
+            'max_documents_lt' => 30000,
+            'max_templates_max' => 100,
+            'max_storage_mb_max' => 102400,
+            'max_workout_sessions_max' => 10000,
+            'currency' => 'USD',
+        ];
+    }
+
     protected function rules(): array
     {
         $cycles = array_map(static fn (BillingCycle $c): string => $c->value, BillingCycle::cases());
         $cyclesIn = 'in:'.implode(',', $cycles);
 
+        $c = self::planFieldConstraints();
         $editingId = $this->editingPlanId !== null ? (int) $this->editingPlanId : 'NULL';
 
-        return [
-            // ── Create ──
-            'createData.name' => ['required', 'string', 'max:255', 'unique:subscription_plans,name'],
-            'createData.price' => ['required', 'numeric', 'min:0'],
-            'createData.currency' => ['required', 'string', 'size:3'],
-            'createData.billing_cycle' => ['required', 'string', $cyclesIn],
-            'createData.max_patients' => ['required', 'integer', 'min:0'],
-            'createData.max_documents' => ['required', 'integer', 'min:0'],
-            'createData.max_templates' => ['required', 'integer', 'min:0'],
-            'createData.max_storage_mb' => ['required', 'integer', 'min:0'],
-            'createData.max_workout_sessions_per_month' => ['required', 'integer', 'min:0'],
-            'createData.desc' => ['nullable', 'string', 'max:5000'],
-            'createData.is_active' => ['boolean'],
-            'createData.sort_order' => ['required', 'integer', 'min:0'],
-
-            // ── Edit ──
-            'editData.name' => ['required', 'string', 'max:255', 'unique:subscription_plans,name,'.$editingId],
-            'editData.price' => ['required', 'numeric', 'min:0'],
-            'editData.currency' => ['required', 'string', 'size:3'],
-            'editData.billing_cycle' => ['required', 'string', $cyclesIn],
-            'editData.max_patients' => ['required', 'integer', 'min:0'],
-            'editData.max_documents' => ['required', 'integer', 'min:0'],
-            'editData.max_templates' => ['required', 'integer', 'min:0'],
-            'editData.max_storage_mb' => ['required', 'integer', 'min:0'],
-            'editData.max_workout_sessions_per_month' => ['required', 'integer', 'min:0'],
-            'editData.desc' => ['nullable', 'string', 'max:5000'],
-            'editData.is_active' => ['boolean'],
-            'editData.sort_order' => ['required', 'integer', 'min:0'],
+        $shared = [
+            'name' => ['required', 'string', 'min:'.$c['name_min'], 'max:'.$c['name_max']],
+            'price' => ['required', 'numeric', 'min:'.$c['price_min'], 'lt:'.$c['price_lt']],
+            'currency' => ['required', 'string', 'in:'.$c['currency']],
+            'billing_cycle' => ['required', 'string', $cyclesIn],
+            'max_patients' => ['required', 'integer', 'min:0', 'lt:'.$c['max_patients_lt']],
+            'max_documents' => ['required', 'integer', 'min:0', 'lt:'.$c['max_documents_lt']],
+            'max_templates' => ['required', 'integer', 'min:0', 'max:'.$c['max_templates_max']],
+            'max_storage_mb' => ['required', 'integer', 'min:0', 'max:'.$c['max_storage_mb_max']],
+            'max_workout_sessions_per_month' => ['required', 'integer', 'min:0', 'max:'.$c['max_workout_sessions_max']],
+            'desc' => ['nullable', 'string', 'max:'.$c['desc_max']],
+            'is_active' => ['boolean'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:'.$c['sort_order_max']],
         ];
+
+        $rules = [];
+        foreach ($shared as $field => $set) {
+            $createRules = $set;
+            $editRules = $set;
+
+            if ($field === 'name') {
+                $createRules = array_merge($createRules, ['unique:subscription_plans,name']);
+                $editRules = array_merge($editRules, ['unique:subscription_plans,name,'.$editingId]);
+            }
+
+            $rules['createData.'.$field] = $createRules;
+            $rules['editData.'.$field] = $editRules;
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Friendly attribute names used in validation messages and toasts.
+     *
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        $labels = [
+            'name' => 'plan name',
+            'price' => 'price',
+            'currency' => 'currency',
+            'billing_cycle' => 'billing cycle',
+            'max_patients' => 'max patients',
+            'max_documents' => 'max documents',
+            'max_templates' => 'max templates',
+            'max_storage_mb' => 'max storage (MB)',
+            'max_workout_sessions_per_month' => 'max workout sessions / month',
+            'desc' => 'description',
+            'is_active' => 'active flag',
+            'sort_order' => 'sort order',
+        ];
+
+        $out = [];
+        foreach ($labels as $field => $label) {
+            $out['createData.'.$field] = $label;
+            $out['editData.'.$field] = $label;
+        }
+
+        return $out;
     }
 
     public function createPlan(): void
     {
         $this->authorize('create', SubscriptionPlan::class);
 
-        $this->validate($this->createOnlyRules());
+        $this->createData['currency'] = self::planFieldConstraints()['currency'];
+
+        try {
+            $this->validate($this->createOnlyRules());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
 
         $dto = CreateSubscriptionPlanDTO::fromArray($this->createData);
 
@@ -181,7 +246,14 @@ class SubscriptionPlans extends Page
 
         $this->authorize('update', $plan);
 
-        $this->validate($this->editOnlyRules());
+        $this->editData['currency'] = self::planFieldConstraints()['currency'];
+
+        try {
+            $this->validate($this->editOnlyRules());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
 
         $dto = UpdateSubscriptionPlanDTO::fromArray($this->editData);
 
@@ -195,6 +267,20 @@ class SubscriptionPlans extends Page
         Notification::make()
             ->title('Subscription plan updated successfully')
             ->success()
+            ->send();
+    }
+
+    private function notifyValidationFailure(ValidationException $e): void
+    {
+        $messages = collect($e->errors())
+            ->flatten()
+            ->take(4)
+            ->implode("\n");
+
+        Notification::make()
+            ->title('Please fix the highlighted fields')
+            ->body($messages !== '' ? $messages : null)
+            ->danger()
             ->send();
     }
 
