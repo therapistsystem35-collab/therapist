@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
+use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
+use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService::class,
             \App\Domains\Subscriptions\Services\SubscriptionPlanService::class,
         );
+
+        $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository::class,
+            \App\Domains\System_Loggings\Repositories\AuditLogRepository::class,
+        );
     }
 
     /**
@@ -44,7 +54,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Subscriptions\Policies\SubscriptionPlanPolicy::class,
         );
 
-        \Illuminate\Support\Facades\Event::listen(
+        Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
+        Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
+        Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
+
+        Event::listen(
             \Illuminate\Auth\Events\Logout::class,
             function (\Illuminate\Auth\Events\Logout $event): void {
                 if (! $event->user) {

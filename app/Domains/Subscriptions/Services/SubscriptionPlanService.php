@@ -6,10 +6,15 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
+use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
+use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
+use Illuminate\Support\Facades\Event;
 use LogicException;
 
 class SubscriptionPlanService implements ISubscriptionPlanService
@@ -23,17 +28,31 @@ class SubscriptionPlanService implements ISubscriptionPlanService
         $data = $dto->toArray();
         $data['sort_order'] = $this->resolvedSortOrder($dto->sortOrder, null);
 
-        return $this->planRepository->create($data);
+        $plan = $this->planRepository->create($data);
+
+        Event::dispatch(new SubscriptionPlanCreated($plan));
+
+        return $plan;
     }
 
     public function updatePlan(int $planId, UpdateSubscriptionPlanDTO $dto): SubscriptionPlan
     {
         $plan = $this->planRepository->findById($planId);
 
+        $previousSnapshot = SubscriptionPlanAuditSerializer::serialize($plan);
+
         $data = $dto->toArray();
         $data['sort_order'] = $this->resolvedSortOrder($dto->sortOrder, $planId);
 
-        return $this->planRepository->update($plan, $data);
+        $updated = $this->planRepository->update($plan, $data);
+
+        Event::dispatch(new SubscriptionPlanUpdated(
+            (int) $updated->getKey(),
+            $previousSnapshot,
+            SubscriptionPlanAuditSerializer::serialize($updated),
+        ));
+
+        return $updated;
     }
 
     public function deletePlan(int $planId): void
@@ -44,7 +63,12 @@ class SubscriptionPlanService implements ISubscriptionPlanService
             throw SubscriptionPlanCannotBeDeleted::subscriptionsStillLinked();
         }
 
+        $snapshot = SubscriptionPlanAuditSerializer::serialize($plan);
+        $id = (int) $plan->getKey();
+
         $this->planRepository->delete($plan);
+
+        Event::dispatch(new SubscriptionPlanDeleted($id, $snapshot));
     }
 
     /**

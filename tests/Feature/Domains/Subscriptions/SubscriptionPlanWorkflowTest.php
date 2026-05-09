@@ -16,6 +16,7 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -64,6 +65,37 @@ it('creates a plan with all attributes through the action pipeline', function ()
     ]);
 });
 
+it('writes an audit log row when a subscription plan is created', function () {
+    $dto = new CreateSubscriptionPlanDTO(
+        name: 'Audit Create',
+        price: 19.0,
+        currency: 'USD',
+        billingCycle: BillingCycle::Quarterly,
+        maxPatients: 10,
+        maxDocuments: 50,
+        maxTemplates: 5,
+        maxStorageMb: 512,
+        maxWorkoutSessionsPerMonth: 100,
+        desc: 'audit create',
+        isActive: true,
+        sortOrder: 0,
+    );
+
+    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+
+    $log = AuditLog::query()
+        ->where('entity_type', SubscriptionPlan::class)
+        ->where('entity_id', $plan->id)
+        ->where('action', 'subscription_plan.created')
+        ->first();
+
+    expect($log)->not->toBeNull()
+        ->and($log->old_values)->toBeNull()
+        ->and($log->new_values)->toBeArray()
+        ->and($log->new_values['name'] ?? null)->toBe('Audit Create')
+        ->and($log->new_values['billing_cycle'] ?? null)->toBe('quarterly');
+});
+
 it('updates an existing plan in place', function () {
     $existing = SubscriptionPlan::factory()->monthly()->create([
         'name' => 'Starter',
@@ -104,6 +136,43 @@ it('updates an existing plan in place', function () {
         'id' => $existing->id,
         'name' => 'Starter',
     ]);
+});
+
+it('writes an audit log row when a subscription plan is updated', function () {
+    $existing = SubscriptionPlan::factory()->monthly()->create([
+        'name' => 'Audit Before',
+        'price' => 10.0,
+        'sort_order' => 1,
+    ]);
+
+    app(UpdateSubscriptionPlanAction::class)->execute($existing->id, new UpdateSubscriptionPlanDTO(
+        name: 'Audit After',
+        price: 11.0,
+        currency: 'USD',
+        billingCycle: BillingCycle::Monthly,
+        maxPatients: 15,
+        maxDocuments: 60,
+        maxTemplates: 6,
+        maxStorageMb: 640,
+        maxWorkoutSessionsPerMonth: 120,
+        desc: 'audit update',
+        isActive: false,
+        sortOrder: 2,
+    ));
+
+    $log = AuditLog::query()
+        ->where('entity_type', SubscriptionPlan::class)
+        ->where('entity_id', $existing->id)
+        ->where('action', 'subscription_plan.updated')
+        ->orderByDesc('id')
+        ->first();
+
+    expect($log)->not->toBeNull()
+        ->and($log->old_values)->toBeArray()
+        ->and($log->new_values)->toBeArray()
+        ->and($log->old_values['name'] ?? null)->toBe('Audit Before')
+        ->and($log->new_values['name'] ?? null)->toBe('Audit After')
+        ->and($log->new_values['is_active'] ?? null)->toBeFalse();
 });
 
 it('throws when updating a non-existent plan', function () {
@@ -241,14 +310,25 @@ it('keeps the requested sort_order when updating if another plan does not occupy
 });
 
 it('deletes a plan when no subscriptions reference it', function () {
-    $plan = SubscriptionPlan::factory()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Audit Delete Target']);
 
     app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
 
     $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
+
+    $log = AuditLog::query()
+        ->where('entity_type', SubscriptionPlan::class)
+        ->where('entity_id', $plan->id)
+        ->where('action', 'subscription_plan.deleted')
+        ->first();
+
+    expect($log)->not->toBeNull()
+        ->and($log->new_values)->toBeNull()
+        ->and($log->old_values)->toBeArray()
+        ->and($log->old_values['name'] ?? null)->toBe('Audit Delete Target');
 });
 
-it('refuses to delete a plan that still has subscriptions', function () {
+it('refuses to delete a plan that still has subscriptions and writes no delete audit log', function () {
     $plan = SubscriptionPlan::factory()->create();
     $therapist = User::factory()->create();
 
@@ -258,5 +338,10 @@ it('refuses to delete a plan that still has subscriptions', function () {
         'status' => 'trial',
     ]);
 
-    app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
-})->throws(SubscriptionPlanCannotBeDeleted::class);
+    $before = AuditLog::query()->count();
+
+    expect(fn () => app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id)))
+        ->toThrow(SubscriptionPlanCannotBeDeleted::class);
+
+    expect(AuditLog::query()->count())->toBe($before);
+});
