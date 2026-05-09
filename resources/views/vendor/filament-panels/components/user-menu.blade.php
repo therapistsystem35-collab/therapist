@@ -92,6 +92,12 @@
             </x-filament::dropdown.list>
         @endif
 
+        @if (filament()->hasDarkMode() && (! filament()->hasDarkModeForced()))
+            <x-filament::dropdown.list>
+                <x-filament-panels::theme-switcher />
+            </x-filament::dropdown.list>
+        @endif
+
         @if ($logoutItem)
             <x-filament::dropdown.list>
                 {{ $logoutItem }}
