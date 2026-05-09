@@ -2,7 +2,7 @@
     use App\Filament\Admin\Pages\ActivityLogs;
     use App\Filament\Admin\Pages\Billing;
     use App\Filament\Admin\Pages\SystemSettings;
-    use App\Filament\Admin\Pages\Therapists;
+    use App\Filament\Admin\Pages\Therapist\Therapists;
 @endphp
 
 <x-filament::page>

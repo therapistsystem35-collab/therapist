@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('plan_id')->constrained('subscription_plans')->cascadeOnDelete();
-            $table->enum('status', ['active', 'cancelled', 'expired', 'past_due', 'on_trial'])->default('active');
+            $table->enum('status', ['active', 'trial', 'expired', 'cancelled', 'suspended'])->default('trial');
             $table->date('start_date')->nullable();
             $table->date('end_date')->nullable();
             $table->date('renewal_date')->nullable();

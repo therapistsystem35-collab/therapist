@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Therapists\DTO;
+
+use App\Domains\Therapists\Enums\TherapistType;
+
+class CreateTherapistDTO
+{
+    public function __construct(
+        // User account
+        public readonly string $name,
+        public readonly string $email,
+        public readonly string $password,
+
+        // Therapist profile
+        public readonly TherapistType $type,
+        public readonly string $licenseNb,
+        public readonly string $phone,
+        public readonly string $dob,
+        public readonly string $clinicAddress,
+
+        // Subscription
+        public readonly int $planId,
+        public readonly int $durationMonths,
+    ) {}
+
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            name: $data['name'],
+            email: $data['email'],
+            password: $data['password'],
+            type: TherapistType::from($data['type']),
+            licenseNb: $data['license_nb'],
+            phone: $data['phone'],
+            dob: $data['dob'],
+            clinicAddress: $data['clinic_address'],
+            planId: (int) $data['plan_id'],
+            durationMonths: (int) $data['duration_months'],
+        );
+    }
+}

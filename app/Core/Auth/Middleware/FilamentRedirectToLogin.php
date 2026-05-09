@@ -1,17 +1,95 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core\Auth\Middleware;
 
+use App\Domains\Users\Models\User;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Filament auth middleware that redirects unauthenticated users to the central /login
  * instead of a panel-specific login (auth-first: single entry point).
+ *
+ * Suspended (inactive) accounts are sent back to /login with a message instead of 403,
+ * matching Fortify behaviour after credentials are accepted.
  */
 class FilamentRedirectToLogin extends FilamentAuthenticate
 {
     protected function redirectTo($request): ?string
     {
         return url('/login');
+    }
+
+    /**
+     * @param  array<string>  $guards
+     */
+    protected function authenticate($request, array $guards): void
+    {
+        $guard = Filament::auth();
+
+        if (! $guard->check()) {
+            $this->unauthenticated($request, $guards);
+
+            return;
+        }
+
+        $this->auth->shouldUse(Filament::getAuthGuard());
+
+        /** @var Model $user */
+        $user = $guard->user();
+
+        $panel = Filament::getCurrentOrDefaultPanel();
+
+        if ($user instanceof FilamentUser) {
+            if (! $user->canAccessPanel($panel)) {
+                $this->throwIfSuspendedUserShouldSeeLogin($request, $user, $panel);
+
+                abort(403);
+            }
+
+            return;
+        }
+
+        abort_if(config('app.env') !== 'local', 403);
+    }
+
+    private function throwIfSuspendedUserShouldSeeLogin(Request $request, FilamentUser $user, Panel $panel): void
+    {
+        if (! $user instanceof User) {
+            return;
+        }
+
+        if ($user->is_active) {
+            return;
+        }
+
+        $wouldHaveAccessIfActive = match ($panel->getId()) {
+            'physio' => $user->isPhysioTherapist(),
+            'admin' => $user->isAdmin(),
+            default => false,
+        };
+
+        if (! $wouldHaveAccessIfActive) {
+            return;
+        }
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        throw new HttpResponseException(
+            redirect('/login')->with(
+                'error',
+                'Your account is suspended. Contact your administrator.'
+            )
+        );
     }
 }

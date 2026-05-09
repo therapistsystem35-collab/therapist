@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('currency', 3)->default('USD');
             $table->string('payment_provider');
             $table->string('transaction_id')->nullable()->unique();
-            $table->enum('status', ['pending', 'paid', 'failed', 'refunded', 'void'])->default('pending');
+            $table->enum('status', ['pending', 'paid', 'failed', 'overdue', 'refunded'])->default('pending');
             $table->timestamp('paid_at')->nullable();
             $table->timestamp('failed_at')->nullable();
             $table->string('invoice_number')->nullable();

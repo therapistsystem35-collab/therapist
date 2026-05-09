@@ -29,8 +29,6 @@ return [
     */
     'therapist_profile_types' => [
         'Physical Therapist',
-        'psychologists',
-        'psychiatrists',
     ],
 
 ];

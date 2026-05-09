@@ -15,13 +15,12 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('fullname');
-            $table->enum('type', ['Physical Therapist', 'psychologists', 'psychiatrists']);
+            $table->enum('type', ['Physical Therapist']);
             $table->string('license_nb');
             $table->date('lisence_expiry');
             $table->string('phone');
             $table->date('dob');
             $table->string('highest_degree');
-            $table->string('university');
             $table->unsignedInteger('years_experience');
             $table->string('clinic_name');
             $table->string('clinic_address');

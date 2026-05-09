@@ -13,7 +13,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            \App\Domains\Therapists\Interface\Repositories\ITherapistRepository::class,
+            \App\Domains\Therapists\Repositories\TherapistRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Therapists\Interface\Services\ITherapistService::class,
+            \App\Domains\Therapists\Services\TherapistService::class,
+        );
     }
 
     /**
@@ -27,22 +35,22 @@ class AppServiceProvider extends ServiceProvider
                 if (! $event->user) {
                     return;
                 }
-    
+
                 $userId = (int) $event->user->id;
-    
+
                 // Get all session IDs for this user first
                 $sessionIds = \App\Core\Auth\Models\Session::where('user_id', $userId)
                     ->pluck('id')
                     ->toArray();
-    
+
                 if (empty($sessionIds)) {
                     return;
                 }
-    
+
                 // Rule 2: set session_id = NULL in device_fingerprints
                 \App\Core\Auth\Models\DeviceFingerprint::whereIn('session_id', $sessionIds)
                     ->update(['session_id' => null]);
-    
+
                 // Rule 1: delete session rows for this user
                 \App\Core\Auth\Models\Session::where('user_id', $userId)->delete();
             }

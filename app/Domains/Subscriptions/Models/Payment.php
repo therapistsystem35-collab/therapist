@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Subscriptions\Models;
 
+use App\Domains\Subscriptions\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +31,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'float',
+            'status' => PaymentStatus::class,
             'paid_at' => 'datetime',
             'failed_at' => 'datetime',
             'provider_response' => 'array',

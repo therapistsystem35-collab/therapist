@@ -370,14 +370,10 @@
     white-space: nowrap;
 }
 
-/* Hide extra legacy columns (UI-only): Patients Count, Storage Used, Account Status */
-.therapists-page__table th:nth-child(5),
-.therapists-page__table td:nth-child(5),
-.therapists-page__table th:nth-child(6),
-.therapists-page__table td:nth-child(6),
-.therapists-page__table th:nth-child(7),
-.therapists-page__table td:nth-child(7) {
-    display: none;
+.therapists-page__empty {
+    text-align: center;
+    padding: 2rem;
+    color: #9ca3af;
 }
 
 .therapists-page__phone {
@@ -683,5 +679,156 @@
 
 .dark .therapists-page__name-link:hover {
     color: #93b4e8;
+}
+
+/* ── Pagination ── */
+.therapists-page__pagination {
+    padding: 1rem 1.75rem 1.5rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.therapists-page__pagination-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.therapists-page__pagination-info {
+    font-size: 0.82rem;
+    color: #6b7280;
+    margin: 0;
+}
+
+.therapists-page__pagination-info strong {
+    color: #111827;
+    font-weight: 600;
+}
+
+.therapists-page__pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.therapists-page__page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.1rem;
+    height: 2.1rem;
+    padding: 0 0.5rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #374151;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1;
+}
+
+.therapists-page__page-btn:hover:not(:disabled):not(.therapists-page__page-btn--active) {
+    background: #f9fafb;
+    border-color: #d1d5db;
+    color: #111827;
+}
+
+.therapists-page__page-btn--active {
+    background: #3e6ab3;
+    border-color: #3e6ab3;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: default;
+}
+
+.therapists-page__page-btn--arrow {
+    color: #6b7280;
+}
+
+.therapists-page__page-btn--arrow:hover:not(:disabled) {
+    background: #eaf0f8;
+    border-color: #c7d8f0;
+    color: #3e6ab3;
+}
+
+.therapists-page__page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Dark mode */
+.dark .therapists-page__page-btn {
+    background: #1e293b;
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+}
+
+.dark .therapists-page__page-btn--active {
+    background: #3e6ab3;
+    border-color: #3e6ab3;
+    color: #ffffff;
+}
+
+.dark .therapists-page__pagination-info {
+    color: #94a3b8;
+}
+
+.dark .therapists-page__pagination-info strong {
+    color: #f1f5f9;
+}
+
+.dark .therapists-page__pagination {
+    border-top-color: rgba(148, 163, 184, 0.1);
+}
+
+.therapists-page__page-dots {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.1rem;
+    height: 2.1rem;
+    font-size: 0.85rem;
+    color: #9ca3af;
+    cursor: default;
+    user-select: none;
+}
+
+/* ── Table loading state ── */
+.therapists-page__table-container {
+    position: relative;
+}
+
+.therapists-page__table-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    height: 3px;
+    background: #eaf0f8;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.therapists-page__table-loading-bar {
+    height: 100%;
+    width: 40%;
+    background: #3e6ab3;
+    border-radius: 999px;
+    animation: tableLoadingSlide 1s ease-in-out infinite;
+}
+
+@keyframes tableLoadingSlide {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+}
+
+/* Disable pagination buttons while loading */
+.therapists-page__pagination-controls [wire\:loading] {
+    pointer-events: none;
+    opacity: 0.5;
 }
 

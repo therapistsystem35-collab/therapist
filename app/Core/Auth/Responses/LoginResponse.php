@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,7 +18,7 @@ class LoginResponse implements LoginResponseContract
      * Therapist specialization lives on therapist_profiles; panel access is enforced by middleware.
      *
      * - admin → /admin-dashboard
-     * - therapist → /physio-dashboard (EnsureUserIsPhysioTherapist may still return 403 until profile fits)
+     * - therapist → /physio-dashboard (wrong specialization still yields 403 via Filament auth)
      * - patient → null until a patient dashboard route exists
      */
     public static function redirectPathForUser(?User $user): ?string
@@ -25,10 +26,12 @@ class LoginResponse implements LoginResponseContract
         if (! $user) {
             return null;
         }
-        if ($user->role === 'admin') {
+
+        if ($user->role === UserRole::Admin) {
             return '/admin-dashboard';
         }
-        if ($user->role === 'therapist') {
+
+        if ($user->role === UserRole::Therapist) {
             return '/physio-dashboard';
         }
 
@@ -45,6 +48,7 @@ class LoginResponse implements LoginResponseContract
                 \Illuminate\Support\Facades\Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
+
                 return redirect('/login')
                     ->withInput($request->only('email'))
                     ->with('error', $lockStatus['message'])
@@ -56,12 +60,23 @@ class LoginResponse implements LoginResponseContract
 
         $user = $request->user();
 
+        if ($user instanceof User && ! $user->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')
+                ->withInput($request->only('email'))
+                ->with('error', 'Your account is suspended. Contact your administrator.');
+        }
+
         if ($user && $user->isTherapist()) {
             $deviceResult = DeviceDetectionService::handle($user, $request);
             if ($deviceResult === 'max_devices') {
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
+
                 return redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.');
             }
         }
