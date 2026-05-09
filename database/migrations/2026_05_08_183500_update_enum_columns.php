@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -12,7 +13,14 @@ return new class extends Migration
          * - Laravel's $table->enum() maps to a VARCHAR + CHECK constraint on pgsql.
          * - Column `change()` requires doctrine/dbal, which is not installed here.
          * - So we normalize by adding/replacing explicit CHECK constraints.
+         *
+         * SQLite (used by tests) already enforces these enums via CHECK constraints
+         * generated from the original `enum()` schema, and does not support
+         * `ALTER TABLE ... ALTER COLUMN`. Skip there.
          */
+        if (! $this->isPostgres()) {
+            return;
+        }
 
         // users.role
         DB::statement("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'therapist'");
@@ -48,6 +56,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! $this->isPostgres()) {
+            return;
+        }
+
         // Down migrations relax enum checks back to unconstrained strings.
         $this->dropConstraintIfExists('users', 'users_role_check');
         DB::statement('ALTER TABLE users ALTER COLUMN role DROP DEFAULT');
@@ -59,6 +71,11 @@ return new class extends Migration
 
         $this->dropConstraintIfExists('payments', 'payments_status_check');
         DB::statement('ALTER TABLE payments ALTER COLUMN status DROP DEFAULT');
+    }
+
+    private function isPostgres(): bool
+    {
+        return Schema::getConnection()->getDriverName() === 'pgsql';
     }
 
     private function dropConstraintIfExists(string $table, string $constraint): void

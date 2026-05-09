@@ -9,7 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SubscriptionPlan extends Model
 {
+    /** @use HasFactory<\Database\Factories\SubscriptionPlanFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\SubscriptionPlanFactory
+    {
+        return \Database\Factories\SubscriptionPlanFactory::new();
+    }
 
     protected $fillable = [
         'name',

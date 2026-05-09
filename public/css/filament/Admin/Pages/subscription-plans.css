@@ -3,38 +3,6 @@
     padding: 1.25rem;
 }
 
-.subscription-plans-page__header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-bottom: 1rem;
-}
-
-.subscription-plans-page__title {
-    margin: 0;
-    font-size: 1.55rem;
-    font-weight: 950;
-    letter-spacing: -0.03em;
-    color: #111827;
-    line-height: 1.15;
-}
-
-.subscription-plans-page__subtitle {
-    margin: 0;
-    color: #6b7280;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    max-width: 72ch;
-}
-
-.dark .subscription-plans-page__title {
-    color: #f8fafc;
-}
-
-.dark .subscription-plans-page__subtitle {
-    color: #94a3b8;
-}
-
 .subscription-plans-page__toolbar {
     display: flex;
     flex-direction: column;

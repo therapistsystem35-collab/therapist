@@ -50,15 +50,6 @@
 
     <div class="admin-page-shell">
         <div class="admin-page-shell__card subscription-plans-page">
-            <header class="subscription-plans-page__header">
-                <div>
-                    <h1 class="subscription-plans-page__title">Subscription Plans</h1>
-                    <p class="subscription-plans-page__subtitle">
-                        Configure plan offerings, limits, and availability for therapist subscribers.
-                    </p>
-                </div>
-            </header>
-
             <section class="subscription-plans-page__toolbar" aria-label="Plans toolbar">
                 <div class="subscription-plans-page__toolbar-left">
                     <button class="subscription-plans-page__primary-btn" type="button" data-ap-open>
