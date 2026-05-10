@@ -15,24 +15,25 @@
                                 type="search"
                                 class="therapists-page__input"
                                 placeholder="Search by name or email..."
+                                wire:model.live.debounce.300ms="search"
                             />
                         </div>
 
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-status">Status</label>
-                            <select id="filter-status" class="therapists-page__select">
-                                <option>All account statuses</option>
-                                <option>Active</option>
-                                <option>Suspended</option>
+                            <select id="filter-status" class="therapists-page__select" wire:model.live="status">
+                                <option value="">All account statuses</option>
+                                <option value="active">Active</option>
+                                <option value="suspended">Suspended</option>
                             </select>
                         </div>
 
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-subscription">Subscription</label>
-                            <select id="filter-subscription" class="therapists-page__select">
-                                <option>All plans</option>
-                                @foreach (\App\Domains\Subscriptions\Enums\SubscriptionPlan::cases() as $subscriptionPlanCase)
-                                    <option>{{ $subscriptionPlanCase->label() }}</option>
+                            <select id="filter-subscription" class="therapists-page__select" wire:model.live="planId">
+                                <option value="">All plans</option>
+                                @foreach ($this->selectableSubscriptionPlans as $plan)
+                                    <option value="{{ $plan->id }}">{{ \App\Domains\Subscriptions\Enums\SubscriptionPlan::tryFrom($plan->name)?->label() ?? ucfirst((string) $plan->name) }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -60,7 +61,7 @@
                     {{-- Loading overlay --}}
                     <div
                         wire:loading
-                        wire:target="goToPage"
+                        wire:target="gotoPage,search,status,planId"
                         class="therapists-page__table-loading"
                     >
                         <div class="therapists-page__table-loading-bar"></div>
@@ -69,7 +70,7 @@
                     {{-- Dim the table while loading --}}
                     <div
                         wire:loading
-                        wire:target="goToPage"
+                        wire:target="gotoPage,search,status,planId"
                         class="therapists-page__table-loading-dim"
                     ></div>
 
@@ -198,7 +199,7 @@
                             class="therapists-page__page-btn therapists-page__page-btn--arrow"
                             type="button"
                             aria-label="Previous page"
-                            wire:click="goToPage({{ $currentPage - 1 }})"
+                            wire:click="gotoPage({{ $currentPage - 1 }})"
                             @if($currentPage <= 1) disabled @endif
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -211,7 +212,7 @@
                             <button
                                 class="therapists-page__page-btn"
                                 type="button"
-                                wire:click="goToPage(1)"
+                                wire:click="gotoPage(1)"
                             >1</button>
                             @if ($start > 2)
                                 <span class="therapists-page__page-dots">…</span>
@@ -223,7 +224,7 @@
                             <button
                                 class="therapists-page__page-btn {{ $i === $currentPage ? 'therapists-page__page-btn--active' : '' }}"
                                 type="button"
-                                wire:click="goToPage({{ $i }})"
+                                wire:click="gotoPage({{ $i }})"
                                 @if($i === $currentPage) aria-current="page" @endif
                             >{{ $i }}</button>
                         @endfor
@@ -236,7 +237,7 @@
                             <button
                                 class="therapists-page__page-btn"
                                 type="button"
-                                wire:click="goToPage({{ $lastPage }})"
+                                wire:click="gotoPage({{ $lastPage }})"
                             >{{ $lastPage }}</button>
                         @endif
 
@@ -245,7 +246,7 @@
                             class="therapists-page__page-btn therapists-page__page-btn--arrow"
                             type="button"
                             aria-label="Next page"
-                            wire:click="goToPage({{ $currentPage + 1 }})"
+                            wire:click="gotoPage({{ $currentPage + 1 }})"
                             @if($currentPage >= $lastPage) disabled @endif
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

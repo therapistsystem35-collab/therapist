@@ -7,12 +7,14 @@ namespace App\Domains\Therapists\Services;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
+use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -132,6 +134,11 @@ class TherapistService implements ITherapistService
     public function getAll(): Collection
     {
         return $this->therapistRepository->getAll();
+    }
+
+    public function getFilteredTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator
+    {
+        return $this->therapistRepository->filterTherapists($dto);
     }
 
     public function findById(int $id): TherapistProfile

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
+use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class TherapistRepository implements ITherapistRepository
@@ -24,6 +26,38 @@ class TherapistRepository implements ITherapistRepository
     public function getAll(): Collection
     {
         return TherapistProfile::with('user')->get();
+    }
+
+    public function filterTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator
+    {
+        return TherapistProfile::query()
+            ->with([
+                'user',
+                'user.subscriptions.plan',
+            ])
+            ->when($dto->search !== null && $dto->search !== '', function ($query) use ($dto): void {
+                $term = $dto->search;
+                $query->whereHas('user', function ($userQuery) use ($term): void {
+                    $userQuery->where(function ($inner) use ($term): void {
+                        $inner->where('name', 'like', '%'.$term.'%')
+                            ->orWhere('email', 'like', '%'.$term.'%');
+                    });
+                });
+            })
+            ->when($dto->status !== null && $dto->status !== '', function ($query) use ($dto): void {
+                if ($dto->status === 'active') {
+                    $query->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true));
+                } elseif ($dto->status === 'suspended') {
+                    $query->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', false));
+                }
+            })
+            ->when($dto->planId !== null, function ($query) use ($dto): void {
+                $query->whereHas('user.subscriptions', function ($subQuery) use ($dto): void {
+                    $subQuery->where('plan_id', $dto->planId);
+                });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10);
     }
 
     public function create(User $user, array $profileData): TherapistProfile
