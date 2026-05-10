@@ -123,6 +123,122 @@
     color: #94a3b8;
 }
 
+.settings-page__textarea {
+    width: 100%;
+    min-height: 5.5rem;
+    resize: vertical;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    border-radius: 0.9rem;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.92rem;
+    color: #111827;
+    outline: none;
+    font-family: inherit;
+    line-height: 1.45;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-page__textarea:focus {
+    border-color: rgba(147, 180, 232, 0.95);
+    box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.25);
+}
+
+.dark .settings-page__textarea {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+}
+
+.dark .settings-page__textarea:focus {
+    border-color: rgba(147, 180, 232, 0.6);
+    box-shadow: 0 0 0 3px rgba(147, 180, 232, 0.18);
+}
+
+.settings-page__hint--tight {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+}
+
+.settings-page__type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.65rem;
+}
+
+@media (min-width: 640px) {
+    .settings-page__type-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .settings-page__type-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.settings-page__type-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    user-select: none;
+    min-width: 0;
+}
+
+.settings-page__type-toggle input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.settings-page__type-toggle-track {
+    width: 2rem;
+    height: 1.15rem;
+    border-radius: 999px;
+    border: 1px solid rgba(229, 231, 235, 0.95);
+    background: rgba(229, 231, 235, 1);
+    position: relative;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-page__type-toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0.15rem;
+    width: 0.72rem;
+    height: 0.72rem;
+    border-radius: 999px;
+    background: #ffffff;
+    transform: translateY(-50%);
+    transition: left 0.15s ease, background-color 0.15s ease;
+    box-shadow: 0 6px 12px rgba(15, 23, 42, 0.1);
+}
+
+.settings-page__type-toggle-text {
+    font-size: 0.82rem;
+    font-weight: 750;
+    color: #4b5563;
+    letter-spacing: 0.02em;
+}
+
+.dark .settings-page__type-toggle-text {
+    color: #cbd5e1;
+}
+
+.settings-page__type-toggle input:checked + .settings-page__type-toggle-track {
+    background: rgba(62, 106, 179, 0.35);
+    border-color: rgba(62, 106, 179, 0.55);
+}
+
+.settings-page__type-toggle input:checked + .settings-page__type-toggle-track::after {
+    left: 1.05rem;
+    background: #3e6ab3;
+}
+
 .settings-page__input,
 .settings-page__select {
     width: 100%;
@@ -273,9 +389,10 @@
 
 .settings-page__error {
     margin: 0.35rem 0 0;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 600;
     color: #dc2626;
+    line-height: 1.35;
 }
 
 .dark .settings-page__error {
@@ -315,5 +432,53 @@
     .settings-page__save-btn {
         width: 100%;
     }
+}
+
+/* ───── Client-side validation styling ───── */
+
+.settings-page__input--invalid,
+.settings-page__textarea--invalid {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18) !important;
+}
+
+.dark .settings-page__input--invalid,
+.dark .settings-page__textarea--invalid {
+    border-color: #f87171 !important;
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.22) !important;
+}
+
+.settings-page__type-grid--invalid {
+    border-radius: 0.75rem;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+    padding: 0.4rem;
+}
+
+.dark .settings-page__type-grid--invalid {
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28);
+}
+
+.settings-page__save-btn:disabled,
+.settings-page__save-btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.6);
+    transform: none !important;
+    box-shadow: none;
+}
+
+.settings-page__save-btn:disabled:hover,
+.settings-page__save-btn[aria-disabled="true"]:hover {
+    transform: none;
+    background: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.6);
+}
+
+.dark .settings-page__save-btn:disabled,
+.dark .settings-page__save-btn[aria-disabled="true"] {
+    background: rgba(71, 85, 105, 0.85);
+    border-color: rgba(100, 116, 139, 0.45);
+    color: rgba(241, 245, 249, 0.7);
 }
 

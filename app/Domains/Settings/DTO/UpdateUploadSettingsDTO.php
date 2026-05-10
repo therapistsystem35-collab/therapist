@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Settings\DTO;
 
+use App\Domains\Settings\Support\UploadAllowedExtensions;
+
 final class UpdateUploadSettingsDTO
 {
     /**
@@ -15,30 +17,27 @@ final class UpdateUploadSettingsDTO
     ) {}
 
     /**
-     * Accepts either a CSV string or an array for allowed_file_types.
-     * Normalizes to lowercase, deduplicated, alpha-numeric extensions.
+     * Expects validated `allowed_file_types` as a list of extensions from {@see UploadAllowedExtensions}.
      *
      * @param  array<string, mixed>  $data
      */
     public static function fromArray(array $data): self
     {
         $raw = $data['allowed_file_types'] ?? [];
-
-        if (is_string($raw)) {
-            $raw = preg_split('/[,\s]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        }
-
         if (! is_array($raw)) {
             $raw = [];
         }
 
+        $whitelist = array_flip(UploadAllowedExtensions::extensions());
         $types = [];
         foreach ($raw as $item) {
-            $clean = preg_replace('/[^a-z0-9]/', '', strtolower(trim((string) $item))) ?? '';
-            if ($clean !== '' && ! in_array($clean, $types, true)) {
+            $clean = strtolower(trim((string) $item));
+            if ($clean !== '' && isset($whitelist[$clean]) && ! in_array($clean, $types, true)) {
                 $types[] = $clean;
             }
         }
+
+        sort($types);
 
         return new self(
             maxUploadSize: (int) ($data['max_upload_size'] ?? 20),

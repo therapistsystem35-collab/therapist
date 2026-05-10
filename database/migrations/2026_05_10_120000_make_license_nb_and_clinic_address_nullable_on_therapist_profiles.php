@@ -63,6 +63,11 @@ return new class extends Migration
 
         Schema::rename('therapist_profiles', 'therapist_profiles_old');
 
+        // SQLite indexes live in a global namespace; the renamed table keeps
+        // the original index name. Drop it before recreating so the new
+        // table can register the same `unique()` index name.
+        DB::statement('DROP INDEX IF EXISTS therapist_profiles_user_id_unique');
+
         Schema::create('therapist_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
@@ -90,6 +95,9 @@ return new class extends Migration
         Schema::disableForeignKeyConstraints();
 
         Schema::rename('therapist_profiles', 'therapist_profiles_old');
+
+        // See sqliteUp() — drop renamed table's index so the same name can be reused.
+        DB::statement('DROP INDEX IF EXISTS therapist_profiles_user_id_unique');
 
         Schema::create('therapist_profiles', function (Blueprint $table) {
             $table->id();

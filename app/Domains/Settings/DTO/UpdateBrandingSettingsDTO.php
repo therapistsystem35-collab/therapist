@@ -15,7 +15,7 @@ final class UpdateBrandingSettingsDTO
 {
     public function __construct(
         public readonly string $primaryColor,
-        public readonly ?string $emailSignature,
+        public readonly string $emailSignature,
     ) {}
 
     /**
@@ -23,11 +23,9 @@ final class UpdateBrandingSettingsDTO
      */
     public static function fromArray(array $data): self
     {
-        $signature = isset($data['email_signature']) ? trim((string) $data['email_signature']) : '';
-
         return new self(
             primaryColor: strtolower(trim((string) ($data['primary_color'] ?? '#3e6ab3'))),
-            emailSignature: $signature !== '' ? $signature : null,
+            emailSignature: trim((string) ($data['email_signature'] ?? '')),
         );
     }
 

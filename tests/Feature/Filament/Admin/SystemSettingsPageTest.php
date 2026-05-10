@@ -22,7 +22,7 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
         ->assertSet('formBranding.primary_color', '#3e6ab3')
         ->assertSet('formBranding.email_signature', '— Therapist Management Team')
         ->assertSet('formUpload.max_upload_size', 20)
-        ->assertSet('formUpload.allowed_file_types', 'pdf, jpg, png, docx')
+        ->assertSet('formUpload.allowed_file_types', ['pdf', 'jpg', 'png', 'docx'])
         ->assertSet('formNotifications.payment_reminder', true)
         ->assertSet('formNotifications.expiry_reminders', true);
 
@@ -78,20 +78,40 @@ it('rejects an invalid hex color on Branding', function () {
         ->assertHasErrors(['formBranding.primary_color']);
 });
 
-it('persists Upload settings and normalises allowed_file_types from CSV', function () {
+it('persists Upload settings and deduplicates allowed_file_types from toggles', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     Livewire::test(SystemSettings::class)
         ->set('formUpload.max_upload_size', 50)
-        ->set('formUpload.allowed_file_types', 'PDF, JPG, jpeg, .png, MOV, jpg')
+        ->set('formUpload.allowed_file_types', ['pdf', 'jpeg', 'jpg', 'png', 'mov'])
         ->call('saveUpload')
         ->assertHasNoErrors();
 
     $row = AdminSetting::query()->find(1);
 
     expect($row->max_upload_size)->toBe(50);
-    expect($row->allowed_file_types)->toBe(['pdf', 'jpg', 'jpeg', 'png', 'mov']);
+    expect($row->allowed_file_types)->toBe(['jpeg', 'jpg', 'mov', 'pdf', 'png']);
+});
+
+it('rejects upload save when no file types are selected', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formUpload.allowed_file_types', [])
+        ->call('saveUpload')
+        ->assertHasErrors(['formUpload.allowed_file_types']);
+});
+
+it('rejects branding save when email signature is empty', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formBranding.email_signature', '')
+        ->call('saveBranding')
+        ->assertHasErrors(['formBranding.email_signature']);
 });
 
 it('persists Notifications save', function () {

@@ -10,7 +10,67 @@
             saving: false,
             pendingAction: null,
             pendingLabel: '',
+
+            // ───── Limits (kept in sync with server rules via getViewData) ─────
+            sysNameMax: @js($systemNameMaxLength),
+            emailSigMax: @js($emailSignatureMaxLength),
+            sessTimeoutMin: @js($sessionTimeoutMinMinutes),
+            sessTimeoutMax: @js($sessionTimeoutMaxMinutes),
+            allowedExts: @js($uploadExtensionsOrdered),
+
+            // ───── Per-field client validation (instant, no debounce) ─────
+            sysNameError() {
+                const v = String($wire.formGeneral?.system_name ?? '').trim();
+                if (v.length === 0)               return 'System name is required.';
+                if (v.length > this.sysNameMax)   return 'System name must be ' + this.sysNameMax + ' characters or fewer.';
+                return '';
+            },
+            sessionTimeoutError() {
+                const raw = $wire.formGeneral?.session_timeout;
+                if (raw === '' || raw === null || raw === undefined) return 'Session timeout is required.';
+                const n = Number(raw);
+                if (!Number.isFinite(n) || !Number.isInteger(n))     return 'Session timeout must be an integer.';
+                if (n < this.sessTimeoutMin || n > this.sessTimeoutMax) {
+                    return 'Must be between ' + this.sessTimeoutMin + ' and ' + this.sessTimeoutMax + ' minutes.';
+                }
+                return '';
+            },
+            primaryColorError() {
+                const v = String($wire.formBranding?.primary_color ?? '').trim();
+                if (v.length === 0) return 'Primary color is required.';
+                if (!/^#[0-9a-fA-F]{6}$/.test(v)) return 'Use # followed by exactly 6 hex digits (e.g. #3e6ab3).';
+                return '';
+            },
+            emailSigError() {
+                const v = String($wire.formBranding?.email_signature ?? '');
+                if (v.trim().length === 0)        return 'Email signature is required.';
+                if (v.length > this.emailSigMax)  return 'Email signature must be ' + this.emailSigMax + ' characters or fewer.';
+                return '';
+            },
+            allowedTypesError() {
+                const arr = $wire.formUpload?.allowed_file_types;
+                if (!Array.isArray(arr) || arr.length === 0) return 'Select at least one allowed file type.';
+                const bad = arr.find(x => !this.allowedExts.includes(String(x).toLowerCase()));
+                if (bad) return 'Unsupported extension: ' + bad;
+                return '';
+            },
+
+            // ───── Per-section validity (drives Save button :disabled) ─────
+            get generalValid()       { return this.sysNameError() === '' && this.sessionTimeoutError() === ''; },
+            get brandingValid()      { return this.primaryColorError() === '' && this.emailSigError() === ''; },
+            get uploadValid()        { return this.allowedTypesError() === ''; },
+            get notificationsValid() { return true; },
+            isSectionValid(action) {
+                return ({
+                    saveGeneral:       this.generalValid,
+                    saveBranding:      this.brandingValid,
+                    saveUpload:        this.uploadValid,
+                    saveNotifications: this.notificationsValid,
+                })[action] ?? true;
+            },
+
             request(action, label) {
+                if (!this.isSectionValid(action)) return;
                 this.pendingAction = action;
                 this.pendingLabel = label;
                 this.confirmOpen = true;
@@ -23,6 +83,10 @@
             },
             confirm() {
                 if (this.saving || !this.pendingAction) return;
+                if (!this.isSectionValid(this.pendingAction)) {
+                    this.cancel();
+                    return;
+                }
                 this.saving = true;
                 $wire[this.pendingAction]()
                     .catch(() => {})
@@ -60,9 +124,14 @@
                                 <input
                                     id="system-name"
                                     class="settings-page__input"
+                                    :class="{ 'settings-page__input--invalid': sysNameError() }"
                                     type="text"
-                                    wire:model="formGeneral.system_name"
+                                    maxlength="{{ $systemNameMaxLength }}"
+                                    autocomplete="organization"
+                                    wire:model.live.debounce.400ms="formGeneral.system_name"
+                                    :aria-invalid="sysNameError() ? 'true' : 'false'"
                                 />
+                                <p class="settings-page__hint">Required · max {{ $systemNameMaxLength }} characters</p>
                                 @error('formGeneral.system_name')
                                     <p class="settings-page__error">{{ $message }}</p>
                                 @enderror
@@ -70,12 +139,18 @@
 
                             <div class="settings-page__field">
                                 <label class="settings-page__label" for="time-zone">Time zone</label>
-                                <select id="time-zone" class="settings-page__select" wire:model="formGeneral.time_zone">
+                                <select id="time-zone" class="settings-page__select" required wire:model.live="formGeneral.time_zone">
                                     <option value="UTC">UTC</option>
-                                    <option value="America/New_York">America/New_York</option>
-                                    <option value="Europe/London">Europe/London</option>
-                                    <option value="Asia/Singapore">Asia/Singapore</option>
-                                    <option value="Asia/Riyadh">Asia/Riyadh</option>
+                                    <option value="America/New_York">America / New York</option>
+                                    <option value="America/Los_Angeles">America / Los Angeles</option>
+                                    <option value="America/Chicago">America / Chicago</option>
+                                    <option value="Europe/London">Europe / London</option>
+                                    <option value="Europe/Paris">Europe / Paris</option>
+                                    <option value="Asia/Singapore">Asia / Singapore</option>
+                                    <option value="Asia/Dubai">Asia / Dubai</option>
+                                    <option value="Asia/Riyadh">Asia / Riyadh</option>
+                                    <option value="Asia/Tokyo">Asia / Tokyo</option>
+                                    <option value="Australia/Sydney">Australia / Sydney</option>
                                 </select>
                                 @error('formGeneral.time_zone')
                                     <p class="settings-page__error">{{ $message }}</p>
@@ -83,13 +158,22 @@
                             </div>
 
                             <div class="settings-page__field">
-                                <label class="settings-page__label" for="session-timeout">Session timeout</label>
-                                <select id="session-timeout" class="settings-page__select" wire:model="formGeneral.session_timeout">
-                                    <option value="15">15 minutes</option>
-                                    <option value="30">30 minutes</option>
-                                    <option value="60">60 minutes</option>
-                                    <option value="120">120 minutes</option>
-                                </select>
+                                <label class="settings-page__label" for="session-timeout">Session timeout (minutes)</label>
+                                <input
+                                    id="session-timeout"
+                                    class="settings-page__input"
+                                    :class="{ 'settings-page__input--invalid': sessionTimeoutError() }"
+                                    type="number"
+                                    inputmode="numeric"
+                                    min="{{ $sessionTimeoutMinMinutes }}"
+                                    max="{{ $sessionTimeoutMaxMinutes }}"
+                                    step="1"
+                                    wire:model.live.debounce.400ms="formGeneral.session_timeout"
+                                    :aria-invalid="sessionTimeoutError() ? 'true' : 'false'"
+                                />
+                                <p class="settings-page__hint">
+                                    Between {{ $sessionTimeoutMinMinutes }} and {{ $sessionTimeoutMaxMinutes }} minutes
+                                </p>
                                 @error('formGeneral.session_timeout')
                                     <p class="settings-page__error">{{ $message }}</p>
                                 @enderror
@@ -109,6 +193,9 @@
                             <button
                                 type="button"
                                 class="settings-page__save-btn"
+                                :disabled="!generalValid"
+                                :aria-disabled="!generalValid ? 'true' : 'false'"
+                                :title="!generalValid ? 'Fix the highlighted fields first.' : null"
                                 @click="request('saveGeneral', 'General Settings')"
                             >
                                 Save
@@ -137,23 +224,32 @@
                                 <input
                                     id="brand-primary"
                                     class="settings-page__input"
+                                    :class="{ 'settings-page__input--invalid': primaryColorError() }"
                                     type="text"
                                     placeholder="#3e6ab3"
-                                    wire:model="formBranding.primary_color"
+                                    maxlength="7"
+                                    autocomplete="off"
+                                    wire:model.live.debounce.400ms="formBranding.primary_color"
+                                    :aria-invalid="primaryColorError() ? 'true' : 'false'"
                                 />
+                                <p class="settings-page__hint">Format #RRGGBB (hashtag + 6 hex digits)</p>
                                 @error('formBranding.primary_color')
                                     <p class="settings-page__error">{{ $message }}</p>
                                 @enderror
                             </div>
 
-                            <div class="settings-page__field">
+                            <div class="settings-page__field settings-page__field--full">
                                 <label class="settings-page__label" for="signature-email">Email signature</label>
-                                <input
+                                <textarea
                                     id="signature-email"
-                                    class="settings-page__input"
-                                    type="text"
-                                    wire:model="formBranding.email_signature"
-                                />
+                                    class="settings-page__textarea"
+                                    :class="{ 'settings-page__textarea--invalid': emailSigError() }"
+                                    rows="3"
+                                    maxlength="{{ $emailSignatureMaxLength }}"
+                                    wire:model.live.debounce.400ms="formBranding.email_signature"
+                                    :aria-invalid="emailSigError() ? 'true' : 'false'"
+                                ></textarea>
+                                <p class="settings-page__hint">Required · max {{ $emailSignatureMaxLength }} characters</p>
                                 @error('formBranding.email_signature')
                                     <p class="settings-page__error">{{ $message }}</p>
                                 @enderror
@@ -164,6 +260,9 @@
                             <button
                                 type="button"
                                 class="settings-page__save-btn"
+                                :disabled="!brandingValid"
+                                :aria-disabled="!brandingValid ? 'true' : 'false'"
+                                :title="!brandingValid ? 'Fix the highlighted fields first.' : null"
                                 @click="request('saveBranding', 'Branding')"
                             >
                                 Save
@@ -182,11 +281,13 @@
                         <div class="settings-page__fields">
                             <div class="settings-page__field">
                                 <label class="settings-page__label" for="max-upload-size">Max upload size</label>
-                                <select id="max-upload-size" class="settings-page__select" wire:model="formUpload.max_upload_size">
+                                <select id="max-upload-size" class="settings-page__select" required wire:model.live="formUpload.max_upload_size">
+                                    <option value="10">10 MB</option>
                                     <option value="20">20 MB</option>
                                     <option value="50">50 MB</option>
                                     <option value="100">100 MB</option>
                                     <option value="250">250 MB</option>
+                                    <option value="500">500 MB</option>
                                 </select>
                                 @error('formUpload.max_upload_size')
                                     <p class="settings-page__error">{{ $message }}</p>
@@ -194,26 +295,33 @@
                             </div>
 
                             <div class="settings-page__field settings-page__field--full">
-                                <label class="settings-page__label" for="allowed-file-types">Allowed file types</label>
-                                <input
-                                    id="allowed-file-types"
-                                    class="settings-page__input"
-                                    type="text"
-                                    placeholder="pdf, jpg, png, docx"
-                                    wire:model="formUpload.allowed_file_types"
-                                />
-                                <p class="settings-page__hint">Comma-separated list of extensions, no dots.</p>
+                                <span class="settings-page__label">Allowed file types</span>
+                                <p class="settings-page__hint settings-page__hint--tight">
+                                    Choose one or more extensions. At least one must stay selected.
+                                </p>
+                                <div
+                                    class="settings-page__type-grid"
+                                    :class="{ 'settings-page__type-grid--invalid': allowedTypesError() }"
+                                    role="group"
+                                    aria-label="Allowed upload file types"
+                                    :aria-invalid="allowedTypesError() ? 'true' : 'false'"
+                                >
+                                    @foreach ($uploadExtensionsOrdered as $ext)
+                                        <label class="settings-page__type-toggle" for="upload-type-{{ $ext }}">
+                                            <input
+                                                id="upload-type-{{ $ext }}"
+                                                type="checkbox"
+                                                value="{{ $ext }}"
+                                                wire:model.live="formUpload.allowed_file_types"
+                                            />
+                                            <span class="settings-page__type-toggle-track" aria-hidden="true"></span>
+                                            <span class="settings-page__type-toggle-text">{{ $uploadExtensionLabels[$ext] ?? strtoupper($ext) }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
                                 @error('formUpload.allowed_file_types')
                                     <p class="settings-page__error">{{ $message }}</p>
                                 @enderror
-                            </div>
-
-                            <div class="settings-page__field">
-                                <label class="settings-page__label" for="max-total-storage">Max total storage per therapist</label>
-                                <select id="max-total-storage" class="settings-page__select" disabled>
-                                    <option selected>200 GB</option>
-                                </select>
-                                <p class="settings-page__hint">Display only — backed by subscription plan.</p>
                             </div>
                         </div>
 
@@ -221,6 +329,9 @@
                             <button
                                 type="button"
                                 class="settings-page__save-btn"
+                                :disabled="!uploadValid"
+                                :aria-disabled="!uploadValid ? 'true' : 'false'"
+                                :title="!uploadValid ? 'Fix the highlighted fields first.' : null"
                                 @click="request('saveUpload', 'File Upload Limits')"
                             >
                                 Save
@@ -277,6 +388,8 @@
                             <button
                                 type="button"
                                 class="settings-page__save-btn"
+                                :disabled="!notificationsValid"
+                                :aria-disabled="!notificationsValid ? 'true' : 'false'"
                                 @click="request('saveNotifications', 'Notifications')"
                             >
                                 Save
