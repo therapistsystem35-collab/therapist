@@ -8,11 +8,14 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
+use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Throwable;
 
 class TherapistDetails extends Page
 {
@@ -64,6 +67,12 @@ class TherapistDetails extends Page
 
     public string|int $planId = '';
 
+    /** Used to exclude the current account from the unique email rule. */
+    public ?int $therapistUserId = null;
+
+    /** Suppresses realtime validation while programmatically filling editData in loadTherapist(). */
+    private bool $suppressEditRealtimeValidation = false;
+
     public array $editData = [
         'therapist_id' => '',
         'name' => '',
@@ -98,7 +107,19 @@ class TherapistDetails extends Page
 
     public function mount(): void
     {
-        $this->therapistId = (int) request()->get('therapist_id', 1);
+        $encodedId = request()->get('therapist_id');
+
+        if ($encodedId === null || $encodedId === '') {
+            abort(404);
+        }
+
+        try {
+            $realId = decrypt($encodedId);
+        } catch (Throwable) {
+            abort(404);
+        }
+
+        $this->therapistId = (int) $realId;
 
         $this->loadTherapist($this->therapistId);
     }
@@ -106,17 +127,101 @@ class TherapistDetails extends Page
     protected function rules(): array
     {
         return [
-            'editData.name' => ['required', 'string', 'max:255'],
-            'editData.email' => ['required', 'email'],
-            'editData.password' => ['nullable', 'string', 'min:8'],
-            'editData.phone' => ['required', 'string'],
-            'editData.dob' => ['required', 'date'],
-            'editData.type' => ['required', 'string', 'in:Physical Therapist'],
-            'editData.license_nb' => ['required', 'string'],
-            'editData.clinic_address' => ['required', 'string'],
-            'editData.plan_id' => ['required', 'integer', 'exists:subscription_plans,id'],
-            'editData.duration_months' => ['nullable', 'integer', 'in:3,6,12'],
+            'editData.name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+            ],
+            'editData.email' => [
+                'required',
+                'email:rfc',
+                ...($this->therapistUserId !== null
+                    ? [Rule::unique('users', 'email')->ignore($this->therapistUserId)]
+                    : [Rule::unique('users', 'email')]),
+            ],
+            'editData.password' => [
+                'nullable',
+                'string',
+                'min:8',
+            ],
+            'editData.phone' => [
+                'required',
+                'string',
+                'regex:/^\+[1-9]\d{6,14}$/',
+            ],
+            'editData.dob' => [
+                'required',
+                'date',
+                'before:today',
+                'after:1900-01-01',
+            ],
+            'editData.type' => [
+                'required',
+                'string',
+                Rule::in(array_map(
+                    static fn (TherapistType $case): string => $case->value,
+                    TherapistType::cases(),
+                )),
+            ],
+            'editData.license_nb' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+            'editData.clinic_address' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'editData.plan_id' => [
+                'required',
+                'integer',
+                'exists:subscription_plans,id',
+            ],
+            'editData.duration_months' => [
+                'nullable',
+                'integer',
+                'in:3,6,12',
+            ],
         ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'editData.email.required' => 'Email address is required.',
+            'editData.email.email' => 'Please enter a valid email address.',
+            'editData.email.unique' => 'This email is already registered.',
+            'editData.password.min' => 'Password must be at least 8 characters.',
+            'editData.name.required' => 'Full name is required.',
+            'editData.name.min' => 'Name must be at least 2 characters.',
+            'editData.name.max' => 'Name must not exceed 100 characters.',
+            'editData.phone.required' => 'Phone number is required.',
+            'editData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+            'editData.dob.required' => 'Date of birth is required.',
+            'editData.dob.date' => 'Please enter a valid date.',
+            'editData.dob.before' => 'Date of birth cannot be in the future.',
+            'editData.dob.after' => 'Please enter a valid date of birth.',
+            'editData.type.required' => 'Please select a therapist type.',
+            'editData.type.in' => 'Invalid therapist type selected.',
+            'editData.plan_id.required' => 'Please select a subscription plan.',
+            'editData.plan_id.exists' => 'Selected plan is invalid.',
+            'editData.duration_months.in' => 'Invalid duration selected.',
+        ];
+    }
+
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if ($this->suppressEditRealtimeValidation) {
+            return;
+        }
+
+        if (! str_starts_with($propertyName, 'editData.')) {
+            return;
+        }
+
+        $this->validateOnly($propertyName);
     }
 
     public function updateTherapistData(): void
@@ -197,69 +302,77 @@ class TherapistDetails extends Page
 
     private function loadTherapist(int $therapistId): void
     {
-        $profile = TherapistProfile::query()
-            ->with([
-                'user',
-                'user.subscriptions.plan',
-            ])
-            ->find($therapistId);
+        $this->suppressEditRealtimeValidation = true;
 
-        if ($profile === null) {
-            abort(404);
-        }
+        try {
+            $profile = TherapistProfile::query()
+                ->with([
+                    'user',
+                    'user.subscriptions.plan',
+                ])
+                ->find($therapistId);
 
-        $user = $profile->user;
-        $subscription = $user->subscriptions()->latest('id')->first();
+            if ($profile === null) {
+                abort(404);
+            }
 
-        $this->therapistName = $user->name;
-        $this->therapistEmail = $user->email;
-        $this->therapistAvatarInitials = mb_strtoupper(mb_substr($user->name, 0, 2));
+            $user = $profile->user;
+            $this->therapistUserId = (int) $user->id;
 
-        $this->isActive = (bool) $user->is_active;
-        $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
-        $this->verificationStatus = 'Verified';
+            $subscription = $user->subscriptions()->latest('id')->first();
 
-        $this->subscriptionPlan = $subscription?->plan?->name ?? 'None';
-        $this->subscriptionStatus = $subscription !== null
-            ? ucfirst($subscription->status instanceof BackedEnum ? $subscription->status->value : (string) $subscription->status)
-            : 'None';
-        $this->paymentStatus = $subscription?->status instanceof BackedEnum
-            ? ucfirst($subscription->status->value)
-            : ucfirst((string) ($subscription?->status ?? 'None'));
+            $this->therapistName = $user->name;
+            $this->therapistEmail = $user->email;
+            $this->therapistAvatarInitials = mb_strtoupper(mb_substr($user->name, 0, 2));
 
-        $this->totalPatients = $user->therapistPatients()->count();
-        $this->storageUsed = '0 GB';
-        $this->storageLimit = '10 GB';
-        $this->storagePercent = 0;
+            $this->isActive = (bool) $user->is_active;
+            $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
+            $this->verificationStatus = 'Verified';
 
-        $this->specialty = $profile->type instanceof BackedEnum
-            ? $profile->type->value
-            : ($profile->type ?? 'N/A');
-        $this->registrationDate = $profile->created_at?->format('Y-m-d') ?? 'N/A';
-        $this->lastActivity = $user->updated_at?->diffForHumans() ?? 'N/A';
-        $this->phone = $profile->phone ?? '';
-        $this->licenseNb = $profile->license_nb ?? '';
-        $this->clinicAddress = $profile->clinic_address ?? '';
-        $this->dob = $profile->dob?->format('Y-m-d') ?? '';
-        $this->planId = $subscription?->plan_id ?? '';
+            $this->subscriptionPlan = $subscription?->plan?->name ?? 'None';
+            $this->subscriptionStatus = $subscription !== null
+                ? ucfirst($subscription->status instanceof BackedEnum ? $subscription->status->value : (string) $subscription->status)
+                : 'None';
+            $this->paymentStatus = $subscription?->status instanceof BackedEnum
+                ? ucfirst($subscription->status->value)
+                : ucfirst((string) ($subscription?->status ?? 'None'));
 
-        $this->renewalDate = $subscription?->renewal_date?->format('Y-m-d') ?? 'N/A';
-        $this->licenseReviewNotes = 'No notes available.';
+            $this->totalPatients = $user->therapistPatients()->count();
+            $this->storageUsed = '0 GB';
+            $this->storageLimit = '10 GB';
+            $this->storagePercent = 0;
 
-        $this->editData = [
-            'therapist_id' => $therapistId,
-            'name' => $this->therapistName,
-            'email' => $this->therapistEmail,
-            'password' => '',
-            'phone' => $this->phone,
-            'dob' => $this->dob,
-            'type' => $profile->type instanceof BackedEnum
+            $this->specialty = $profile->type instanceof BackedEnum
                 ? $profile->type->value
-                : (string) ($profile->type ?? ''),
-            'license_nb' => $this->licenseNb,
-            'clinic_address' => $this->clinicAddress,
-            'plan_id' => $this->planId,
-            'duration_months' => '',
-        ];
+                : ($profile->type ?? 'N/A');
+            $this->registrationDate = $profile->created_at?->format('Y-m-d') ?? 'N/A';
+            $this->lastActivity = $user->updated_at?->diffForHumans() ?? 'N/A';
+            $this->phone = $profile->phone ?? '';
+            $this->licenseNb = $profile->license_nb ?? '';
+            $this->clinicAddress = $profile->clinic_address ?? '';
+            $this->dob = $profile->dob?->format('Y-m-d') ?? '';
+            $this->planId = $subscription?->plan_id ?? '';
+
+            $this->renewalDate = $subscription?->renewal_date?->format('Y-m-d') ?? 'N/A';
+            $this->licenseReviewNotes = 'No notes available.';
+
+            $this->editData = [
+                'therapist_id' => $therapistId,
+                'name' => $this->therapistName,
+                'email' => $this->therapistEmail,
+                'password' => '',
+                'phone' => $this->phone,
+                'dob' => $this->dob,
+                'type' => $profile->type instanceof BackedEnum
+                    ? $profile->type->value
+                    : (string) ($profile->type ?? ''),
+                'license_nb' => $this->licenseNb,
+                'clinic_address' => $this->clinicAddress,
+                'plan_id' => $this->planId,
+                'duration_months' => '',
+            ];
+        } finally {
+            $this->suppressEditRealtimeValidation = false;
+        }
     }
 }

@@ -48,12 +48,14 @@
                             id="et-name"
                             name="name"
                             type="text"
-                            class="tm-input"
-                            wire:model.defer="editData.name"
+                            class="tm-input @error('editData.name') border-red-500 @enderror"
+                            wire:model.blur="editData.name"
                             placeholder="Dr. First Last"
                             required
                         />
-                        @error('editData.name') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.name')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -64,12 +66,14 @@
                             id="et-email"
                             name="email"
                             type="email"
-                            class="tm-input"
-                            wire:model.defer="editData.email"
+                            class="tm-input @error('editData.email') border-red-500 @enderror"
+                            wire:model.blur="editData.email"
                             placeholder="doctor@clinic.com"
                             required
                         />
-                        @error('editData.email') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.email')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -81,8 +85,8 @@
                                 id="et-password"
                                 name="password"
                                 type="password"
-                                class="tm-input tm-input--password"
-                                wire:model.defer="editData.password"
+                                class="tm-input tm-input--password @error('editData.password') border-red-500 @enderror"
+                                wire:model.blur="editData.password"
                                 placeholder="Min. 8 characters"
                                 autocomplete="new-password"
                             />
@@ -93,7 +97,9 @@
                                 </svg>
                             </button>
                         </div>
-                        @error('editData.password') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.password')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                 </div>
@@ -114,11 +120,14 @@
                             id="et-phone"
                             name="phone"
                             type="tel"
-                            class="tm-input"
-                            wire:model.defer="editData.phone"
+                            class="tm-input @error('editData.phone') border-red-500 @enderror"
+                            wire:model.blur="editData.phone"
+                            placeholder="+9613000001"
                             required
                         />
-                        @error('editData.phone') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.phone')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <div class="tm-field">
@@ -129,11 +138,14 @@
                             id="et-dob"
                             name="dob"
                             type="date"
-                            class="tm-input"
-                            wire:model.defer="editData.dob"
+                            class="tm-input @error('editData.dob') border-red-500 @enderror"
+                            max="{{ now()->format('Y-m-d') }}"
+                            wire:model.blur="editData.dob"
                             required
                         />
-                        @error('editData.dob') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.dob')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                 </div>
@@ -153,8 +165,8 @@
                         <select
                             id="et-type"
                             name="type"
-                            class="tm-input"
-                            wire:model.defer="editData.type"
+                            class="tm-input @error('editData.type') border-red-500 @enderror"
+                            wire:model.blur="editData.type"
                             required
                         >
                             <option value="">Select type…</option>
@@ -162,37 +174,43 @@
                                 <option value="{{ $therapistTypeCase->value }}">{{ $therapistTypeCase->value }}</option>
                             @endforeach
                         </select>
-                        @error('editData.type') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.type')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <div class="tm-field">
                         <label for="et-license" class="tm-label">
-                            License number <span class="tm-required">*</span>
+                            License number
                         </label>
                         <input
                             id="et-license"
                             name="license_nb"
                             type="text"
-                            class="tm-input"
-                            wire:model.defer="editData.license_nb"
-                            required
+                            class="tm-input @error('editData.license_nb') border-red-500 @enderror"
+                            wire:model.blur="editData.license_nb"
+                            placeholder="e.g. PT-2024-00123"
                         />
-                        @error('editData.license_nb') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.license_nb')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
                         <label for="et-clinic" class="tm-label">
-                            Clinic address <span class="tm-required">*</span>
+                            Clinic address
                         </label>
                         <input
                             id="et-clinic"
                             name="clinic_address"
                             type="text"
-                            class="tm-input"
-                            wire:model.defer="editData.clinic_address"
-                            required
+                            class="tm-input @error('editData.clinic_address') border-red-500 @enderror"
+                            wire:model.blur="editData.clinic_address"
+                            placeholder="123 Main St, City, State"
                         />
-                        @error('editData.clinic_address') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.clinic_address')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                 </div>
@@ -212,8 +230,8 @@
                         <select
                             id="et-plan"
                             name="plan_id"
-                            class="tm-input"
-                            wire:model.defer="editData.plan_id"
+                            class="tm-input @error('editData.plan_id') border-red-500 @enderror"
+                            wire:model.blur="editData.plan_id"
                             required
                         >
                             <option value="">Select plan…</option>
@@ -223,7 +241,9 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('editData.plan_id') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.plan_id')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <div class="tm-field">
@@ -233,15 +253,17 @@
                         <select
                             id="et-duration"
                             name="duration_months"
-                            class="tm-input"
-                            wire:model.defer="editData.duration_months"
+                            class="tm-input @error('editData.duration_months') border-red-500 @enderror"
+                            wire:model.blur="editData.duration_months"
                         >
                             <option value="">Don't change</option>
                             <option value="3">3 months</option>
                             <option value="6">6 months</option>
                             <option value="12">12 months</option>
                         </select>
-                        @error('editData.duration_months') <span class="tm-error">{{ $message }}</span> @enderror
+                        @error('editData.duration_months')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                 </div>

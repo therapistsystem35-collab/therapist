@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
-use App\Domains\Subscriptions\Enums\SubscriptionPlan as SubscriptionPlanEnum;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
@@ -13,12 +12,15 @@ use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\Rule;
 use Livewire\WithPagination;
 use UnitEnum;
 
@@ -105,17 +107,97 @@ class Therapists extends Page
     protected function rules(): array
     {
         return [
-            'createData.email' => ['required', 'email', 'unique:users,email'],
-            'createData.password' => ['required', 'min:8'],
-            'createData.name' => ['required', 'string', 'max:255'],
-            'createData.phone' => ['required', 'string'],
-            'createData.dob' => ['required', 'date'],
-            'createData.type' => ['required', 'string', 'in:Physical Therapist'],
-            'createData.license_nb' => ['nullable', 'string'],
-            'createData.clinic_address' => ['nullable', 'string'],
-            'createData.plan_id' => ['required', 'integer', 'exists:subscription_plans,id'],
-            'createData.duration_months' => ['required', 'integer', 'in:3,6,12'],
+            'createData.email' => [
+                'required',
+                'email:rfc,dns',
+                'unique:users,email',
+            ],
+            'createData.password' => [
+                'required',
+                'string',
+                'min:8',
+            ],
+            'createData.name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+            ],
+            'createData.phone' => [
+                'required',
+                'string',
+                'regex:/^\+[1-9]\d{6,14}$/',
+            ],
+            'createData.dob' => [
+                'required',
+                'date',
+                'before:today',
+                'after:1900-01-01',
+            ],
+            'createData.type' => [
+                'required',
+                'string',
+                Rule::in(array_map(
+                    static fn (TherapistType $case): string => $case->value,
+                    TherapistType::cases(),
+                )),
+            ],
+            'createData.license_nb' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+            'createData.clinic_address' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'createData.plan_id' => [
+                'required',
+                'integer',
+                'exists:subscription_plans,id',
+            ],
+            'createData.duration_months' => [
+                'required',
+                'integer',
+                'in:3,6,12',
+            ],
         ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'createData.email.required' => 'Email address is required.',
+            'createData.email.email' => 'Please enter a valid email address.',
+            'createData.email.unique' => 'This email is already registered.',
+            'createData.password.required' => 'Password is required.',
+            'createData.password.min' => 'Password must be at least 8 characters.',
+            'createData.name.required' => 'Full name is required.',
+            'createData.name.min' => 'Name must be at least 2 characters.',
+            'createData.name.max' => 'Name must not exceed 100 characters.',
+            'createData.phone.required' => 'Phone number is required.',
+            'createData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+            'createData.dob.required' => 'Date of birth is required.',
+            'createData.dob.date' => 'Please enter a valid date.',
+            'createData.dob.before' => 'Date of birth cannot be in the future.',
+            'createData.dob.after' => 'Please enter a valid date of birth.',
+            'createData.type.required' => 'Please select a therapist type.',
+            'createData.type.in' => 'Invalid therapist type selected.',
+            'createData.plan_id.required' => 'Please select a subscription plan.',
+            'createData.plan_id.exists' => 'Selected plan is invalid.',
+            'createData.duration_months.required' => 'Please select a subscription duration.',
+            'createData.duration_months.in' => 'Invalid duration selected.',
+        ];
+    }
+
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if (! str_starts_with($propertyName, 'createData.')) {
+            return;
+        }
+
+        $this->validateOnly($propertyName);
     }
 
     // ── Called from Add Therapist modal form submit ──
@@ -161,6 +243,22 @@ class Therapists extends Page
             ->send();
     }
 
+    /** Resume/suspend from the list row (single id; target state derived from current profile). */
+    public function toggleStatus(int $therapistId): void
+    {
+        $profile = TherapistProfile::query()
+            ->with('user')
+            ->find($therapistId);
+
+        if ($profile === null || $profile->user === null) {
+            return;
+        }
+
+        $newActive = ! ((bool) $profile->user->is_active);
+
+        $this->toggleTherapistStatus($therapistId, $newActive);
+    }
+
     // ── Called from table row delete button ──
     public function deleteTherapist(int $therapistId): void
     {
@@ -185,20 +283,14 @@ class Therapists extends Page
     }
 
     /**
-     * Plans listed in {@see SubscriptionPlanEnum}; synced rows in `subscription_plans.name`.
+     * Same query as {@see TherapistDetails::getSelectableSubscriptionPlansProperty()}.
      *
      * @return Collection<int, SubscriptionPlanModel>
      */
     public function getSelectableSubscriptionPlansProperty(): Collection
     {
-        $slugs = array_map(
-            static fn (SubscriptionPlanEnum $case): string => $case->value,
-            SubscriptionPlanEnum::cases(),
-        );
-
         return SubscriptionPlanModel::query()
             ->where('is_active', true)
-            ->whereIn('name', $slugs)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

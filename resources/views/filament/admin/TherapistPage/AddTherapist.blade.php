@@ -81,12 +81,16 @@
                             </label>
                             <input
                                 id="at-email" name="email" type="email"
-                                wire:model.defer="createData.email"
+                                wire:model.blur="createData.email"
                                 placeholder="doctor@clinic.com" required autocomplete="off"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                class="@error('createData.email') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.email') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.email') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
+                            @error('createData.email')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         {{-- Password --}}
@@ -97,11 +101,12 @@
                             <div style="position:relative;">
                                 <input
                                     id="at-password" name="password" type="password"
-                                    wire:model.defer="createData.password"
+                                    wire:model.blur="createData.password"
                                     placeholder="Min. 8 characters" required autocomplete="new-password"
-                                    style="height:2.5rem;padding:0 2.6rem 0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                    class="@error('createData.password') border-red-500 @enderror"
+                                    style="height:2.5rem;padding:0 2.6rem 0 0.85rem;border:1px solid {{ $errors->has('createData.password') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                     onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                    onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                    onblur="this.style.borderColor='{{ $errors->has('createData.password') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                                 />
                                 <button
                                     type="button" onclick="atTogglePw()"
@@ -114,6 +119,9 @@
                                     </svg>
                                 </button>
                             </div>
+                            @error('createData.password')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                     </div>
@@ -135,12 +143,16 @@
                             </label>
                             <input
                                 id="at-fullname" name="name" type="text"
-                                wire:model.defer="createData.name"
+                                wire:model.blur="createData.name"
                                 placeholder="Dr. First Last" required
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                class="@error('createData.name') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.name') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.name') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
+                            @error('createData.name')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         {{-- Phone --}}
@@ -150,12 +162,17 @@
                             </label>
                             <input
                                 id="at-phone" name="phone" type="tel"
-                                wire:model.defer="createData.phone"
-                                placeholder="+1 (555) 000-0000" required
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                wire:model.blur="createData.phone"
+                                placeholder="+1 (555) 000-0000"
+                                required
+                                class="@error('createData.phone') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.phone') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.phone') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
+                            @error('createData.phone')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         {{-- Date of birth --}}
@@ -166,11 +183,15 @@
                             <input
                                 id="at-dob" name="dob" type="date" required
                                 max="{{ now()->format('Y-m-d') }}"
-                                wire:model.defer="createData.dob"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                wire:model.blur="createData.dob"
+                                class="@error('createData.dob') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.dob') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.dob') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
+                            @error('createData.dob')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                     </div>
@@ -192,14 +213,18 @@
                             </label>
                             <select
                                 id="at-type" name="type" required
-                                wire:model.defer="createData.type"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
+                                wire:model.blur="createData.type"
+                                class="@error('createData.type') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.type') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3'"
-                                onblur="this.style.borderColor='#d1d5db'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.type') ? '#ef4444' : '#d1d5db' }}'"
                             >
                                 <option value="" disabled selected>Select type…</option>
                                 <option value="Physical Therapist">Physical Therapist</option>
                             </select>
+                            @error('createData.type')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         {{-- License number --}}
@@ -209,12 +234,16 @@
                             </label>
                             <input
                                 id="at-license-nb" name="license_nb" type="text"
-                                wire:model.defer="createData.license_nb"
+                                wire:model.blur="createData.license_nb"
                                 placeholder="e.g. PT-2024-00123"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                class="@error('createData.license_nb') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.license_nb') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.license_nb') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
+                            @error('createData.license_nb')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         {{-- Clinic address --}}
@@ -224,12 +253,16 @@
                             </label>
                             <input
                                 id="at-clinic-address" name="clinic_address" type="text"
-                                wire:model.defer="createData.clinic_address"
+                                wire:model.blur="createData.clinic_address"
                                 placeholder="123 Main St, City, State"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                class="@error('createData.clinic_address') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.clinic_address') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.clinic_address') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
+                            @error('createData.clinic_address')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                     </div>
@@ -251,21 +284,22 @@
                             </label>
                             <select
                                 id="at-plan" name="plan_id" required
-                                wire:model.defer="createData.plan_id"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
+                                wire:model.blur="createData.plan_id"
+                                class="@error('createData.plan_id') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.plan_id') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3'"
-                                onblur="this.style.borderColor='#d1d5db'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.plan_id') ? '#ef4444' : '#d1d5db' }}'"
                             >
                                 <option value="" disabled selected>Select plan…</option>
-                                @foreach ($this->selectableSubscriptionPlans as $dbPlan)
-                                    @php
-                                        $planEnum = \App\Domains\Subscriptions\Enums\SubscriptionPlan::tryFrom($dbPlan->name);
-                                    @endphp
-                                    @if ($planEnum !== null)
-                                        <option value="{{ $dbPlan->id }}">{{ $planEnum->label() }} — ${{ $planEnum->monthlyPriceUsd() }} / mo</option>
-                                    @endif
+                                @foreach ($this->selectableSubscriptionPlans as $plan)
+                                    <option value="{{ $plan->id }}">
+                                        {{ ucfirst($plan->name) }} — ${{ number_format((float) $plan->price, 0) }} / mo
+                                    </option>
                                 @endforeach
                             </select>
+                            @error('createData.plan_id')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         {{-- Subscription duration --}}
@@ -275,16 +309,20 @@
                             </label>
                             <select
                                 id="at-duration" name="duration_months" required
-                                wire:model.defer="createData.duration_months"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
+                                wire:model.blur="createData.duration_months"
+                                class="@error('createData.duration_months') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.duration_months') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;cursor:pointer;transition:border-color 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3'"
-                                onblur="this.style.borderColor='#d1d5db'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.duration_months') ? '#ef4444' : '#d1d5db' }}'"
                             >
                                 <option value="" disabled selected>Select duration…</option>
                                 <option value="3">3 months</option>
                                 <option value="6">6 months</option>
                                 <option value="12">12 months</option>
                             </select>
+                            @error('createData.duration_months')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                     </div>

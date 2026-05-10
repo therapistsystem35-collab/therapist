@@ -97,7 +97,7 @@
                                                 </span>
                                                 <div class="therapists-page__name-meta">
                                                     <p class="therapists-page__name-title">
-                                                        <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $profile->id]) }}"
+                                                        <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
                                                            class="therapists-page__name-link">
                                                             {{ $profile->user->name }}
                                                         </a>
@@ -125,22 +125,38 @@
                                         <td class="therapists-page__actions-col" style="min-width:120px;width:120px;white-space:nowrap;padding:0 12px;">
                                             <div class="therapists-page__row-actions" role="group">
                                                 <a class="therapists-page__action-btn"
-                                                   href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $profile->id]) }}"
+                                                   href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
                                                    aria-label="View">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                         <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
                                                         <circle cx="12" cy="12" r="3"/>
                                                     </svg>
                                                 </a>
-                                                <button
-                                                    class="therapists-page__action-btn {{ $profile->user->is_active ? 'therapists-page__action-btn--danger' : '' }}"
-                                                    wire:click="toggleTherapistStatus({{ $profile->id }}, {{ $profile->user->is_active ? 'false' : 'true' }})"
-                                                    aria-label="{{ $profile->user->is_active ? 'Suspend' : 'Activate' }}">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
-                                                        <path d="M6 14h12l-2 8H8l-2-8Z"/>
-                                                    </svg>
-                                                </button>
+                                                @if ($profile->user->is_active)
+                                                    <button
+                                                        type="button"
+                                                        class="therapists-page__action-btn therapists-page__action-btn--danger"
+                                                        wire:click="toggleStatus({{ $profile->id }})"
+                                                        wire:confirm="Are you sure you want to suspend this therapist?"
+                                                        aria-label="Suspend">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
+                                                            <path d="M6 14h12l-2 8H8l-2-8Z"/>
+                                                        </svg>
+                                                    </button>
+                                                @else
+                                                    <button
+                                                        type="button"
+                                                        class="therapists-page__action-btn"
+                                                        wire:click="toggleStatus({{ $profile->id }})"
+                                                        wire:confirm="Are you sure you want to activate this therapist?"
+                                                        aria-label="Activate">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
+                                                            <path d="M6 14h12l-2 8H8l-2-8Z"/>
+                                                        </svg>
+                                                    </button>
+                                                @endif
                                                 <button
                                                     class="therapists-page__action-btn therapists-page__action-btn--danger"
                                                     wire:click="deleteTherapist({{ $profile->id }})"

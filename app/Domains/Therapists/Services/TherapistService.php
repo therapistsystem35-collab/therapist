@@ -97,6 +97,18 @@ class TherapistService implements ITherapistService
                 }
 
                 $latestSubscription->update($subscriptionUpdates);
+            } elseif ($dto->planId !== null) {
+                $months = $dto->durationMonths ?? 1;
+
+                Subscription::create([
+                    'therapist_id' => $profile->user->id,
+                    'plan_id' => $dto->planId,
+                    'status' => SubscriptionStatus::Trial->value,
+                    'start_date' => now(),
+                    'end_date' => now()->addMonths($months),
+                    'renewal_date' => now()->addMonths($months),
+                    'auto_renew' => false,
+                ]);
             }
         }
 
