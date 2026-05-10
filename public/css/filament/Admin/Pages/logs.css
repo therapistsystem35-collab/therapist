@@ -406,6 +406,11 @@ body.logs-page__modal-open {
     overflow: hidden;
 }
 
+.logs-page [x-cloak],
+.activity-logs-page [x-cloak] {
+    display: none !important;
+}
+
 .logs-page__filter-hint {
     margin: 0 0 0.75rem;
     font-size: 0.82rem;

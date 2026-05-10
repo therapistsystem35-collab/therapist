@@ -59,9 +59,6 @@ class ActivityLogs extends Page
 
     public ?string $filterDateTo = null;
 
-    /** @var array<string, mixed>|null */
-    public ?array $detailRow = null;
-
     public function updatedFilterSearch(): void
     {
         $this->resetPage();
@@ -90,17 +87,6 @@ class ActivityLogs extends Page
     public function updatedFilterDateTo(): void
     {
         $this->resetPage();
-    }
-
-    public function openDetail(int $logId): void
-    {
-        $log = $this->auditLogRepository()->find($logId);
-        $this->detailRow = $log !== null ? $this->formatLogRow($log) : null;
-    }
-
-    public function closeDetail(): void
-    {
-        $this->detailRow = null;
     }
 
     public function hasActiveFilters(): bool
@@ -217,6 +203,9 @@ class ActivityLogs extends Page
 
         [$statusLabel, $badge] = $this->statusForAction($actionRaw);
 
+        $oldValues = $log->old_values;
+        $newValues = $log->new_values;
+
         return [
             'id' => $log->getKey(),
             'timestamp' => $createdAt !== null ? $createdAt->getTimestamp() : 0,
@@ -231,11 +220,22 @@ class ActivityLogs extends Page
             'badge' => $badge,
             'entity_type' => $log->entity_type,
             'entity_id' => $log->entity_id,
-            'old_values' => $log->old_values,
-            'new_values' => $log->new_values,
             'ip_address' => $log->ip_address,
             'user_agent' => $log->user_agent,
+            'old_pretty' => $this->prettyJson($oldValues),
+            'new_pretty' => $this->prettyJson($newValues),
         ];
+    }
+
+    private function prettyJson(?array $values): string
+    {
+        if (! is_array($values) || count($values) === 0) {
+            return '—';
+        }
+
+        $encoded = json_encode($values, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return $encoded !== false ? $encoded : '—';
     }
 
     private function roleLabel(?User $user): string

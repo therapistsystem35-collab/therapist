@@ -9,7 +9,29 @@
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/logs.css') }}" rel="stylesheet">
 
-    <div class="admin-page-shell" wire:keydown.escape.window="closeDetail">
+    <div
+        class="admin-page-shell"
+        x-data="{
+            open: false,
+            log: {},
+            show(row) {
+                this.log = row;
+                this.open = true;
+                document.body.classList.add('logs-page__modal-open');
+            },
+            close() {
+                this.open = false;
+                document.body.classList.remove('logs-page__modal-open');
+            },
+            badgeClass(badge) {
+                return 'admin-dashboard__badge admin-dashboard__badge--' + (badge || 'neutral');
+            },
+            fallback(value) {
+                return (value === null || value === undefined || value === '') ? '—' : value;
+            },
+        }"
+        @keydown.escape.window="close()"
+    >
         <div class="admin-page-shell__card logs-page">
             <section class="logs-page__filters" aria-label="Log filters">
                 <div class="logs-page__filter">
@@ -152,7 +174,7 @@
                                             <button
                                                 type="button"
                                                 class="logs-page__icon-btn"
-                                                wire:click="openDetail({{ (int) $row['id'] }})"
+                                                @click="show(@js($row))"
                                                 aria-label="View log details"
                                             >
                                                 <svg class="logs-page__icon-btn-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
@@ -175,108 +197,98 @@
                 @endif
             </section>
 
-            @if ($detailRow !== null)
-                <div class="logs-page__modal-root" role="presentation">
-                    <div class="logs-page__modal-backdrop" wire:click="closeDetail"></div>
+            <div
+                x-cloak
+                x-show="open"
+                class="logs-page__modal-root"
+                role="presentation"
+            >
+                <div class="logs-page__modal-backdrop" @click="close()"></div>
 
-                    <div
-                        class="logs-page__modal-panel"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="logs-detail-modal-title"
-                        wire:click.stop
-                    >
-                        <div class="logs-page__modal-dialog">
-                            <header class="logs-page__modal-header">
-                                <div>
-                                    <h2 id="logs-detail-modal-title" class="logs-page__modal-title">Audit log detail</h2>
-                                    <p class="logs-page__modal-sub">{{ $detailRow['datetime_full'] }}</p>
+                <div
+                    class="logs-page__modal-panel"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="logs-detail-modal-title"
+                    @click.stop
+                >
+                    <div class="logs-page__modal-dialog">
+                        <header class="logs-page__modal-header">
+                            <div>
+                                <h2 id="logs-detail-modal-title" class="logs-page__modal-title">Audit log detail</h2>
+                                <p class="logs-page__modal-sub" x-text="log.datetime_full ?? '—'"></p>
+                            </div>
+                            <button type="button" class="logs-page__modal-close" @click="close()" aria-label="Close">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" class="logs-page__modal-close-svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </header>
+
+                        <div class="logs-page__modal-body">
+                            <dl class="logs-page__detail-grid">
+                                <div class="logs-page__detail-pair">
+                                    <dt>User</dt>
+                                    <dd x-text="fallback(log.user)"></dd>
                                 </div>
-                                <button type="button" class="logs-page__modal-close" wire:click="closeDetail" aria-label="Close">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" class="logs-page__modal-close-svg">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
-                            </header>
+                                <div class="logs-page__detail-pair">
+                                    <dt>Role</dt>
+                                    <dd x-text="fallback(log.role)"></dd>
+                                </div>
+                                <div class="logs-page__detail-pair">
+                                    <dt>Action</dt>
+                                    <dd x-text="fallback(log.action)"></dd>
+                                </div>
+                                <div class="logs-page__detail-pair">
+                                    <dt>Action key</dt>
+                                    <dd><code class="logs-page__code" x-text="fallback(log.action_key)"></code></dd>
+                                </div>
+                                <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                    <dt>Target</dt>
+                                    <dd x-text="fallback(log.target)"></dd>
+                                </div>
+                                <div class="logs-page__detail-pair">
+                                    <dt>Status</dt>
+                                    <dd>
+                                        <span :class="badgeClass(log.badge)" x-text="fallback(log.status)"></span>
+                                    </dd>
+                                </div>
+                                <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                    <dt>Entity type</dt>
+                                    <dd><code class="logs-page__code" x-text="fallback(log.entity_type)"></code></dd>
+                                </div>
+                                <div class="logs-page__detail-pair">
+                                    <dt>Entity ID</dt>
+                                    <dd x-text="fallback(log.entity_id)"></dd>
+                                </div>
+                                <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                    <dt>IP address</dt>
+                                    <dd x-text="fallback(log.ip_address)"></dd>
+                                </div>
+                                <div class="logs-page__detail-pair logs-page__detail-pair--full">
+                                    <dt>User agent</dt>
+                                    <dd class="logs-page__detail-break" x-text="fallback(log.user_agent)"></dd>
+                                </div>
+                            </dl>
 
-                            <div class="logs-page__modal-body">
-                                <dl class="logs-page__detail-grid">
-                                    <div class="logs-page__detail-pair">
-                                        <dt>User</dt>
-                                        <dd>{{ $detailRow['user'] }}</dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair">
-                                        <dt>Role</dt>
-                                        <dd>{{ $detailRow['role'] }}</dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair">
-                                        <dt>Action</dt>
-                                        <dd>{{ $detailRow['action'] }}</dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair">
-                                        <dt>Action key</dt>
-                                        <dd><code class="logs-page__code">{{ $detailRow['action_key'] }}</code></dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                        <dt>Target</dt>
-                                        <dd>{{ $detailRow['target'] }}</dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair">
-                                        <dt>Status</dt>
-                                        <dd>
-                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $detailRow['badge'] }}">
-                                                {{ $detailRow['status'] }}
-                                            </span>
-                                        </dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                        <dt>Entity type</dt>
-                                        <dd><code class="logs-page__code">{{ $detailRow['entity_type'] ?? '—' }}</code></dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair">
-                                        <dt>Entity ID</dt>
-                                        <dd>{{ $detailRow['entity_id'] ?? '—' }}</dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                        <dt>IP address</dt>
-                                        <dd>{{ $detailRow['ip_address'] ?? '—' }}</dd>
-                                    </div>
-                                    <div class="logs-page__detail-pair logs-page__detail-pair--full">
-                                        <dt>User agent</dt>
-                                        <dd class="logs-page__detail-break">{{ $detailRow['user_agent'] ?? '—' }}</dd>
-                                    </div>
-                                </dl>
-
-                                @php
-                                    $oldVals = $detailRow['old_values'] ?? null;
-                                    $newVals = $detailRow['new_values'] ?? null;
-                                    $oldPretty = is_array($oldVals) && count($oldVals) > 0
-                                        ? json_encode($oldVals, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-                                        : '—';
-                                    $newPretty = is_array($newVals) && count($newVals) > 0
-                                        ? json_encode($newVals, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-                                        : '—';
-                                @endphp
-
-                                <div class="logs-page__json-blocks">
-                                    <div class="logs-page__json-block">
-                                        <h3 class="logs-page__json-title">Previous values</h3>
-                                        <pre class="logs-page__json-pre">{{ $oldPretty }}</pre>
-                                    </div>
-                                    <div class="logs-page__json-block">
-                                        <h3 class="logs-page__json-title">New values</h3>
-                                        <pre class="logs-page__json-pre">{{ $newPretty }}</pre>
-                                    </div>
+                            <div class="logs-page__json-blocks">
+                                <div class="logs-page__json-block">
+                                    <h3 class="logs-page__json-title">Previous values</h3>
+                                    <pre class="logs-page__json-pre" x-text="log.old_pretty ?? '—'"></pre>
+                                </div>
+                                <div class="logs-page__json-block">
+                                    <h3 class="logs-page__json-title">New values</h3>
+                                    <pre class="logs-page__json-pre" x-text="log.new_pretty ?? '—'"></pre>
                                 </div>
                             </div>
-
-                            <footer class="logs-page__modal-footer">
-                                <button type="button" class="logs-page__modal-btn" wire:click="closeDetail">Close</button>
-                            </footer>
                         </div>
+
+                        <footer class="logs-page__modal-footer">
+                            <button type="button" class="logs-page__modal-btn" @click="close()">Close</button>
+                        </footer>
                     </div>
                 </div>
-            @endif
+            </div>
         </div>
     </div>
 </x-filament::page>
