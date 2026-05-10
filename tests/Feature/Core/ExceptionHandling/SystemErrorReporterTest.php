@@ -89,6 +89,41 @@ it('never bubbles when the repository itself throws', function () {
             {
                 throw new \RuntimeException('DB exploded mid-log');
             }
+
+            public function countAll(): int
+            {
+                return 0;
+            }
+
+            public function countCreatedSince(\Carbon\Carbon $moment): int
+            {
+                return 0;
+            }
+
+            public function countWithUserSince(\Carbon\Carbon $moment): int
+            {
+                return 0;
+            }
+
+            public function countWithoutUserSince(\Carbon\Carbon $moment): int
+            {
+                return 0;
+            }
+
+            public function paginateForAdmin(int $page, int $perPage, int $maxPages): \Illuminate\Pagination\LengthAwarePaginator
+            {
+                return new \Illuminate\Pagination\LengthAwarePaginator([], 0, max(1, $perPage), 1);
+            }
+
+            public function deleteById(int $id): bool
+            {
+                return false;
+            }
+
+            public function deleteManyByIds(array $ids): int
+            {
+                return 0;
+            }
         };
     });
 
