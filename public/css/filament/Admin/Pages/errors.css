@@ -1,0 +1,45 @@
+/*
+ * Do NOT hide `.fi-page-header-main-ctn` — in Filament v4 it wraps BOTH the optional
+ * `<header class="fi-header">` AND `.fi-page-main` / `.fi-page-content` (your page slot).
+ * Hide only the built-in heading strip when it still renders (e.g. actions/breadcrumbs).
+ */
+.system-errors-page .fi-page-header-main-ctn > header.fi-header {
+    display: none !important;
+}
+
+/* Admin Errors page — placeholder shell until error listing is implemented */
+
+.errors-page {
+    padding: 1.25rem;
+}
+
+.errors-page__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.errors-page__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 950;
+    letter-spacing: -0.03em;
+    color: #111827;
+    line-height: 1.15;
+}
+
+.dark .errors-page__title {
+    color: #f8fafc;
+}
+
+.errors-page__subtitle {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    max-width: 78ch;
+}
+
+.dark .errors-page__subtitle {
+    color: #94a3b8;
+}
