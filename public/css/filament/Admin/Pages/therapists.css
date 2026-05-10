@@ -1,3 +1,26 @@
+/*
+ | Filament panels apply `overflow-x: clip` on `.fi-layout`, which clips wide tables
+ | before `.therapists-page__table-scroller` can scroll. Scoped override only when
+ | this page’s content is present (does not change sidebar rules).
+ */
+.fi-layout:has(.therapists-page) {
+    overflow-x: visible;
+}
+
+.fi-main-ctn:has(.therapists-page),
+main.fi-main:has(.therapists-page) {
+    min-width: 0;
+}
+
+/* Card shell: never clip the table horizontally */
+.admin-page-shell:has(.therapists-page),
+.admin-page-shell__card.therapists-page {
+    overflow-x: visible;
+    overflow-y: visible;
+    min-width: 0;
+    max-width: 100%;
+}
+
 .therapists-page {
     padding: 1.25rem;
 }
@@ -196,29 +219,56 @@
     background: rgba(62, 106, 179, 0.95);
 }
 
-.therapists-page__table-wrap {
+/* Position loading overlays; must not create a horizontal clip */
+.therapists-page__table-section {
     width: 100%;
+    min-width: 0;
+}
+
+.therapists-page__table-container {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow-x: visible;
+    overflow-y: visible;
+}
+
+/* Sole horizontal scroll container — direct parent of <table> */
+.therapists-page__table-scroller {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid #e5e7eb;
     background: #ffffff;
     border-radius: 1rem;
-    overflow: hidden;
 }
 
-.dark .therapists-page__table-wrap {
+.dark .therapists-page__table-scroller {
     background: #0f172a;
     border-color: rgba(148, 163, 184, 0.22);
 }
 
-.therapists-page__table-scroller {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+.therapists-page__table-loading-dim {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.6);
+    pointer-events: none;
+}
+
+.dark .therapists-page__table-loading-dim {
+    background: rgba(15, 23, 42, 0.55);
 }
 
 .therapists-page__table {
     width: 100%;
-    min-width: 1020px;
+    min-width: 900px;
     border-collapse: separate;
     border-spacing: 0;
+    table-layout: auto;
 }
 
 .therapists-page__table thead th {
@@ -265,11 +315,32 @@
     background: rgba(148, 163, 184, 0.06);
 }
 
+/* Name column: truncates so Actions keeps space on ~1440px; scroll on smaller viewports */
+.therapists-page__col-name {
+    max-width: 22rem;
+    width: 26%;
+}
+
+.therapists-page__col-name .therapists-page__name {
+    min-width: 0;
+}
+
+.therapists-page__col-name .therapists-page__name-title {
+    min-width: 0;
+}
+
+.therapists-page__col-name .therapists-page__name-link {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .therapists-page__name {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    min-width: 220px;
+    min-width: 0;
 }
 
 .therapists-page__avatar {
@@ -365,9 +436,11 @@
     transition: width 0.2s ease;
 }
 
+/* Actions: sizing overridden inline on th/td; keep alignment only */
 .therapists-page__actions-col {
-    width: 8.25rem;
-    white-space: nowrap;
+    vertical-align: middle;
+    box-sizing: border-box;
+    text-align: right;
 }
 
 .therapists-page__empty {
@@ -389,16 +462,18 @@
 }
 
 .therapists-page__row-actions {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.55rem;
-    padding-inline: 0.1rem;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding-inline: 0;
 }
 
 .therapists-page__action-btn {
     width: 2.15rem;
     height: 2.15rem;
+    flex: 0 0 auto;
     border-radius: 0.75rem;
     border: 1px solid #e5e7eb;
     background: #ffffff;
@@ -797,9 +872,6 @@
 }
 
 /* ── Table loading state ── */
-.therapists-page__table-container {
-    position: relative;
-}
 
 .therapists-page__table-loading {
     position: absolute;

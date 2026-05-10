@@ -37,34 +37,6 @@ function atTogglePw() {
         : '<path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>';
 }
 
-/* Live price preview — amounts come from enum-backed server map (plan DB id → USD/mo) */
-function atPlanPricesById() {
-    return window.AT_PLAN_MONTHLY_PRICES_BY_ID && typeof window.AT_PLAN_MONTHLY_PRICES_BY_ID === 'object'
-        ? window.AT_PLAN_MONTHLY_PRICES_BY_ID
-        : {};
-}
-
-function atUpdatePrice() {
-    const planEl = document.getElementById('at-plan');
-    const durationEl = document.getElementById('at-duration');
-    const preview = document.getElementById('at-price-preview');
-    const total = document.getElementById('at-price-total');
-
-    if (!planEl || !durationEl || !preview || !total) return;
-
-    const planId = planEl.value;
-    const duration = Number.parseInt(durationEl.value, 10);
-    const pricePerMo = atPlanPricesById()[planId];
-
-    if (planId && duration && typeof pricePerMo === 'number') {
-        const amount = pricePerMo * duration;
-        total.textContent = '$' + amount.toLocaleString() + ' total';
-        preview.style.display = 'flex';
-    } else {
-        preview.style.display = 'none';
-    }
-}
-
 function atBindTriggers() {
     document.querySelectorAll('[data-at-open]').forEach((el) => {
         if (el.dataset.atBound === '1') return;
@@ -75,13 +47,6 @@ function atBindTriggers() {
 
 document.addEventListener('DOMContentLoaded', () => {
     atBindTriggers();
-
-    const planEl = document.getElementById('at-plan');
-    const durationEl = document.getElementById('at-duration');
-    if (planEl && durationEl) {
-        planEl.addEventListener('change', atUpdatePrice);
-        durationEl.addEventListener('change', atUpdatePrice);
-    }
 
     window.addEventListener('close-add-therapist', () => {
         closeAddTherapist();
@@ -105,9 +70,6 @@ function submitAddTherapist(e) {
 
         const form = document.getElementById('at-form');
         if (form) form.reset();
-
-        const preview = document.getElementById('at-price-preview');
-        if (preview) preview.style.display = 'none';
 
         atResetBtn(btn);
     }, 900);

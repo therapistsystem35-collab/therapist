@@ -165,6 +165,7 @@
                             </label>
                             <input
                                 id="at-dob" name="dob" type="date" required
+                                max="{{ now()->format('Y-m-d') }}"
                                 wire:model.defer="createData.dob"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
@@ -204,12 +205,12 @@
                         {{-- License number --}}
                         <div style="display:flex;flex-direction:column;gap:0.3rem;">
                             <label for="at-license-nb" style="font-size:0.78rem;font-weight:600;color:#374151;">
-                                License number <span style="color:#ef4444;">*</span>
+                                License number
                             </label>
                             <input
                                 id="at-license-nb" name="license_nb" type="text"
                                 wire:model.defer="createData.license_nb"
-                                placeholder="e.g. PT-2024-00123" required
+                                placeholder="e.g. PT-2024-00123"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
                                 onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
@@ -219,12 +220,12 @@
                         {{-- Clinic address --}}
                         <div style="display:flex;flex-direction:column;gap:0.3rem;grid-column:1/-1;">
                             <label for="at-clinic-address" style="font-size:0.78rem;font-weight:600;color:#374151;">
-                                Clinic address <span style="color:#ef4444;">*</span>
+                                Clinic address
                             </label>
                             <input
                                 id="at-clinic-address" name="clinic_address" type="text"
                                 wire:model.defer="createData.clinic_address"
-                                placeholder="123 Main St, City, State" required
+                                placeholder="123 Main St, City, State"
                                 style="height:2.5rem;padding:0 0.85rem;border:1px solid #d1d5db;border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
                                 onblur="this.style.borderColor='#d1d5db';this.style.boxShadow='none'"
@@ -284,27 +285,6 @@
                                 <option value="6">6 months</option>
                                 <option value="12">12 months</option>
                             </select>
-                        </div>
-
-                        {{-- Computed total (read-only display, updated by JS) --}}
-                        <div style="grid-column:1/-1;">
-                            <div id="at-price-preview" style="
-                                display:none;
-                                padding:0.75rem 1rem;
-                                background:#eaf0f8;
-                                border:1px solid #c7d8f0;
-                                border-radius:0.65rem;
-                                display:flex;
-                                align-items:center;
-                                justify-content:space-between;
-                            ">
-                                <span style="font-size:0.82rem;color:#3e6ab3;font-weight:600;">
-                                    Estimated total
-                                </span>
-                                <span id="at-price-total" style="font-size:1rem;font-weight:800;color:#1e3a6e;">
-                                    —
-                                </span>
-                            </div>
                         </div>
 
                     </div>

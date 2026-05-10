@@ -52,10 +52,10 @@
 
             <section
                 id="therapists-table-section"
-                class="therapists-page__table-scroller"
+                class="therapists-page__table-section"
                 aria-label="Therapists table"
             >
-                <div class="therapists-page__table-container" style="position:relative;">
+                <div class="therapists-page__table-container">
 
                     {{-- Loading overlay --}}
                     <div
@@ -70,99 +70,98 @@
                     <div
                         wire:loading
                         wire:target="goToPage"
-                        style="position:absolute;inset:0;background:rgba(255,255,255,0.6);z-index:5;border-radius:0.5rem;"
+                        class="therapists-page__table-loading-dim"
                     ></div>
 
-                    <div class="therapists-page__table-wrap">
-                    <table class="therapists-page__table">
-                        <thead>
-                            <tr>
-                                <th>Therapist Name</th>
-                                <th>Phone Number</th>
-                                <th>Email</th>
-                                <th>Subscription Status</th>
-                                <th>Patients Count</th>
-                                <th>Account Status</th>
-                                <th class="therapists-page__actions-col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($this->therapists as $profile)
+                    {{-- Only this wrapper scrolls horizontally — table is direct child --}}
+                    <div class="therapists-page__table-scroller">
+                        <table class="therapists-page__table">
+                            <thead>
                                 <tr>
-                                    <td>
-                                        <div class="therapists-page__name">
-                                            <span class="therapists-page__avatar" aria-hidden="true">
-                                                {{ strtoupper(substr($profile->user->name, 0, 2)) }}
-                                            </span>
-                                            <div class="therapists-page__name-meta">
-                                                <p class="therapists-page__name-title">
-                                                    <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $profile->id]) }}"
-                                                       class="therapists-page__name-link">
-                                                        {{ $profile->user->name }}
-                                                    </a>
-                                                </p>
-                                                <p class="therapists-page__name-sub">{{ $profile->type->value }}</p>
+                                    <th class="therapists-page__col-name">Therapist Name</th>
+                                    <th>Phone Number</th>
+                                    <th>Email</th>
+                                    <th>Subscription</th>
+                                    <th>Account</th>
+                                    <th class="therapists-page__actions-col" style="min-width:120px;width:120px;white-space:nowrap;padding:0 12px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($this->therapists as $profile)
+                                    <tr>
+                                        <td class="therapists-page__col-name">
+                                            <div class="therapists-page__name">
+                                                <span class="therapists-page__avatar" aria-hidden="true">
+                                                    {{ strtoupper(substr($profile->user->name, 0, 2)) }}
+                                                </span>
+                                                <div class="therapists-page__name-meta">
+                                                    <p class="therapists-page__name-title">
+                                                        <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $profile->id]) }}"
+                                                           class="therapists-page__name-link">
+                                                            {{ $profile->user->name }}
+                                                        </a>
+                                                    </p>
+                                                    <p class="therapists-page__name-sub">{{ $profile->type->value }}</p>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td><span class="therapists-page__phone">{{ $profile->phone }}</span></td>
-                                    <td>{{ $profile->user->email }}</td>
-                                    <td>
-                                        @if ($profile->user->subscriptions->first())
-                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $profile->user->subscriptions->first()->status->value === 'active' ? 'success' : ($profile->user->subscriptions->first()->status->value === 'trial' ? 'neutral' : 'danger') }}">
-                                                {{ ucfirst($profile->user->subscriptions->first()->status->value) }}
+                                        </td>
+                                        <td><span class="therapists-page__phone">{{ $profile->phone }}</span></td>
+                                        <td>{{ $profile->user->email }}</td>
+                                        <td>
+                                            @if ($profile->user->subscriptions->first())
+                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $profile->user->subscriptions->first()->status->value === 'active' ? 'success' : ($profile->user->subscriptions->first()->status->value === 'trial' ? 'neutral' : 'danger') }}">
+                                                    {{ ucfirst($profile->user->subscriptions->first()->status->value) }}
+                                                </span>
+                                            @else
+                                                <span class="admin-dashboard__badge admin-dashboard__badge--neutral">None</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $profile->user->is_active ? 'success' : 'danger' }}">
+                                                {{ $profile->user->is_active ? 'Active' : 'Suspended' }}
                                             </span>
-                                        @else
-                                            <span class="admin-dashboard__badge admin-dashboard__badge--neutral">None</span>
-                                        @endif
-                                    </td>
-                                    <td><strong>{{ $profile->user->therapistPatients->count() }}</strong></td>
-                                    <td>
-                                        <span class="admin-dashboard__badge admin-dashboard__badge--{{ $profile->user->is_active ? 'success' : 'danger' }}">
-                                            {{ $profile->user->is_active ? 'Active' : 'Suspended' }}
-                                        </span>
-                                    </td>
-                                    <td class="therapists-page__actions-col">
-                                        <div class="therapists-page__row-actions" role="group">
-                                            <a class="therapists-page__action-btn"
-                                               href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $profile->id]) }}"
-                                               aria-label="View">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
-                                                    <circle cx="12" cy="12" r="3"/>
-                                                </svg>
-                                            </a>
-                                            <button
-                                                class="therapists-page__action-btn {{ $profile->user->is_active ? 'therapists-page__action-btn--danger' : '' }}"
-                                                wire:click="toggleTherapistStatus({{ $profile->id }}, {{ $profile->user->is_active ? 'false' : 'true' }})"
-                                                aria-label="{{ $profile->user->is_active ? 'Suspend' : 'Activate' }}">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
-                                                    <path d="M6 14h12l-2 8H8l-2-8Z"/>
-                                                </svg>
-                                            </button>
-                                            <button
-                                                class="therapists-page__action-btn therapists-page__action-btn--danger"
-                                                wire:click="deleteTherapist({{ $profile->id }})"
-                                                wire:confirm="Are you sure you want to delete this therapist?"
-                                                aria-label="Delete">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M3 6h18"/><path d="M8 6V4h8v2"/>
-                                                    <path d="M6 6l1 16h10l1-16"/>
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="therapists-page__empty">
-                                        No therapists found.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                        </td>
+                                        <td class="therapists-page__actions-col" style="min-width:120px;width:120px;white-space:nowrap;padding:0 12px;">
+                                            <div class="therapists-page__row-actions" role="group">
+                                                <a class="therapists-page__action-btn"
+                                                   href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $profile->id]) }}"
+                                                   aria-label="View">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
+                                                        <circle cx="12" cy="12" r="3"/>
+                                                    </svg>
+                                                </a>
+                                                <button
+                                                    class="therapists-page__action-btn {{ $profile->user->is_active ? 'therapists-page__action-btn--danger' : '' }}"
+                                                    wire:click="toggleTherapistStatus({{ $profile->id }}, {{ $profile->user->is_active ? 'false' : 'true' }})"
+                                                    aria-label="{{ $profile->user->is_active ? 'Suspend' : 'Activate' }}">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
+                                                        <path d="M6 14h12l-2 8H8l-2-8Z"/>
+                                                    </svg>
+                                                </button>
+                                                <button
+                                                    class="therapists-page__action-btn therapists-page__action-btn--danger"
+                                                    wire:click="deleteTherapist({{ $profile->id }})"
+                                                    wire:confirm="Are you sure you want to delete this therapist?"
+                                                    aria-label="Delete">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M3 6h18"/><path d="M8 6V4h8v2"/>
+                                                        <path d="M6 6l1 16h10l1-16"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="therapists-page__empty">
+                                            No therapists found.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </section>
@@ -266,9 +265,6 @@
 
     @include('filament.admin.TherapistPage.AddTherapist')
 
-    <script>
-        window.AT_PLAN_MONTHLY_PRICES_BY_ID = @json($this->planMonthlyPricesById);
-    </script>
     <script src="{{ asset('js/filament/Therapist/AddTherapistJS.js') }}"></script>
 
     <script>

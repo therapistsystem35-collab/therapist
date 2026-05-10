@@ -79,8 +79,8 @@ class Therapists extends Page
             'createData.phone' => ['required', 'string'],
             'createData.dob' => ['required', 'date'],
             'createData.type' => ['required', 'string', 'in:Physical Therapist'],
-            'createData.license_nb' => ['required', 'string'],
-            'createData.clinic_address' => ['required', 'string'],
+            'createData.license_nb' => ['nullable', 'string'],
+            'createData.clinic_address' => ['nullable', 'string'],
             'createData.plan_id' => ['required', 'integer', 'exists:subscription_plans,id'],
             'createData.duration_months' => ['required', 'integer', 'in:3,6,12'],
         ];
@@ -146,7 +146,6 @@ class Therapists extends Page
         return TherapistProfile::with([
             'user',
             'user.subscriptions.plan',
-            'user.therapistPatients',
         ])
             ->orderBy('id', 'desc')
             ->paginate($this->perPage, ['*'], 'page', $this->currentPage);
@@ -176,25 +175,5 @@ class Therapists extends Page
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
-    }
-
-    /**
-     * Plan DB id → monthly USD (for client-side total preview).
-     *
-     * @return array<string, int>
-     */
-    public function getPlanMonthlyPricesByIdProperty(): array
-    {
-        $out = [];
-
-        foreach ($this->selectableSubscriptionPlans as $row) {
-            $enum = SubscriptionPlanEnum::tryFrom($row->name);
-
-            if ($enum !== null) {
-                $out[(string) $row->id] = $enum->monthlyPriceUsd();
-            }
-        }
-
-        return $out;
     }
 }

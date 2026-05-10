@@ -16,10 +16,10 @@ class CreateTherapistDTO
 
         // Therapist profile
         public readonly TherapistType $type,
-        public readonly string $licenseNb,
+        public readonly ?string $licenseNb,
         public readonly string $phone,
         public readonly string $dob,
-        public readonly string $clinicAddress,
+        public readonly ?string $clinicAddress,
 
         // Subscription
         public readonly int $planId,
@@ -33,12 +33,23 @@ class CreateTherapistDTO
             email: $data['email'],
             password: $data['password'],
             type: TherapistType::from($data['type']),
-            licenseNb: $data['license_nb'],
+            licenseNb: self::optionalString($data, 'license_nb'),
             phone: $data['phone'],
             dob: $data['dob'],
-            clinicAddress: $data['clinic_address'],
+            clinicAddress: self::optionalString($data, 'clinic_address'),
             planId: (int) $data['plan_id'],
             durationMonths: (int) $data['duration_months'],
         );
+    }
+
+    private static function optionalString(array $data, string $key): ?string
+    {
+        if (! isset($data[$key])) {
+            return null;
+        }
+
+        $trimmed = trim((string) $data[$key]);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 }
