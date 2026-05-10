@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Interface\Services;
 
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
+use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 interface ITherapistService
@@ -20,6 +22,8 @@ interface ITherapistService
     public function deleteTherapist(int $therapistId): void;
 
     public function getAll(): Collection;
+
+    public function getFilteredTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator;
 
     public function findById(int $id): TherapistProfile;
 }

@@ -11,17 +11,21 @@ use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
+use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Interface\Services\ITherapistService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Livewire\WithPagination;
 use UnitEnum;
 
 class Therapists extends Page
 {
+    use WithPagination;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
 
     protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
@@ -32,9 +36,11 @@ class Therapists extends Page
 
     protected static ?int $navigationSort = 10;
 
-    public int $currentPage = 1;
+    public string $search = '';
 
-    public int $perPage = 10;
+    public string $status = '';
+
+    public string $planId = '';
 
     public array $createData = [
         'email' => '',
@@ -58,16 +64,42 @@ class Therapists extends Page
 
     protected ToggleTherapistStatusAction $toggleAction;
 
+    protected ITherapistService $therapistService;
+
     public function boot(
         CreateTherapistAction $createAction,
         UpdateTherapistAction $updateAction,
         DeleteTherapistAction $deleteAction,
         ToggleTherapistStatusAction $toggleAction,
+        ITherapistService $therapistService,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->deleteAction = $deleteAction;
         $this->toggleAction = $toggleAction;
+        $this->therapistService = $therapistService;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPlanId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPaginators(mixed $page, string $pageName): void
+    {
+        if ($pageName === 'page') {
+            $this->dispatch('page-changed');
+        }
     }
 
     protected function rules(): array
@@ -143,18 +175,13 @@ class Therapists extends Page
     // ── Provides therapist list to the blade view ──
     public function getTherapistsProperty(): LengthAwarePaginator
     {
-        return TherapistProfile::with([
-            'user',
-            'user.subscriptions.plan',
-        ])
-            ->orderBy('id', 'desc')
-            ->paginate($this->perPage, ['*'], 'page', $this->currentPage);
-    }
+        $dto = new FilterTherapistsDTO(
+            search: $this->search !== '' ? $this->search : null,
+            status: $this->status !== '' ? $this->status : null,
+            planId: $this->planId !== '' ? (int) $this->planId : null,
+        );
 
-    public function goToPage(int $page): void
-    {
-        $this->currentPage = $page;
-        $this->dispatch('page-changed');
+        return $this->therapistService->getFilteredTherapists($dto);
     }
 
     /**
