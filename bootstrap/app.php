@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Auth\Responses\LoginResponse;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,7 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
             return $path ?? '/login';
         });
     })
-    
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Persist every uncaught exception into `system_errors` so the admin Errors page
+        // can display it. Filtering and try/catch safety live inside the reporter; this
+        // callback MUST not throw or alter Laravel's normal rendering.
+        $exceptions->report(function (\Throwable $e): void {
+            app(SystemErrorReporter::class)->report($e);
+        });
     })->create();

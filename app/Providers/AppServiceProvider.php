@@ -44,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository::class,
+            \App\Domains\System_Loggings\Repositories\SystemErrorRepository::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Settings\Interface\Repositories\IAdminSettingRepository::class,
             \App\Domains\Settings\Repositories\AdminSettingRepository::class,
         );
