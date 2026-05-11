@@ -8,16 +8,11 @@ readonly class CreateExerciseData
 {
     public function __construct(
         public string $name,
-        public string $desc,
+        public ?string $desc,
         public ?string $instructions,
         public ?string $targetMuscle,
-        public string $bodyArea,
-        public string $difficultyLevel,
+        public ?string $bodyArea,
+        public ?string $difficultyLevel,
         public ?string $equipmentNeeded,
-        public ?string $programType,
-        public ?string $programDuration,
-        public ?string $programSets,
-        public ?string $programReps,
-        public ?string $videoUrl,
     ) {}
 }

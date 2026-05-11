@@ -8,7 +8,6 @@ use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Events\ExerciseUpdated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Support\ExerciseInstructionsComposer;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class UpdateExerciseAction
@@ -25,19 +24,10 @@ class UpdateExerciseAction
             throw new ModelNotFoundException('Exercise not found.');
         }
 
-        $instructions = ExerciseInstructionsComposer::compose(
-            $data->instructions,
-            $data->programType,
-            $data->programDuration,
-            $data->programSets,
-            $data->programReps,
-            $data->videoUrl,
-        );
-
         $updated = $this->exerciseRepository->update($exercise, [
             'name' => $data->name,
             'desc' => $data->desc,
-            'instructions' => $instructions,
+            'instructions' => $data->instructions,
             'target_munscle' => $data->targetMuscle,
             'body_area' => $data->bodyArea,
             'difficulety_klevel' => $data->difficultyLevel,

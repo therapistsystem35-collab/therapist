@@ -16,7 +16,7 @@
             </div>
         </div>
 
-        <div class="filter-bar">
+        <div class="filter-bar filter-bar-three">
             <div class="filter-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" />
@@ -24,8 +24,8 @@
                 <input type="text" placeholder="Search exercises" x-model="search">
             </div>
 
-            <select class="filter-select" x-model="selectedBodyPart">
-                <option value="">Body Part</option>
+            <select class="filter-select" name="filter_body_area" x-model="selectedBodyArea">
+                <option value="">Body area</option>
                 <option value="Shoulder">Shoulder</option>
                 <option value="Core">Core</option>
                 <option value="Knee">Knee</option>
@@ -34,19 +34,11 @@
                 <option value="Ankle">Ankle</option>
             </select>
 
-            <select class="filter-select" x-model="selectedDifficulty">
+            <select class="filter-select" name="filter_difficulety_klevel" x-model="selectedDifficulty">
                 <option value="">Difficulty</option>
                 <option value="Beginner">Beginner</option>
                 <option value="Intermediate">Intermediate</option>
                 <option value="Advanced">Advanced</option>
-            </select>
-
-            <select class="filter-select" x-model="selectedType">
-                <option value="">Type</option>
-                <option value="Mobility">Mobility</option>
-                <option value="Strength">Strength</option>
-                <option value="Rehab">Rehab</option>
-                <option value="Balance">Balance</option>
             </select>
         </div>
 
@@ -55,7 +47,7 @@
         <div class="exercise-grid" x-show="!loadingList">
             <template x-for="exercise in filteredExercises" :key="exercise.id">
                 <div class="exercise-card">
-                    <div class="exercise-card-image" :style="`background: ${imageAccent(exercise.bodyPart)}`">
+                    <div class="exercise-card-image" :style="`background: ${imageAccent(exercise.body_area)}`">
                         <div class="exercise-card-image-icon">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
@@ -67,42 +59,23 @@
                     <div class="exercise-card-content">
                         <div class="exercise-card-top">
                             <h2 class="exercise-name" x-text="exercise.name"></h2>
-                            <p class="exercise-description" x-text="exercise.description"></p>
                         </div>
 
                         <div class="exercise-tags">
-                            <span class="exercise-tag" x-text="exercise.bodyPart"></span>
-                            <span class="exercise-tag difficulty-tag" x-text="exercise.difficulty"></span>
-                            <span class="exercise-tag subtle-tag" x-text="exercise.type"></span>
-                        </div>
-
-                        <div class="exercise-meta">
-                            <div>
-                                <span class="meta-label">Duration</span>
-                                <span class="meta-value" x-text="exercise.duration"></span>
-                            </div>
-                            <div>
-                                <span class="meta-label">Sets</span>
-                                <span class="meta-value" x-text="exercise.sets"></span>
-                            </div>
-                            <div>
-                                <span class="meta-label">Reps</span>
-                                <span class="meta-value" x-text="exercise.reps"></span>
-                            </div>
+                            <span class="exercise-tag" x-show="exercise.body_area" x-text="exercise.body_area"></span>
+                            <span class="exercise-tag difficulty-tag" x-show="exercise.difficulety_klevel" x-text="exercise.difficulety_klevel"></span>
+                            <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="exercise.target_munscle"></span>
                         </div>
                     </div>
 
                     <div class="exercise-card-actions">
-                        <button
-                            type="button"
-                            class="assign-btn"
-                            disabled
-                            aria-disabled="true"
-                            title="Assign is not available yet"
+                        <a
+                            class="exercise-card-btn exercise-card-btn--view"
+                            x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
                         >
-                            Assign
-                        </button>
-                        <button type="button" class="edit-btn" x-on:click="openEditModal(exercise)">
+                            View
+                        </a>
+                        <button type="button" class="exercise-card-btn exercise-card-btn--edit" x-on:click="openEditModal(exercise)">
                             Edit
                         </button>
                     </div>
@@ -141,29 +114,91 @@
 
                 <form class="exercise-form" x-on:submit.prevent="saveExercise()">
                     <div class="form-grid two-columns">
-                        <div class="field-group full-width">
-                            <label for="exercise-name">Name</label>
-                            <input id="exercise-name" type="text" x-model="form.name" placeholder="Enter exercise name">
+                        <div class="field-group full-width" x-bind:class="{ 'has-field-error': fieldErrors.name }">
+                            <div class="field-label-row">
+                                <label for="exercise-name">Name</label>
+                                <span class="field-hint">Required · DB <code>name</code> · max 255</span>
+                            </div>
+                            <input
+                                id="exercise-name"
+                                name="name"
+                                type="text"
+                                maxlength="255"
+                                x-model="form.name"
+                                x-on:input="clearFieldError('name')"
+                                x-bind:aria-invalid="fieldErrors.name ? 'true' : 'false'"
+                                placeholder="Exercise name"
+                            >
+                            <p class="field-error" x-show="fieldErrors.name" x-text="fieldErrors.name"></p>
                         </div>
 
-                        <div class="field-group full-width">
-                            <label for="exercise-description">Description</label>
-                            <textarea id="exercise-description" rows="3" x-model="form.description" placeholder="Write a short description"></textarea>
+                        <div class="field-group full-width" x-bind:class="{ 'has-field-error': fieldErrors.desc }">
+                            <div class="field-label-row">
+                                <label for="exercise-desc">Description</label>
+                                <span class="field-hint">Optional · DB <code>desc</code> · max 5000</span>
+                            </div>
+                            <textarea
+                                id="exercise-desc"
+                                name="desc"
+                                rows="3"
+                                maxlength="5000"
+                                x-model="form.desc"
+                                x-on:input="clearFieldError('desc')"
+                                x-bind:aria-invalid="fieldErrors.desc ? 'true' : 'false'"
+                                placeholder="Short description"
+                            ></textarea>
+                            <p class="field-error" x-show="fieldErrors.desc" x-text="fieldErrors.desc"></p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="exercise-target-muscle">Target muscle (optional)</label>
-                            <input id="exercise-target-muscle" type="text" x-model="form.targetMuscle" placeholder="e.g. Rotator cuff">
+                        <div class="field-group" x-bind:class="{ 'has-field-error': fieldErrors.target_munscle }">
+                            <div class="field-label-row">
+                                <label for="exercise-target-munscle">Target muscle</label>
+                                <span class="field-hint">Optional · DB <code>target_munscle</code> · max 255</span>
+                            </div>
+                            <input
+                                id="exercise-target-munscle"
+                                name="target_munscle"
+                                type="text"
+                                maxlength="255"
+                                x-model="form.target_munscle"
+                                x-on:input="clearFieldError('target_munscle')"
+                                x-bind:aria-invalid="fieldErrors.target_munscle ? 'true' : 'false'"
+                                placeholder="e.g. Rotator cuff"
+                            >
+                            <p class="field-error" x-show="fieldErrors.target_munscle" x-text="fieldErrors.target_munscle"></p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="exercise-equipment">Equipment (optional)</label>
-                            <input id="exercise-equipment" type="text" x-model="form.equipmentNeeded" placeholder="e.g. Resistance band">
+                        <div class="field-group" x-bind:class="{ 'has-field-error': fieldErrors.equipment_needed }">
+                            <div class="field-label-row">
+                                <label for="exercise-equipment-needed">Equipment</label>
+                                <span class="field-hint">Optional · DB <code>equipment_needed</code> · max 255</span>
+                            </div>
+                            <input
+                                id="exercise-equipment-needed"
+                                name="equipment_needed"
+                                type="text"
+                                maxlength="255"
+                                x-model="form.equipment_needed"
+                                x-on:input="clearFieldError('equipment_needed')"
+                                x-bind:aria-invalid="fieldErrors.equipment_needed ? 'true' : 'false'"
+                                placeholder="e.g. Resistance band"
+                            >
+                            <p class="field-error" x-show="fieldErrors.equipment_needed" x-text="fieldErrors.equipment_needed"></p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="exercise-body-part">Body Part</label>
-                            <select id="exercise-body-part" x-model="form.bodyPart">
+                        <div class="field-group" x-bind:class="{ 'has-field-error': fieldErrors.body_area }">
+                            <div class="field-label-row">
+                                <label for="exercise-body-area">Body area</label>
+                                <span class="field-hint">DB <code>body_area</code> · choose or Not specified</span>
+                            </div>
+                            <select
+                                id="exercise-body-area"
+                                name="body_area"
+                                x-model="form.body_area"
+                                x-on:change="clearFieldError('body_area')"
+                                x-bind:aria-invalid="fieldErrors.body_area ? 'true' : 'false'"
+                            >
+                                <option value="Not specified">Not specified</option>
                                 <option value="Shoulder">Shoulder</option>
                                 <option value="Core">Core</option>
                                 <option value="Knee">Knee</option>
@@ -171,50 +206,45 @@
                                 <option value="Back">Back</option>
                                 <option value="Ankle">Ankle</option>
                             </select>
+                            <p class="field-error" x-show="fieldErrors.body_area" x-text="fieldErrors.body_area"></p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="exercise-difficulty">Difficulty</label>
-                            <select id="exercise-difficulty" x-model="form.difficulty">
+                        <div class="field-group" x-bind:class="{ 'has-field-error': fieldErrors.difficulety_klevel }">
+                            <div class="field-label-row">
+                                <label for="exercise-difficulety-klevel">Difficulty</label>
+                                <span class="field-hint">DB <code>difficulety_klevel</code> · choose or Not specified</span>
+                            </div>
+                            <select
+                                id="exercise-difficulety-klevel"
+                                name="difficulety_klevel"
+                                x-model="form.difficulety_klevel"
+                                x-on:change="clearFieldError('difficulety_klevel')"
+                                x-bind:aria-invalid="fieldErrors.difficulety_klevel ? 'true' : 'false'"
+                            >
+                                <option value="Not specified">Not specified</option>
                                 <option value="Beginner">Beginner</option>
                                 <option value="Intermediate">Intermediate</option>
                                 <option value="Advanced">Advanced</option>
                             </select>
+                            <p class="field-error" x-show="fieldErrors.difficulety_klevel" x-text="fieldErrors.difficulety_klevel"></p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="exercise-type">Type</label>
-                            <select id="exercise-type" x-model="form.type">
-                                <option value="Mobility">Mobility</option>
-                                <option value="Strength">Strength</option>
-                                <option value="Rehab">Rehab</option>
-                                <option value="Balance">Balance</option>
-                            </select>
-                        </div>
-
-                        <div class="field-group">
-                            <label for="exercise-duration">Duration</label>
-                            <input id="exercise-duration" type="text" x-model="form.duration" placeholder="e.g. 10 min">
-                        </div>
-
-                        <div class="field-group">
-                            <label for="exercise-reps">Reps</label>
-                            <input id="exercise-reps" type="text" x-model="form.reps" placeholder="e.g. 12">
-                        </div>
-
-                        <div class="field-group">
-                            <label for="exercise-sets">Sets</label>
-                            <input id="exercise-sets" type="text" x-model="form.sets" placeholder="e.g. 3">
-                        </div>
-
-                        <div class="field-group full-width">
-                            <label for="exercise-instructions">Instructions</label>
-                            <textarea id="exercise-instructions" rows="4" x-model="form.instructions" placeholder="Add therapist instructions"></textarea>
-                        </div>
-
-                        <div class="field-group full-width">
-                            <label for="exercise-video-url">Video URL (optional)</label>
-                            <input id="exercise-video-url" type="text" inputmode="url" autocomplete="off" x-model="form.videoUrl" placeholder="https://…">
+                        <div class="field-group full-width" x-bind:class="{ 'has-field-error': fieldErrors.instructions }">
+                            <div class="field-label-row">
+                                <label for="exercise-instructions">Instructions</label>
+                                <span class="field-hint">Optional · DB <code>instructions</code> · max 65000</span>
+                            </div>
+                            <textarea
+                                id="exercise-instructions"
+                                name="instructions"
+                                rows="5"
+                                maxlength="65000"
+                                x-model="form.instructions"
+                                x-on:input="clearFieldError('instructions')"
+                                x-bind:aria-invalid="fieldErrors.instructions ? 'true' : 'false'"
+                                placeholder="Therapist instructions"
+                            ></textarea>
+                            <p class="field-error" x-show="fieldErrors.instructions" x-text="fieldErrors.instructions"></p>
                         </div>
                     </div>
 

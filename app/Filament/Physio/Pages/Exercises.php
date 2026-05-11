@@ -66,50 +66,24 @@ class Exercises extends Page
     {
         $this->authorize('create', Exercise::class);
 
-        $payload = $this->normalizePayloadStrings($payload);
+        $payload = $this->prepareExercisePayload($payload);
 
         try {
-            $validated = Validator::make($payload, [
-                'name' => ['required', 'string', 'max:255'],
-                'description' => ['required', 'string', 'max:10000'],
-                'bodyPart' => ['required', 'string', 'in:Shoulder,Core,Knee,Hip,Back,Ankle'],
-                'difficulty' => ['required', 'string', 'in:Beginner,Intermediate,Advanced'],
-                'type' => ['required', 'string', 'in:Mobility,Strength,Rehab,Balance'],
-                'duration' => ['nullable', 'string', 'max:255'],
-                'reps' => ['nullable', 'string', 'max:255'],
-                'sets' => ['nullable', 'string', 'max:255'],
-                'instructions' => ['nullable', 'string', 'max:20000'],
-                'videoUrl' => ['nullable', 'string', 'url', 'max:2048'],
-                'targetMuscle' => ['nullable', 'string', 'max:255'],
-                'equipmentNeeded' => ['nullable', 'string', 'max:255'],
-            ])->validate();
+            $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
         } catch (ValidationException $exception) {
-            Notification::make()
-                ->title('Could not create exercise')
-                ->body($exception->validator->errors()->first() ?? 'Please check the form and try again.')
-                ->danger()
-                ->send();
-
             $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
 
             return ['ok' => false, 'error' => $first];
         }
 
-        $instructions = $this->trimmedOrNull($validated['instructions'] ?? null);
-
         $dto = new CreateExerciseData(
             name: trim($validated['name']),
-            desc: trim($validated['description']),
-            instructions: $instructions,
-            targetMuscle: $this->trimmedOrNull($validated['targetMuscle'] ?? null),
-            bodyArea: $validated['bodyPart'],
-            difficultyLevel: $validated['difficulty'],
-            equipmentNeeded: $this->trimmedOrNull($validated['equipmentNeeded'] ?? null),
-            programType: $validated['type'],
-            programDuration: $this->trimmedOrNull($validated['duration'] ?? null),
-            programSets: $this->trimmedOrNull($validated['sets'] ?? null),
-            programReps: $this->trimmedOrNull($validated['reps'] ?? null),
-            videoUrl: $this->trimmedOrNull($validated['videoUrl'] ?? null),
+            desc: $this->trimmedOrNull($validated['desc'] ?? null),
+            instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
+            targetMuscle: $this->trimmedOrNull($validated['target_munscle'] ?? null),
+            bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
+            difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
+            equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
         );
 
         try {
@@ -162,51 +136,25 @@ class Exercises extends Page
 
         $this->authorize('update', $exercise);
 
-        $payload = $this->normalizePayloadStrings($payload);
+        $payload = $this->prepareExercisePayload($payload);
 
         try {
-            $validated = Validator::make($payload, [
-                'name' => ['required', 'string', 'max:255'],
-                'description' => ['required', 'string', 'max:10000'],
-                'bodyPart' => ['required', 'string', 'in:Shoulder,Core,Knee,Hip,Back,Ankle'],
-                'difficulty' => ['required', 'string', 'in:Beginner,Intermediate,Advanced'],
-                'type' => ['required', 'string', 'in:Mobility,Strength,Rehab,Balance'],
-                'duration' => ['nullable', 'string', 'max:255'],
-                'reps' => ['nullable', 'string', 'max:255'],
-                'sets' => ['nullable', 'string', 'max:255'],
-                'instructions' => ['nullable', 'string', 'max:20000'],
-                'videoUrl' => ['nullable', 'string', 'url', 'max:2048'],
-                'targetMuscle' => ['nullable', 'string', 'max:255'],
-                'equipmentNeeded' => ['nullable', 'string', 'max:255'],
-            ])->validate();
+            $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
         } catch (ValidationException $exception) {
-            Notification::make()
-                ->title('Could not update exercise')
-                ->body($exception->validator->errors()->first() ?? 'Please check the form and try again.')
-                ->danger()
-                ->send();
-
             $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
 
             return ['ok' => false, 'error' => $first];
         }
 
-        $instructions = $this->trimmedOrNull($validated['instructions'] ?? null);
-
         $dto = new UpdateExerciseData(
             id: $id,
             name: trim($validated['name']),
-            desc: trim($validated['description']),
-            instructions: $instructions,
-            targetMuscle: $this->trimmedOrNull($validated['targetMuscle'] ?? null),
-            bodyArea: $validated['bodyPart'],
-            difficultyLevel: $validated['difficulty'],
-            equipmentNeeded: $this->trimmedOrNull($validated['equipmentNeeded'] ?? null),
-            programType: $validated['type'],
-            programDuration: $this->trimmedOrNull($validated['duration'] ?? null),
-            programSets: $this->trimmedOrNull($validated['sets'] ?? null),
-            programReps: $this->trimmedOrNull($validated['reps'] ?? null),
-            videoUrl: $this->trimmedOrNull($validated['videoUrl'] ?? null),
+            desc: $this->trimmedOrNull($validated['desc'] ?? null),
+            instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
+            targetMuscle: $this->trimmedOrNull($validated['target_munscle'] ?? null),
+            bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
+            difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
+            equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
         );
 
         try {
@@ -248,12 +196,37 @@ class Exercises extends Page
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private function exercisePayloadRules(): array
+    {
+        $bodyIn = 'Shoulder,Core,Knee,Hip,Back,Ankle,Not specified';
+        $difficultyIn = 'Beginner,Intermediate,Advanced,Not specified';
+
+        return [
+            'name' => ['required', 'string', 'min:1', 'max:255'],
+            'desc' => ['nullable', 'string', 'max:5000'],
+            'instructions' => ['nullable', 'string', 'max:65000'],
+            'target_munscle' => ['nullable', 'string', 'max:255'],
+            'body_area' => ['required', 'string', 'in:'.$bodyIn],
+            'difficulety_klevel' => ['required', 'string', 'in:'.$difficultyIn],
+            'equipment_needed' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function normalizePayloadStrings(array $payload): array
+    private function prepareExercisePayload(array $payload): array
     {
-        foreach (['videoUrl', 'instructions', 'duration', 'reps', 'sets', 'targetMuscle', 'equipmentNeeded'] as $key) {
+        foreach (['name', 'desc'] as $key) {
+            if (isset($payload[$key]) && is_string($payload[$key])) {
+                $payload[$key] = trim($payload[$key]);
+            }
+        }
+
+        foreach (['desc', 'instructions', 'target_munscle', 'equipment_needed'] as $key) {
             if (! array_key_exists($key, $payload)) {
                 continue;
             }
@@ -263,6 +236,11 @@ class Exercises extends Page
         }
 
         return $payload;
+    }
+
+    private function mapNotSpecifiedToNull(string $value): ?string
+    {
+        return $value === 'Not specified' ? null : $value;
     }
 
     private function trimmedOrNull(?string $value): ?string

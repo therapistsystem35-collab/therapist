@@ -1,0 +1,18 @@
+.exercise-details-page {
+    width: 100%;
+    padding: 8px 0 24px;
+}
+
+.exercise-details-header {
+    margin: 0;
+    padding: 0 0 16px 0;
+    border-bottom: 1px solid #eaecf0;
+}
+
+.exercise-details-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #101828;
+    letter-spacing: -0.02em;
+}

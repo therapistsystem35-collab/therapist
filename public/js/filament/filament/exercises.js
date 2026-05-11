@@ -1,10 +1,14 @@
 window.physioExercisesPage = function (options) {
     options = options || {};
 
-    /**
-     * Livewire `$wire` is only defined as Alpine magic on the component instance.
-     * This file is a plain script, so bare `$wire` is undefined and throws ReferenceError.
-     */
+    var LIMITS = {
+        nameMax: 255,
+        descMax: 5000,
+        instructionsMax: 65000,
+        targetMunscleMax: 255,
+        equipmentNeededMax: 255,
+    };
+
     function resolveWire(component) {
         if (component.$wire) {
             return component.$wire;
@@ -37,11 +41,27 @@ window.physioExercisesPage = function (options) {
         return 'Request failed.';
     }
 
+    function emptyFieldErrors() {
+        return {
+            name: '',
+            desc: '',
+            instructions: '',
+            target_munscle: '',
+            body_area: '',
+            difficulety_klevel: '',
+            equipment_needed: '',
+        };
+    }
+
+    function selectValueOrNotSpecified(value) {
+        var s = value === null || value === undefined ? '' : String(value).trim();
+        return s === '' ? 'Not specified' : s;
+    }
+
     return {
         search: '',
-        selectedBodyPart: '',
+        selectedBodyArea: '',
         selectedDifficulty: '',
-        selectedType: '',
         showModal: false,
         editingId: null,
         saving: false,
@@ -50,6 +70,7 @@ window.physioExercisesPage = function (options) {
         toastMessage: '',
         toastVisible: false,
         toastTimer: null,
+        fieldErrors: emptyFieldErrors(),
         exercises: Array.isArray(options.initialRows) ? [...options.initialRows] : [],
         _navRefreshTimer: null,
         init() {
@@ -83,10 +104,6 @@ window.physioExercisesPage = function (options) {
             }
             this.sortExercisesByName();
         },
-        /**
-         * Plain HTTP JSON read (no Livewire snapshot) — used after SPA navigations.
-         * @param {boolean} silent — when true, do not show the loading row (grid stays visible).
-         */
         async refreshLibraryFromJson(silent) {
             if (!this.libraryJsonUrl) {
                 return;
@@ -122,33 +139,86 @@ window.physioExercisesPage = function (options) {
         },
         get filteredExercises() {
             return this.exercises.filter((exercise) => {
-                var matchesSearch =
-                    !this.search ||
-                    [exercise.name, exercise.description, exercise.bodyPart, exercise.type]
-                        .join(' ')
-                        .toLowerCase()
-                        .includes(this.search.toLowerCase());
-                var matchesBodyPart = !this.selectedBodyPart || exercise.bodyPart === this.selectedBodyPart;
-                var matchesDifficulty = !this.selectedDifficulty || exercise.difficulty === this.selectedDifficulty;
-                var matchesType = !this.selectedType || exercise.type === this.selectedType;
+                var haystack = [
+                    exercise.name,
+                    exercise.desc,
+                    exercise.instructions,
+                    exercise.target_munscle,
+                    exercise.body_area,
+                    exercise.difficulety_klevel,
+                    exercise.equipment_needed,
+                ]
+                    .join(' ')
+                    .toLowerCase();
+                var matchesSearch = !this.search || haystack.includes(this.search.toLowerCase());
+                var matchesBody =
+                    !this.selectedBodyArea || String(exercise.body_area || '') === this.selectedBodyArea;
+                var matchesDifficulty =
+                    !this.selectedDifficulty ||
+                    String(exercise.difficulety_klevel || '') === this.selectedDifficulty;
 
-                return matchesSearch && matchesBodyPart && matchesDifficulty && matchesType;
+                return matchesSearch && matchesBody && matchesDifficulty;
+            });
+        },
+        clearFieldError(field) {
+            if (this.fieldErrors[field] !== undefined) {
+                this.fieldErrors[field] = '';
+            }
+        },
+        validateExerciseForm() {
+            var errors = emptyFieldErrors();
+            var name = String(this.form.name || '').trim();
+            if (!name) {
+                errors.name = 'Name is required.';
+            } else if (name.length > LIMITS.nameMax) {
+                errors.name = 'Name must be at most ' + LIMITS.nameMax + ' characters.';
+            }
+
+            var desc = this.form.desc === null || this.form.desc === undefined ? '' : String(this.form.desc);
+            if (desc.length > LIMITS.descMax) {
+                errors.desc = 'Description must be at most ' + LIMITS.descMax + ' characters.';
+            }
+
+            var instr =
+                this.form.instructions === null || this.form.instructions === undefined ? '' : String(this.form.instructions);
+            if (instr.length > LIMITS.instructionsMax) {
+                errors.instructions = 'Instructions must be at most ' + LIMITS.instructionsMax + ' characters.';
+            }
+
+            var tm = String(this.form.target_munscle || '').trim();
+            if (tm.length > LIMITS.targetMunscleMax) {
+                errors.target_munscle = 'Target muscle must be at most ' + LIMITS.targetMunscleMax + ' characters.';
+            }
+
+            var eq = String(this.form.equipment_needed || '').trim();
+            if (eq.length > LIMITS.equipmentNeededMax) {
+                errors.equipment_needed = 'Equipment must be at most ' + LIMITS.equipmentNeededMax + ' characters.';
+            }
+
+            if (!String(this.form.body_area || '').trim()) {
+                errors.body_area = 'Choose a body area or Not specified.';
+            }
+
+            if (!String(this.form.difficulety_klevel || '').trim()) {
+                errors.difficulety_klevel = 'Choose a difficulty or Not specified.';
+            }
+
+            this.fieldErrors = errors;
+
+            return Object.keys(errors).every(function (k) {
+                return errors[k] === '';
             });
         },
         resetForm() {
+            this.fieldErrors = emptyFieldErrors();
             this.form = {
                 name: '',
-                description: '',
-                targetMuscle: '',
-                equipmentNeeded: '',
-                bodyPart: 'Shoulder',
-                difficulty: 'Beginner',
-                type: 'Mobility',
-                duration: '',
-                reps: '',
-                sets: '',
+                desc: '',
                 instructions: '',
-                videoUrl: '',
+                target_munscle: '',
+                body_area: 'Not specified',
+                difficulety_klevel: 'Not specified',
+                equipment_needed: '',
             };
             this.editingId = null;
         },
@@ -157,7 +227,16 @@ window.physioExercisesPage = function (options) {
             this.showModal = true;
         },
         openEditModal(exercise) {
-            this.form = { ...exercise };
+            this.fieldErrors = emptyFieldErrors();
+            this.form = {
+                name: exercise.name,
+                desc: exercise.desc,
+                instructions: exercise.instructions,
+                target_munscle: exercise.target_munscle,
+                body_area: selectValueOrNotSpecified(exercise.body_area),
+                difficulety_klevel: selectValueOrNotSpecified(exercise.difficulety_klevel),
+                equipment_needed: exercise.equipment_needed,
+            };
             this.editingId = exercise.id;
             this.showModal = true;
         },
@@ -172,19 +251,22 @@ window.physioExercisesPage = function (options) {
             this.resetForm();
         },
         exercisePayload() {
+            function optionalTrim(value) {
+                if (value === null || value === undefined) {
+                    return null;
+                }
+                var t = String(value).trim();
+                return t === '' ? null : t;
+            }
+
             return {
-                name: this.form.name,
-                description: this.form.description,
-                bodyPart: this.form.bodyPart,
-                difficulty: this.form.difficulty,
-                type: this.form.type,
-                duration: this.form.duration,
-                reps: this.form.reps,
-                sets: this.form.sets,
-                instructions: this.form.instructions,
-                videoUrl: this.form.videoUrl,
-                targetMuscle: this.form.targetMuscle,
-                equipmentNeeded: this.form.equipmentNeeded,
+                name: String(this.form.name || '').trim(),
+                desc: optionalTrim(this.form.desc),
+                instructions: optionalTrim(this.form.instructions),
+                target_munscle: optionalTrim(this.form.target_munscle),
+                body_area: this.form.body_area,
+                difficulety_klevel: this.form.difficulety_klevel,
+                equipment_needed: optionalTrim(this.form.equipment_needed),
             };
         },
         async saveExercise() {
@@ -192,8 +274,7 @@ window.physioExercisesPage = function (options) {
                 return;
             }
 
-            if (!this.form.name.trim() || !this.form.description.trim()) {
-                this.showToast('Please fill in the exercise name and description.');
+            if (!this.validateExerciseForm()) {
                 return;
             }
 
@@ -215,17 +296,18 @@ window.physioExercisesPage = function (options) {
                             this.upsertExerciseRow(updateResult.exercise);
                         }
                         editMsg = 'Exercise updated successfully.';
+                        this.showToast(editMsg);
+                        this.forceCloseModal();
                     } else {
-                        editMsg =
-                            updateResult && updateResult.error ? updateResult.error : 'Could not update exercise.';
+                        editMsg = updateResult && updateResult.error ? updateResult.error : 'Could not update exercise.';
+                        this.showToast(editMsg);
                     }
                 } catch (e) {
                     editMsg = formatWireError(e);
+                    this.showToast(editMsg);
                 } finally {
                     this.saving = false;
                 }
-                this.showToast(editMsg);
-                this.forceCloseModal();
                 return;
             }
 
@@ -265,7 +347,7 @@ window.physioExercisesPage = function (options) {
                 this.toastVisible = false;
             }, 5200);
         },
-        imageAccent(bodyPart) {
+        imageAccent(bodyArea) {
             var accents = {
                 Shoulder: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
                 Core: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)',
@@ -275,21 +357,16 @@ window.physioExercisesPage = function (options) {
                 Ankle: 'linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%)',
             };
 
-            return accents[bodyPart] || 'linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%)';
+            return accents[bodyArea] || 'linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%)';
         },
         form: {
             name: '',
-            description: '',
-            targetMuscle: '',
-            equipmentNeeded: '',
-            bodyPart: 'Shoulder',
-            difficulty: 'Beginner',
-            type: 'Mobility',
-            duration: '',
-            reps: '',
-            sets: '',
+            desc: '',
             instructions: '',
-            videoUrl: '',
+            target_munscle: '',
+            body_area: 'Not specified',
+            difficulety_klevel: 'Not specified',
+            equipment_needed: '',
         },
     };
 };
