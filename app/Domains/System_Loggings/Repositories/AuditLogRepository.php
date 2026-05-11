@@ -119,6 +119,25 @@ final class AuditLogRepository implements IAuditLogRepository
             ->count();
     }
 
+    public function deleteById(int $id): bool
+    {
+        return AuditLog::query()->whereKey($id)->delete() > 0;
+    }
+
+    public function deleteManyByIds(array $ids): int
+    {
+        $clean = array_values(array_unique(array_filter(array_map(
+            static fn ($id): int => (int) $id,
+            $ids,
+        ), static fn (int $id): bool => $id > 0)));
+
+        if ($clean === []) {
+            return 0;
+        }
+
+        return (int) AuditLog::query()->whereIn('id', $clean)->delete();
+    }
+
     private function applyAdminFilters(
         Builder $query,
         ?string $search,

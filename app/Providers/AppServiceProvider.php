@@ -79,6 +79,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\System_Loggings\Policies\SystemErrorPolicy::class,
         );
 
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\System_Loggings\Models\AuditLog::class,
+            \App\Domains\System_Loggings\Policies\AuditLogPolicy::class,
+        );
+
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);

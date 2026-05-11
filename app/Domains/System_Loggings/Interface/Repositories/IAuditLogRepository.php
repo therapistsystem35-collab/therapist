@@ -53,4 +53,12 @@ interface IAuditLogRepository
         ?string $dateFrom,
         ?string $dateTo,
     ): LengthAwarePaginator;
+
+    public function deleteById(int $id): bool;
+
+    /**
+     * @param  list<int>  $ids
+     * @return int Number of rows actually deleted.
+     */
+    public function deleteManyByIds(array $ids): int;
 }

@@ -11,8 +11,10 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use BackedEnum;
 use Carbon\Carbon;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\WithPagination;
 use UnitEnum;
@@ -59,6 +61,11 @@ class ActivityLogs extends Page
 
     public ?string $filterDateTo = null;
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', AuditLog::class);
+    }
+
     public function updatedFilterSearch(): void
     {
         $this->resetPage();
@@ -87,6 +94,116 @@ class ActivityLogs extends Page
     public function updatedFilterDateTo(): void
     {
         $this->resetPage();
+    }
+
+    public function deleteAuditLog(int|string $id): void
+    {
+        $model = AuditLog::query()->find($id);
+
+        if ($model === null) {
+            Notification::make()
+                ->title('Not found')
+                ->body('That audit log no longer exists.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if (! Gate::allows('delete', $model)) {
+            Notification::make()
+                ->title('Forbidden')
+                ->body('You cannot delete this record.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $deleted = $this->auditLogRepository()->deleteById((int) $model->getKey());
+
+            if (! $deleted) {
+                Notification::make()
+                    ->title('Could not delete')
+                    ->body('The record may have already been removed.')
+                    ->danger()
+                    ->send();
+
+                return;
+            }
+
+            Notification::make()
+                ->title('Audit log deleted')
+                ->success()
+                ->send();
+        } catch (\Throwable $e) {
+            report($e);
+
+            Notification::make()
+                ->title('Delete failed')
+                ->body('Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+        }
+    }
+
+    /**
+     * @param  array<int, int|string>  $ids
+     */
+    public function deleteAuditLogs(array $ids): void
+    {
+        if (! Gate::allows('viewAny', AuditLog::class)) {
+            Notification::make()
+                ->title('Forbidden')
+                ->body('You cannot delete audit logs.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $cleanIds = array_values(array_unique(array_filter(array_map(
+            static fn ($id): int => (int) $id,
+            $ids,
+        ), static fn (int $id): bool => $id > 0)));
+
+        if ($cleanIds === []) {
+            Notification::make()
+                ->title('Nothing selected')
+                ->body('Select at least one audit log to delete.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $deleted = $this->auditLogRepository()->deleteManyByIds($cleanIds);
+
+            if ($deleted === 0) {
+                Notification::make()
+                    ->title('Could not delete')
+                    ->body('The selected records may have already been removed.')
+                    ->danger()
+                    ->send();
+
+                return;
+            }
+
+            Notification::make()
+                ->title($deleted === 1 ? '1 audit log deleted' : $deleted.' audit logs deleted')
+                ->success()
+                ->send();
+        } catch (\Throwable $e) {
+            report($e);
+
+            Notification::make()
+                ->title('Delete failed')
+                ->body('Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+        }
     }
 
     public function hasActiveFilters(): bool

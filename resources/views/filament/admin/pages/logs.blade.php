@@ -14,6 +14,56 @@
         x-data="{
             open: false,
             log: {},
+            deleteOpen: false,
+            deleting: false,
+            deleteMode: 'single',
+            pendingId: null,
+            pendingPreview: '',
+            pendingIds: [],
+            selected: {},
+            selectedCount: 0,
+            allSelected: false,
+            refreshSelectionStats() {
+                let total = 0;
+                for (const k in this.selected) {
+                    if (this.selected[k]) total++;
+                }
+                this.selectedCount = total;
+                const rows = this.$root.querySelectorAll('[data-log-row]');
+                let rowCount = 0;
+                let selectedRows = 0;
+                rows.forEach(row => {
+                    rowCount++;
+                    if (this.selected[row.dataset.id]) selectedRows++;
+                });
+                this.allSelected = rowCount > 0 && selectedRows === rowCount;
+            },
+            toggleRow(id) {
+                const key = String(id);
+                if (this.selected[key]) {
+                    delete this.selected[key];
+                } else {
+                    this.selected[key] = true;
+                }
+                this.refreshSelectionStats();
+            },
+            toggleAll(event) {
+                const check = event.target.checked;
+                const rows = this.$root.querySelectorAll('[data-log-row]');
+                rows.forEach(row => {
+                    const id = row.dataset.id;
+                    if (check) {
+                        this.selected[id] = true;
+                    } else {
+                        delete this.selected[id];
+                    }
+                });
+                this.refreshSelectionStats();
+            },
+            clearSelection() {
+                this.selected = {};
+                this.refreshSelectionStats();
+            },
             show(row) {
                 this.log = row;
                 this.open = true;
@@ -23,6 +73,65 @@
                 this.open = false;
                 document.body.classList.remove('logs-page__modal-open');
             },
+            openDelete(payload) {
+                if (this.deleting) return;
+                this.deleteMode = 'single';
+                this.pendingId = payload.id;
+                this.pendingPreview = payload.preview ?? '';
+                this.pendingIds = [];
+                this.deleteOpen = true;
+                document.body.classList.add('logs-page__modal-open');
+            },
+            openBulkDelete() {
+                if (this.deleting || this.selectedCount === 0) return;
+                this.deleteMode = 'bulk';
+                this.pendingIds = Object.keys(this.selected)
+                    .filter(k => this.selected[k])
+                    .map(k => Number(k))
+                    .filter(n => Number.isFinite(n) && n > 0);
+                this.pendingId = null;
+                this.pendingPreview = '';
+                this.deleteOpen = this.pendingIds.length > 0;
+                if (this.deleteOpen) {
+                    document.body.classList.add('logs-page__modal-open');
+                }
+            },
+            cancelDelete() {
+                if (this.deleting) return;
+                this.deleteOpen = false;
+                this.pendingId = null;
+                this.pendingPreview = '';
+                this.pendingIds = [];
+                if (! this.open) {
+                    document.body.classList.remove('logs-page__modal-open');
+                }
+            },
+            async confirmDelete() {
+                if (this.deleting) return;
+                if (this.deleteMode === 'single' && this.pendingId === null) return;
+                if (this.deleteMode === 'bulk' && this.pendingIds.length === 0) return;
+                this.deleting = true;
+                try {
+                    if (this.deleteMode === 'single') {
+                        await $wire.deleteAuditLog(this.pendingId);
+                        delete this.selected[String(this.pendingId)];
+                    } else {
+                        const ids = [...this.pendingIds];
+                        await $wire.deleteAuditLogs(ids);
+                        ids.forEach(id => { delete this.selected[String(id)]; });
+                    }
+                } finally {
+                    this.deleting = false;
+                    this.deleteOpen = false;
+                    this.pendingId = null;
+                    this.pendingPreview = '';
+                    this.pendingIds = [];
+                    if (! this.open) {
+                        document.body.classList.remove('logs-page__modal-open');
+                    }
+                    this.$nextTick(() => this.refreshSelectionStats());
+                }
+            },
             badgeClass(badge) {
                 return 'admin-dashboard__badge admin-dashboard__badge--' + (badge || 'neutral');
             },
@@ -30,7 +139,13 @@
                 return (value === null || value === undefined || value === '') ? '—' : value;
             },
         }"
-        @keydown.escape.window="close()"
+        x-init="
+            refreshSelectionStats();
+            const onMorph = () => $nextTick(() => refreshSelectionStats());
+            document.addEventListener('livewire:morph.updated', onMorph);
+            document.addEventListener('livewire:navigated', onMorph);
+        "
+        @keydown.escape.window="if (deleteOpen) { !deleting && cancelDelete() } else { close() }"
     >
         <div class="admin-page-shell__card logs-page">
             <section class="logs-page__filters" aria-label="Log filters">
@@ -114,6 +229,40 @@
             </section>
 
             <section class="logs-page__table-section" aria-label="Audit log table">
+                <div
+                    class="logs-page__bulk-bar"
+                    x-show="selectedCount > 0"
+                    x-cloak
+                    x-transition.opacity.duration.100ms
+                >
+                    <p class="logs-page__bulk-bar-status">
+                        <span x-text="selectedCount"></span>
+                        <span>selected</span>
+                    </p>
+                    <div class="logs-page__bulk-bar-actions">
+                        <button
+                            type="button"
+                            class="logs-page__bulk-bar-clear"
+                            x-on:click="clearSelection()"
+                            x-bind:disabled="deleting"
+                        >
+                            Clear
+                        </button>
+                        <button
+                            type="button"
+                            class="logs-page__bulk-bar-delete"
+                            x-on:click="openBulkDelete()"
+                            x-bind:disabled="deleting"
+                        >
+                            <svg class="logs-page__bulk-bar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                            </svg>
+                            <span>Delete selected</span>
+                            <span class="logs-page__bulk-bar-count" x-text="selectedCount"></span>
+                        </button>
+                    </div>
+                </div>
+
                 @if ($logsPaginator->total() > 0)
                     <p class="logs-page__filter-hint">
                         Showing {{ $logsPaginator->firstItem() }}–{{ $logsPaginator->lastItem() }}
@@ -128,27 +277,51 @@
                     <table class="logs-page__table">
                         <thead>
                             <tr>
+                                <th class="logs-page__th logs-page__th--checkbox" scope="col">
+                                    <input
+                                        type="checkbox"
+                                        class="logs-page__checkbox"
+                                        aria-label="Select all rows on this page"
+                                        x-bind:checked="allSelected"
+                                        x-bind:indeterminate="selectedCount > 0 && !allSelected"
+                                        x-on:change="toggleAll($event)"
+                                    >
+                                </th>
                                 <th class="logs-page__th logs-page__th--narrow">Date/Time</th>
                                 <th class="logs-page__th">User</th>
                                 <th class="logs-page__th logs-page__th--narrow">Role</th>
                                 <th class="logs-page__th">Action</th>
                                 <th class="logs-page__th">Target</th>
                                 <th class="logs-page__th logs-page__th--status">Status</th>
-                                <th class="logs-page__th logs-page__th--action"><span class="logs-page__sr-only">Details</span></th>
+                                <th class="logs-page__th logs-page__th--action"><span class="logs-page__sr-only">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             @if ($logsPaginator->total() === 0 && ! $filtersActive)
                                 <tr>
-                                    <td colspan="7" class="logs-page__empty-cell">No audit records yet.</td>
+                                    <td colspan="8" class="logs-page__empty-cell">No audit records yet.</td>
                                 </tr>
                             @elseif ($logsPaginator->total() === 0 && $filtersActive)
                                 <tr>
-                                    <td colspan="7" class="logs-page__empty-cell">No logs match your filters.</td>
+                                    <td colspan="8" class="logs-page__empty-cell">No logs match your filters.</td>
                                 </tr>
                             @else
                                 @foreach ($logRows as $row)
-                                    <tr wire:key="audit-log-row-{{ $row['id'] }}">
+                                    <tr
+                                        wire:key="audit-log-row-{{ $row['id'] }}"
+                                        data-log-row
+                                        data-id="{{ (int) $row['id'] }}"
+                                        x-bind:class="selected[{{ (int) $row['id'] }}] ? 'logs-page__row--selected' : ''"
+                                    >
+                                        <td class="logs-page__cell logs-page__cell--checkbox">
+                                            <input
+                                                type="checkbox"
+                                                class="logs-page__checkbox"
+                                                aria-label="Select audit log {{ $row['id'] }}"
+                                                x-bind:checked="!!selected[{{ (int) $row['id'] }}]"
+                                                x-on:change="toggleRow({{ (int) $row['id'] }})"
+                                            >
+                                        </td>
                                         <td class="logs-page__cell logs-page__cell--ellipsis logs-page__datetime">{{ $row['datetime'] }}</td>
                                         <td class="logs-page__cell logs-page__cell--ellipsis">
                                             <div class="logs-page__user logs-page__user--clip">
@@ -171,17 +344,31 @@
                                             </span>
                                         </td>
                                         <td class="logs-page__cell logs-page__actions-cell">
-                                            <button
-                                                type="button"
-                                                class="logs-page__icon-btn"
-                                                @click="show(@js($row))"
-                                                aria-label="View log details"
-                                            >
-                                                <svg class="logs-page__icon-btn-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                </svg>
-                                            </button>
+                                            <div class="logs-page__actions">
+                                                <button
+                                                    type="button"
+                                                    class="logs-page__icon-btn"
+                                                    @click="show(@js($row))"
+                                                    aria-label="View log details"
+                                                    title="View log details"
+                                                >
+                                                    <svg class="logs-page__icon-btn-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    </svg>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="logs-page__icon-btn logs-page__icon-btn--danger"
+                                                    @click.stop.prevent="openDelete({ id: {{ (int) $row['id'] }}, preview: @js($row['action'].' · '.$row['target']) })"
+                                                    aria-label="Delete log"
+                                                    title="Delete log"
+                                                >
+                                                    <svg class="logs-page__icon-btn-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                                    </svg>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -286,6 +473,74 @@
                         <footer class="logs-page__modal-footer">
                             <button type="button" class="logs-page__modal-btn" @click="close()">Close</button>
                         </footer>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                x-cloak
+                x-show="deleteOpen"
+                class="logs-page__confirm-root"
+                role="presentation"
+            >
+                <div
+                    class="logs-page__confirm-backdrop"
+                    @click="!deleting && cancelDelete()"
+                    aria-hidden="true"
+                ></div>
+
+                <div
+                    class="logs-page__confirm-dialog"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="logs-delete-title"
+                    @click.stop
+                >
+                    <div class="logs-page__confirm-panel">
+                        <h2 id="logs-delete-title" class="logs-page__confirm-title">
+                            <span x-show="deleteMode === 'single'">Delete audit log?</span>
+                            <span x-show="deleteMode === 'bulk'" x-cloak>
+                                Delete <span x-text="pendingIds.length"></span>
+                                <span x-text="pendingIds.length === 1 ? 'audit log' : 'audit logs'"></span>?
+                            </span>
+                        </h2>
+                        <p class="logs-page__confirm-body">
+                            <span x-show="deleteMode === 'single'">This removes the audit row permanently. This cannot be undone.</span>
+                            <span x-show="deleteMode === 'bulk'" x-cloak>This permanently removes the selected audit rows. This cannot be undone.</span>
+                        </p>
+                        <p class="logs-page__confirm-preview-wrap" x-show="deleteMode === 'single' && pendingPreview" x-cloak>
+                            <span class="logs-page__confirm-preview" x-text="pendingPreview"></span>
+                        </p>
+                        <div class="logs-page__confirm-actions">
+                            <button
+                                type="button"
+                                class="logs-page__confirm-btn logs-page__confirm-btn--ghost"
+                                @click="cancelDelete()"
+                                x-bind:disabled="deleting"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                class="logs-page__confirm-btn logs-page__confirm-btn--danger"
+                                @click="confirmDelete()"
+                                x-bind:disabled="deleting"
+                            >
+                                <span x-show="!deleting">
+                                    <span x-show="deleteMode === 'single'">Delete</span>
+                                    <span x-show="deleteMode === 'bulk'" x-cloak>
+                                        Delete <span x-text="pendingIds.length"></span>
+                                    </span>
+                                </span>
+                                <span class="logs-page__confirm-loading" x-show="deleting" x-cloak>
+                                    <svg class="logs-page__spinner" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="3"/>
+                                        <path fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" d="M12 2a10 10 0 0 1 10 10"/>
+                                    </svg>
+                                    Deleting…
+                                </span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
