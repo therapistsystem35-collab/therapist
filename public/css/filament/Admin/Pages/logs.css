@@ -415,10 +415,55 @@ body.logs-page__modal-open {
     margin: 0 0 0.75rem;
     font-size: 0.82rem;
     color: rgba(100, 116, 139, 0.98);
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
 }
 
 .dark .logs-page__filter-hint {
     color: rgba(148, 163, 184, 0.9);
+}
+
+.logs-page__filter-hint-sep {
+    color: rgba(148, 163, 184, 0.8);
+}
+
+.logs-page__filter--reset {
+    align-self: end;
+}
+
+.logs-page__filter-reset {
+    border: 1px solid rgba(148, 163, 184, 0.55);
+    background: transparent;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.55rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.logs-page__filter-reset:hover {
+    border-color: #3e6ab3;
+    color: #3e6ab3;
+    background: rgba(62, 106, 179, 0.06);
+}
+
+.dark .logs-page__filter-reset {
+    border-color: rgba(148, 163, 184, 0.32);
+    color: #e2e8f0;
+}
+
+.dark .logs-page__filter-reset:hover {
+    border-color: #7c9fd9;
+    color: #93b4e8;
+    background: rgba(124, 159, 217, 0.12);
+}
+
+.logs-page__no-match-row td {
+    background: transparent;
 }
 
 .logs-page__input--date {

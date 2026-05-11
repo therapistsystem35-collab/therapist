@@ -2,7 +2,6 @@
     /** @var \Illuminate\Pagination\LengthAwarePaginator $logsPaginator */
     /** @var list<array<string, mixed>> $logRows */
     /** @var list<array{value: string, label: string}> $actionFilterOptions */
-    /** @var bool $filtersActive */
 @endphp
 
 <x-filament::page>
@@ -23,6 +22,75 @@
             selected: {},
             selectedCount: 0,
             allSelected: false,
+            query: '',
+            roleFilter: '',
+            actionFilter: '',
+            datePreset: 'all',
+            dateFrom: '',
+            dateTo: '',
+            visibleCount: 0,
+            totalOnPage: 0,
+            hasActiveFilters() {
+                return this.query.trim() !== ''
+                    || this.roleFilter !== ''
+                    || this.actionFilter !== ''
+                    || this.datePreset !== 'all'
+                    || this.dateFrom !== ''
+                    || this.dateTo !== '';
+            },
+            computeDateBounds() {
+                const nowSec = Math.floor(Date.now() / 1000);
+                let from = null;
+                let to = null;
+                switch (this.datePreset) {
+                    case '24h': from = nowSec - 24 * 3600; break;
+                    case '7d': from = nowSec - 7 * 86400; break;
+                    case '30d': from = nowSec - 30 * 86400; break;
+                    case 'custom': {
+                        if (this.dateFrom) {
+                            const d = new Date(this.dateFrom + 'T00:00:00');
+                            if (!isNaN(d.getTime())) from = Math.floor(d.getTime() / 1000);
+                        }
+                        if (this.dateTo) {
+                            const d = new Date(this.dateTo + 'T23:59:59');
+                            if (!isNaN(d.getTime())) to = Math.floor(d.getTime() / 1000);
+                        }
+                        break;
+                    }
+                    default: break;
+                }
+                return { from, to };
+            },
+            apply() {
+                const q = this.query.trim().toLowerCase();
+                const role = this.roleFilter;
+                const action = this.actionFilter;
+                const { from, to } = this.computeDateBounds();
+                const rows = this.$root.querySelectorAll('[data-log-row]');
+                let visible = 0;
+                rows.forEach(row => {
+                    const passesQuery = q === '' || (row.dataset.search || '').includes(q);
+                    const passesRole = role === '' || row.dataset.role === role;
+                    const passesAction = action === '' || row.dataset.actionKey === action;
+                    const ts = Number(row.dataset.timestamp || 0);
+                    const passesFrom = from === null || ts >= from;
+                    const passesTo = to === null || ts <= to;
+                    const show = passesQuery && passesRole && passesAction && passesFrom && passesTo;
+                    row.style.display = show ? '' : 'none';
+                    if (show) visible++;
+                });
+                this.visibleCount = visible;
+                this.totalOnPage = rows.length;
+                this.refreshSelectionStats();
+            },
+            resetFilters() {
+                this.query = '';
+                this.roleFilter = '';
+                this.actionFilter = '';
+                this.datePreset = 'all';
+                this.dateFrom = '';
+                this.dateTo = '';
+            },
             refreshSelectionStats() {
                 let total = 0;
                 for (const k in this.selected) {
@@ -33,6 +101,7 @@
                 let rowCount = 0;
                 let selectedRows = 0;
                 rows.forEach(row => {
+                    if (row.style.display === 'none') return;
                     rowCount++;
                     if (this.selected[row.dataset.id]) selectedRows++;
                 });
@@ -51,6 +120,7 @@
                 const check = event.target.checked;
                 const rows = this.$root.querySelectorAll('[data-log-row]');
                 rows.forEach(row => {
+                    if (row.style.display === 'none') return;
                     const id = row.dataset.id;
                     if (check) {
                         this.selected[id] = true;
@@ -140,8 +210,14 @@
             },
         }"
         x-init="
-            refreshSelectionStats();
-            const onMorph = () => $nextTick(() => refreshSelectionStats());
+            apply();
+            $watch('query', () => apply());
+            $watch('roleFilter', () => apply());
+            $watch('actionFilter', () => apply());
+            $watch('datePreset', () => apply());
+            $watch('dateFrom', () => apply());
+            $watch('dateTo', () => apply());
+            const onMorph = () => $nextTick(() => apply());
             document.addEventListener('livewire:morph.updated', onMorph);
             document.addEventListener('livewire:navigated', onMorph);
         "
@@ -156,14 +232,14 @@
                         type="search"
                         class="logs-page__input"
                         placeholder="Search user, action, or target..."
-                        wire:model.live.debounce.300ms="filterSearch"
+                        x-model.debounce.150ms="query"
                         autocomplete="off"
                     />
                 </div>
 
                 <div class="logs-page__filter">
                     <label class="logs-page__label" for="log-user-type">Filter by user type</label>
-                    <select id="log-user-type" class="logs-page__select" wire:model.live="filterRole">
+                    <select id="log-user-type" class="logs-page__select" x-model="roleFilter">
                         <option value="">All users</option>
                         <option value="Admin">Admin</option>
                         <option value="Therapist">Therapist</option>
@@ -174,7 +250,7 @@
 
                 <div class="logs-page__filter">
                     <label class="logs-page__label" for="log-action-type">Filter by action type</label>
-                    <select id="log-action-type" class="logs-page__select" wire:model.live="filterActionKey">
+                    <select id="log-action-type" class="logs-page__select" x-model="actionFilter">
                         <option value="">All actions</option>
                         @foreach ($actionFilterOptions as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
@@ -184,7 +260,7 @@
 
                 <div class="logs-page__filter">
                     <label class="logs-page__label" for="log-date">Filter by date</label>
-                    <select id="log-date" class="logs-page__select" wire:model.live="filterDatePreset">
+                    <select id="log-date" class="logs-page__select" x-model="datePreset">
                         <option value="all">All time</option>
                         <option value="24h">Last 24 hours</option>
                         <option value="7d">Last 7 days</option>
@@ -193,27 +269,35 @@
                     </select>
                 </div>
 
-                @if ($filterDatePreset === 'custom')
-                    <div class="logs-page__filter logs-page__filter--custom-dates">
-                        <label class="logs-page__label" for="log-date-from">From</label>
-                        <input
-                            id="log-date-from"
-                            type="date"
-                            class="logs-page__input logs-page__input--date"
-                            wire:model.live="filterDateFrom"
-                        />
-                    </div>
+                <div class="logs-page__filter logs-page__filter--custom-dates" x-show="datePreset === 'custom'" x-cloak>
+                    <label class="logs-page__label" for="log-date-from">From</label>
+                    <input
+                        id="log-date-from"
+                        type="date"
+                        class="logs-page__input logs-page__input--date"
+                        x-model="dateFrom"
+                    />
+                </div>
 
-                    <div class="logs-page__filter logs-page__filter--custom-dates">
-                        <label class="logs-page__label" for="log-date-to">To</label>
-                        <input
-                            id="log-date-to"
-                            type="date"
-                            class="logs-page__input logs-page__input--date"
-                            wire:model.live="filterDateTo"
-                        />
-                    </div>
-                @endif
+                <div class="logs-page__filter logs-page__filter--custom-dates" x-show="datePreset === 'custom'" x-cloak>
+                    <label class="logs-page__label" for="log-date-to">To</label>
+                    <input
+                        id="log-date-to"
+                        type="date"
+                        class="logs-page__input logs-page__input--date"
+                        x-model="dateTo"
+                    />
+                </div>
+
+                <div class="logs-page__filter logs-page__filter--reset" x-show="hasActiveFilters()" x-cloak>
+                    <button
+                        type="button"
+                        class="logs-page__filter-reset"
+                        x-on:click="resetFilters()"
+                    >
+                        Clear filters
+                    </button>
+                </div>
             </section>
 
             <section class="logs-page__insights" aria-label="Audit summaries">
@@ -265,10 +349,18 @@
 
                 @if ($logsPaginator->total() > 0)
                     <p class="logs-page__filter-hint">
-                        Showing {{ $logsPaginator->firstItem() }}–{{ $logsPaginator->lastItem() }}
-                        of {{ number_format($logsPaginator->total()) }}
+                        <span x-show="!hasActiveFilters()">
+                            Showing {{ $logsPaginator->firstItem() }}–{{ $logsPaginator->lastItem() }}
+                            of {{ number_format($logsPaginator->total()) }}
+                        </span>
+                        <span x-show="hasActiveFilters()" x-cloak>
+                            Showing <span x-text="visibleCount"></span>
+                            of <span x-text="totalOnPage"></span>
+                            on this page (filtered)
+                        </span>
                         @if ($logsPaginator->hasPages())
-                            · Page {{ $logsPaginator->currentPage() }} of {{ $logsPaginator->lastPage() }}
+                            <span class="logs-page__filter-hint-sep">·</span>
+                            <span>Page {{ $logsPaginator->currentPage() }} of {{ $logsPaginator->lastPage() }}</span>
                         @endif
                     </p>
                 @endif
@@ -297,20 +389,30 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @if ($logsPaginator->total() === 0 && ! $filtersActive)
+                            @if ($logsPaginator->total() === 0)
                                 <tr>
                                     <td colspan="8" class="logs-page__empty-cell">No audit records yet.</td>
                                 </tr>
-                            @elseif ($logsPaginator->total() === 0 && $filtersActive)
-                                <tr>
-                                    <td colspan="8" class="logs-page__empty-cell">No logs match your filters.</td>
-                                </tr>
                             @else
                                 @foreach ($logRows as $row)
+                                    @php
+                                        $search = strtolower(trim(implode(' ', array_filter([
+                                            (string) ($row['user'] ?? ''),
+                                            (string) ($row['role'] ?? ''),
+                                            (string) ($row['action'] ?? ''),
+                                            (string) ($row['action_key'] ?? ''),
+                                            (string) ($row['target'] ?? ''),
+                                            (string) ($row['datetime'] ?? ''),
+                                        ]))));
+                                    @endphp
                                     <tr
                                         wire:key="audit-log-row-{{ $row['id'] }}"
                                         data-log-row
                                         data-id="{{ (int) $row['id'] }}"
+                                        data-search="{{ $search }}"
+                                        data-role="{{ $row['role'] }}"
+                                        data-action-key="{{ $row['action_key'] }}"
+                                        data-timestamp="{{ (int) $row['timestamp'] }}"
                                         x-bind:class="selected[{{ (int) $row['id'] }}] ? 'logs-page__row--selected' : ''"
                                     >
                                         <td class="logs-page__cell logs-page__cell--checkbox">
@@ -372,6 +474,13 @@
                                         </td>
                                     </tr>
                                 @endforeach
+                                <tr
+                                    class="logs-page__no-match-row"
+                                    x-show="visibleCount === 0 && totalOnPage > 0"
+                                    x-cloak
+                                >
+                                    <td colspan="8" class="logs-page__empty-cell">No logs on this page match the current filters.</td>
+                                </tr>
                             @endif
                         </tbody>
                     </table>

@@ -57,6 +57,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Settings\Interface\Services\IAdminSettingService::class,
             \App\Domains\Settings\Services\AdminSettingService::class,
         );
+
+        $this->app->bind(
+            \App\Domains\Exercises\Interface\Repositories\IExerciseRepository::class,
+            \App\Domains\Exercises\Repositories\ExerciseRepository::class,
+        );
     }
 
     /**
@@ -82,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\System_Loggings\Models\AuditLog::class,
             \App\Domains\System_Loggings\Policies\AuditLogPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exercises\Models\Exercise::class,
+            \App\Domains\Exercises\Policies\ExercisePolicy::class,
         );
 
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);

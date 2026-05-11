@@ -49,51 +49,9 @@ class ActivityLogs extends Page
         'class' => 'activity-logs-page',
     ];
 
-    public string $filterSearch = '';
-
-    public string $filterRole = '';
-
-    public string $filterActionKey = '';
-
-    public string $filterDatePreset = 'all';
-
-    public ?string $filterDateFrom = null;
-
-    public ?string $filterDateTo = null;
-
     public function mount(): void
     {
         $this->authorize('viewAny', AuditLog::class);
-    }
-
-    public function updatedFilterSearch(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedFilterRole(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedFilterActionKey(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedFilterDatePreset(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedFilterDateFrom(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedFilterDateTo(): void
-    {
-        $this->resetPage();
     }
 
     public function deleteAuditLog(int|string $id): void
@@ -206,16 +164,6 @@ class ActivityLogs extends Page
         }
     }
 
-    public function hasActiveFilters(): bool
-    {
-        return $this->filterSearch !== ''
-            || $this->filterRole !== ''
-            || $this->filterActionKey !== ''
-            || $this->filterDatePreset !== 'all'
-            || filled($this->filterDateFrom)
-            || filled($this->filterDateTo);
-    }
-
     public function getHeading(): string|Htmlable|null
     {
         return null;
@@ -235,12 +183,12 @@ class ActivityLogs extends Page
             page: $this->getPage(),
             perPage: self::LOGS_PER_PAGE,
             maxPages: self::LOGS_MAX_PAGES,
-            search: $this->filterSearch !== '' ? $this->filterSearch : null,
-            roleFilter: $this->filterRole !== '' ? $this->filterRole : null,
-            actionKey: $this->filterActionKey !== '' ? $this->filterActionKey : null,
-            datePreset: $this->filterDatePreset,
-            dateFrom: $this->filterDateFrom,
-            dateTo: $this->filterDateTo,
+            search: null,
+            roleFilter: null,
+            actionKey: null,
+            datePreset: 'all',
+            dateFrom: null,
+            dateTo: null,
         );
 
         $logRows = $paginator->getCollection()
@@ -248,20 +196,30 @@ class ActivityLogs extends Page
             ->values()
             ->all();
 
+        $seenActions = [];
         $actionFilterOptions = [];
-        foreach ($this->auditLogRepository()->listDistinctActions() as $action) {
+        foreach ($logRows as $row) {
+            $key = (string) ($row['action_key'] ?? '');
+            if ($key === '' || isset($seenActions[$key])) {
+                continue;
+            }
+            $seenActions[$key] = true;
             $actionFilterOptions[] = [
-                'value' => $action,
-                'label' => $this->actionLabel($action),
+                'value' => $key,
+                'label' => $this->actionLabel($key),
             ];
         }
+
+        usort(
+            $actionFilterOptions,
+            static fn (array $a, array $b): int => strcasecmp((string) $a['label'], (string) $b['label']),
+        );
 
         return array_merge(parent::getViewData(), [
             'logsPaginator' => $paginator,
             'logRows' => $logRows,
             'actionFilterOptions' => $actionFilterOptions,
             'insights' => $this->insightsCards(),
-            'filtersActive' => $this->hasActiveFilters(),
         ]);
     }
 

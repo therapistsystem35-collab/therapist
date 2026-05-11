@@ -1,7 +1,13 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
 
-    <div class="exercises-page" x-data="physioExercisesPage()">
+    <div
+        class="exercises-page"
+        x-data="physioExercisesPage({
+            initialRows: @js($this->libraryRows),
+            libraryJsonUrl: @js(route('physio.api.exercises')),
+        })"
+    >
         <div class="exercises-header">
             <div class="exercises-actions">
                 <button type="button" class="new-exercise-btn" x-on:click="openCreateModal()">
@@ -44,7 +50,9 @@
             </select>
         </div>
 
-        <div class="exercise-grid">
+        <p class="exercises-loading" x-show="loadingList" x-cloak role="status">Loading exercises…</p>
+
+        <div class="exercise-grid" x-show="!loadingList">
             <template x-for="exercise in filteredExercises" :key="exercise.id">
                 <div class="exercise-card">
                     <div class="exercise-card-image" :style="`background: ${imageAccent(exercise.bodyPart)}`">
@@ -85,7 +93,13 @@
                     </div>
 
                     <div class="exercise-card-actions">
-                        <button type="button" class="assign-btn" x-on:click="assignExercise(exercise)">
+                        <button
+                            type="button"
+                            class="assign-btn"
+                            disabled
+                            aria-disabled="true"
+                            title="Assign is not available yet"
+                        >
                             Assign
                         </button>
                         <button type="button" class="edit-btn" x-on:click="openEditModal(exercise)">
@@ -96,9 +110,11 @@
             </template>
         </div>
 
-        <div class="empty-state" x-show="filteredExercises.length === 0" x-cloak>
+        <div class="empty-state" x-show="!loadingList && filteredExercises.length === 0" x-cloak>
             <h3>No exercises found</h3>
-            <p>Try changing your search or filters to see more exercises.</p>
+            <p
+                x-text="exercises.length > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
+            ></p>
         </div>
 
         <div class="toast" x-show="toastVisible" x-transition.opacity.duration.200ms x-cloak>
@@ -110,8 +126,8 @@
             x-cloak
             x-show="showModal"
             x-transition.opacity
-            x-on:click.self="closeModal()"
-            x-on:keydown.escape.window="closeModal()"
+            x-on:click.self="!saving && closeModal()"
+            x-on:keydown.escape.window="!saving && closeModal()"
         >
             <div class="exercise-modal" x-show="showModal" x-transition.scale.origin.top>
                 <div class="modal-header">
@@ -120,7 +136,7 @@
                         <h3 x-text="editingId ? 'Edit Exercise' : 'New Exercise'"></h3>
                         <p>Create and organize exercises for your therapist library.</p>
                     </div>
-                    <button type="button" class="icon-close-btn" x-on:click="closeModal()">×</button>
+                    <button type="button" class="icon-close-btn" x-bind:disabled="saving" x-on:click="!saving && closeModal()">×</button>
                 </div>
 
                 <form class="exercise-form" x-on:submit.prevent="saveExercise()">
@@ -133,6 +149,16 @@
                         <div class="field-group full-width">
                             <label for="exercise-description">Description</label>
                             <textarea id="exercise-description" rows="3" x-model="form.description" placeholder="Write a short description"></textarea>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="exercise-target-muscle">Target muscle (optional)</label>
+                            <input id="exercise-target-muscle" type="text" x-model="form.targetMuscle" placeholder="e.g. Rotator cuff">
+                        </div>
+
+                        <div class="field-group">
+                            <label for="exercise-equipment">Equipment (optional)</label>
+                            <input id="exercise-equipment" type="text" x-model="form.equipmentNeeded" placeholder="e.g. Resistance band">
                         </div>
 
                         <div class="field-group">
@@ -188,13 +214,16 @@
 
                         <div class="field-group full-width">
                             <label for="exercise-video-url">Video URL (optional)</label>
-                            <input id="exercise-video-url" type="url" x-model="form.videoUrl" placeholder="https://">
+                            <input id="exercise-video-url" type="text" inputmode="url" autocomplete="off" x-model="form.videoUrl" placeholder="https://…">
                         </div>
                     </div>
 
                     <div class="modal-actions">
-                        <button type="button" class="secondary-btn" x-on:click="closeModal()">Cancel</button>
-                        <button type="submit" class="primary-btn" x-text="editingId ? 'Save Changes' : 'Create Exercise'"></button>
+                        <button type="button" class="secondary-btn" x-bind:disabled="saving" x-on:click="!saving && closeModal()">Cancel</button>
+                        <button type="submit" class="primary-btn" x-bind:disabled="saving" x-bind:aria-busy="saving">
+                            <span x-show="!saving" x-text="editingId ? 'Save Changes' : 'Create Exercise'"></span>
+                            <span x-show="saving" x-cloak>Saving…</span>
+                        </button>
                     </div>
                 </form>
             </div>

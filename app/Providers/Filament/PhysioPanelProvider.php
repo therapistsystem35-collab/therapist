@@ -2,9 +2,9 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Physio\Pages\Settings;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Filament\Physio\Pages\Settings;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -37,6 +37,7 @@ class PhysioPanelProvider extends PanelProvider
                 'primary' => '#207Fbf',
                 'success' => '#4CAF93',
             ])
+            ->darkMode(false)
             ->collapsibleNavigationGroups(false)
             ->navigationGroups([
                 NavigationGroup::make('Finance')->collapsible(false),

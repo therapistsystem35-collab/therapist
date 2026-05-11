@@ -42,8 +42,17 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
-.new-exercise-btn:hover,
-.primary-btn:hover {
+.primary-btn:disabled,
+.secondary-btn:disabled,
+.new-exercise-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.new-exercise-btn:hover:not(:disabled),
+.primary-btn:hover:not(:disabled) {
     opacity: 0.95;
     transform: translateY(-1px);
     box-shadow: 0 10px 20px rgba(32, 127, 191, 0.18);
@@ -103,6 +112,14 @@
     outline: none;
     border-color: #60a5fa;
     box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
+}
+
+.exercises-loading {
+    margin-top: 24px;
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 15px;
+    color: #667085;
 }
 
 .exercise-grid {
@@ -260,8 +277,13 @@
     color: #fff;
 }
 
-.assign-btn:hover {
+.assign-btn:hover:not(:disabled) {
     background: #19679b;
+}
+
+.assign-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .edit-btn,

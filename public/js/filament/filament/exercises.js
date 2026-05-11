@@ -1,4 +1,42 @@
-window.physioExercisesPage = function () {
+window.physioExercisesPage = function (options) {
+    options = options || {};
+
+    /**
+     * Livewire `$wire` is only defined as Alpine magic on the component instance.
+     * This file is a plain script, so bare `$wire` is undefined and throws ReferenceError.
+     */
+    function resolveWire(component) {
+        if (component.$wire) {
+            return component.$wire;
+        }
+        var root = component.$root;
+        if (!root || !window.Livewire || typeof window.Livewire.find !== 'function') {
+            return null;
+        }
+        var host = root.closest('[wire\\:id]');
+        if (!host) {
+            return null;
+        }
+        var id = host.getAttribute('wire:id');
+        if (!id) {
+            return null;
+        }
+        return window.Livewire.find(id);
+    }
+
+    function formatWireError(error) {
+        if (!error) {
+            return 'Request failed.';
+        }
+        if (typeof error === 'string') {
+            return error;
+        }
+        if (error.message) {
+            return error.message;
+        }
+        return 'Request failed.';
+    }
+
     return {
         search: '',
         selectedBodyPart: '',
@@ -6,107 +44,90 @@ window.physioExercisesPage = function () {
         selectedType: '',
         showModal: false,
         editingId: null,
+        saving: false,
+        loadingList: false,
+        libraryJsonUrl: options.libraryJsonUrl || '',
         toastMessage: '',
         toastVisible: false,
         toastTimer: null,
-        exercises: [
-            {
-                id: 1,
-                name: 'Shoulder Mobility Flow',
-                description: 'Gentle mobility sequence to improve shoulder range of motion and reduce stiffness.',
-                bodyPart: 'Shoulder',
-                difficulty: 'Beginner',
-                type: 'Mobility',
-                duration: '8 min',
-                reps: '10',
-                sets: '2',
-                instructions: 'Move slowly through each range and avoid painful positions.',
-                videoUrl: '',
-            },
-            {
-                id: 2,
-                name: 'Core Stability Hold',
-                description: 'Build trunk control and postural endurance for lower back support.',
-                bodyPart: 'Core',
-                difficulty: 'Intermediate',
-                type: 'Strength',
-                duration: '12 min',
-                reps: '30 sec',
-                sets: '3',
-                instructions: 'Keep the spine neutral and maintain steady breathing.',
-                videoUrl: '',
-            },
-            {
-                id: 3,
-                name: 'Knee Extension Control',
-                description: 'Quadriceps activation drill for post-injury knee strengthening and control.',
-                bodyPart: 'Knee',
-                difficulty: 'Beginner',
-                type: 'Rehab',
-                duration: '10 min',
-                reps: '12',
-                sets: '3',
-                instructions: 'Control the movement on both lift and return.',
-                videoUrl: '',
-            },
-            {
-                id: 4,
-                name: 'Hip Bridge Progression',
-                description: 'Strengthen glutes and posterior chain to support pelvic and lumbar stability.',
-                bodyPart: 'Hip',
-                difficulty: 'Intermediate',
-                type: 'Strength',
-                duration: '15 min',
-                reps: '15',
-                sets: '3',
-                instructions: 'Press through the heels and pause at the top.',
-                videoUrl: '',
-            },
-            {
-                id: 5,
-                name: 'Thoracic Rotation Reach',
-                description: 'Improve upper back mobility and rotational control for daily movement.',
-                bodyPart: 'Back',
-                difficulty: 'Advanced',
-                type: 'Mobility',
-                duration: '9 min',
-                reps: '8 each side',
-                sets: '2',
-                instructions: 'Rotate from the upper back while keeping hips steady.',
-                videoUrl: '',
-            },
-            {
-                id: 6,
-                name: 'Ankle Balance Series',
-                description: 'Single-leg balance progression to improve ankle stability and coordination.',
-                bodyPart: 'Ankle',
-                difficulty: 'Intermediate',
-                type: 'Balance',
-                duration: '7 min',
-                reps: '45 sec',
-                sets: '3',
-                instructions: 'Stay tall and lightly engage the standing leg.',
-                videoUrl: '',
-            },
-        ],
-        form: {
-            name: '',
-            description: '',
-            bodyPart: 'Shoulder',
-            difficulty: 'Beginner',
-            type: 'Mobility',
-            duration: '',
-            reps: '',
-            sets: '',
-            instructions: '',
-            videoUrl: '',
+        exercises: Array.isArray(options.initialRows) ? [...options.initialRows] : [],
+        _navRefreshTimer: null,
+        init() {
+            var self = this;
+            this.sortExercisesByName();
+            document.addEventListener('livewire:navigated', function () {
+                if (self._navRefreshTimer) {
+                    clearTimeout(self._navRefreshTimer);
+                }
+                self._navRefreshTimer = setTimeout(function () {
+                    self.refreshLibraryFromJson(true);
+                }, 50);
+            });
+        },
+        sortExercisesByName() {
+            this.exercises = [...this.exercises].sort(function (a, b) {
+                return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
+            });
+        },
+        upsertExerciseRow(row) {
+            if (!row || row.id === undefined || row.id === null) {
+                return;
+            }
+            var idx = this.exercises.findIndex(function (e) {
+                return e.id === row.id;
+            });
+            if (idx >= 0) {
+                this.exercises[idx] = row;
+            } else {
+                this.exercises.push(row);
+            }
+            this.sortExercisesByName();
+        },
+        /**
+         * Plain HTTP JSON read (no Livewire snapshot) — used after SPA navigations.
+         * @param {boolean} silent — when true, do not show the loading row (grid stays visible).
+         */
+        async refreshLibraryFromJson(silent) {
+            if (!this.libraryJsonUrl) {
+                return;
+            }
+            if (!silent) {
+                this.loadingList = true;
+            }
+            try {
+                var token = document.querySelector('meta[name="csrf-token"]');
+                var headers = {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                };
+                if (token && token.getAttribute('content')) {
+                    headers['X-CSRF-TOKEN'] = token.getAttribute('content');
+                }
+                var res = await fetch(this.libraryJsonUrl, { credentials: 'same-origin', headers: headers });
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status);
+                }
+                var rows = await res.json();
+                this.exercises = Array.isArray(rows) ? rows : [];
+                this.sortExercisesByName();
+            } catch (e) {
+                if (!silent) {
+                    this.showToast(formatWireError(e));
+                }
+            } finally {
+                if (!silent) {
+                    this.loadingList = false;
+                }
+            }
         },
         get filteredExercises() {
             return this.exercises.filter((exercise) => {
-                var matchesSearch = !this.search || [exercise.name, exercise.description, exercise.bodyPart, exercise.type]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(this.search.toLowerCase());
+                var matchesSearch =
+                    !this.search ||
+                    [exercise.name, exercise.description, exercise.bodyPart, exercise.type]
+                        .join(' ')
+                        .toLowerCase()
+                        .includes(this.search.toLowerCase());
                 var matchesBodyPart = !this.selectedBodyPart || exercise.bodyPart === this.selectedBodyPart;
                 var matchesDifficulty = !this.selectedDifficulty || exercise.difficulty === this.selectedDifficulty;
                 var matchesType = !this.selectedType || exercise.type === this.selectedType;
@@ -118,6 +139,8 @@ window.physioExercisesPage = function () {
             this.form = {
                 name: '',
                 description: '',
+                targetMuscle: '',
+                equipmentNeeded: '',
                 bodyPart: 'Shoulder',
                 difficulty: 'Beginner',
                 type: 'Mobility',
@@ -139,32 +162,96 @@ window.physioExercisesPage = function () {
             this.showModal = true;
         },
         closeModal() {
+            if (this.saving) {
+                return;
+            }
+            this.forceCloseModal();
+        },
+        forceCloseModal() {
             this.showModal = false;
             this.resetForm();
         },
-        saveExercise() {
+        exercisePayload() {
+            return {
+                name: this.form.name,
+                description: this.form.description,
+                bodyPart: this.form.bodyPart,
+                difficulty: this.form.difficulty,
+                type: this.form.type,
+                duration: this.form.duration,
+                reps: this.form.reps,
+                sets: this.form.sets,
+                instructions: this.form.instructions,
+                videoUrl: this.form.videoUrl,
+                targetMuscle: this.form.targetMuscle,
+                equipmentNeeded: this.form.equipmentNeeded,
+            };
+        },
+        async saveExercise() {
+            if (this.saving) {
+                return;
+            }
+
             if (!this.form.name.trim() || !this.form.description.trim()) {
                 this.showToast('Please fill in the exercise name and description.');
                 return;
             }
 
-            if (this.editingId) {
-                this.exercises = this.exercises.map((exercise) =>
-                    exercise.id === this.editingId ? { ...this.form, id: this.editingId } : exercise
-                );
-                this.showToast('Exercise updated successfully.');
-            } else {
-                this.exercises.unshift({
-                    ...this.form,
-                    id: Date.now(),
-                });
-                this.showToast('New exercise added to the library.');
+            var wire = resolveWire(this);
+            if (!wire) {
+                this.showToast('Could not connect to the page. Please refresh.');
+                return;
             }
 
-            this.closeModal();
-        },
-        assignExercise(exercise) {
-            this.showToast('Assigned ' + exercise.name + ' to patient workflow.');
+            var payload = this.exercisePayload();
+
+            if (this.editingId) {
+                var editMsg = '';
+                this.saving = true;
+                try {
+                    var updateResult = await wire.updateExercise(this.editingId, payload);
+                    if (updateResult && updateResult.ok) {
+                        if (updateResult.exercise) {
+                            this.upsertExerciseRow(updateResult.exercise);
+                        }
+                        editMsg = 'Exercise updated successfully.';
+                    } else {
+                        editMsg =
+                            updateResult && updateResult.error ? updateResult.error : 'Could not update exercise.';
+                    }
+                } catch (e) {
+                    editMsg = formatWireError(e);
+                } finally {
+                    this.saving = false;
+                }
+                this.showToast(editMsg);
+                this.forceCloseModal();
+                return;
+            }
+
+            var createMsg = '';
+            var createdOk = false;
+            this.saving = true;
+            try {
+                var result = await wire.createExercise(payload);
+                if (result && result.ok) {
+                    createdOk = true;
+                    if (result.exercise) {
+                        this.upsertExerciseRow(result.exercise);
+                    }
+                    createMsg = 'Exercise created successfully.';
+                } else {
+                    createMsg = result && result.error ? result.error : 'Could not create exercise.';
+                }
+            } catch (e) {
+                createMsg = formatWireError(e);
+            } finally {
+                this.saving = false;
+            }
+            this.showToast(createMsg);
+            if (createdOk) {
+                this.closeModal();
+            }
         },
         showToast(message) {
             this.toastMessage = message;
@@ -176,7 +263,7 @@ window.physioExercisesPage = function () {
 
             this.toastTimer = setTimeout(() => {
                 this.toastVisible = false;
-            }, 2200);
+            }, 5200);
         },
         imageAccent(bodyPart) {
             var accents = {
@@ -189,6 +276,20 @@ window.physioExercisesPage = function () {
             };
 
             return accents[bodyPart] || 'linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%)';
+        },
+        form: {
+            name: '',
+            description: '',
+            targetMuscle: '',
+            equipmentNeeded: '',
+            bodyPart: 'Shoulder',
+            difficulty: 'Beginner',
+            type: 'Mobility',
+            duration: '',
+            reps: '',
+            sets: '',
+            instructions: '',
+            videoUrl: '',
         },
     };
 };
