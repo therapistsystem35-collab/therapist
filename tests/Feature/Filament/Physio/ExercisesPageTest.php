@@ -115,7 +115,7 @@ it('allows physio therapists to open exercise details for a valid exercise', fun
 
     $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
 
-    $this->actingAs($user)->get($url)->assertOk()->assertSee('Exercise details', false);
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('Detail View Target', false)->assertSee('Summary', false)->assertSee('Description', false);
 });
 
 it('returns 404 from exercise details when exercise does not exist', function (): void {

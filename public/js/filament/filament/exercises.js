@@ -1,6 +1,12 @@
 window.physioExercisesPage = function (options) {
     options = options || {};
 
+    /** Visible rows per page; filters run on full in-memory list, slice is client-only */
+    var EXERCISE_PAGE_SIZE = 40;
+
+    /** Hard cap on how many cards render at once (extras stay in memory, not shown). */
+    var EXERCISE_MAX_VISIBLE = 500;
+
     var LIMITS = {
         nameMax: 255,
         descMax: 5000,
@@ -72,10 +78,21 @@ window.physioExercisesPage = function (options) {
         toastTimer: null,
         fieldErrors: emptyFieldErrors(),
         exercises: Array.isArray(options.initialRows) ? [...options.initialRows] : [],
+        /** Max rows to render from filtered list; increases by Load more (client-side slice). */
+        displayLimit: EXERCISE_PAGE_SIZE,
         _navRefreshTimer: null,
         init() {
             var self = this;
             this.sortExercisesByName();
+            this.$watch('search', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('selectedBodyArea', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('selectedDifficulty', function () {
+                self.resetExercisePaging();
+            });
             document.addEventListener('livewire:navigated', function () {
                 if (self._navRefreshTimer) {
                     clearTimeout(self._navRefreshTimer);
@@ -84,6 +101,12 @@ window.physioExercisesPage = function (options) {
                     self.refreshLibraryFromJson(true);
                 }, 50);
             });
+        },
+        resetExercisePaging() {
+            this.displayLimit = EXERCISE_PAGE_SIZE;
+        },
+        loadMore() {
+            this.displayLimit = Math.min(this.displayLimit + EXERCISE_PAGE_SIZE, EXERCISE_MAX_VISIBLE);
         },
         sortExercisesByName() {
             this.exercises = [...this.exercises].sort(function (a, b) {
@@ -127,6 +150,7 @@ window.physioExercisesPage = function (options) {
                 var rows = await res.json();
                 this.exercises = Array.isArray(rows) ? rows : [];
                 this.sortExercisesByName();
+                this.resetExercisePaging();
             } catch (e) {
                 if (!silent) {
                     this.showToast(formatWireError(e));
@@ -159,6 +183,43 @@ window.physioExercisesPage = function (options) {
 
                 return matchesSearch && matchesBody && matchesDifficulty;
             });
+        },
+        get visibleFilteredExercises() {
+            var cap = Math.min(this.displayLimit, EXERCISE_MAX_VISIBLE);
+
+            return this.filteredExercises.slice(0, cap);
+        },
+        get hasMoreFilteredExercises() {
+            var cap = Math.min(this.displayLimit, EXERCISE_MAX_VISIBLE);
+
+            return this.filteredExercises.length > cap && cap < EXERCISE_MAX_VISIBLE;
+        },
+        /** Aggregates on full in-memory library (stays in sync with filters + CRUD). */
+        get libraryStats() {
+            var rows = this.exercises;
+            var total = rows.length;
+            var withDescription = 0;
+            var withInstructions = 0;
+            var areas = {};
+            rows.forEach(function (e) {
+                if (String(e.desc || '').trim() !== '') {
+                    withDescription += 1;
+                }
+                if (String(e.instructions || '').trim() !== '') {
+                    withInstructions += 1;
+                }
+                var ba = String(e.body_area || '').trim();
+                if (ba !== '') {
+                    areas[ba] = true;
+                }
+            });
+
+            return {
+                total: total,
+                withDescription: withDescription,
+                withInstructions: withInstructions,
+                distinctBodyAreas: Object.keys(areas).length,
+            };
         },
         clearFieldError(field) {
             if (this.fieldErrors[field] !== undefined) {

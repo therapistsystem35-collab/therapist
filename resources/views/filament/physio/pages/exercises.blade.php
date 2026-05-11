@@ -16,6 +16,25 @@
             </div>
         </div>
 
+        <div class="exercises-stats" x-show="!loadingList" x-cloak aria-label="Library statistics">
+            <div class="exercise-stat-card">
+                <p class="exercise-stat-label">Total exercises</p>
+                <p class="exercise-stat-value" x-text="libraryStats.total"></p>
+            </div>
+            <div class="exercise-stat-card">
+                <p class="exercise-stat-label">With description</p>
+                <p class="exercise-stat-value" x-text="libraryStats.withDescription"></p>
+            </div>
+            <div class="exercise-stat-card">
+                <p class="exercise-stat-label">With instructions</p>
+                <p class="exercise-stat-value" x-text="libraryStats.withInstructions"></p>
+            </div>
+            <div class="exercise-stat-card">
+                <p class="exercise-stat-label">Body areas in use</p>
+                <p class="exercise-stat-value" x-text="libraryStats.distinctBodyAreas"></p>
+            </div>
+        </div>
+
         <div class="filter-bar filter-bar-three">
             <div class="filter-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -44,8 +63,9 @@
 
         <p class="exercises-loading" x-show="loadingList" x-cloak role="status">Loading exercises…</p>
 
-        <div class="exercise-grid" x-show="!loadingList">
-            <template x-for="exercise in filteredExercises" :key="exercise.id">
+        <div class="exercise-cards-container" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
+            <div class="exercise-grid">
+            <template x-for="exercise in visibleFilteredExercises" :key="exercise.id">
                 <div class="exercise-card">
                     <div class="exercise-card-image" :style="`background: ${imageAccent(exercise.body_area)}`">
                         <div class="exercise-card-image-icon">
@@ -81,6 +101,13 @@
                     </div>
                 </div>
             </template>
+            </div>
+
+            <div class="exercise-load-more" x-show="hasMoreFilteredExercises" x-cloak>
+                <button type="button" class="load-more-btn" x-on:click="loadMore()">
+                    Load more
+                </button>
+            </div>
         </div>
 
         <div class="empty-state" x-show="!loadingList && filteredExercises.length === 0" x-cloak>
