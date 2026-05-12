@@ -9,7 +9,9 @@ use App\Domains\Therapists\Enums\TherapistType;
 class UpdateTherapistDTO
 {
     public function __construct(
-        public readonly ?string $name = null,
+        public readonly ?string $firstName = null,
+        public readonly ?string $middleName = null,
+        public readonly ?string $lastName = null,
         public readonly ?string $email = null,
         public readonly ?string $password = null,
         public readonly ?TherapistType $type = null,
@@ -24,7 +26,9 @@ class UpdateTherapistDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            name: self::stringOrNull($data, 'name'),
+            firstName: self::optionalTrimmedString($data, 'first_name'),
+            middleName: self::optionalTrimmedString($data, 'middle_name'),
+            lastName: self::optionalTrimmedString($data, 'last_name'),
             email: self::stringOrNull($data, 'email'),
             password: self::stringOrNull($data, 'password'),
             type: isset($data['type']) && $data['type'] !== ''
@@ -48,6 +52,17 @@ class UpdateTherapistDTO
             'dob' => $this->dob,
             'clinic_address' => $this->clinicAddress,
         ], fn ($value) => $value !== null);
+    }
+
+    private static function optionalTrimmedString(array $data, string $key): ?string
+    {
+        if (! array_key_exists($key, $data)) {
+            return null;
+        }
+
+        $trimmed = trim((string) $data[$key]);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     private static function stringOrNull(array $data, string $key): ?string

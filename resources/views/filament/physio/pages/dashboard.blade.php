@@ -66,21 +66,21 @@
             </div>
             <div class="patients-card">
                 <h2 class="section-title">Recent Patients</h2>
-                <div class="patient-item">
-                    <span class="avatar">JA</span>
-                    <span class="name">John Anderson</span>
-                    <button type="button" class="view-btn">View</button>
-                </div>
-                <div class="patient-item">
-                    <span class="avatar">SA</span>
-                    <span class="name">Sarah Ahmed</span>
-                    <button type="button" class="view-btn">View</button>
-                </div>
-                <div class="patient-item">
-                    <span class="avatar">MB</span>
-                    <span class="name">Michael Brown</span>
-                    <button type="button" class="view-btn">View</button>
-                </div>
+                @forelse ($this->recentPatients as $patient)
+                    <div class="patient-item" wire:key="dashboard-recent-patient-{{ $patient->id }}">
+                        <span class="avatar">{{ strtoupper($patient->initials()) }}</span>
+                        <span class="name">{{ $patient->fullName() }}</span>
+                        <a
+                            href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => $patient->id], panel: 'physio') }}"
+                            class="view-btn"
+                        >View details</a>
+                    </div>
+                @empty
+                    <p class="patients-card-empty">
+                        No patients yet.
+                        <a href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}">Add a patient</a>
+                    </p>
+                @endforelse
             </div>
         </div>
     </div>

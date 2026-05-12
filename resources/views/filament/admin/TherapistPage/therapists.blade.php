@@ -93,13 +93,13 @@
                                         <td class="therapists-page__col-name">
                                             <div class="therapists-page__name">
                                                 <span class="therapists-page__avatar" aria-hidden="true">
-                                                    {{ strtoupper(substr($profile->user->name, 0, 2)) }}
+                                                    {{ strtoupper($profile->user->initials()) }}
                                                 </span>
                                                 <div class="therapists-page__name-meta">
                                                     <p class="therapists-page__name-title">
                                                         <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
                                                            class="therapists-page__name-link">
-                                                            {{ $profile->user->name }}
+                                                            {{ $profile->user->fullName() }}
                                                         </a>
                                                     </p>
                                                     <p class="therapists-page__name-sub">{{ $profile->type->value }}</p>

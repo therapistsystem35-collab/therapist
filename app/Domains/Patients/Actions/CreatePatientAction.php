@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\Actions;
+
+use App\Domains\Patients\DTO\CreatePatientData;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\Patient;
+
+class CreatePatientAction
+{
+    public function __construct(
+        private readonly IPatientService $patientService,
+    ) {}
+
+    public function execute(CreatePatientData $data): Patient
+    {
+        return $this->patientService->createForTherapist($data);
+    }
+}

@@ -1,5 +1,11 @@
+@php
+    $patient = $this->patient;
+@endphp
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
+    <link
+        href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
+        rel="stylesheet"
+    >
 
     <div
         class="patients-page page-container"
@@ -8,146 +14,493 @@
         data-folders='@json($folders)'
         x-data="physioProfilePage($el)"
     >
-        <div class="patient-summary-card">
-            <div class="patient-summary-header">
-                <div class="patient-identity">
-                    <div class="patient-avatar-lg">JA</div>
-                    <div>
-                        <p class="page-eyebrow">Patient Profile</p>
-                        <h2 class="patient-name">{{ $patientName }}</h2>
-                        <p class="patient-basic-line">34 years • Male • +961 71 123 456</p>
-                        <p class="patient-id-line">
-                            File No: <span>P-000123</span> •
-                            Physio Code: <span>PHY-09</span>
+        @if ($patient)
+        @php
+            $natRead = $patient->nationality;
+            $natDisplay = match ($natRead) {
+                'L' => 'L',
+                'Syr' => 'Syr.',
+                'Pal' => 'Pal.',
+                null, '' => null,
+                default => $natRead,
+            };
+        @endphp
+        <div class="physio-pp-page-wrap">
+            <div class="patient-summary-card">
+                <div class="patient-summary-header">
+                    <div class="patient-identity">
+                        <div class="patient-avatar-lg">{{ strtoupper($patient->initials()) }}</div>
+                        <div>
+                            <p class="page-eyebrow">Patient Profile</p>
+                            <h2 class="patient-name">{{ $patient->fullName() }}</h2>
+                            <div class="physio-pp-header-pills" aria-label="Patient identifiers">
+                                <span class="physio-pp-header-pill">
+                                    <span class="physio-pp-header-pill-label">File No</span>
+                                    <span class="physio-pp-header-pill-value">{{ $patient->file_no }}</span>
+                                </span>
+                                <span class="physio-pp-header-pill">
+                                    <span class="physio-pp-header-pill-label">Phy Code</span>
+                                    <span class="physio-pp-header-pill-value">
+                                        @if ($patient->physio_code)
+                                            {{ $patient->physio_code }}
+                                        @else
+                                            <span class="physio-pp-dash">—</span>
+                                        @endif
+                                    </span>
+                                </span>
+                            </div>
+                            <p class="patient-basic-line">
+                                {{ $patient->age }} years
+                                @if ($patient->gender)
+                                    • {{ ucfirst((string) $patient->gender) }}
+                                @endif
+                                @if ($patient->phone)
+                                    • {{ $patient->phone }}
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    <div class="patient-summary-actions">
+                        <button class="add-btn" type="button">+ New Case</button>
+                        <button class="secondary-btn" type="button" wire:click="openPatientInfoSection">Edit Patient</button>
+                        <button class="danger-btn" type="button">Delete Patient</button>
+                    </div>
+                </div>
+
+                <div class="patient-activity-grid">
+                    <div class="activity-card">
+                        <span class="label">Last session</span>
+                        <span class="value">—</span>
+                        <span class="meta">No sessions recorded yet.</span>
+                    </div>
+                    <div class="activity-card">
+                        <span class="label">Next appointment</span>
+                        <span class="value">—</span>
+                        <span class="meta">Schedule from Appointments.</span>
+                    </div>
+                    <div class="activity-card quick-actions-card">
+                        <span class="label">Quick actions</span>
+                        <div class="quick-actions">
+                            <button class="secondary-btn" type="button">Add Note</button>
+                            <button class="secondary-btn" type="button">Upload File</button>
+                            <button class="secondary-btn" type="button">Schedule Appointment</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Section 1: Patient Info --}}
+            <div id="section-patient-info" class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+                <div class="physio-pp-section-header">
+                    <h3 class="physio-pp-section-title">Patient Info</h3>
+                    @if (! $this->editingPatientInfo)
+                        <button type="button" wire:click="editPatientInfo" class="physio-pp-edit-btn">
+                            <svg class="physio-pp-icon-pencil" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                            </svg>
+                            Edit
+                        </button>
+                    @endif
+                </div>
+
+                @if ($this->editingPatientInfo)
+                    <div class="physio-pp-edit-grid physio-pp-edit-grid--2">
+                        <div>
+                            <label class="physio-pp-field-label" for="pi-file">File no <span class="physio-pp-req">*</span></label>
+                            <input id="pi-file" type="text" class="physio-pp-input" wire:model.blur="profileForm.file_no">
+                            @error('profileForm.file_no')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="physio-pp-field-label" for="pi-code">Physio code</label>
+                            <input id="pi-code" type="text" class="physio-pp-input" wire:model.blur="profileForm.physio_code">
+                            @error('profileForm.physio_code')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <div class="physio-pp-patient-info-grid physio-pp-patient-info-grid--edit">
+                        <div class="physio-pp-patient-info-col">
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-first">First name <span class="physio-pp-req">*</span></label>
+                                <input id="pi-first" type="text" class="physio-pp-input" wire:model.blur="profileForm.first_name">
+                                @error('profileForm.first_name')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-middle">Middle name</label>
+                                <input id="pi-middle" type="text" class="physio-pp-input" wire:model.blur="profileForm.middle_name">
+                                @error('profileForm.middle_name')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-last">Last name <span class="physio-pp-req">*</span></label>
+                                <input id="pi-last" type="text" class="physio-pp-input" wire:model.blur="profileForm.last_name">
+                                @error('profileForm.last_name')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-dob">Date of birth <span class="physio-pp-req">*</span></label>
+                                <input id="pi-dob" type="date" class="physio-pp-input" wire:model.blur="profileForm.dob">
+                                @error('profileForm.dob')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-address">Address</label>
+                                <input id="pi-address" type="text" class="physio-pp-input" wire:model.blur="profileForm.address">
+                                @error('profileForm.address')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-prof">Profession</label>
+                                <input id="pi-prof" type="text" class="physio-pp-input" wire:model.blur="profileForm.profession">
+                                @error('profileForm.profession')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-marital">Social status</label>
+                                <select id="pi-marital" class="physio-pp-input" wire:model.blur="profileForm.marital_status">
+                                    <option value="">—</option>
+                                    <option value="single">Single</option>
+                                    <option value="married">Married</option>
+                                    <option value="divorced">Divorced</option>
+                                    <option value="widowed">Widowed</option>
+                                </select>
+                                @error('profileForm.marital_status')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-children">Nb of children</label>
+                                <input id="pi-children" type="number" min="0" class="physio-pp-input" wire:model.blur="profileForm.nb_children">
+                                @error('profileForm.nb_children')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        <div class="physio-pp-patient-info-col">
+                            <fieldset class="physio-pp-fieldset-reset">
+                                <legend class="physio-pp-field-label">Nationality</legend>
+                                <div class="physio-pp-radio-row" role="radiogroup" aria-label="Nationality">
+                                    <label class="physio-pp-radio-chip"><input type="radio" wire:model.live="profileForm.nationality" value="L"> <span>L</span></label>
+                                    <label class="physio-pp-radio-chip"><input type="radio" wire:model.live="profileForm.nationality" value="Syr"> <span>Syr.</span></label>
+                                    <label class="physio-pp-radio-chip"><input type="radio" wire:model.live="profileForm.nationality" value="Pal"> <span>Pal.</span></label>
+                                    <label class="physio-pp-radio-chip"><input type="radio" wire:model.live="profileForm.nationality" value="Other"> <span>Other</span></label>
+                                </div>
+                                @error('profileForm.nationality')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </fieldset>
+                            @if (($profileForm['nationality'] ?? '') === 'Other')
+                                <div class="physio-pp-nationality-other">
+                                    <label class="physio-pp-field-label" for="pi-nat-other">Specify</label>
+                                    <input id="pi-nat-other" type="text" class="physio-pp-input" wire:model.blur="profileForm.nationality_other">
+                                    @error('profileForm.nationality_other')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                                </div>
+                            @endif
+                            <fieldset class="physio-pp-fieldset-reset">
+                                <legend class="physio-pp-field-label">Gender <span class="physio-pp-req">*</span></legend>
+                                <div class="physio-pp-radio-row" role="radiogroup" aria-label="Gender">
+                                    <label class="physio-pp-radio-chip"><input type="radio" wire:model="profileForm.gender" value="female"> <span>F</span></label>
+                                    <label class="physio-pp-radio-chip"><input type="radio" wire:model="profileForm.gender" value="male"> <span>M</span></label>
+                                </div>
+                                @error('profileForm.gender')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </fieldset>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-phone">Tel. <span class="physio-pp-req">*</span></label>
+                                <input id="pi-phone" type="tel" placeholder="+961…" class="physio-pp-input" wire:model.blur="profileForm.phone">
+                                @error('profileForm.phone')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-family-tel">Family Tel.</label>
+                                <input id="pi-family-tel" type="tel" placeholder="+…" class="physio-pp-input" wire:model.blur="profileForm.family_tel">
+                                @error('profileForm.family_tel')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-edu">Level of education</label>
+                                <input id="pi-edu" type="text" class="physio-pp-input" wire:model.blur="profileForm.educational_level">
+                                @error('profileForm.educational_level')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-mother">Mother name</label>
+                                <input id="pi-mother" type="text" class="physio-pp-input" wire:model.blur="profileForm.mother_name">
+                                @error('profileForm.mother_name')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-father">Father name</label>
+                                <input id="pi-father" type="text" class="physio-pp-input" wire:model.blur="profileForm.father_name">
+                                @error('profileForm.father_name')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-first-visit">Date of 1st visit</label>
+                                <input id="pi-first-visit" type="date" class="physio-pp-input" wire:model.blur="profileForm.first_visit_date">
+                                @error('profileForm.first_visit_date')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="physio-pp-field-label" for="pi-email">Patient email (record)</label>
+                                <input id="pi-email" type="email" class="physio-pp-input" wire:model.blur="profileForm.email">
+                                @error('profileForm.email')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="physio-pp-section-actions">
+                        <button type="button" wire:click="cancelPatientInfo" class="physio-pp-btn-cancel">Cancel</button>
+                        <button type="button" wire:click="savePatientInfo" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
+                    </div>
+                @else
+                    <div class="physio-pp-patient-info-grid">
+                        <div class="physio-pp-patient-info-col">
+                            <div>
+                                <p class="physio-pp-read-label">Full name</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->fullName() }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">DOB</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
+                                    @if ($patient->dob)
+                                        {{ $patient->dob->format('Y-m-d') }}
+                                    @else
+                                        <span class="physio-pp-dash">—</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Address</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
+                                    @if ($patient->address)
+                                        {{ $patient->address }}
+                                    @else
+                                        <span class="physio-pp-dash">—</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Profession</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
+                                    @if ($patient->profession)
+                                        {{ $patient->profession }}
+                                    @else
+                                        <span class="physio-pp-dash">—</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Social status</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->marital_status ? ucfirst((string) $patient->marital_status) : '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Nb of children</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->nb_children !== null ? $patient->nb_children : '—' }}</p>
+                            </div>
+                        </div>
+                        <div class="physio-pp-patient-info-col">
+                            <div>
+                                <p class="physio-pp-read-label">Nationality</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
+                                    @if ($natDisplay !== null && $natDisplay !== '')
+                                        <span class="physio-pp-badge-read">{{ $natDisplay }}</span>
+                                    @else
+                                        <span class="physio-pp-dash">—</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Gender</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
+                                    @if ($patient->gender === 'female')
+                                        <span class="physio-pp-badge-read">F</span>
+                                    @elseif ($patient->gender === 'male')
+                                        <span class="physio-pp-badge-read">M</span>
+                                    @else
+                                        <span class="physio-pp-dash">—</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Tel.</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->phone ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Family Tel.</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->family_tel ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Level of education</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->educational_level ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Mother name</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->mother_name ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Father name</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->father_name ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Date of 1st visit</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->first_visit_date?->format('Y-m-d') ?? '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="physio-pp-read-label">Patient email (record)</p>
+                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
+                                    @if ($patient->email)
+                                        {{ $patient->email }}
+                                    @else
+                                        <span class="physio-pp-dash">—</span>
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Section 2: Referral & Diagnosis --}}
+            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+                <div class="physio-pp-section-header">
+                    <h3 class="physio-pp-section-title">Referral &amp; Diagnosis</h3>
+                    @if (! $this->editingReferral)
+                        <button type="button" wire:click="editReferral" class="physio-pp-edit-btn">
+                            <svg class="physio-pp-icon-pencil" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                            </svg>
+                            Edit
+                        </button>
+                    @endif
+                </div>
+
+                @if ($this->editingReferral)
+                    <div class="physio-pp-referral-grid">
+                        <div>
+                            <label class="physio-pp-field-label" for="rf-referred">Referred by Dr.</label>
+                            <input id="rf-referred" type="text" class="physio-pp-input" wire:model.blur="profileForm.reffered_by">
+                            @error('profileForm.reffered_by')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="physio-pp-field-label" for="rf-date">Date Ref.</label>
+                            <input id="rf-date" type="date" class="physio-pp-input" wire:model.blur="profileForm.referred_date">
+                            @error('profileForm.referred_date')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <div class="physio-pp-referral-diagnosis">
+                        <label class="physio-pp-field-label" for="rf-dx">Diagnosis</label>
+                        <textarea id="rf-dx" class="physio-pp-input physio-pp-textarea" rows="5" wire:model.blur="profileForm.diagnosis"></textarea>
+                        @error('profileForm.diagnosis')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="physio-pp-section-actions">
+                        <button type="button" wire:click="cancelReferral" class="physio-pp-btn-cancel">Cancel</button>
+                        <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
+                    </div>
+                @else
+                    <div class="physio-pp-referral-grid">
+                        <div>
+                            <p class="physio-pp-read-label">Referred by Dr.</p>
+                            <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->reffered_by ?: '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-read-label">Date Ref.</p>
+                            <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->referred_date?->format('Y-m-d') ?? '—' }}</p>
+                        </div>
+                    </div>
+                    <div class="physio-pp-referral-diagnosis">
+                        <p class="physio-pp-read-label">Diagnosis</p>
+                        <p class="physio-pp-read-value text-sm font-medium text-gray-800 physio-pp-read-multiline">
+                            @if ($patient->diagnosis)
+                                {{ $patient->diagnosis }}
+                            @else
+                                <span class="physio-pp-dash">—</span>
+                            @endif
                         </p>
                     </div>
+                @endif
+            </div>
+
+            {{-- Section 3: Medical History --}}
+            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+                <div class="physio-pp-section-header">
+                    <div>
+                        <h3 class="physio-pp-section-title">Medical History · معلومات طبية</h3>
+                        <p class="physio-pp-section-lead">Personal health history and current diagnosis</p>
+                    </div>
                 </div>
-                <div class="patient-summary-actions">
-                    <button class="add-btn" type="button">+ New Case</button>
-                    <button class="secondary-btn" type="button">Edit Patient</button>
-                    <button class="danger-btn" type="button">Delete Patient</button>
+                <p class="physio-pp-medical-guidance text-gray-500 text-sm leading-relaxed">
+                    Child: pregnancy, delivery, incubator, congenital defects, developmental milestones.
+                    Adult: causes, CVA, coma, trauma, date of injury, hospitalization, chronic problems, surgeries.
+                </p>
+                <div class="physio-pp-medical-actions">
+                    <a
+                        href="{{ \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId]) }}"
+                        class="physio-pp-btn-save physio-pp-btn-save--inline"
+                    >
+                        View Medical History
+                    </a>
                 </div>
             </div>
 
-            <div class="patient-activity-grid">
-                <div class="activity-card">
-                    <span class="label">Last session</span>
-                    <span class="value">Mar 10, 2026</span>
-                    <span class="meta">Manual therapy and mobility review</span>
+            {{-- Section 4: Medication / Antecedents --}}
+            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+                <div class="physio-pp-section-header">
+                    <h3 class="physio-pp-section-title">Medication / Antecedents</h3>
                 </div>
-                <div class="activity-card">
-                    <span class="label">Next appointment</span>
-                    <span class="value">Mar 18, 2026</span>
-                    <span class="meta">2:00 PM follow-up session</span>
+                <div class="physio-pp-table-wrap">
+                    <table class="physio-pp-medication-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Medicine</th>
+                                <th>Start date</th>
+                                <th>Dose and frequency</th>
+                                <th>Comments (allergic to…)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($patient->medicationHistory as $med)
+                                @php
+                                    $doseLine = trim(trim((string) ($med->dosage ?? '')).' '.trim((string) ($med->frequency ?? '')));
+                                @endphp
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $med->medicationm_name }}</td>
+                                    <td>{{ $med->start_date?->format('Y-m-d') ?? '—' }}</td>
+                                    <td>{{ $doseLine !== '' ? $doseLine : '—' }}</td>
+                                    <td><span class="physio-pp-dash">—</span></td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="physio-pp-table-empty">No medication records yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
-                <div class="activity-card quick-actions-card">
-                    <span class="label">Quick actions</span>
-                    <div class="quick-actions">
-                        <button class="secondary-btn" type="button">Add Note</button>
-                        <button class="secondary-btn" type="button">Upload File</button>
-                        <button class="secondary-btn" type="button">Schedule Appointment</button>
-                    </div>
+                <div class="physio-pp-medical-actions">
+                    <a
+                        href="{{ \App\Filament\Physio\Patients\Pages\PatientCases::getUrl(['patient_id' => $patientId]) }}"
+                        class="physio-pp-btn-save physio-pp-btn-save--inline"
+                    >
+                        Add Medication
+                    </a>
                 </div>
             </div>
 
-            <div class="patient-info-sections">
-                <div class="info-section-card">
-                    <div class="panel-header-row">
-                        <h3>Personal Info</h3>
-                    </div>
-                    <div class="patient-summary-grid profile-grid">
-                        <div class="summary-item">
-                            <span class="label">DOB</span>
-                            <span class="value">1990-06-10</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Gender</span>
-                            <span class="value">Male</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Nationality</span>
-                            <span class="value">Lebanese</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Profession</span>
-                            <span class="value">Engineer</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Education</span>
-                            <span class="value">Bachelor</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Marital Status</span>
-                            <span class="value">Married</span>
-                        </div>
-                    </div>
+            {{-- Note --}}
+            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+                <div class="physio-pp-section-header">
+                    <h3 class="physio-pp-section-title">Note</h3>
+                    @if (! $this->editingNote)
+                        <button type="button" wire:click="editNote" class="physio-pp-edit-btn">
+                            <svg class="physio-pp-icon-pencil" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                            </svg>
+                            Edit
+                        </button>
+                    @endif
                 </div>
 
-                <div class="info-section-card">
-                    <div class="panel-header-row">
-                        <h3>Contact Info</h3>
+                @if ($this->editingNote)
+                    <div class="physio-pp-note-edit">
+                        <textarea class="physio-pp-input physio-pp-textarea" rows="5" wire:model.blur="profileForm.note"></textarea>
+                        @error('profileForm.note')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
                     </div>
-                    <div class="patient-summary-grid profile-grid">
-                        <div class="summary-item">
-                            <span class="label">Phone</span>
-                            <span class="value">+961 71 123 456</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Address</span>
-                            <span class="value">Beirut, Lebanon</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Father Name</span>
-                            <span class="value">Anderson Sr.</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Mother Name</span>
-                            <span class="value">Sarah Anderson</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Children</span>
-                            <span class="value">2</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Referred By</span>
-                            <span class="value">Dr. X</span>
-                        </div>
+                    <div class="physio-pp-section-actions">
+                        <button type="button" wire:click="cancelNote" class="physio-pp-btn-cancel">Cancel</button>
+                        <button type="button" wire:click="saveNote" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
                     </div>
-                </div>
-
-                <div class="info-section-card">
-                    <div class="panel-header-row">
-                        <h3>Medical Info</h3>
-                    </div>
-                    <div class="patient-summary-grid profile-grid">
-                        <div class="summary-item">
-                            <span class="label">First Visit</span>
-                            <span class="value">2026-02-20</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Primary Concern</span>
-                            <span class="value">Lower back pain</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Allergies</span>
-                            <span class="value">None reported</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Current Plan</span>
-                            <span class="value">8-session mobility program</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Risk Level</span>
-                            <span class="value">Low</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Physician</span>
-                            <span class="value">Dr. X</span>
-                        </div>
-                    </div>
-                </div>
+                @else
+                    @if ($patient->note)
+                        <p class="physio-pp-note-read">{{ $patient->note }}</p>
+                    @else
+                        <p class="physio-pp-read-value"><span class="physio-pp-dash">—</span></p>
+                    @endif
+                @endif
             </div>
         </div>
+        @endif
 
         <div class="folder-header-row page-header">
             <div>
@@ -241,4 +594,3 @@
     </div>
     <script src="{{ asset('js/filament/filament/profile.js') }}"></script>
 </x-filament::page>
-

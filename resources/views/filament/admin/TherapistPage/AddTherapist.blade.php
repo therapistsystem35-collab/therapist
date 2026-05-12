@@ -136,21 +136,59 @@
                     </p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem 1.1rem;">
 
-                        {{-- Full name --}}
-                        <div style="display:flex;flex-direction:column;gap:0.3rem;grid-column:1/-1;">
-                            <label for="at-fullname" style="font-size:0.78rem;font-weight:600;color:#374151;">
-                                Full name <span style="color:#ef4444;">*</span>
+                        {{-- First name --}}
+                        <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                            <label for="at-first-name" style="font-size:0.78rem;font-weight:600;color:#374151;">
+                                First name <span style="color:#ef4444;">*</span>
                             </label>
                             <input
-                                id="at-fullname" name="name" type="text"
-                                wire:model.blur="createData.name"
-                                placeholder="Dr. First Last" required
-                                class="@error('createData.name') border-red-500 @enderror"
-                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.name') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                id="at-first-name" name="first_name" type="text"
+                                wire:model.blur="createData.first_name"
+                                placeholder="Jane" required
+                                class="@error('createData.first_name') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.first_name') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
                                 onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
-                                onblur="this.style.borderColor='{{ $errors->has('createData.name') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.first_name') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
                             />
-                            @error('createData.name')
+                            @error('createData.first_name')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        {{-- Last name --}}
+                        <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                            <label for="at-last-name" style="font-size:0.78rem;font-weight:600;color:#374151;">
+                                Last name <span style="color:#ef4444;">*</span>
+                            </label>
+                            <input
+                                id="at-last-name" name="last_name" type="text"
+                                wire:model.blur="createData.last_name"
+                                placeholder="Doe" required
+                                class="@error('createData.last_name') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.last_name') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.last_name') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
+                            />
+                            @error('createData.last_name')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        {{-- Middle name (optional) --}}
+                        <div style="display:flex;flex-direction:column;gap:0.3rem;grid-column:1/-1;">
+                            <label for="at-middle-name" style="font-size:0.78rem;font-weight:600;color:#374151;">
+                                Middle name <span style="font-weight:400;color:#9ca3af;">(optional)</span>
+                            </label>
+                            <input
+                                id="at-middle-name" name="middle_name" type="text"
+                                wire:model.blur="createData.middle_name"
+                                placeholder="Middle name"
+                                class="@error('createData.middle_name') border-red-500 @enderror"
+                                style="height:2.5rem;padding:0 0.85rem;border:1px solid {{ $errors->has('createData.middle_name') ? '#ef4444' : '#d1d5db' }};border-radius:0.6rem;font-size:0.875rem;color:#111827;background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;"
+                                onfocus="this.style.borderColor='#3e6ab3';this.style.boxShadow='0 0 0 3px rgba(62,106,179,0.12)'"
+                                onblur="this.style.borderColor='{{ $errors->has('createData.middle_name') ? '#ef4444' : '#d1d5db' }}';this.style.boxShadow='none'"
+                            />
+                            @error('createData.middle_name')
                                 <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
                             @enderror
                         </div>

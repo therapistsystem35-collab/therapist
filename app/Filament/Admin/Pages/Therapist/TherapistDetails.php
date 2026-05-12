@@ -75,7 +75,9 @@ class TherapistDetails extends Page
 
     public array $editData = [
         'therapist_id' => '',
-        'name' => '',
+        'first_name' => '',
+        'middle_name' => '',
+        'last_name' => '',
         'email' => '',
         'password' => '',
         'phone' => '',
@@ -127,10 +129,21 @@ class TherapistDetails extends Page
     protected function rules(): array
     {
         return [
-            'editData.name' => [
+            'editData.first_name' => [
                 'required',
                 'string',
-                'min:2',
+                'min:1',
+                'max:100',
+            ],
+            'editData.middle_name' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+            'editData.last_name' => [
+                'required',
+                'string',
+                'min:1',
                 'max:100',
             ],
             'editData.email' => [
@@ -194,9 +207,13 @@ class TherapistDetails extends Page
             'editData.email.email' => 'Please enter a valid email address.',
             'editData.email.unique' => 'This email is already registered.',
             'editData.password.min' => 'Password must be at least 8 characters.',
-            'editData.name.required' => 'Full name is required.',
-            'editData.name.min' => 'Name must be at least 2 characters.',
-            'editData.name.max' => 'Name must not exceed 100 characters.',
+            'editData.first_name.required' => 'First name is required.',
+            'editData.first_name.min' => 'First name must be at least 1 character.',
+            'editData.first_name.max' => 'First name must not exceed 100 characters.',
+            'editData.middle_name.max' => 'Middle name must not exceed 100 characters.',
+            'editData.last_name.required' => 'Last name is required.',
+            'editData.last_name.min' => 'Last name must be at least 1 character.',
+            'editData.last_name.max' => 'Last name must not exceed 100 characters.',
             'editData.phone.required' => 'Phone number is required.',
             'editData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
             'editData.dob.required' => 'Date of birth is required.',
@@ -229,7 +246,9 @@ class TherapistDetails extends Page
         $this->validate();
 
         $dto = UpdateTherapistDTO::fromArray([
-            'name' => $this->editData['name'],
+            'first_name' => $this->editData['first_name'],
+            'middle_name' => $this->editData['middle_name'],
+            'last_name' => $this->editData['last_name'],
             'email' => $this->editData['email'],
             'password' => $this->editData['password'],
             'type' => $this->editData['type'],
@@ -321,9 +340,9 @@ class TherapistDetails extends Page
 
             $subscription = $user->subscriptions()->latest('id')->first();
 
-            $this->therapistName = $user->name;
+            $this->therapistName = $user->fullName();
             $this->therapistEmail = $user->email;
-            $this->therapistAvatarInitials = mb_strtoupper(mb_substr($user->name, 0, 2));
+            $this->therapistAvatarInitials = mb_strtoupper($user->initials());
 
             $this->isActive = (bool) $user->is_active;
             $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
@@ -358,7 +377,9 @@ class TherapistDetails extends Page
 
             $this->editData = [
                 'therapist_id' => $therapistId,
-                'name' => $this->therapistName,
+                'first_name' => $user->first_name,
+                'middle_name' => $user->middle_name ?? '',
+                'last_name' => $user->last_name,
                 'email' => $this->therapistEmail,
                 'password' => '',
                 'phone' => $this->phone,

@@ -40,20 +40,55 @@
                 <p class="tm-section__title">Account</p>
                 <div class="tm-grid">
 
-                    <div class="tm-field tm-field--full">
-                        <label for="et-name" class="tm-label">
-                            Full name <span class="tm-required">*</span>
+                    <div class="tm-field">
+                        <label for="et-first-name" class="tm-label">
+                            First name <span class="tm-required">*</span>
                         </label>
                         <input
-                            id="et-name"
-                            name="name"
+                            id="et-first-name"
+                            name="first_name"
                             type="text"
-                            class="tm-input @error('editData.name') border-red-500 @enderror"
-                            wire:model.blur="editData.name"
-                            placeholder="Dr. First Last"
+                            class="tm-input @error('editData.first_name') border-red-500 @enderror"
+                            wire:model.blur="editData.first_name"
+                            placeholder="Jane"
                             required
                         />
-                        @error('editData.name')
+                        @error('editData.first_name')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field">
+                        <label for="et-last-name" class="tm-label">
+                            Last name <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="et-last-name"
+                            name="last_name"
+                            type="text"
+                            class="tm-input @error('editData.last_name') border-red-500 @enderror"
+                            wire:model.blur="editData.last_name"
+                            placeholder="Doe"
+                            required
+                        />
+                        @error('editData.last_name')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <label for="et-middle-name" class="tm-label">
+                            Middle name <span style="font-weight:400;color:#9ca3af;">(optional)</span>
+                        </label>
+                        <input
+                            id="et-middle-name"
+                            name="middle_name"
+                            type="text"
+                            class="tm-input @error('editData.middle_name') border-red-500 @enderror"
+                            wire:model.blur="editData.middle_name"
+                            placeholder="Middle name"
+                        />
+                        @error('editData.middle_name')
                             <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
                         @enderror
                     </div>

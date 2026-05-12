@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\DTO;
+
+final readonly class CreatePatientData
+{
+    public function __construct(
+        public int $therapistUserId,
+        public string $firstName,
+        public ?string $middleName,
+        public string $lastName,
+        public string $dob,
+        public string $gender,
+        public string $phone,
+    ) {}
+}

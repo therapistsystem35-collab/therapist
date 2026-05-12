@@ -10,7 +10,9 @@ class CreateTherapistDTO
 {
     public function __construct(
         // User account
-        public readonly string $name,
+        public readonly string $firstName,
+        public readonly ?string $middleName,
+        public readonly string $lastName,
         public readonly string $email,
         public readonly string $password,
 
@@ -29,7 +31,9 @@ class CreateTherapistDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            name: $data['name'],
+            firstName: trim((string) $data['first_name']),
+            middleName: self::optionalString($data, 'middle_name'),
+            lastName: trim((string) $data['last_name']),
             email: $data['email'],
             password: $data['password'],
             type: TherapistType::from($data['type']),

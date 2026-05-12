@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\Patient;
 use BackedEnum;
 use Filament\Panel;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection;
 
 class Dashboard extends Page
 {
@@ -15,6 +20,20 @@ class Dashboard extends Page
     protected static ?string $title = 'Dashboard';
 
     protected static ?int $navigationSort = 1;
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $this->authorize('viewAny', Patient::class);
+    }
+
+    public function getRecentPatientsProperty(): Collection
+    {
+        return app(IPatientService::class)
+            ->listForTherapist((int) auth()->id(), null)
+            ->take(5);
+    }
 
     public static function getRoutePath(Panel $panel): string
     {

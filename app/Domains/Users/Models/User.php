@@ -23,6 +23,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -33,7 +34,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasName
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -47,7 +48,9 @@ class User extends Authenticatable implements FilamentUser
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        'first_name',
+        'middle_name',
+        'last_name',
         'email',
         'password',
         'role',
@@ -138,6 +141,18 @@ class User extends Authenticatable implements FilamentUser
             'physio' => $this->isPhysioTherapist() && (bool) $this->is_active,
             default => false,
         };
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->fullName();
+    }
+
+    public function fullName(): string
+    {
+        return collect([$this->first_name, $this->middle_name, $this->last_name])
+            ->filter()
+            ->implode(' ');
     }
 
     /**
@@ -277,9 +292,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function initials(): string
     {
-        return Str::of($this->name)
-            ->explode(' ')
-            ->take(2)
+        return collect([$this->first_name, $this->last_name])
+            ->filter()
             ->map(fn ($word) => Str::substr($word, 0, 1))
             ->implode('');
     }

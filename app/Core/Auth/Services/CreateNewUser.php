@@ -16,12 +16,14 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Validate and create a newly registered user.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, mixed>  $input
      */
     public function create(array $input): User
     {
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255'],
+            'middle_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',
@@ -33,7 +35,11 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         return User::create([
-            'name' => $input['name'],
+            'first_name' => trim((string) $input['first_name']),
+            'middle_name' => isset($input['middle_name']) && trim((string) $input['middle_name']) !== ''
+                ? trim((string) $input['middle_name'])
+                : null,
+            'last_name' => trim((string) $input['last_name']),
             'email' => $input['email'],
             'password' => $input['password'],
             'role' => 'therapist',
