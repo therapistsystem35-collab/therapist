@@ -11,6 +11,7 @@ use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -22,6 +23,8 @@ use UnitEnum;
 
 class Exercises extends Page
 {
+    use HandlesAdminExercisePayload;
+
     /**
      * @var list<array<string, mixed>>
      */
@@ -143,12 +146,12 @@ class Exercises extends Page
 
         $dto = new CreateExerciseData(
             name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNull($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNull($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNull($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNull($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
+            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
+            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
+            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
+            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
+            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
+            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
             isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
@@ -216,12 +219,12 @@ class Exercises extends Page
         $dto = new UpdateExerciseData(
             id: $id,
             name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNull($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNull($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNull($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNull($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
+            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
+            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
+            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
+            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
+            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
+            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
             isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
@@ -276,69 +279,6 @@ class Exercises extends Page
             'stats' => $exerciseRepository->adminLibraryStats(),
             'filterOptions' => $this->filterOptionsFromRows($rows),
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function adminExercisePayloadRules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'min:1', 'max:255'],
-            'desc' => ['nullable', 'string', 'max:65535'],
-            'instructions' => ['nullable', 'string', 'max:65535'],
-            'target_munscle' => ['nullable', 'string', 'max:255'],
-            'body_area' => ['nullable', 'string', 'max:255'],
-            'difficulety_klevel' => ['nullable', 'string', 'max:255'],
-            'equipment_needed' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['required', 'boolean'],
-            'is_default' => ['required', 'boolean'],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>
-     */
-    private function prepareAdminExercisePayload(array $payload): array
-    {
-        if (isset($payload['name']) && is_string($payload['name'])) {
-            $payload['name'] = trim($payload['name']);
-        }
-
-        foreach (['desc', 'instructions', 'target_munscle', 'body_area', 'difficulety_klevel', 'equipment_needed'] as $key) {
-            if (! array_key_exists($key, $payload)) {
-                continue;
-            }
-            if (is_string($payload[$key]) && trim($payload[$key]) === '') {
-                $payload[$key] = null;
-            }
-        }
-
-        $payload['is_active'] = $this->booleanFromPayload($payload['is_active'] ?? true);
-        $payload['is_default'] = $this->booleanFromPayload($payload['is_default'] ?? true);
-
-        return $payload;
-    }
-
-    private function booleanFromPayload(mixed $value): bool
-    {
-        if (is_bool($value)) {
-            return $value;
-        }
-
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
-    }
-
-    private function trimmedOrNull(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 
     /**

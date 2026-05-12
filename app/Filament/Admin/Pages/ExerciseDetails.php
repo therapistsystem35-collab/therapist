@@ -4,14 +4,54 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\Exercises\Actions\UpdateExerciseAction;
+use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use UnitEnum;
 
 class ExerciseDetails extends Page
 {
+    use HandlesAdminExercisePayload;
+
+    /** @var list<string> */
+    private const PRESET_BODY_AREAS = ['Ankle', 'Back', 'Core', 'Hip', 'Knee', 'Shoulder'];
+
+    /** @var list<string> */
+    private const PRESET_DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
+
+    /** @var list<string> */
+    private const PRESET_TARGET_MUSCLES = [
+        'Abdominals',
+        'Adductors',
+        'Biceps',
+        'Calves',
+        'Chest',
+        'Deltoids',
+        'Forearms',
+        'Glutes',
+        'Hamstrings',
+        'Hip flexors',
+        'Latissimus dorsi',
+        'Lower back',
+        'Neck',
+        'Obliques',
+        'Quadriceps',
+        'Rotator cuff',
+        'Trapezius',
+        'Triceps',
+        'Upper back',
+        'Wrist flexors',
+    ];
+
     protected static ?string $slug = 'exercise-details';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -26,17 +66,33 @@ class ExerciseDetails extends Page
 
     public string $exerciseName = '';
 
-    public function mount(): void
+    /**
+     * Admin detail-page row produced by {@see ExerciseLibraryRowPresenter::toAdminDetailsArray()}.
+     *
+     * @var array<string, mixed>
+     */
+    public array $exercise = [];
+
+    /**
+     * @var array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>}
+     */
+    public array $adminExerciseFilterOptions = [];
+
+    public function mount(?int $exerciseId = null): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exerciseId = (int) request()->query('exercise_id', 0);
+        if ($exerciseId === null || $exerciseId <= 0) {
+            $exerciseId = (int) request()->input('exercise_id', 0);
+        }
 
         if ($exerciseId <= 0) {
             abort(404);
         }
 
-        $exercise = Exercise::query()->find($exerciseId);
+        $exercise = Exercise::query()
+            ->withCount('images')
+            ->find($exerciseId);
 
         if ($exercise === null) {
             abort(404);
@@ -46,6 +102,80 @@ class ExerciseDetails extends Page
 
         $this->exerciseId = $exerciseId;
         $this->exerciseName = (string) $exercise->name;
+        $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($exercise);
+        $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{
+     *     ok: bool,
+     *     exercise?: array<string, mixed>,
+     *     error?: string,
+     * }
+     */
+    public function updateExercise(int $id, array $payload): array
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $exercise = Exercise::query()->find($id);
+
+        if ($exercise === null) {
+            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
+        }
+
+        $this->authorize('update', $exercise);
+
+        $payload = $this->prepareAdminExercisePayload($payload);
+
+        try {
+            $validated = Validator::make($payload, $this->adminExercisePayloadRules())->validate();
+        } catch (ValidationException $exception) {
+            $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
+
+            return ['ok' => false, 'error' => $first];
+        }
+
+        $dto = new UpdateExerciseData(
+            id: $id,
+            name: trim((string) $validated['name']),
+            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
+            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
+            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
+            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
+            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
+            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
+            isActive: (bool) $validated['is_active'],
+            isDefault: (bool) $validated['is_default'],
+        );
+
+        try {
+            app(UpdateExerciseAction::class)->execute($dto);
+        } catch (ModelNotFoundException) {
+            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
+        } catch (Throwable $e) {
+            report($e);
+
+            $body = config('app.debug')
+                ? $e->getMessage()
+                : 'Something went wrong. Please try again.';
+
+            return ['ok' => false, 'error' => $body];
+        }
+
+        $fresh = Exercise::query()->withCount('images')->find($id);
+
+        if ($fresh === null) {
+            return ['ok' => false, 'error' => 'Exercise not found after update.'];
+        }
+
+        $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($fresh);
+        $this->exerciseName = (string) $fresh->name;
+
+        return [
+            'ok' => true,
+            'exercise' => $this->exercise,
+        ];
     }
 
     public function getTitle(): string
@@ -72,5 +202,40 @@ class ExerciseDetails extends Page
             Exercises::getUrl(panel: 'admin') => 'Exercises',
             null => $this->exerciseName !== '' ? $this->exerciseName : 'Exercise details',
         ];
+    }
+
+    /**
+     * Keep preset dropdown values, but include the current exercise's custom values
+     * so the edit modal can select them instead of falling back to "Not specified".
+     *
+     * @param  array<string, mixed>  $exercise
+     * @return array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>}
+     */
+    private function filterOptionsForExercise(array $exercise): array
+    {
+        return [
+            'body_areas' => $this->mergeCurrentValueWithPreset(self::PRESET_BODY_AREAS, $exercise['body_area'] ?? null),
+            'difficulties' => $this->mergeCurrentValueWithPreset(self::PRESET_DIFFICULTIES, $exercise['difficulety_klevel'] ?? null),
+            'target_muscles' => $this->mergeCurrentValueWithPreset(self::PRESET_TARGET_MUSCLES, $exercise['target_munscle'] ?? null),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $preset
+     * @return list<string>
+     */
+    private function mergeCurrentValueWithPreset(array $preset, mixed $currentValue): array
+    {
+        $current = is_string($currentValue) ? trim($currentValue) : '';
+
+        if ($current === '' || $current === 'Not specified' || in_array($current, $preset, true)) {
+            return $preset;
+        }
+
+        $merged = $preset;
+        $merged[] = $current;
+        natcasesort($merged);
+
+        return array_values($merged);
     }
 }

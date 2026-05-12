@@ -40,4 +40,20 @@ final class ExerciseLibraryRowPresenter
 
         return $row;
     }
+
+    /**
+     * Detail-page shape for the admin Exercise details view. Includes everything
+     * {@see self::toAdminLibraryArray()} returns plus audit timestamps.
+     *
+     * @return array<string, mixed>
+     */
+    public static function toAdminDetailsArray(Exercise $exercise): array
+    {
+        $row = self::toAdminLibraryArray($exercise);
+
+        $row['created_at'] = $exercise->created_at?->toIso8601String();
+        $row['updated_at'] = $exercise->updated_at?->toIso8601String();
+
+        return $row;
+    }
 }

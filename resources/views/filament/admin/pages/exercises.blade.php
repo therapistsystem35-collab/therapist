@@ -246,56 +246,200 @@
                     </button>
                 </div>
 
-                <form class="exercises-page__modal-form" x-on:submit.prevent="submitCreate()">
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Name <span class="exercises-page__modal-required">*</span></span>
-                        <input type="text" class="exercises-page__modal-input" name="name" autocomplete="off" x-model="createForm.name" />
-                    </label>
+                <form class="exercises-page__modal-form" x-on:submit.prevent="submitCreate()" novalidate>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.name }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-name" class="exercises-page__modal-label">
+                                Name <span class="exercises-page__modal-required" aria-hidden="true">*</span>
+                            </label>
+                            <span class="exercises-page__modal-hint">Required · max <span x-text="LIMITS.nameMax"></span></span>
+                        </div>
+                        <input
+                            id="admin-exercise-create-name"
+                            type="text"
+                            class="exercises-page__modal-input"
+                            name="name"
+                            autocomplete="off"
+                            x-model="createForm.name"
+                            x-bind:maxlength="LIMITS.nameMax"
+                            x-on:input="clearCreateFieldError('name')"
+                            x-bind:aria-invalid="createFieldErrors.name ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-name-error"
+                        />
+                        <p
+                            id="admin-exercise-create-name-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.name"
+                            x-cloak
+                            x-text="createFieldErrors.name"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Description</span>
-                        <textarea class="exercises-page__modal-textarea" name="desc" rows="3" x-model="createForm.desc"></textarea>
-                    </label>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.desc }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-desc" class="exercises-page__modal-label">Description</label>
+                            <span class="exercises-page__modal-hint">
+                                Optional · <span x-text="(createForm.desc || '').length"></span>/<span x-text="LIMITS.descMax"></span>
+                            </span>
+                        </div>
+                        <textarea
+                            id="admin-exercise-create-desc"
+                            class="exercises-page__modal-textarea"
+                            name="desc"
+                            rows="3"
+                            x-model="createForm.desc"
+                            x-bind:maxlength="LIMITS.descMax"
+                            x-on:input="clearCreateFieldError('desc')"
+                            x-bind:aria-invalid="createFieldErrors.desc ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-desc-error"
+                        ></textarea>
+                        <p
+                            id="admin-exercise-create-desc-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.desc"
+                            x-cloak
+                            x-text="createFieldErrors.desc"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Instructions</span>
-                        <textarea class="exercises-page__modal-textarea" name="instructions" rows="4" x-model="createForm.instructions"></textarea>
-                    </label>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.instructions }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-instructions" class="exercises-page__modal-label">Instructions</label>
+                            <span class="exercises-page__modal-hint">
+                                Optional · <span x-text="(createForm.instructions || '').length"></span>/<span x-text="LIMITS.instructionsMax"></span>
+                            </span>
+                        </div>
+                        <textarea
+                            id="admin-exercise-create-instructions"
+                            class="exercises-page__modal-textarea"
+                            name="instructions"
+                            rows="4"
+                            x-model="createForm.instructions"
+                            x-bind:maxlength="LIMITS.instructionsMax"
+                            x-on:input="clearCreateFieldError('instructions')"
+                            x-bind:aria-invalid="createFieldErrors.instructions ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-instructions-error"
+                        ></textarea>
+                        <p
+                            id="admin-exercise-create-instructions-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.instructions"
+                            x-cloak
+                            x-text="createFieldErrors.instructions"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Target muscle</span>
-                        <select class="exercises-page__modal-select" name="target_munscle" x-model="createForm.target_munscle">
-                            <option value="">Select target muscle</option>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.target_munscle }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-target-munscle" class="exercises-page__modal-label">Target muscle</label>
+                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                        </div>
+                        <select
+                            id="admin-exercise-create-target-munscle"
+                            class="exercises-page__modal-select"
+                            name="target_munscle"
+                            x-model="createForm.target_munscle"
+                            x-on:change="clearCreateFieldError('target_munscle')"
+                            x-bind:aria-invalid="createFieldErrors.target_munscle ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-target-munscle-error"
+                        >
+                            <option value="Not specified">Not specified</option>
                             <template x-for="opt in targetMuscles" :key="'create-muscle-' + opt">
                                 <option x-bind:value="opt" x-text="opt"></option>
                             </template>
                         </select>
-                    </label>
+                        <p
+                            id="admin-exercise-create-target-munscle-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.target_munscle"
+                            x-cloak
+                            x-text="createFieldErrors.target_munscle"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Body area</span>
-                        <select class="exercises-page__modal-select" name="body_area" x-model="createForm.body_area">
-                            <option value="">Select body area</option>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.body_area }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-body-area" class="exercises-page__modal-label">Body area</label>
+                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                        </div>
+                        <select
+                            id="admin-exercise-create-body-area"
+                            class="exercises-page__modal-select"
+                            name="body_area"
+                            x-model="createForm.body_area"
+                            x-on:change="clearCreateFieldError('body_area')"
+                            x-bind:aria-invalid="createFieldErrors.body_area ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-body-area-error"
+                        >
+                            <option value="Not specified">Not specified</option>
                             <template x-for="opt in bodyAreas" :key="'create-area-' + opt">
                                 <option x-bind:value="opt" x-text="opt"></option>
                             </template>
                         </select>
-                    </label>
+                        <p
+                            id="admin-exercise-create-body-area-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.body_area"
+                            x-cloak
+                            x-text="createFieldErrors.body_area"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Difficulty level</span>
-                        <select class="exercises-page__modal-select" name="difficulety_klevel" x-model="createForm.difficulety_klevel">
-                            <option value="">Select difficulty</option>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.difficulety_klevel }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-difficulety-klevel" class="exercises-page__modal-label">Difficulty level</label>
+                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                        </div>
+                        <select
+                            id="admin-exercise-create-difficulety-klevel"
+                            class="exercises-page__modal-select"
+                            name="difficulety_klevel"
+                            x-model="createForm.difficulety_klevel"
+                            x-on:change="clearCreateFieldError('difficulety_klevel')"
+                            x-bind:aria-invalid="createFieldErrors.difficulety_klevel ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-difficulety-klevel-error"
+                        >
+                            <option value="Not specified">Not specified</option>
                             <template x-for="opt in difficulties" :key="'create-diff-' + opt">
                                 <option x-bind:value="opt" x-text="opt"></option>
                             </template>
                         </select>
-                    </label>
+                        <p
+                            id="admin-exercise-create-difficulety-klevel-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.difficulety_klevel"
+                            x-cloak
+                            x-text="createFieldErrors.difficulety_klevel"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Equipment needed</span>
-                        <input type="text" class="exercises-page__modal-input" name="equipment_needed" autocomplete="off" x-model="createForm.equipment_needed" />
-                    </label>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': createFieldErrors.equipment_needed }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-create-equipment-needed" class="exercises-page__modal-label">Equipment needed</label>
+                            <span class="exercises-page__modal-hint">
+                                Optional · <span x-text="(createForm.equipment_needed || '').length"></span>/<span x-text="LIMITS.equipmentMax"></span>
+                            </span>
+                        </div>
+                        <input
+                            id="admin-exercise-create-equipment-needed"
+                            type="text"
+                            class="exercises-page__modal-input"
+                            name="equipment_needed"
+                            autocomplete="off"
+                            x-model="createForm.equipment_needed"
+                            x-bind:maxlength="LIMITS.equipmentMax"
+                            x-on:input="clearCreateFieldError('equipment_needed')"
+                            x-bind:aria-invalid="createFieldErrors.equipment_needed ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-create-equipment-needed-error"
+                        />
+                        <p
+                            id="admin-exercise-create-equipment-needed-error"
+                            class="exercises-page__modal-error"
+                            x-show="createFieldErrors.equipment_needed"
+                            x-cloak
+                            x-text="createFieldErrors.equipment_needed"
+                        ></p>
+                    </div>
 
                     <div class="exercises-page__modal-field">
                         <span class="exercises-page__modal-label">Visibility and library</span>
@@ -366,56 +510,200 @@
                     </button>
                 </div>
 
-                <form class="exercises-page__modal-form" x-on:submit.prevent="submitEdit()">
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Name <span class="exercises-page__modal-required">*</span></span>
-                        <input type="text" class="exercises-page__modal-input" name="edit_name" autocomplete="off" x-model="editForm.name" />
-                    </label>
+                <form class="exercises-page__modal-form" x-on:submit.prevent="submitEdit()" novalidate>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.name }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-name" class="exercises-page__modal-label">
+                                Name <span class="exercises-page__modal-required" aria-hidden="true">*</span>
+                            </label>
+                            <span class="exercises-page__modal-hint">Required · max <span x-text="LIMITS.nameMax"></span></span>
+                        </div>
+                        <input
+                            id="admin-exercise-edit-name"
+                            type="text"
+                            class="exercises-page__modal-input"
+                            name="edit_name"
+                            autocomplete="off"
+                            x-model="editForm.name"
+                            x-bind:maxlength="LIMITS.nameMax"
+                            x-on:input="clearEditFieldError('name')"
+                            x-bind:aria-invalid="editFieldErrors.name ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-name-error"
+                        />
+                        <p
+                            id="admin-exercise-edit-name-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.name"
+                            x-cloak
+                            x-text="editFieldErrors.name"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Description</span>
-                        <textarea class="exercises-page__modal-textarea" name="edit_desc" rows="3" x-model="editForm.desc"></textarea>
-                    </label>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.desc }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-desc" class="exercises-page__modal-label">Description</label>
+                            <span class="exercises-page__modal-hint">
+                                Optional · <span x-text="(editForm.desc || '').length"></span>/<span x-text="LIMITS.descMax"></span>
+                            </span>
+                        </div>
+                        <textarea
+                            id="admin-exercise-edit-desc"
+                            class="exercises-page__modal-textarea"
+                            name="edit_desc"
+                            rows="3"
+                            x-model="editForm.desc"
+                            x-bind:maxlength="LIMITS.descMax"
+                            x-on:input="clearEditFieldError('desc')"
+                            x-bind:aria-invalid="editFieldErrors.desc ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-desc-error"
+                        ></textarea>
+                        <p
+                            id="admin-exercise-edit-desc-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.desc"
+                            x-cloak
+                            x-text="editFieldErrors.desc"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Instructions</span>
-                        <textarea class="exercises-page__modal-textarea" name="edit_instructions" rows="4" x-model="editForm.instructions"></textarea>
-                    </label>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.instructions }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-instructions" class="exercises-page__modal-label">Instructions</label>
+                            <span class="exercises-page__modal-hint">
+                                Optional · <span x-text="(editForm.instructions || '').length"></span>/<span x-text="LIMITS.instructionsMax"></span>
+                            </span>
+                        </div>
+                        <textarea
+                            id="admin-exercise-edit-instructions"
+                            class="exercises-page__modal-textarea"
+                            name="edit_instructions"
+                            rows="4"
+                            x-model="editForm.instructions"
+                            x-bind:maxlength="LIMITS.instructionsMax"
+                            x-on:input="clearEditFieldError('instructions')"
+                            x-bind:aria-invalid="editFieldErrors.instructions ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-instructions-error"
+                        ></textarea>
+                        <p
+                            id="admin-exercise-edit-instructions-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.instructions"
+                            x-cloak
+                            x-text="editFieldErrors.instructions"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Target muscle</span>
-                        <select class="exercises-page__modal-select" name="edit_target_munscle" x-model="editForm.target_munscle">
-                            <option value="">Select target muscle</option>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.target_munscle }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-target-munscle" class="exercises-page__modal-label">Target muscle</label>
+                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                        </div>
+                        <select
+                            id="admin-exercise-edit-target-munscle"
+                            class="exercises-page__modal-select"
+                            name="edit_target_munscle"
+                            x-model="editForm.target_munscle"
+                            x-on:change="clearEditFieldError('target_munscle')"
+                            x-bind:aria-invalid="editFieldErrors.target_munscle ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-target-munscle-error"
+                        >
+                            <option value="Not specified">Not specified</option>
                             <template x-for="opt in targetMuscles" :key="'edit-muscle-' + opt">
                                 <option x-bind:value="opt" x-text="opt"></option>
                             </template>
                         </select>
-                    </label>
+                        <p
+                            id="admin-exercise-edit-target-munscle-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.target_munscle"
+                            x-cloak
+                            x-text="editFieldErrors.target_munscle"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Body area</span>
-                        <select class="exercises-page__modal-select" name="edit_body_area" x-model="editForm.body_area">
-                            <option value="">Select body area</option>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.body_area }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-body-area" class="exercises-page__modal-label">Body area</label>
+                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                        </div>
+                        <select
+                            id="admin-exercise-edit-body-area"
+                            class="exercises-page__modal-select"
+                            name="edit_body_area"
+                            x-model="editForm.body_area"
+                            x-on:change="clearEditFieldError('body_area')"
+                            x-bind:aria-invalid="editFieldErrors.body_area ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-body-area-error"
+                        >
+                            <option value="Not specified">Not specified</option>
                             <template x-for="opt in bodyAreas" :key="'edit-area-' + opt">
                                 <option x-bind:value="opt" x-text="opt"></option>
                             </template>
                         </select>
-                    </label>
+                        <p
+                            id="admin-exercise-edit-body-area-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.body_area"
+                            x-cloak
+                            x-text="editFieldErrors.body_area"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Difficulty level</span>
-                        <select class="exercises-page__modal-select" name="edit_difficulety_klevel" x-model="editForm.difficulety_klevel">
-                            <option value="">Select difficulty</option>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.difficulety_klevel }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-difficulety-klevel" class="exercises-page__modal-label">Difficulty level</label>
+                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                        </div>
+                        <select
+                            id="admin-exercise-edit-difficulety-klevel"
+                            class="exercises-page__modal-select"
+                            name="edit_difficulety_klevel"
+                            x-model="editForm.difficulety_klevel"
+                            x-on:change="clearEditFieldError('difficulety_klevel')"
+                            x-bind:aria-invalid="editFieldErrors.difficulety_klevel ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-difficulety-klevel-error"
+                        >
+                            <option value="Not specified">Not specified</option>
                             <template x-for="opt in difficulties" :key="'edit-diff-' + opt">
                                 <option x-bind:value="opt" x-text="opt"></option>
                             </template>
                         </select>
-                    </label>
+                        <p
+                            id="admin-exercise-edit-difficulety-klevel-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.difficulety_klevel"
+                            x-cloak
+                            x-text="editFieldErrors.difficulety_klevel"
+                        ></p>
+                    </div>
 
-                    <label class="exercises-page__modal-field">
-                        <span class="exercises-page__modal-label">Equipment needed</span>
-                        <input type="text" class="exercises-page__modal-input" name="edit_equipment_needed" autocomplete="off" x-model="editForm.equipment_needed" />
-                    </label>
+                    <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.equipment_needed }">
+                        <div class="exercises-page__modal-label-row">
+                            <label for="admin-exercise-edit-equipment-needed" class="exercises-page__modal-label">Equipment needed</label>
+                            <span class="exercises-page__modal-hint">
+                                Optional · <span x-text="(editForm.equipment_needed || '').length"></span>/<span x-text="LIMITS.equipmentMax"></span>
+                            </span>
+                        </div>
+                        <input
+                            id="admin-exercise-edit-equipment-needed"
+                            type="text"
+                            class="exercises-page__modal-input"
+                            name="edit_equipment_needed"
+                            autocomplete="off"
+                            x-model="editForm.equipment_needed"
+                            x-bind:maxlength="LIMITS.equipmentMax"
+                            x-on:input="clearEditFieldError('equipment_needed')"
+                            x-bind:aria-invalid="editFieldErrors.equipment_needed ? 'true' : 'false'"
+                            aria-describedby="admin-exercise-edit-equipment-needed-error"
+                        />
+                        <p
+                            id="admin-exercise-edit-equipment-needed-error"
+                            class="exercises-page__modal-error"
+                            x-show="editFieldErrors.equipment_needed"
+                            x-cloak
+                            x-text="editFieldErrors.equipment_needed"
+                        ></p>
+                    </div>
 
                     <div class="exercises-page__modal-field">
                         <span class="exercises-page__modal-label">Visibility and library</span>

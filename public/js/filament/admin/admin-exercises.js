@@ -1,6 +1,20 @@
 window.adminExercisesPage = function (payload) {
     payload = payload || {};
 
+    /** Realistic limits for the admin exercise form (kept in sync with backend rules). */
+    var LIMITS = {
+        nameMin: 1,
+        nameMax: 120,
+        descMax: 1000,
+        instructionsMax: 4000,
+        targetMuscleMax: 255,
+        bodyAreaMax: 255,
+        difficultyMax: 255,
+        equipmentMax: 150,
+    };
+
+    var NOT_SPECIFIED = 'Not specified';
+
     function resolveWire(component) {
         if (component.$wire) {
             return component.$wire;
@@ -33,7 +47,7 @@ window.adminExercisesPage = function (payload) {
         return 'Request failed.';
     }
 
-    function emptyForm() {
+    function emptyFieldErrors() {
         return {
             name: '',
             desc: '',
@@ -42,12 +56,105 @@ window.adminExercisesPage = function (payload) {
             body_area: '',
             difficulety_klevel: '',
             equipment_needed: '',
+        };
+    }
+
+    function emptyForm() {
+        return {
+            name: '',
+            desc: '',
+            instructions: '',
+            target_munscle: NOT_SPECIFIED,
+            body_area: NOT_SPECIFIED,
+            difficulety_klevel: NOT_SPECIFIED,
+            equipment_needed: '',
             is_active: true,
             is_default: true,
         };
     }
 
+    /** Returns either {} (valid) or an errors object describing the first violation per field. */
+    function validateFormShape(form) {
+        var errors = emptyFieldErrors();
+        var ok = true;
+
+        var name = String(form.name || '').trim();
+        if (name.length < LIMITS.nameMin) {
+            errors.name = 'Name is required.';
+            ok = false;
+        } else if (name.length > LIMITS.nameMax) {
+            errors.name = 'Name must be at most ' + LIMITS.nameMax + ' characters.';
+            ok = false;
+        }
+
+        var desc = form.desc === null || form.desc === undefined ? '' : String(form.desc);
+        if (desc.length > LIMITS.descMax) {
+            errors.desc = 'Description must be at most ' + LIMITS.descMax + ' characters.';
+            ok = false;
+        }
+
+        var instructions = form.instructions === null || form.instructions === undefined ? '' : String(form.instructions);
+        if (instructions.length > LIMITS.instructionsMax) {
+            errors.instructions = 'Instructions must be at most ' + LIMITS.instructionsMax + ' characters.';
+            ok = false;
+        }
+
+        var tm = String(form.target_munscle || '').trim();
+        if (tm.length > LIMITS.targetMuscleMax) {
+            errors.target_munscle = 'Target muscle must be at most ' + LIMITS.targetMuscleMax + ' characters.';
+            ok = false;
+        }
+
+        var ba = String(form.body_area || '').trim();
+        if (ba.length > LIMITS.bodyAreaMax) {
+            errors.body_area = 'Body area must be at most ' + LIMITS.bodyAreaMax + ' characters.';
+            ok = false;
+        }
+
+        var diff = String(form.difficulety_klevel || '').trim();
+        if (diff.length > LIMITS.difficultyMax) {
+            errors.difficulety_klevel = 'Difficulty must be at most ' + LIMITS.difficultyMax + ' characters.';
+            ok = false;
+        }
+
+        var eq = String(form.equipment_needed || '').trim();
+        if (eq.length > LIMITS.equipmentMax) {
+            errors.equipment_needed = 'Equipment must be at most ' + LIMITS.equipmentMax + ' characters.';
+            ok = false;
+        }
+
+        return { ok: ok, errors: errors };
+    }
+
+    /** Apply a single error message returned by the backend to the most likely field. */
+    function applyBackendErrorToFields(errorMessage, fieldErrors) {
+        var msg = String(errorMessage || '').toLowerCase();
+        var map = [
+            { match: 'name', field: 'name' },
+            { match: 'desc', field: 'desc' },
+            { match: 'description', field: 'desc' },
+            { match: 'instructions', field: 'instructions' },
+            { match: 'target_munscle', field: 'target_munscle' },
+            { match: 'target muscle', field: 'target_munscle' },
+            { match: 'body_area', field: 'body_area' },
+            { match: 'body area', field: 'body_area' },
+            { match: 'difficulety_klevel', field: 'difficulety_klevel' },
+            { match: 'difficulty', field: 'difficulety_klevel' },
+            { match: 'equipment_needed', field: 'equipment_needed' },
+            { match: 'equipment', field: 'equipment_needed' },
+        ];
+        for (var i = 0; i < map.length; i += 1) {
+            if (msg.indexOf(map[i].match) !== -1) {
+                fieldErrors[map[i].field] = errorMessage;
+                return true;
+            }
+        }
+        return false;
+    }
+
     return {
+        LIMITS: LIMITS,
+        NOT_SPECIFIED: NOT_SPECIFIED,
         exercises: Array.isArray(payload.exercises) ? [...payload.exercises] : [],
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
@@ -79,6 +186,8 @@ window.adminExercisesPage = function (payload) {
         editingExerciseId: null,
         createForm: emptyForm(),
         editForm: emptyForm(),
+        createFieldErrors: emptyFieldErrors(),
+        editFieldErrors: emptyFieldErrors(),
         init() {
             var self = this;
             this.sortExercisesByName();
@@ -195,6 +304,7 @@ window.adminExercisesPage = function (payload) {
         },
         openCreateModal() {
             this.createForm = emptyForm();
+            this.createFieldErrors = emptyFieldErrors();
             this.showCreateModal = true;
         },
         closeCreateModal() {
@@ -202,6 +312,7 @@ window.adminExercisesPage = function (payload) {
                 return;
             }
             this.showCreateModal = false;
+            this.createFieldErrors = emptyFieldErrors();
         },
         openEditModal(ex) {
             this.editingExerciseId = ex.id;
@@ -209,13 +320,14 @@ window.adminExercisesPage = function (payload) {
                 name: ex.name || '',
                 desc: ex.desc || '',
                 instructions: ex.instructions || '',
-                target_munscle: ex.target_munscle || '',
-                body_area: ex.body_area || '',
-                difficulety_klevel: ex.difficulety_klevel || '',
+                target_munscle: (ex.target_munscle && String(ex.target_munscle).trim() !== '') ? ex.target_munscle : NOT_SPECIFIED,
+                body_area: (ex.body_area && String(ex.body_area).trim() !== '') ? ex.body_area : NOT_SPECIFIED,
+                difficulety_klevel: (ex.difficulety_klevel && String(ex.difficulety_klevel).trim() !== '') ? ex.difficulety_klevel : NOT_SPECIFIED,
                 equipment_needed: ex.equipment_needed || '',
                 is_active: ex.is_active === true,
                 is_default: ex.is_default === true,
             };
+            this.editFieldErrors = emptyFieldErrors();
             this.showEditModal = true;
         },
         closeEditModal() {
@@ -224,6 +336,7 @@ window.adminExercisesPage = function (payload) {
             }
             this.showEditModal = false;
             this.editingExerciseId = null;
+            this.editFieldErrors = emptyFieldErrors();
         },
         closeAnyExerciseModal() {
             if (this.savingCreate || this.savingEdit) {
@@ -235,6 +348,28 @@ window.adminExercisesPage = function (payload) {
             if (this.showEditModal) {
                 this.closeEditModal();
             }
+        },
+        clearCreateFieldError(field) {
+            if (this.createFieldErrors[field] !== undefined) {
+                this.createFieldErrors[field] = '';
+            }
+        },
+        clearEditFieldError(field) {
+            if (this.editFieldErrors[field] !== undefined) {
+                this.editFieldErrors[field] = '';
+            }
+        },
+        validateCreateForm() {
+            var result = validateFormShape(this.createForm);
+            this.createFieldErrors = result.errors;
+
+            return result.ok;
+        },
+        validateEditForm() {
+            var result = validateFormShape(this.editForm);
+            this.editFieldErrors = result.errors;
+
+            return result.ok;
         },
         normalizeExercisePayload(form) {
             return {
@@ -286,13 +421,16 @@ window.adminExercisesPage = function (payload) {
             }, 4800);
         },
         async submitCreate() {
-            console.log('[admin-exercises] submitCreate fired');
             if (this.savingCreate) {
+                return;
+            }
+            if (!this.validateCreateForm()) {
+                this.showToast('Please fix the highlighted fields and try again.', 'danger');
+
                 return;
             }
             var wire = resolveWire(this);
             if (!wire || typeof wire.createExercise !== 'function') {
-                console.error('[admin-exercises] $wire missing or createExercise not a function', wire);
                 this.showToast('Could not connect to the page. Please refresh.', 'danger');
 
                 return;
@@ -300,32 +438,33 @@ window.adminExercisesPage = function (payload) {
             this.savingCreate = true;
             try {
                 var result = await wire.createExercise(this.normalizeExercisePayload(this.createForm));
-                console.log('[admin-exercises] createExercise response', result);
                 if (result && result.ok) {
                     this.applyLibraryRefresh(result);
                     this.showCreateModal = false;
+                    this.createFieldErrors = emptyFieldErrors();
                     this.showToast('Exercise created successfully.', 'success');
                 } else {
-                    this.showToast(
-                        result && result.error ? String(result.error) : 'Could not create exercise.',
-                        'danger',
-                    );
+                    var errorMessage = result && result.error ? String(result.error) : 'Could not create exercise.';
+                    applyBackendErrorToFields(errorMessage, this.createFieldErrors);
+                    this.showToast(errorMessage, 'danger');
                 }
             } catch (e) {
-                console.error('[admin-exercises] createExercise threw', e);
                 this.showToast(formatWireError(e), 'danger');
             } finally {
                 this.savingCreate = false;
             }
         },
         async submitEdit() {
-            console.log('[admin-exercises] submitEdit fired', { editingId: this.editingExerciseId });
             if (this.savingEdit || this.editingExerciseId === null) {
+                return;
+            }
+            if (!this.validateEditForm()) {
+                this.showToast('Please fix the highlighted fields and try again.', 'danger');
+
                 return;
             }
             var wire = resolveWire(this);
             if (!wire || typeof wire.updateExercise !== 'function') {
-                console.error('[admin-exercises] $wire missing or updateExercise not a function', wire);
                 this.showToast('Could not connect to the page. Please refresh.', 'danger');
 
                 return;
@@ -336,20 +475,18 @@ window.adminExercisesPage = function (payload) {
                     this.editingExerciseId,
                     this.normalizeExercisePayload(this.editForm),
                 );
-                console.log('[admin-exercises] updateExercise response', result);
                 if (result && result.ok) {
                     this.applyLibraryRefresh(result);
                     this.showEditModal = false;
                     this.editingExerciseId = null;
+                    this.editFieldErrors = emptyFieldErrors();
                     this.showToast('Exercise updated successfully.', 'success');
                 } else {
-                    this.showToast(
-                        result && result.error ? String(result.error) : 'Could not update exercise.',
-                        'danger',
-                    );
+                    var errorMessage = result && result.error ? String(result.error) : 'Could not update exercise.';
+                    applyBackendErrorToFields(errorMessage, this.editFieldErrors);
+                    this.showToast(errorMessage, 'danger');
                 }
             } catch (e) {
-                console.error('[admin-exercises] updateExercise threw', e);
                 this.showToast(formatWireError(e), 'danger');
             } finally {
                 this.savingEdit = false;
