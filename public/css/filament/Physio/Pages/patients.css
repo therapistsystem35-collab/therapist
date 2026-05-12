@@ -2107,9 +2107,220 @@ a.physio-pp-btn-save {
     font-style: italic;
 }
 
+.case-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.case-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 1rem;
+    background: #ffffff;
+}
+
+.case-card-row--closed {
+    background: #f9fafb;
+    color: #6b7280;
+}
+
+.case-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.case-status-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    flex: 0 0 auto;
+    margin-top: 0.25rem;
+}
+
+.case-status-dot--active {
+    background: #22c55e;
+}
+
+.case-status-dot--hold {
+    background: #f59e0b;
+}
+
+.case-status-dot--closed {
+    background: #9ca3af;
+}
+
+.case-card-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.case-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+}
+
+.case-mini-badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid #dbeafe;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.125rem 0.5rem;
+}
+
+.case-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 0 0 auto;
+}
+
+.case-card-date {
+    color: #6b7280;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.case-open-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #2563eb;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    color: #2563eb;
+    background: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.case-open-btn:hover {
+    background: #eff6ff;
+}
+
+.case-empty-text {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.case-closed-wrap {
+    margin-top: 1.25rem;
+    border-top: 1px solid #f3f4f6;
+    padding-top: 1rem;
+}
+
+.case-closed-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    background: transparent;
+    padding: 0 0 0.75rem 0;
+    color: #374151;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+}
+
+.case-detail-header-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    border-radius: 1.25rem;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    padding: 1.5rem;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+}
+
+.case-breadcrumb {
+    margin: 0 0 0.5rem 0;
+    color: #6b7280;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.case-detail-title {
+    margin: 0;
+    color: #111827;
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.case-detail-dates {
+    margin: 0.75rem 0 0 0;
+    color: #4b5563;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.case-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.case-assessment-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.case-assessment-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 1rem;
+    background: #f9fafb;
+}
+
+.case-assessment-card h4 {
+    margin: 0;
+    color: #111827;
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.case-assessment-card p {
+    margin: 0.5rem 0 1rem 0;
+    color: #6b7280;
+    font-size: 0.8125rem;
+}
+
 @media (max-width: 768px) {
     .physio-pp-patient-info-grid,
-    .physio-pp-referral-grid {
+    .physio-pp-referral-grid,
+    .case-assessment-grid {
         grid-template-columns: 1fr;
+    }
+
+    .case-card-row,
+    .case-detail-header-card {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .case-card-actions,
+    .case-detail-actions {
+        justify-content: flex-start;
     }
 }

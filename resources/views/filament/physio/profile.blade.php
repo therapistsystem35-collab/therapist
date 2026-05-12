@@ -6,6 +6,10 @@
         href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
         rel="stylesheet"
     >
+    <link
+        href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}"
+        rel="stylesheet"
+    >
 
     <div
         class="patients-page page-container"
@@ -16,6 +20,7 @@
     >
         @if ($patient)
         @php
+            $cases = $this->cases;
             $natRead = $patient->nationality;
             $natDisplay = match ($natRead) {
                 'L' => 'L',
@@ -61,7 +66,6 @@
                         </div>
                     </div>
                     <div class="patient-summary-actions">
-                        <button class="add-btn" type="button">+ New Case</button>
                         <button class="secondary-btn" type="button" wire:click="openPatientInfoSection">Edit Patient</button>
                         <button class="danger-btn" type="button">Delete Patient</button>
                     </div>
@@ -499,7 +503,190 @@
                     @endif
                 @endif
             </div>
+
+            {{-- Cases --}}
+            <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+                        Cases
+                    </h3>
+                    <button
+                        type="button"
+                        wire:click="openCreateCaseModal"
+                        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2"
+                    >
+                        + New Case
+                    </button>
+                </div>
+
+                @if ($cases->isNotEmpty())
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-100">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider w-8">#</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Case Title</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Body Area</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Severity</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Start Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-50">
+                                @foreach ($cases as $index => $case)
+                                    <tr class="hover:bg-gray-50 transition-colors {{ $case->status !== 'active' ? 'opacity-60' : '' }}">
+                                        <td class="px-6 py-4 text-sm text-gray-400">{{ $index + 1 }}</td>
+                                        <td class="px-6 py-4">
+                                            <span class="text-sm font-medium text-gray-900">{{ $case->title ?: 'Untitled case' }}</span>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            @if ($case->body_area)
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                                                    {{ $case->body_area }}
+                                                </span>
+                                            @else
+                                                <span class="text-gray-300">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            @if ($case->severity === 'severe')
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Severe</span>
+                                            @elseif ($case->severity === 'moderate')
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-50 text-yellow-700">Moderate</span>
+                                            @elseif ($case->severity === 'mild')
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700">Mild</span>
+                                            @else
+                                                <span class="text-gray-300">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            @if ($case->status === 'active')
+                                                <span class="flex items-center gap-1.5 text-xs font-medium text-green-700">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Active
+                                                </span>
+                                            @elseif ($case->status === 'on_hold')
+                                                <span class="flex items-center gap-1.5 text-xs font-medium text-yellow-700">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-500"></span> On Hold
+                                                </span>
+                                            @else
+                                                <span class="flex items-center gap-1.5 text-xs font-medium text-gray-400">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span> Closed
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-500">
+                                            {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <a
+                                                href="{{ route('physio.patients.case', ['patient_id' => $patient->id, 'case_id' => $case->id]) }}"
+                                                class="text-sm font-medium text-blue-600 hover:text-blue-800 border border-blue-200 rounded-lg px-3 py-1.5 hover:bg-blue-50 transition-colors inline-block"
+                                            >
+                                                View Details
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div style="padding: 3rem 1.5rem; text-align: center;">
+                        <p style="color: #6b7280; font-size: 0.875rem; font-weight: 500;">
+                            No cases yet.
+                        </p>
+                        <p style="color: #9ca3af; font-size: 0.75rem; margin-top: 0.25rem;">
+                            Click + New Case to create the first case for this patient.
+                        </p>
+                    </div>
+                @endif
+            </div>
         </div>
+        @endif
+
+        @if ($this->showCreateCaseModal)
+            <div class="physio-case-drawer-backdrop" wire:click.self="closeCreateCaseModal">
+                <div class="physio-case-drawer-panel" wire:click.stop>
+                    <div class="physio-case-drawer-header">
+                        <h2 class="text-lg font-semibold text-gray-900">New Case</h2>
+                        <button type="button" class="physio-case-drawer-close" wire:click="closeCreateCaseModal" aria-label="Close">
+                            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <form wire:submit.prevent="createCase" class="physio-case-drawer-form">
+                        <div class="physio-case-drawer-body">
+                            <div class="mb-4">
+                                <label class="physio-pp-field-label" for="case-title">Case title <span class="physio-pp-req">*</span></label>
+                                <input id="case-title" type="text" class="physio-pp-input w-full" placeholder="e.g. Left Knee Rehabilitation" wire:model.blur="caseForm.title">
+                                @error('caseForm.title')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 mb-4">
+                                <div>
+                                    <label class="physio-pp-field-label" for="case-body-area">Body area <span class="physio-pp-req">*</span></label>
+                                    <select id="case-body-area" class="physio-pp-input w-full" wire:model.blur="caseForm.body_area">
+                                        <option value="">Select body area</option>
+                                        @foreach (['Neck', 'Shoulder', 'Elbow', 'Wrist', 'Hand', 'Upper Back', 'Lower Back', 'Hip', 'Knee', 'Ankle', 'Foot', 'Other'] as $bodyArea)
+                                            <option value="{{ $bodyArea }}">{{ $bodyArea }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('caseForm.body_area')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label class="physio-pp-field-label" for="case-severity">Severity</label>
+                                    <select id="case-severity" class="physio-pp-input w-full" wire:model.blur="caseForm.severity">
+                                        <option value="">—</option>
+                                        <option value="mild">Mild</option>
+                                        <option value="moderate">Moderate</option>
+                                        <option value="severe">Severe</option>
+                                    </select>
+                                    @error('caseForm.severity')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 mb-4">
+                                <div>
+                                    <label class="physio-pp-field-label" for="case-injury-type">Case type / Injury type</label>
+                                    <input id="case-injury-type" type="text" class="physio-pp-input w-full" wire:model.blur="caseForm.injury_type">
+                                    @error('caseForm.injury_type')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label class="physio-pp-field-label" for="case-injury-date">Case date</label>
+                                    <input id="case-injury-date" type="date" class="physio-pp-input w-full" wire:model.blur="caseForm.injury_date">
+                                    @error('caseForm.injury_date')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="physio-pp-field-label" for="case-cause">Cause</label>
+                                <input id="case-cause" type="text" class="physio-pp-input w-full" wire:model.blur="caseForm.cause">
+                                @error('caseForm.cause')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="physio-pp-field-label" for="case-diagnose">Diagnosis</label>
+                                <textarea id="case-diagnose" class="physio-pp-input physio-pp-textarea w-full" rows="3" wire:model.blur="caseForm.diagnose"></textarea>
+                                @error('caseForm.diagnose')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="physio-pp-field-label" for="case-notes">Notes</label>
+                                <textarea id="case-notes" class="physio-pp-input physio-pp-textarea w-full" rows="3" wire:model.blur="caseForm.notes"></textarea>
+                                @error('caseForm.notes')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+
+                        <div class="physio-case-drawer-footer">
+                            <button type="button" class="text-sm font-medium text-gray-600 hover:text-gray-800 px-2" wire:click="closeCreateCaseModal">Cancel</button>
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2" wire:loading.attr="disabled">Create Case</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         @endif
 
         <div class="folder-header-row page-header">

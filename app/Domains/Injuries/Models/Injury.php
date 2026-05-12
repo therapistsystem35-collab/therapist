@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Injuries\Models;
 
 use App\Domains\Patients\Models\Patient;
@@ -20,12 +22,14 @@ class Injury extends Model
         'user_id',
         'therapist_id',
         'template_id',
+        'title',
         'diagnose',
         'injury_type',
         'body_area',
         'severity',
         'cause',
         'injury_date',
+        'end_date',
         'status',
         'notes',
     ];
@@ -34,6 +38,7 @@ class Injury extends Model
     {
         return [
             'injury_date' => 'date',
+            'end_date' => 'date',
         ];
     }
 

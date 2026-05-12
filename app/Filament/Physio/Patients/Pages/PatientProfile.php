@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Domains\Injuries\Actions\CreateCaseAction;
+use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Actions\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Interface\Services\IPatientService;
@@ -13,6 +18,7 @@ use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection;
 
 class PatientProfile extends Page
 {
@@ -25,11 +31,27 @@ class PatientProfile extends Page
      */
     public array $profileForm = [];
 
+    /**
+     * @var array<string, string|null>
+     */
+    public array $caseForm = [
+        'title' => '',
+        'body_area' => '',
+        'injury_type' => '',
+        'severity' => '',
+        'cause' => '',
+        'injury_date' => '',
+        'diagnose' => '',
+        'notes' => '',
+    ];
+
     public bool $editingPatientInfo = false;
 
     public bool $editingReferral = false;
 
     public bool $editingNote = false;
+
+    public bool $showCreateCaseModal = false;
 
     protected static ?string $navigationLabel = null;
 
@@ -122,6 +144,74 @@ class PatientProfile extends Page
         }
 
         return $patient;
+    }
+
+    public function getCasesProperty(): Collection
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return new Collection();
+        }
+
+        $cases = app(IInjuryService::class)->listForPatient((int) $patient->user_id, (int) auth()->id());
+
+        return $cases
+            ->sort(function (Injury $a, Injury $b): int {
+                $orderA = $a->status === 'active' ? 0 : 1;
+                $orderB = $b->status === 'active' ? 0 : 1;
+                if ($orderA !== $orderB) {
+                    return $orderA <=> $orderB;
+                }
+
+                return ((int) $b->id) <=> ((int) $a->id);
+            })
+            ->values();
+    }
+
+    public function openCreateCaseModal(): void
+    {
+        $this->resetCaseForm();
+        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
+        $this->showCreateCaseModal = true;
+    }
+
+    public function closeCreateCaseModal(): void
+    {
+        $this->showCreateCaseModal = false;
+        $this->resetCaseForm();
+        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
+    }
+
+    public function createCase(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+        $this->validate(StoreCaseRequest::rules());
+
+        app(CreateCaseAction::class)->execute(new CreateCaseData(
+            patientUserId: (int) $patient->user_id,
+            therapistUserId: (int) auth()->id(),
+            title: trim((string) $this->caseForm['title']),
+            diagnose: $this->emptyToNullString($this->caseForm['diagnose'] ?? null),
+            injuryType: $this->emptyToNullString($this->caseForm['injury_type'] ?? null),
+            bodyArea: $this->emptyToNullString($this->caseForm['body_area'] ?? null),
+            severity: $this->emptyToNullString($this->caseForm['severity'] ?? null),
+            cause: $this->emptyToNullString($this->caseForm['cause'] ?? null),
+            injuryDate: $this->emptyToNullString($this->caseForm['injury_date'] ?? null),
+            notes: $this->emptyToNullString($this->caseForm['notes'] ?? null),
+        ));
+
+        $this->closeCreateCaseModal();
+
+        Notification::make()
+            ->title('Case created')
+            ->success()
+            ->send();
     }
 
     public function openPatientInfoSection(): void
@@ -368,6 +458,20 @@ class PatientProfile extends Page
         $trimmed = trim((string) $value);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function resetCaseForm(): void
+    {
+        $this->caseForm = [
+            'title' => '',
+            'body_area' => '',
+            'injury_type' => '',
+            'severity' => '',
+            'cause' => '',
+            'injury_date' => '',
+            'diagnose' => '',
+            'notes' => '',
+        ];
     }
 
     public function getBreadcrumbs(): array

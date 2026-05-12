@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Injuries\Repositories;
+
+use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
+use App\Domains\Injuries\Models\Injury;
+use Illuminate\Database\Eloquent\Collection;
+
+class InjuryRepository implements IInjuryRepository
+{
+    public function createForPatient(CreateCaseData $data): Injury
+    {
+        return Injury::query()->create([
+            'user_id' => $data->patientUserId,
+            'therapist_id' => $data->therapistUserId,
+            'title' => $data->title,
+            'diagnose' => $data->diagnose,
+            'injury_type' => $data->injuryType,
+            'body_area' => $data->bodyArea,
+            'severity' => $data->severity,
+            'cause' => $data->cause,
+            'injury_date' => $data->injuryDate,
+            'status' => $data->status,
+            'notes' => $data->notes,
+        ]);
+    }
+
+    public function listForPatient(int $patientUserId, int $therapistUserId): Collection
+    {
+        return Injury::query()
+            ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function findForPatient(int $injuryId, int $patientUserId): ?Injury
+    {
+        return Injury::query()
+            ->with([
+                'workoutSessions.therapist',
+                'documents.uploader',
+                'physicalAssessments',
+                'lifestyles',
+                'psychologicalRecords',
+            ])
+            ->whereKey($injuryId)
+            ->where('user_id', $patientUserId)
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateCase(Injury $injury, array $attributes): Injury
+    {
+        $injury->update($attributes);
+
+        return $injury->fresh([
+            'workoutSessions.therapist',
+            'documents.uploader',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+    }
+
+    public function closeCase(Injury $injury): Injury
+    {
+        $injury->update([
+            'status' => 'closed',
+            'end_date' => now(),
+        ]);
+
+        return $injury->fresh([
+            'workoutSessions.therapist',
+            'documents.uploader',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+    }
+}
