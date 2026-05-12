@@ -32,6 +32,8 @@ class UpdateExerciseAction
             'body_area' => $data->bodyArea,
             'difficulety_klevel' => $data->difficultyLevel,
             'equipment_needed' => $data->equipmentNeeded,
+            'is_active' => $data->isActive,
+            'is_default' => $data->isDefault,
         ]);
 
         event(new ExerciseUpdated($updated));

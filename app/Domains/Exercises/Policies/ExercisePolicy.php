@@ -11,22 +11,22 @@ class ExercisePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPhysioTherapist();
+        return $user->isPhysioTherapist() || $user->isAdmin();
     }
 
     public function view(User $user, Exercise $exercise): bool
     {
-        return $user->isPhysioTherapist();
+        return $user->isPhysioTherapist() || $user->isAdmin();
     }
 
     public function create(User $user): bool
     {
-        return $user->isPhysioTherapist();
+        return $user->isPhysioTherapist() || $user->isAdmin();
     }
 
     public function update(User $user, Exercise $exercise): bool
     {
-        return $user->isPhysioTherapist();
+        return $user->isPhysioTherapist() || $user->isAdmin();
     }
 
     public function delete(User $user, Exercise $exercise): bool

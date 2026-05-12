@@ -1,0 +1,38 @@
+.admin-exercise-details {
+    padding: 1.25rem 1.35rem 2rem;
+}
+
+.admin-exercise-details__header {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.dark .admin-exercise-details__header {
+    border-bottom-color: rgba(148, 163, 184, 0.22);
+}
+
+.admin-exercise-details__eyebrow {
+    margin: 0 0 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.dark .admin-exercise-details__eyebrow {
+    color: #94a3b8;
+}
+
+.admin-exercise-details__title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+.dark .admin-exercise-details__title {
+    color: #f1f5f9;
+}

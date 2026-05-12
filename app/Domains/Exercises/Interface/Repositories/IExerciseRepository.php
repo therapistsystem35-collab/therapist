@@ -19,4 +19,24 @@ interface IExerciseRepository
     public function update(Exercise $exercise, array $attributes): Exercise;
 
     public function allOrderedByName(): Collection;
+
+    /**
+     * Aggregates for the admin exercises overview (read-only reporting).
+     *
+     * @return array{
+     *     total: int,
+     *     active: int,
+     *     inactive: int,
+     *     default_library: int,
+     *     with_images: int,
+     * }
+     */
+    public function adminLibraryStats(): array;
+
+    /**
+     * Full library rows for admin cards, ordered by name, with image counts.
+     *
+     * @return Collection<int, Exercise>
+     */
+    public function allForAdminCardListOrderedByName(): Collection;
 }

@@ -26,4 +26,18 @@ final class ExerciseLibraryRowPresenter
             'equipment_needed' => (string) ($exercise->equipment_needed ?? ''),
         ];
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function toAdminLibraryArray(Exercise $exercise): array
+    {
+        $row = self::toArray($exercise);
+
+        $row['is_active'] = (bool) $exercise->is_active;
+        $row['is_default'] = (bool) $exercise->is_default;
+        $row['images_count'] = (int) ($exercise->images_count ?? 0);
+
+        return $row;
+    }
 }

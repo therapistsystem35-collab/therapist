@@ -45,6 +45,8 @@ class ExerciseDetails extends Page
             abort(404);
         }
 
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
         $this->authorize('view', $exercise);
 
         $this->exerciseId = $exerciseId;

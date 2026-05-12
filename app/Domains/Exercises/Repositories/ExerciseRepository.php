@@ -27,6 +27,22 @@ class ExerciseRepository implements IExerciseRepository
     ];
 
     /**
+     * @var list<string>
+     */
+    private const ADMIN_CARD_COLUMNS = [
+        'id',
+        'name',
+        'desc',
+        'instructions',
+        'target_munscle',
+        'body_area',
+        'difficulety_klevel',
+        'equipment_needed',
+        'is_active',
+        'is_default',
+    ];
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
     public function create(array $attributes): Exercise
@@ -53,6 +69,26 @@ class ExerciseRepository implements IExerciseRepository
     {
         return Exercise::query()
             ->select(self::LIBRARY_COLUMNS)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function adminLibraryStats(): array
+    {
+        return [
+            'total' => (int) Exercise::query()->count(),
+            'active' => (int) Exercise::query()->where('is_active', true)->count(),
+            'inactive' => (int) Exercise::query()->where('is_active', false)->count(),
+            'default_library' => (int) Exercise::query()->where('is_default', true)->count(),
+            'with_images' => (int) Exercise::query()->has('images')->count(),
+        ];
+    }
+
+    public function allForAdminCardListOrderedByName(): Collection
+    {
+        return Exercise::query()
+            ->select(self::ADMIN_CARD_COLUMNS)
+            ->withCount('images')
             ->orderBy('name')
             ->get();
     }

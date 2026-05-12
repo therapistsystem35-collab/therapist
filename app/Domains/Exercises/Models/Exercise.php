@@ -25,7 +25,20 @@ class Exercise extends Model
         'body_area',
         'difficulety_klevel',
         'equipment_needed',
+        'is_active',
+        'is_default',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'is_default' => 'boolean',
+        ];
+    }
 
     public function images(): HasMany
     {

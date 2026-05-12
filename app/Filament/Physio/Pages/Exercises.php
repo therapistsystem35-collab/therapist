@@ -39,6 +39,8 @@ class Exercises extends Page
 
     public function mount(IExerciseRepository $exerciseRepository): void
     {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
         $this->authorize('viewAny', Exercise::class);
 
         $this->libraryRows = $exerciseRepository
@@ -64,6 +66,8 @@ class Exercises extends Page
      */
     public function createExercise(array $payload): array
     {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
         $this->authorize('create', Exercise::class);
 
         $payload = $this->prepareExercisePayload($payload);
@@ -122,6 +126,8 @@ class Exercises extends Page
      */
     public function updateExercise(int $id, array $payload): array
     {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
         $exercise = Exercise::query()->find($id);
 
         if ($exercise === null) {
@@ -155,6 +161,8 @@ class Exercises extends Page
             bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
             difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
             equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
+            isActive: (bool) $exercise->is_active,
+            isDefault: (bool) $exercise->is_default,
         );
 
         try {

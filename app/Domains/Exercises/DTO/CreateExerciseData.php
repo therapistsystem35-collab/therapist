@@ -14,5 +14,7 @@ readonly class CreateExerciseData
         public ?string $bodyArea,
         public ?string $difficultyLevel,
         public ?string $equipmentNeeded,
+        public bool $isActive = true,
+        public bool $isDefault = true,
     ) {}
 }
