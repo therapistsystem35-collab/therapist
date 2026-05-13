@@ -75,6 +75,8 @@
                         ->count();
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $surgicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientSurgicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $patientNotesUrl = \App\Filament\Physio\Patients\Pages\PatientNotes::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
@@ -773,7 +775,7 @@
                         <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Chronic diseases, allergies</p>
                     </a>
 
-                    <a href="{{ $medicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                    <a href="{{ $surgicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
                         <div class="physio-pp-folder-icon" style="background: #fbeaf0;">
                             <i class="ti ti-scissors" style="color: #993556;" aria-hidden="true"></i>
                         </div>
@@ -784,7 +786,7 @@
                         <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Past surgeries &amp; dates</p>
                     </a>
 
-                    <a href="{{ $medicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                    <a href="{{ $rehabilitationUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
                         <div class="physio-pp-folder-icon" style="background: #e1f5ee;">
                             <i class="ti ti-activity" style="color: #0f6e56;" aria-hidden="true"></i>
                         </div>
