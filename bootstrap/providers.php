@@ -4,6 +4,7 @@ return [
     App\Providers\AppServiceProvider::class,
     App\Providers\PatientServiceProvider::class,
     App\Providers\InjuryServiceProvider::class,
+    App\Providers\SessionServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,

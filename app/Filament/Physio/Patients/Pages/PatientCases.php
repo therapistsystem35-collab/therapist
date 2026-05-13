@@ -48,6 +48,11 @@ class PatientCases extends Page
 
     protected ?string $subheading = '';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isPhysioTherapist() ?? false;
+    }
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
