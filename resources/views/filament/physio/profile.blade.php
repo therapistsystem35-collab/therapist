@@ -573,51 +573,132 @@
             @endif
 
             {{-- 5. Medication / Antecedents --}}
-            <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
-                        Medication / antecedents
+            <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
+                        Medication / Antecedents
                     </p>
-                    <a
-                        href="{{ $patientCasesUrl }}"
-                        style="font-size: 11px; padding: 4px 10px; color: #185fa5; border: 0.5px solid #b5d4f4; border-radius: 8px; background: transparent; cursor: pointer; text-decoration: none; display: inline-block;"
-                    >
-                        + Add
-                    </a>
+                    @if (! $this->showAddMedication)
+                        <button type="button" wire:click="showAddMedicationForm" style="font-size:11px; padding:4px 12px; color:#185FA5; border:1px solid #B5D4F4; border-radius:8px; background:transparent; cursor:pointer;">
+                            + Add
+                        </button>
+                    @endif
                 </div>
-                <table style="width: 100%; border-collapse: collapse;">
+
+                <table style="width:100%; border-collapse:collapse;">
                     <thead>
-                        <tr>
-                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">#</th>
-                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Medicine</th>
-                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Start date</th>
-                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Dose / freq.</th>
-                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Comments (allergic to...)</th>
-                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Actions</th>
+                        <tr style="border-bottom:1px solid #f3f4f6;">
+                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px 8px 8px 0; text-align:left; width:28px;">#</th>
+                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Medicine</th>
+                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Start date</th>
+                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Dose / Freq.</th>
+                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Comments</th>
+                            <th style="width:100px;"></th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse ($patient->medicationHistory as $med)
-                            @php
-                                $doseLine = trim(trim((string) ($med->dosage ?? '')).' '.trim((string) ($med->frequency ?? '')));
-                            @endphp
-                            <tr>
-                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $loop->iteration }}</td>
-                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $med->medicationm_name }}</td>
-                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $med->start_date?->format('M d, Y') ?? '—' }}</td>
-                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $doseLine !== '' ? $doseLine : '—' }}</td>
-                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-tertiary);">—</td>
-                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-tertiary);">—</td>
-                            </tr>
+                        @forelse ($this->medications as $index => $medication)
+                            @if ($this->editingMedicationId === $medication->id)
+                                <tr style="border-bottom:1px solid #f3f4f6; background:#f9fafb;">
+                                    <td style="padding:8px 8px 8px 0; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
+                                    <td style="padding:8px;">
+                                        <input type="text" wire:model="medEditForm_name" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                        @error('medEditForm_name')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                    </td>
+                                    <td style="padding:8px;">
+                                        <input type="date" wire:model="medEditForm_start_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none; margin-bottom:6px;">
+                                        <input type="date" wire:model="medEditForm_end_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                        @error('medEditForm_start_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                        @error('medEditForm_end_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                    </td>
+                                    <td style="padding:8px;">
+                                        <input type="text" wire:model="medEditForm_dosage" placeholder="e.g. 500mg twice daily" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                        @error('medEditForm_dosage')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                    </td>
+                                    <td style="padding:8px;">
+                                        <input type="text" wire:model="medEditForm_frequency" placeholder="Allergic to..." style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                        @error('medEditForm_frequency')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                    </td>
+                                    <td style="padding:8px;">
+                                        <div style="display:flex; gap:6px;">
+                                            <button type="button" wire:click="updateMedication" wire:loading.attr="disabled" style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Save</button>
+                                            <button type="button" wire:click="cancelEditMedication" wire:loading.attr="disabled" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @elseif ($this->deletingMedicationId === $medication->id)
+                                <tr style="border-bottom:1px solid #f3f4f6; background:#fef2f2;">
+                                    <td colspan="5" style="padding:12px 8px;">
+                                        <p style="font-size:13px; color:#dc2626;">
+                                            Are you sure you want to delete
+                                            <strong>{{ $medication->medicationm_name }}</strong>?
+                                            This cannot be undone.
+                                        </p>
+                                    </td>
+                                    <td style="padding:8px;">
+                                        <div style="display:flex; gap:6px;">
+                                            <button type="button" wire:click="deleteMedication" wire:loading.attr="disabled" style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Delete</button>
+                                            <button type="button" wire:click="cancelDeleteMedication" wire:loading.attr="disabled" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @else
+                                <tr style="border-bottom:1px solid #f3f4f6;">
+                                    <td style="padding:10px 8px 10px 0; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
+                                    <td style="padding:10px 8px; font-size:13px; font-weight:500; color:#111827;">{{ $medication->medicationm_name }}</td>
+                                    <td style="padding:10px 8px; font-size:13px; color:#374151;">{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
+                                    <td style="padding:10px 8px; font-size:13px; color:#374151;">
+                                        {{ $medication->dosage ?? '—' }}
+                                        @if ($medication->frequency)
+                                            · {{ $medication->frequency }}
+                                        @endif
+                                    </td>
+                                    <td style="padding:10px 8px; font-size:13px; color:#374151;">—</td>
+                                    <td style="padding:10px 8px;">
+                                        <div style="display:flex; gap:8px;">
+                                            <button type="button" wire:click="editMedication({{ (int) $medication->id }})" style="font-size:11px; color:#185FA5; background:none; border:none; cursor:pointer;">Edit</button>
+                                            <button type="button" wire:click="confirmDeleteMedication({{ (int) $medication->id }})" style="font-size:11px; color:#dc2626; background:none; border:none; cursor:pointer;">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endif
                         @empty
-                            <tr>
-                                <td colspan="6" style="padding: 0; border: none;">
-                                    <p style="text-align: center; padding: 16px 0; font-size: 12px; color: var(--color-text-tertiary); margin: 0;">
-                                        No medication records yet.
-                                    </p>
+                            @if (! $this->showAddMedication)
+                                <tr>
+                                    <td colspan="6" style="padding:20px 0; text-align:center; font-size:12px; color:#9ca3af;">No medication records yet.</td>
+                                </tr>
+                            @endif
+                        @endforelse
+
+                        @if ($this->showAddMedication)
+                            <tr style="border-bottom:1px solid #f3f4f6; background:#f0f9ff;">
+                                <td style="padding:8px 8px 8px 0; font-size:12px; color:#9ca3af;">{{ $this->medications->count() + 1 }}</td>
+                                <td style="padding:8px;">
+                                    <input type="text" wire:model="medForm_name" placeholder="Medicine name *" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                    @error('medForm_name')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                </td>
+                                <td style="padding:8px;">
+                                    <input type="date" wire:model="medForm_start_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none; margin-bottom:6px;">
+                                    <input type="date" wire:model="medForm_end_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                    @error('medForm_start_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                    @error('medForm_end_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                </td>
+                                <td style="padding:8px;">
+                                    <input type="text" wire:model="medForm_dosage" placeholder="e.g. 500mg twice daily" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                    @error('medForm_dosage')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                </td>
+                                <td style="padding:8px;">
+                                    <input type="text" wire:model="medForm_frequency" placeholder="Allergic to..." style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                    @error('medForm_frequency')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                </td>
+                                <td style="padding:8px;">
+                                    <div style="display:flex; gap:6px;">
+                                        <button type="button" wire:click="saveMedication" wire:loading.attr="disabled" style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Save</button>
+                                        <button type="button" wire:click="cancelAddMedication" wire:loading.attr="disabled" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                    </div>
                                 </td>
                             </tr>
-                        @endforelse
+                        @endif
                     </tbody>
                 </table>
             </div>
