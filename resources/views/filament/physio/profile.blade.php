@@ -23,12 +23,10 @@
         class="patients-page page-container"
         style="background-color: #f9fafb; min-height: 100vh; padding: 24px 32px;"
         x-data="{
-            showCasesList: false,
             patientInfoToast: false,
             patientInfoToastMsg: '',
         }"
         @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
-        @keydown.escape.window="showCasesList = false"
     >
         @if ($patient)
             @php
@@ -79,7 +77,6 @@
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $patientNotesUrl = \App\Filament\Physio\Patients\Pages\PatientNotes::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $patientId], panel: 'physio');
-                $patientCasesUrl = \App\Filament\Physio\Patients\Pages\PatientCases::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
             @endphp
 
@@ -107,7 +104,7 @@
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
                         <button
                             type="button"
-                            wire:click="openCreateCaseModal"
+                            onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ $patient->id }}'"
                             style="background: #185fa5; color: #fff; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
                             + New Case
@@ -756,7 +753,7 @@
                 </p>
 
                 <div class="physio-pp-folder-grid">
-                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" @click="showCasesList = true">
+                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ $patient->id }}'">
                         <div class="physio-pp-folder-icon" style="background: #e6f1fb;">
                             <i class="ti ti-folder" style="color: #185fa5;" aria-hidden="true"></i>
                         </div>
@@ -822,101 +819,6 @@
                 </div>
             </div>
 
-            {{-- Cases list overlay (Cases folder) --}}
-            <div
-                class="physio-pp-cases-backdrop"
-                x-cloak
-                x-show="showCasesList"
-                x-transition.opacity
-                style="position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px;"
-                @click.self="showCasesList = false"
-            >
-                <div
-                    style="background-color: #ffffff; border-radius: 12px; max-width: 960px; width: 100%; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #e5e7eb;"
-                    @click.stop
-                >
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e5e7eb;">
-                        <p style="margin: 0; font-size: 16px; font-weight: 600; color: var(--color-text-primary);">Cases</p>
-                        <button
-                            type="button"
-                            style="border: none; background: transparent; cursor: pointer; padding: 4px; color: var(--color-text-tertiary);"
-                            @click="showCasesList = false"
-                            aria-label="Close"
-                        >
-                            <svg style="width: 22px; height: 22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-                    <div style="overflow: auto; padding: 0 18px 18px;">
-                        @if ($cases->isNotEmpty())
-                            <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
-                                <thead>
-                                    <tr>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 8px 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">#</th>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Case Title</th>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Body Area</th>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Severity</th>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Status</th>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Start Date</th>
-                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0 8px 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($cases as $index => $case)
-                                        <tr>
-                                            <td style="font-size: 13px; padding: 10px 8px 10px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-secondary);">{{ $index + 1 }}</td>
-                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; font-weight: 500; color: var(--color-text-primary);">{{ $case->title ?: 'Untitled case' }}</td>
-                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">
-                                                @if ($case->body_area)
-                                                    {{ $case->body_area }}
-                                                @else
-                                                    <span class="physio-pp-mk-dash">—</span>
-                                                @endif
-                                            </td>
-                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">
-                                                @if ($case->severity === 'severe')
-                                                    Severe
-                                                @elseif ($case->severity === 'moderate')
-                                                    Moderate
-                                                @elseif ($case->severity === 'mild')
-                                                    Mild
-                                                @else
-                                                    <span class="physio-pp-mk-dash">—</span>
-                                                @endif
-                                            </td>
-                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">
-                                                @if ($case->status === 'active')
-                                                    Active
-                                                @elseif ($case->status === 'on_hold')
-                                                    On Hold
-                                                @else
-                                                    Closed
-                                                @endif
-                                            </td>
-                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-secondary);">
-                                                {{ $case->injury_date?->format('M d, Y') ?? '—' }}
-                                            </td>
-                                            <td style="font-size: 13px; padding: 10px 0 10px 8px; border-bottom: 1px solid #e5e7eb;">
-                                                <a
-                                                    href="{{ route('physio.patients.case', ['patient_id' => $patient->id, 'case_id' => $case->id]) }}"
-                                                    style="font-size: 12px; font-weight: 500; color: #185fa5; text-decoration: none; border: 0.5px solid #b5d4f4; border-radius: 8px; padding: 4px 10px; display: inline-block;"
-                                                >
-                                                    View Details
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        @else
-                            <p style="text-align: center; padding: 32px 12px; font-size: 13px; color: var(--color-text-tertiary); margin: 0;">
-                                No cases yet. Use + New Case to create the first case.
-                            </p>
-                        @endif
-                    </div>
-                </div>
-            </div>
         @endif
 
         @if ($this->showCreateCaseModal)

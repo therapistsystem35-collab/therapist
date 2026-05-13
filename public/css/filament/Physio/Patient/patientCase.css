@@ -174,3 +174,8 @@
 .physio-case-btn--success-outline:hover {
     background: #f0fdf4;
 }
+
+/* Cases list page (PatientCases) — hook for future layout tweaks */
+.cases-page {
+    /* placeholder for future custom styles */
+}
