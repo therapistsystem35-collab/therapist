@@ -27,9 +27,54 @@ class PatientProfile extends Page
     public array $folders = [];
 
     /**
-     * @var array<string, mixed>
+     * Referral, diagnosis & general note (used by other profile cards).
+     *
+     * @var array<string, string>
      */
-    public array $profileForm = [];
+    public array $profileForm = [
+        'reffered_by' => '',
+        'referred_date' => '',
+        'diagnosis' => '',
+        'note' => '',
+    ];
+
+    public bool $editingPatientInfo = false;
+
+    public string $profileForm_first_name = '';
+
+    public string $profileForm_middle_name = '';
+
+    public string $profileForm_last_name = '';
+
+    public ?string $profileForm_nationality = null;
+
+    public string $profileForm_nationality_other = '';
+
+    public ?string $profileForm_dob = null;
+
+    public ?string $profileForm_gender = null;
+
+    public ?string $profileForm_phone = null;
+
+    public ?string $profileForm_family_tel = null;
+
+    public ?string $profileForm_address = null;
+
+    public ?string $profileForm_profession = null;
+
+    public ?string $profileForm_educational_level = null;
+
+    public ?string $profileForm_marital_status = null;
+
+    public ?int $profileForm_nb_children = null;
+
+    public ?string $profileForm_mother_name = null;
+
+    public ?string $profileForm_father_name = null;
+
+    public ?string $profileForm_first_visit_date = null;
+
+    public ?string $profileForm_email = null;
 
     /**
      * @var array<string, string|null>
@@ -44,8 +89,6 @@ class PatientProfile extends Page
         'diagnose' => '',
         'notes' => '',
     ];
-
-    public bool $editingPatientInfo = false;
 
     public bool $editingReferral = false;
 
@@ -87,45 +130,77 @@ class PatientProfile extends Page
 
     private function fillProfileFormFromPatient(Patient $patient): void
     {
-        $presets = ['L', 'Syr', 'Pal'];
-        $nat = $patient->nationality;
-        if ($nat === null || $nat === '') {
-            $nationality = '';
-            $nationalityOther = '';
-        } elseif (in_array($nat, $presets, true)) {
-            $nationality = $nat;
-            $nationalityOther = '';
-        } else {
-            $nationality = 'Other';
-            $nationalityOther = $nat;
-        }
-
         $this->profileForm = [
-            'first_name' => $patient->first_name,
-            'middle_name' => $patient->middle_name ?? '',
-            'last_name' => $patient->last_name,
-            'file_no' => $patient->file_no,
-            'physio_code' => $patient->physio_code ?? '',
-            'dob' => $patient->dob?->format('Y-m-d') ?? '',
-            'gender' => $patient->gender ?? '',
-            'phone' => $patient->phone ?? '',
-            'family_tel' => $patient->family_tel ?? '',
-            'mother_name' => $patient->mother_name ?? '',
-            'father_name' => $patient->father_name ?? '',
-            'nationality' => $nationality,
-            'nationality_other' => $nationalityOther,
-            'address' => $patient->address ?? '',
-            'profession' => $patient->profession ?? '',
-            'educational_level' => $patient->educational_level ?? '',
-            'marital_status' => $patient->marital_status ?? '',
-            'nb_children' => $patient->nb_children !== null ? (string) $patient->nb_children : '',
             'reffered_by' => $patient->reffered_by ?? '',
             'referred_date' => $patient->referred_date?->format('Y-m-d') ?? '',
             'diagnosis' => $patient->diagnosis ?? '',
-            'first_visit_date' => $patient->first_visit_date?->format('Y-m-d') ?? '',
             'note' => $patient->note ?? '',
-            'email' => $patient->email ?? '',
         ];
+        $this->fillPatientInfoPropertiesFromPatient($patient);
+    }
+
+    private function fillPatientInfoPropertiesFromPatient(Patient $patient): void
+    {
+        $presets = ['L', 'Syr', 'Pal'];
+        $nat = $patient->nationality;
+        if ($nat === null || $nat === '') {
+            $this->profileForm_nationality = null;
+            $this->profileForm_nationality_other = '';
+        } elseif (in_array($nat, $presets, true)) {
+            $this->profileForm_nationality = $nat;
+            $this->profileForm_nationality_other = '';
+        } else {
+            $this->profileForm_nationality = 'Other';
+            $this->profileForm_nationality_other = (string) $nat;
+        }
+
+        $this->profileForm_first_name = $patient->first_name ?? '';
+        $this->profileForm_middle_name = $patient->middle_name ?? '';
+        $this->profileForm_last_name = $patient->last_name ?? '';
+        $this->profileForm_dob = $patient->dob?->format('Y-m-d');
+        $this->profileForm_gender = $patient->gender;
+        $this->profileForm_phone = $patient->phone;
+        $this->profileForm_family_tel = $patient->family_tel;
+        $this->profileForm_address = $patient->address;
+        $this->profileForm_profession = $patient->profession;
+        $this->profileForm_educational_level = $patient->educational_level;
+        $this->profileForm_marital_status = $patient->marital_status;
+        $this->profileForm_nb_children = $patient->nb_children;
+        $this->profileForm_mother_name = $patient->mother_name;
+        $this->profileForm_father_name = $patient->father_name;
+        $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
+        $this->profileForm_email = $patient->email;
+    }
+
+    private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
+    {
+        $nationality = $this->profileForm_nationality ?? '';
+        $nationalityOther = $nationality === 'Other' ? $this->profileForm_nationality_other : '';
+
+        $nbChildren = $this->profileForm_nb_children !== null ? (string) $this->profileForm_nb_children : '';
+
+        $this->profileForm = array_merge($this->profileForm, [
+            'first_name' => $this->profileForm_first_name,
+            'middle_name' => $this->profileForm_middle_name ?? '',
+            'last_name' => $this->profileForm_last_name,
+            'file_no' => $patient->file_no,
+            'physio_code' => $patient->physio_code ?? '',
+            'dob' => $this->profileForm_dob ?? '',
+            'gender' => $this->profileForm_gender ?? '',
+            'phone' => $this->profileForm_phone ?? '',
+            'family_tel' => $this->profileForm_family_tel,
+            'mother_name' => $this->profileForm_mother_name ?? '',
+            'father_name' => $this->profileForm_father_name ?? '',
+            'nationality' => $nationality,
+            'nationality_other' => $nationalityOther,
+            'address' => $this->profileForm_address ?? '',
+            'profession' => $this->profileForm_profession ?? '',
+            'educational_level' => $this->profileForm_educational_level ?? '',
+            'marital_status' => $this->profileForm_marital_status ?? '',
+            'nb_children' => $nbChildren,
+            'first_visit_date' => $this->profileForm_first_visit_date ?? '',
+            'email' => $this->profileForm_email ?? '',
+        ]);
     }
 
     public function getPatientProperty(): ?Patient
@@ -151,7 +226,7 @@ class PatientProfile extends Page
         $patient = $this->patient;
 
         if ($patient === null) {
-            return new Collection();
+            return new Collection;
         }
 
         $cases = app(IInjuryService::class)->listForPatient((int) $patient->user_id, (int) auth()->id());
@@ -232,7 +307,7 @@ class PatientProfile extends Page
             return;
         }
 
-        $this->fillPatientInfoFromPatient($patient);
+        $this->fillProfileFormFromPatient($patient);
         $this->editingPatientInfo = false;
         $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
     }
@@ -246,23 +321,21 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
         $this->normalizeNbChildrenForForm();
         $this->normalizeOptionalInternationalPhone('family_tel');
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id),
+            UpdatePhysioPatientProfileRequest::rules($patient->id),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
         $this->persistProfileDetails($patient);
         $this->editingPatientInfo = false;
 
-        Notification::make()
-            ->title('Saved')
-            ->success()
-            ->duration(2500)
-            ->send();
+        $this->dispatch('notify', message: 'Patient info saved successfully.');
     }
 
     public function editReferral(): void
@@ -290,6 +363,8 @@ class PatientProfile extends Page
         }
 
         $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::referralRules(),
@@ -331,6 +406,8 @@ class PatientProfile extends Page
         }
 
         $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::noteRules(),
@@ -434,11 +511,6 @@ class PatientProfile extends Page
         if ($v === '') {
             $this->profileForm['nationality'] = null;
         }
-    }
-
-    private function fillPatientInfoFromPatient(Patient $patient): void
-    {
-        $this->fillProfileFormFromPatient($patient);
     }
 
     private function fillReferralFromPatient(Patient $patient): void
