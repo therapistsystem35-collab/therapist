@@ -1,0 +1,87 @@
+/* Layout + non-theme hooks only; backgrounds/borders are inline hex on this page. */
+.physio-pp-header-pills-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.physio-pp-folder-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+    font-size: 18px;
+    line-height: 1;
+}
+.physio-pp-folder-icon .ti {
+    font-size: 18px;
+    line-height: 1;
+}
+.physio-pp-patient-records {
+    margin-top: 24px;
+    margin-bottom: 12px;
+}
+.physio-pp-mk-label {
+    font-size: 11px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+.physio-pp-mk-value {
+    font-size: 13px;
+    color: #111827;
+    font-weight: 500;
+}
+.physio-pp-mk-dash {
+    color: #9ca3af;
+}
+.physio-pp-stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    margin: 0 0 6px;
+}
+.physio-pp-stat-value {
+    font-size: 13px;
+    font-weight: 500;
+    color: #111827;
+    margin: 0;
+}
+.physio-pp-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+.physio-pp-folder-card {
+    transition: border-color 0.15s, box-shadow 0.15s;
+    text-align: left;
+    width: 100%;
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    box-sizing: border-box;
+}
+.physio-pp-folder-card:hover {
+    border-color: #d1d5db !important;
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06);
+}
+.physio-pp-cases-backdrop[x-cloak] {
+    display: none !important;
+}
+@media (max-width: 900px) {
+    .physio-pp-stat-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .physio-pp-folder-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+@media (max-width: 640px) {
+    .physio-pp-patient-info-read-grid {
+        grid-template-columns: 1fr !important;
+    }
+}

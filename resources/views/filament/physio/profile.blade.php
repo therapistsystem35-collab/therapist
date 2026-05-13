@@ -10,96 +10,207 @@
         href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}"
         rel="stylesheet"
     >
+    <link
+        href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}"
+        rel="stylesheet"
+    >
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
+    >
 
     <div
         class="patients-page page-container"
-        data-folder-base-url="{{ \App\Filament\Physio\Patients\Pages\PatientFolder::getUrl(panel: 'physio') }}"
-        data-patient-id="{{ $patientId }}"
-        data-folders='@json($folders)'
-        x-data="physioProfilePage($el)"
+        style="background-color: #f9fafb; min-height: 100vh; padding: 24px 32px;"
+        x-data="{ showCasesList: false }"
+        @keydown.escape.window="showCasesList = false"
     >
         @if ($patient)
-        @php
-            $cases = $this->cases;
-            $natRead = $patient->nationality;
-            $natDisplay = match ($natRead) {
-                'L' => 'L',
-                'Syr' => 'Syr.',
-                'Pal' => 'Pal.',
-                null, '' => null,
-                default => $natRead,
-            };
-        @endphp
-        <div class="physio-pp-page-wrap">
-            <div class="patient-summary-card">
-                <div class="patient-summary-header">
-                    <div class="patient-identity">
-                        <div class="patient-avatar-lg">{{ strtoupper($patient->initials()) }}</div>
-                        <div>
-                            <p class="page-eyebrow">Patient Profile</p>
-                            <h2 class="patient-name">{{ $patient->fullName() }}</h2>
-                            <div class="physio-pp-header-pills" aria-label="Patient identifiers">
-                                <span class="physio-pp-header-pill">
-                                    <span class="physio-pp-header-pill-label">File No</span>
-                                    <span class="physio-pp-header-pill-value">{{ $patient->file_no }}</span>
-                                </span>
-                                <span class="physio-pp-header-pill">
-                                    <span class="physio-pp-header-pill-label">Phy Code</span>
-                                    <span class="physio-pp-header-pill-value">
-                                        @if ($patient->physio_code)
-                                            {{ $patient->physio_code }}
-                                        @else
-                                            <span class="physio-pp-dash">—</span>
-                                        @endif
-                                    </span>
-                                </span>
-                            </div>
-                            <p class="patient-basic-line">
-                                {{ $patient->age }} years
-                                @if ($patient->gender)
-                                    • {{ ucfirst((string) $patient->gender) }}
-                                @endif
-                                @if ($patient->phone)
-                                    • {{ $patient->phone }}
-                                @endif
-                            </p>
-                        </div>
-                    </div>
-                    <div class="patient-summary-actions">
-                        <button class="secondary-btn" type="button" wire:click="openPatientInfoSection">Edit Patient</button>
-                        <button class="danger-btn" type="button">Delete Patient</button>
+            @php
+                $cases = $this->cases;
+                $injuryIds = $cases->pluck('id')->filter()->values();
+                $natRead = $patient->nationality;
+                $natDisplay = match ($natRead) {
+                    'L' => 'L',
+                    'Syr' => 'Syr.',
+                    'Pal' => 'Pal.',
+                    null, '' => null,
+                    default => $natRead,
+                };
+                $genderFull = match ($patient->gender) {
+                    'male' => 'Male',
+                    'female' => 'Female',
+                    default => null,
+                };
+                $ageDisplay = $patient->dob === null || $patient->age <= 0 ? null : (string) $patient->age;
+
+                $lastSession = $injuryIds->isEmpty()
+                    ? null
+                    : \App\Domains\Sessions\Models\WorkoutSession::query()
+                        ->whereIn('injury_id', $injuryIds)
+                        ->orderByDesc('session_date')
+                        ->orderByDesc('id')
+                        ->first();
+
+                $nextAppointment = $patient->appointments()
+                    ->whereNull('cancelled_at')
+                    ->whereDate('date', '>=', now()->toDateString())
+                    ->orderBy('date')
+                    ->orderBy('start_time')
+                    ->first();
+
+                $medicalFilled = $patient->medicalHistory()->exists();
+                $surgicalCount = $patient->surgicalHistory()->count();
+                $rehabCount = $patient->previousRehabilation()->count();
+                $documentsCount = $patient->documents()->count();
+                $clinicalNotesCount = $injuryIds->isEmpty()
+                    ? 0
+                    : \App\Domains\Sessions\Models\WorkoutSession::query()
+                        ->whereIn('injury_id', $injuryIds)
+                        ->whereNotNull('notes')
+                        ->where('notes', '!=', '')
+                        ->count();
+
+                $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $patientNotesUrl = \App\Filament\Physio\Patients\Pages\PatientNotes::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $patientCasesUrl = \App\Filament\Physio\Patients\Pages\PatientCases::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
+            @endphp
+
+            {{-- 1. Breadcrumb + page title --}}
+            <p style="font-size: 12px; color: var(--color-text-tertiary);">
+                Patients › {{ $patient->fullName() }}
+            </p>
+            <p style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px;">
+                {{ $patient->fullName() }}
+            </p>
+
+            {{-- 2. Header card --}}
+            <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+                    <p style="font-size: 10px; font-weight: 600; color: #185fa5; text-transform: uppercase; letter-spacing: 0.06em; margin: 0;">
+                        Patient profile
+                    </p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
+                        <button
+                            type="button"
+                            wire:click="openCreateCaseModal"
+                            style="background: #185fa5; color: #fff; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                        >
+                            + New Case
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="openPatientInfoSection"
+                            style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                        >
+                            Edit Patient
+                        </button>
+                        <button
+                            type="button"
+                            style="border: 1px solid rgb(254 202 202); color: rgb(220 38 38); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                        >
+                            Delete Patient
+                        </button>
                     </div>
                 </div>
 
-                <div class="patient-activity-grid">
-                    <div class="activity-card">
-                        <span class="label">Last session</span>
-                        <span class="value">—</span>
-                        <span class="meta">No sessions recorded yet.</span>
+                <div style="display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px;">
+                    <div
+                        style="width: 48px; height: 48px; border-radius: 9999px; background: #e6f1fb; color: #185fa5; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; flex-shrink: 0;"
+                        aria-hidden="true"
+                    >
+                        {{ strtoupper($patient->initials()) }}
                     </div>
-                    <div class="activity-card">
-                        <span class="label">Next appointment</span>
-                        <span class="value">—</span>
-                        <span class="meta">Schedule from Appointments.</span>
+                    <div style="min-width: 0;">
+                        <p style="font-size: 18px; font-weight: 500; color: #111827; margin: 0 0 8px;">
+                            {{ $patient->fullName() }}
+                        </p>
+                        <div class="physio-pp-header-pills-row">
+                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
+                                <span>File No</span>
+                                <span style="font-weight: 600; color: #111827;">{{ $patient->file_no }}</span>
+                            </span>
+                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
+                                <span>Phy Code</span>
+                                <span style="font-weight: 600; color: {{ $patient->physio_code ? '#111827' : '#9ca3af' }};">{{ $patient->physio_code ?: '—' }}</span>
+                            </span>
+                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
+                                <span>Age</span>
+                                <span style="font-weight: 600; color: #111827;">{{ $ageDisplay ?? '—' }}</span>
+                            </span>
+                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
+                                <span>Gender</span>
+                                <span style="font-weight: 600; color: #111827;">{{ $genderFull ?? '—' }}</span>
+                            </span>
+                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
+                                <span>Phone</span>
+                                <span style="font-weight: 600; color: {{ $patient->phone ? '#111827' : '#9ca3af' }};">{{ $patient->phone ?: '—' }}</span>
+                            </span>
+                        </div>
                     </div>
-                    <div class="activity-card quick-actions-card">
-                        <span class="label">Quick actions</span>
-                        <div class="quick-actions">
-                            <button class="secondary-btn" type="button">Add Note</button>
-                            <button class="secondary-btn" type="button">Upload File</button>
-                            <button class="secondary-btn" type="button">Schedule Appointment</button>
+                </div>
+
+                <div style="border-top: 1px solid #e5e7eb; margin: 0 0 16px;"></div>
+
+                <div class="physio-pp-stat-grid" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px;">
+                    <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
+                        <p class="physio-pp-stat-label">Last session</p>
+                        <p class="physio-pp-stat-value">
+                            @if ($lastSession?->session_date)
+                                {{ $lastSession->session_date->format('M d, Y') }}
+                            @else
+                                <span class="physio-pp-mk-dash">No sessions yet</span>
+                            @endif
+                        </p>
+                    </div>
+                    <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
+                        <p class="physio-pp-stat-label">Next appointment</p>
+                        <p class="physio-pp-stat-value">
+                            @if ($nextAppointment?->date)
+                                {{ $nextAppointment->date->format('M d, Y') }}
+                            @else
+                                <span class="physio-pp-mk-dash">Schedule from appointments</span>
+                            @endif
+                        </p>
+                    </div>
+                    <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
+                        <p class="physio-pp-stat-label">Quick actions</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                            <button
+                                type="button"
+                                wire:click="editNote"
+                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer;"
+                            >
+                                Add note
+                            </button>
+                            <a
+                                href="{{ $patientFilesUrl }}"
+                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; text-decoration: none; display: inline-block;"
+                            >
+                                Upload file
+                            </a>
+                            <a
+                                href="{{ $appointmentsUrl }}"
+                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; text-decoration: none; display: inline-block;"
+                            >
+                                Schedule
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {{-- Section 1: Patient Info --}}
-            <div id="section-patient-info" class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-                <div class="physio-pp-section-header">
-                    <h3 class="physio-pp-section-title">Patient Info</h3>
+            {{-- 3. Patient Info --}}
+            <div id="section-patient-info" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
+                        Patient info
+                    </p>
                     @if (! $this->editingPatientInfo)
-                        <button type="button" wire:click="editPatientInfo" class="physio-pp-edit-btn">
-                            <svg class="physio-pp-icon-pencil" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <button type="button" wire:click="editPatientInfo" class="physio-pp-edit-btn" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 13px;">
+                            <svg class="physio-pp-icon-pencil" style="width: 16px; height: 16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                             </svg>
                             Edit
@@ -237,120 +348,137 @@
                         <button type="button" wire:click="savePatientInfo" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
                     </div>
                 @else
-                    <div class="physio-pp-patient-info-grid">
-                        <div class="physio-pp-patient-info-col">
-                            <div>
-                                <p class="physio-pp-read-label">Full name</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->fullName() }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">DOB</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
-                                    @if ($patient->dob)
-                                        {{ $patient->dob->format('Y-m-d') }}
-                                    @else
-                                        <span class="physio-pp-dash">—</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Address</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
-                                    @if ($patient->address)
-                                        {{ $patient->address }}
-                                    @else
-                                        <span class="physio-pp-dash">—</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Profession</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
-                                    @if ($patient->profession)
-                                        {{ $patient->profession }}
-                                    @else
-                                        <span class="physio-pp-dash">—</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Social status</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->marital_status ? ucfirst((string) $patient->marital_status) : '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Nb of children</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->nb_children !== null ? $patient->nb_children : '—' }}</p>
-                            </div>
+                    <div class="physio-pp-patient-info-read-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px;">
+                        <div>
+                            <p class="physio-pp-mk-label">Full name</p>
+                            <p class="physio-pp-mk-value">{{ $patient->fullName() }}</p>
                         </div>
-                        <div class="physio-pp-patient-info-col">
-                            <div>
-                                <p class="physio-pp-read-label">Nationality</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
-                                    @if ($natDisplay !== null && $natDisplay !== '')
-                                        <span class="physio-pp-badge-read">{{ $natDisplay }}</span>
-                                    @else
-                                        <span class="physio-pp-dash">—</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Gender</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
-                                    @if ($patient->gender === 'female')
-                                        <span class="physio-pp-badge-read">F</span>
-                                    @elseif ($patient->gender === 'male')
-                                        <span class="physio-pp-badge-read">M</span>
-                                    @else
-                                        <span class="physio-pp-dash">—</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Tel.</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->phone ?: '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Family Tel.</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->family_tel ?: '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Level of education</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->educational_level ?: '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Mother name</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->mother_name ?: '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Father name</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->father_name ?: '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Date of 1st visit</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->first_visit_date?->format('Y-m-d') ?? '—' }}</p>
-                            </div>
-                            <div>
-                                <p class="physio-pp-read-label">Patient email (record)</p>
-                                <p class="physio-pp-read-value text-sm font-medium text-gray-800">
-                                    @if ($patient->email)
-                                        {{ $patient->email }}
-                                    @else
-                                        <span class="physio-pp-dash">—</span>
-                                    @endif
-                                </p>
-                            </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Nationality</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($natDisplay !== null && $natDisplay !== '')
+                                    {{ $natDisplay }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">DOB</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->dob)
+                                    {{ $patient->dob->format('M d, Y') }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Gender</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($genderFull)
+                                    {{ $genderFull }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Address</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->address)
+                                    {{ $patient->address }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Tel.</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->phone)
+                                    {{ $patient->phone }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Profession</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->profession)
+                                    {{ $patient->profession }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Family tel.</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->family_tel)
+                                    {{ $patient->family_tel }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Social status</p>
+                            <p class="physio-pp-mk-value">{{ $patient->marital_status ? ucfirst((string) $patient->marital_status) : '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Level of education</p>
+                            <p class="physio-pp-mk-value">{{ $patient->educational_level ? $patient->educational_level : '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Nb of children</p>
+                            <p class="physio-pp-mk-value">{{ $patient->nb_children !== null ? $patient->nb_children : '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Mother name</p>
+                            <p class="physio-pp-mk-value">{{ $patient->mother_name ? $patient->mother_name : '—' }}</p>
+                        </div>
+                        <div></div>
+                        <div>
+                            <p class="physio-pp-mk-label">Father name</p>
+                            <p class="physio-pp-mk-value">{{ $patient->father_name ? $patient->father_name : '—' }}</p>
+                        </div>
+                        <div></div>
+                        <div>
+                            <p class="physio-pp-mk-label">Date of 1st visit</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->first_visit_date)
+                                    {{ $patient->first_visit_date->format('M d, Y') }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div></div>
+                        <div>
+                            <p class="physio-pp-mk-label">Patient email (record)</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->email)
+                                    {{ $patient->email }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
                         </div>
                     </div>
                 @endif
             </div>
 
-            {{-- Section 2: Referral & Diagnosis --}}
-            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-                <div class="physio-pp-section-header">
-                    <h3 class="physio-pp-section-title">Referral &amp; Diagnosis</h3>
+            {{-- 4. Referral & Diagnosis --}}
+            <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
+                        Referral &amp; diagnosis
+                    </p>
                     @if (! $this->editingReferral)
-                        <button type="button" wire:click="editReferral" class="physio-pp-edit-btn">
-                            <svg class="physio-pp-icon-pencil" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <button type="button" wire:click="editReferral" class="physio-pp-edit-btn" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 13px;">
+                            <svg class="physio-pp-icon-pencil" style="width: 16px; height: 16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                             </svg>
                             Edit
@@ -381,104 +509,94 @@
                         <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
                     </div>
                 @else
-                    <div class="physio-pp-referral-grid">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 12px;">
                         <div>
-                            <p class="physio-pp-read-label">Referred by Dr.</p>
-                            <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->reffered_by ?: '—' }}</p>
+                            <p class="physio-pp-mk-label">Referred by dr.</p>
+                            <p class="physio-pp-mk-value">{{ $patient->reffered_by ?: '—' }}</p>
                         </div>
                         <div>
-                            <p class="physio-pp-read-label">Date Ref.</p>
-                            <p class="physio-pp-read-value text-sm font-medium text-gray-800">{{ $patient->referred_date?->format('Y-m-d') ?? '—' }}</p>
+                            <p class="physio-pp-mk-label">Date ref.</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->referred_date)
+                                    {{ $patient->referred_date->format('M d, Y') }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
                         </div>
                     </div>
-                    <div class="physio-pp-referral-diagnosis">
-                        <p class="physio-pp-read-label">Diagnosis</p>
-                        <p class="physio-pp-read-value text-sm font-medium text-gray-800 physio-pp-read-multiline">
+                    <div>
+                        <p class="physio-pp-mk-label">Diagnosis</p>
+                        <p class="physio-pp-mk-value" style="white-space: pre-wrap;">
                             @if ($patient->diagnosis)
                                 {{ $patient->diagnosis }}
                             @else
-                                <span class="physio-pp-dash">—</span>
+                                <span class="physio-pp-mk-dash">—</span>
                             @endif
                         </p>
                     </div>
                 @endif
             </div>
 
-            {{-- Section 3: Medical History --}}
-            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-                <div class="physio-pp-section-header">
-                    <div>
-                        <h3 class="physio-pp-section-title">Medical History · معلومات طبية</h3>
-                        <p class="physio-pp-section-lead">Personal health history and current diagnosis</p>
-                    </div>
-                </div>
-                <p class="physio-pp-medical-guidance text-gray-500 text-sm leading-relaxed">
-                    Child: pregnancy, delivery, incubator, congenital defects, developmental milestones.
-                    Adult: causes, CVA, coma, trauma, date of injury, hospitalization, chronic problems, surgeries.
-                </p>
-                <div class="physio-pp-medical-actions">
+            {{-- 5. Medication / Antecedents --}}
+            <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
+                        Medication / antecedents
+                    </p>
                     <a
-                        href="{{ \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId]) }}"
-                        class="physio-pp-btn-save physio-pp-btn-save--inline"
+                        href="{{ $patientCasesUrl }}"
+                        style="font-size: 11px; padding: 4px 10px; color: #185fa5; border: 0.5px solid #b5d4f4; border-radius: 8px; background: transparent; cursor: pointer; text-decoration: none; display: inline-block;"
                     >
-                        View Medical History
+                        + Add
                     </a>
                 </div>
-            </div>
-
-            {{-- Section 4: Medication / Antecedents --}}
-            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-                <div class="physio-pp-section-header">
-                    <h3 class="physio-pp-section-title">Medication / Antecedents</h3>
-                </div>
-                <div class="physio-pp-table-wrap">
-                    <table class="physio-pp-medication-table">
-                        <thead>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">#</th>
+                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Medicine</th>
+                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Start date</th>
+                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Dose / freq.</th>
+                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Comments (allergic to...)</th>
+                            <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($patient->medicationHistory as $med)
+                            @php
+                                $doseLine = trim(trim((string) ($med->dosage ?? '')).' '.trim((string) ($med->frequency ?? '')));
+                            @endphp
                             <tr>
-                                <th>#</th>
-                                <th>Medicine</th>
-                                <th>Start date</th>
-                                <th>Dose and frequency</th>
-                                <th>Comments (allergic to…)</th>
+                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $loop->iteration }}</td>
+                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $med->medicationm_name }}</td>
+                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $med->start_date?->format('M d, Y') ?? '—' }}</td>
+                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">{{ $doseLine !== '' ? $doseLine : '—' }}</td>
+                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-tertiary);">—</td>
+                                <td style="font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-tertiary);">—</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($patient->medicationHistory as $med)
-                                @php
-                                    $doseLine = trim(trim((string) ($med->dosage ?? '')).' '.trim((string) ($med->frequency ?? '')));
-                                @endphp
-                                <tr>
-                                    <td>{{ $loop->iteration }}</td>
-                                    <td>{{ $med->medicationm_name }}</td>
-                                    <td>{{ $med->start_date?->format('Y-m-d') ?? '—' }}</td>
-                                    <td>{{ $doseLine !== '' ? $doseLine : '—' }}</td>
-                                    <td><span class="physio-pp-dash">—</span></td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="physio-pp-table-empty">No medication records yet.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="physio-pp-medical-actions">
-                    <a
-                        href="{{ \App\Filament\Physio\Patients\Pages\PatientCases::getUrl(['patient_id' => $patientId]) }}"
-                        class="physio-pp-btn-save physio-pp-btn-save--inline"
-                    >
-                        Add Medication
-                    </a>
-                </div>
+                        @empty
+                            <tr>
+                                <td colspan="6" style="padding: 0; border: none;">
+                                    <p style="text-align: center; padding: 16px 0; font-size: 12px; color: var(--color-text-tertiary); margin: 0;">
+                                        No medication records yet.
+                                    </p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
 
-            {{-- Note --}}
-            <div class="physio-pp-section-card bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-                <div class="physio-pp-section-header">
-                    <h3 class="physio-pp-section-title">Note</h3>
+            {{-- 6. Note --}}
+            <div id="section-note" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
+                        Note
+                    </p>
                     @if (! $this->editingNote)
-                        <button type="button" wire:click="editNote" class="physio-pp-edit-btn">
-                            <svg class="physio-pp-icon-pencil" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <button type="button" wire:click="editNote" class="physio-pp-edit-btn" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 13px;">
+                            <svg class="physio-pp-icon-pencil" style="width: 16px; height: 16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                             </svg>
                             Edit
@@ -488,7 +606,7 @@
 
                 @if ($this->editingNote)
                     <div class="physio-pp-note-edit">
-                        <textarea class="physio-pp-input physio-pp-textarea" rows="5" wire:model.blur="profileForm.note"></textarea>
+                        <textarea class="physio-pp-input physio-pp-textarea" style="width: 100%;" rows="5" wire:model.blur="profileForm.note"></textarea>
                         @error('profileForm.note')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
                     </div>
                     <div class="physio-pp-section-actions">
@@ -497,112 +615,189 @@
                     </div>
                 @else
                     @if ($patient->note)
-                        <p class="physio-pp-note-read">{{ $patient->note }}</p>
+                        <p style="font-size: 13px; color: var(--color-text-primary); margin: 0; white-space: pre-wrap;">{{ $patient->note }}</p>
                     @else
-                        <p class="physio-pp-read-value"><span class="physio-pp-dash">—</span></p>
+                        <p style="font-size: 13px; color: var(--color-text-tertiary); font-style: italic; margin: 0;">
+                            No general notes added yet.
+                        </p>
                     @endif
                 @endif
             </div>
 
-            {{-- Cases --}}
-            <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">
-                        Cases
-                    </h3>
-                    <button
-                        type="button"
-                        wire:click="openCreateCaseModal"
-                        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2"
-                    >
-                        + New Case
-                    </button>
-                </div>
+            {{-- 7. Patient Records / Folders --}}
+            <div class="physio-pp-patient-records">
+                <p style="font-size: 10px; font-weight: 500; color: #185fa5; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px;">
+                    Patient records
+                </p>
+                <p style="font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px;">
+                    Folders
+                </p>
+                <p style="font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 16px;">
+                    Click a folder to view and manage records.
+                </p>
 
-                @if ($cases->isNotEmpty())
-                    <div class="overflow-x-auto">
-                        <table class="w-full">
-                            <thead class="bg-gray-50 border-b border-gray-100">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider w-8">#</th>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Case Title</th>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Body Area</th>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Severity</th>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</th>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Start Date</th>
-                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50">
-                                @foreach ($cases as $index => $case)
-                                    <tr class="hover:bg-gray-50 transition-colors {{ $case->status !== 'active' ? 'opacity-60' : '' }}">
-                                        <td class="px-6 py-4 text-sm text-gray-400">{{ $index + 1 }}</td>
-                                        <td class="px-6 py-4">
-                                            <span class="text-sm font-medium text-gray-900">{{ $case->title ?: 'Untitled case' }}</span>
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            @if ($case->body_area)
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
-                                                    {{ $case->body_area }}
-                                                </span>
-                                            @else
-                                                <span class="text-gray-300">—</span>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            @if ($case->severity === 'severe')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Severe</span>
-                                            @elseif ($case->severity === 'moderate')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-50 text-yellow-700">Moderate</span>
-                                            @elseif ($case->severity === 'mild')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700">Mild</span>
-                                            @else
-                                                <span class="text-gray-300">—</span>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            @if ($case->status === 'active')
-                                                <span class="flex items-center gap-1.5 text-xs font-medium text-green-700">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Active
-                                                </span>
-                                            @elseif ($case->status === 'on_hold')
-                                                <span class="flex items-center gap-1.5 text-xs font-medium text-yellow-700">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-500"></span> On Hold
-                                                </span>
-                                            @else
-                                                <span class="flex items-center gap-1.5 text-xs font-medium text-gray-400">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span> Closed
-                                                </span>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-4 text-sm text-gray-500">
-                                            {{ $case->injury_date?->format('M d, Y') ?? '—' }}
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            <a
-                                                href="{{ route('physio.patients.case', ['patient_id' => $patient->id, 'case_id' => $case->id]) }}"
-                                                class="text-sm font-medium text-blue-600 hover:text-blue-800 border border-blue-200 rounded-lg px-3 py-1.5 hover:bg-blue-50 transition-colors inline-block"
-                                            >
-                                                View Details
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div style="padding: 3rem 1.5rem; text-align: center;">
-                        <p style="color: #6b7280; font-size: 0.875rem; font-weight: 500;">
-                            No cases yet.
+                <div class="physio-pp-folder-grid">
+                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" @click="showCasesList = true">
+                        <div class="physio-pp-folder-icon" style="background: #e6f1fb;">
+                            <i class="ti ti-folder" style="color: #185fa5;" aria-hidden="true"></i>
+                        </div>
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Cases</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; color: #185fa5;">{{ $cases->count() }} {{ $cases->count() === 1 ? 'case' : 'cases' }}</p>
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Injury &amp; rehab episodes</p>
+                    </button>
+
+                    <a href="{{ $medicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                        <div class="physio-pp-folder-icon" style="background: #faeeda;">
+                            <i class="ti ti-heart-rate-monitor" style="color: #854f0b;" aria-hidden="true"></i>
+                        </div>
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Medical History</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $medicalFilled ? 'color: #854F0B;' : 'color: var(--color-text-tertiary);' }}">
+                            {{ $medicalFilled ? 'Filled' : 'Not filled' }}
                         </p>
-                        <p style="color: #9ca3af; font-size: 0.75rem; margin-top: 0.25rem;">
-                            Click + New Case to create the first case for this patient.
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Chronic diseases, allergies</p>
+                    </a>
+
+                    <a href="{{ $medicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                        <div class="physio-pp-folder-icon" style="background: #fbeaf0;">
+                            <i class="ti ti-scissors" style="color: #993556;" aria-hidden="true"></i>
+                        </div>
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Surgical History</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $surgicalCount > 0 ? 'color: #993556;' : 'color: var(--color-text-tertiary);' }}">
+                            {{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}
                         </p>
-                    </div>
-                @endif
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Past surgeries &amp; dates</p>
+                    </a>
+
+                    <a href="{{ $medicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                        <div class="physio-pp-folder-icon" style="background: #e1f5ee;">
+                            <i class="ti ti-activity" style="color: #0f6e56;" aria-hidden="true"></i>
+                        </div>
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Rehabilitation</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $rehabCount > 0 ? 'color: #0F6E56;' : 'color: var(--color-text-tertiary);' }}">
+                            {{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}
+                        </p>
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Previous rehab records</p>
+                    </a>
+
+                    <a href="{{ $patientNotesUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                        <div class="physio-pp-folder-icon" style="background: #eeedfe;">
+                            <i class="ti ti-notes" style="color: #534ab7;" aria-hidden="true"></i>
+                        </div>
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Clinical Notes</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $clinicalNotesCount > 0 ? 'color: #534AB7;' : 'color: var(--color-text-tertiary);' }}">
+                            {{ $clinicalNotesCount }} {{ $clinicalNotesCount === 1 ? 'note' : 'notes' }}
+                        </p>
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Session notes &amp; remarks</p>
+                    </a>
+
+                    <a href="{{ $patientFilesUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
+                        <div class="physio-pp-folder-icon" style="background: #f1efe8;">
+                            <i class="ti ti-files" style="color: #5f5e5a;" aria-hidden="true"></i>
+                        </div>
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Documents</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $documentsCount > 0 ? 'color: #5F5E5A;' : 'color: var(--color-text-tertiary);' }}">
+                            {{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}
+                        </p>
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Scans, reports, uploads</p>
+                    </a>
+                </div>
             </div>
-        </div>
+
+            {{-- Cases list overlay (Cases folder) --}}
+            <div
+                class="physio-pp-cases-backdrop"
+                x-cloak
+                x-show="showCasesList"
+                x-transition.opacity
+                style="position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px;"
+                @click.self="showCasesList = false"
+            >
+                <div
+                    style="background-color: #ffffff; border-radius: 12px; max-width: 960px; width: 100%; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #e5e7eb;"
+                    @click.stop
+                >
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e5e7eb;">
+                        <p style="margin: 0; font-size: 16px; font-weight: 600; color: var(--color-text-primary);">Cases</p>
+                        <button
+                            type="button"
+                            style="border: none; background: transparent; cursor: pointer; padding: 4px; color: var(--color-text-tertiary);"
+                            @click="showCasesList = false"
+                            aria-label="Close"
+                        >
+                            <svg style="width: 22px; height: 22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div style="overflow: auto; padding: 0 18px 18px;">
+                        @if ($cases->isNotEmpty())
+                            <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+                                <thead>
+                                    <tr>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 8px 8px 0; border-bottom: 1px solid #e5e7eb; text-align: left;">#</th>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Case Title</th>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Body Area</th>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Severity</th>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Status</th>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Start Date</th>
+                                        <th style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-tertiary); padding: 8px 0 8px 8px; border-bottom: 1px solid #e5e7eb; text-align: left;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($cases as $index => $case)
+                                        <tr>
+                                            <td style="font-size: 13px; padding: 10px 8px 10px 0; border-bottom: 1px solid #e5e7eb; color: var(--color-text-secondary);">{{ $index + 1 }}</td>
+                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; font-weight: 500; color: var(--color-text-primary);">{{ $case->title ?: 'Untitled case' }}</td>
+                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">
+                                                @if ($case->body_area)
+                                                    {{ $case->body_area }}
+                                                @else
+                                                    <span class="physio-pp-mk-dash">—</span>
+                                                @endif
+                                            </td>
+                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">
+                                                @if ($case->severity === 'severe')
+                                                    Severe
+                                                @elseif ($case->severity === 'moderate')
+                                                    Moderate
+                                                @elseif ($case->severity === 'mild')
+                                                    Mild
+                                                @else
+                                                    <span class="physio-pp-mk-dash">—</span>
+                                                @endif
+                                            </td>
+                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-primary);">
+                                                @if ($case->status === 'active')
+                                                    Active
+                                                @elseif ($case->status === 'on_hold')
+                                                    On Hold
+                                                @else
+                                                    Closed
+                                                @endif
+                                            </td>
+                                            <td style="font-size: 13px; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; color: var(--color-text-secondary);">
+                                                {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                                            </td>
+                                            <td style="font-size: 13px; padding: 10px 0 10px 8px; border-bottom: 1px solid #e5e7eb;">
+                                                <a
+                                                    href="{{ route('physio.patients.case', ['patient_id' => $patient->id, 'case_id' => $case->id]) }}"
+                                                    style="font-size: 12px; font-weight: 500; color: #185fa5; text-decoration: none; border: 0.5px solid #b5d4f4; border-radius: 8px; padding: 4px 10px; display: inline-block;"
+                                                >
+                                                    View Details
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @else
+                            <p style="text-align: center; padding: 32px 12px; font-size: 13px; color: var(--color-text-tertiary); margin: 0;">
+                                No cases yet. Use + New Case to create the first case.
+                            </p>
+                        @endif
+                    </div>
+                </div>
+            </div>
         @endif
 
         @if ($this->showCreateCaseModal)
@@ -688,96 +883,5 @@
                 </div>
             </div>
         @endif
-
-        <div class="folder-header-row page-header">
-            <div>
-                <p class="page-eyebrow">Patient Records</p>
-                <h2 class="section-title">Folders</h2>
-                <p class="page-subtitle">Open notes and file folders by category.</p>
-            </div>
-
-            <div class="page-actions">
-                <button
-                    class="secondary-btn"
-                    type="button"
-                    x-on:click="openCreateFolderModal()"
-                >
-                    New Folder
-                </button>
-            </div>
-        </div>
-
-        <div class="folder-grid">
-            <template x-for="folder in folders" :key="folder.id">
-                <a
-                    class="folder-item folder-card-link"
-                    :href="folderUrl(folder)"
-                >
-                    <div class="folder-icon">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="#2563eb" aria-hidden="true">
-                            <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>
-                        </svg>
-                    </div>
-                    <div class="folder-copy">
-                        <div class="folder-name" x-text="folderTitle(folder)"></div>
-                        <div class="folder-count" x-text="folderCountLabel(folder)"></div>
-                        <div class="folder-description" x-text="folderDescription(folder.type)"></div>
-                    </div>
-                </a>
-            </template>
-        </div>
-
-        <div
-            class="modal-backdrop"
-            x-cloak
-            x-show="showCreateFolderModal"
-            x-transition.opacity
-            x-on:click.self="closeCreateFolderModal()"
-            x-on:keydown.escape.window="closeCreateFolderModal()"
-        >
-            <div class="modal-panel" x-show="showCreateFolderModal" x-transition.scale.origin.top>
-                <div class="modal-header">
-                    <div>
-                        <p class="page-eyebrow">New Folder</p>
-                        <h3>Create Folder</h3>
-                        <p class="page-subtitle">Add a notes or files folder for this patient.</p>
-                    </div>
-                </div>
-
-                <form class="folder-form" x-on:submit.prevent="createFolder()">
-                    <div class="field-group">
-                        <label class="field-label" for="folder-name">Folder Name</label>
-                        <input
-                            id="folder-name"
-                            type="text"
-                            class="field-input"
-                            placeholder="Enter folder name"
-                            x-model="folderName"
-                        >
-                        <p class="field-error" x-show="folderError" x-text="folderError"></p>
-                    </div>
-
-                    <div class="field-group">
-                        <label class="field-label" for="folder-type">Folder Type</label>
-                        <select id="folder-type" class="field-input" x-model="folderType">
-                            <option value="notes">notes</option>
-                            <option value="files">files</option>
-                        </select>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button
-                            class="secondary-btn"
-                            type="button"
-                            x-on:click="closeCreateFolderModal()"
-                        >
-                            Cancel
-                        </button>
-                        <button class="primary-btn" type="submit">Create Folder</button>
-                    </div>
-                </form>
-            </div>
-        </div>
     </div>
-    <script src="{{ asset('js/filament/filament/profile.js') }}"></script>
 </x-filament::page>
