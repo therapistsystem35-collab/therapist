@@ -491,72 +491,86 @@
             </div>
 
             {{-- 4. Referral & Diagnosis --}}
-            <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
-                        Referral &amp; diagnosis
-                    </p>
-                    @if (! $this->editingReferral)
-                        <button type="button" wire:click="editReferral" class="physio-pp-edit-btn" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 13px;">
-                            <svg class="physio-pp-icon-pencil" style="width: 16px; height: 16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                            </svg>
-                            Edit
+            @if (! $this->editingReferral)
+                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                        <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
+                            Referral &amp; diagnosis
+                        </p>
+                        <button type="button" wire:click="editReferral" style="font-size:12px; color:#9ca3af; background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                            ✎ Edit
                         </button>
-                    @endif
-                </div>
+                    </div>
 
-                @if ($this->editingReferral)
-                    <div class="physio-pp-referral-grid">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
                         <div>
-                            <label class="physio-pp-field-label" for="rf-referred">Referred by Dr.</label>
-                            <input id="rf-referred" type="text" class="physio-pp-input" wire:model.blur="profileForm.reffered_by">
-                            @error('profileForm.reffered_by')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                            <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Referred by Dr.</p>
+                            <p style="font-size:13px; font-weight:500; color:#111827;">
+                                {{ $patient->reffered_by ?? '—' }}
+                            </p>
                         </div>
                         <div>
-                            <label class="physio-pp-field-label" for="rf-date">Date Ref.</label>
-                            <input id="rf-date" type="date" class="physio-pp-input" wire:model.blur="profileForm.referred_date">
-                            @error('profileForm.referred_date')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-                    <div class="physio-pp-referral-diagnosis">
-                        <label class="physio-pp-field-label" for="rf-dx">Diagnosis</label>
-                        <textarea id="rf-dx" class="physio-pp-input physio-pp-textarea" rows="5" wire:model.blur="profileForm.diagnosis"></textarea>
-                        @error('profileForm.diagnosis')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                    </div>
-                    <div class="physio-pp-section-actions">
-                        <button type="button" wire:click="cancelReferral" class="physio-pp-btn-cancel">Cancel</button>
-                        <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
-                    </div>
-                @else
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 12px;">
-                        <div>
-                            <p class="physio-pp-mk-label">Referred by dr.</p>
-                            <p class="physio-pp-mk-value">{{ $patient->reffered_by ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Date ref.</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->referred_date)
-                                    {{ $patient->referred_date->format('M d, Y') }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
+                            <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Date Ref.</p>
+                            <p style="font-size:13px; font-weight:500; color:#111827;">
+                                {{ $patient->referred_date?->format('M d, Y') ?? '—' }}
                             </p>
                         </div>
                     </div>
+
                     <div>
-                        <p class="physio-pp-mk-label">Diagnosis</p>
-                        <p class="physio-pp-mk-value" style="white-space: pre-wrap;">
-                            @if ($patient->diagnosis)
-                                {{ $patient->diagnosis }}
-                            @else
-                                <span class="physio-pp-mk-dash">—</span>
-                            @endif
+                        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Diagnosis</p>
+                        <p style="font-size:13px; font-weight:500; color:#111827; white-space:pre-wrap;">
+                            {{ $patient->diagnosis ?? '—' }}
                         </p>
                     </div>
-                @endif
-            </div>
+                </div>
+            @else
+                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                    <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0 0 16px 0;">
+                        Referral &amp; diagnosis
+                    </p>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                        <div>
+                            <label for="rf-referred" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                                Referred by Dr.
+                            </label>
+                            <input id="rf-referred" type="text" wire:model="profileForm_reffered_by" placeholder="Dr. name" style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; box-sizing:border-box;">
+                            @error('profileForm_reffered_by')
+                                <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="rf-date" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                                Date Ref.
+                            </label>
+                            <input id="rf-date" type="date" wire:model="profileForm_referred_date" style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; box-sizing:border-box;">
+                            @error('profileForm_referred_date')
+                                <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:16px;">
+                        <label for="rf-dx" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                            Diagnosis
+                        </label>
+                        <textarea id="rf-dx" wire:model="profileForm_diagnosis" rows="4" placeholder="Enter diagnosis details..." style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; resize:vertical; box-sizing:border-box;"></textarea>
+                        @error('profileForm_diagnosis')
+                            <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button type="button" wire:click="cancelReferral" wire:loading.attr="disabled" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                            Cancel
+                        </button>
+                        <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
+                            Save changes
+                        </button>
+                    </div>
+                </div>
+            @endif
 
             {{-- 5. Medication / Antecedents --}}
             <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
@@ -609,39 +623,43 @@
             </div>
 
             {{-- 6. Note --}}
-            <div id="section-note" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
-                        Note
-                    </p>
-                    @if (! $this->editingNote)
-                        <button type="button" wire:click="editNote" class="physio-pp-edit-btn" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 13px;">
-                            <svg class="physio-pp-icon-pencil" style="width: 16px; height: 16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                            </svg>
-                            Edit
+            <div id="section-note">
+            @if (! $this->editingNote)
+                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">Note</p>
+                        <button type="button" wire:click="editNote" style="font-size:12px; color:#9ca3af; background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                            ✎ Edit
                         </button>
+                    </div>
+
+                    @if ($patient->note)
+                        <p style="font-size:13px; color:#111827; white-space:pre-wrap;">{{ $patient->note }}</p>
+                    @else
+                        <p style="font-size:13px; color:#9ca3af; font-style:italic;">No general notes added yet.</p>
                     @endif
                 </div>
+            @else
+                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                    <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0 0 16px 0;">
+                        Note
+                    </p>
 
-                @if ($this->editingNote)
-                    <div class="physio-pp-note-edit">
-                        <textarea class="physio-pp-input physio-pp-textarea" style="width: 100%;" rows="5" wire:model.blur="profileForm.note"></textarea>
-                        @error('profileForm.note')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
+                    <textarea wire:model="profileForm_note" rows="5" placeholder="Add a general note about this patient..." style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; resize:vertical; margin-bottom:16px; box-sizing:border-box;"></textarea>
+                    @error('profileForm_note')
+                        <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
+                    @enderror
+
+                    <div style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button type="button" wire:click="cancelNote" wire:loading.attr="disabled" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                            Cancel
+                        </button>
+                        <button type="button" wire:click="saveNote" wire:loading.attr="disabled" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
+                            Save changes
+                        </button>
                     </div>
-                    <div class="physio-pp-section-actions">
-                        <button type="button" wire:click="cancelNote" class="physio-pp-btn-cancel">Cancel</button>
-                        <button type="button" wire:click="saveNote" wire:loading.attr="disabled" class="physio-pp-btn-save">Save changes</button>
-                    </div>
-                @else
-                    @if ($patient->note)
-                        <p style="font-size: 13px; color: var(--color-text-primary); margin: 0; white-space: pre-wrap;">{{ $patient->note }}</p>
-                    @else
-                        <p style="font-size: 13px; color: var(--color-text-tertiary); font-style: italic; margin: 0;">
-                            No general notes added yet.
-                        </p>
-                    @endif
-                @endif
+                </div>
+            @endif
             </div>
 
             {{-- 7. Patient Records / Folders --}}

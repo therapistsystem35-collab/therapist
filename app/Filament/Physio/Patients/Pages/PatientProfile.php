@@ -27,16 +27,11 @@ class PatientProfile extends Page
     public array $folders = [];
 
     /**
-     * Referral, diagnosis & general note (used by other profile cards).
+     * Merged payload for {@see buildProfileDetailsDto()} (rebuilt before each persist).
      *
-     * @var array<string, string>
+     * @var array<string, mixed>
      */
-    public array $profileForm = [
-        'reffered_by' => '',
-        'referred_date' => '',
-        'diagnosis' => '',
-        'note' => '',
-    ];
+    public array $profileForm = [];
 
     public bool $editingPatientInfo = false;
 
@@ -75,6 +70,14 @@ class PatientProfile extends Page
     public ?string $profileForm_first_visit_date = null;
 
     public ?string $profileForm_email = null;
+
+    public ?string $profileForm_reffered_by = null;
+
+    public ?string $profileForm_referred_date = null;
+
+    public ?string $profileForm_diagnosis = null;
+
+    public ?string $profileForm_note = null;
 
     /**
      * @var array<string, string|null>
@@ -130,13 +133,17 @@ class PatientProfile extends Page
 
     private function fillProfileFormFromPatient(Patient $patient): void
     {
-        $this->profileForm = [
-            'reffered_by' => $patient->reffered_by ?? '',
-            'referred_date' => $patient->referred_date?->format('Y-m-d') ?? '',
-            'diagnosis' => $patient->diagnosis ?? '',
-            'note' => $patient->note ?? '',
-        ];
+        $this->profileForm = [];
+        $this->fillReferralAndNoteFromPatient($patient);
         $this->fillPatientInfoPropertiesFromPatient($patient);
+    }
+
+    private function fillReferralAndNoteFromPatient(Patient $patient): void
+    {
+        $this->profileForm_reffered_by = $patient->reffered_by;
+        $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
+        $this->profileForm_diagnosis = $patient->diagnosis;
+        $this->profileForm_note = $patient->note;
     }
 
     private function fillPatientInfoPropertiesFromPatient(Patient $patient): void
@@ -179,7 +186,14 @@ class PatientProfile extends Page
 
         $nbChildren = $this->profileForm_nb_children !== null ? (string) $this->profileForm_nb_children : '';
 
-        $this->profileForm = array_merge($this->profileForm, [
+        $referralNote = [
+            'reffered_by' => $this->profileForm_reffered_by ?? '',
+            'referred_date' => $this->profileForm_referred_date ?? '',
+            'diagnosis' => $this->profileForm_diagnosis ?? '',
+            'note' => $this->profileForm_note ?? '',
+        ];
+
+        $this->profileForm = array_merge($referralNote, [
             'first_name' => $this->profileForm_first_name,
             'middle_name' => $this->profileForm_middle_name ?? '',
             'last_name' => $this->profileForm_last_name,
@@ -350,9 +364,15 @@ class PatientProfile extends Page
             return;
         }
 
-        $this->fillReferralFromPatient($patient);
         $this->editingReferral = false;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::referralRules()));
+        $this->profileForm_reffered_by = $patient->reffered_by;
+        $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
+        $this->profileForm_diagnosis = $patient->diagnosis;
+        $this->resetErrorBag([
+            'profileForm_reffered_by',
+            'profileForm_referred_date',
+            'profileForm_diagnosis',
+        ]);
     }
 
     public function saveReferral(): void
@@ -364,21 +384,18 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->validate([
+            'profileForm_reffered_by' => ['nullable', 'string', 'max:255'],
+            'profileForm_referred_date' => ['nullable', 'date'],
+            'profileForm_diagnosis' => ['nullable', 'string', 'max:5000'],
+        ]);
 
-        $this->validate(
-            UpdatePhysioPatientProfileRequest::referralRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
-        );
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->persistProfileDetails($patient);
         $this->editingReferral = false;
 
-        Notification::make()
-            ->title('Saved')
-            ->success()
-            ->duration(2500)
-            ->send();
+        $this->dispatch('notify', message: 'Referral & diagnosis saved.');
     }
 
     public function editNote(): void
@@ -393,9 +410,9 @@ class PatientProfile extends Page
             return;
         }
 
-        $this->profileForm['note'] = $patient->note ?? '';
         $this->editingNote = false;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::noteRules()));
+        $this->profileForm_note = $patient->note;
+        $this->resetErrorBag(['profileForm_note']);
     }
 
     public function saveNote(): void
@@ -407,21 +424,16 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->validate([
+            'profileForm_note' => ['nullable', 'string', 'max:5000'],
+        ]);
 
-        $this->validate(
-            UpdatePhysioPatientProfileRequest::noteRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
-        );
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->persistProfileDetails($patient);
         $this->editingNote = false;
 
-        Notification::make()
-            ->title('Saved')
-            ->success()
-            ->duration(2500)
-            ->send();
+        $this->dispatch('notify', message: 'Note saved.');
     }
 
     private function persistProfileDetails(Patient $patient): void
@@ -511,13 +523,6 @@ class PatientProfile extends Page
         if ($v === '') {
             $this->profileForm['nationality'] = null;
         }
-    }
-
-    private function fillReferralFromPatient(Patient $patient): void
-    {
-        $this->profileForm['reffered_by'] = $patient->reffered_by ?? '';
-        $this->profileForm['referred_date'] = $patient->referred_date?->format('Y-m-d') ?? '';
-        $this->profileForm['diagnosis'] = $patient->diagnosis ?? '';
     }
 
     public function getTitle(): string
