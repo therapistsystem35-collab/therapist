@@ -265,22 +265,24 @@
   <div style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; overflow:hidden; margin-bottom:12px;">
 
-    <div style="display:flex; justify-content:space-between; align-items:center;
-                padding:16px 24px; border-bottom:1px solid #f3f4f6;">
+    {{-- Card header --}}
+    <div style="display:flex; justify-content:space-between;
+                align-items:center; padding:16px 24px;
+                border-bottom:1px solid #f3f4f6;">
       <p style="font-size:11px; font-weight:500; color:#9ca3af;
                 text-transform:uppercase; letter-spacing:0.07em;">
         Exercises
       </p>
-      <button
-        style="font-size:12px; color:#9ca3af; background:none;
-               border:1px solid #e5e7eb; border-radius:8px;
-               padding:6px 14px; cursor:not-allowed; opacity:0.5;"
-        disabled title="Exercise management coming soon">
+      @if(!$showAddExercise)
+      <button wire:click="showAddExerciseForm"
+        style="font-size:11px; padding:4px 12px; color:#185FA5;
+               border:1px solid #B5D4F4; border-radius:8px;
+               background:transparent; cursor:pointer;">
         + Add Exercise
       </button>
+      @endif
     </div>
 
-    @if($session->sessionExercises->count() > 0)
     <table style="width:100%; border-collapse:collapse;">
       <thead>
         <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
@@ -305,47 +307,233 @@
           </th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
+            Duration
+          </th>
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Notes
           </th>
+          <th style="width:120px;"></th>
         </tr>
       </thead>
       <tbody>
-        @foreach($session->sessionExercises as $index => $sessionExercise)
-        <tr style="border-bottom:1px solid #f9fafb;">
-          <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">
-            {{ $index + 1 }}
+
+        @forelse($exercises as $index => $ex)
+
+          @if($editingExerciseId === $ex->id)
+          {{-- EDIT ROW --}}
+          <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
+            <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">
+              {{ $index + 1 }}
+            </td>
+            <td style="padding:8px 12px;">
+              <select wire:model="exerciseEditForm_exercise_id"
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 8px; font-size:12px; outline:none;
+                       background:#ffffff;">
+                <option value="">Select exercise</option>
+                @foreach($availableExercises as $availEx)
+                  <option value="{{ $availEx->id }}">
+                    {{ $availEx->name }}
+                  </option>
+                @endforeach
+              </select>
+              @error('exerciseEditForm_exercise_id')
+                <p style="font-size:10px; color:#dc2626;">{{ $message }}</p>
+              @enderror
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="number" wire:model="exerciseEditForm_sets"
+                min="1" placeholder="Sets"
+                style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="number" wire:model="exerciseEditForm_reps"
+                min="1" placeholder="Reps"
+                style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="number" wire:model="exerciseEditForm_weight"
+                min="0" step="0.5" placeholder="kg"
+                style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="number" wire:model="exerciseEditForm_duration_seconds"
+                min="1" placeholder="sec"
+                style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="text" wire:model="exerciseEditForm_notes"
+                placeholder="Notes..."
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <div style="display:flex; gap:6px;">
+                <button wire:click="updateExercise"
+                  style="font-size:11px; color:#ffffff; background:#185FA5;
+                         border:none; border-radius:6px;
+                         padding:4px 10px; cursor:pointer;">Save</button>
+                <button wire:click="cancelEditExercise"
+                  style="font-size:11px; color:#6b7280; background:none;
+                         border:none; cursor:pointer;">Cancel</button>
+              </div>
+            </td>
+          </tr>
+
+          @elseif($deletingExerciseId === $ex->id)
+          {{-- DELETE CONFIRMATION ROW --}}
+          <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
+            <td colspan="7" style="padding:12px 24px;">
+              <p style="font-size:13px; color:#dc2626;">
+                Remove <strong>{{ $ex->exercise?->name }}</strong>
+                from this session?
+              </p>
+            </td>
+            <td style="padding:12px;">
+              <div style="display:flex; gap:6px;">
+                <button wire:click="removeExercise"
+                  style="font-size:11px; color:#ffffff; background:#dc2626;
+                         border:none; border-radius:6px;
+                         padding:4px 10px; cursor:pointer;">Remove</button>
+                <button wire:click="cancelRemoveExercise"
+                  style="font-size:11px; color:#6b7280; background:none;
+                         border:none; cursor:pointer;">Cancel</button>
+              </div>
+            </td>
+          </tr>
+
+          @else
+          {{-- READ ROW --}}
+          <tr style="border-bottom:1px solid #f9fafb;"
+              onmouseover="this.style.background='#f9fafb'"
+              onmouseout="this.style.background='transparent'">
+            <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">
+              {{ $index + 1 }}
+            </td>
+            <td style="padding:12px; font-size:13px;
+                       font-weight:500; color:#111827;">
+              {{ $ex->exercise?->name ?? '—' }}
+              @if($ex->exercise?->body_area)
+                <span style="font-size:11px; color:#9ca3af; margin-left:6px;">
+                  {{ $ex->exercise->body_area }}
+                </span>
+              @endif
+            </td>
+            <td style="padding:12px; font-size:13px; color:#374151;">
+              {{ $ex->sets ?? '—' }}
+            </td>
+            <td style="padding:12px; font-size:13px; color:#374151;">
+              {{ $ex->reps ?? '—' }}
+            </td>
+            <td style="padding:12px; font-size:13px; color:#374151;">
+              {{ $ex->weight ? $ex->weight . ' kg' : '—' }}
+            </td>
+            <td style="padding:12px; font-size:13px; color:#374151;">
+              {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
+            </td>
+            <td style="padding:12px; font-size:13px; color:#374151;">
+              {{ $ex->notes
+                 ? \Illuminate\Support\Str::limit($ex->notes, 30)
+                 : '—' }}
+            </td>
+            <td style="padding:12px;">
+              <div style="display:flex; gap:8px;">
+                <button wire:click="editExercise({{ $ex->id }})"
+                  style="font-size:11px; color:#185FA5; background:none;
+                         border:none; cursor:pointer;">Edit</button>
+                <button wire:click="confirmRemoveExercise({{ $ex->id }})"
+                  style="font-size:11px; color:#dc2626; background:none;
+                         border:none; cursor:pointer;">Remove</button>
+              </div>
+            </td>
+          </tr>
+          @endif
+
+        @empty
+          @if(!$showAddExercise)
+          <tr>
+            <td colspan="8"
+              style="padding:32px 24px; text-align:center;
+                     font-size:12px; color:#9ca3af;">
+              No exercises added yet.
+            </td>
+          </tr>
+          @endif
+        @endforelse
+
+        {{-- ADD NEW ROW --}}
+        @if($showAddExercise)
+        <tr style="background:#f0f9ff; border-bottom:1px solid #f3f4f6;">
+          <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">
+            {{ $exercises->count() + 1 }}
           </td>
-          <td style="padding:12px; font-size:13px;
-                     font-weight:500; color:#111827;">
-            {{ $sessionExercise->exercise?->name ?? '—' }}
+          <td style="padding:8px 12px;">
+            <select wire:model="exerciseForm_exercise_id"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
+                     padding:6px 8px; font-size:12px; outline:none;
+                     background:#ffffff;">
+              <option value="">Select exercise *</option>
+              @foreach($availableExercises as $availEx)
+                <option value="{{ $availEx->id }}">
+                  {{ $availEx->name }}
+                </option>
+              @endforeach
+            </select>
+            @error('exerciseForm_exercise_id')
+              <p style="font-size:10px; color:#dc2626;">{{ $message }}</p>
+            @enderror
           </td>
-          <td style="padding:12px; font-size:13px; color:#374151;">
-            {{ $sessionExercise->sets ?? '—' }}
+          <td style="padding:8px 12px;">
+            <input type="number" wire:model="exerciseForm_sets"
+              min="1" placeholder="Sets"
+              style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
+                     padding:6px 8px; font-size:12px; outline:none;">
           </td>
-          <td style="padding:12px; font-size:13px; color:#374151;">
-            {{ $sessionExercise->reps ?? '—' }}
+          <td style="padding:8px 12px;">
+            <input type="number" wire:model="exerciseForm_reps"
+              min="1" placeholder="Reps"
+              style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
+                     padding:6px 8px; font-size:12px; outline:none;">
           </td>
-          <td style="padding:12px; font-size:13px; color:#374151;">
-            {{ $sessionExercise->weight ? $sessionExercise->weight . ' kg' : '—' }}
+          <td style="padding:8px 12px;">
+            <input type="number" wire:model="exerciseForm_weight"
+              min="0" step="0.5" placeholder="kg"
+              style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
+                     padding:6px 8px; font-size:12px; outline:none;">
           </td>
-          <td style="padding:12px; font-size:13px; color:#374151;">
-            {{ $sessionExercise->notes ?? '—' }}
+          <td style="padding:8px 12px;">
+            <input type="number" wire:model="exerciseForm_duration_seconds"
+              min="1" placeholder="sec"
+              style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
+                     padding:6px 8px; font-size:12px; outline:none;">
+          </td>
+          <td style="padding:8px 12px;">
+            <input type="text" wire:model="exerciseForm_notes"
+              placeholder="Notes..."
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
+                     padding:6px 8px; font-size:12px; outline:none;">
+          </td>
+          <td style="padding:8px 12px;">
+            <div style="display:flex; gap:6px;">
+              <button wire:click="saveExercise"
+                style="font-size:11px; color:#ffffff; background:#185FA5;
+                       border:none; border-radius:6px;
+                       padding:4px 10px; cursor:pointer;">Save</button>
+              <button wire:click="cancelAddExercise"
+                style="font-size:11px; color:#6b7280; background:none;
+                       border:none; cursor:pointer;">Cancel</button>
+            </div>
           </td>
         </tr>
-        @endforeach
+        @endif
+
       </tbody>
     </table>
-    @else
-    <div style="padding:40px 24px; text-align:center;">
-      <p style="font-size:13px; font-weight:500; color:#6b7280; margin-bottom:4px;">
-        No exercises added yet.
-      </p>
-      <p style="font-size:12px; color:#9ca3af;">
-        Exercise management will be available soon.
-      </p>
-    </div>
-    @endif
-
   </div>
 
   {{-- DOCUMENTS CARD --}}

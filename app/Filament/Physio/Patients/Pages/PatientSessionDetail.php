@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
+use App\Domains\Sessions\Actions\RemoveExerciseFromSessionAction;
+use App\Domains\Sessions\Actions\UpdateExerciseInSessionAction;
 use App\Domains\Sessions\Actions\UpdateSessionAction;
+use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
+use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection;
 
 class PatientSessionDetail extends Page
 {
@@ -51,6 +58,46 @@ class PatientSessionDetail extends Page
 
     public bool $showDeleteConfirm = false;
 
+    /** @var Collection<int, \App\Domains\Sessions\Models\SessionExercise> */
+    public Collection $exercises;
+
+    /** @var Collection<int, \App\Domains\Exercises\Models\Exercise> */
+    public Collection $availableExercises;
+
+    public bool $showAddExercise = false;
+
+    public ?int $exerciseForm_exercise_id = null;
+
+    public ?int $exerciseForm_sets = null;
+
+    public ?int $exerciseForm_reps = null;
+
+    public ?float $exerciseForm_weight = null;
+
+    public ?int $exerciseForm_duration_seconds = null;
+
+    public ?string $exerciseForm_equipment = null;
+
+    public ?string $exerciseForm_notes = null;
+
+    public ?int $editingExerciseId = null;
+
+    public ?int $exerciseEditForm_exercise_id = null;
+
+    public ?int $exerciseEditForm_sets = null;
+
+    public ?int $exerciseEditForm_reps = null;
+
+    public ?float $exerciseEditForm_weight = null;
+
+    public ?int $exerciseEditForm_duration_seconds = null;
+
+    public ?string $exerciseEditForm_equipment = null;
+
+    public ?string $exerciseEditForm_notes = null;
+
+    public ?int $deletingExerciseId = null;
+
     public static function canAccess(): bool
     {
         return auth()->user()?->isPhysioTherapist() ?? false;
@@ -59,6 +106,9 @@ class PatientSessionDetail extends Page
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $this->exercises = new Collection;
+        $this->availableExercises = new Collection;
 
         $patientId = request()->query('patient_id');
         $caseId = request()->query('case_id');
@@ -97,6 +147,8 @@ class PatientSessionDetail extends Page
         $this->session->load(['sessionExercises.exercise', 'documents', 'therapist']);
 
         $this->initSessionEditFields();
+        $this->loadExercises();
+        $this->loadAvailableExercises();
     }
 
     public function initSessionEditFields(): void
@@ -171,5 +223,160 @@ class PatientSessionDetail extends Page
             . '/patients/case?patient_id=' . $this->patient->id
             . '&case_id=' . $this->case->id
         );
+    }
+
+    public function loadExercises(): void
+    {
+        $this->exercises = app(ISessionExerciseService::class)
+            ->listForSession($this->session->id);
+    }
+
+    public function loadAvailableExercises(): void
+    {
+        $this->availableExercises = app(IExerciseRepository::class)
+            ->allOrderedByName();
+    }
+
+    public function showAddExerciseForm(): void
+    {
+        $this->showAddExercise = true;
+        $this->editingExerciseId = null;
+        $this->exerciseForm_exercise_id = null;
+        $this->exerciseForm_sets = null;
+        $this->exerciseForm_reps = null;
+        $this->exerciseForm_weight = null;
+        $this->exerciseForm_duration_seconds = null;
+        $this->exerciseForm_equipment = null;
+        $this->exerciseForm_notes = null;
+    }
+
+    public function cancelAddExercise(): void
+    {
+        $this->showAddExercise = false;
+    }
+
+    public function saveExercise(): void
+    {
+        $this->validate([
+            'exerciseForm_exercise_id' => ['required', 'integer', 'exists:exercise,id'],
+            'exerciseForm_sets' => ['nullable', 'integer', 'min:1'],
+            'exerciseForm_reps' => ['nullable', 'integer', 'min:1'],
+            'exerciseForm_weight' => ['nullable', 'numeric', 'min:0'],
+            'exerciseForm_duration_seconds' => ['nullable', 'integer', 'min:1'],
+            'exerciseForm_equipment' => ['nullable', 'string', 'max:255'],
+            'exerciseForm_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $data = new AddExerciseToSessionData(
+            sessionId: $this->session->id,
+            exerciseId: (int) $this->exerciseForm_exercise_id,
+            sets: $this->exerciseForm_sets,
+            reps: $this->exerciseForm_reps,
+            weight: $this->exerciseForm_weight,
+            durationSeconds: $this->exerciseForm_duration_seconds,
+            equipment: $this->exerciseForm_equipment,
+            notes: $this->exerciseForm_notes,
+        );
+
+        app(AddExerciseToSessionAction::class)->execute($data);
+
+        $this->showAddExercise = false;
+        $this->loadExercises();
+        $this->dispatch('notify', message: 'Exercise added.');
+    }
+
+    public function editExercise(int $id): void
+    {
+        $ex = app(ISessionExerciseService::class)->findById($id);
+
+        if (! $ex) {
+            return;
+        }
+
+        $this->editingExerciseId = $id;
+        $this->showAddExercise = false;
+        $this->exerciseEditForm_exercise_id = $ex->exercise_id;
+        $this->exerciseEditForm_sets = $ex->sets;
+        $this->exerciseEditForm_reps = $ex->reps;
+        $this->exerciseEditForm_weight = $ex->weight;
+        $this->exerciseEditForm_duration_seconds = $ex->duration_seconds;
+        $this->exerciseEditForm_equipment = $ex->eequipment;
+        $this->exerciseEditForm_notes = $ex->notes;
+    }
+
+    public function cancelEditExercise(): void
+    {
+        $this->editingExerciseId = null;
+    }
+
+    public function updateExercise(): void
+    {
+        if ($this->editingExerciseId === null) {
+            return;
+        }
+
+        $this->validate([
+            'exerciseEditForm_exercise_id' => ['required', 'integer', 'exists:exercise,id'],
+            'exerciseEditForm_sets' => ['nullable', 'integer', 'min:1'],
+            'exerciseEditForm_reps' => ['nullable', 'integer', 'min:1'],
+            'exerciseEditForm_weight' => ['nullable', 'numeric', 'min:0'],
+            'exerciseEditForm_duration_seconds' => ['nullable', 'integer', 'min:1'],
+            'exerciseEditForm_equipment' => ['nullable', 'string', 'max:255'],
+            'exerciseEditForm_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $sessionExercise = app(ISessionExerciseService::class)
+            ->findById($this->editingExerciseId);
+
+        if (! $sessionExercise) {
+            return;
+        }
+
+        $data = new AddExerciseToSessionData(
+            sessionId: $this->session->id,
+            exerciseId: (int) $this->exerciseEditForm_exercise_id,
+            sets: $this->exerciseEditForm_sets,
+            reps: $this->exerciseEditForm_reps,
+            weight: $this->exerciseEditForm_weight,
+            durationSeconds: $this->exerciseEditForm_duration_seconds,
+            equipment: $this->exerciseEditForm_equipment,
+            notes: $this->exerciseEditForm_notes,
+        );
+
+        app(UpdateExerciseInSessionAction::class)->execute($sessionExercise, $data);
+
+        $this->editingExerciseId = null;
+        $this->loadExercises();
+        $this->dispatch('notify', message: 'Exercise updated.');
+    }
+
+    public function confirmRemoveExercise(int $id): void
+    {
+        $this->deletingExerciseId = $id;
+    }
+
+    public function cancelRemoveExercise(): void
+    {
+        $this->deletingExerciseId = null;
+    }
+
+    public function removeExercise(): void
+    {
+        if ($this->deletingExerciseId === null) {
+            return;
+        }
+
+        $sessionExercise = app(ISessionExerciseService::class)
+            ->findById($this->deletingExerciseId);
+
+        if (! $sessionExercise) {
+            return;
+        }
+
+        app(RemoveExerciseFromSessionAction::class)->execute($sessionExercise);
+
+        $this->deletingExerciseId = null;
+        $this->loadExercises();
+        $this->dispatch('notify', message: 'Exercise removed.');
     }
 }
