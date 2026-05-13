@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Patients\DTO;
+namespace App\Domains\Patients\DTO\Patient;
 
 final readonly class UpdatePatientProfileDetailsData
 {

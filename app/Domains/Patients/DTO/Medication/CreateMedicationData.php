@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Patients\DTO;
+namespace App\Domains\Patients\DTO\Medication;
 
-final readonly class UpdateMedicationData
+final readonly class CreateMedicationData
 {
     public function __construct(
+        public int $patientUserId,
         public string $medicationName,
         public ?string $dosage,
         public ?string $frequency,

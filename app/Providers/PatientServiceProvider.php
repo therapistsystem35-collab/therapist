@@ -4,14 +4,26 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Patients\Interface\Repositories\IMedicalHistoryRepository;
 use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
+use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
+use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Interface\Services\IRehabilitationService;
+use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
+use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 use App\Domains\Patients\Repositories\MedicationRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\RehabilitationRepository;
+use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
+use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Patients\Services\RehabilitationService;
+use App\Domains\Patients\Services\SurgicalHistoryService;
 use Illuminate\Support\ServiceProvider;
 
 class PatientServiceProvider extends ServiceProvider
@@ -25,5 +37,14 @@ class PatientServiceProvider extends ServiceProvider
         $this->app->bind(IMedicationRepository::class, MedicationRepository::class);
 
         $this->app->bind(IMedicationService::class, MedicationService::class);
+
+        $this->app->bind(IMedicalHistoryRepository::class, MedicalHistoryRepository::class);
+        $this->app->bind(IMedicalHistoryService::class, MedicalHistoryService::class);
+
+        $this->app->bind(ISurgicalHistoryRepository::class, SurgicalHistoryRepository::class);
+        $this->app->bind(ISurgicalHistoryService::class, SurgicalHistoryService::class);
+
+        $this->app->bind(IRehabilitationRepository::class, RehabilitationRepository::class);
+        $this->app->bind(IRehabilitationService::class, RehabilitationService::class);
     }
 }

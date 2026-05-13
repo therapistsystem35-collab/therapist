@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Patients\Actions\CreatePatientAction;
-use App\Domains\Patients\DTO\CreatePatientData;
+use App\Domains\Patients\Actions\Patient\CreatePatientAction;
+use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Domains\Patients\Models\Patient;

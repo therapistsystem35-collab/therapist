@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Patients\Actions;
+namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Patients\DTO\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 

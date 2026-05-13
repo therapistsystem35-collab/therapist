@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Domains\Patients\DTO\CreateMedicationData;
-use App\Domains\Patients\DTO\UpdateMedicationData;
+use App\Domains\Patients\DTO\Medication\CreateMedicationData;
+use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Models\MedicationHistory;

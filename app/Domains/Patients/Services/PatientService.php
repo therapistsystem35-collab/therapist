@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Domains\Patients\DTO\CreatePatientData;
-use App\Domains\Patients\DTO\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
