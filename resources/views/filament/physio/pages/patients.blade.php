@@ -1,229 +1,180 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
+    <link
+        href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
+        rel="stylesheet"
+    >
 
-    <div class="patients-page">
-        <div class="patients-header">
-            <div>
-                <p class="patients-eyebrow">Patients</p>
-                <h2 class="patients-title">Patient Directory</h2>
-                <p class="patients-subtitle">Search, filter, and access patient records quickly.</p>
-            </div>
-            <button class="add-btn" id="open-create-patient-btn">+ Add Patient</button>
-        </div>
-
-        <div class="patients-toolbar">
-            <div class="patients-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+    <div class="physio-patients-layout patients-page fi-not-prose">
+        <div class="physio-patients-toolbar">
+            <div class="physio-patients-search">
+                <svg class="physio-patients-search__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <input type="search" id="patient-search" placeholder="Search by name, phone, or age">
-            </div>
-            <div class="patients-filter">
-                <label for="patient-status-filter">Status</label>
-                <select id="patient-status-filter">
-                    <option value="all">All statuses</option>
-                    <option value="active">Active</option>
-                    <option value="recovery">Recovery</option>
-                    <option value="new">New</option>
-                </select>
+                <input
+                    type="search"
+                    id="patient-search"
+                    class="physio-patients-search__input"
+                    placeholder="Search by name or phone"
+                    wire:model.live.debounce.300ms="search"
+                >
             </div>
         </div>
 
-        <div class="patients-table-card">
-            <table class="patients-table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Phone</th>
-                        <th>Age</th>
-                        <th>Status</th>
-                        <th>Last Visit</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}" data-status="active" data-search="John Anderson +961 71 123 456 34 Active Mar 10">
-                        <td>
-                            <div class="patient-cell">
-                                <div class="patient-avatar">JA</div>
-                                <div class="patient-meta">
-                                    <span class="patient-row-name">John Anderson</span>
-                                    <span class="patient-row-subtitle">Returning patient</span>
-                                </div>
-                            </div>
-                        </td>
-                        <td>+961 71 123 456</td>
-                        <td>34</td>
-                        <td>
-                            <span class="status status-active">
-                                <span class="status-icon">●</span>
-                                Active
-                            </span>
-                        </td>
-                        <td>Mar 10</td>
-                        <td class="actions">
-                            <button
-                                type="button"
-                                class="view-btn row-action"
-                                data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}"
+        <div class="physio-patients-table-card">
+            <div class="physio-patients-table-scroll">
+                <table class="physio-patients-table">
+                    <thead>
+                        <tr>
+                            <th class="physio-patients-col physio-patients-col--nb" scope="col">NB</th>
+                            <th class="physio-patients-col physio-patients-col--name" scope="col">Name</th>
+                            <th class="physio-patients-col physio-patients-col--phone" scope="col">Phone</th>
+                            <th class="physio-patients-col physio-patients-col--email" scope="col">Email</th>
+                            <th class="physio-patients-col physio-patients-col--actions" scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="physio-patients-table__body">
+                        @forelse ($this->patients as $patient)
+                            @php
+                                $nameParts = [$patient->first_name];
+                                if ($patient->middle_name !== null && trim((string) $patient->middle_name) !== '') {
+                                    $nameParts[] = $patient->middle_name;
+                                }
+                                $nameParts[] = $patient->last_name;
+                                $listName = implode(' ', $nameParts);
+                                $fn = trim((string) $patient->first_name);
+                                $ln = trim((string) $patient->last_name);
+                                $fi = $fn !== '' ? mb_strtoupper(mb_substr($fn, 0, 1)) : '';
+                                $li = $ln !== '' ? mb_strtoupper(mb_substr($ln, 0, 1)) : '';
+                                $initials = $fi.$li;
+                                if ($initials === '') {
+                                    $initials = '?';
+                                }
+                                $hasEmail = $patient->email !== null && trim((string) $patient->email) !== '';
+                                $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => $patient->id], panel: 'physio');
+                            @endphp
+                            <tr
+                                class="physio-patients-row patient-row"
+                                wire:key="patient-row-{{ $patient->id }}"
+                                tabindex="0"
+                                data-profile-url="{{ $profileUrl }}"
                             >
-                                View
-                            </button>
-                            <div class="row-menu">
-                                <button type="button" class="menu-toggle row-action" aria-expanded="false">More</button>
-                                <div class="menu-dropdown">
-                                    <button type="button" class="menu-item edit-btn row-action">Edit</button>
-                                    <button type="button" class="menu-item delete-btn row-action">Delete</button>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}" data-status="recovery" data-search="Sarah Ahmed +961 76 987 654 29 Recovery Mar 8">
-                        <td>
-                            <div class="patient-cell">
-                                <div class="patient-avatar secondary">SA</div>
-                                <div class="patient-meta">
-                                    <span class="patient-row-name">Sarah Ahmed</span>
-                                    <span class="patient-row-subtitle">Post-treatment follow-up</span>
-                                </div>
-                            </div>
-                        </td>
-                        <td>+961 76 987 654</td>
-                        <td>29</td>
-                        <td>
-                            <span class="status status-recovery">
-                                <span class="status-icon">●</span>
-                                Recovery
-                            </span>
-                        </td>
-                        <td>Mar 8</td>
-                        <td class="actions">
-                            <button
-                                type="button"
-                                class="view-btn row-action"
-                                data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}"
-                            >
-                                View
-                            </button>
-                            <div class="row-menu">
-                                <button type="button" class="menu-toggle row-action" aria-expanded="false">More</button>
-                                <div class="menu-dropdown">
-                                    <button type="button" class="menu-item edit-btn row-action">Edit</button>
-                                    <button type="button" class="menu-item delete-btn row-action">Delete</button>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr class="patient-row" tabindex="0" data-profile-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}" data-status="new" data-search="Michael Smith +961 70 555 111 42 New Mar 5">
-                        <td>
-                            <div class="patient-cell">
-                                <div class="patient-avatar accent">MS</div>
-                                <div class="patient-meta">
-                                    <span class="patient-row-name">Michael Smith</span>
-                                    <span class="patient-row-subtitle">Initial assessment completed</span>
-                                </div>
-                            </div>
-                        </td>
-                        <td>+961 70 555 111</td>
-                        <td>42</td>
-                        <td>
-                            <span class="status status-new">
-                                <span class="status-icon">●</span>
-                                New
-                            </span>
-                        </td>
-                        <td>Mar 5</td>
-                        <td class="actions">
-                            <button
-                                type="button"
-                                class="view-btn row-action"
-                                data-nav-url="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(panel: 'physio') }}"
-                            >
-                                View
-                            </button>
-                            <div class="row-menu">
-                                <button type="button" class="menu-toggle row-action" aria-expanded="false">More</button>
-                                <div class="menu-dropdown">
-                                    <button type="button" class="menu-item edit-btn row-action">Edit</button>
-                                    <button type="button" class="menu-item delete-btn row-action">Delete</button>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                                <td class="physio-patients-col physio-patients-col--nb">
+                                    <span class="physio-patients-nb">{{ $loop->iteration }}</span>
+                                </td>
+                                <td class="physio-patients-col physio-patients-col--name">
+                                    <div class="physio-patients-name-cell">
+                                        <span class="physio-patients-avatar" aria-hidden="true">{{ $initials }}</span>
+                                        <span class="physio-patients-name-text">{{ $listName }}</span>
+                                    </div>
+                                </td>
+                                <td class="physio-patients-col physio-patients-col--phone">
+                                    <span class="physio-patients-phone-cell">
+                                        <svg class="physio-patients-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                            <rect x="7" y="3" width="10" height="18" rx="2" ry="2"/>
+                                            <path d="M10 18h4"/>
+                                        </svg>
+                                        <span>{{ $patient->phone }}</span>
+                                    </span>
+                                </td>
+                                <td class="physio-patients-col physio-patients-col--email">
+                                    @if ($hasEmail)
+                                        <span class="physio-patients-email-cell">
+                                            <svg class="physio-patients-inline-icon physio-patients-inline-icon--muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                                            </svg>
+                                            <span class="physio-patients-email-text">{{ $patient->email }}</span>
+                                        </span>
+                                    @else
+                                        <span class="physio-patients-email-empty">—</span>
+                                    @endif
+                                </td>
+                                <td class="physio-patients-col physio-patients-col--actions">
+                                    <a
+                                        href="{{ $profileUrl }}"
+                                        class="physio-patients-action-btn row-action"
+                                    >
+                                        View details
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr class="physio-patients-empty-row">
+                                <td class="physio-patients-empty-cell" colspan="5">
+                                    <div class="physio-patients-empty">
+                                        <svg class="physio-patients-empty__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+                                        </svg>
+                                        <p class="physio-patients-empty__title">No patients yet.</p>
+                                        <p class="physio-patients-empty__sub">Click + Add Patient to register your first patient.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        {{-- Add Patient modal (UI only) --}}
-        <div id="patient-create-modal" class="modal-backdrop" style="display: none;">
-            <div class="modal-panel">
-                <h3 style="margin:0 0 12px 0;font-size:18px;font-weight:600;">Add Patient</h3>
-                <div style="margin-top: 4px; display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Full Name</label>
-                        <input type="text" placeholder="Enter full name" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
+        <div id="patient-create-modal" class="physio-patients-modal-backdrop" style="display: none;">
+            <div class="physio-patients-modal" role="dialog" aria-modal="true" aria-labelledby="patient-create-modal-title">
+                <h3 id="patient-create-modal-title" class="physio-patients-modal__title">Add Patient</h3>
+                <form wire:submit="createPatient" class="physio-patients-modal-form">
+                    <div class="physio-patients-modal-grid">
+                        <div class="physio-patients-field">
+                            <label class="physio-patients-field__label" for="create-first-name">First name <span class="physio-patients-req">*</span></label>
+                            <input id="create-first-name" type="text" wire:model="createForm.first_name" class="physio-patients-field__input @error('createForm.first_name') physio-patients-field__input--error @enderror" placeholder="First name" required>
+                            @error('createForm.first_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="physio-patients-field">
+                            <label class="physio-patients-field__label" for="create-last-name">Last name <span class="physio-patients-req">*</span></label>
+                            <input id="create-last-name" type="text" wire:model="createForm.last_name" class="physio-patients-field__input @error('createForm.last_name') physio-patients-field__input--error @enderror" placeholder="Last name" required>
+                            @error('createForm.last_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="physio-patients-field physio-patients-field--full">
+                            <label class="physio-patients-field__label" for="create-middle-name">Middle name <span class="physio-patients-optional">(optional)</span></label>
+                            <input id="create-middle-name" type="text" wire:model="createForm.middle_name" class="physio-patients-field__input @error('createForm.middle_name') physio-patients-field__input--error @enderror" placeholder="Middle name">
+                            @error('createForm.middle_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="physio-patients-field">
+                            <label class="physio-patients-field__label" for="create-dob">Date of birth <span class="physio-patients-req">*</span></label>
+                            <input id="create-dob" type="date" wire:model="createForm.dob" class="physio-patients-field__input @error('createForm.dob') physio-patients-field__input--error @enderror" required>
+                            @error('createForm.dob')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="physio-patients-field">
+                            <label class="physio-patients-field__label" for="create-gender">Gender <span class="physio-patients-req">*</span></label>
+                            <select id="create-gender" wire:model="createForm.gender" class="physio-patients-field__input @error('createForm.gender') physio-patients-field__input--error @enderror" required>
+                                <option value="">Select gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                            @error('createForm.gender')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="physio-patients-field physio-patients-field--full">
+                            <label class="physio-patients-field__label" for="create-phone">Phone <span class="physio-patients-req">*</span></label>
+                            <input id="create-phone" type="tel" wire:model="createForm.phone" class="physio-patients-field__input @error('createForm.phone') physio-patients-field__input--error @enderror" placeholder="+961..." required>
+                            @error('createForm.phone')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                        </div>
                     </div>
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Phone</label>
-                        <input type="text" placeholder="+961 ..." style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
+                    <div class="physio-patients-modal-actions">
+                        <button type="button" class="physio-patients-btn-cancel" id="close-create-modal-btn">Cancel</button>
+                        <button type="submit" class="physio-patients-btn-submit" wire:loading.attr="disabled">Create Patient</button>
                     </div>
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Age</label>
-                        <input type="number" placeholder="Age" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Gender</label>
-                        <select style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
-                            <option selected disabled>Select gender</option>
-                            <option>Male</option>
-                            <option>Female</option>
-                            <option>Other</option>
-                        </select>
-                    </div>
-                </div>
-                <div style="margin-top: 16px; display:flex; justify-content:flex-end; gap: 8px;">
-                    <button type="button" class="btn-cancel" id="close-create-modal-btn">Cancel</button>
-                    <button type="button" class="add-btn">Create Patient</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="patient-edit-modal" class="physio-patients-modal-backdrop" style="display: none;">
+            <div class="physio-patients-modal physio-patients-modal--compact" role="dialog" aria-modal="true">
+                <h3 class="physio-patients-modal__title">Edit Patient</h3>
+                <p class="physio-patients-modal__hint">Open the patient profile to update details.</p>
+                <div class="physio-patients-modal-actions">
+                    <button type="button" class="physio-patients-btn-cancel" id="close-edit-modal-btn">Close</button>
                 </div>
             </div>
         </div>
 
-        {{-- Edit Patient modal (UI only) --}}
-        <div id="patient-edit-modal" class="modal-backdrop" style="display: none;">
-            <div class="modal-panel">
-                <h3 style="margin:0 0 12px 0;font-size:18px;font-weight:600;">Edit Patient</h3>
-                <div style="margin-top: 4px; display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Full Name</label>
-                        <input type="text" value="John Anderson" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Phone</label>
-                        <input type="text" value="+961 71 123 456" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Age</label>
-                        <input type="number" value="34" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:13px;margin-bottom:4px;">Gender</label>
-                        <select style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;">
-                            <option>Male</option>
-                            <option>Female</option>
-                            <option>Other</option>
-                        </select>
-                    </div>
-                </div>
-                <div style="margin-top: 16px; display:flex; justify-content:flex-end; gap: 8px;">
-                    <button type="button" class="btn-cancel" id="close-edit-modal-btn">Cancel</button>
-                    <button type="button" class="add-btn">Save Changes</button>
-                </div>
-            </div>
-        </div>
-
-        {{-- Delete confirmation modal (UI only) --}}
-        <div id="patient-delete-modal" class="modal-backdrop" style="display: none;">
-            <div class="modal-panel">
+        <div id="patient-delete-modal" class="physio-patients-modal-backdrop" style="display: none;">
+            <div class="physio-patients-modal physio-patients-modal--compact" role="dialog" aria-modal="true">
                 <div class="confirm-dialog" style="margin-top:0;">
                     <span>Are you sure you want to delete this patient?</span>
                     <div class="confirm-dialog-actions">
@@ -235,6 +186,5 @@
         </div>
     </div>
 
-    <script src="{{ asset('js/filament/filament/patients.js') }}"></script>
+    <script src="{{ asset('js/filament/filament/patients.js') }}?v={{ filemtime(public_path('js/filament/filament/patients.js')) }}"></script>
 </x-filament::page>
-

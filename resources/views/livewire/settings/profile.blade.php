@@ -7,7 +7,12 @@ use Illuminate\Validation\Rule;
 use Livewire\Volt\Component;
 
 new class extends Component {
-    public string $name = '';
+    public string $first_name = '';
+
+    public string $middle_name = '';
+
+    public string $last_name = '';
+
     public string $email = '';
 
     /**
@@ -15,8 +20,12 @@ new class extends Component {
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
+        /** @var User $user */
+        $user = Auth::user();
+        $this->first_name = $user->first_name;
+        $this->middle_name = $user->middle_name ?? '';
+        $this->last_name = $user->last_name;
+        $this->email = $user->email;
     }
 
     /**
@@ -24,10 +33,13 @@ new class extends Component {
      */
     public function updateProfileInformation(): void
     {
+        /** @var User $user */
         $user = Auth::user();
 
         $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255'],
+            'middle_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
 
             'email' => [
                 'required',
@@ -39,7 +51,12 @@ new class extends Component {
             ],
         ]);
 
-        $user->fill($validated);
+        $user->fill([
+            'first_name' => $validated['first_name'],
+            'middle_name' => ($validated['middle_name'] ?? '') !== '' ? trim((string) $validated['middle_name']) : null,
+            'last_name' => $validated['last_name'],
+            'email' => $validated['email'],
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -47,7 +64,7 @@ new class extends Component {
 
         $user->save();
 
-        $this->dispatch('profile-updated', name: $user->name);
+        $this->dispatch('profile-updated', name: $user->fullName());
     }
 
     /**
@@ -76,7 +93,11 @@ new class extends Component {
 
     <x-settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+            <flux:input wire:model="first_name" :label="__('First name')" type="text" required autofocus autocomplete="given-name" />
+
+            <flux:input wire:model="middle_name" :label="__('Middle name (optional)')" type="text" autocomplete="additional-name" />
+
+            <flux:input wire:model="last_name" :label="__('Last name')" type="text" required autocomplete="family-name" />
 
             <div>
                 <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />

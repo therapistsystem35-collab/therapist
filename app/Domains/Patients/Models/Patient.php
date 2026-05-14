@@ -1,14 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Patients\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Patient extends Model
 {
@@ -22,10 +26,12 @@ class Patient extends Model
         'middle_name',
         'last_name',
         'mother_name',
+        'father_name',
         'nationality',
         'gender',
         'dob',
         'phone',
+        'family_tel',
         'email',
         'address',
         'profession',
@@ -33,6 +39,8 @@ class Patient extends Model
         'marital_status',
         'nb_children',
         'reffered_by',
+        'referred_date',
+        'diagnosis',
         'first_visit_date',
         'note',
     ];
@@ -41,6 +49,7 @@ class Patient extends Model
     {
         return [
             'dob' => 'date',
+            'referred_date' => 'date',
             'first_visit_date' => 'date',
             'nb_children' => 'integer',
         ];
@@ -84,5 +93,29 @@ class Patient extends Model
     public function injuries(): HasMany
     {
         return $this->hasMany(Injury::class, 'user_id', 'user_id');
+    }
+
+    public function fullName(): string
+    {
+        return collect([$this->first_name, $this->middle_name, $this->last_name])
+            ->filter()
+            ->implode(' ');
+    }
+
+    public function initials(): string
+    {
+        return collect([$this->first_name, $this->last_name])
+            ->filter()
+            ->map(static fn (string $word): string => Str::substr($word, 0, 1))
+            ->implode('');
+    }
+
+    public function getAgeAttribute(): int
+    {
+        if ($this->dob === null) {
+            return 0;
+        }
+
+        return Carbon::parse($this->dob)->age;
     }
 }

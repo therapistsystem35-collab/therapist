@@ -39,7 +39,9 @@ class TherapistRepository implements ITherapistRepository
                 $term = $dto->search;
                 $query->whereHas('user', function ($userQuery) use ($term): void {
                     $userQuery->where(function ($inner) use ($term): void {
-                        $inner->where('name', 'like', '%'.$term.'%')
+                        $inner->where('first_name', 'like', '%'.$term.'%')
+                            ->orWhere('middle_name', 'like', '%'.$term.'%')
+                            ->orWhere('last_name', 'like', '%'.$term.'%')
                             ->orWhere('email', 'like', '%'.$term.'%');
                     });
                 });

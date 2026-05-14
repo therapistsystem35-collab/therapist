@@ -1,0 +1,276 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Physio\Patients\Pages;
+
+use App\Domains\Injuries\Actions\CloseCaseAction;
+use App\Domains\Injuries\Actions\UpdateCaseAction;
+use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Actions\CreateSessionAction;
+use App\Domains\Sessions\DTO\CreateSessionData;
+use App\Domains\Sessions\Interface\Services\ISessionService;
+use Filament\Pages\Page;
+use Illuminate\Support\Collection;
+
+class PatientCaseDetail extends Page
+{
+    public Patient $patient;
+
+    public Injury $case;
+
+    public Collection $sessions;
+
+    public bool $showSessionModal = false;
+
+    public string $sessionForm_date = '';
+
+    public ?int $sessionForm_duration = null;
+
+    public ?int $sessionForm_pain_before = null;
+
+    public ?int $sessionForm_pain_after = null;
+
+    public ?string $sessionForm_progression = null;
+
+    public ?string $sessionForm_notes = null;
+
+    public bool $editingCaseInfo = false;
+
+    public ?string $caseEdit_diagnose = null;
+
+    public ?string $caseEdit_injury_type = null;
+
+    public ?string $caseEdit_cause = null;
+
+    public ?string $caseEdit_notes = null;
+
+    public bool $showCloseConfirm = false;
+
+    protected static ?string $slug = 'patients/case';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected string $view = 'filament.physio.Patient.patient-case-detail';
+
+    protected static ?string $title = '';
+
+    protected ?string $heading = '';
+
+    protected ?string $subheading = '';
+
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isPhysioTherapist() ?? false;
+    }
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $patientId = request()->query('patient_id');
+        $caseId = request()->query('case_id');
+
+        if (! $patientId || ! $caseId) {
+            abort(404);
+        }
+
+        $patient = app(IPatientService::class)
+            ->findForTherapist((int) $patientId, (int) auth()->id());
+
+        if (! $patient) {
+            abort(404);
+        }
+
+        $this->patient = $patient;
+
+        $case = app(IInjuryService::class)
+            ->findForPatient((int) $caseId, $this->patient->user_id);
+
+        if (! $case) {
+            abort(404);
+        }
+
+        $this->case = $case;
+
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+
+        $this->loadSessions();
+        $this->initCaseEditFields();
+    }
+
+    public function loadSessions(): void
+    {
+        $this->sessions = app(ISessionService::class)
+            ->listForCase($this->case->id);
+    }
+
+    public function initCaseEditFields(): void
+    {
+        $this->caseEdit_diagnose = $this->case->diagnose;
+        $this->caseEdit_injury_type = $this->case->injury_type;
+        $this->caseEdit_cause = $this->case->cause;
+        $this->caseEdit_notes = $this->case->notes;
+    }
+
+    public function openSessionModal(): void
+    {
+        $this->showSessionModal = true;
+        $this->sessionForm_date = now()->format('Y-m-d');
+        $this->sessionForm_duration = null;
+        $this->sessionForm_pain_before = null;
+        $this->sessionForm_pain_after = null;
+        $this->sessionForm_progression = null;
+        $this->sessionForm_notes = null;
+    }
+
+    public function closeSessionModal(): void
+    {
+        $this->showSessionModal = false;
+    }
+
+    public function createSession(): void
+    {
+        if ($this->sessionForm_duration === 0) {
+            $this->sessionForm_duration = null;
+        }
+
+        $this->validate([
+            'sessionForm_date' => ['required', 'date'],
+            'sessionForm_duration' => ['nullable', 'integer', 'min:1', 'max:480'],
+            'sessionForm_pain_before' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'sessionForm_pain_after' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'sessionForm_progression' => ['nullable', 'string', 'max:500'],
+            'sessionForm_notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $data = new CreateSessionData(
+            injuryId: $this->case->id,
+            therapistId: (int) auth()->id(),
+            sessionDate: $this->sessionForm_date,
+            durationMinutes: $this->sessionForm_duration,
+            painLevelBefore: $this->sessionForm_pain_before,
+            painLevelAfter: $this->sessionForm_pain_after,
+            progressionEvaluation: $this->sessionForm_progression === '' ? null : $this->sessionForm_progression,
+            notes: $this->sessionForm_notes === '' ? null : $this->sessionForm_notes,
+        );
+
+        app(CreateSessionAction::class)->execute($data);
+
+        $this->showSessionModal = false;
+        $this->loadSessions();
+        $this->case = $this->case->fresh() ?? $this->case;
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+        $this->dispatch('notify', message: 'Session added successfully.');
+    }
+
+    public function editCaseInfo(): void
+    {
+        $this->editingCaseInfo = true;
+    }
+
+    public function cancelCaseInfo(): void
+    {
+        $this->editingCaseInfo = false;
+        $this->initCaseEditFields();
+    }
+
+    public function saveCaseInfo(): void
+    {
+        $this->validate([
+            'caseEdit_diagnose' => ['nullable', 'string', 'max:5000'],
+            'caseEdit_injury_type' => ['nullable', 'string', 'max:255'],
+            'caseEdit_cause' => ['nullable', 'string', 'max:255'],
+            'caseEdit_notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $data = new UpdateCaseData(
+            title: $this->case->title,
+            diagnose: $this->caseEdit_diagnose,
+            injuryType: $this->caseEdit_injury_type,
+            bodyArea: $this->case->body_area,
+            severity: $this->case->severity,
+            cause: $this->caseEdit_cause,
+            injuryDate: $this->case->injury_date?->format('Y-m-d'),
+            notes: $this->caseEdit_notes,
+            status: $this->case->status,
+            endDate: $this->case->end_date?->format('Y-m-d'),
+        );
+
+        app(UpdateCaseAction::class)->execute($this->case, $data);
+
+        $this->case = $this->case->fresh() ?? $this->case;
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+        $this->editingCaseInfo = false;
+        $this->dispatch('notify', message: 'Case info updated.');
+    }
+
+    public function confirmCloseCase(): void
+    {
+        $this->showCloseConfirm = true;
+    }
+
+    public function cancelCloseCase(): void
+    {
+        $this->showCloseConfirm = false;
+    }
+
+    public function closeCase(): void
+    {
+        $this->case = app(CloseCaseAction::class)->execute($this->case);
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+        $this->showCloseConfirm = false;
+        $this->dispatch('notify', message: 'Case closed.');
+    }
+
+    public function reopenCase(): void
+    {
+        $data = new UpdateCaseData(
+            title: $this->case->title,
+            diagnose: $this->case->diagnose,
+            injuryType: $this->case->injury_type,
+            bodyArea: $this->case->body_area,
+            severity: $this->case->severity,
+            cause: $this->case->cause,
+            injuryDate: $this->case->injury_date?->format('Y-m-d'),
+            notes: $this->case->notes,
+            status: 'active',
+            endDate: null,
+        );
+
+        app(UpdateCaseAction::class)->execute($this->case, $data);
+
+        $this->case = $this->case->fresh() ?? $this->case;
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+        $this->dispatch('notify', message: 'Case reopened.');
+    }
+}

@@ -19,12 +19,16 @@ class DatabaseSeeder extends Seeder
         $this->call(AdminSettingSeeder::class);
 
         User::factory()->admin()->create([
-            'name' => 'Admin User',
+            'first_name' => 'Admin',
+            'middle_name' => null,
+            'last_name' => 'User',
             'email' => 'admin@example.com',
         ]);
 
         $therapist = User::factory()->therapist()->create([
-            'name' => 'Physio Therapist',
+            'first_name' => 'Physio',
+            'middle_name' => null,
+            'last_name' => 'Therapist',
             'email' => 'therapist@example.com',
         ]);
 

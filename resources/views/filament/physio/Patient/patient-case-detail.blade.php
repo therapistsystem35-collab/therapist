@@ -1,0 +1,350 @@
+<x-filament::page>
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+
+<div
+    class="case-detail-page"
+    x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
+    @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
+>
+    <div class="pcd-toast" x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"></div>
+
+    <p class="pcd-breadcrumb">
+        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
+        <span class="pcd-breadcrumb__sep">›</span>
+        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id={{ $patient->id }}">
+            {{ $patient->fullName() }}
+        </a>
+        <span class="pcd-breadcrumb__sep">›</span>
+        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ $patient->id }}">Cases</a>
+        <span class="pcd-breadcrumb__sep">›</span>
+        <span class="pcd-breadcrumb__current">{{ $case->title ?? 'Case Detail' }}</span>
+    </p>
+
+    <p class="pcd-page-title">{{ $case->title ?? 'Case Detail' }}</p>
+
+    <div class="pcd-card pcd-header-card">
+        <div class="pcd-header-card__inner">
+            <div>
+                <div class="pcd-badges-row">
+                    @if ($case->status === 'active')
+                        <span class="pcd-badge pcd-badge--status-active">
+                            <span class="pcd-badge__dot pcd-badge__dot--green"></span>
+                            Active
+                        </span>
+                    @elseif ($case->status === 'on_hold')
+                        <span class="pcd-badge pcd-badge--status-hold">
+                            <span class="pcd-badge__dot pcd-badge__dot--amber"></span>
+                            On Hold
+                        </span>
+                    @else
+                        <span class="pcd-badge pcd-badge--status-closed">
+                            <span class="pcd-badge__dot pcd-badge__dot--gray"></span>
+                            Closed
+                        </span>
+                    @endif
+
+                    @if ($case->body_area)
+                        <span class="pcd-badge pcd-badge--body">{{ $case->body_area }}</span>
+                    @endif
+
+                    @if ($case->severity === 'severe')
+                        <span class="pcd-badge pcd-badge--sev-severe">Severe</span>
+                    @elseif ($case->severity === 'moderate')
+                        <span class="pcd-badge pcd-badge--sev-moderate">Moderate</span>
+                    @elseif ($case->severity === 'mild')
+                        <span class="pcd-badge pcd-badge--sev-mild">Mild</span>
+                    @endif
+                </div>
+
+                <p class="pcd-meta-line">
+                    Started: {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                    @if ($case->end_date)
+                        · Closed: {{ $case->end_date->format('M d, Y') }}
+                    @else
+                        · <span class="pcd-meta-line__ongoing">Ongoing</span>
+                    @endif
+                </p>
+            </div>
+
+            <div class="pcd-header-actions">
+                <button type="button" class="pcd-btn pcd-btn--secondary" wire:click="editCaseInfo">Edit Case</button>
+
+                @if ($case->status !== 'closed')
+                    @if ($showCloseConfirm)
+                        <span class="pcd-close-confirm-label">Are you sure?</span>
+                        <button type="button" class="pcd-btn pcd-btn--danger-solid" wire:click="closeCase">Yes, close</button>
+                        <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelCloseCase">Cancel</button>
+                    @else
+                        <button type="button" class="pcd-btn pcd-btn--danger-outline" wire:click="confirmCloseCase">Close Case</button>
+                    @endif
+                @else
+                    <button type="button" class="pcd-btn pcd-btn--success-outline" wire:click="reopenCase">Reopen Case</button>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <div class="pcd-card pcd-card--table">
+        <div class="pcd-card__toolbar">
+            <p class="pcd-section-label">Sessions</p>
+            @if ($case->status !== 'closed')
+                <button type="button" class="pcd-btn pcd-btn--primary-sm" wire:click="openSessionModal">+ New Session</button>
+            @endif
+        </div>
+
+        <table class="pcd-table">
+            <thead>
+                <tr>
+                    <th class="pcd-table__th pcd-table__th--num">#</th>
+                    <th class="pcd-table__th">Date</th>
+                    <th class="pcd-table__th">Duration</th>
+                    <th class="pcd-table__th">Pain</th>
+                    <th class="pcd-table__th">Progression</th>
+                    <th class="pcd-table__th">Notes</th>
+                    <th class="pcd-table__th pcd-table__th--action"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($sessions as $index => $session)
+                    <tr class="pcd-table__row">
+                        <td class="pcd-table__td pcd-table__td--muted-num">{{ $index + 1 }}</td>
+                        <td class="pcd-table__td pcd-table__td--strong">{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
+                        <td class="pcd-table__td">{{ $session->duration_minutes ? $session->duration_minutes . ' min' : '—' }}</td>
+                        <td class="pcd-table__td">
+                            @if ($session->pain_level_before !== null && $session->pain_level_after !== null)
+                                <span class="pcd-pain-values">
+                                    {{ $session->pain_level_before }}
+                                    <span class="pcd-pain-values__arrow">→</span>
+                                    {{ $session->pain_level_after }}
+                                </span>
+                                @if ($session->pain_level_after < $session->pain_level_before)
+                                    <span class="pcd-pain-trend pcd-pain-trend--down">↓</span>
+                                @elseif ($session->pain_level_after > $session->pain_level_before)
+                                    <span class="pcd-pain-trend pcd-pain-trend--up">↑</span>
+                                @endif
+                            @else
+                                <span class="pcd-dash">—</span>
+                            @endif
+                        </td>
+                        <td class="pcd-table__td">
+                            {{ $session->progression_evaluation ? Str::limit($session->progression_evaluation, 40) : '—' }}
+                        </td>
+                        <td class="pcd-table__td">
+                            {{ $session->notes ? Str::limit($session->notes, 40) : '—' }}
+                        </td>
+                        <td class="pcd-table__td pcd-table__td--right">
+                            <a
+                                class="pcd-btn-view"
+                                href="{{ \Filament\Facades\Filament::getUrl() }}/patients/session?patient_id={{ $patient->id }}&case_id={{ $case->id }}&session_id={{ $session->id }}"
+                            >View</a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td class="pcd-empty-cell" colspan="7">
+                            <p class="pcd-empty-title">No sessions recorded yet.</p>
+                            <p class="pcd-empty-sub">Click + New Session to log the first session.</p>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pcd-card pcd-case-info">
+        <div class="pcd-case-info__head">
+            <p class="pcd-section-label">Case Info</p>
+            @if (! $editingCaseInfo)
+                <button type="button" class="pcd-btn pcd-btn--link-edit" wire:click="editCaseInfo">✎ Edit</button>
+            @endif
+        </div>
+
+        @if (! $editingCaseInfo)
+            <div class="pcd-info-grid">
+                <div>
+                    <p class="pcd-info-k">Injury type</p>
+                    <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
+                </div>
+                <div>
+                    <p class="pcd-info-k">Cause</p>
+                    <p class="pcd-info-v">{{ $case->cause ?? '—' }}</p>
+                </div>
+                <div class="pcd-info-grid__full">
+                    <p class="pcd-info-k">Diagnosis</p>
+                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose ?? '—' }}</p>
+                </div>
+                <div class="pcd-info-grid__full">
+                    <p class="pcd-info-k">Notes</p>
+                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
+                </div>
+            </div>
+        @else
+            <div class="pcd-form-grid">
+                <div>
+                    <label class="pcd-label" for="pcd-case-injury-type">Injury type</label>
+                    <input id="pcd-case-injury-type" class="pcd-input" type="text" wire:model="caseEdit_injury_type" placeholder="e.g. Sports injury">
+                </div>
+                <div>
+                    <label class="pcd-label" for="pcd-case-cause">Cause</label>
+                    <input id="pcd-case-cause" class="pcd-input" type="text" wire:model="caseEdit_cause" placeholder="e.g. Fall, accident...">
+                </div>
+                <div class="pcd-form-grid__full">
+                    <label class="pcd-label" for="pcd-case-diagnose">Diagnosis</label>
+                    <textarea id="pcd-case-diagnose" class="pcd-textarea" wire:model="caseEdit_diagnose" rows="3"></textarea>
+                </div>
+                <div class="pcd-form-grid__full">
+                    <label class="pcd-label" for="pcd-case-notes">Notes</label>
+                    <textarea id="pcd-case-notes" class="pcd-textarea" wire:model="caseEdit_notes" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="pcd-form-actions">
+                <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelCaseInfo">Cancel</button>
+                <button type="button" class="pcd-btn pcd-btn--primary" wire:click="saveCaseInfo">Save changes</button>
+            </div>
+        @endif
+    </div>
+
+    <div class="pcd-card pcd-assessments">
+        <p class="pcd-section-label pcd-section-label--spaced">Assessments</p>
+
+        <div class="pcd-assess-grid">
+            <div class="pcd-assess-tile">
+                <div class="pcd-assess-tile__head">
+                    <p class="pcd-assess-tile__title">Physical</p>
+                    @if ($case->physicalAssessments->count() > 0)
+                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
+                    @else
+                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
+                    @endif
+                </div>
+                <p class="pcd-assess-tile__hint">Pain level, mobility, strength, posture</p>
+                <button type="button" class="pcd-btn pcd-btn--tile">
+                    {{ $case->physicalAssessments->count() > 0 ? 'Update' : 'Fill Assessment' }}
+                </button>
+            </div>
+
+            <div class="pcd-assess-tile">
+                <div class="pcd-assess-tile__head">
+                    <p class="pcd-assess-tile__title">Lifestyle</p>
+                    @if ($case->lifestyles->count() > 0)
+                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
+                    @else
+                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
+                    @endif
+                </div>
+                <p class="pcd-assess-tile__hint">Activity, sleep, diet, smoking</p>
+                <button type="button" class="pcd-btn pcd-btn--tile">
+                    {{ $case->lifestyles->count() > 0 ? 'Update' : 'Fill Assessment' }}
+                </button>
+            </div>
+
+            <div class="pcd-assess-tile">
+                <div class="pcd-assess-tile__head">
+                    <p class="pcd-assess-tile__title">Psychological</p>
+                    @if ($case->psychologicalRecords->count() > 0)
+                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
+                    @else
+                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
+                    @endif
+                </div>
+                <p class="pcd-assess-tile__hint">Stress, motivation, compliance</p>
+                <button type="button" class="pcd-btn pcd-btn--tile">
+                    {{ $case->psychologicalRecords->count() > 0 ? 'Update' : 'Fill Assessment' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="pcd-card pcd-documents">
+        <div class="pcd-documents__head">
+            <p class="pcd-section-label">Documents</p>
+            <button type="button" class="pcd-btn pcd-btn--upload">Upload Document</button>
+        </div>
+
+        @if ($case->documents->count() > 0)
+            <table class="pcd-table pcd-table--docs">
+                <thead>
+                    <tr>
+                        <th class="pcd-table__th">File</th>
+                        <th class="pcd-table__th">Type</th>
+                        <th class="pcd-table__th">Category</th>
+                        <th class="pcd-table__th">Date</th>
+                        <th class="pcd-table__th pcd-table__th--action"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($case->documents as $document)
+                        <tr class="pcd-table__row">
+                            <td class="pcd-table__td pcd-table__td--strong">{{ $document->file_url }}</td>
+                            <td class="pcd-table__td">{{ $document->file_type ?? '—' }}</td>
+                            <td class="pcd-table__td">{{ $document->category ?? '—' }}</td>
+                            <td class="pcd-table__td">{{ $document->created_at->format('M d, Y') }}</td>
+                            <td class="pcd-table__td">
+                                <a class="pcd-link-download" href="{{ $document->file_url }}" target="_blank" rel="noopener noreferrer">Download</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @else
+            <p class="pcd-docs-empty">No documents uploaded yet.</p>
+        @endif
+    </div>
+
+    @if ($showSessionModal)
+        <div class="pcd-modal-backdrop" wire:click.self="closeSessionModal">
+            <div class="pcd-modal-dialog" wire:click.stop>
+                <div class="pcd-modal-header">
+                    <div>
+                        <p class="pcd-modal-kicker">New Session</p>
+                        <p class="pcd-modal-title">Log Session</p>
+                    </div>
+                    <button type="button" class="pcd-modal-close" wire:click="closeSessionModal">✕</button>
+                </div>
+
+                <div class="pcd-modal-field">
+                    <label class="pcd-label" for="pcd-session-date">Session date <span class="pcd-req">*</span></label>
+                    <input id="pcd-session-date" class="pcd-input" type="date" wire:model="sessionForm_date">
+                    @error('sessionForm_date')
+                        <p class="pcd-field-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="pcd-modal-row2">
+                    <div>
+                        <label class="pcd-label" for="pcd-session-duration">Duration (minutes)</label>
+                        <input id="pcd-session-duration" class="pcd-input" type="number" wire:model="sessionForm_duration" min="1" max="480" placeholder="e.g. 45">
+                    </div>
+                    <div>
+                        <label class="pcd-label" for="pcd-session-pain-before">Pain level before (0-10)</label>
+                        <input id="pcd-session-pain-before" class="pcd-input" type="number" wire:model="sessionForm_pain_before" min="0" max="10" placeholder="0-10">
+                    </div>
+                </div>
+
+                <div class="pcd-modal-row2">
+                    <div>
+                        <label class="pcd-label" for="pcd-session-pain-after">Pain level after (0-10)</label>
+                        <input id="pcd-session-pain-after" class="pcd-input" type="number" wire:model="sessionForm_pain_after" min="0" max="10" placeholder="0-10">
+                    </div>
+                    <div>
+                        <label class="pcd-label" for="pcd-session-progression">Progression evaluation</label>
+                        <input id="pcd-session-progression" class="pcd-input" type="text" wire:model="sessionForm_progression" placeholder="e.g. Improving, stable...">
+                    </div>
+                </div>
+
+                <div class="pcd-modal-field">
+                    <label class="pcd-label" for="pcd-session-notes">Notes</label>
+                    <textarea id="pcd-session-notes" class="pcd-textarea pcd-textarea--tall" wire:model="sessionForm_notes" rows="4" placeholder="Session notes, observations..."></textarea>
+                </div>
+
+                <div class="pcd-modal-footer">
+                    <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="closeSessionModal">Cancel</button>
+                    <button type="button" class="pcd-btn pcd-btn--primary" wire:click="createSession">Save Session</button>
+                </div>
+            </div>
+        </div>
+    @endif
+</div>
+</x-filament::page>

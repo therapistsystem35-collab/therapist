@@ -1,0 +1,166 @@
+<x-filament::page>
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/patientRehabilitation.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientRehabilitation.css')) }}">
+
+<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+     x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
+     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
+  <div
+    x-show="patientInfoToast"
+    x-cloak
+    style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; background-color: #16a34a; color: #ffffff; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);"
+    x-text="patientInfoToastMsg"
+  ></div>
+
+  <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
+    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
+       style="color:#9ca3af; text-decoration:none;">Patients</a>
+    ›
+    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id={{ $patient->id }}"
+       style="color:#9ca3af; text-decoration:none;">
+      {{ $patient->fullName() }}
+    </a>
+    › Rehabilitation
+  </p>
+
+  <p style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
+    Rehabilitation History
+  </p>
+
+  <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
+    <div style="display:flex; justify-content:space-between; align-items:center;
+                padding:16px 24px; border-bottom:1px solid #f3f4f6;">
+      <p style="font-size:13px; color:#6b7280;">
+        {{ $records->count() }} {{ \Illuminate\Support\Str::plural('record', $records->count()) }}
+      </p>
+      @if(!$showAddForm)
+      <button type="button" wire:click="showAdd"
+        style="font-size:13px; font-weight:500; color:#ffffff;
+               background:#185FA5; border:none; border-radius:8px;
+               padding:8px 16px; cursor:pointer;">
+        + Add Record
+      </button>
+      @endif
+    </div>
+
+    <table style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 24px; text-align:left; width:40px;">#</th>
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Condition</th>
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Treatment Type</th>
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Duration</th>
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Clinic</th>
+          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Notes</th>
+          <th style="width:120px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse($records as $index => $record)
+          @if($editingId === $record->id)
+          <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
+            <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
+            <td style="padding:8px 12px;">
+              <input type="text" wire:model="editForm_condition" placeholder="Condition *"
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+              @error('editForm_condition')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="text" wire:model="editForm_treatment_type" placeholder="Treatment type"
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="text" wire:model="editForm_duration" placeholder="Duration"
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="text" wire:model="editForm_clinic" placeholder="Clinic"
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <input type="text" wire:model="editForm_notes" placeholder="Notes"
+                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+            </td>
+            <td style="padding:8px 12px;">
+              <div style="display:flex; gap:6px;">
+                <button type="button" wire:click="update" style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Save</button>
+                <button type="button" wire:click="cancelEdit" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+              </div>
+            </td>
+          </tr>
+          @elseif($deletingId === $record->id)
+          <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
+            <td colspan="6" style="padding:12px 24px;">
+              <p style="font-size:13px; color:#dc2626;">Are you sure you want to delete this record? This cannot be undone.</p>
+            </td>
+            <td style="padding:12px;">
+              <div style="display:flex; gap:6px;">
+                <button type="button" wire:click="delete" style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Delete</button>
+                <button type="button" wire:click="cancelDelete" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+              </div>
+            </td>
+          </tr>
+          @else
+          <tr style="border-bottom:1px solid #f9fafb;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='transparent'">
+            <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
+            <td style="padding:12px; font-size:13px; font-weight:500; color:#111827;">{{ $record->condition }}</td>
+            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->treatment_type ?? '—' }}</td>
+            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->duration ?? '—' }}</td>
+            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->clinic ?? '—' }}</td>
+            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}</td>
+            <td style="padding:12px;">
+              <div style="display:flex; gap:8px;">
+                <button type="button" wire:click="edit({{ $record->id }})" style="font-size:11px; color:#185FA5; background:none; border:none; cursor:pointer;">Edit</button>
+                <button type="button" wire:click="confirmDelete({{ $record->id }})" style="font-size:11px; color:#dc2626; background:none; border:none; cursor:pointer;">Delete</button>
+              </div>
+            </td>
+          </tr>
+          @endif
+        @empty
+          @if(!$showAddForm)
+          <tr>
+            <td colspan="7" style="padding:48px 24px; text-align:center;">
+              <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No rehabilitation records yet.</p>
+              <p style="font-size:12px; color:#9ca3af;">Click + Add Record to add the first entry.</p>
+            </td>
+          </tr>
+          @endif
+        @endforelse
+
+        @if($showAddForm)
+        <tr style="background:#f0f9ff; border-bottom:1px solid #f3f4f6;">
+          <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">{{ $records->count() + 1 }}</td>
+          <td style="padding:8px 12px;">
+            <input type="text" wire:model="form_condition" placeholder="Condition *"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+            @error('form_condition')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+          </td>
+          <td style="padding:8px 12px;">
+            <input type="text" wire:model="form_treatment_type" placeholder="Treatment type"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+          </td>
+          <td style="padding:8px 12px;">
+            <input type="text" wire:model="form_duration" placeholder="Duration"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+          </td>
+          <td style="padding:8px 12px;">
+            <input type="text" wire:model="form_clinic" placeholder="Clinic"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+          </td>
+          <td style="padding:8px 12px;">
+            <input type="text" wire:model="form_notes" placeholder="Notes"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+          </td>
+          <td style="padding:8px 12px;">
+            <div style="display:flex; gap:6px;">
+              <button type="button" wire:click="save" style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Save</button>
+              <button type="button" wire:click="cancelAdd" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+            </div>
+          </td>
+        </tr>
+        @endif
+      </tbody>
+    </table>
+  </div>
+</div>
+</x-filament::page>

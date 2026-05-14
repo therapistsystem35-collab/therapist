@@ -30,7 +30,9 @@ class TherapistService implements ITherapistService
         return DB::transaction(function () use ($dto) {
 
             $user = User::create([
-                'name' => $dto->name,
+                'first_name' => $dto->firstName,
+                'middle_name' => $dto->middleName,
+                'last_name' => $dto->lastName,
                 'email' => $dto->email,
                 'password' => Hash::make($dto->password),
                 'role' => UserRole::Therapist->value,
@@ -65,9 +67,14 @@ class TherapistService implements ITherapistService
         $profile = $this->therapistRepository->findById($therapistId);
 
         $userUpdates = array_filter([
-            'name' => $dto->name,
             'email' => $dto->email,
         ], static fn ($value) => $value !== null && $value !== '');
+
+        if ($dto->firstName !== null && $dto->lastName !== null) {
+            $userUpdates['first_name'] = $dto->firstName;
+            $userUpdates['middle_name'] = $dto->middleName;
+            $userUpdates['last_name'] = $dto->lastName;
+        }
 
         if ($dto->password !== null && $dto->password !== '') {
             $userUpdates['password'] = Hash::make($dto->password);

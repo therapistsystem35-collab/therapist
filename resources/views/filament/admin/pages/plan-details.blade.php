@@ -188,7 +188,7 @@
                                     <tr>
                                         <td>
                                             @if ($sub->therapist !== null)
-                                                <span>{{ $sub->therapist->name }}</span>
+                                                <span>{{ $sub->therapist->fullName() }}</span>
                                                 <span class="plan-details-page__therapist-email">{{ $sub->therapist->email }}</span>
                                             @else
                                                 —

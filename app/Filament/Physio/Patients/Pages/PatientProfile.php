@@ -1,16 +1,138 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Domains\Injuries\Actions\CreateCaseAction;
+use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Requests\StoreCaseRequest;
+use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
+use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
+use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
+use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
+use App\Domains\Patients\DTO\Medication\CreateMedicationData;
+use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
+use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\MedicationHistory;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection;
 
 class PatientProfile extends Page
 {
     public ?int $patientId = null;
+
     public array $folders = [];
-    public string $patientName = 'John Anderson';
+
+    /**
+     * Merged payload for {@see buildProfileDetailsDto()} (rebuilt before each persist).
+     *
+     * @var array<string, mixed>
+     */
+    public array $profileForm = [];
+
+    public bool $editingPatientInfo = false;
+
+    public string $profileForm_first_name = '';
+
+    public string $profileForm_middle_name = '';
+
+    public string $profileForm_last_name = '';
+
+    public ?string $profileForm_nationality = null;
+
+    public string $profileForm_nationality_other = '';
+
+    public ?string $profileForm_dob = null;
+
+    public ?string $profileForm_gender = null;
+
+    public ?string $profileForm_phone = null;
+
+    public ?string $profileForm_family_tel = null;
+
+    public ?string $profileForm_address = null;
+
+    public ?string $profileForm_profession = null;
+
+    public ?string $profileForm_educational_level = null;
+
+    public ?string $profileForm_marital_status = null;
+
+    public ?int $profileForm_nb_children = null;
+
+    public ?string $profileForm_mother_name = null;
+
+    public ?string $profileForm_father_name = null;
+
+    public ?string $profileForm_first_visit_date = null;
+
+    public ?string $profileForm_email = null;
+
+    public ?string $profileForm_reffered_by = null;
+
+    public ?string $profileForm_referred_date = null;
+
+    public ?string $profileForm_diagnosis = null;
+
+    public ?string $profileForm_note = null;
+
+    /**
+     * @var array<string, string|null>
+     */
+    public array $caseForm = [
+        'title' => '',
+        'body_area' => '',
+        'injury_type' => '',
+        'severity' => '',
+        'cause' => '',
+        'injury_date' => '',
+        'diagnose' => '',
+        'notes' => '',
+    ];
+
+    public bool $editingReferral = false;
+
+    public bool $editingNote = false;
+
+    public Collection $medications;
+
+    public bool $showAddMedication = false;
+
+    public string $medForm_name = '';
+
+    public ?string $medForm_dosage = null;
+
+    public ?string $medForm_frequency = null;
+
+    public ?string $medForm_start_date = null;
+
+    public ?string $medForm_end_date = null;
+
+    public ?int $editingMedicationId = null;
+
+    public string $medEditForm_name = '';
+
+    public ?string $medEditForm_dosage = null;
+
+    public ?string $medEditForm_frequency = null;
+
+    public ?string $medEditForm_start_date = null;
+
+    public ?string $medEditForm_end_date = null;
+
+    public ?int $deletingMedicationId = null;
+
+    public bool $showCreateCaseModal = false;
 
     protected static ?string $navigationLabel = null;
 
@@ -22,16 +144,672 @@ class PatientProfile extends Page
 
     public function mount(): void
     {
-        $this->patientId = (int) request()->get('patient_id', 1);
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $id = (int) request()->query('patient_id', 0);
+        if ($id <= 0) {
+            abort(404);
+        }
+
+        $this->patientId = $id;
+
+        $patient = app(IPatientService::class)->findForTherapist($id, (int) auth()->id());
+
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('view', $patient);
+
         $this->folders = PatientFolderStore::all($this->patientId);
+
+        $this->fillProfileFormFromPatient($patient);
+
+        $this->medications = app(IMedicationService::class)->listForPatient((int) $patient->user_id);
+    }
+
+    private function fillProfileFormFromPatient(Patient $patient): void
+    {
+        $this->profileForm = [];
+        $this->fillReferralAndNoteFromPatient($patient);
+        $this->fillPatientInfoPropertiesFromPatient($patient);
+    }
+
+    private function fillReferralAndNoteFromPatient(Patient $patient): void
+    {
+        $this->profileForm_reffered_by = $patient->reffered_by;
+        $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
+        $this->profileForm_diagnosis = $patient->diagnosis;
+        $this->profileForm_note = $patient->note;
+    }
+
+    private function fillPatientInfoPropertiesFromPatient(Patient $patient): void
+    {
+        $presets = ['L', 'Syr', 'Pal'];
+        $nat = $patient->nationality;
+        if ($nat === null || $nat === '') {
+            $this->profileForm_nationality = null;
+            $this->profileForm_nationality_other = '';
+        } elseif (in_array($nat, $presets, true)) {
+            $this->profileForm_nationality = $nat;
+            $this->profileForm_nationality_other = '';
+        } else {
+            $this->profileForm_nationality = 'Other';
+            $this->profileForm_nationality_other = (string) $nat;
+        }
+
+        $this->profileForm_first_name = $patient->first_name ?? '';
+        $this->profileForm_middle_name = $patient->middle_name ?? '';
+        $this->profileForm_last_name = $patient->last_name ?? '';
+        $this->profileForm_dob = $patient->dob?->format('Y-m-d');
+        $this->profileForm_gender = $patient->gender;
+        $this->profileForm_phone = $patient->phone;
+        $this->profileForm_family_tel = $patient->family_tel;
+        $this->profileForm_address = $patient->address;
+        $this->profileForm_profession = $patient->profession;
+        $this->profileForm_educational_level = $patient->educational_level;
+        $this->profileForm_marital_status = $patient->marital_status;
+        $this->profileForm_nb_children = $patient->nb_children;
+        $this->profileForm_mother_name = $patient->mother_name;
+        $this->profileForm_father_name = $patient->father_name;
+        $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
+        $this->profileForm_email = $patient->email;
+    }
+
+    private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
+    {
+        $nationality = $this->profileForm_nationality ?? '';
+        $nationalityOther = $nationality === 'Other' ? $this->profileForm_nationality_other : '';
+
+        $nbChildren = $this->profileForm_nb_children !== null ? (string) $this->profileForm_nb_children : '';
+
+        $referralNote = [
+            'reffered_by' => $this->profileForm_reffered_by ?? '',
+            'referred_date' => $this->profileForm_referred_date ?? '',
+            'diagnosis' => $this->profileForm_diagnosis ?? '',
+            'note' => $this->profileForm_note ?? '',
+        ];
+
+        $this->profileForm = array_merge($referralNote, [
+            'first_name' => $this->profileForm_first_name,
+            'middle_name' => $this->profileForm_middle_name ?? '',
+            'last_name' => $this->profileForm_last_name,
+            'file_no' => $patient->file_no,
+            'physio_code' => $patient->physio_code ?? '',
+            'dob' => $this->profileForm_dob ?? '',
+            'gender' => $this->profileForm_gender ?? '',
+            'phone' => $this->profileForm_phone ?? '',
+            'family_tel' => $this->profileForm_family_tel,
+            'mother_name' => $this->profileForm_mother_name ?? '',
+            'father_name' => $this->profileForm_father_name ?? '',
+            'nationality' => $nationality,
+            'nationality_other' => $nationalityOther,
+            'address' => $this->profileForm_address ?? '',
+            'profession' => $this->profileForm_profession ?? '',
+            'educational_level' => $this->profileForm_educational_level ?? '',
+            'marital_status' => $this->profileForm_marital_status ?? '',
+            'nb_children' => $nbChildren,
+            'first_visit_date' => $this->profileForm_first_visit_date ?? '',
+            'email' => $this->profileForm_email ?? '',
+        ]);
+    }
+
+    public function getPatientProperty(): ?Patient
+    {
+        if ($this->patientId === null || $this->patientId <= 0) {
+            return null;
+        }
+
+        $patient = app(IPatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
+        if ($patient !== null) {
+            $patient->loadMissing([
+                'medicationHistory' => static function ($query): void {
+                    $query->orderByDesc('start_date')->orderByDesc('id');
+                },
+            ]);
+        }
+
+        return $patient;
+    }
+
+    public function getCasesProperty(): Collection
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return new Collection;
+        }
+
+        $cases = app(IInjuryService::class)->listForPatient((int) $patient->user_id, (int) auth()->id());
+
+        return $cases
+            ->sort(function (Injury $a, Injury $b): int {
+                $orderA = $a->status === 'active' ? 0 : 1;
+                $orderB = $b->status === 'active' ? 0 : 1;
+                if ($orderA !== $orderB) {
+                    return $orderA <=> $orderB;
+                }
+
+                return ((int) $b->id) <=> ((int) $a->id);
+            })
+            ->values();
+    }
+
+    public function openCreateCaseModal(): void
+    {
+        $this->resetCaseForm();
+        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
+        $this->showCreateCaseModal = true;
+    }
+
+    public function closeCreateCaseModal(): void
+    {
+        $this->showCreateCaseModal = false;
+        $this->resetCaseForm();
+        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
+    }
+
+    public function createCase(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+        $this->validate(StoreCaseRequest::rules());
+
+        app(CreateCaseAction::class)->execute(new CreateCaseData(
+            patientUserId: (int) $patient->user_id,
+            therapistUserId: (int) auth()->id(),
+            title: trim((string) $this->caseForm['title']),
+            diagnose: $this->emptyToNullString($this->caseForm['diagnose'] ?? null),
+            injuryType: $this->emptyToNullString($this->caseForm['injury_type'] ?? null),
+            bodyArea: $this->emptyToNullString($this->caseForm['body_area'] ?? null),
+            severity: $this->emptyToNullString($this->caseForm['severity'] ?? null),
+            cause: $this->emptyToNullString($this->caseForm['cause'] ?? null),
+            injuryDate: $this->emptyToNullString($this->caseForm['injury_date'] ?? null),
+            notes: $this->emptyToNullString($this->caseForm['notes'] ?? null),
+        ));
+
+        $this->closeCreateCaseModal();
+
+        Notification::make()
+            ->title('Case created')
+            ->success()
+            ->send();
+    }
+
+    public function openPatientInfoSection(): void
+    {
+        $this->editingPatientInfo = true;
+        $this->js('document.getElementById("section-patient-info")?.scrollIntoView({behavior:"smooth", block:"start"})');
+    }
+
+    public function editPatientInfo(): void
+    {
+        $this->editingPatientInfo = true;
+    }
+
+    public function cancelPatientInfo(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return;
+        }
+
+        $this->fillProfileFormFromPatient($patient);
+        $this->editingPatientInfo = false;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
+    }
+
+    public function savePatientInfo(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->normalizeNbChildrenForForm();
+        $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeNationalityPresetForForm();
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::rules($patient->id),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileDetails($patient);
+        $this->editingPatientInfo = false;
+
+        $this->dispatch('notify', message: 'Patient info saved successfully.');
+    }
+
+    public function editReferral(): void
+    {
+        $this->editingReferral = true;
+    }
+
+    public function cancelReferral(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return;
+        }
+
+        $this->editingReferral = false;
+        $this->profileForm_reffered_by = $patient->reffered_by;
+        $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
+        $this->profileForm_diagnosis = $patient->diagnosis;
+        $this->resetErrorBag([
+            'profileForm_reffered_by',
+            'profileForm_referred_date',
+            'profileForm_diagnosis',
+        ]);
+    }
+
+    public function saveReferral(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->validate([
+            'profileForm_reffered_by' => ['nullable', 'string', 'max:255'],
+            'profileForm_referred_date' => ['nullable', 'date'],
+            'profileForm_diagnosis' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->persistProfileDetails($patient);
+        $this->editingReferral = false;
+
+        $this->dispatch('notify', message: 'Referral & diagnosis saved.');
+    }
+
+    public function editNote(): void
+    {
+        $this->editingNote = true;
+    }
+
+    public function cancelNote(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return;
+        }
+
+        $this->editingNote = false;
+        $this->profileForm_note = $patient->note;
+        $this->resetErrorBag(['profileForm_note']);
+    }
+
+    public function saveNote(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->validate([
+            'profileForm_note' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->persistProfileDetails($patient);
+        $this->editingNote = false;
+
+        $this->dispatch('notify', message: 'Note saved.');
+    }
+
+    public function refreshMedications(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            $this->medications = new Collection;
+
+            return;
+        }
+
+        $this->medications = app(IMedicationService::class)->listForPatient((int) $patient->user_id);
+    }
+
+    public function showAddMedicationForm(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->showAddMedication = true;
+        $this->editingMedicationId = null;
+        $this->deletingMedicationId = null;
+        $this->medForm_name = '';
+        $this->medForm_dosage = null;
+        $this->medForm_frequency = null;
+        $this->medForm_start_date = null;
+        $this->medForm_end_date = null;
+        $this->resetErrorBag([
+            'medForm_name',
+            'medForm_dosage',
+            'medForm_frequency',
+            'medForm_start_date',
+            'medForm_end_date',
+        ]);
+    }
+
+    public function cancelAddMedication(): void
+    {
+        $this->showAddMedication = false;
+        $this->resetErrorBag([
+            'medForm_name',
+            'medForm_dosage',
+            'medForm_frequency',
+            'medForm_start_date',
+            'medForm_end_date',
+        ]);
+    }
+
+    public function saveMedication(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->validate([
+            'medForm_name' => ['required', 'string', 'max:255'],
+            'medForm_dosage' => ['nullable', 'string', 'max:255'],
+            'medForm_frequency' => ['nullable', 'string', 'max:255'],
+            'medForm_start_date' => ['nullable', 'date'],
+            'medForm_end_date' => ['nullable', 'date'],
+        ]);
+
+        $data = new CreateMedicationData(
+            patientUserId: (int) $patient->user_id,
+            medicationName: trim($this->medForm_name),
+            dosage: $this->emptyToNullString($this->medForm_dosage),
+            frequency: $this->emptyToNullString($this->medForm_frequency),
+            startDate: $this->emptyToNullString($this->medForm_start_date),
+            endDate: $this->emptyToNullString($this->medForm_end_date),
+        );
+
+        app(CreateMedicationAction::class)->execute($data);
+
+        $this->showAddMedication = false;
+        $this->refreshMedications();
+        $this->dispatch('notify', message: 'Medication added.');
+    }
+
+    public function editMedication(int $id): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $medication = app(IMedicationService::class)->findById($id);
+        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
+            return;
+        }
+
+        $this->editingMedicationId = $id;
+        $this->showAddMedication = false;
+        $this->deletingMedicationId = null;
+        $this->medEditForm_name = (string) $medication->medicationm_name;
+        $this->medEditForm_dosage = $medication->dosage;
+        $this->medEditForm_frequency = $medication->frequency;
+        $this->medEditForm_start_date = $medication->start_date?->format('Y-m-d');
+        $this->medEditForm_end_date = $medication->end_date?->format('Y-m-d');
+        $this->resetErrorBag([
+            'medEditForm_name',
+            'medEditForm_dosage',
+            'medEditForm_frequency',
+            'medEditForm_start_date',
+            'medEditForm_end_date',
+        ]);
+    }
+
+    public function cancelEditMedication(): void
+    {
+        $this->editingMedicationId = null;
+        $this->resetErrorBag([
+            'medEditForm_name',
+            'medEditForm_dosage',
+            'medEditForm_frequency',
+            'medEditForm_start_date',
+            'medEditForm_end_date',
+        ]);
+    }
+
+    public function updateMedication(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null || $this->editingMedicationId === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->validate([
+            'medEditForm_name' => ['required', 'string', 'max:255'],
+            'medEditForm_dosage' => ['nullable', 'string', 'max:255'],
+            'medEditForm_frequency' => ['nullable', 'string', 'max:255'],
+            'medEditForm_start_date' => ['nullable', 'date'],
+            'medEditForm_end_date' => ['nullable', 'date'],
+        ]);
+
+        $medication = app(IMedicationService::class)->findById($this->editingMedicationId);
+        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
+            return;
+        }
+
+        $data = new UpdateMedicationData(
+            medicationName: trim($this->medEditForm_name),
+            dosage: $this->emptyToNullString($this->medEditForm_dosage),
+            frequency: $this->emptyToNullString($this->medEditForm_frequency),
+            startDate: $this->emptyToNullString($this->medEditForm_start_date),
+            endDate: $this->emptyToNullString($this->medEditForm_end_date),
+        );
+
+        app(UpdateMedicationAction::class)->execute($medication, $data);
+
+        $this->editingMedicationId = null;
+        $this->refreshMedications();
+        $this->dispatch('notify', message: 'Medication updated.');
+    }
+
+    public function confirmDeleteMedication(int $id): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $medication = app(IMedicationService::class)->findById($id);
+        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
+            return;
+        }
+
+        $this->deletingMedicationId = $id;
+        $this->showAddMedication = false;
+        $this->editingMedicationId = null;
+    }
+
+    public function cancelDeleteMedication(): void
+    {
+        $this->deletingMedicationId = null;
+    }
+
+    public function deleteMedication(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null || $this->deletingMedicationId === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $medication = app(IMedicationService::class)->findById($this->deletingMedicationId);
+        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
+            $this->deletingMedicationId = null;
+
+            return;
+        }
+
+        app(DeleteMedicationAction::class)->execute($medication);
+
+        $this->deletingMedicationId = null;
+        $this->refreshMedications();
+        $this->dispatch('notify', message: 'Medication deleted.');
+    }
+
+    private function medicationBelongsToPatient(MedicationHistory $medication, Patient $patient): bool
+    {
+        return (int) $medication->user_id === (int) $patient->user_id;
+    }
+
+    private function persistProfileDetails(Patient $patient): void
+    {
+        $dto = $this->buildProfileDetailsDto();
+        $updated = app(UpdatePatientProfileDetailsAction::class)->execute($patient, $dto);
+        $this->fillProfileFormFromPatient($updated);
+    }
+
+    private function buildProfileDetailsDto(): UpdatePatientProfileDetailsData
+    {
+        $f = $this->profileForm;
+
+        return new UpdatePatientProfileDetailsData(
+            firstName: trim((string) ($f['first_name'] ?? '')),
+            middleName: $this->emptyToNullString($f['middle_name'] ?? null),
+            lastName: trim((string) ($f['last_name'] ?? '')),
+            fileNo: trim((string) ($f['file_no'] ?? '')),
+            physioCode: $this->emptyToNullString($f['physio_code'] ?? null),
+            dob: trim((string) ($f['dob'] ?? '')),
+            gender: trim((string) ($f['gender'] ?? '')),
+            phone: trim((string) ($f['phone'] ?? '')),
+            email: $this->emptyToNullString($f['email'] ?? null),
+            motherName: $this->emptyToNullString($f['mother_name'] ?? null),
+            nationality: $this->resolvedNationalityForDto($f),
+            address: $this->emptyToNullString($f['address'] ?? null),
+            profession: $this->emptyToNullString($f['profession'] ?? null),
+            educationalLevel: $this->emptyToNullString($f['educational_level'] ?? null),
+            maritalStatus: $this->emptyToNullString($f['marital_status'] ?? null),
+            nbChildren: $this->normalizedNbChildren(),
+            refferedBy: $this->emptyToNullString($f['reffered_by'] ?? null),
+            firstVisitDate: $this->emptyToNullString($f['first_visit_date'] ?? null),
+            note: $this->emptyToNullString($f['note'] ?? null),
+            familyTel: $this->emptyToNullString($f['family_tel'] ?? null),
+            fatherName: $this->emptyToNullString($f['father_name'] ?? null),
+            diagnosis: $this->emptyToNullString($f['diagnosis'] ?? null),
+            referredDate: $this->emptyToNullString($f['referred_date'] ?? null),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $f
+     */
+    private function resolvedNationalityForDto(array $f): ?string
+    {
+        $preset = trim((string) ($f['nationality'] ?? ''));
+        if ($preset === '') {
+            return null;
+        }
+
+        if ($preset === 'Other') {
+            return $this->emptyToNullString($f['nationality_other'] ?? null);
+        }
+
+        return $preset;
+    }
+
+    private function normalizedNbChildren(): ?int
+    {
+        $raw = $this->profileForm['nb_children'] ?? null;
+        if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+            return null;
+        }
+
+        return (int) $raw;
+    }
+
+    private function normalizeNbChildrenForForm(): void
+    {
+        if (trim((string) ($this->profileForm['nb_children'] ?? '')) === '') {
+            $this->profileForm['nb_children'] = '';
+        } else {
+            $this->profileForm['nb_children'] = (string) (int) $this->profileForm['nb_children'];
+        }
+    }
+
+    private function normalizeOptionalInternationalPhone(string $key): void
+    {
+        $raw = $this->profileForm[$key] ?? null;
+        $trimmed = trim((string) $raw);
+        $this->profileForm[$key] = $trimmed === '' ? null : $trimmed;
+    }
+
+    private function normalizeNationalityPresetForForm(): void
+    {
+        $v = $this->profileForm['nationality'] ?? null;
+        if ($v === '') {
+            $this->profileForm['nationality'] = null;
+        }
+    }
+
+    public function getTitle(): string
+    {
+        return $this->patient?->fullName() ?? 'Patient';
+    }
+
+    private function emptyToNullString(?string $value): ?string
+    {
+        $trimmed = trim((string) $value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function resetCaseForm(): void
+    {
+        $this->caseForm = [
+            'title' => '',
+            'body_area' => '',
+            'injury_type' => '',
+            'severity' => '',
+            'cause' => '',
+            'injury_date' => '',
+            'diagnose' => '',
+            'notes' => '',
+        ];
     }
 
     public function getBreadcrumbs(): array
     {
+        $patient = $this->patient;
+
         return [
             route(PatientsList::getRouteName()) => 'Patients',
-            null => $this->patientName,
+            null => $patient?->fullName() ?? 'Patient',
         ];
     }
 }
-
