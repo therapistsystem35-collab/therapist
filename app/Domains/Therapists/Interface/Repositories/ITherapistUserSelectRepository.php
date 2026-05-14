@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Therapists\Interface\Repositories;
+
+interface ITherapistUserSelectRepository
+{
+    /**
+     * Therapists available for assigning as exercise creater (user_id FK on exercise).
+     *
+     * @return list<array{user_id: int, label: string}>
+     */
+    public function allTherapistsForAdminSelectOrderedByLabel(): array;
+}

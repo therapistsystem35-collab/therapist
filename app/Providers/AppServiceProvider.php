@@ -24,6 +24,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository::class,
+            \App\Domains\Therapists\Repositories\TherapistUserSelectRepository::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Therapists\Interface\Services\ITherapistService::class,
             \App\Domains\Therapists\Services\TherapistService::class,
         );

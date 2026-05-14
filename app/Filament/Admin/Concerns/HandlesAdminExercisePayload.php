@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Concerns;
 
+use App\Domains\Exercises\Models\Exercise;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
 /**
  * Shared rules, limits and payload normalization for the admin exercise forms.
  *
@@ -53,12 +58,111 @@ trait HandlesAdminExercisePayload
     }
 
     /**
+     * Rules for the admin "creater" control (create or edit).
+     *
+     * @return array<string, mixed>
+     */
+    protected function adminExerciseCreaterRules(bool $forUpdate = false): array
+    {
+        $types = $forUpdate
+            ? ['none', 'me', 'therapist', 'other']
+            : ['none', 'me', 'therapist'];
+
+        return [
+            'creater_type' => ['required', Rule::in($types)],
+            'creater_me_user_id' => [
+                'nullable',
+                'integer',
+            ],
+            'creater_therapist_user_id' => [
+                'nullable',
+                'integer',
+                'required_if:creater_type,therapist',
+                Rule::exists('therapist_profiles', 'user_id'),
+            ],
+        ];
+    }
+
+    /**
+     * Resolves {@see Exercise::$user_id} when creater is the logged-in admin ("me").
+     *
+     * @param  array<string, mixed>  $validated
+     *
+     * @throws ValidationException
+     */
+    protected function resolveAdminCreaterUserIdForMePayload(array $validated): ?int
+    {
+        $authId = auth()->id();
+
+        if ($authId === null) {
+            return null;
+        }
+
+        $authInt = (int) $authId;
+
+        if (! array_key_exists('creater_me_user_id', $validated) || $validated['creater_me_user_id'] === null || $validated['creater_me_user_id'] === '') {
+            return $authInt;
+        }
+
+        $from = (int) $validated['creater_me_user_id'];
+
+        if ($from !== $authInt) {
+            throw ValidationException::withMessages([
+                'creater_me_user_id' => 'The selected user does not match your session.',
+            ]);
+        }
+
+        return $authInt;
+    }
+
+    /**
+     * Validates admin exercise update payload and resolves the exercise {@see Exercise::$user_id}.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{validated: array<string, mixed>, resolved_user_id: int|null}
+     *
+     * @throws ValidationException
+     */
+    protected function validateAdminExerciseUpdatePayload(Exercise $exercise, array $payload): array
+    {
+        $hadCreaterPayload = array_key_exists('creater_type', $payload);
+        $payload = $this->prepareAdminExercisePayload($payload, $hadCreaterPayload);
+
+        $rules = $this->adminExercisePayloadRules();
+        if ($hadCreaterPayload) {
+            $rules = array_merge($rules, $this->adminExerciseCreaterRules(true));
+        }
+
+        $validated = Validator::make($payload, $rules)->validate();
+
+        if ($hadCreaterPayload) {
+            $resolvedUserId = match ($validated['creater_type']) {
+                'me' => $this->resolveAdminCreaterUserIdForMePayload($validated),
+                'therapist' => (int) $validated['creater_therapist_user_id'],
+                'other' => $exercise->user_id !== null ? (int) $exercise->user_id : null,
+                default => null,
+            };
+
+            if (($validated['creater_type'] ?? '') === 'therapist') {
+                $validated['is_default'] = false;
+            }
+        } else {
+            $resolvedUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
+        }
+
+        return [
+            'validated' => $validated,
+            'resolved_user_id' => $resolvedUserId,
+        ];
+    }
+
+    /**
      * Trim strings, map empty / "Not specified" to null, normalize booleans.
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    protected function prepareAdminExercisePayload(array $payload): array
+    protected function prepareAdminExercisePayload(array $payload, bool $withCreater = true): array
     {
         if (isset($payload['name']) && is_string($payload['name'])) {
             $payload['name'] = trim($payload['name']);
@@ -79,6 +183,40 @@ trait HandlesAdminExercisePayload
 
         $payload['is_active'] = $this->booleanFromAdminPayload($payload['is_active'] ?? true);
         $payload['is_default'] = $this->booleanFromAdminPayload($payload['is_default'] ?? true);
+
+        if ($withCreater) {
+            if (! isset($payload['creater_type']) || ! is_string($payload['creater_type'])) {
+                $payload['creater_type'] = 'none';
+            } else {
+                $payload['creater_type'] = strtolower(trim($payload['creater_type']));
+            }
+
+            if ($payload['creater_type'] !== 'therapist') {
+                $payload['creater_therapist_user_id'] = null;
+            } else {
+                $tid = $payload['creater_therapist_user_id'] ?? null;
+                if ($tid === '' || $tid === null) {
+                    $payload['creater_therapist_user_id'] = null;
+                } elseif (is_numeric($tid)) {
+                    $payload['creater_therapist_user_id'] = (int) $tid;
+                }
+            }
+
+            if ($payload['creater_type'] !== 'me') {
+                $payload['creater_me_user_id'] = null;
+            } else {
+                $mid = $payload['creater_me_user_id'] ?? null;
+                if ($mid === '' || $mid === null) {
+                    $payload['creater_me_user_id'] = null;
+                } elseif (is_numeric($mid)) {
+                    $payload['creater_me_user_id'] = (int) $mid;
+                }
+            }
+
+            if ($payload['creater_type'] === 'therapist') {
+                $payload['is_default'] = false;
+            }
+        }
 
         return $payload;
     }

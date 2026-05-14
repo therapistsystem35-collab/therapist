@@ -31,6 +31,7 @@ class ExerciseRepository implements IExerciseRepository
      */
     private const ADMIN_CARD_COLUMNS = [
         'id',
+        'user_id',
         'name',
         'desc',
         'instructions',
@@ -89,6 +90,9 @@ class ExerciseRepository implements IExerciseRepository
         return Exercise::query()
             ->select(self::ADMIN_CARD_COLUMNS)
             ->withCount('images')
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+            ])
             ->orderBy('name')
             ->get();
     }

@@ -161,6 +161,7 @@ class Exercises extends Page
             bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
             difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
             equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
+            userId: $exercise->user_id !== null ? (int) $exercise->user_id : null,
             isActive: (bool) $exercise->is_active,
             isDefault: (bool) $exercise->is_default,
         );

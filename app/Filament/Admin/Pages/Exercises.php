@@ -11,6 +11,7 @@ use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -45,6 +46,11 @@ class Exercises extends Page
      * @var array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>}
      */
     public array $adminExerciseFilterOptions = [];
+
+    /**
+     * @var list<array{user_id: int, label: string}>
+     */
+    public array $adminExerciseCreaterTherapists = [];
 
     /** @var list<string> */
     private const PRESET_BODY_AREAS = ['Ankle', 'Back', 'Core', 'Hip', 'Knee', 'Shoulder'];
@@ -86,11 +92,15 @@ class Exercises extends Page
 
     protected static ?int $navigationSort = 13;
 
-    public function mount(IExerciseRepository $exerciseRepository): void
-    {
+    public function mount(
+        IExerciseRepository $exerciseRepository,
+        ITherapistUserSelectRepository $therapistUserSelectRepository,
+    ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->authorize('viewAny', Exercise::class);
+
+        $this->adminExerciseCreaterTherapists = $therapistUserSelectRepository->allTherapistsForAdminSelectOrderedByLabel();
 
         $this->exerciseCardRows = $exerciseRepository
             ->allForAdminCardListOrderedByName()
@@ -137,9 +147,22 @@ class Exercises extends Page
         $payload = $this->prepareAdminExercisePayload($payload);
 
         try {
-            $validated = Validator::make($payload, $this->adminExercisePayloadRules())->validate();
+            $validated = Validator::make(
+                $payload,
+                array_merge($this->adminExercisePayloadRules(), $this->adminExerciseCreaterRules(false)),
+            )->validate();
+
+            if (($validated['creater_type'] ?? '') === 'therapist') {
+                $validated['is_default'] = false;
+            }
+
+            $createrUserId = match ($validated['creater_type']) {
+                'me' => $this->resolveAdminCreaterUserIdForMePayload($validated),
+                'therapist' => (int) $validated['creater_therapist_user_id'],
+                default => null,
+            };
         } catch (ValidationException $exception) {
-            $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
+            $first = collect($exception->errors())->flatten()->first() ?? 'Please check the form and try again.';
 
             return ['ok' => false, 'error' => $first];
         }
@@ -152,6 +175,7 @@ class Exercises extends Page
             bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
             difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
             equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
+            userId: $createrUserId,
             isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
@@ -206,15 +230,16 @@ class Exercises extends Page
 
         $this->authorize('update', $exercise);
 
-        $payload = $this->prepareAdminExercisePayload($payload);
-
         try {
-            $validated = Validator::make($payload, $this->adminExercisePayloadRules())->validate();
+            $resolved = $this->validateAdminExerciseUpdatePayload($exercise, $payload);
         } catch (ValidationException $exception) {
-            $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
+            $first = collect($exception->errors())->flatten()->first() ?? 'Please check the form and try again.';
 
             return ['ok' => false, 'error' => $first];
         }
+
+        $validated = $resolved['validated'];
+        $createrUserId = $resolved['resolved_user_id'];
 
         $dto = new UpdateExerciseData(
             id: $id,
@@ -225,6 +250,7 @@ class Exercises extends Page
             bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
             difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
             equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
+            userId: $createrUserId,
             isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );

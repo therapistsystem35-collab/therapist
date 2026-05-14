@@ -46,6 +46,10 @@ window.adminExerciseDetailsPage = function (payload) {
         return 'Request failed.';
     }
 
+    function clonePlainPayload(obj) {
+        return JSON.parse(JSON.stringify(obj));
+    }
+
     function emptyFieldErrors() {
         return {
             name: '',
@@ -299,7 +303,7 @@ window.adminExerciseDetailsPage = function (payload) {
             try {
                 var result = await wire.updateExercise(
                     Number(id),
-                    this.normalizeExercisePayload(this.editForm),
+                    clonePlainPayload(this.normalizeExercisePayload(this.editForm)),
                 );
                 if (result && result.ok) {
                     this.applyExerciseRefresh(result);

@@ -13,7 +13,6 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use UnitEnum;
@@ -92,6 +91,9 @@ class ExerciseDetails extends Page
 
         $exercise = Exercise::query()
             ->withCount('images')
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+            ])
             ->find($exerciseId);
 
         if ($exercise === null) {
@@ -126,15 +128,16 @@ class ExerciseDetails extends Page
 
         $this->authorize('update', $exercise);
 
-        $payload = $this->prepareAdminExercisePayload($payload);
-
         try {
-            $validated = Validator::make($payload, $this->adminExercisePayloadRules())->validate();
+            $resolved = $this->validateAdminExerciseUpdatePayload($exercise, $payload);
         } catch (ValidationException $exception) {
-            $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
+            $first = collect($exception->errors())->flatten()->first() ?? 'Please check the form and try again.';
 
             return ['ok' => false, 'error' => $first];
         }
+
+        $validated = $resolved['validated'];
+        $createrUserId = $resolved['resolved_user_id'];
 
         $dto = new UpdateExerciseData(
             id: $id,
@@ -145,6 +148,7 @@ class ExerciseDetails extends Page
             bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
             difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
             equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
+            userId: $createrUserId,
             isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
@@ -163,7 +167,12 @@ class ExerciseDetails extends Page
             return ['ok' => false, 'error' => $body];
         }
 
-        $fresh = Exercise::query()->withCount('images')->find($id);
+        $fresh = Exercise::query()
+            ->withCount('images')
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+            ])
+            ->find($id);
 
         if ($fresh === null) {
             return ['ok' => false, 'error' => 'Exercise not found after update.'];

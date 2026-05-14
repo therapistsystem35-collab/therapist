@@ -47,6 +47,11 @@ window.adminExercisesPage = function (payload) {
         return 'Request failed.';
     }
 
+    /** Livewire expects a plain JSON object (Alpine proxies can drop keys when passed raw). */
+    function clonePlainPayload(obj) {
+        return JSON.parse(JSON.stringify(obj));
+    }
+
     function emptyFieldErrors() {
         return {
             name: '',
@@ -56,6 +61,8 @@ window.adminExercisesPage = function (payload) {
             body_area: '',
             difficulety_klevel: '',
             equipment_needed: '',
+            creater_therapist_user_id: '',
+            creater_me_user_id: '',
         };
     }
 
@@ -68,6 +75,9 @@ window.adminExercisesPage = function (payload) {
             body_area: NOT_SPECIFIED,
             difficulety_klevel: NOT_SPECIFIED,
             equipment_needed: '',
+            creater_type: 'none',
+            creater_therapist_user_id: '',
+            creater_other_label: '',
             is_active: true,
             is_default: true,
         };
@@ -142,6 +152,9 @@ window.adminExercisesPage = function (payload) {
             { match: 'difficulty', field: 'difficulety_klevel' },
             { match: 'equipment_needed', field: 'equipment_needed' },
             { match: 'equipment', field: 'equipment_needed' },
+            { match: 'creater_me_user_id', field: 'creater_me_user_id' },
+            { match: 'creater_therapist_user_id', field: 'creater_therapist_user_id' },
+            { match: 'creater', field: 'creater_therapist_user_id' },
         ];
         for (var i = 0; i < map.length; i += 1) {
             if (msg.indexOf(map[i].match) !== -1) {
@@ -167,6 +180,9 @@ window.adminExercisesPage = function (payload) {
             with_images: Number((payload.stats && payload.stats.with_images) || 0),
         },
         exerciseDetailUrlSample: payload.exerciseDetailUrlSample || '',
+        createrTherapists: Array.isArray(payload.createrTherapists) ? [...payload.createrTherapists] : [],
+        currentUserId:
+            payload.currentUserId !== null && payload.currentUserId !== undefined ? Number(payload.currentUserId) : 0,
         savingCreate: false,
         savingEdit: false,
         toastVisible: false,
@@ -307,6 +323,17 @@ window.adminExercisesPage = function (payload) {
             this.createFieldErrors = emptyFieldErrors();
             this.showCreateModal = true;
         },
+        onCreaterTypeChange() {
+            if (this.createForm.creater_type === 'therapist') {
+                this.createForm.is_default = false;
+            }
+            if (this.createForm.creater_type !== 'therapist') {
+                this.createForm.creater_therapist_user_id = '';
+            }
+            this.createForm.creater_other_label = '';
+            this.clearCreateFieldError('creater_therapist_user_id');
+            this.clearCreateFieldError('creater_me_user_id');
+        },
         closeCreateModal() {
             if (this.savingCreate) {
                 return;
@@ -316,6 +343,24 @@ window.adminExercisesPage = function (payload) {
         },
         openEditModal(ex) {
             this.editingExerciseId = ex.id;
+            var uid = ex.user_id === null || ex.user_id === undefined ? null : Number(ex.user_id);
+            var therapistIds = this.createrTherapists.map(function (t) {
+                return Number(t.user_id);
+            });
+            var createrType = 'none';
+            var createrTid = '';
+            var otherLabel = '';
+            if (uid !== null && !isNaN(uid)) {
+                if (uid === this.currentUserId) {
+                    createrType = 'me';
+                } else if (therapistIds.indexOf(uid) !== -1) {
+                    createrType = 'therapist';
+                    createrTid = String(uid);
+                } else {
+                    createrType = 'other';
+                    otherLabel = ex.creater_owner_label || 'Linked user #' + String(uid);
+                }
+            }
             this.editForm = {
                 name: ex.name || '',
                 desc: ex.desc || '',
@@ -324,11 +369,32 @@ window.adminExercisesPage = function (payload) {
                 body_area: (ex.body_area && String(ex.body_area).trim() !== '') ? ex.body_area : NOT_SPECIFIED,
                 difficulety_klevel: (ex.difficulety_klevel && String(ex.difficulety_klevel).trim() !== '') ? ex.difficulety_klevel : NOT_SPECIFIED,
                 equipment_needed: ex.equipment_needed || '',
+                creater_type: createrType,
+                creater_therapist_user_id: createrTid,
+                creater_other_label: otherLabel,
                 is_active: ex.is_active === true,
                 is_default: ex.is_default === true,
             };
+            if (createrType === 'therapist') {
+                this.editForm.is_default = false;
+            }
             this.editFieldErrors = emptyFieldErrors();
             this.showEditModal = true;
+        },
+        onEditCreaterTypeChange() {
+            if (this.editForm.creater_type === 'therapist') {
+                this.editForm.is_default = false;
+            }
+            if (this.editForm.creater_type !== 'therapist') {
+                this.editForm.creater_therapist_user_id = '';
+            }
+            if (this.editForm.creater_type === 'other') {
+                // label restored only on modal open
+            } else {
+                this.editForm.creater_other_label = '';
+            }
+            this.clearEditFieldError('creater_therapist_user_id');
+            this.clearEditFieldError('creater_me_user_id');
         },
         closeEditModal() {
             if (this.savingEdit) {
@@ -361,17 +427,72 @@ window.adminExercisesPage = function (payload) {
         },
         validateCreateForm() {
             var result = validateFormShape(this.createForm);
-            this.createFieldErrors = result.errors;
+            var errors = result.errors;
+            var ok = result.ok;
 
-            return result.ok;
+            if (this.createForm.creater_type === 'therapist') {
+                var tid = this.createForm.creater_therapist_user_id;
+                if (tid === null || tid === undefined || String(tid).trim() === '') {
+                    errors.creater_therapist_user_id = 'Select a therapist.';
+                    ok = false;
+                }
+            } else {
+                errors.creater_therapist_user_id = '';
+            }
+
+            if (this.createForm.creater_type === 'me' && (!this.currentUserId || this.currentUserId <= 0)) {
+                errors.creater_me_user_id = 'Could not resolve your user id. Refresh the page and try again.';
+                ok = false;
+            } else {
+                errors.creater_me_user_id = '';
+            }
+
+            this.createFieldErrors = errors;
+
+            return ok;
         },
         validateEditForm() {
             var result = validateFormShape(this.editForm);
-            this.editFieldErrors = result.errors;
+            var errors = result.errors;
+            var ok = result.ok;
 
-            return result.ok;
+            if (this.editForm.creater_type === 'therapist') {
+                var tid = this.editForm.creater_therapist_user_id;
+                if (tid === null || tid === undefined || String(tid).trim() === '') {
+                    errors.creater_therapist_user_id = 'Select a therapist.';
+                    ok = false;
+                }
+            } else {
+                errors.creater_therapist_user_id = '';
+            }
+
+            if (this.editForm.creater_type === 'me' && (!this.currentUserId || this.currentUserId <= 0)) {
+                errors.creater_me_user_id = 'Could not resolve your user id. Refresh the page and try again.';
+                ok = false;
+            } else {
+                errors.creater_me_user_id = '';
+            }
+
+            this.editFieldErrors = errors;
+
+            return ok;
         },
         normalizeExercisePayload(form) {
+            var therapistId = null;
+            if (form.creater_type === 'therapist' && form.creater_therapist_user_id !== '' && form.creater_therapist_user_id != null) {
+                therapistId = Number(form.creater_therapist_user_id);
+            }
+
+            var meUserId = null;
+            if (form.creater_type === 'me' && this.currentUserId > 0) {
+                meUserId = Number(this.currentUserId);
+            }
+
+            var isDefault = !!form.is_default;
+            if (form.creater_type === 'therapist') {
+                isDefault = false;
+            }
+
             return {
                 name: String(form.name || '').trim(),
                 desc: form.desc || '',
@@ -380,8 +501,11 @@ window.adminExercisesPage = function (payload) {
                 body_area: form.body_area || '',
                 difficulety_klevel: form.difficulety_klevel || '',
                 equipment_needed: form.equipment_needed || '',
+                creater_type: String(form.creater_type || 'none'),
+                creater_me_user_id: meUserId,
+                creater_therapist_user_id: therapistId,
                 is_active: !!form.is_active,
-                is_default: !!form.is_default,
+                is_default: isDefault,
             };
         },
         applyLibraryRefresh(result) {
@@ -437,7 +561,7 @@ window.adminExercisesPage = function (payload) {
             }
             this.savingCreate = true;
             try {
-                var result = await wire.createExercise(this.normalizeExercisePayload(this.createForm));
+                var result = await wire.createExercise(clonePlainPayload(this.normalizeExercisePayload(this.createForm)));
                 if (result && result.ok) {
                     this.applyLibraryRefresh(result);
                     this.showCreateModal = false;
@@ -473,7 +597,7 @@ window.adminExercisesPage = function (payload) {
             try {
                 var result = await wire.updateExercise(
                     this.editingExerciseId,
-                    this.normalizeExercisePayload(this.editForm),
+                    clonePlainPayload(this.normalizeExercisePayload(this.editForm)),
                 );
                 if (result && result.ok) {
                     this.applyLibraryRefresh(result);

@@ -15,6 +15,7 @@ readonly class UpdateExerciseData
         public ?string $bodyArea,
         public ?string $difficultyLevel,
         public ?string $equipmentNeeded,
+        public ?int $userId,
         public bool $isActive,
         public bool $isDefault,
     ) {}

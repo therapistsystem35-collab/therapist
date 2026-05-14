@@ -1180,3 +1180,85 @@ a.exercises-page__card-action-btn {
 .dark .exercises-page__empty-text {
     color: #94a3b8;
 }
+
+.exercises-page__modal-radio-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.exercises-page__modal-radio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.45rem 0.6rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.65rem;
+    border: 1px solid #e5e7eb;
+    background: #fafafa;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.exercises-page__modal-radio:hover {
+    border-color: #cbd5e1;
+    background: #f4f4f5;
+}
+
+.exercises-page__modal-radio:has(input:focus-visible) {
+    outline: 2px solid #3e6ab3;
+    outline-offset: 1px;
+}
+
+.exercises-page__modal-radio input[type='radio'] {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+}
+
+.exercises-page__modal-radio-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.exercises-page__modal-radio-hint {
+    width: 100%;
+    margin-left: 1.55rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: #6b7280;
+}
+
+.exercises-page__modal-field--nested {
+    margin-top: 0.65rem;
+    margin-bottom: 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f3f4f6;
+}
+
+.dark .exercises-page__modal-radio {
+    border-color: rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.dark .exercises-page__modal-radio:hover {
+    border-color: rgba(148, 163, 184, 0.55);
+    background: rgba(15, 23, 42, 0.72);
+}
+
+.dark .exercises-page__modal-radio-text {
+    color: #f8fafc;
+}
+
+.dark .exercises-page__modal-radio-hint {
+    color: #94a3b8;
+}
+
+.exercises-page__modal-check--disabled {
+    opacity: 0.55;
+}
+
+.dark .exercises-page__modal-field--nested {
+    border-top-color: rgba(148, 163, 184, 0.2);
+}

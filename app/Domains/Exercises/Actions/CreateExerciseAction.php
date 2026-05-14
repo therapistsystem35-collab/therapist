@@ -25,6 +25,7 @@ class CreateExerciseAction
             'body_area' => $data->bodyArea,
             'difficulety_klevel' => $data->difficultyLevel,
             'equipment_needed' => $data->equipmentNeeded,
+            'user_id' => $data->userId,
             'is_active' => $data->isActive,
             'is_default' => $data->isDefault,
         ]);

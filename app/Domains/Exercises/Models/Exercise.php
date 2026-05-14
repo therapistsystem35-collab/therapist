@@ -6,8 +6,10 @@ namespace App\Domains\Exercises\Models;
 
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -18,6 +20,7 @@ class Exercise extends Model
     protected $table = 'exercise';
 
     protected $fillable = [
+        'user_id',
         'name',
         'desc',
         'instructions',
@@ -38,6 +41,11 @@ class Exercise extends Model
             'is_active' => 'boolean',
             'is_default' => 'boolean',
         ];
+    }
+
+    public function createrUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function images(): HasMany

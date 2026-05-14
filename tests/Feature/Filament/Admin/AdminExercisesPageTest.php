@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Exercises;
 use Livewire\Livewire;
@@ -30,7 +31,8 @@ it('allows admins to create an exercise from the admin exercises page', function
         ->and((bool) $row->is_active)->toBeTrue()
         ->and((bool) $row->is_default)->toBeFalse()
         ->and($row->body_area)->toBe('Shoulder')
-        ->and($row->difficulety_klevel)->toBe('Intermediate');
+        ->and($row->difficulety_klevel)->toBe('Intermediate')
+        ->and($row->user_id)->toBeNull();
 });
 
 it('allows admins to update an exercise from the admin exercises page', function (): void {
@@ -196,4 +198,158 @@ it('maps Not specified select values to null when updating an exercise', functio
         ->and($row->body_area)->toBeNull()
         ->and($row->difficulety_klevel)->toBeNull()
         ->and($row->equipment_needed)->toBeNull();
+});
+
+it('stores the logged-in admin user_id when creater is me', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Exercises::class)
+        ->call('createExercise', [
+            'name' => 'Creater Me Exercise',
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => null,
+            'difficulety_klevel' => null,
+            'equipment_needed' => null,
+            'creater_type' => 'me',
+            'creater_me_user_id' => (int) $admin->getKey(),
+            'creater_therapist_user_id' => null,
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+    $row = Exercise::query()->where('name', 'Creater Me Exercise')->first();
+
+    expect($row)->not->toBeNull()
+        ->and($row->user_id)->toBe((int) $admin->getKey());
+});
+
+it('stores the selected therapist user_id when creater is therapist', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->create(['user_id' => $therapistUser->getKey()]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(Exercises::class)
+        ->call('createExercise', [
+            'name' => 'Creater Therapist Exercise',
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => null,
+            'difficulety_klevel' => null,
+            'equipment_needed' => null,
+            'creater_type' => 'therapist',
+            'creater_therapist_user_id' => (int) $therapistUser->getKey(),
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+    $row = Exercise::query()->where('name', 'Creater Therapist Exercise')->first();
+
+    expect($row)->not->toBeNull()
+        ->and($row->user_id)->toBe((int) $therapistUser->getKey())
+        ->and((bool) $row->is_default)->toBeFalse();
+});
+
+it('does not create an exercise when therapist creater is missing a therapist id', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Exercises::class)
+        ->call('createExercise', [
+            'name' => 'Missing Therapist Creater',
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => null,
+            'difficulety_klevel' => null,
+            'equipment_needed' => null,
+            'creater_type' => 'therapist',
+            'creater_therapist_user_id' => null,
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+    expect(Exercise::query()->where('name', 'Missing Therapist Creater')->exists())->toBeFalse();
+});
+
+it('updates creater to the logged-in admin when editing with creater me', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $row = Exercise::query()->create([
+        'name' => 'Owner Switch',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Livewire::test(Exercises::class)
+        ->call('updateExercise', (int) $row->getKey(), [
+            'name' => 'Owner Switch',
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => null,
+            'difficulety_klevel' => null,
+            'equipment_needed' => null,
+            'creater_type' => 'me',
+            'creater_me_user_id' => (int) $admin->getKey(),
+            'creater_therapist_user_id' => null,
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+    $row->refresh();
+
+    expect($row->user_id)->toBe((int) $admin->getKey());
+});
+
+it('preserves a non-therapist non-admin user_id when updating with creater other', function (): void {
+    $admin = User::factory()->admin()->create();
+    $other = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $row = Exercise::query()->create([
+        'name' => 'Orphan Owner',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => (int) $other->getKey(),
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Livewire::test(Exercises::class)
+        ->call('updateExercise', (int) $row->getKey(), [
+            'name' => 'Orphan Owner Renamed',
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => null,
+            'difficulety_klevel' => null,
+            'equipment_needed' => null,
+            'creater_type' => 'other',
+            'creater_therapist_user_id' => null,
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+
+    $row->refresh();
+
+    expect($row->name)->toBe('Orphan Owner Renamed')
+        ->and($row->user_id)->toBe((int) $other->getKey());
 });

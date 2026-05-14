@@ -37,6 +37,20 @@ final class ExerciseLibraryRowPresenter
         $row['is_active'] = (bool) $exercise->is_active;
         $row['is_default'] = (bool) $exercise->is_default;
         $row['images_count'] = (int) ($exercise->images_count ?? 0);
+        $row['user_id'] = $exercise->user_id !== null ? (int) $exercise->user_id : null;
+        $row['creater_owner_label'] = null;
+        if ($row['user_id'] !== null) {
+            $owner = $exercise->relationLoaded('createrUser') ? $exercise->createrUser : null;
+            if ($owner !== null) {
+                $displayName = trim($owner->fullName());
+                $email = (string) ($owner->email ?? '');
+                $row['creater_owner_label'] = $displayName !== '' && $email !== ''
+                    ? $displayName.' · '.$email
+                    : ($email !== '' ? $email : 'User #'.$row['user_id']);
+            } else {
+                $row['creater_owner_label'] = 'User #'.$row['user_id'];
+            }
+        }
 
         return $row;
     }
