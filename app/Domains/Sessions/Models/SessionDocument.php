@@ -14,6 +14,7 @@ class SessionDocument extends Model
     protected $fillable = [
         'session_id',
         'file_url',
+        'file_name',
         'file_type',
         'uploaded_by',
     ];

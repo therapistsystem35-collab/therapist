@@ -14,6 +14,7 @@ class InjuryDocument extends Model
     protected $fillable = [
         'injury_id',
         'file_url',
+        'file_name',
         'file_type',
         'category',
         'uploaded_by',

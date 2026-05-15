@@ -6,21 +6,25 @@ namespace App\Providers;
 
 use App\Domains\Patients\Interface\Repositories\IMedicalHistoryRepository;
 use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
 use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
 use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
 use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Interface\Services\IRehabilitationService;
 use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
 use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 use App\Domains\Patients\Repositories\MedicationRepository;
+use App\Domains\Patients\Repositories\PatientDocumentRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Repositories\RehabilitationRepository;
 use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
+use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Services\SurgicalHistoryService;
@@ -46,5 +50,14 @@ class PatientServiceProvider extends ServiceProvider
 
         $this->app->bind(IRehabilitationRepository::class, RehabilitationRepository::class);
         $this->app->bind(IRehabilitationService::class, RehabilitationService::class);
+
+        $this->app->bind(
+            IPatientDocumentRepository::class,
+            PatientDocumentRepository::class,
+        );
+        $this->app->bind(
+            IPatientDocumentService::class,
+            PatientDocumentService::class,
+        );
     }
 }
