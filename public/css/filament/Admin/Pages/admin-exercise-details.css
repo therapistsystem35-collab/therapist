@@ -69,6 +69,14 @@
     justify-content: flex-end;
 }
 
+.admin-exercise-details__action-icon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
 .admin-exercise-details__action-btn {
     display: inline-flex;
     align-items: center;
