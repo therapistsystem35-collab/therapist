@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Templates\Interface\Repositories;
+
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Models\TemplateField;
+use Illuminate\Database\Eloquent\Collection;
+
+interface ITemplateRepository
+{
+    /**
+     * @return Collection<int, Template>
+     */
+    public function getSystemTemplates(string $level): Collection;
+
+    /**
+     * @return Collection<int, Template>
+     */
+    public function getCustomTemplates(int $therapistId, string $level): Collection;
+
+    /**
+     * @return Collection<int, Template>
+     */
+    public function getAllCustomTemplates(int $therapistId): Collection;
+
+    public function findWithFields(int $templateId): ?Template;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function createTemplate(array $attributes): Template;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function createField(array $attributes): TemplateField;
+
+    public function deleteTemplate(Template $template): void;
+}

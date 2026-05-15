@@ -206,56 +206,7 @@
         @endif
     </div>
 
-    <div class="pcd-card pcd-assessments">
-        <p class="pcd-section-label pcd-section-label--spaced">Assessments</p>
-
-        <div class="pcd-assess-grid">
-            <div class="pcd-assess-tile">
-                <div class="pcd-assess-tile__head">
-                    <p class="pcd-assess-tile__title">Physical</p>
-                    @if ($case->physicalAssessments->count() > 0)
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
-                    @else
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
-                    @endif
-                </div>
-                <p class="pcd-assess-tile__hint">Pain level, mobility, strength, posture</p>
-                <button type="button" class="pcd-btn pcd-btn--tile">
-                    {{ $case->physicalAssessments->count() > 0 ? 'Update' : 'Fill Assessment' }}
-                </button>
-            </div>
-
-            <div class="pcd-assess-tile">
-                <div class="pcd-assess-tile__head">
-                    <p class="pcd-assess-tile__title">Lifestyle</p>
-                    @if ($case->lifestyles->count() > 0)
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
-                    @else
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
-                    @endif
-                </div>
-                <p class="pcd-assess-tile__hint">Activity, sleep, diet, smoking</p>
-                <button type="button" class="pcd-btn pcd-btn--tile">
-                    {{ $case->lifestyles->count() > 0 ? 'Update' : 'Fill Assessment' }}
-                </button>
-            </div>
-
-            <div class="pcd-assess-tile">
-                <div class="pcd-assess-tile__head">
-                    <p class="pcd-assess-tile__title">Psychological</p>
-                    @if ($case->psychologicalRecords->count() > 0)
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
-                    @else
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
-                    @endif
-                </div>
-                <p class="pcd-assess-tile__hint">Stress, motivation, compliance</p>
-                <button type="button" class="pcd-btn pcd-btn--tile">
-                    {{ $case->psychologicalRecords->count() > 0 ? 'Update' : 'Fill Assessment' }}
-                </button>
-            </div>
-        </div>
-    </div>
+    @include('filament.physio.partials.assessments.section')
 
     <div class="pcd-card pcd-documents">
         <div class="pcd-documents__head">

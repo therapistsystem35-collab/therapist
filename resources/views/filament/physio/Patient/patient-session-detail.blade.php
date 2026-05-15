@@ -2,7 +2,11 @@
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
 
-<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;">
+<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+     x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
+     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
+  <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
+       style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
 
   {{-- Breadcrumb --}}
   <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
@@ -260,6 +264,8 @@
     @endif
 
   </div>
+
+  @include('filament.physio.partials.assessments.section')
 
   {{-- EXERCISES CARD --}}
   <div style="background:#ffffff; border:1px solid #e5e7eb;

@@ -14,11 +14,17 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Templates\DTO\CreateFormEntryData;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 class PatientCaseDetail extends Page
 {
+    use ManagesTemplateAssessments;
+
     public Patient $patient;
 
     public Injury $case;
@@ -106,6 +112,29 @@ class PatientCaseDetail extends Page
 
         $this->loadSessions();
         $this->initCaseEditFields();
+        $this->initializeAssessments();
+    }
+
+    protected function assessmentLevel(): string
+    {
+        return 'case';
+    }
+
+    protected function fetchAssessments(): EloquentCollection
+    {
+        return app(IFormEntryService::class)->listForCase($this->case->id);
+    }
+
+    protected function buildFormEntryData(): CreateFormEntryData
+    {
+        return new CreateFormEntryData(
+            templateId: (int) $this->selectedTemplateId,
+            therapistId: (int) auth()->id(),
+            patientUserId: (int) $this->patient->user_id,
+            injuryId: $this->case->id,
+            sessionId: null,
+            answers: $this->formAnswers,
+        );
     }
 
     public function loadSessions(): void

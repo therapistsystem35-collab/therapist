@@ -738,6 +738,8 @@
             @endif
             </div>
 
+            @include('filament.physio.partials.assessments.section')
+
             {{-- 7. Patient Records / Folders --}}
             <div class="physio-pp-patient-records">
                 <p style="font-size: 10px; font-weight: 500; color: #185fa5; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px;">

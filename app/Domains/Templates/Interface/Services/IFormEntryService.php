@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Templates\Interface\Services;
+
+use App\Domains\Templates\DTO\CreateFormEntryData;
+use App\Domains\Templates\Models\FormEntry;
+use Illuminate\Database\Eloquent\Collection;
+
+interface IFormEntryService
+{
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function listForPatient(int $patientUserId): Collection;
+
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function listForCase(int $injuryId): Collection;
+
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function listForSession(int $sessionId): Collection;
+
+    public function findWithAnswers(int $entryId): ?FormEntry;
+
+    public function createEntry(CreateFormEntryData $data): FormEntry;
+}

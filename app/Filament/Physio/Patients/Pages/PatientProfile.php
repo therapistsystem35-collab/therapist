@@ -21,6 +21,9 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Templates\DTO\CreateFormEntryData;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -28,6 +31,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PatientProfile extends Page
 {
+    use ManagesTemplateAssessments;
+
     public ?int $patientId = null;
 
     public array $folders = [];
@@ -169,6 +174,38 @@ class PatientProfile extends Page
         $this->fillProfileFormFromPatient($patient);
 
         $this->medications = app(IMedicationService::class)->listForPatient((int) $patient->user_id);
+
+        $this->initializeAssessments();
+    }
+
+    protected function assessmentLevel(): string
+    {
+        return 'patient';
+    }
+
+    protected function fetchAssessments(): Collection
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return new Collection;
+        }
+
+        return app(IFormEntryService::class)->listForPatient((int) $patient->user_id);
+    }
+
+    protected function buildFormEntryData(): CreateFormEntryData
+    {
+        $patient = $this->patient;
+
+        return new CreateFormEntryData(
+            templateId: (int) $this->selectedTemplateId,
+            therapistId: (int) auth()->id(),
+            patientUserId: $patient !== null ? (int) $patient->user_id : null,
+            injuryId: null,
+            sessionId: null,
+            answers: $this->formAnswers,
+        );
     }
 
     private function fillProfileFormFromPatient(Patient $patient): void
@@ -803,5 +840,4 @@ class PatientProfile extends Page
             'notes' => '',
         ];
     }
-
 }

@@ -36,4 +36,3 @@ class PatientFiles extends Page
         ];
     }
 }
-

@@ -18,12 +18,17 @@ use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\DTO\CreateFormEntryData;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 
 class PatientSessionDetail extends Page
 {
+    use ManagesTemplateAssessments;
+
     protected static ?string $slug = 'patients/session';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -149,6 +154,29 @@ class PatientSessionDetail extends Page
         $this->initSessionEditFields();
         $this->loadExercises();
         $this->loadAvailableExercises();
+        $this->initializeAssessments();
+    }
+
+    protected function assessmentLevel(): string
+    {
+        return 'session';
+    }
+
+    protected function fetchAssessments(): Collection
+    {
+        return app(IFormEntryService::class)->listForSession($this->session->id);
+    }
+
+    protected function buildFormEntryData(): CreateFormEntryData
+    {
+        return new CreateFormEntryData(
+            templateId: (int) $this->selectedTemplateId,
+            therapistId: (int) auth()->id(),
+            patientUserId: (int) $this->patient->user_id,
+            injuryId: $this->session->injury_id,
+            sessionId: $this->session->id,
+            answers: $this->formAnswers,
+        );
     }
 
     public function initSessionEditFields(): void
@@ -220,8 +248,8 @@ class PatientSessionDetail extends Page
 
         $this->redirect(
             Filament::getUrl()
-            . '/patients/case?patient_id=' . $this->patient->id
-            . '&case_id=' . $this->case->id
+            .'/patients/case?patient_id='.$this->patient->id
+            .'&case_id='.$this->case->id
         );
     }
 

@@ -9,10 +9,15 @@ use Filament\Pages\Page;
 class PatientFolder extends Page
 {
     public ?int $patientId = null;
+
     public ?int $folderId = null;
+
     public array $folder = [];
+
     public array $items = [];
+
     public string $folderType = 'notes';
+
     public string $patientName = 'John Anderson';
 
     protected static ?string $navigationLabel = null;

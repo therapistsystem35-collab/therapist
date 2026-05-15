@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Templates\Models;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,12 +17,44 @@ class FormEntry extends Model
     use HasFactory;
 
     protected $fillable = [
+        'template_id',
+        'patient_user_id',
         'injury_id',
+        'session_id',
+        'therapist_id',
+        'filled_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'filled_at' => 'datetime',
+        ];
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(Template::class);
+    }
+
+    public function patient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'patient_user_id');
+    }
 
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);
+    }
+
+    public function session(): BelongsTo
+    {
+        return $this->belongsTo(WorkoutSession::class, 'session_id');
+    }
+
+    public function therapist(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'therapist_id');
     }
 
     public function answers(): HasMany
