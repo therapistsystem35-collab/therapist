@@ -1,4 +1,8 @@
 ﻿@php
+    use App\Domains\Exercises\Support\ExerciseBodyAreas;
+    use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+    use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+
     $adminExerciseDetailsAlpinePayload = [
         'exercise' => $this->exercise,
         'exerciseId' => $this->exerciseId,
@@ -105,15 +109,15 @@
                     <dl class="admin-exercise-details__dl">
                         <div class="admin-exercise-details__row">
                             <dt>Body area</dt>
-                            <dd x-text="valueOrDash(exercise.body_area)">{{ $val($e['body_area'] ?? null) }}</dd>
+                            <dd x-text="valueOrDash(formatBodyAreaLabel(exercise.body_area))">{{ $val(isset($e['body_area']) && is_string($e['body_area']) ? ExerciseBodyAreas::label($e['body_area']) : null) }}</dd>
                         </div>
                         <div class="admin-exercise-details__row">
                             <dt>Difficulty</dt>
-                            <dd x-text="valueOrDash(exercise.difficulety_klevel)">{{ $val($e['difficulety_klevel'] ?? null) }}</dd>
+                            <dd x-text="valueOrDash(formatDifficultyLabel(exercise.difficulety_klevel))">{{ $val(isset($e['difficulety_klevel']) && is_string($e['difficulety_klevel']) ? ExerciseDifficultyLevels::label($e['difficulety_klevel']) : null) }}</dd>
                         </div>
                         <div class="admin-exercise-details__row">
                             <dt>Target muscle</dt>
-                            <dd x-text="valueOrDash(exercise.target_munscle)">{{ $val($e['target_munscle'] ?? null) }}</dd>
+                            <dd x-text="valueOrDash(formatTargetMuscleLabel(exercise.target_munscle))">{{ $val(isset($e['target_munscle']) && is_string($e['target_munscle']) ? ExerciseTargetMuscles::label($e['target_munscle']) : null) }}</dd>
                         </div>
                         <div class="admin-exercise-details__row">
                             <dt>Equipment</dt>
@@ -309,7 +313,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in targetMuscles" :key="'details-edit-muscle-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatTargetMuscleLabel(opt)"></option>
                             </template>
                         </select>
                         <p id="admin-details-edit-target-munscle-error" class="exercises-page__modal-error" x-show="editFieldErrors.target_munscle" x-cloak x-text="editFieldErrors.target_munscle"></p>
@@ -331,7 +335,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in bodyAreas" :key="'details-edit-area-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatBodyAreaLabel(opt)"></option>
                             </template>
                         </select>
                         <p id="admin-details-edit-body-area-error" class="exercises-page__modal-error" x-show="editFieldErrors.body_area" x-cloak x-text="editFieldErrors.body_area"></p>
@@ -353,7 +357,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in difficulties" :key="'details-edit-diff-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatDifficultyLabel(opt)"></option>
                             </template>
                         </select>
                         <p id="admin-details-edit-difficulety-klevel-error" class="exercises-page__modal-error" x-show="editFieldErrors.difficulety_klevel" x-cloak x-text="editFieldErrors.difficulety_klevel"></p>

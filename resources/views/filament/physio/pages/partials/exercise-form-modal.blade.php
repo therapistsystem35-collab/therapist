@@ -57,18 +57,20 @@
                 <div class="field-group" x-bind:class="{ 'has-field-error': fieldErrors.target_munscle }">
                     <div class="field-label-row">
                         <label for="exercise-target-munscle">Target muscle</label>
-                        <span class="field-hint">Optional · DB <code>target_munscle</code> · max 255</span>
+                        <span class="field-hint">DB <code>target_munscle</code> · choose or Not specified</span>
                     </div>
-                    <input
+                    <select
                         id="exercise-target-munscle"
                         name="target_munscle"
-                        type="text"
-                        maxlength="255"
                         x-model="form.target_munscle"
-                        x-on:input="clearFieldError('target_munscle')"
+                        x-on:change="clearFieldError('target_munscle')"
                         x-bind:aria-invalid="fieldErrors.target_munscle ? 'true' : 'false'"
-                        placeholder="e.g. Rotator cuff"
                     >
+                        <option value="Not specified">Not specified</option>
+                        @foreach ($this->getTargetMuscleOptions() as $targetMuscleOption)
+                            <option value="{{ $targetMuscleOption['value'] }}">{{ $targetMuscleOption['label'] }}</option>
+                        @endforeach
+                    </select>
                     <p class="field-error" x-show="fieldErrors.target_munscle" x-text="fieldErrors.target_munscle"></p>
                 </div>
 
@@ -103,12 +105,9 @@
                         x-bind:aria-invalid="fieldErrors.body_area ? 'true' : 'false'"
                     >
                         <option value="Not specified">Not specified</option>
-                        <option value="Shoulder">Shoulder</option>
-                        <option value="Core">Core</option>
-                        <option value="Knee">Knee</option>
-                        <option value="Hip">Hip</option>
-                        <option value="Back">Back</option>
-                        <option value="Ankle">Ankle</option>
+                        @foreach ($this->getBodyAreaOptions() as $bodyAreaOption)
+                            <option value="{{ $bodyAreaOption['value'] }}">{{ $bodyAreaOption['label'] }}</option>
+                        @endforeach
                     </select>
                     <p class="field-error" x-show="fieldErrors.body_area" x-text="fieldErrors.body_area"></p>
                 </div>
@@ -126,9 +125,9 @@
                         x-bind:aria-invalid="fieldErrors.difficulety_klevel ? 'true' : 'false'"
                     >
                         <option value="Not specified">Not specified</option>
-                        <option value="Beginner">Beginner</option>
-                        <option value="Intermediate">Intermediate</option>
-                        <option value="Advanced">Advanced</option>
+                        @foreach ($this->getDifficultyLevelOptions() as $difficultyOption)
+                            <option value="{{ $difficultyOption['value'] }}">{{ $difficultyOption['label'] }}</option>
+                        @endforeach
                     </select>
                     <p class="field-error" x-show="fieldErrors.difficulety_klevel" x-text="fieldErrors.difficulety_klevel"></p>
                 </div>

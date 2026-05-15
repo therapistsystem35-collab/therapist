@@ -9,6 +9,9 @@ use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -35,6 +38,30 @@ class Exercises extends Page
      * @var list<array<string, mixed>>
      */
     public array $libraryRows = [];
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getBodyAreaOptions(): array
+    {
+        return ExerciseBodyAreas::options();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getTargetMuscleOptions(): array
+    {
+        return ExerciseTargetMuscles::options();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getDifficultyLevelOptions(): array
+    {
+        return ExerciseDifficultyLevels::options();
+    }
 
     public function mount(IExerciseRepository $exerciseRepository): void
     {
@@ -81,7 +108,7 @@ class Exercises extends Page
             name: trim($validated['name']),
             desc: $this->trimmedOrNull($validated['desc'] ?? null),
             instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNull($validated['target_munscle'] ?? null),
+            targetMuscle: $this->mapNotSpecifiedToNull($validated['target_munscle']),
             bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
             difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
             equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),

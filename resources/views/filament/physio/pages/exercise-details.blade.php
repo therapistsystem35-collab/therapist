@@ -1,4 +1,8 @@
 @php
+    use App\Domains\Exercises\Support\ExerciseBodyAreas;
+    use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+    use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+
     /** @var array<string, mixed> $e */
     $e = $this->exercise;
     $dash = '—';
@@ -22,6 +26,9 @@
         class="exercise-details-page exercise-details-page--with-usage exercises-page"
         x-data="physioExercisesPage({
             initialRows: [@js($e)],
+            bodyAreaPresets: @js($this->getBodyAreaOptions()),
+            targetMusclePresets: @js($this->getTargetMuscleOptions()),
+            difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
             detailsMode: true,
             detailExerciseId: @js($this->exerciseId),
             exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
@@ -70,15 +77,15 @@
                 <dl class="exercise-details-dl">
                     <div class="exercise-details-row">
                         <dt>Body area</dt>
-                        <dd>{{ $val($e['body_area'] ?? null) }}</dd>
+                        <dd>{{ $val(isset($e['body_area']) && is_string($e['body_area']) ? ExerciseBodyAreas::label($e['body_area']) : null) }}</dd>
                     </div>
                     <div class="exercise-details-row">
                         <dt>Difficulty</dt>
-                        <dd>{{ $val($e['difficulety_klevel'] ?? null) }}</dd>
+                        <dd>{{ $val(isset($e['difficulety_klevel']) && is_string($e['difficulety_klevel']) ? ExerciseDifficultyLevels::label($e['difficulety_klevel']) : null) }}</dd>
                     </div>
                     <div class="exercise-details-row">
                         <dt>Target muscle</dt>
-                        <dd>{{ $val($e['target_munscle'] ?? null) }}</dd>
+                        <dd>{{ $val(isset($e['target_munscle']) && is_string($e['target_munscle']) ? ExerciseTargetMuscles::label($e['target_munscle']) : null) }}</dd>
                     </div>
                     <div class="exercise-details-row">
                         <dt>Equipment</dt>

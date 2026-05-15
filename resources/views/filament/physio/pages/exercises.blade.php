@@ -6,6 +6,9 @@
         x-data="physioExercisesPage({
             initialRows: @js($this->libraryRows),
             libraryJsonUrl: @js(route('physio.api.exercises')),
+            bodyAreaPresets: @js($this->getBodyAreaOptions()),
+            targetMusclePresets: @js($this->getTargetMuscleOptions()),
+            difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
         })"
     >
         <div class="exercises-header">
@@ -49,9 +52,9 @@
                         <div class="exercise-tags">
                             <span class="exercise-tag exercise-tag--default-library" x-show="exercise.is_default" x-cloak>Default library</span>
                             <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
-                            <span class="exercise-tag" x-show="exercise.body_area" x-text="exercise.body_area"></span>
-                            <span class="exercise-tag difficulty-tag" x-show="exercise.difficulety_klevel" x-text="exercise.difficulety_klevel"></span>
-                            <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="exercise.target_munscle"></span>
+                            <span class="exercise-tag" x-show="exercise.body_area" x-text="formatBodyAreaLabel(exercise.body_area)"></span>
+                            <span class="exercise-tag difficulty-tag" x-show="exercise.difficulety_klevel" x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
+                            <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></span>
                         </div>
                     </div>
 

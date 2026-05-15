@@ -22,10 +22,10 @@ it('allows physio therapists to create an exercise', function (): void {
         ->call('createExercise', [
             'name' => 'Band Pull Apart',
             'desc' => 'Postural correction drill.',
-            'body_area' => 'Shoulder',
-            'difficulety_klevel' => 'Beginner',
+            'body_area' => 'shoulder',
+            'difficulety_klevel' => 'beginner',
             'instructions' => 'Control tempo.',
-            'target_munscle' => 'Rhomboids',
+            'target_munscle' => 'rhomboids',
             'equipment_needed' => 'Resistance band',
             'is_active' => true,
         ]);
@@ -33,8 +33,8 @@ it('allows physio therapists to create an exercise', function (): void {
     $row = Exercise::query()->where('name', 'Band Pull Apart')->first();
 
     expect($row)->not->toBeNull()
-        ->and($row->body_area)->toBe('Shoulder')
-        ->and($row->target_munscle)->toBe('Rhomboids')
+        ->and($row->body_area)->toBe('shoulder')
+        ->and($row->target_munscle)->toBe('rhomboids')
         ->and($row->equipment_needed)->toBe('Resistance band')
         ->and($row->desc)->toBe('Postural correction drill.')
         ->and($row->instructions)->toBe('Control tempo.')
@@ -53,10 +53,10 @@ it('allows physio therapists to create an inactive custom exercise', function ()
         ->call('createExercise', [
             'name' => 'Archived Drill',
             'desc' => null,
-            'body_area' => 'Knee',
-            'difficulety_klevel' => 'Beginner',
+            'body_area' => 'knee',
+            'difficulety_klevel' => 'beginner',
             'instructions' => null,
-            'target_munscle' => null,
+            'target_munscle' => 'Not specified',
             'equipment_needed' => null,
             'is_active' => false,
         ]);
@@ -82,7 +82,7 @@ it('stores null metadata when selects are not specified', function (): void {
             'body_area' => 'Not specified',
             'difficulety_klevel' => 'Not specified',
             'instructions' => null,
-            'target_munscle' => null,
+            'target_munscle' => 'Not specified',
             'equipment_needed' => null,
             'is_active' => true,
         ]);
@@ -106,8 +106,8 @@ it('does not create an exercise when validation fails', function (): void {
         ->call('createExercise', [
             'name' => '',
             'desc' => 'Missing name',
-            'body_area' => 'Shoulder',
-            'difficulety_klevel' => 'Beginner',
+            'body_area' => 'shoulder',
+            'difficulety_klevel' => 'beginner',
         ]);
 
     expect(Exercise::query()->where('desc', 'Missing name')->exists())->toBeFalse();
@@ -123,8 +123,8 @@ it('does not create an exercise when name exceeds column length', function (): v
         ->call('createExercise', [
             'name' => str_repeat('a', 256),
             'desc' => 'x',
-            'body_area' => 'Shoulder',
-            'difficulety_klevel' => 'Beginner',
+            'body_area' => 'shoulder',
+            'difficulety_klevel' => 'beginner',
             'instructions' => null,
             'target_munscle' => null,
             'equipment_needed' => null,
@@ -163,8 +163,8 @@ it('allows physio therapists to open exercise details for a valid exercise', fun
         'desc' => 'd',
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'is_default' => true,
         'is_active' => true,
@@ -184,8 +184,8 @@ it('shows edit button on exercise details for therapist-owned custom exercises',
         'desc' => 'd',
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Hip',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'hip',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -207,8 +207,8 @@ it('does not show delete button when exercise is linked to session_exercise', fu
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -245,8 +245,8 @@ it('shows delete button on exercise details for deletable custom exercises', fun
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Hip',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'hip',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -267,8 +267,8 @@ it('updates an exercise from the exercise details page', function (): void {
         'desc' => 'old',
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -282,10 +282,10 @@ it('updates an exercise from the exercise details page', function (): void {
         ->call('updateExercise', [
             'name' => 'After Detail Edit',
             'desc' => 'new',
-            'body_area' => 'Core',
-            'difficulety_klevel' => 'Advanced',
+            'body_area' => 'core',
+            'difficulety_klevel' => 'advanced',
             'instructions' => 'Updated.',
-            'target_munscle' => 'Abs',
+            'target_munscle' => 'rectus_abdominis',
             'equipment_needed' => 'Mat',
             'is_active' => false,
         ]);
@@ -306,8 +306,8 @@ it('deletes an exercise from the exercise details page when allowed', function (
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Shoulder',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -334,8 +334,8 @@ it('rejects delete from exercise details when session_exercise rows exist', func
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -377,8 +377,8 @@ it('forbids physio therapists from deleting default library exercises', function
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Shoulder',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'is_default' => true,
         'is_active' => true,
@@ -450,8 +450,8 @@ it('returns only active default stock and this therapist custom exercises as JSO
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Back',
-        'difficulety_klevel' => 'Advanced',
+        'body_area' => 'lower_back',
+        'difficulety_klevel' => 'advanced',
         'equipment_needed' => null,
         'is_default' => true,
         'is_active' => true,
@@ -462,8 +462,8 @@ it('returns only active default stock and this therapist custom exercises as JSO
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Back',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'lower_back',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'is_default' => true,
         'is_active' => false,
@@ -474,8 +474,8 @@ it('returns only active default stock and this therapist custom exercises as JSO
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Hip',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'hip',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -487,8 +487,8 @@ it('returns only active default stock and this therapist custom exercises as JSO
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'Intermediate',
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'intermediate',
         'equipment_needed' => null,
         'user_id' => $otherTherapist->getKey(),
         'is_default' => false,
@@ -519,8 +519,8 @@ it('forbids physio therapists from updating default library exercises', function
         'desc' => 'x',
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Shoulder',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'is_default' => true,
         'is_active' => true,
@@ -532,8 +532,8 @@ it('forbids physio therapists from updating default library exercises', function
         ->call('updateExercise', (int) $defaultExercise->getKey(), [
             'name' => 'Should Not Save',
             'desc' => 'x',
-            'body_area' => 'Shoulder',
-            'difficulety_klevel' => 'Beginner',
+            'body_area' => 'shoulder',
+            'difficulety_klevel' => 'beginner',
             'instructions' => null,
             'target_munscle' => null,
             'equipment_needed' => null,
@@ -552,8 +552,8 @@ it('allows physio therapists to update their own custom exercises', function ():
         'desc' => 'Old description',
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Shoulder',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -566,10 +566,10 @@ it('allows physio therapists to update their own custom exercises', function ():
         ->call('updateExercise', (int) $row->getKey(), [
             'name' => 'Updated Name',
             'desc' => 'Updated description',
-            'body_area' => 'Core',
-            'difficulety_klevel' => 'Advanced',
+            'body_area' => 'core',
+            'difficulety_klevel' => 'advanced',
             'instructions' => 'Go slow.',
-            'target_munscle' => 'Abs',
+            'target_munscle' => 'rectus_abdominis',
             'equipment_needed' => 'Mat',
             'is_active' => false,
         ]);
@@ -578,9 +578,9 @@ it('allows physio therapists to update their own custom exercises', function ():
 
     expect($row->name)->toBe('Updated Name')
         ->and($row->desc)->toBe('Updated description')
-        ->and($row->body_area)->toBe('Core')
-        ->and($row->difficulety_klevel)->toBe('Advanced')
-        ->and($row->target_munscle)->toBe('Abs')
+        ->and($row->body_area)->toBe('core')
+        ->and($row->difficulety_klevel)->toBe('advanced')
+        ->and($row->target_munscle)->toBe('rectus_abdominis')
         ->and($row->equipment_needed)->toBe('Mat')
         ->and($row->instructions)->toBe('Go slow.')
         ->and((bool) $row->is_active)->toBeFalse()
@@ -601,8 +601,8 @@ it('loads session usage rows on exercise details for the logged-in therapist inj
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,
@@ -666,8 +666,8 @@ it('does not include session usage from other therapists injuries on exercise de
         'desc' => null,
         'instructions' => null,
         'target_munscle' => null,
-        'body_area' => 'Hip',
-        'difficulety_klevel' => 'Beginner',
+        'body_area' => 'hip',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'user_id' => $user->getKey(),
         'is_default' => false,

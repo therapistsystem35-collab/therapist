@@ -85,7 +85,7 @@
             <select class="filter-select" x-model="selectedBodyArea">
                 <option value="">All areas</option>
                 <template x-for="area in bodyAreaOptions" :key="'ba-' + area">
-                    <option x-bind:value="area" x-text="area"></option>
+                    <option x-bind:value="area" x-text="formatBodyAreaLabel(area)"></option>
                 </template>
             </select>
         </label>
@@ -94,7 +94,7 @@
             <select class="filter-select" x-model="selectedDifficulty">
                 <option value="">All levels</option>
                 <template x-for="level in difficultyOptions" :key="'diff-' + level">
-                    <option x-bind:value="level" x-text="level"></option>
+                    <option x-bind:value="level" x-text="formatDifficultyLabel(level)"></option>
                 </template>
             </select>
         </label>
@@ -103,7 +103,7 @@
             <select class="filter-select" x-model="selectedTargetMuscle">
                 <option value="">All muscles</option>
                 <template x-for="muscle in targetMuscleOptions" :key="'tm-' + muscle">
-                    <option x-bind:value="muscle" x-text="muscle"></option>
+                    <option x-bind:value="muscle" x-text="formatTargetMuscleLabel(muscle)"></option>
                 </template>
             </select>
         </label>

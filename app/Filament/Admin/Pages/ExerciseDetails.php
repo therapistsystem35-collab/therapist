@@ -13,6 +13,9 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageRowPresenter;
 use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageStatsPresenter;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
@@ -32,36 +35,6 @@ class ExerciseDetails extends Page
     private const SESSION_USAGE_PER_PAGE = 50;
 
     private const SESSION_USAGE_MAX_PAGES = 100;
-
-    /** @var list<string> */
-    private const PRESET_BODY_AREAS = ['Ankle', 'Back', 'Core', 'Hip', 'Knee', 'Shoulder'];
-
-    /** @var list<string> */
-    private const PRESET_DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
-
-    /** @var list<string> */
-    private const PRESET_TARGET_MUSCLES = [
-        'Abdominals',
-        'Adductors',
-        'Biceps',
-        'Calves',
-        'Chest',
-        'Deltoids',
-        'Forearms',
-        'Glutes',
-        'Hamstrings',
-        'Hip flexors',
-        'Latissimus dorsi',
-        'Lower back',
-        'Neck',
-        'Obliques',
-        'Quadriceps',
-        'Rotator cuff',
-        'Trapezius',
-        'Triceps',
-        'Upper back',
-        'Wrist flexors',
-    ];
 
     protected static ?string $slug = 'exercise-details';
 
@@ -336,9 +309,21 @@ class ExerciseDetails extends Page
     private function filterOptionsForExercise(array $exercise): array
     {
         return [
-            'body_areas' => $this->mergeCurrentValueWithPreset(self::PRESET_BODY_AREAS, $exercise['body_area'] ?? null),
-            'difficulties' => $this->mergeCurrentValueWithPreset(self::PRESET_DIFFICULTIES, $exercise['difficulety_klevel'] ?? null),
-            'target_muscles' => $this->mergeCurrentValueWithPreset(self::PRESET_TARGET_MUSCLES, $exercise['target_munscle'] ?? null),
+            'body_areas' => ExerciseBodyAreas::mergeWithExtras(
+                ($currentBodyArea = trim((string) ($exercise['body_area'] ?? ''))) !== ''
+                    ? [$currentBodyArea]
+                    : [],
+            ),
+            'difficulties' => ExerciseDifficultyLevels::mergeWithExtras(
+                ($currentDifficulty = trim((string) ($exercise['difficulety_klevel'] ?? ''))) !== ''
+                    ? [$currentDifficulty]
+                    : [],
+            ),
+            'target_muscles' => ExerciseTargetMuscles::mergeWithExtras(
+                ($currentTargetMuscle = trim((string) ($exercise['target_munscle'] ?? ''))) !== ''
+                    ? [$currentTargetMuscle]
+                    : [],
+            ),
         ];
     }
 

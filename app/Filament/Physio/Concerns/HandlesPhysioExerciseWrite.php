@@ -12,6 +12,9 @@ use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
 use App\Filament\Physio\Pages\Exercises;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Users\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -112,7 +115,7 @@ trait HandlesPhysioExerciseWrite
             name: trim($validated['name']),
             desc: $this->trimmedOrNull($validated['desc'] ?? null),
             instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNull($validated['target_munscle'] ?? null),
+            targetMuscle: $this->mapNotSpecifiedToNull($validated['target_munscle']),
             bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
             difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
             equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
@@ -168,16 +171,13 @@ trait HandlesPhysioExerciseWrite
      */
     protected function exercisePayloadRules(): array
     {
-        $bodyIn = 'Shoulder,Core,Knee,Hip,Back,Ankle,Not specified';
-        $difficultyIn = 'Beginner,Intermediate,Advanced,Not specified';
-
         return [
             'name' => ['required', 'string', 'min:1', 'max:255'],
             'desc' => ['nullable', 'string', 'max:5000'],
             'instructions' => ['nullable', 'string', 'max:65000'],
-            'target_munscle' => ['nullable', 'string', 'max:255'],
-            'body_area' => ['required', 'string', 'in:'.$bodyIn],
-            'difficulety_klevel' => ['required', 'string', 'in:'.$difficultyIn],
+            'target_munscle' => ['required', 'string', 'in:'.implode(',', ExerciseTargetMuscles::physioValidationValues())],
+            'body_area' => ['required', 'string', 'in:'.implode(',', ExerciseBodyAreas::physioValidationValues())],
+            'difficulety_klevel' => ['required', 'string', 'in:'.implode(',', ExerciseDifficultyLevels::physioValidationValues())],
             'equipment_needed' => ['nullable', 'string', 'max:255'],
             'is_active' => ['required', 'boolean'],
         ];

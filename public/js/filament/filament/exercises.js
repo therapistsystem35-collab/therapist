@@ -38,6 +38,64 @@ window.physioExercisesPage = function (options) {
         return window.Livewire.find(id);
     }
 
+    function formatBodyAreaLabel(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        var text = String(value).trim();
+        if (text === '') {
+            return '';
+        }
+
+        if (text === 'jaw_tmj') {
+            return 'Jaw / TMJ';
+        }
+
+        return text
+            .split('_')
+            .map(function (part) {
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            })
+            .join(' ');
+    }
+
+    function formatTargetMuscleLabel(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        var text = String(value).trim();
+        if (text === '') {
+            return '';
+        }
+
+        return text
+            .split('_')
+            .map(function (part) {
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            })
+            .join(' ');
+    }
+
+    function formatDifficultyLabel(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        var text = String(value).trim();
+        if (text === '') {
+            return '';
+        }
+
+        return text
+            .split('_')
+            .map(function (part) {
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            })
+            .join(' ');
+    }
+
     function formatWireError(error) {
         if (!error) {
             return 'Request failed.';
@@ -321,6 +379,24 @@ window.physioExercisesPage = function (options) {
             filters: emptySessionUsageFilters(),
             page: 1,
         },
+        bodyAreaPresetValues: Array.isArray(options.bodyAreaPresets)
+            ? options.bodyAreaPresets.map(function (opt) {
+                  return opt && opt.value ? String(opt.value) : '';
+              }).filter(Boolean)
+            : [],
+        targetMusclePresetValues: Array.isArray(options.targetMusclePresets)
+            ? options.targetMusclePresets.map(function (opt) {
+                  return opt && opt.value ? String(opt.value) : '';
+              }).filter(Boolean)
+            : [],
+        difficultyLevelPresetValues: Array.isArray(options.difficultyLevelPresets)
+            ? options.difficultyLevelPresets.map(function (opt) {
+                  return opt && opt.value ? String(opt.value) : '';
+              }).filter(Boolean)
+            : [],
+        formatBodyAreaLabel: formatBodyAreaLabel,
+        formatTargetMuscleLabel: formatTargetMuscleLabel,
+        formatDifficultyLabel: formatDifficultyLabel,
         toastMessage: '',
         toastVisible: false,
         toastTimer: null,
@@ -460,25 +536,28 @@ window.physioExercisesPage = function (options) {
             });
         },
         get bodyAreaOptions() {
-            return uniqueSorted(
-                this.exercises.map(function (e) {
-                    return e.body_area;
-                }),
-            );
+            var presetValues = Array.isArray(this.bodyAreaPresetValues) ? this.bodyAreaPresetValues : [];
+            var fromRows = this.exercises.map(function (e) {
+                return e.body_area;
+            });
+
+            return uniqueSorted(presetValues.concat(fromRows));
         },
         get difficultyOptions() {
-            return uniqueSorted(
-                this.exercises.map(function (e) {
-                    return e.difficulety_klevel;
-                }),
-            );
+            var presetValues = Array.isArray(this.difficultyLevelPresetValues) ? this.difficultyLevelPresetValues : [];
+            var fromRows = this.exercises.map(function (e) {
+                return e.difficulety_klevel;
+            });
+
+            return uniqueSorted(presetValues.concat(fromRows));
         },
         get targetMuscleOptions() {
-            return uniqueSorted(
-                this.exercises.map(function (e) {
-                    return e.target_munscle;
-                }),
-            );
+            var presetValues = Array.isArray(this.targetMusclePresetValues) ? this.targetMusclePresetValues : [];
+            var fromRows = this.exercises.map(function (e) {
+                return e.target_munscle;
+            });
+
+            return uniqueSorted(presetValues.concat(fromRows));
         },
         get visibleFilteredExercises() {
             var cap = Math.min(this.displayLimit, EXERCISE_MAX_VISIBLE);
@@ -501,7 +580,11 @@ window.physioExercisesPage = function (options) {
             var fullyDocumented = 0;
             var withEquipment = 0;
             var areas = {};
-            var difficultyCounts = { Beginner: 0, Intermediate: 0, Advanced: 0 };
+            var presetDifficulties = Array.isArray(this.difficultyLevelPresetValues) ? this.difficultyLevelPresetValues : [];
+            var difficultyCounts = {};
+            presetDifficulties.forEach(function (level) {
+                difficultyCounts[level] = 0;
+            });
 
             rows.forEach(function (e) {
                 if (e.is_default) {
@@ -535,12 +618,11 @@ window.physioExercisesPage = function (options) {
                 }
             });
 
-            var spread =
-                difficultyCounts.Beginner +
-                ' · ' +
-                difficultyCounts.Intermediate +
-                ' · ' +
-                difficultyCounts.Advanced;
+            var spread = presetDifficulties
+                .map(function (level) {
+                    return difficultyCounts[level] || 0;
+                })
+                .join(' · ');
 
             return {
                 total: total,
@@ -786,9 +868,8 @@ window.physioExercisesPage = function (options) {
                 errors.instructions = 'Instructions must be at most ' + LIMITS.instructionsMax + ' characters.';
             }
 
-            var tm = String(this.form.target_munscle || '').trim();
-            if (tm.length > LIMITS.targetMunscleMax) {
-                errors.target_munscle = 'Target muscle must be at most ' + LIMITS.targetMunscleMax + ' characters.';
+            if (!String(this.form.target_munscle || '').trim()) {
+                errors.target_munscle = 'Choose a target muscle or Not specified.';
             }
 
             var eq = String(this.form.equipment_needed || '').trim();
@@ -816,7 +897,7 @@ window.physioExercisesPage = function (options) {
                 name: '',
                 desc: '',
                 instructions: '',
-                target_munscle: '',
+                target_munscle: 'Not specified',
                 body_area: 'Not specified',
                 difficulety_klevel: 'Not specified',
                 equipment_needed: '',
@@ -839,7 +920,7 @@ window.physioExercisesPage = function (options) {
                 name: exercise.name,
                 desc: exercise.desc,
                 instructions: exercise.instructions,
-                target_munscle: exercise.target_munscle,
+                target_munscle: selectValueOrNotSpecified(exercise.target_munscle),
                 body_area: selectValueOrNotSpecified(exercise.body_area),
                 difficulety_klevel: selectValueOrNotSpecified(exercise.difficulety_klevel),
                 equipment_needed: exercise.equipment_needed,
@@ -948,7 +1029,7 @@ window.physioExercisesPage = function (options) {
                 name: String(this.form.name || '').trim(),
                 desc: optionalTrim(this.form.desc),
                 instructions: optionalTrim(this.form.instructions),
-                target_munscle: optionalTrim(this.form.target_munscle),
+                target_munscle: this.form.target_munscle,
                 body_area: this.form.body_area,
                 difficulety_klevel: this.form.difficulety_klevel,
                 equipment_needed: optionalTrim(this.form.equipment_needed),
@@ -1054,12 +1135,15 @@ window.physioExercisesPage = function (options) {
         },
         imageAccent(bodyArea) {
             var accents = {
-                Shoulder: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
-                Core: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)',
-                Knee: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-                Hip: 'linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%)',
-                Back: 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)',
-                Ankle: 'linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%)',
+                shoulder: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
+                core: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)',
+                knee: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
+                hip: 'linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%)',
+                upper_back: 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)',
+                lower_back: 'linear-gradient(135deg, #fecaca 0%, #fca5a5 100%)',
+                ankle: 'linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%)',
+                neck: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
+                chest: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
             };
 
             return accents[bodyArea] || 'linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%)';

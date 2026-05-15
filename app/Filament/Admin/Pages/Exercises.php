@@ -11,6 +11,9 @@ use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
@@ -51,36 +54,6 @@ class Exercises extends Page
      * @var list<array{user_id: int, label: string}>
      */
     public array $adminExerciseCreaterTherapists = [];
-
-    /** @var list<string> */
-    private const PRESET_BODY_AREAS = ['Ankle', 'Back', 'Core', 'Hip', 'Knee', 'Shoulder'];
-
-    /** @var list<string> */
-    private const PRESET_DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
-
-    /** @var list<string> */
-    private const PRESET_TARGET_MUSCLES = [
-        'Abdominals',
-        'Adductors',
-        'Biceps',
-        'Calves',
-        'Chest',
-        'Deltoids',
-        'Forearms',
-        'Glutes',
-        'Hamstrings',
-        'Hip flexors',
-        'Latissimus dorsi',
-        'Lower back',
-        'Neck',
-        'Obliques',
-        'Quadriceps',
-        'Rotator cuff',
-        'Trapezius',
-        'Triceps',
-        'Upper back',
-        'Wrist flexors',
-    ];
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -335,9 +308,9 @@ class Exercises extends Page
         }
 
         return [
-            'body_areas' => $this->mergeDistinctSortedPreservingPresetOrder(self::PRESET_BODY_AREAS, array_keys($areasFromDb)),
-            'difficulties' => $this->mergeDistinctSortedPreservingPresetOrder(self::PRESET_DIFFICULTIES, array_keys($difficultiesFromDb)),
-            'target_muscles' => $this->mergeDistinctSortedPreservingPresetOrder(self::PRESET_TARGET_MUSCLES, array_keys($musclesFromDb)),
+            'body_areas' => ExerciseBodyAreas::mergeWithExtras(array_keys($areasFromDb)),
+            'difficulties' => ExerciseDifficultyLevels::mergeWithExtras(array_keys($difficultiesFromDb)),
+            'target_muscles' => ExerciseTargetMuscles::mergeWithExtras(array_keys($musclesFromDb)),
         ];
     }
 

@@ -19,7 +19,7 @@ it('renders the admin exercise details page with all general info for a default 
         'instructions' => "Stand shoulder-width.\nStep laterally for 10 reps each side.",
         'target_munscle' => 'Glutes',
         'body_area' => 'Hip',
-        'difficulety_klevel' => 'Beginner',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => 'Mini band',
         'is_active' => true,
         'is_default' => true,
@@ -34,7 +34,7 @@ it('renders the admin exercise details page with all general info for a default 
     $response->assertSee('Step laterally for 10 reps each side.', false);
     $response->assertSee('Glutes', false);
     $response->assertSee('Hip', false);
-    $response->assertSee('Beginner', false);
+    $response->assertSee('beginner', false);
     $response->assertSee('Mini band', false);
     $response->assertSee('Active', false);
     $response->assertSee('Default library', false);
@@ -77,7 +77,7 @@ it('renders the audit timestamps for the exercise', function (): void {
         'instructions' => 'do it',
         'target_munscle' => 'Quadriceps',
         'body_area' => 'Knee',
-        'difficulety_klevel' => 'Intermediate',
+        'difficulety_klevel' => 'intermediate',
         'equipment_needed' => 'Resistance band',
         'is_active' => true,
         'is_default' => false,
@@ -371,7 +371,7 @@ it('includes current custom target muscle and body area in the details edit moda
         'instructions' => null,
         'target_munscle' => 'Rhomboids',
         'body_area' => 'Elbow',
-        'difficulety_klevel' => 'Beginner',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => null,
         'is_active' => true,
         'is_default' => false,
@@ -395,7 +395,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
         'instructions' => null,
         'target_munscle' => 'Quadriceps',
         'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => 'Band',
         'is_active' => true,
         'is_default' => true,
@@ -408,7 +408,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
             'instructions' => 'Brace core.',
             'target_munscle' => 'Glutes',
             'body_area' => 'Hip',
-            'difficulety_klevel' => 'Advanced',
+            'difficulety_klevel' => 'advanced',
             'equipment_needed' => 'Resistance band',
             'is_active' => false,
             'is_default' => false,
@@ -421,7 +421,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
         ->and($exercise->instructions)->toBe('Brace core.')
         ->and($exercise->target_munscle)->toBe('Glutes')
         ->and($exercise->body_area)->toBe('Hip')
-        ->and($exercise->difficulety_klevel)->toBe('Advanced')
+        ->and($exercise->difficulety_klevel)->toBe('advanced')
         ->and($exercise->equipment_needed)->toBe('Resistance band')
         ->and((bool) $exercise->is_active)->toBeFalse()
         ->and((bool) $exercise->is_default)->toBeFalse();
@@ -471,7 +471,7 @@ it('maps Not specified to null when updating from the details page', function ()
         'instructions' => null,
         'target_munscle' => 'Quadriceps',
         'body_area' => 'Knee',
-        'difficulety_klevel' => 'Beginner',
+        'difficulety_klevel' => 'beginner',
         'equipment_needed' => 'Band',
         'is_active' => true,
         'is_default' => true,

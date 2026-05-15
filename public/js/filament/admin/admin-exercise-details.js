@@ -33,6 +33,64 @@ window.adminExerciseDetailsPage = function (payload) {
         return window.Livewire.find(id);
     }
 
+    function formatBodyAreaLabel(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        var text = String(value).trim();
+        if (text === '') {
+            return '';
+        }
+
+        if (text === 'jaw_tmj') {
+            return 'Jaw / TMJ';
+        }
+
+        return text
+            .split('_')
+            .map(function (part) {
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            })
+            .join(' ');
+    }
+
+    function formatTargetMuscleLabel(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        var text = String(value).trim();
+        if (text === '') {
+            return '';
+        }
+
+        return text
+            .split('_')
+            .map(function (part) {
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            })
+            .join(' ');
+    }
+
+    function formatDifficultyLabel(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        var text = String(value).trim();
+        if (text === '') {
+            return '';
+        }
+
+        return text
+            .split('_')
+            .map(function (part) {
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            })
+            .join(' ');
+    }
+
     function formatWireError(error) {
         if (!error) {
             return 'Request failed.';
@@ -232,6 +290,9 @@ window.adminExerciseDetailsPage = function (payload) {
         exerciseId: payload.exerciseId !== null && payload.exerciseId !== undefined ? Number(payload.exerciseId) : 0,
         exercise: payload.exercise || {},
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
+        formatBodyAreaLabel: formatBodyAreaLabel,
+        formatTargetMuscleLabel: formatTargetMuscleLabel,
+        formatDifficultyLabel: formatDifficultyLabel,
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
         targetMuscles: (payload.filterOptions && payload.filterOptions.target_muscles) || [],
         createrTherapists: Array.isArray(payload.createrTherapists) ? [...payload.createrTherapists] : [],

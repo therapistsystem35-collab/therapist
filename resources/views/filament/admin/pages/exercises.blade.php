@@ -84,7 +84,7 @@
                         <select class="exercises-page__filter-select" x-model="bodyArea">
                             <option value="">All areas</option>
                             <template x-for="area in bodyAreas" :key="area">
-                                <option x-bind:value="area" x-text="area"></option>
+                                <option x-bind:value="area" x-text="formatBodyAreaLabel(area)"></option>
                             </template>
                         </select>
                     </label>
@@ -94,7 +94,7 @@
                         <select class="exercises-page__filter-select" x-model="difficulty">
                             <option value="">All levels</option>
                             <template x-for="d in difficulties" :key="d">
-                                <option x-bind:value="d" x-text="d"></option>
+                                <option x-bind:value="d" x-text="formatDifficultyLabel(d)"></option>
                             </template>
                         </select>
                     </label>
@@ -158,9 +158,9 @@
                             </div>
 
                             <ul class="exercises-page__card-tags" x-show="ex.body_area || ex.difficulety_klevel || ex.target_munscle">
-                                <li class="exercises-page__tag" x-show="ex.body_area" x-text="ex.body_area"></li>
-                                <li class="exercises-page__tag exercises-page__tag--accent" x-show="ex.difficulety_klevel" x-text="ex.difficulety_klevel"></li>
-                                <li class="exercises-page__tag exercises-page__tag--subtle" x-show="ex.target_munscle" x-text="ex.target_munscle"></li>
+                                <li class="exercises-page__tag" x-show="ex.body_area" x-text="formatBodyAreaLabel(ex.body_area)"></li>
+                                <li class="exercises-page__tag exercises-page__tag--accent" x-show="ex.difficulety_klevel" x-text="formatDifficultyLabel(ex.difficulety_klevel)"></li>
+                                <li class="exercises-page__tag exercises-page__tag--subtle" x-show="ex.target_munscle" x-text="formatTargetMuscleLabel(ex.target_munscle)"></li>
                             </ul>
 
                             <p class="exercises-page__card-desc" x-show="ex.desc" x-text="ex.desc"></p>
@@ -347,7 +347,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in targetMuscles" :key="'create-muscle-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatTargetMuscleLabel(opt)"></option>
                             </template>
                         </select>
                         <p
@@ -375,7 +375,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in bodyAreas" :key="'create-area-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatBodyAreaLabel(opt)"></option>
                             </template>
                         </select>
                         <p
@@ -403,7 +403,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in difficulties" :key="'create-diff-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatDifficultyLabel(opt)"></option>
                             </template>
                         </select>
                         <p
@@ -663,7 +663,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in targetMuscles" :key="'edit-muscle-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatTargetMuscleLabel(opt)"></option>
                             </template>
                         </select>
                         <p
@@ -691,7 +691,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in bodyAreas" :key="'edit-area-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatBodyAreaLabel(opt)"></option>
                             </template>
                         </select>
                         <p
@@ -719,7 +719,7 @@
                         >
                             <option value="Not specified">Not specified</option>
                             <template x-for="opt in difficulties" :key="'edit-diff-' + opt">
-                                <option x-bind:value="opt" x-text="opt"></option>
+                                <option x-bind:value="opt" x-text="formatDifficultyLabel(opt)"></option>
                             </template>
                         </select>
                         <p
