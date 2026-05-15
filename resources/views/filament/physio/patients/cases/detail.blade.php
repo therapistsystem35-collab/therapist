@@ -206,91 +206,209 @@
         @endif
     </div>
 
-    <div class="pcd-card pcd-assessments">
-        <p class="pcd-section-label pcd-section-label--spaced">Assessments</p>
+    @include('filament.physio.partials.assessments.section')
 
-        <div class="pcd-assess-grid">
-            <div class="pcd-assess-tile">
-                <div class="pcd-assess-tile__head">
-                    <p class="pcd-assess-tile__title">Physical</p>
-                    @if ($case->physicalAssessments->count() > 0)
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
-                    @else
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
-                    @endif
-                </div>
-                <p class="pcd-assess-tile__hint">Pain level, mobility, strength, posture</p>
-                <button type="button" class="pcd-btn pcd-btn--tile">
-                    {{ $case->physicalAssessments->count() > 0 ? 'Update' : 'Fill Assessment' }}
-                </button>
-            </div>
+    <div style="background:#ffffff; border:1px solid #e5e7eb;
+            border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
-            <div class="pcd-assess-tile">
-                <div class="pcd-assess-tile__head">
-                    <p class="pcd-assess-tile__title">Lifestyle</p>
-                    @if ($case->lifestyles->count() > 0)
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
-                    @else
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
-                    @endif
-                </div>
-                <p class="pcd-assess-tile__hint">Activity, sleep, diet, smoking</p>
-                <button type="button" class="pcd-btn pcd-btn--tile">
-                    {{ $case->lifestyles->count() > 0 ? 'Update' : 'Fill Assessment' }}
-                </button>
-            </div>
-
-            <div class="pcd-assess-tile">
-                <div class="pcd-assess-tile__head">
-                    <p class="pcd-assess-tile__title">Psychological</p>
-                    @if ($case->psychologicalRecords->count() > 0)
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--ok">✓ Filled</span>
-                    @else
-                        <span class="pcd-assess-tile__status pcd-assess-tile__status--muted">Not filled</span>
-                    @endif
-                </div>
-                <p class="pcd-assess-tile__hint">Stress, motivation, compliance</p>
-                <button type="button" class="pcd-btn pcd-btn--tile">
-                    {{ $case->psychologicalRecords->count() > 0 ? 'Update' : 'Fill Assessment' }}
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div class="pcd-card pcd-documents">
-        <div class="pcd-documents__head">
-            <p class="pcd-section-label">Documents</p>
-            <button type="button" class="pcd-btn pcd-btn--upload">Upload Document</button>
-        </div>
-
-        @if ($case->documents->count() > 0)
-            <table class="pcd-table pcd-table--docs">
-                <thead>
-                    <tr>
-                        <th class="pcd-table__th">File</th>
-                        <th class="pcd-table__th">Type</th>
-                        <th class="pcd-table__th">Category</th>
-                        <th class="pcd-table__th">Date</th>
-                        <th class="pcd-table__th pcd-table__th--action"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($case->documents as $document)
-                        <tr class="pcd-table__row">
-                            <td class="pcd-table__td pcd-table__td--strong">{{ $document->file_url }}</td>
-                            <td class="pcd-table__td">{{ $document->file_type ?? '—' }}</td>
-                            <td class="pcd-table__td">{{ $document->category ?? '—' }}</td>
-                            <td class="pcd-table__td">{{ $document->created_at->format('M d, Y') }}</td>
-                            <td class="pcd-table__td">
-                                <a class="pcd-link-download" href="{{ $document->file_url }}" target="_blank" rel="noopener noreferrer">Download</a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @else
-            <p class="pcd-docs-empty">No documents uploaded yet.</p>
+      <div style="display:flex; justify-content:space-between;
+                  align-items:center; margin-bottom:16px;">
+        <p style="font-size:11px; font-weight:500; color:#9ca3af;
+                  text-transform:uppercase; letter-spacing:0.07em;">
+          Documents
+        </p>
+        @if(!$showDocumentUpload)
+        <button wire:click="openDocumentUpload"
+          style="font-size:11px; padding:4px 12px; color:#185FA5;
+                 border:1px solid #B5D4F4; border-radius:8px;
+                 background:transparent; cursor:pointer;">
+          + Upload
+        </button>
         @endif
+      </div>
+
+      @if($showDocumentUpload)
+      <div style="padding:16px; background:#f9fafb; border-radius:8px;
+                  margin-bottom:16px; border:1px solid #e5e7eb;">
+        <div style="display:grid; grid-template-columns:1fr 1fr;
+                    gap:12px; margin-bottom:12px;">
+          <div>
+            <div x-data="{ progress: 0, uploading: false }"
+                 x-on:livewire-upload-start="uploading = true; progress = 0"
+                 x-on:livewire-upload-finish="uploading = false; progress = 100"
+                 x-on:livewire-upload-error="uploading = false; progress = 0"
+                 x-on:livewire-upload-progress="progress = $event.detail.progress">
+
+              <label style="display:block; font-size:13px; font-weight:500;
+                            color:#374151; margin-bottom:6px;">
+                File <span style="color:#dc2626;">*</span>
+              </label>
+
+              <input type="file"
+                     wire:model="caseUploadFile"
+                     accept=".pdf,.jpg,.jpeg,.png"
+                     style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
+                            padding:8px 12px; font-size:13px; background:#ffffff;
+                            box-sizing:border-box;">
+
+              @error('caseUploadFile')
+                <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
+              @enderror
+
+              <div x-show="uploading" style="margin-top:8px;">
+                <div style="display:flex; justify-content:space-between;
+                            align-items:center; margin-bottom:4px;">
+                  <p style="font-size:12px; color:#185FA5; margin:0;">
+                    Uploading...
+                  </p>
+                  <p style="font-size:12px; color:#185FA5; margin:0;"
+                     x-text="progress + '%'">
+                  </p>
+                </div>
+                <div style="width:100%; background:#e5e7eb; border-radius:999px; height:6px;">
+                  <div style="background:#185FA5; border-radius:999px; height:6px;
+                              transition: width 0.3s ease;"
+                       :style="'width:' + progress + '%'">
+                  </div>
+                </div>
+              </div>
+
+              <div x-show="!uploading && progress === 100"
+                   style="margin-top:6px; font-size:12px; color:#16a34a;">
+                ✓ File ready to upload
+              </div>
+
+            </div>
+          </div>
+          <div>
+            <label style="display:block; font-size:13px; font-weight:500;
+                          color:#374151; margin-bottom:6px;">Category</label>
+            <select wire:model="caseUploadCategory"
+              style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
+                     padding:9px 12px; font-size:13px; background:#ffffff;
+                     outline:none; box-sizing:border-box;">
+              <option value="">— Select —</option>
+              <option value="MRI">MRI</option>
+              <option value="X-Ray">X-Ray</option>
+              <option value="Scan">Scan</option>
+              <option value="Report">Report</option>
+              <option value="Referral Letter">Referral Letter</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" wire:click="cancelDocumentUpload"
+            style="font-size:13px; color:#6b7280; background:none;
+                   border:none; cursor:pointer; padding:6px 12px;">
+            Cancel
+          </button>
+          <button type="button" wire:click="uploadCaseDocument"
+                  wire:loading.attr="disabled"
+                  wire:target="caseUploadFile, uploadCaseDocument"
+            style="font-size:13px; font-weight:500; color:#ffffff;
+                   background:#185FA5; border:none; border-radius:8px;
+                   padding:8px 20px; cursor:pointer;">
+            <span wire:loading.remove wire:target="caseUploadFile, uploadCaseDocument">Upload</span>
+            <span wire:loading wire:target="caseUploadFile, uploadCaseDocument">Uploading...</span>
+          </button>
+        </div>
+      </div>
+      @endif
+
+      @if($case->documents->count() > 0)
+      <table style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid #f3f4f6;">
+            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+                       letter-spacing:0.05em; padding:8px 0; text-align:left;">
+              File
+            </th>
+            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+                       letter-spacing:0.05em; padding:8px; text-align:left;">
+              Category
+            </th>
+            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+                       letter-spacing:0.05em; padding:8px; text-align:left;">
+              Date
+            </th>
+            <th style="width:100px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach($case->documents as $document)
+
+            @if($deletingDocumentId === $document->id)
+            <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
+              <td colspan="3" style="padding:12px 0;">
+                <p style="font-size:13px; color:#dc2626; margin:0;">
+                  Delete <strong>{{ $document->file_name ?? $document->file_url }}</strong>?
+                </p>
+              </td>
+              <td style="padding:12px 0;">
+                <div style="display:flex; gap:6px;">
+                  <button wire:click="deleteCaseDocument"
+                    style="font-size:11px; color:#ffffff; background:#dc2626;
+                           border:none; border-radius:6px;
+                           padding:4px 10px; cursor:pointer;">Delete</button>
+                  <button wire:click="cancelDeleteDocument"
+                    style="font-size:11px; color:#6b7280; background:none;
+                           border:none; cursor:pointer;">Cancel</button>
+                </div>
+              </td>
+            </tr>
+
+            @else
+            <tr style="border-bottom:1px solid #f9fafb;">
+              <td style="padding:12px 0; font-size:13px;
+                         font-weight:500; color:#111827;">
+                {{ $document->file_name ?? 'Document' }}
+              </td>
+              <td style="padding:12px 8px; font-size:13px; color:#374151;">
+                {{ $document->category ?? '—' }}
+              </td>
+              <td style="padding:12px 8px; font-size:13px; color:#374151;">
+                {{ $document->created_at->format('M d, Y') }}
+              </td>
+              <td style="padding:12px 0;">
+                <div style="display:flex; gap:8px;">
+                  <a href="{{ $document->file_url }}"
+                     target="_blank"
+                     download
+                     x-data="{ downloading: false }"
+                     @click="downloading = true; setTimeout(() => downloading = false, 3000)"
+                     style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
+                            padding:4px 10px; text-decoration:none; background:#ffffff;
+                            display:inline-block;"
+                     :style="downloading
+                       ? 'color:#9ca3af; pointer-events:none;'
+                       : 'color:#185FA5;'">
+                    <span x-show="!downloading">Download</span>
+                    <span x-show="downloading">Downloading...</span>
+                  </a>
+                  <button wire:click="confirmDeleteDocument({{ $document->id }})"
+                    style="font-size:11px; color:#dc2626; background:none;
+                           border:none; cursor:pointer;">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+            @endif
+
+          @endforeach
+        </tbody>
+      </table>
+
+      @else
+        @if(!$showDocumentUpload)
+        <p style="font-size:13px; color:#9ca3af; font-style:italic;
+                  text-align:center; padding:24px 0;">
+          No documents uploaded yet.
+        </p>
+        @endif
+      @endif
+
     </div>
 
     @if ($showSessionModal)

@@ -21,7 +21,7 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
-use App\Filament\Physio\Pages\PatientsList;
+use App\Domains\Templates\Models\FormEntry;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Collection;
 class PatientProfile extends Page
 {
     public ?int $patientId = null;
+
+    public int $assessmentsCount = 0;
 
     public array $folders = [];
 
@@ -140,7 +142,11 @@ class PatientProfile extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.profile';
+    protected ?string $heading = '';
+
+    protected ?string $subheading = '';
+
+    protected string $view = 'filament.physio.patients.profile';
 
     public function mount(): void
     {
@@ -166,6 +172,10 @@ class PatientProfile extends Page
         $this->fillProfileFormFromPatient($patient);
 
         $this->medications = app(IMedicationService::class)->listForPatient((int) $patient->user_id);
+
+        $this->assessmentsCount = FormEntry::query()
+            ->where('patient_user_id', $patient->user_id)
+            ->count();
     }
 
     private function fillProfileFormFromPatient(Patient $patient): void
@@ -235,7 +245,6 @@ class PatientProfile extends Page
             'middle_name' => $this->profileForm_middle_name ?? '',
             'last_name' => $this->profileForm_last_name,
             'file_no' => $patient->file_no,
-            'physio_code' => $patient->physio_code ?? '',
             'dob' => $this->profileForm_dob ?? '',
             'gender' => $this->profileForm_gender ?? '',
             'phone' => $this->profileForm_phone ?? '',
@@ -704,7 +713,6 @@ class PatientProfile extends Page
             middleName: $this->emptyToNullString($f['middle_name'] ?? null),
             lastName: trim((string) ($f['last_name'] ?? '')),
             fileNo: trim((string) ($f['file_no'] ?? '')),
-            physioCode: $this->emptyToNullString($f['physio_code'] ?? null),
             dob: trim((string) ($f['dob'] ?? '')),
             gender: trim((string) ($f['gender'] ?? '')),
             phone: trim((string) ($f['phone'] ?? '')),
@@ -800,16 +808,6 @@ class PatientProfile extends Page
             'injury_date' => '',
             'diagnose' => '',
             'notes' => '',
-        ];
-    }
-
-    public function getBreadcrumbs(): array
-    {
-        $patient = $this->patient;
-
-        return [
-            route(PatientsList::getRouteName()) => 'Patients',
-            null => $patient?->fullName() ?? 'Patient',
         ];
     }
 }

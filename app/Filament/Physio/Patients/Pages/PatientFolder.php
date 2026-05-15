@@ -9,10 +9,15 @@ use Filament\Pages\Page;
 class PatientFolder extends Page
 {
     public ?int $patientId = null;
+
     public ?int $folderId = null;
+
     public array $folder = [];
+
     public array $items = [];
+
     public string $folderType = 'notes';
+
     public string $patientName = 'John Anderson';
 
     protected static ?string $navigationLabel = null;
@@ -21,7 +26,7 @@ class PatientFolder extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.Patient.patient-folder';
+    protected string $view = 'filament.physio.patients.patient-folder';
 
     public function mount(): void
     {

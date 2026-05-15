@@ -1,0 +1,67 @@
+@if ($showTemplatePickerModal)
+<div style="position:fixed; inset:0; background:rgba(0,0,0,0.2); z-index:50; display:flex; align-items:center; justify-content:center; padding:24px;"
+     wire:click.self="closeTemplatePicker">
+
+    <div style="background:#ffffff; width:100%; max-width:520px; border-radius:16px; padding:32px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+            <p style="font-size:18px; font-weight:500; color:#111827; margin:0;">Choose Assessment</p>
+            <button type="button" wire:click="closeTemplatePicker"
+                style="font-size:18px; color:#9ca3af; background:none; border:none; cursor:pointer;">✕</button>
+        </div>
+
+        @if (count($templateTemplates['system']) > 0)
+            <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:10px;">
+                Standard Assessments
+            </p>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
+                @foreach ($templateTemplates['system'] as $template)
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border:1px solid #e5e7eb; border-radius:10px; cursor:pointer;"
+                         onmouseover="this.style.borderColor='#B5D4F4';this.style.background='#f0f9ff'"
+                         onmouseout="this.style.borderColor='#e5e7eb';this.style.background='#ffffff'">
+                        <div>
+                            <p style="font-size:13px; font-weight:500; color:#111827; margin:0;">{{ $template->name }}</p>
+                            @if ($template->desc)
+                                <p style="font-size:11px; color:#9ca3af; margin-top:2px;">{{ $template->desc }}</p>
+                            @endif
+                        </div>
+                        <button type="button" wire:click="selectTemplate({{ $template->id }})"
+                            style="font-size:12px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:6px 16px; cursor:pointer; white-space:nowrap;">
+                            Fill
+                        </button>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if (count($templateTemplates['custom']) > 0)
+            <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:10px;">
+                My Templates
+            </p>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
+                @foreach ($templateTemplates['custom'] as $template)
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border:1px solid #e5e7eb; border-radius:10px;">
+                        <div>
+                            <p style="font-size:13px; font-weight:500; color:#111827; margin:0;">{{ $template->name }}</p>
+                            @if ($template->desc)
+                                <p style="font-size:11px; color:#9ca3af; margin-top:2px;">{{ $template->desc }}</p>
+                            @endif
+                        </div>
+                        <button type="button" wire:click="selectTemplate({{ $template->id }})"
+                            style="font-size:12px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:6px 16px; cursor:pointer; white-space:nowrap;">
+                            Fill
+                        </button>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if (count($templateTemplates['system']) === 0 && count($templateTemplates['custom']) === 0)
+            <p style="font-size:13px; color:#9ca3af; text-align:center; padding:24px 0; font-style:italic; margin:0;">
+                No assessment templates available for this level.
+            </p>
+        @endif
+
+    </div>
+</div>
+@endif

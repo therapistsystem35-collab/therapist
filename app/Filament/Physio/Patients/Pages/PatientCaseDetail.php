@@ -5,20 +5,35 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Pages;
 
 use App\Domains\Injuries\Actions\CloseCaseAction;
+use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
+use App\Domains\Injuries\Actions\UploadInjuryDocumentAction;
 use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
+use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Templates\DTO\CreateFormEntryData;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 class PatientCaseDetail extends Page
 {
+    use ManagesTemplateAssessments;
+    use WithFileUploads;
+
     public Patient $patient;
 
     public Injury $case;
@@ -51,11 +66,19 @@ class PatientCaseDetail extends Page
 
     public bool $showCloseConfirm = false;
 
+    public bool $showDocumentUpload = false;
+
+    public mixed $caseUploadFile = null;
+
+    public ?string $caseUploadCategory = null;
+
+    public ?int $deletingDocumentId = null;
+
     protected static ?string $slug = 'patients/case';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.Patient.patient-case-detail';
+    protected string $view = 'filament.physio.patients.cases.detail';
 
     protected static ?string $title = '';
 
@@ -106,6 +129,29 @@ class PatientCaseDetail extends Page
 
         $this->loadSessions();
         $this->initCaseEditFields();
+        $this->initializeAssessments();
+    }
+
+    protected function assessmentLevel(): string
+    {
+        return 'case';
+    }
+
+    protected function fetchAssessments(): EloquentCollection
+    {
+        return app(IFormEntryService::class)->listForCase($this->case->id);
+    }
+
+    protected function buildFormEntryData(): CreateFormEntryData
+    {
+        return new CreateFormEntryData(
+            templateId: (int) $this->selectedTemplateId,
+            therapistId: (int) auth()->id(),
+            patientUserId: (int) $this->patient->user_id,
+            injuryId: $this->case->id,
+            sessionId: null,
+            answers: $this->formAnswers,
+        );
     }
 
     public function loadSessions(): void
@@ -272,5 +318,129 @@ class PatientCaseDetail extends Page
             'psychologicalRecords',
         ]);
         $this->dispatch('notify', message: 'Case reopened.');
+    }
+
+    public function openDocumentUpload(): void
+    {
+        $this->showDocumentUpload = true;
+        $this->caseUploadFile = null;
+        $this->caseUploadCategory = null;
+    }
+
+    public function cancelDocumentUpload(): void
+    {
+        $this->showDocumentUpload = false;
+        $this->caseUploadFile = null;
+        $this->caseUploadCategory = null;
+    }
+
+    public function uploadCaseDocument(): void
+    {
+        $this->validate([
+            'caseUploadFile' => [
+                'required',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:10240',
+            ],
+            'caseUploadCategory' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $file = $this->caseUploadFile;
+        if (! $file instanceof TemporaryUploadedFile) {
+            $this->addError('caseUploadFile', 'Please wait for the file to finish processing, then try again.');
+
+            return;
+        }
+
+        $fileName = $file->getClientOriginalName();
+        $fileExt = strtolower($file->getClientOriginalExtension());
+        $path = $file->store('case-documents', 'r2');
+        $fileUrl = env('AWS_URL').'/'.$path;
+
+        $data = new UploadInjuryDocumentData(
+            injuryId: $this->case->id,
+            uploadedBy: (int) auth()->id(),
+            fileUrl: $fileUrl,
+            fileName: $fileName,
+            fileType: $fileExt,
+            category: $this->caseUploadCategory ?: null,
+        );
+
+        app(UploadInjuryDocumentAction::class)->execute($data);
+
+        $this->showDocumentUpload = false;
+        $this->caseUploadFile = null;
+        $this->caseUploadCategory = null;
+
+        $this->case = $this->case->fresh() ?? $this->case;
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+
+        $this->dispatch('notify', message: 'Document uploaded successfully.');
+    }
+
+    public function confirmDeleteDocument(int $id): void
+    {
+        $this->deletingDocumentId = $id;
+    }
+
+    public function cancelDeleteDocument(): void
+    {
+        $this->deletingDocumentId = null;
+    }
+
+    public function deleteCaseDocument(): void
+    {
+        $document = app(IInjuryDocumentService::class)
+            ->findById((int) $this->deletingDocumentId);
+
+        if (! $document instanceof InjuryDocument) {
+            return;
+        }
+
+        if ($document->injury_id !== $this->case->id) {
+            return;
+        }
+
+        $this->deleteStoredFile($document->file_url);
+
+        app(DeleteInjuryDocumentAction::class)->execute($document);
+
+        $this->deletingDocumentId = null;
+        $this->reloadCaseWithRelations();
+        $this->dispatch('notify', message: 'Document deleted.');
+    }
+
+    private function reloadCaseWithRelations(): void
+    {
+        $this->case = $this->case->fresh() ?? $this->case;
+        $this->case->load([
+            'documents',
+            'physicalAssessments',
+            'lifestyles',
+            'psychologicalRecords',
+        ]);
+    }
+
+    private function deleteStoredFile(string $fileUrl): void
+    {
+        $baseUrl = rtrim((string) env('AWS_URL'), '/');
+
+        if ($baseUrl !== '' && str_starts_with($fileUrl, $baseUrl)) {
+            $path = ltrim(substr($fileUrl, strlen($baseUrl)), '/');
+            Storage::disk('r2')->delete($path);
+
+            return;
+        }
+
+        if (str_contains($fileUrl, '/storage/')) {
+            $path = str_replace('/storage/', '', parse_url($fileUrl, PHP_URL_PATH) ?? $fileUrl);
+            Storage::disk('public')->delete($path);
+        }
     }
 }

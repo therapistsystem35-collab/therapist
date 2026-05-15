@@ -66,18 +66,10 @@
                 $surgicalCount = $patient->surgicalHistory()->count();
                 $rehabCount = $patient->previousRehabilation()->count();
                 $documentsCount = $patient->documents()->count();
-                $clinicalNotesCount = $injuryIds->isEmpty()
-                    ? 0
-                    : \App\Domains\Sessions\Models\WorkoutSession::query()
-                        ->whereIn('injury_id', $injuryIds)
-                        ->whereNotNull('notes')
-                        ->where('notes', '!=', '')
-                        ->count();
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $surgicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientSurgicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $patientId], panel: 'physio');
-                $patientNotesUrl = \App\Filament\Physio\Patients\Pages\PatientNotes::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $patientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
             @endphp
@@ -142,10 +134,6 @@
                             <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
                                 <span>File No</span>
                                 <span style="font-weight: 600; color: #111827;">{{ $patient->file_no }}</span>
-                            </span>
-                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
-                                <span>Phy Code</span>
-                                <span style="font-weight: 600; color: {{ $patient->physio_code ? '#111827' : '#9ca3af' }};">{{ $patient->physio_code ?: '—' }}</span>
                             </span>
                             <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
                                 <span>Age</span>
@@ -797,16 +785,16 @@
                         <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Previous rehab records</p>
                     </a>
 
-                    <a href="{{ $patientNotesUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
-                        <div class="physio-pp-folder-icon" style="background: #eeedfe;">
-                            <i class="ti ti-notes" style="color: #534ab7;" aria-hidden="true"></i>
+                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/assessments?patient_id={{ $patient->id }}'">
+                        <div class="physio-pp-folder-icon" style="background: #e1f5ee;">
+                            <i class="ti ti-clipboard-list" style="color: #0f6e56;" aria-hidden="true"></i>
                         </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Clinical Notes</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $clinicalNotesCount > 0 ? 'color: #534AB7;' : 'color: var(--color-text-tertiary);' }}">
-                            {{ $clinicalNotesCount }} {{ $clinicalNotesCount === 1 ? 'note' : 'notes' }}
+                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Assessments</p>
+                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $this->assessmentsCount > 0 ? 'color: #0F6E56;' : 'color: var(--color-text-tertiary);' }}">
+                            {{ $this->assessmentsCount }} {{ $this->assessmentsCount === 1 ? 'assessment' : 'assessments' }}
                         </p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Session notes &amp; remarks</p>
-                    </a>
+                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Clinical assessments &amp; evaluations</p>
+                    </button>
 
                     <a href="{{ $patientFilesUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
                         <div class="physio-pp-folder-icon" style="background: #f1efe8;">

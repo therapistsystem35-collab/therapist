@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
+use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Repositories\InjuryRepository;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\InjuryService;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,5 +21,14 @@ class InjuryServiceProvider extends ServiceProvider
         $this->app->bind(IInjuryRepository::class, InjuryRepository::class);
 
         $this->app->bind(IInjuryService::class, InjuryService::class);
+
+        $this->app->bind(
+            IInjuryDocumentRepository::class,
+            InjuryDocumentRepository::class,
+        );
+        $this->app->bind(
+            IInjuryDocumentService::class,
+            InjuryDocumentService::class,
+        );
     }
 }

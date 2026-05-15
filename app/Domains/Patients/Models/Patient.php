@@ -21,7 +21,6 @@ class Patient extends Model
     protected $fillable = [
         'user_id',
         'file_no',
-        'physio_code',
         'first_name',
         'middle_name',
         'last_name',

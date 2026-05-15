@@ -18,7 +18,6 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.middle_name' => ['nullable', 'string', 'max:100'],
             'profileForm.last_name' => ['required', 'string', 'max:100'],
             'profileForm.file_no' => ['required', 'string', 'max:100', Rule::unique('patients', 'file_no')->ignore($patientId)],
-            'profileForm.physio_code' => ['nullable', 'string', 'max:100'],
         ];
     }
 

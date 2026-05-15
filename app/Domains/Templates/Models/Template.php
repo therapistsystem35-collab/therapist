@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Templates\Models;
 
 use App\Domains\Injuries\Models\Injury;
@@ -27,12 +29,16 @@ class Template extends Model
         'name',
         'desc',
         'is_default',
+        'type',
+        'level',
     ];
 
     protected function casts(): array
     {
         return [
             'is_default' => 'boolean',
+            'type' => 'string',
+            'level' => 'string',
         ];
     }
 
@@ -51,4 +57,8 @@ class Template extends Model
         return $this->hasMany(Injury::class);
     }
 
+    public function formEntries(): HasMany
+    {
+        return $this->hasMany(FormEntry::class);
+    }
 }

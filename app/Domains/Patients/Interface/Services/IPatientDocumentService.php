@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\Interface\Services;
+
+use App\Domains\Patients\DTO\UploadPatientDocumentData;
+use App\Domains\Patients\Models\PatientDocument;
+use Illuminate\Database\Eloquent\Collection;
+
+interface IPatientDocumentService
+{
+    public function listForPatient(int $patientUserId): Collection;
+
+    public function findById(int $id): ?PatientDocument;
+
+    public function upload(UploadPatientDocumentData $data): PatientDocument;
+
+    public function delete(PatientDocument $document): void;
+}

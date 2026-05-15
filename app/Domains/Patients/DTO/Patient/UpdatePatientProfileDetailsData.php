@@ -11,7 +11,6 @@ final readonly class UpdatePatientProfileDetailsData
         public ?string $middleName,
         public string $lastName,
         public string $fileNo,
-        public ?string $physioCode,
         public string $dob,
         public string $gender,
         public string $phone,

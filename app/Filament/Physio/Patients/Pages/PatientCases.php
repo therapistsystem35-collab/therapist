@@ -40,7 +40,7 @@ class PatientCases extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.Patient.patient-cases';
+    protected string $view = 'filament.physio.patients.cases.index';
 
     protected static ?string $title = '';
 
