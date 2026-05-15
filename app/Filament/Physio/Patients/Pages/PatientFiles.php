@@ -15,7 +15,7 @@ class PatientFiles extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.Patient.patient-files';
+    protected string $view = 'filament.physio.patients.folders.documents';
 
     public function mount(): void
     {

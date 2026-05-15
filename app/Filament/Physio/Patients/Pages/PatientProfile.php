@@ -146,7 +146,7 @@ class PatientProfile extends Page
 
     protected ?string $subheading = '';
 
-    protected string $view = 'filament.physio.profile';
+    protected string $view = 'filament.physio.patients.profile';
 
     public function mount(): void
     {

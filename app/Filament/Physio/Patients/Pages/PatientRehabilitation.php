@@ -28,7 +28,7 @@ class PatientRehabilitation extends Page
 
     protected ?string $subheading = '';
 
-    protected string $view = 'filament.physio.Patient.patient-rehabilitation';
+    protected string $view = 'filament.physio.patients.folders.rehabilitation';
 
     public static function canAccess(): bool
     {

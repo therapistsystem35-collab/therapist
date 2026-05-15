@@ -18,7 +18,7 @@ class PatientAssessments extends Page
 {
     protected static ?string $slug = 'patients/assessments';
 
-    protected string $view = 'filament.physio.Patient.patient-assessments';
+    protected string $view = 'filament.physio.patients.folders.assessments';
 
     protected static bool $shouldRegisterNavigation = false;
 

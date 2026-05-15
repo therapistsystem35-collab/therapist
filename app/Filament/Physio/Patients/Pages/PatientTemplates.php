@@ -25,7 +25,7 @@ class PatientTemplates extends Page
 
     protected ?string $subheading = '';
 
-    protected string $view = 'filament.physio.Patient.patient-templates';
+    protected string $view = 'filament.physio.patients.patient-templates';
 
     public Collection $myTemplates;
 

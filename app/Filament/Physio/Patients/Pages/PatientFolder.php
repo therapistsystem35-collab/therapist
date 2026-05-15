@@ -26,7 +26,7 @@ class PatientFolder extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.Patient.patient-folder';
+    protected string $view = 'filament.physio.patients.patient-folder';
 
     public function mount(): void
     {

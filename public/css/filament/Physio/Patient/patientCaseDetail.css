@@ -1,6 +1,6 @@
 /**
  * Patient case detail (Filament physio) — layout and chrome.
- * Markup: resources/views/filament/physio/Patient/patient-case-detail.blade.php
+ * Markup: resources/views/filament/physio/patients/cases/detail.blade.php
  */
 
 .case-detail-page {

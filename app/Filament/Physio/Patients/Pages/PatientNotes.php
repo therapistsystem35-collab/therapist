@@ -15,7 +15,7 @@ class PatientNotes extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'filament.physio.Patient.patient-notes';
+    protected string $view = 'filament.physio.patients.patient-notes';
 
     public function mount(): void
     {
