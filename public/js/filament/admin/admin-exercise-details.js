@@ -59,11 +59,38 @@ window.adminExerciseDetailsPage = function (payload) {
             body_area: '',
             difficulety_klevel: '',
             equipment_needed: '',
+            creater_therapist_user_id: '',
+            creater_me_user_id: '',
         };
     }
 
-    function formFromExercise(ex) {
+    function formFromExercise(ex, currentUserId, createrTherapists) {
         ex = ex || {};
+        createrTherapists = createrTherapists || [];
+
+        var uid = ex.user_id === null || ex.user_id === undefined ? null : Number(ex.user_id);
+        var therapistIds = createrTherapists.map(function (t) {
+            return Number(t.user_id);
+        });
+        var createrType = 'none';
+        var createrTid = '';
+        var otherLabel = '';
+        if (uid !== null && !isNaN(uid)) {
+            if (uid === currentUserId) {
+                createrType = 'me';
+            } else if (therapistIds.indexOf(uid) !== -1) {
+                createrType = 'therapist';
+                createrTid = String(uid);
+            } else {
+                createrType = 'other';
+                otherLabel = ex.creater_owner_label || 'Linked user #' + String(uid);
+            }
+        }
+
+        var isDefault = ex.is_default === true;
+        if (createrType === 'therapist') {
+            isDefault = false;
+        }
 
         return {
             name: ex.name || '',
@@ -73,8 +100,11 @@ window.adminExerciseDetailsPage = function (payload) {
             body_area: (ex.body_area && String(ex.body_area).trim() !== '') ? ex.body_area : NOT_SPECIFIED,
             difficulety_klevel: (ex.difficulety_klevel && String(ex.difficulety_klevel).trim() !== '') ? ex.difficulety_klevel : NOT_SPECIFIED,
             equipment_needed: ex.equipment_needed || '',
+            creater_type: createrType,
+            creater_therapist_user_id: createrTid,
+            creater_other_label: otherLabel,
             is_active: ex.is_active === true,
-            is_default: ex.is_default === true,
+            is_default: isDefault,
         };
     }
 
@@ -145,6 +175,9 @@ window.adminExerciseDetailsPage = function (payload) {
             { match: 'difficulty', field: 'difficulety_klevel' },
             { match: 'equipment_needed', field: 'equipment_needed' },
             { match: 'equipment', field: 'equipment_needed' },
+            { match: 'creater_me_user_id', field: 'creater_me_user_id' },
+            { match: 'creater_therapist_user_id', field: 'creater_therapist_user_id' },
+            { match: 'creater', field: 'creater_therapist_user_id' },
         ];
         for (var i = 0; i < map.length; i += 1) {
             if (msg.indexOf(map[i].match) !== -1) {
@@ -162,16 +195,23 @@ window.adminExerciseDetailsPage = function (payload) {
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
         targetMuscles: (payload.filterOptions && payload.filterOptions.target_muscles) || [],
+        createrTherapists: Array.isArray(payload.createrTherapists) ? [...payload.createrTherapists] : [],
+        currentUserId:
+            payload.currentUserId !== null && payload.currentUserId !== undefined ? Number(payload.currentUserId) : 0,
         showEditModal: false,
         savingEdit: false,
-        editForm: formFromExercise(payload.exercise || {}),
+        editForm: formFromExercise(
+            payload.exercise || {},
+            payload.currentUserId !== null && payload.currentUserId !== undefined ? Number(payload.currentUserId) : 0,
+            payload.createrTherapists || [],
+        ),
         editFieldErrors: emptyFieldErrors(),
         toastVisible: false,
         toastMessage: '',
         toastTone: 'success',
         toastTimer: null,
         init() {
-            // no-op; state is pre-seeded from server payload
+            // state seeded from server payload
         },
         valueOrDash(v) {
             if (v === null || v === undefined) {
@@ -218,9 +258,22 @@ window.adminExerciseDetailsPage = function (payload) {
                 : 'Custom entry';
         },
         openEditModal() {
-            this.editForm = formFromExercise(this.exercise || {});
+            this.editForm = formFromExercise(this.exercise || {}, this.currentUserId, this.createrTherapists);
             this.editFieldErrors = emptyFieldErrors();
             this.showEditModal = true;
+        },
+        onEditCreaterTypeChange() {
+            if (this.editForm.creater_type === 'therapist') {
+                this.editForm.is_default = false;
+            }
+            if (this.editForm.creater_type !== 'therapist') {
+                this.editForm.creater_therapist_user_id = '';
+            }
+            if (this.editForm.creater_type !== 'other') {
+                this.editForm.creater_other_label = '';
+            }
+            this.clearEditFieldError('creater_therapist_user_id');
+            this.clearEditFieldError('creater_me_user_id');
         },
         closeEditModal() {
             if (this.savingEdit) {
@@ -244,11 +297,46 @@ window.adminExerciseDetailsPage = function (payload) {
         },
         validateEditForm() {
             var result = validateFormShape(this.editForm);
-            this.editFieldErrors = result.errors;
+            var errors = result.errors;
+            var ok = result.ok;
 
-            return result.ok;
+            if (this.editForm.creater_type === 'therapist') {
+                var tid = this.editForm.creater_therapist_user_id;
+                if (tid === null || tid === undefined || String(tid).trim() === '') {
+                    errors.creater_therapist_user_id = 'Select a therapist.';
+                    ok = false;
+                }
+            } else {
+                errors.creater_therapist_user_id = '';
+            }
+
+            if (this.editForm.creater_type === 'me' && (!this.currentUserId || this.currentUserId <= 0)) {
+                errors.creater_me_user_id = 'Could not resolve your user id. Refresh the page and try again.';
+                ok = false;
+            } else {
+                errors.creater_me_user_id = '';
+            }
+
+            this.editFieldErrors = errors;
+
+            return ok;
         },
         normalizeExercisePayload(form) {
+            var therapistId = null;
+            if (form.creater_type === 'therapist' && form.creater_therapist_user_id !== '' && form.creater_therapist_user_id != null) {
+                therapistId = Number(form.creater_therapist_user_id);
+            }
+
+            var meUserId = null;
+            if (form.creater_type === 'me' && this.currentUserId > 0) {
+                meUserId = Number(this.currentUserId);
+            }
+
+            var isDefault = !!form.is_default;
+            if (form.creater_type === 'therapist') {
+                isDefault = false;
+            }
+
             return {
                 name: String(form.name || '').trim(),
                 desc: form.desc || '',
@@ -257,8 +345,11 @@ window.adminExerciseDetailsPage = function (payload) {
                 body_area: form.body_area || '',
                 difficulety_klevel: form.difficulety_klevel || '',
                 equipment_needed: form.equipment_needed || '',
+                creater_type: String(form.creater_type || 'none'),
+                creater_me_user_id: meUserId,
+                creater_therapist_user_id: therapistId,
                 is_active: !!form.is_active,
-                is_default: !!form.is_default,
+                is_default: isDefault,
             };
         },
         applyExerciseRefresh(result) {

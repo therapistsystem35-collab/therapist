@@ -8,6 +8,7 @@ use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -77,9 +78,18 @@ class ExerciseDetails extends Page
      */
     public array $adminExerciseFilterOptions = [];
 
-    public function mount(?int $exerciseId = null): void
-    {
+    /**
+     * @var list<array{user_id: int, label: string}>
+     */
+    public array $adminExerciseCreaterTherapists = [];
+
+    public function mount(
+        ITherapistUserSelectRepository $therapistUserSelectRepository,
+        ?int $exerciseId = null,
+    ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $this->adminExerciseCreaterTherapists = $therapistUserSelectRepository->allTherapistsForAdminSelectOrderedByLabel();
 
         if ($exerciseId === null || $exerciseId <= 0) {
             $exerciseId = (int) request()->input('exercise_id', 0);

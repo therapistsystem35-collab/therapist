@@ -2,6 +2,8 @@
     $adminExerciseDetailsAlpinePayload = [
         'exercise' => $this->exercise,
         'filterOptions' => $this->adminExerciseFilterOptions,
+        'createrTherapists' => $this->adminExerciseCreaterTherapists,
+        'currentUserId' => auth()->id(),
     ];
 
     /** @var array<string, mixed> $e */
@@ -349,6 +351,62 @@
                         <p id="admin-details-edit-equipment-needed-error" class="exercises-page__modal-error" x-show="editFieldErrors.equipment_needed" x-cloak x-text="editFieldErrors.equipment_needed"></p>
                     </div>
 
+                    <div
+                        class="exercises-page__modal-field"
+                        x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.creater_therapist_user_id || editFieldErrors.creater_me_user_id }"
+                    >
+                        <div class="exercises-page__modal-label-row">
+                            <span class="exercises-page__modal-label">Creater</span>
+                            <span class="exercises-page__modal-hint">Who owns this exercise record</span>
+                        </div>
+                        <div class="exercises-page__modal-radio-stack" role="radiogroup" aria-label="Creater">
+                            <label class="exercises-page__modal-radio">
+                                <input type="radio" name="details_edit_creater_type" value="none" x-model="editForm.creater_type" x-on:change="onEditCreaterTypeChange()" />
+                                <span class="exercises-page__modal-radio-text">No creater</span>
+                            </label>
+                            <label class="exercises-page__modal-radio">
+                                <input type="radio" name="details_edit_creater_type" value="me" x-model="editForm.creater_type" x-on:change="onEditCreaterTypeChange()" />
+                                <span class="exercises-page__modal-radio-text">Me</span>
+                                <span class="exercises-page__modal-radio-hint">Uses your logged-in user</span>
+                            </label>
+                            <label class="exercises-page__modal-radio">
+                                <input type="radio" name="details_edit_creater_type" value="therapist" x-model="editForm.creater_type" x-on:change="onEditCreaterTypeChange()" />
+                                <span class="exercises-page__modal-radio-text">Therapist</span>
+                                <span class="exercises-page__modal-radio-hint">Pick a therapist account</span>
+                            </label>
+                            <label class="exercises-page__modal-radio" x-show="editForm.creater_other_label">
+                                <input type="radio" name="details_edit_creater_type" value="other" x-model="editForm.creater_type" x-on:change="onEditCreaterTypeChange()" />
+                                <span class="exercises-page__modal-radio-text">Keep current link</span>
+                                <span class="exercises-page__modal-radio-hint" x-text="editForm.creater_other_label"></span>
+                            </label>
+                        </div>
+                        <div class="exercises-page__modal-field exercises-page__modal-field--nested" x-show="editForm.creater_type === 'therapist'" x-cloak>
+                            <label for="admin-details-edit-creater-therapist" class="exercises-page__modal-label">Therapist</label>
+                            <select
+                                id="admin-details-edit-creater-therapist"
+                                class="exercises-page__modal-select"
+                                name="edit_creater_therapist_user_id"
+                                x-model="editForm.creater_therapist_user_id"
+                                x-on:change="clearEditFieldError('creater_therapist_user_id')"
+                                x-bind:aria-invalid="editFieldErrors.creater_therapist_user_id ? 'true' : 'false'"
+                                aria-describedby="admin-details-edit-creater-therapist-error"
+                            >
+                                <option value="">Select a therapist…</option>
+                                <template x-for="t in createrTherapists" :key="'details-edit-creater-t-' + t.user_id">
+                                    <option x-bind:value="String(t.user_id)" x-text="t.label"></option>
+                                </template>
+                            </select>
+                            <p
+                                id="admin-details-edit-creater-therapist-error"
+                                class="exercises-page__modal-error"
+                                x-show="editFieldErrors.creater_therapist_user_id"
+                                x-cloak
+                                x-text="editFieldErrors.creater_therapist_user_id"
+                            ></p>
+                        </div>
+                        <p class="exercises-page__modal-error" x-show="editFieldErrors.creater_me_user_id" x-cloak x-text="editFieldErrors.creater_me_user_id"></p>
+                    </div>
+
                     <div class="exercises-page__modal-field">
                         <span class="exercises-page__modal-label">Visibility and library</span>
                         <div class="exercises-page__modal-check-row">
@@ -357,10 +415,15 @@
                                 <span class="exercises-page__modal-check-text">Active</span>
                                 <span class="exercises-page__modal-check-hint">Exercise is available for use when enabled.</span>
                             </label>
-                            <label class="exercises-page__modal-check">
-                                <input type="checkbox" name="edit_is_default" x-model="editForm.is_default" />
+                            <label class="exercises-page__modal-check" x-bind:class="{ 'exercises-page__modal-check--disabled': editForm.creater_type === 'therapist' }">
+                                <input
+                                    type="checkbox"
+                                    name="edit_is_default"
+                                    x-model="editForm.is_default"
+                                    x-bind:disabled="editForm.creater_type === 'therapist'"
+                                />
                                 <span class="exercises-page__modal-check-text">Default library</span>
-                                <span class="exercises-page__modal-check-hint">Treat as built-in / stock library entry.</span>
+                                <span class="exercises-page__modal-check-hint">Treat as built-in / stock library entry. Not available when creater is a therapist.</span>
                             </label>
                         </div>
                     </div>
