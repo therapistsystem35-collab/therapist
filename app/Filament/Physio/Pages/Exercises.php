@@ -43,11 +43,9 @@ class Exercises extends Page
 
         $this->authorize('viewAny', Exercise::class);
 
-        $this->libraryRows = $exerciseRepository
-            ->allOrderedByName()
-            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toArray($exercise))
-            ->values()
-            ->all();
+        $this->libraryRows = $this->mapPhysioLibraryRows(
+            $exerciseRepository->listForPhysioTherapistOrderedByName((int) auth()->id()),
+        );
     }
 
     public function getTitle(): string
@@ -88,6 +86,9 @@ class Exercises extends Page
             bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
             difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
             equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
+            userId: (int) auth()->id(),
+            isActive: true,
+            isDefault: false,
         );
 
         try {
@@ -116,7 +117,7 @@ class Exercises extends Page
 
         return [
             'ok' => true,
-            'exercise' => ExerciseLibraryRowPresenter::toArray($exercise),
+            'exercise' => ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id()),
         ];
     }
 
@@ -200,8 +201,22 @@ class Exercises extends Page
 
         return [
             'ok' => true,
-            'exercise' => ExerciseLibraryRowPresenter::toArray($updated),
+            'exercise' => ExerciseLibraryRowPresenter::toPhysioLibraryArray($updated, (int) auth()->id()),
         ];
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Exercise>  $exercises
+     * @return list<array<string, mixed>>
+     */
+    private function mapPhysioLibraryRows($exercises): array
+    {
+        $therapistUserId = (int) auth()->id();
+
+        return $exercises
+            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId))
+            ->values()
+            ->all();
     }
 
     /**

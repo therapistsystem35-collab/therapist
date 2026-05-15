@@ -30,6 +30,23 @@ class ExerciseRepository implements IExerciseRepository
     /**
      * @var list<string>
      */
+    private const PHYSIO_LIBRARY_COLUMNS = [
+        'id',
+        'user_id',
+        'name',
+        'desc',
+        'instructions',
+        'target_munscle',
+        'body_area',
+        'difficulety_klevel',
+        'equipment_needed',
+        'is_active',
+        'is_default',
+    ];
+
+    /**
+     * @var list<string>
+     */
     private const ADMIN_CARD_COLUMNS = [
         'id',
         'user_id',
@@ -83,6 +100,25 @@ class ExerciseRepository implements IExerciseRepository
     {
         return Exercise::query()
             ->select(self::LIBRARY_COLUMNS)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection
+    {
+        return Exercise::query()
+            ->select(self::PHYSIO_LIBRARY_COLUMNS)
+            ->where(function ($query) use ($therapistUserId): void {
+                $query->where(function ($defaultQuery): void {
+                    $defaultQuery
+                        ->where('is_default', true)
+                        ->where('is_active', true);
+                })->orWhere(function ($ownQuery) use ($therapistUserId): void {
+                    $ownQuery
+                        ->where('is_default', false)
+                        ->where('user_id', $therapistUserId);
+                });
+            })
             ->orderBy('name')
             ->get();
     }

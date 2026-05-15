@@ -16,9 +16,11 @@ class ExerciseLibraryJsonController
     {
         Gate::authorize('viewAny', Exercise::class);
 
+        $therapistUserId = (int) auth()->id();
+
         $rows = $exerciseRepository
-            ->allOrderedByName()
-            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toArray($exercise))
+            ->listForPhysioTherapistOrderedByName($therapistUserId)
+            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId))
             ->values()
             ->all();
 

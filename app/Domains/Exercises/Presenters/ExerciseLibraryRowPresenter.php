@@ -28,6 +28,39 @@ final class ExerciseLibraryRowPresenter
     }
 
     /**
+     * Physio exercises grid / JSON library row.
+     *
+     * @return array<string, mixed>
+     */
+    public static function toPhysioLibraryArray(Exercise $exercise, int $therapistUserId): array
+    {
+        $row = self::toArray($exercise);
+
+        $isDefault = (bool) $exercise->is_default;
+        $isActive = (bool) $exercise->is_active;
+        $ownerUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
+        $isOwn = $ownerUserId !== null && $ownerUserId === $therapistUserId;
+
+        $row['is_default'] = $isDefault;
+        $row['is_active'] = $isActive;
+        $row['user_id'] = $ownerUserId;
+        $row['is_own'] = $isOwn;
+        $row['can_edit'] = ! $isDefault && $isOwn;
+        $row['library_label'] = null;
+        $row['library_label_text'] = null;
+
+        if ($isDefault) {
+            $row['library_label'] = 'default_library';
+            $row['library_label_text'] = 'Default library';
+        } elseif (! $isActive && $isOwn) {
+            $row['library_label'] = 'inactive';
+            $row['library_label_text'] = 'Inactive';
+        }
+
+        return $row;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function toAdminLibraryArray(Exercise $exercise): array

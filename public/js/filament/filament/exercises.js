@@ -64,10 +64,131 @@ window.physioExercisesPage = function (options) {
         return s === '' ? 'Not specified' : s;
     }
 
+    function trimmed(value) {
+        return value === null || value === undefined ? '' : String(value).trim();
+    }
+
+    function hasText(value) {
+        return trimmed(value) !== '';
+    }
+
+    function isNotSpecified(value) {
+        var s = trimmed(value);
+        return s === '' || s === 'Not specified';
+    }
+
+    function uniqueSorted(values) {
+        var seen = {};
+        var out = [];
+        values.forEach(function (v) {
+            var s = trimmed(v);
+            if (s === '' || isNotSpecified(s) || seen[s]) {
+                return;
+            }
+            seen[s] = true;
+            out.push(s);
+        });
+        out.sort(function (a, b) {
+            return a.localeCompare(b, undefined, { sensitivity: 'base' });
+        });
+
+        return out;
+    }
+
+    function exerciseMatchesFilters(exercise, state) {
+        var haystack = [
+            exercise.name,
+            exercise.desc,
+            exercise.instructions,
+            exercise.target_munscle,
+            exercise.body_area,
+            exercise.difficulety_klevel,
+            exercise.equipment_needed,
+            exercise.library_label_text,
+        ]
+            .join(' ')
+            .toLowerCase();
+        var q = trimmed(state.search).toLowerCase();
+        if (q !== '' && !haystack.includes(q)) {
+            return false;
+        }
+
+        if (state.selectedBodyArea !== '' && trimmed(exercise.body_area) !== state.selectedBodyArea) {
+            return false;
+        }
+
+        if (state.selectedDifficulty !== '' && trimmed(exercise.difficulety_klevel) !== state.selectedDifficulty) {
+            return false;
+        }
+
+        if (state.selectedTargetMuscle !== '' && trimmed(exercise.target_munscle) !== state.selectedTargetMuscle) {
+            return false;
+        }
+
+        if (state.librarySource === 'default' && !exercise.is_default) {
+            return false;
+        }
+
+        if (state.librarySource === 'mine' && exercise.is_default) {
+            return false;
+        }
+
+        if (state.activeStatus === 'active' && !exercise.is_active) {
+            return false;
+        }
+
+        if (state.activeStatus === 'inactive') {
+            if (exercise.is_default || exercise.is_active) {
+                return false;
+            }
+        }
+
+        var hasDesc = hasText(exercise.desc);
+        var hasInstr = hasText(exercise.instructions);
+        var hasEquip = hasText(exercise.equipment_needed);
+
+        if (state.contentFilter === 'fully_documented' && (!hasDesc || !hasInstr)) {
+            return false;
+        }
+
+        if (state.descriptionFilter === 'has' && !hasDesc) {
+            return false;
+        }
+
+        if (state.descriptionFilter === 'missing' && hasDesc) {
+            return false;
+        }
+
+        if (state.instructionsFilter === 'has' && !hasInstr) {
+            return false;
+        }
+
+        if (state.instructionsFilter === 'missing' && hasInstr) {
+            return false;
+        }
+
+        if (state.equipmentFilter === 'has' && !hasEquip) {
+            return false;
+        }
+
+        if (state.equipmentFilter === 'without' && hasEquip) {
+            return false;
+        }
+
+        return true;
+    }
+
     return {
         search: '',
         selectedBodyArea: '',
         selectedDifficulty: '',
+        selectedTargetMuscle: '',
+        librarySource: 'all',
+        activeStatus: 'all',
+        equipmentFilter: 'all',
+        descriptionFilter: 'all',
+        instructionsFilter: 'all',
+        contentFilter: '',
         showModal: false,
         editingId: null,
         saving: false,
@@ -91,6 +212,33 @@ window.physioExercisesPage = function (options) {
                 self.resetExercisePaging();
             });
             this.$watch('selectedDifficulty', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('selectedTargetMuscle', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('librarySource', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('activeStatus', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('equipmentFilter', function () {
+                self.resetExercisePaging();
+            });
+            this.$watch('descriptionFilter', function () {
+                if (self.descriptionFilter !== 'all') {
+                    self.contentFilter = '';
+                }
+                self.resetExercisePaging();
+            });
+            this.$watch('instructionsFilter', function () {
+                if (self.instructionsFilter !== 'all') {
+                    self.contentFilter = '';
+                }
+                self.resetExercisePaging();
+            });
+            this.$watch('contentFilter', function () {
                 self.resetExercisePaging();
             });
             document.addEventListener('livewire:navigated', function () {
@@ -162,27 +310,31 @@ window.physioExercisesPage = function (options) {
             }
         },
         get filteredExercises() {
-            return this.exercises.filter((exercise) => {
-                var haystack = [
-                    exercise.name,
-                    exercise.desc,
-                    exercise.instructions,
-                    exercise.target_munscle,
-                    exercise.body_area,
-                    exercise.difficulety_klevel,
-                    exercise.equipment_needed,
-                ]
-                    .join(' ')
-                    .toLowerCase();
-                var matchesSearch = !this.search || haystack.includes(this.search.toLowerCase());
-                var matchesBody =
-                    !this.selectedBodyArea || String(exercise.body_area || '') === this.selectedBodyArea;
-                var matchesDifficulty =
-                    !this.selectedDifficulty ||
-                    String(exercise.difficulety_klevel || '') === this.selectedDifficulty;
-
-                return matchesSearch && matchesBody && matchesDifficulty;
+            var state = this;
+            return this.exercises.filter(function (exercise) {
+                return exerciseMatchesFilters(exercise, state);
             });
+        },
+        get bodyAreaOptions() {
+            return uniqueSorted(
+                this.exercises.map(function (e) {
+                    return e.body_area;
+                }),
+            );
+        },
+        get difficultyOptions() {
+            return uniqueSorted(
+                this.exercises.map(function (e) {
+                    return e.difficulety_klevel;
+                }),
+            );
+        },
+        get targetMuscleOptions() {
+            return uniqueSorted(
+                this.exercises.map(function (e) {
+                    return e.target_munscle;
+                }),
+            );
         },
         get visibleFilteredExercises() {
             var cap = Math.min(this.displayLimit, EXERCISE_MAX_VISIBLE);
@@ -198,28 +350,137 @@ window.physioExercisesPage = function (options) {
         get libraryStats() {
             var rows = this.exercises;
             var total = rows.length;
-            var withDescription = 0;
-            var withInstructions = 0;
+            var defaultLibrary = 0;
+            var myCustom = 0;
+            var myActive = 0;
+            var myInactive = 0;
+            var fullyDocumented = 0;
+            var withEquipment = 0;
             var areas = {};
+            var difficultyCounts = { Beginner: 0, Intermediate: 0, Advanced: 0 };
+
             rows.forEach(function (e) {
-                if (String(e.desc || '').trim() !== '') {
-                    withDescription += 1;
+                if (e.is_default) {
+                    defaultLibrary += 1;
+                } else {
+                    myCustom += 1;
+                    if (e.is_active) {
+                        myActive += 1;
+                    } else {
+                        myInactive += 1;
+                    }
                 }
-                if (String(e.instructions || '').trim() !== '') {
-                    withInstructions += 1;
+
+                var hasDesc = hasText(e.desc);
+                var hasInstr = hasText(e.instructions);
+                if (hasDesc && hasInstr) {
+                    fullyDocumented += 1;
                 }
-                var ba = String(e.body_area || '').trim();
-                if (ba !== '') {
+                if (hasText(e.equipment_needed)) {
+                    withEquipment += 1;
+                }
+
+                var ba = trimmed(e.body_area);
+                if (ba !== '' && !isNotSpecified(ba)) {
                     areas[ba] = true;
+                }
+
+                var diff = trimmed(e.difficulety_klevel);
+                if (Object.prototype.hasOwnProperty.call(difficultyCounts, diff)) {
+                    difficultyCounts[diff] += 1;
                 }
             });
 
+            var spread =
+                difficultyCounts.Beginner +
+                ' · ' +
+                difficultyCounts.Intermediate +
+                ' · ' +
+                difficultyCounts.Advanced;
+
             return {
                 total: total,
-                withDescription: withDescription,
-                withInstructions: withInstructions,
+                defaultLibrary: defaultLibrary,
+                myCustom: myCustom,
+                myActive: myActive,
+                myInactive: myInactive,
+                fullyDocumented: fullyDocumented,
+                withEquipment: withEquipment,
+                withDescription: rows.filter(function (e) {
+                    return hasText(e.desc);
+                }).length,
+                withInstructions: rows.filter(function (e) {
+                    return hasText(e.instructions);
+                }).length,
                 distinctBodyAreas: Object.keys(areas).length,
+                difficultySpread: spread,
             };
+        },
+        formatCount(n) {
+            try {
+                return new Intl.NumberFormat().format(Number(n) || 0);
+            } catch (e) {
+                return String(Number(n) || 0);
+            }
+        },
+        filterMatchMeta() {
+            var total = this.libraryStats.total;
+            var matching = this.filteredExercises.length;
+            if (total === 0) {
+                return 'No exercises in library';
+            }
+            if (matching === total) {
+                return 'All exercises match';
+            }
+            var pct = Math.round((matching / total) * 100);
+
+            return matching + ' of ' + total + ' (' + pct + '%)';
+        },
+        hasAdvancedFiltersExceptSource() {
+            return (
+                trimmed(this.search) !== '' ||
+                this.selectedBodyArea !== '' ||
+                this.selectedDifficulty !== '' ||
+                this.selectedTargetMuscle !== '' ||
+                this.activeStatus !== 'all' ||
+                this.equipmentFilter !== 'all' ||
+                this.descriptionFilter !== 'all' ||
+                this.instructionsFilter !== 'all' ||
+                this.contentFilter !== ''
+            );
+        },
+        hasActiveFilters() {
+            return (
+                this.librarySource !== 'all' ||
+                this.hasAdvancedFiltersExceptSource()
+            );
+        },
+        clearFilters() {
+            this.search = '';
+            this.selectedBodyArea = '';
+            this.selectedDifficulty = '';
+            this.selectedTargetMuscle = '';
+            this.librarySource = 'all';
+            this.activeStatus = 'all';
+            this.equipmentFilter = 'all';
+            this.descriptionFilter = 'all';
+            this.instructionsFilter = 'all';
+            this.contentFilter = '';
+            this.resetExercisePaging();
+        },
+        applyQuickFilter(kind) {
+            this.clearFilters();
+            if (kind === 'default') {
+                this.librarySource = 'default';
+            } else if (kind === 'mine') {
+                this.librarySource = 'mine';
+            } else if (kind === 'my_inactive') {
+                this.librarySource = 'mine';
+                this.activeStatus = 'inactive';
+            } else if (kind === 'documented') {
+                this.contentFilter = 'fully_documented';
+            }
+            this.resetExercisePaging();
         },
         clearFieldError(field) {
             if (this.fieldErrors[field] !== undefined) {
@@ -288,6 +549,11 @@ window.physioExercisesPage = function (options) {
             this.showModal = true;
         },
         openEditModal(exercise) {
+            if (!exercise || !exercise.can_edit) {
+                this.showToast('Default library exercises cannot be edited.');
+
+                return;
+            }
             this.fieldErrors = emptyFieldErrors();
             this.form = {
                 name: exercise.name,
@@ -348,6 +614,14 @@ window.physioExercisesPage = function (options) {
             var payload = this.exercisePayload();
 
             if (this.editingId) {
+                var editingRow = this.exercises.find(function (e) {
+                    return e.id === this.editingId;
+                }, this);
+                if (editingRow && !editingRow.can_edit) {
+                    this.showToast('Default library exercises cannot be edited.');
+
+                    return;
+                }
                 var editMsg = '';
                 this.saving = true;
                 try {

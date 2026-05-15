@@ -39,18 +39,16 @@ class ExerciseDetails extends Page
             abort(404);
         }
 
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
         $exercise = Exercise::query()->find($exerciseId);
 
-        if ($exercise === null) {
+        if ($exercise === null || ! auth()->user()->can('view', $exercise)) {
             abort(404);
         }
 
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $this->authorize('view', $exercise);
-
         $this->exerciseId = $exerciseId;
-        $this->exercise = ExerciseLibraryRowPresenter::toArray($exercise);
+        $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id());
     }
 
     public function getTitle(): string

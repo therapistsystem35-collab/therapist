@@ -19,6 +19,13 @@
     text-transform: uppercase;
 }
 
+.exercise-details-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .exercise-details-title {
     margin: 0;
     font-size: 26px;
@@ -27,6 +34,30 @@
     letter-spacing: -0.03em;
     line-height: 1.2;
     word-break: break-word;
+}
+
+.exercise-details-library-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+}
+
+.exercise-details-library-badge--default {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.exercise-details-library-badge--inactive {
+    background: #f2f4f7;
+    color: #475467;
+    border: 1px solid #d0d5dd;
 }
 
 .exercise-details-grid {

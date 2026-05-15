@@ -25,6 +25,13 @@ interface IExerciseRepository
     public function allOrderedByName(): Collection;
 
     /**
+     * Physio library: active default stock exercises plus this therapist's custom exercises (any status).
+     *
+     * @return Collection<int, Exercise>
+     */
+    public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection;
+
+    /**
      * Aggregates for the admin exercises overview (read-only reporting).
      *
      * @return array{

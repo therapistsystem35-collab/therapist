@@ -18,7 +18,14 @@
     <div class="exercise-details-page">
         <header class="exercise-details-header">
             <p class="exercise-details-eyebrow">Exercise library</p>
-            <h1 class="exercise-details-title">{{ $val($e['name'] ?? null) }}</h1>
+            <div class="exercise-details-title-row">
+                <h1 class="exercise-details-title">{{ $val($e['name'] ?? null) }}</h1>
+                @if (! empty($e['is_default']))
+                    <span class="exercise-details-library-badge exercise-details-library-badge--default">Default library</span>
+                @elseif (empty($e['is_active']))
+                    <span class="exercise-details-library-badge exercise-details-library-badge--inactive">Inactive</span>
+                @endif
+            </div>
         </header>
 
         <div class="exercise-details-grid">

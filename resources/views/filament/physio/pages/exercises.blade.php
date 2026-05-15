@@ -16,58 +16,23 @@
             </div>
         </div>
 
-        <div class="exercises-stats" x-show="!loadingList" x-cloak aria-label="Library statistics">
-            <div class="exercise-stat-card">
-                <p class="exercise-stat-label">Total exercises</p>
-                <p class="exercise-stat-value" x-text="libraryStats.total"></p>
-            </div>
-            <div class="exercise-stat-card">
-                <p class="exercise-stat-label">With description</p>
-                <p class="exercise-stat-value" x-text="libraryStats.withDescription"></p>
-            </div>
-            <div class="exercise-stat-card">
-                <p class="exercise-stat-label">With instructions</p>
-                <p class="exercise-stat-value" x-text="libraryStats.withInstructions"></p>
-            </div>
-            <div class="exercise-stat-card">
-                <p class="exercise-stat-label">Body areas in use</p>
-                <p class="exercise-stat-value" x-text="libraryStats.distinctBodyAreas"></p>
-            </div>
-        </div>
-
-        <div class="filter-bar filter-bar-three">
-            <div class="filter-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" />
-                </svg>
-                <input type="text" placeholder="Search exercises" x-model="search">
-            </div>
-
-            <select class="filter-select" name="filter_body_area" x-model="selectedBodyArea">
-                <option value="">Body area</option>
-                <option value="Shoulder">Shoulder</option>
-                <option value="Core">Core</option>
-                <option value="Knee">Knee</option>
-                <option value="Hip">Hip</option>
-                <option value="Back">Back</option>
-                <option value="Ankle">Ankle</option>
-            </select>
-
-            <select class="filter-select" name="filter_difficulety_klevel" x-model="selectedDifficulty">
-                <option value="">Difficulty</option>
-                <option value="Beginner">Beginner</option>
-                <option value="Intermediate">Intermediate</option>
-                <option value="Advanced">Advanced</option>
-            </select>
-        </div>
+        @include('filament.physio.pages.partials.exercises-stats-filters')
 
         <p class="exercises-loading" x-show="loadingList" x-cloak role="status">Loading exercises…</p>
 
         <div class="exercise-cards-container" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
             <div class="exercise-grid">
             <template x-for="exercise in visibleFilteredExercises" :key="exercise.id">
-                <div class="exercise-card">
+                <div
+                    class="exercise-card"
+                    x-bind:class="{
+                        'exercise-card--default-library': exercise.is_default,
+                        'exercise-card--inactive-own': !exercise.is_default && !exercise.is_active,
+                    }"
+                >
                     <div class="exercise-card-image" :style="`background: ${imageAccent(exercise.body_area)}`">
+                        <span class="exercise-card-watermark" x-show="exercise.is_default" x-cloak>Default</span>
+                        <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
                         <div class="exercise-card-image-icon">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
@@ -82,6 +47,8 @@
                         </div>
 
                         <div class="exercise-tags">
+                            <span class="exercise-tag exercise-tag--default-library" x-show="exercise.is_default" x-cloak>Default library</span>
+                            <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
                             <span class="exercise-tag" x-show="exercise.body_area" x-text="exercise.body_area"></span>
                             <span class="exercise-tag difficulty-tag" x-show="exercise.difficulety_klevel" x-text="exercise.difficulety_klevel"></span>
                             <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="exercise.target_munscle"></span>
@@ -95,7 +62,14 @@
                         >
                             View
                         </a>
-                        <button type="button" class="exercise-card-btn exercise-card-btn--edit" x-on:click="openEditModal(exercise)">
+                        <button
+                            type="button"
+                            class="exercise-card-btn exercise-card-btn--edit"
+                            x-bind:disabled="!exercise.can_edit"
+                            x-bind:title="exercise.can_edit ? 'Edit exercise' : 'Default library exercises cannot be edited'"
+                            x-bind:class="{ 'exercise-card-btn--edit-disabled': !exercise.can_edit }"
+                            x-on:click="openEditModal(exercise)"
+                        >
                             Edit
                         </button>
                     </div>
