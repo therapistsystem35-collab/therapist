@@ -36,12 +36,11 @@ class PatientService implements IPatientService
                 'is_active' => true,
             ]);
 
-            $fileNo = $this->makeUniqueFileNo();
+            $fileNo = $this->makeUniqueFileNo($data->therapistUserId);
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
                 'file_no' => $fileNo,
-                'physio_code' => null,
                 'first_name' => $data->firstName,
                 'middle_name' => $data->middleName,
                 'last_name' => $data->lastName,
@@ -84,7 +83,6 @@ class PatientService implements IPatientService
             'middle_name' => $data->middleName,
             'last_name' => $data->lastName,
             'file_no' => $data->fileNo,
-            'physio_code' => $data->physioCode,
             'mother_name' => $data->motherName,
             'nationality' => $data->nationality,
             'address' => $data->address,
@@ -152,12 +150,26 @@ class PatientService implements IPatientService
         return $email;
     }
 
-    private function makeUniqueFileNo(): string
+    private function makeUniqueFileNo(int $therapistUserId): string
     {
-        do {
-            $fileNo = 'P-'.strtoupper(Str::random(10));
-        } while ($this->patientRepository->patientFileNoExists($fileNo));
+        $maxNumber = Patient::query()
+            ->whereNotNull('file_no')
+            ->where('file_no', 'like', 'P-%')
+            ->whereHas('user', function ($q) use ($therapistUserId): void {
+                $q->whereHas('patientTherapists', function ($rel) use ($therapistUserId): void {
+                    $rel->where('users.id', $therapistUserId);
+                });
+            })
+            ->get()
+            ->map(function (Patient $p): int {
+                $suffix = str_replace('P-', '', (string) $p->file_no);
 
-        return $fileNo;
+                return is_numeric($suffix) ? (int) $suffix : 0;
+            })
+            ->max();
+
+        $next = ($maxNumber ?? 0) + 1;
+
+        return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 }

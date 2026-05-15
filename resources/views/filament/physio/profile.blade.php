@@ -144,10 +144,6 @@
                                 <span style="font-weight: 600; color: #111827;">{{ $patient->file_no }}</span>
                             </span>
                             <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
-                                <span>Phy Code</span>
-                                <span style="font-weight: 600; color: {{ $patient->physio_code ? '#111827' : '#9ca3af' }};">{{ $patient->physio_code ?: '—' }}</span>
-                            </span>
-                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
                                 <span>Age</span>
                                 <span style="font-weight: 600; color: #111827;">{{ $ageDisplay ?? '—' }}</span>
                             </span>
