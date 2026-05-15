@@ -10,14 +10,50 @@
 
         return $s !== '' ? $s : $dash;
     };
+    $canEdit = ! empty($e['can_edit']);
+    $canDelete = ! empty($e['can_delete']);
 @endphp
 
 <x-filament::page>
+    <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">
 
-    <div class="exercise-details-page">
+    <div
+        class="exercise-details-page exercise-details-page--with-usage exercises-page"
+        x-data="physioExercisesPage({
+            initialRows: [@js($e)],
+            detailsMode: true,
+            detailExerciseId: @js($this->exerciseId),
+            exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
+            sessionUsageRows: @js($this->sessionUsageRows),
+        })"
+    >
         <header class="exercise-details-header">
-            <p class="exercise-details-eyebrow">Exercise library</p>
+            <div class="exercise-details-header-top">
+                <p class="exercise-details-eyebrow">Exercise library</p>
+                @if ($canEdit || $canDelete)
+                    <div class="exercise-details-header-actions">
+                        @if ($canEdit)
+                            <button
+                                type="button"
+                                class="exercise-details-edit-btn"
+                                x-on:click="openEditModal(exercises[0])"
+                            >
+                                Edit
+                            </button>
+                        @endif
+                        @if ($canDelete)
+                            <button
+                                type="button"
+                                class="exercise-details-delete-btn"
+                                x-on:click="openDeleteModal()"
+                            >
+                                Delete
+                            </button>
+                        @endif
+                    </div>
+                @endif
+            </div>
             <div class="exercise-details-title-row">
                 <h1 class="exercise-details-title">{{ $val($e['name'] ?? null) }}</h1>
                 @if (! empty($e['is_default']))
@@ -61,5 +97,24 @@
                 <p class="exercise-details-body exercise-details-body--pre">{{ $val($e['instructions'] ?? null) }}</p>
             </section>
         </div>
+
+        <section class="exercise-details-session-usage" aria-labelledby="physio-session-usage-heading">
+            <header class="exercise-details-session-usage__header">
+                <h2 id="physio-session-usage-heading" class="exercise-details-session-usage__title">Session usage</h2>
+                <p class="exercise-details-session-usage__lead">
+                    Workout session records for this exercise across your patients (injury therapist matches your account).
+                </p>
+            </header>
+            @include('filament.physio.pages.partials.physio-exercise-details-session-usage')
+        </section>
+
+        <div class="toast" x-show="toastVisible" x-transition.opacity.duration.200ms x-cloak>
+            <span x-text="toastMessage"></span>
+        </div>
+
+        @include('filament.physio.pages.partials.exercise-form-modal')
+        @include('filament.physio.pages.partials.exercise-delete-confirm-modal')
     </div>
+
+    <script src="{{ asset('js/filament/filament/exercises.js') }}"></script>
 </x-filament::page>

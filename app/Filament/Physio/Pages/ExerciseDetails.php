@@ -6,12 +6,16 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Presenters\PhysioExerciseSessionUsageRowPresenter;
+use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
+use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 
 class ExerciseDetails extends Page
 {
+    use HandlesPhysioExerciseWrite;
     protected static string|BackedEnum|null $navigationIcon = null;
 
     protected static ?string $navigationLabel = null;
@@ -31,7 +35,12 @@ class ExerciseDetails extends Page
      */
     public array $exercise = [];
 
-    public function mount(): void
+    /**
+     * @var list<array<string, mixed>>
+     */
+    public array $sessionUsageRows = [];
+
+    public function mount(ISessionExerciseRepository $sessionExerciseRepository): void
     {
         $exerciseId = (int) request()->query('exercise', 0);
 
@@ -41,14 +50,23 @@ class ExerciseDetails extends Page
 
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $exercise = Exercise::query()->find($exerciseId);
+        $exercise = Exercise::query()
+            ->withCount('sessionExercises')
+            ->find($exerciseId);
 
         if ($exercise === null || ! auth()->user()->can('view', $exercise)) {
             abort(404);
         }
 
+        $therapistUserId = (int) auth()->id();
+
         $this->exerciseId = $exerciseId;
-        $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id());
+        $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId);
+        $this->sessionUsageRows = $sessionExerciseRepository
+            ->listForPhysioTherapistExerciseUsage($exerciseId, $therapistUserId)
+            ->map(static fn ($sessionExercise): array => PhysioExerciseSessionUsageRowPresenter::toArray($sessionExercise))
+            ->values()
+            ->all();
     }
 
     public function getTitle(): string
@@ -79,5 +97,34 @@ class ExerciseDetails extends Page
             Exercises::getUrl(panel: 'physio') => 'Exercises',
             null => $name !== '' ? $name : 'Exercise details',
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{ok: bool, exercise?: array<string, mixed>, error?: string}
+     */
+    public function updateExercise(array $payload): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+
+        if ($this->exerciseId === null || $this->exerciseId <= 0) {
+            return ['ok' => false, 'error' => 'Exercise not found.'];
+        }
+
+        return $this->updatePhysioExercise($this->exerciseId, $payload);
+    }
+
+    /**
+     * @return array{ok: bool, redirect?: string, message?: string, error?: string}
+     */
+    public function deleteExercise(): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+
+        if ($this->exerciseId === null || $this->exerciseId <= 0) {
+            return ['ok' => false, 'error' => 'Exercise not found.'];
+        }
+
+        return $this->deletePhysioExercise($this->exerciseId);
     }
 }

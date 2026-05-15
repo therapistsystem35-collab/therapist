@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\ExerciseDetails;
@@ -24,6 +27,7 @@ it('allows physio therapists to create an exercise', function (): void {
             'instructions' => 'Control tempo.',
             'target_munscle' => 'Rhomboids',
             'equipment_needed' => 'Resistance band',
+            'is_active' => true,
         ]);
 
     $row = Exercise::query()->where('name', 'Band Pull Apart')->first();
@@ -37,6 +41,32 @@ it('allows physio therapists to create an exercise', function (): void {
         ->and((int) $row->user_id)->toBe((int) $user->getKey())
         ->and((bool) $row->is_default)->toBeFalse()
         ->and((bool) $row->is_active)->toBeTrue();
+});
+
+it('allows physio therapists to create an inactive custom exercise', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('createExercise', [
+            'name' => 'Archived Drill',
+            'desc' => null,
+            'body_area' => 'Knee',
+            'difficulety_klevel' => 'Beginner',
+            'instructions' => null,
+            'target_munscle' => null,
+            'equipment_needed' => null,
+            'is_active' => false,
+        ]);
+
+    $row = Exercise::query()->where('name', 'Archived Drill')->first();
+
+    expect($row)->not->toBeNull()
+        ->and((int) $row->user_id)->toBe((int) $user->getKey())
+        ->and((bool) $row->is_default)->toBeFalse()
+        ->and((bool) $row->is_active)->toBeFalse();
 });
 
 it('stores null metadata when selects are not specified', function (): void {
@@ -54,6 +84,7 @@ it('stores null metadata when selects are not specified', function (): void {
             'instructions' => null,
             'target_munscle' => null,
             'equipment_needed' => null,
+            'is_active' => true,
         ]);
 
     $row = Exercise::query()->where('name', 'Unspecified meta')->first();
@@ -141,7 +172,224 @@ it('allows physio therapists to open exercise details for a valid exercise', fun
 
     $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
 
-    $this->actingAs($user)->get($url)->assertOk()->assertSee('Detail View Target', false)->assertSee('Summary', false)->assertSee('Description', false);
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('Detail View Target', false)->assertSee('Summary', false)->assertSee('Description', false)->assertDontSee('exercise-details-edit-btn', false);
+});
+
+it('shows edit button on exercise details for therapist-owned custom exercises', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Editable Custom Detail',
+        'desc' => 'd',
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Hip',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
+
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('exercise-details-edit-btn', false)->assertSee('Edit', false);
+});
+
+it('does not show delete button when exercise is linked to session_exercise', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = User::factory()->patient()->create();
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Used In Session Row',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Knee',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $injury = Injury::query()->create([
+        'user_id' => $patient->getKey(),
+        'therapist_id' => $user->getKey(),
+    ]);
+
+    $session = WorkoutSession::query()->create([
+        'injury_id' => $injury->getKey(),
+        'therapist_id' => $user->getKey(),
+        'session_date' => '2026-05-10',
+    ]);
+
+    SessionExercise::query()->create([
+        'session_id' => $session->getKey(),
+        'exercise_id' => $exercise->getKey(),
+    ]);
+
+    $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
+
+    $this->actingAs($user)->get($url)->assertOk()->assertDontSee('exercise-details-delete-btn', false);
+});
+
+it('shows delete button on exercise details for deletable custom exercises', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Deletable Custom Detail',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Hip',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
+
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('exercise-details-delete-btn', false);
+});
+
+it('updates an exercise from the exercise details page', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Before Detail Edit',
+        'desc' => 'old',
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Knee',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->call('updateExercise', [
+            'name' => 'After Detail Edit',
+            'desc' => 'new',
+            'body_area' => 'Core',
+            'difficulety_klevel' => 'Advanced',
+            'instructions' => 'Updated.',
+            'target_munscle' => 'Abs',
+            'equipment_needed' => 'Mat',
+            'is_active' => false,
+        ]);
+
+    $exercise->refresh();
+
+    expect($exercise->name)->toBe('After Detail Edit')
+        ->and($exercise->desc)->toBe('new')
+        ->and((bool) $exercise->is_active)->toBeFalse();
+});
+
+it('deletes an exercise from the exercise details page when allowed', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Gone From Physio Details',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Shoulder',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->call('deleteExercise')
+        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true && ($result['redirect'] ?? '') !== '');
+
+    expect(Exercise::query()->find($exercise->getKey()))->toBeNull();
+});
+
+it('rejects delete from exercise details when session_exercise rows exist', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = User::factory()->patient()->create();
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Blocked Delete',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Knee',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $injury = Injury::query()->create([
+        'user_id' => $patient->getKey(),
+        'therapist_id' => $user->getKey(),
+    ]);
+
+    $session = WorkoutSession::query()->create([
+        'injury_id' => $injury->getKey(),
+        'therapist_id' => $user->getKey(),
+        'session_date' => '2026-05-11',
+    ]);
+
+    SessionExercise::query()->create([
+        'session_id' => $session->getKey(),
+        'exercise_id' => $exercise->getKey(),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->call('deleteExercise')
+        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === false);
+
+    expect(Exercise::query()->find($exercise->getKey()))->not->toBeNull();
+});
+
+it('forbids physio therapists from deleting default library exercises', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Locked Default Delete',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Shoulder',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->call('deleteExercise')
+        ->assertForbidden();
 });
 
 it('returns 404 from exercise details when exercise does not exist', function (): void {
@@ -181,7 +429,8 @@ it('renders advanced library stats and filters on the exercises page', function 
         ->assertSee('Matching filters')
         ->assertSee('Default library')
         ->assertSee('Library source')
-        ->assertSee('Clear filters');
+        ->assertSee('Clear filters')
+        ->assertSee('exercise-is-active');
 });
 
 it('forbids non-physio panel users from opening the Exercises page', function (): void {
@@ -322,6 +571,7 @@ it('allows physio therapists to update their own custom exercises', function ():
             'instructions' => 'Go slow.',
             'target_munscle' => 'Abs',
             'equipment_needed' => 'Mat',
+            'is_active' => false,
         ]);
 
     $row->refresh();
@@ -332,5 +582,133 @@ it('allows physio therapists to update their own custom exercises', function ():
         ->and($row->difficulety_klevel)->toBe('Advanced')
         ->and($row->target_munscle)->toBe('Abs')
         ->and($row->equipment_needed)->toBe('Mat')
-        ->and($row->instructions)->toBe('Go slow.');
+        ->and($row->instructions)->toBe('Go slow.')
+        ->and((bool) $row->is_active)->toBeFalse()
+        ->and((bool) $row->is_default)->toBeFalse();
+});
+
+it('loads session usage rows on exercise details for the logged-in therapist injuries', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = User::factory()->patient()->create([
+        'first_name' => 'Sam',
+        'middle_name' => null,
+        'last_name' => 'Patient',
+    ]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Usage Detail Exercise',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Knee',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $injury = Injury::query()->create([
+        'user_id' => $patient->getKey(),
+        'therapist_id' => $user->getKey(),
+    ]);
+
+    $session = WorkoutSession::query()->create([
+        'injury_id' => $injury->getKey(),
+        'therapist_id' => $user->getKey(),
+        'session_date' => '2026-05-01',
+    ]);
+
+    $sessionExercise = SessionExercise::query()->create([
+        'session_id' => $session->getKey(),
+        'exercise_id' => $exercise->getKey(),
+        'sets' => 3,
+        'reps' => 10,
+        'weight' => 12.5,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->assertSet('sessionUsageRows', function (array $rows) use ($sessionExercise, $patient): bool {
+            if (count($rows) !== 1) {
+                return false;
+            }
+
+            $row = $rows[0];
+
+            return ($row['session_exercise_id'] ?? null) === (int) $sessionExercise->getKey()
+                && ($row['patient_user_id'] ?? null) === (int) $patient->getKey()
+                && str_contains((string) ($row['patient_name'] ?? ''), 'Sam');
+        });
+
+    $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
+
+    $this->get($url)
+        ->assertOk()
+        ->assertSee('physio-session-usage-heading', false)
+        ->assertSee('Session usage', false)
+        ->assertSee('Sam Patient', false)
+        ->assertSee('sessionUsageRows', false);
+});
+
+it('does not include session usage from other therapists injuries on exercise details', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $otherTherapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $otherTherapist->id]);
+    $patient = User::factory()->patient()->create();
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Shared Usage Exercise',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'Hip',
+        'difficulety_klevel' => 'Beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $ownInjury = Injury::query()->create([
+        'user_id' => $patient->getKey(),
+        'therapist_id' => $user->getKey(),
+    ]);
+
+    $otherInjury = Injury::query()->create([
+        'user_id' => $patient->getKey(),
+        'therapist_id' => $otherTherapist->getKey(),
+    ]);
+
+    $ownSession = WorkoutSession::query()->create([
+        'injury_id' => $ownInjury->getKey(),
+        'therapist_id' => $user->getKey(),
+        'session_date' => '2026-05-02',
+    ]);
+
+    $otherSession = WorkoutSession::query()->create([
+        'injury_id' => $otherInjury->getKey(),
+        'therapist_id' => $otherTherapist->getKey(),
+        'session_date' => '2026-05-03',
+    ]);
+
+    SessionExercise::query()->create([
+        'session_id' => $ownSession->getKey(),
+        'exercise_id' => $exercise->getKey(),
+    ]);
+
+    SessionExercise::query()->create([
+        'session_id' => $otherSession->getKey(),
+        'exercise_id' => $exercise->getKey(),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->assertSet('sessionUsageRows', fn (array $rows): bool => count($rows) === 1);
 });

@@ -4,10 +4,157 @@
     max-width: 960px;
 }
 
+.exercise-details-page--with-usage {
+    max-width: 1200px;
+}
+
 .exercise-details-header {
     margin: 0 0 24px 0;
     padding: 0 0 20px 0;
     border-bottom: 1px solid #eaecf0;
+}
+
+.exercise-details-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.exercise-details-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.exercise-details-edit-btn {
+    flex-shrink: 0;
+    border: none;
+    border-radius: 10px;
+    background: #207fbf;
+    color: #ffffff;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    box-shadow: 0 1px 2px rgba(32, 127, 191, 0.25);
+}
+
+.exercise-details-edit-btn:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(32, 127, 191, 0.18);
+}
+
+.exercise-details-edit-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.35);
+}
+
+.exercise-details-delete-btn {
+    flex-shrink: 0;
+    border: 1px solid #fda29b;
+    border-radius: 10px;
+    background: #fff;
+    color: #b42318;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.exercise-details-delete-btn:hover {
+    background: #fef3f2;
+    border-color: #f97066;
+    color: #912018;
+}
+
+.exercise-details-delete-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(240, 68, 56, 0.25);
+}
+
+.exercise-delete-modal__body {
+    padding: 0 24px 8px 24px;
+}
+
+.exercise-delete-modal__lead {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #344054;
+}
+
+.exercise-delete-modal__lead strong {
+    color: #101828;
+}
+
+.exercise-delete-modal__hint {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #667085;
+}
+
+.exercise-delete-modal .modal-actions {
+    padding: 0 24px 24px 24px;
+}
+
+.exercise-delete-modal__confirm {
+    background: #d92d20;
+    border: 1px solid #b42318;
+}
+
+.exercise-delete-modal__confirm:hover:not(:disabled) {
+    background: #b42318;
+    border-color: #912018;
+    box-shadow: 0 10px 20px rgba(217, 45, 32, 0.18);
+}
+
+.exercise-delete-modal__confirm:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.exercise-delete-modal {
+    position: relative;
+}
+
+.exercise-delete-modal__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.92);
+    font-size: 14px;
+    font-weight: 600;
+    color: #344054;
+}
+
+.exercise-delete-modal__loading-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #e4e7ec;
+    border-top-color: #207fbf;
+    border-radius: 50%;
+    animation: exercise-delete-spin 0.75s linear infinite;
+}
+
+@keyframes exercise-delete-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .exercise-details-eyebrow {
@@ -130,6 +277,210 @@
 
 .exercise-details-body--pre {
     white-space: pre-wrap;
+}
+
+.exercise-details-session-usage {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid #eaecf0;
+}
+
+.exercise-details-session-usage__header {
+    margin-bottom: 18px;
+}
+
+.exercise-details-session-usage__title {
+    margin: 0 0 6px 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #101828;
+}
+
+.exercise-details-session-usage__lead {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #667085;
+    max-width: 72ch;
+}
+
+.exercise-details-session-usage .exercises-stats--session-usage {
+    margin-top: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 900px) {
+    .exercise-details-session-usage .exercises-stats--session-usage {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.exercise-details-session-usage .exercises-filters {
+    margin-top: 16px;
+}
+
+.exercise-details-session-usage .physio-exercise-details__usage-date-range {
+    font-size: 18px;
+    line-height: 1.3;
+}
+
+.physio-exercise-details__usage-table-area {
+    position: relative;
+    min-height: 3rem;
+}
+
+.physio-exercise-details__usage-empty {
+    margin: 0;
+    padding: 1rem 0;
+    color: #667085;
+    font-size: 14px;
+}
+
+.physio-exercise-details__table-wrap {
+    overflow-x: auto;
+    border: 1px solid #eaecf0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.physio-exercise-details__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.physio-exercise-details__table th,
+.physio-exercise-details__table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #f2f4f7;
+    vertical-align: top;
+}
+
+.physio-exercise-details__table th {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #667085;
+    background: #f9fafb;
+    white-space: nowrap;
+}
+
+.physio-exercise-details__table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.physio-exercise-details__table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.physio-exercise-details__patient-name {
+    display: block;
+    font-weight: 600;
+    color: #101828;
+}
+
+.physio-exercise-details__patient-id {
+    display: block;
+    font-size: 11px;
+    color: #667085;
+    margin-top: 2px;
+}
+
+.physio-exercise-details__notes-cell {
+    max-width: 220px;
+    word-break: break-word;
+}
+
+.physio-exercise-details__pagination {
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.physio-exercise-details__pagination-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.physio-exercise-details__pagination-info {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.physio-exercise-details__pagination-info strong {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.physio-exercise-details__pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.physio-exercise-details__page-btn {
+    min-width: 2.1rem;
+    height: 2.1rem;
+    padding: 0 0.55rem;
+    border-radius: 0.55rem;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.physio-exercise-details__page-btn:hover:not(:disabled) {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+}
+
+.physio-exercise-details__page-btn--active {
+    background: #207fbf;
+    border-color: #207fbf;
+    color: #fff;
+}
+
+.physio-exercise-details__page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+    .physio-exercise-details__table thead {
+        display: none;
+    }
+
+    .physio-exercise-details__table tbody tr {
+        display: block;
+        padding: 12px;
+        border-bottom: 1px solid #f2f4f7;
+    }
+
+    .physio-exercise-details__table tbody td {
+        display: grid;
+        grid-template-columns: minmax(110px, 38%) 1fr;
+        gap: 4px 12px;
+        border: none;
+        padding: 6px 0;
+    }
+
+    .physio-exercise-details__table tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #667085;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
 }
 
 @media (max-width: 640px) {

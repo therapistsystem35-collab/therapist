@@ -466,7 +466,6 @@
         transform: translateY(0) scale(1);
     }
 }
-
 /* ── CLIENT-SIDE VALIDATION TOAST ── */
 .plan-toast__host {
     position: fixed;
@@ -506,3 +505,4 @@
     border-color: rgba(252, 165, 165, 0.55);
     color: #fee2e2;
 }
+

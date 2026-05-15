@@ -375,7 +375,7 @@
     overflow: hidden;
 }
 
-.exercise-card-watermark {
+.exercise-card-image .exercise-card-watermark {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -393,8 +393,9 @@
     box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25);
 }
 
-.exercise-card-watermark--inactive {
+.exercise-card-image .exercise-card-watermark--inactive {
     background: rgba(71, 84, 103, 0.92);
+    color: #ffffff;
     box-shadow: 0 4px 10px rgba(71, 84, 103, 0.2);
 }
 
@@ -414,7 +415,7 @@
     fill: #0f172a;
 }
 
-.exercise-card-image span {
+.exercise-card-image > span:not(.exercise-card-watermark) {
     font-size: 11px;
     font-weight: 600;
     color: #334155;
@@ -716,6 +717,67 @@ a.exercise-card-btn {
 
 .exercise-form {
     padding: 20px 24px 24px 24px;
+}
+
+.exercise-form-toggle-row {
+    padding-top: 4px;
+    border-top: 1px solid #f2f4f7;
+}
+
+.exercise-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.exercise-toggle input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.exercise-toggle-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: #d0d5dd;
+    transition: background-color 180ms ease;
+    flex-shrink: 0;
+}
+
+.exercise-toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12);
+    transition: transform 180ms ease;
+}
+
+.exercise-toggle input:checked + .exercise-toggle-track {
+    background: #207fbf;
+}
+
+.exercise-toggle input:checked + .exercise-toggle-track::after {
+    transform: translateX(18px);
+}
+
+.exercise-toggle-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #344054;
+}
+
+.exercise-toggle input:focus-visible + .exercise-toggle-track {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.28);
 }
 
 .form-grid {

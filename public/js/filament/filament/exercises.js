@@ -7,6 +7,10 @@ window.physioExercisesPage = function (options) {
     /** Hard cap on how many cards render at once (extras stay in memory, not shown). */
     var EXERCISE_MAX_VISIBLE = 500;
 
+    var SESSION_USAGE_PAGE_SIZE = 25;
+
+    var FLASH_TOAST_STORAGE_KEY = 'physio_exercises_flash_toast';
+
     var LIMITS = {
         nameMax: 255,
         descMax: 5000,
@@ -178,6 +182,119 @@ window.physioExercisesPage = function (options) {
         return true;
     }
 
+    function emptySessionUsageFilters() {
+        return {
+            search: '',
+            patient_user_id: '',
+            injury_id: '',
+            session_id: '',
+            session_exercise_id: '',
+            date_preset: 'all',
+            date_from: '',
+            date_to: '',
+        };
+    }
+
+    function parsePositiveInt(value) {
+        var s = trimmed(value);
+        if (s === '' || !/^\d+$/.test(s)) {
+            return null;
+        }
+        var n = parseInt(s, 10);
+
+        return n > 0 ? n : null;
+    }
+
+    function isoDateDaysAgo(days) {
+        var d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - days);
+        return d.toISOString().slice(0, 10);
+    }
+
+    function sessionUsageDateMatchesPreset(dateIso, filters) {
+        var preset = filters.date_preset || 'all';
+        if (preset === 'all') {
+            return true;
+        }
+        if (!dateIso) {
+            return false;
+        }
+        if (preset === '7d') {
+            return dateIso >= isoDateDaysAgo(7);
+        }
+        if (preset === '30d') {
+            return dateIso >= isoDateDaysAgo(30);
+        }
+        if (preset === '90d') {
+            return dateIso >= isoDateDaysAgo(90);
+        }
+        if (preset !== 'custom') {
+            return true;
+        }
+        var from = trimmed(filters.date_from);
+        var to = trimmed(filters.date_to);
+        if (from !== '' && dateIso < from) {
+            return false;
+        }
+        if (to !== '' && dateIso > to) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function sessionUsageRowMatchesFilters(row, filters) {
+        var search = trimmed(filters.search).toLowerCase();
+        if (search !== '') {
+            var haystack = [
+                row.patient_name,
+                row.patient_user_id,
+                row.injury_id,
+                row.session_id,
+                row.session_exercise_id,
+                row.notes,
+            ]
+                .join(' ')
+                .toLowerCase();
+            var idMatch =
+                /^\d+$/.test(search) &&
+                (Number(row.session_exercise_id) === Number(search) ||
+                    Number(row.session_id) === Number(search) ||
+                    Number(row.injury_id) === Number(search) ||
+                    Number(row.patient_user_id) === Number(search));
+            if (!haystack.includes(search) && !idMatch) {
+                return false;
+            }
+        }
+
+        var patientId = parsePositiveInt(filters.patient_user_id);
+        if (patientId !== null && Number(row.patient_user_id) !== patientId) {
+            return false;
+        }
+
+        var injuryId = parsePositiveInt(filters.injury_id);
+        if (injuryId !== null && Number(row.injury_id) !== injuryId) {
+            return false;
+        }
+
+        var sessionId = parsePositiveInt(filters.session_id);
+        if (sessionId !== null && Number(row.session_id) !== sessionId) {
+            return false;
+        }
+
+        var sessionExerciseId = parsePositiveInt(filters.session_exercise_id);
+        if (sessionExerciseId !== null && Number(row.session_exercise_id) !== sessionExerciseId) {
+            return false;
+        }
+
+        if (!sessionUsageDateMatchesPreset(row.date_iso, filters)) {
+            return false;
+        }
+
+        return true;
+    }
+
     return {
         search: '',
         selectedBodyArea: '',
@@ -190,10 +307,20 @@ window.physioExercisesPage = function (options) {
         instructionsFilter: 'all',
         contentFilter: '',
         showModal: false,
+        showDeleteModal: false,
         editingId: null,
         saving: false,
+        savingDelete: false,
         loadingList: false,
         libraryJsonUrl: options.libraryJsonUrl || '',
+        detailsMode: !!options.detailsMode,
+        detailExerciseId: options.detailExerciseId || null,
+        exercisesIndexUrl: options.exercisesIndexUrl || '',
+        sessionUsage: {
+            allRows: Array.isArray(options.sessionUsageRows) ? [...options.sessionUsageRows] : [],
+            filters: emptySessionUsageFilters(),
+            page: 1,
+        },
         toastMessage: '',
         toastVisible: false,
         toastTimer: null,
@@ -205,6 +332,7 @@ window.physioExercisesPage = function (options) {
         init() {
             var self = this;
             this.sortExercisesByName();
+            this.consumeFlashToast();
             this.$watch('search', function () {
                 self.resetExercisePaging();
             });
@@ -249,6 +377,22 @@ window.physioExercisesPage = function (options) {
                     self.refreshLibraryFromJson(true);
                 }, 50);
             });
+            if (self.detailsMode) {
+                [
+                    'search',
+                    'patient_user_id',
+                    'injury_id',
+                    'session_id',
+                    'session_exercise_id',
+                    'date_preset',
+                    'date_from',
+                    'date_to',
+                ].forEach(function (key) {
+                    self.$watch('sessionUsage.filters.' + key, function () {
+                        self.sessionUsage.page = 1;
+                    });
+                });
+            }
         },
         resetExercisePaging() {
             this.displayLimit = EXERCISE_PAGE_SIZE;
@@ -423,6 +567,141 @@ window.physioExercisesPage = function (options) {
                 return String(Number(n) || 0);
             }
         },
+        get sessionUsageFilteredRows() {
+            if (!this.detailsMode) {
+                return [];
+            }
+            var filters = this.sessionUsage.filters || emptySessionUsageFilters();
+
+            return (this.sessionUsage.allRows || []).filter(function (row) {
+                return sessionUsageRowMatchesFilters(row, filters);
+            });
+        },
+        get sessionUsagePatientOptions() {
+            var seen = {};
+            var options = [];
+            (this.sessionUsage.allRows || []).forEach(function (row) {
+                var id = row.patient_user_id;
+                if (id === null || id === undefined || seen[id]) {
+                    return;
+                }
+                seen[id] = true;
+                options.push({
+                    user_id: id,
+                    label: (row.patient_name || 'Patient') + ' #' + id,
+                });
+            });
+            options.sort(function (a, b) {
+                return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base' });
+            });
+
+            return options;
+        },
+        get sessionUsageStats() {
+            var rows = this.sessionUsageFilteredRows;
+            var patients = {};
+            var sessions = {};
+            var minDate = null;
+            var maxDate = null;
+
+            rows.forEach(function (row) {
+                if (row.patient_user_id !== null && row.patient_user_id !== undefined) {
+                    patients[row.patient_user_id] = true;
+                }
+                if (row.session_id) {
+                    sessions[row.session_id] = true;
+                }
+                if (row.date_iso) {
+                    if (minDate === null || row.date_iso < minDate) {
+                        minDate = row.date_iso;
+                    }
+                    if (maxDate === null || row.date_iso > maxDate) {
+                        maxDate = row.date_iso;
+                    }
+                }
+            });
+
+            return {
+                total: rows.length,
+                unique_patients: Object.keys(patients).length,
+                unique_sessions: Object.keys(sessions).length,
+                date_from: minDate,
+                date_to: maxDate,
+            };
+        },
+        get sessionUsagePagination() {
+            var total = this.sessionUsageFilteredRows.length;
+            var lastPage = Math.max(1, Math.ceil(total / SESSION_USAGE_PAGE_SIZE) || 1);
+            var page = Math.min(Math.max(1, this.sessionUsage.page || 1), lastPage);
+            var from = total === 0 ? 0 : (page - 1) * SESSION_USAGE_PAGE_SIZE + 1;
+            var to = Math.min(page * SESSION_USAGE_PAGE_SIZE, total);
+
+            return {
+                total: total,
+                per_page: SESSION_USAGE_PAGE_SIZE,
+                current_page: page,
+                last_page: lastPage,
+                from: from,
+                to: to,
+            };
+        },
+        get sessionUsagePageRows() {
+            var pagination = this.sessionUsagePagination;
+            var start = (pagination.current_page - 1) * pagination.per_page;
+
+            return this.sessionUsageFilteredRows.slice(start, start + pagination.per_page);
+        },
+        sessionUsageHasActiveFilters() {
+            var filters = this.sessionUsage.filters || emptySessionUsageFilters();
+
+            return (
+                trimmed(filters.search) !== '' ||
+                trimmed(filters.patient_user_id) !== '' ||
+                trimmed(filters.injury_id) !== '' ||
+                trimmed(filters.session_id) !== '' ||
+                trimmed(filters.session_exercise_id) !== '' ||
+                (filters.date_preset && filters.date_preset !== 'all')
+            );
+        },
+        sessionUsageDateRangeLabel() {
+            var stats = this.sessionUsageStats;
+            if (!stats.date_from && !stats.date_to) {
+                return '—';
+            }
+            if (stats.date_from === stats.date_to) {
+                return stats.date_from || '—';
+            }
+
+            return (stats.date_from || '…') + ' – ' + (stats.date_to || '…');
+        },
+        setSessionUsageDatePreset(preset) {
+            this.sessionUsage.filters.date_preset = preset;
+            if (preset !== 'custom') {
+                this.sessionUsage.filters.date_from = '';
+                this.sessionUsage.filters.date_to = '';
+            }
+        },
+        resetSessionUsageFilters() {
+            this.sessionUsage.filters = emptySessionUsageFilters();
+            this.sessionUsage.page = 1;
+        },
+        sessionUsageVisiblePages() {
+            var pagination = this.sessionUsagePagination;
+            var current = pagination.current_page;
+            var last = pagination.last_page;
+            var pages = [];
+            var start = Math.max(1, current - 2);
+            var end = Math.min(last, current + 2);
+            for (var p = start; p <= end; p += 1) {
+                pages.push(p);
+            }
+
+            return pages;
+        },
+        goToSessionUsagePage(page) {
+            var target = Math.max(1, Math.min(page, this.sessionUsagePagination.last_page));
+            this.sessionUsage.page = target;
+        },
         filterMatchMeta() {
             var total = this.libraryStats.total;
             var matching = this.filteredExercises.length;
@@ -541,6 +820,7 @@ window.physioExercisesPage = function (options) {
                 body_area: 'Not specified',
                 difficulety_klevel: 'Not specified',
                 equipment_needed: '',
+                is_active: true,
             };
             this.editingId = null;
         },
@@ -563,12 +843,13 @@ window.physioExercisesPage = function (options) {
                 body_area: selectValueOrNotSpecified(exercise.body_area),
                 difficulety_klevel: selectValueOrNotSpecified(exercise.difficulety_klevel),
                 equipment_needed: exercise.equipment_needed,
+                is_active: exercise.is_active !== false,
             };
             this.editingId = exercise.id;
             this.showModal = true;
         },
         closeModal() {
-            if (this.saving) {
+            if (this.saving || this.showDeleteModal) {
                 return;
             }
             this.forceCloseModal();
@@ -576,6 +857,83 @@ window.physioExercisesPage = function (options) {
         forceCloseModal() {
             this.showModal = false;
             this.resetForm();
+        },
+        consumeFlashToast() {
+            try {
+                var raw = sessionStorage.getItem(FLASH_TOAST_STORAGE_KEY);
+                if (!raw) {
+                    return;
+                }
+                sessionStorage.removeItem(FLASH_TOAST_STORAGE_KEY);
+                var data = JSON.parse(raw);
+                if (data && data.message) {
+                    this.showToast(String(data.message));
+                }
+            } catch (e) {
+                /* ignore storage/parse errors */
+            }
+        },
+        queueFlashToast(message) {
+            try {
+                sessionStorage.setItem(
+                    FLASH_TOAST_STORAGE_KEY,
+                    JSON.stringify({ message: String(message || '') }),
+                );
+            } catch (e) {
+                /* ignore storage errors */
+            }
+        },
+        openDeleteModal() {
+            var row = this.exercises[0];
+            if (!row || !row.can_delete) {
+                this.showToast('This exercise cannot be deleted.');
+                return;
+            }
+            this.showDeleteModal = true;
+        },
+        closeDeleteModal() {
+            if (this.savingDelete) {
+                return;
+            }
+            this.showDeleteModal = false;
+        },
+        async confirmDeleteExercise() {
+            if (this.savingDelete || !this.detailsMode) {
+                return;
+            }
+            var row = this.exercises[0];
+            if (!row || !row.can_delete) {
+                this.showToast('This exercise cannot be deleted.');
+                this.closeDeleteModal();
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.deleteExercise !== 'function') {
+                this.showToast('Could not connect to the page. Please refresh.');
+                this.closeDeleteModal();
+                return;
+            }
+            this.savingDelete = true;
+            try {
+                var result = await wire.deleteExercise();
+                if (result && result.ok) {
+                    var redirectUrl = result.redirect || this.exercisesIndexUrl;
+                    var successMessage =
+                        result.message || (row.name ? row.name + ' was deleted.' : 'Exercise deleted successfully.');
+                    this.queueFlashToast(successMessage);
+                    if (redirectUrl) {
+                        window.location.href = redirectUrl;
+                    }
+                    return;
+                }
+                this.savingDelete = false;
+                this.closeDeleteModal();
+                this.showToast(result && result.error ? result.error : 'Could not delete exercise.');
+            } catch (e) {
+                this.savingDelete = false;
+                this.closeDeleteModal();
+                this.showToast(formatWireError(e));
+            }
         },
         exercisePayload() {
             function optionalTrim(value) {
@@ -594,6 +952,7 @@ window.physioExercisesPage = function (options) {
                 body_area: this.form.body_area,
                 difficulety_klevel: this.form.difficulety_klevel,
                 equipment_needed: optionalTrim(this.form.equipment_needed),
+                is_active: !!this.form.is_active,
             };
         },
         async saveExercise() {
@@ -625,10 +984,17 @@ window.physioExercisesPage = function (options) {
                 var editMsg = '';
                 this.saving = true;
                 try {
-                    var updateResult = await wire.updateExercise(this.editingId, payload);
+                    var updateResult = this.detailsMode
+                        ? await wire.updateExercise(payload)
+                        : await wire.updateExercise(this.editingId, payload);
                     if (updateResult && updateResult.ok) {
                         if (updateResult.exercise) {
                             this.upsertExerciseRow(updateResult.exercise);
+                        }
+                        if (this.detailsMode) {
+                            this.forceCloseModal();
+                            window.location.reload();
+                            return;
                         }
                         editMsg = 'Exercise updated successfully.';
                         this.showToast(editMsg);
@@ -643,6 +1009,10 @@ window.physioExercisesPage = function (options) {
                 } finally {
                     this.saving = false;
                 }
+                return;
+            }
+
+            if (this.detailsMode) {
                 return;
             }
 
@@ -702,6 +1072,7 @@ window.physioExercisesPage = function (options) {
             body_area: 'Not specified',
             difficulety_klevel: 'Not specified',
             equipment_needed: '',
+            is_active: true,
         },
     };
 };
