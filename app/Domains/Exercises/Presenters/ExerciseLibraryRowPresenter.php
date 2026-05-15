@@ -38,6 +38,9 @@ final class ExerciseLibraryRowPresenter
         $row['is_default'] = (bool) $exercise->is_default;
         $row['images_count'] = (int) ($exercise->images_count ?? 0);
         $row['user_id'] = $exercise->user_id !== null ? (int) $exercise->user_id : null;
+        $sessionExerciseCount = (int) ($exercise->session_exercises_count ?? 0);
+        $row['session_exercise_count'] = $sessionExerciseCount;
+        $row['can_delete'] = $sessionExerciseCount === 0;
         $row['creater_owner_label'] = null;
         if ($row['user_id'] !== null) {
             $owner = $exercise->relationLoaded('createrUser') ? $exercise->createrUser : null;

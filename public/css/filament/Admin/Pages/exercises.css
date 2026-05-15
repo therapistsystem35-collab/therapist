@@ -719,6 +719,16 @@ a.exercises-page__card-action-btn {
     box-shadow: 0 22px 48px rgba(15, 23, 42, 0.18);
 }
 
+.exercises-page__modal--confirm {
+    max-width: min(28rem, calc(100vw - 2rem));
+    max-height: min(90vh, 24rem);
+}
+
+.exercises-page__modal-body {
+    padding: 0 1.15rem 0.35rem;
+    overflow-y: auto;
+}
+
 .exercises-page__modal-loading {
     position: absolute;
     inset: 0;
@@ -1103,6 +1113,22 @@ a.exercises-page__card-action-btn {
 
 .dark .exercises-page__modal-submit {
     background: #5b82c9;
+}
+
+.exercises-page__modal-submit--danger {
+    background: #dc2626;
+}
+
+.exercises-page__modal-submit--danger:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.dark .exercises-page__modal-submit--danger {
+    background: #ef4444;
+}
+
+.dark .exercises-page__modal-submit--danger:hover:not(:disabled) {
+    background: #dc2626;
 }
 
 .admin-exercises-toast {

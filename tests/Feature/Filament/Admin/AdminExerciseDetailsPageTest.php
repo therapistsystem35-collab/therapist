@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ExerciseDetails;
 use Livewire\Livewire;
@@ -129,7 +132,7 @@ it('forbids non-admins from accessing the admin exercise details page', function
     expect($response->getStatusCode())->toBeIn([302, 403, 404]);
 });
 
-it('renders the edit and disabled delete buttons on the admin details page', function (): void {
+it('renders edit and delete actions on the admin details page', function (): void {
     $admin = User::factory()->admin()->create();
 
     $exercise = Exercise::query()->create([
@@ -150,7 +153,212 @@ it('renders the edit and disabled delete buttons on the admin details page', fun
     $response->assertOk();
     $response->assertSee('admin-exercise-details__action-btn--edit', false);
     $response->assertSee('admin-exercise-details__action-btn--delete', false);
-    $response->assertSee('Delete is not enabled yet', false);
+    $response->assertSee('admin-exercise-details__action-btn--delete-enabled', false);
+    $response->assertSee('Delete exercise?', false);
+});
+
+it('renders the session usage section shell with stats and filters', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Unused In Sessions',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
+
+    $response->assertOk();
+    $response->assertSee('Session usage', false);
+    $response->assertSee('Matching records', false);
+    $response->assertSee('Unique patients', false);
+    $response->assertSee('Search IDs or therapist name', false);
+});
+
+it('loads empty session usage data when the exercise is not used in sessions', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Unused In Sessions',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
+        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true
+            && ($result['rows'] ?? null) === []
+            && ($result['stats']['total'] ?? -1) === 0
+            && ($result['pagination']['per_page'] ?? 0) === 50);
+});
+
+it('loads paginated session exercise usage rows with patient, therapist, and session context', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $patient = User::factory()->patient()->create([
+        'first_name' => 'Casey',
+        'last_name' => 'Patient',
+    ]);
+    $therapist = User::factory()->therapist()->create([
+        'first_name' => 'Taylor',
+        'middle_name' => null,
+        'last_name' => 'Therapist',
+    ]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Used In Session',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $injury = Injury::query()->create([
+        'user_id' => $patient->getKey(),
+        'therapist_id' => $therapist->getKey(),
+    ]);
+
+    $session = WorkoutSession::query()->create([
+        'injury_id' => $injury->getKey(),
+        'therapist_id' => $therapist->getKey(),
+        'session_date' => '2026-05-10',
+    ]);
+
+    $sessionExercise = SessionExercise::query()->create([
+        'session_id' => $session->getKey(),
+        'exercise_id' => $exercise->getKey(),
+    ]);
+
+    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
+        ->assertReturned(function (array $result) use ($patient, $injury, $session, $sessionExercise): bool {
+            if (($result['ok'] ?? false) !== true) {
+                return false;
+            }
+
+            $row = $result['rows'][0] ?? null;
+
+            return is_array($row)
+                && ($row['session_exercise_id'] ?? null) === (int) $sessionExercise->getKey()
+                && ($row['patient_user_id'] ?? null) === (int) $patient->getKey()
+                && ($row['therapist_name'] ?? '') === 'Taylor Therapist'
+                && ($row['injury_id'] ?? null) === (int) $injury->getKey()
+                && ($row['session_id'] ?? null) === (int) $session->getKey()
+                && ($row['date'] ?? '') === 'May 10, 2026'
+                && ($result['stats']['total'] ?? 0) === 1
+                && ($result['stats']['unique_patients'] ?? 0) === 1
+                && ($result['stats']['unique_sessions'] ?? 0) === 1
+                && ($result['pagination']['per_page'] ?? 0) === 50;
+        });
+});
+
+it('filters session usage rows by patient id', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $patientA = User::factory()->patient()->create();
+    $patientB = User::factory()->patient()->create();
+    $therapist = User::factory()->therapist()->create();
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Filtered Usage',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    foreach ([$patientA, $patientB] as $patient) {
+        $injury = Injury::query()->create([
+            'user_id' => $patient->getKey(),
+            'therapist_id' => $therapist->getKey(),
+        ]);
+
+        $session = WorkoutSession::query()->create([
+            'injury_id' => $injury->getKey(),
+            'therapist_id' => $therapist->getKey(),
+            'session_date' => '2026-05-12',
+        ]);
+
+        SessionExercise::query()->create([
+            'session_id' => $session->getKey(),
+            'exercise_id' => $exercise->getKey(),
+        ]);
+    }
+
+    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
+            'patient_user_id' => (string) $patientA->getKey(),
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
+            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientA->getKey());
+});
+
+it('exposes can_delete on the details payload when no session exercises reference the row', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Deletable Details Row',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
+        ->assertSet('exercise.can_delete', true)
+        ->assertSet('exercise.session_exercise_count', 0);
+});
+
+it('deletes an exercise from the admin details page when allowed', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Gone After Delete',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
+        ->call('deleteExercise', (int) $exercise->getKey())
+        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true && ($result['redirect'] ?? '') !== '');
+
+    expect(Exercise::query()->find($exercise->getKey()))->toBeNull();
 });
 
 it('includes current custom target muscle and body area in the details edit modal options', function (): void {

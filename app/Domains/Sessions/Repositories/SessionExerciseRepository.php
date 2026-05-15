@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Repositories;
 
+use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Repositories\Concerns\BuildsExerciseSessionUsageQuery;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class SessionExerciseRepository implements ISessionExerciseRepository
 {
+    use BuildsExerciseSessionUsageQuery;
+
     public function listForSession(int $sessionId): Collection
     {
         return SessionExercise::query()
@@ -39,5 +45,102 @@ class SessionExerciseRepository implements ISessionExerciseRepository
     public function findById(int $id): ?SessionExercise
     {
         return SessionExercise::query()->find($id);
+    }
+
+    public function paginateForExerciseWithSessionContext(ListExerciseSessionUsageData $data): LengthAwarePaginator
+    {
+        $perPage = max(1, min($data->perPage, 50));
+        $maxPages = max(1, min($data->maxPages, 100));
+        $cap = $perPage * $maxPages;
+
+        $query = $this->baseExerciseSessionUsageQuery($data->exerciseId);
+        $this->applyExerciseSessionUsageFilters($query, $data);
+        $query->orderByDesc('workout_sessions.session_date')
+            ->orderByDesc('session_exercise.id');
+
+        $fullCount = (int) (clone $query)->count('session_exercise.id');
+        $total = min($fullCount, $cap);
+
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($data->page, $lastPage));
+
+        /** @var Collection<int, SessionExercise> $items */
+        $items = (clone $query)
+            ->with([
+                'session' => static function ($relationQuery): void {
+                    $relationQuery->select([
+                        'id',
+                        'injury_id',
+                        'therapist_id',
+                        'session_date',
+                    ]);
+                },
+                'session.injury:id,user_id,therapist_id',
+                'session.therapist:id,first_name,middle_name,last_name,email',
+            ])
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return new LengthAwarePaginator(
+            $items,
+            $total,
+            $perPage,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => 'session_usage_page',
+            ],
+        );
+    }
+
+    public function statsForExerciseWithSessionContext(ListExerciseSessionUsageData $data): array
+    {
+        $perPage = max(1, min($data->perPage, 50));
+        $maxPages = max(1, min($data->maxPages, 100));
+        $cap = $perPage * $maxPages;
+
+        $query = $this->baseExerciseSessionUsageQuery($data->exerciseId);
+        $this->applyExerciseSessionUsageFilters($query, $data);
+
+        $fullCount = (int) (clone $query)->count('session_exercise.id');
+        $total = min($fullCount, $cap);
+
+        $uniquePatients = (int) (clone $query)->distinct()->count('injuries.user_id');
+        $uniqueSessions = (int) (clone $query)->distinct()->count('session_exercise.session_id');
+
+        $earliest = (clone $query)->min('workout_sessions.session_date');
+        $latest = (clone $query)->max('workout_sessions.session_date');
+
+        return [
+            'total' => $total,
+            'full_total' => $fullCount,
+            'unique_patients' => $uniquePatients,
+            'unique_sessions' => $uniqueSessions,
+            'earliest_date' => $earliest !== null ? (string) $earliest : null,
+            'latest_date' => $latest !== null ? (string) $latest : null,
+            'capped' => $fullCount > $cap,
+        ];
+    }
+
+    public function therapistFilterOptionsForExercise(int $exerciseId): array
+    {
+        $rows = DB::table('session_exercise')
+            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
+            ->join('users', 'users.id', '=', 'workout_sessions.therapist_id')
+            ->where('session_exercise.exercise_id', $exerciseId)
+            ->select([
+                'users.id as user_id',
+                'users.first_name',
+                'users.middle_name',
+                'users.last_name',
+                'users.email',
+            ])
+            ->distinct()
+            ->orderBy('users.last_name')
+            ->orderBy('users.first_name')
+            ->get();
+
+        return $this->mapTherapistFilterOptionsFromRows($rows);
     }
 }

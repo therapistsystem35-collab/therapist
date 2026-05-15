@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Interface\Repositories;
 
+use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 interface ISessionExerciseRepository
 {
@@ -21,4 +23,24 @@ interface ISessionExerciseRepository
     public function remove(SessionExercise $sessionExercise): void;
 
     public function findById(int $id): ?SessionExercise;
+
+    public function paginateForExerciseWithSessionContext(ListExerciseSessionUsageData $data): LengthAwarePaginator;
+
+    /**
+     * @return array{
+     *     total: int,
+     *     full_total: int,
+     *     unique_patients: int,
+     *     unique_sessions: int,
+     *     earliest_date: string|null,
+     *     latest_date: string|null,
+     *     capped: bool,
+     * }
+     */
+    public function statsForExerciseWithSessionContext(ListExerciseSessionUsageData $data): array;
+
+    /**
+     * @return list<array{user_id: int, label: string}>
+     */
+    public function therapistFilterOptionsForExercise(int $exerciseId): array;
 }

@@ -188,9 +188,48 @@ window.adminExerciseDetailsPage = function (payload) {
         return false;
     }
 
+    function emptySessionUsageFilters() {
+        return {
+            search: '',
+            patient_user_id: '',
+            therapist_id: '',
+            injury_id: '',
+            session_id: '',
+            session_exercise_id: '',
+            date_preset: 'all',
+            date_from: '',
+            date_to: '',
+        };
+    }
+
+    function emptySessionUsageStats() {
+        return {
+            total: 0,
+            unique_patients: 0,
+            unique_sessions: 0,
+            earliest_date_label: null,
+            latest_date_label: null,
+        };
+    }
+
+    function emptySessionUsagePagination() {
+        return {
+            current_page: 1,
+            last_page: 1,
+            per_page: 50,
+            total: 0,
+            from: 0,
+            to: 0,
+            has_more_pages: false,
+            capped: false,
+            full_total: 0,
+        };
+    }
+
     return {
         LIMITS: LIMITS,
         NOT_SPECIFIED: NOT_SPECIFIED,
+        exerciseId: payload.exerciseId !== null && payload.exerciseId !== undefined ? Number(payload.exerciseId) : 0,
         exercise: payload.exercise || {},
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
@@ -198,8 +237,11 @@ window.adminExerciseDetailsPage = function (payload) {
         createrTherapists: Array.isArray(payload.createrTherapists) ? [...payload.createrTherapists] : [],
         currentUserId:
             payload.currentUserId !== null && payload.currentUserId !== undefined ? Number(payload.currentUserId) : 0,
+        exercisesIndexUrl: typeof payload.exercisesIndexUrl === 'string' ? payload.exercisesIndexUrl : '',
         showEditModal: false,
+        showDeleteModal: false,
         savingEdit: false,
+        savingDelete: false,
         editForm: formFromExercise(
             payload.exercise || {},
             payload.currentUserId !== null && payload.currentUserId !== undefined ? Number(payload.currentUserId) : 0,
@@ -210,8 +252,189 @@ window.adminExerciseDetailsPage = function (payload) {
         toastMessage: '',
         toastTone: 'success',
         toastTimer: null,
+        sessionUsage: {
+            loading: false,
+            loaded: false,
+            rows: [],
+            stats: emptySessionUsageStats(),
+            pagination: emptySessionUsagePagination(),
+            therapistOptions: [],
+            filters: emptySessionUsageFilters(),
+        },
+        sessionUsageWatchReady: false,
         init() {
-            // state seeded from server payload
+            var self = this;
+            var filterKeys = [
+                'search',
+                'patient_user_id',
+                'therapist_id',
+                'injury_id',
+                'session_id',
+                'session_exercise_id',
+                'date_preset',
+                'date_from',
+                'date_to',
+            ];
+            filterKeys.forEach(function (key) {
+                self.$watch('sessionUsage.filters.' + key, function (next, prev) {
+                    if (!self.sessionUsageWatchReady || next === prev) {
+                        return;
+                    }
+                    self.loadSessionUsagePage(1);
+                });
+            });
+            this.loadSessionUsagePage(1).finally(function () {
+                self.sessionUsageWatchReady = true;
+            });
+        },
+        formatCount(n) {
+            var value = Number(n) || 0;
+            try {
+                return new Intl.NumberFormat().format(value);
+            } catch (e) {
+                return String(value);
+            }
+        },
+        sessionUsageFiltersPayload() {
+            var filters = this.sessionUsage.filters || emptySessionUsageFilters();
+
+            return {
+                search: String(filters.search || '').trim(),
+                patient_user_id: String(filters.patient_user_id || '').trim(),
+                therapist_id: String(filters.therapist_id || '').trim(),
+                injury_id: String(filters.injury_id || '').trim(),
+                session_id: String(filters.session_id || '').trim(),
+                session_exercise_id: String(filters.session_exercise_id || '').trim(),
+                date_preset: String(filters.date_preset || 'all'),
+                date_from: String(filters.date_from || '').trim(),
+                date_to: String(filters.date_to || '').trim(),
+            };
+        },
+        sessionUsageHasActiveFilters() {
+            var filters = this.sessionUsage.filters || emptySessionUsageFilters();
+
+            return (
+                String(filters.search || '').trim() !== '' ||
+                String(filters.patient_user_id || '').trim() !== '' ||
+                String(filters.therapist_id || '').trim() !== '' ||
+                String(filters.injury_id || '').trim() !== '' ||
+                String(filters.session_id || '').trim() !== '' ||
+                String(filters.session_exercise_id || '').trim() !== '' ||
+                String(filters.date_preset || 'all') !== 'all' ||
+                String(filters.date_from || '').trim() !== '' ||
+                String(filters.date_to || '').trim() !== ''
+            );
+        },
+        sessionUsageDateRangeLabel() {
+            var stats = this.sessionUsage.stats || emptySessionUsageStats();
+            if (!stats.total) {
+                return '—';
+            }
+            if (stats.earliest_date_label && stats.latest_date_label) {
+                if (stats.earliest_date_label === stats.latest_date_label) {
+                    return stats.latest_date_label;
+                }
+
+                return stats.earliest_date_label + ' – ' + stats.latest_date_label;
+            }
+
+            return stats.latest_date_label || stats.earliest_date_label || '—';
+        },
+        setSessionUsageDatePreset(preset) {
+            this.sessionUsage.filters.date_preset = preset;
+            if (preset !== 'custom') {
+                this.sessionUsage.filters.date_from = '';
+                this.sessionUsage.filters.date_to = '';
+            }
+        },
+        resetSessionUsageFilters() {
+            this.sessionUsage.filters = emptySessionUsageFilters();
+            if (this.sessionUsageWatchReady) {
+                this.loadSessionUsagePage(1);
+            }
+        },
+        applySessionUsageResult(result) {
+            if (!result) {
+                return;
+            }
+            this.sessionUsage.rows = Array.isArray(result.rows) ? result.rows : [];
+            if (result.stats && typeof result.stats === 'object') {
+                this.sessionUsage.stats = {
+                    total: Number(result.stats.total) || 0,
+                    unique_patients: Number(result.stats.unique_patients) || 0,
+                    unique_sessions: Number(result.stats.unique_sessions) || 0,
+                    earliest_date_label: result.stats.earliest_date_label || null,
+                    latest_date_label: result.stats.latest_date_label || null,
+                };
+            }
+            if (result.pagination && typeof result.pagination === 'object') {
+                this.sessionUsage.pagination = {
+                    current_page: Number(result.pagination.current_page) || 1,
+                    last_page: Number(result.pagination.last_page) || 1,
+                    per_page: Number(result.pagination.per_page) || 50,
+                    total: Number(result.pagination.total) || 0,
+                    from: Number(result.pagination.from) || 0,
+                    to: Number(result.pagination.to) || 0,
+                    has_more_pages: !!result.pagination.has_more_pages,
+                    capped: !!result.pagination.capped,
+                    full_total: Number(result.pagination.full_total) || Number(result.pagination.total) || 0,
+                };
+            }
+            if (Array.isArray(result.therapist_filter_options)) {
+                this.sessionUsage.therapistOptions = result.therapist_filter_options;
+            }
+        },
+        sessionUsageVisiblePages() {
+            var pagination = this.sessionUsage.pagination || emptySessionUsagePagination();
+            var current = Number(pagination.current_page) || 1;
+            var last = Number(pagination.last_page) || 1;
+            var windowSize = 5;
+            var start = Math.max(1, current - Math.floor(windowSize / 2));
+            var end = Math.min(last, start + windowSize - 1);
+            start = Math.max(1, end - windowSize + 1);
+            var pages = [];
+            for (var i = start; i <= end; i += 1) {
+                pages.push(i);
+            }
+
+            return pages;
+        },
+        goToSessionUsagePage(page) {
+            var target = Number(page) || 1;
+            var pagination = this.sessionUsage.pagination || emptySessionUsagePagination();
+            if (target < 1 || target > pagination.last_page || target === pagination.current_page) {
+                return;
+            }
+            this.loadSessionUsagePage(target);
+        },
+        async loadSessionUsagePage(page) {
+            if (!this.exerciseId) {
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.loadSessionUsage !== 'function') {
+                return;
+            }
+            this.sessionUsage.loading = true;
+            try {
+                var result = await wire.loadSessionUsage(
+                    Number(this.exerciseId),
+                    Number(page || 1),
+                    clonePlainPayload(this.sessionUsageFiltersPayload()),
+                );
+                if (result && result.ok) {
+                    this.applySessionUsageResult(result);
+                } else {
+                    var errorMessage =
+                        result && result.error ? String(result.error) : 'Could not load session usage.';
+                    this.showToast(errorMessage, 'danger');
+                }
+            } catch (e) {
+                this.showToast(formatWireError(e), 'danger');
+            } finally {
+                this.sessionUsage.loading = false;
+                this.sessionUsage.loaded = true;
+            }
         },
         valueOrDash(v) {
             if (v === null || v === undefined) {
@@ -282,12 +505,27 @@ window.adminExerciseDetailsPage = function (payload) {
             this.showEditModal = false;
             this.editFieldErrors = emptyFieldErrors();
         },
+        openDeleteModal() {
+            if (!this.exercise || !this.exercise.can_delete) {
+                return;
+            }
+            this.showDeleteModal = true;
+        },
+        closeDeleteModal() {
+            if (this.savingDelete) {
+                return;
+            }
+            this.showDeleteModal = false;
+        },
         closeAnyExerciseModal() {
-            if (this.savingEdit) {
+            if (this.savingEdit || this.savingDelete) {
                 return;
             }
             if (this.showEditModal) {
                 this.closeEditModal();
+            }
+            if (this.showDeleteModal) {
+                this.closeDeleteModal();
             }
         },
         clearEditFieldError(field) {
@@ -410,6 +648,51 @@ window.adminExerciseDetailsPage = function (payload) {
                 this.showToast(formatWireError(e), 'danger');
             } finally {
                 this.savingEdit = false;
+            }
+        },
+        async submitDelete() {
+            if (this.savingDelete) {
+                return;
+            }
+            if (!this.exercise || !this.exercise.can_delete) {
+                this.showToast('This exercise cannot be deleted because it is used in workout sessions.', 'danger');
+
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.deleteExercise !== 'function') {
+                this.showToast('Could not connect to the page. Please refresh.', 'danger');
+
+                return;
+            }
+            var id = this.exercise && this.exercise.id;
+            if (!id) {
+                this.showToast('Missing exercise id. Please refresh.', 'danger');
+
+                return;
+            }
+            this.savingDelete = true;
+            try {
+                var result = await wire.deleteExercise(Number(id));
+                if (result && result.ok) {
+                    this.showToast('Exercise deleted successfully.', 'success');
+                    this.showDeleteModal = false;
+                    var redirectUrl = (result && result.redirect) || this.exercisesIndexUrl;
+                    if (redirectUrl) {
+                        window.setTimeout(function () {
+                            window.location.href = redirectUrl;
+                        }, 600);
+                    }
+                } else {
+                    var errorMessage = result && result.error ? String(result.error) : 'Could not delete exercise.';
+                    this.showToast(errorMessage, 'danger');
+                    this.showDeleteModal = false;
+                }
+            } catch (e) {
+                this.showToast(formatWireError(e), 'danger');
+                this.showDeleteModal = false;
+            } finally {
+                this.savingDelete = false;
             }
         },
     };

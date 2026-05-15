@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Repositories;
 
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Database\Eloquent\Collection;
 
 class ExerciseRepository implements IExerciseRepository
@@ -64,6 +65,18 @@ class ExerciseRepository implements IExerciseRepository
         $exercise->update($attributes);
 
         return $exercise->refresh();
+    }
+
+    public function delete(Exercise $exercise): void
+    {
+        $exercise->delete();
+    }
+
+    public function isReferencedBySessionExercise(int $exerciseId): bool
+    {
+        return SessionExercise::query()
+            ->where('exercise_id', $exerciseId)
+            ->exists();
     }
 
     public function allOrderedByName(): Collection

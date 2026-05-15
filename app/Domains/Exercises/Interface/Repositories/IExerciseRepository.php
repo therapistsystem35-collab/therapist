@@ -18,6 +18,10 @@ interface IExerciseRepository
 
     public function update(Exercise $exercise, array $attributes): Exercise;
 
+    public function delete(Exercise $exercise): void;
+
+    public function isReferencedBySessionExercise(int $exerciseId): bool;
+
     public function allOrderedByName(): Collection;
 
     /**

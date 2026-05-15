@@ -31,6 +31,6 @@ class ExercisePolicy
 
     public function delete(User $user, Exercise $exercise): bool
     {
-        return $user->isPhysioTherapist();
+        return $user->isAdmin() || $user->isPhysioTherapist();
     }
 }

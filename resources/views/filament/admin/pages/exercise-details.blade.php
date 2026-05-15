@@ -1,14 +1,16 @@
-@php
+﻿@php
     $adminExerciseDetailsAlpinePayload = [
         'exercise' => $this->exercise,
+        'exerciseId' => $this->exerciseId,
         'filterOptions' => $this->adminExerciseFilterOptions,
         'createrTherapists' => $this->adminExerciseCreaterTherapists,
         'currentUserId' => auth()->id(),
+        'exercisesIndexUrl' => \App\Filament\Admin\Pages\Exercises::getUrl(panel: 'admin'),
     ];
 
     /** @var array<string, mixed> $e */
     $e = $this->exercise;
-    $dash = '—';
+    $dash = 'â€”';
 
     $val = static function (mixed $v) use ($dash): string {
         if ($v === null) {
@@ -24,7 +26,7 @@
             return $dash;
         }
         try {
-            return \Illuminate\Support\Carbon::parse((string) $v)->format('M j, Y · H:i');
+            return \Illuminate\Support\Carbon::parse((string) $v)->format('M j, Y آ· H:i');
         } catch (\Throwable) {
             return $dash;
         }
@@ -33,6 +35,8 @@
     $isActive = (bool) ($e['is_active'] ?? false);
     $isDefault = (bool) ($e['is_default'] ?? false);
     $imagesCount = (int) ($e['images_count'] ?? 0);
+    $canDelete = (bool) ($e['can_delete'] ?? false);
+    $deleteDisabledTitle = 'Cannot delete: this exercise is used in one or more workout sessions';
 @endphp
 
 <x-filament::page>
@@ -70,17 +74,21 @@
                             class="admin-exercise-details__action-btn admin-exercise-details__action-btn--edit"
                             x-on:click="openEditModal()"
                         >
-                            <span aria-hidden="true">✎</span>
+                            <span aria-hidden="true">âœژ</span>
                             <span>Edit</span>
                         </button>
                         <button
                             type="button"
-                            class="admin-exercise-details__action-btn admin-exercise-details__action-btn--delete"
-                            disabled
-                            aria-disabled="true"
-                            title="Delete is not enabled yet"
+                            class="admin-exercise-details__action-btn admin-exercise-details__action-btn--delete {{ $canDelete ? 'admin-exercise-details__action-btn--delete-enabled' : '' }}"
+                            @disabled(! $canDelete)
+                            @if (! $canDelete) title="{{ $deleteDisabledTitle }}" @endif
+                            x-bind:class="{ 'admin-exercise-details__action-btn--delete-enabled': exercise.can_delete }"
+                            x-bind:disabled="!exercise.can_delete"
+                            x-bind:aria-disabled="exercise.can_delete ? 'false' : 'true'"
+                            x-bind:title="exercise.can_delete ? 'Delete this exercise' : @js($deleteDisabledTitle)"
+                            x-on:click="exercise.can_delete && openDeleteModal()"
                         >
-                            <span aria-hidden="true">🗑</span>
+                            <span aria-hidden="true">ًں—‘</span>
                             <span>Delete</span>
                         </button>
                     </div>
@@ -115,7 +123,7 @@
                     <dl class="admin-exercise-details__dl">
                         <div class="admin-exercise-details__row">
                             <dt>Status</dt>
-                            <dd x-text="statusLabel">{{ $isActive ? 'Active — available for assignment' : 'Inactive — hidden from active use' }}</dd>
+                            <dd x-text="statusLabel">{{ $isActive ? 'Active â€” available for assignment' : 'Inactive â€” hidden from active use' }}</dd>
                         </div>
                         <div class="admin-exercise-details__row">
                             <dt>Library type</dt>
@@ -156,6 +164,24 @@
                     </dl>
                 </section>
             </div>
+
+            <section class="admin-exercise-details__card admin-exercise-details__card--full admin-exercise-details__sessions-section" aria-label="Session exercise usage">
+                <div class="admin-exercise-details__sessions-head">
+                    <div>
+                        <h3 class="admin-exercise-details__card-title">Session usage</h3>
+                        <p class="admin-exercise-details__sessions-intro">
+                            Workout sessions where this exercise is assigned. Results load in pages of up to 50 rows.
+                        </p>
+                    </div>
+                    <p class="admin-exercise-details__sessions-count" x-show="!sessionUsage.loading" x-cloak>
+                        <strong x-text="formatCount(sessionUsage.stats.total)"></strong>
+                        <span x-text="sessionUsage.stats.total === 1 ? 'matching record' : 'matching records'"></span>
+                    </p>
+                </div>
+
+                @include('filament.admin.pages.partials.exercise-details-session-usage')
+
+            </section>
         </div>
 
         {{-- Edit exercise modal --}}
@@ -176,7 +202,7 @@
             >
                 <div class="exercises-page__modal-loading" x-show="savingEdit" x-cloak aria-live="polite">
                     <span class="exercises-page__modal-loading-spinner" aria-hidden="true"></span>
-                    <span>Saving…</span>
+                    <span>Savingâ€¦</span>
                 </div>
 
                 <div class="exercises-page__modal-head">
@@ -194,7 +220,7 @@
                         x-on:click="closeEditModal()"
                         aria-label="Close"
                     >
-                        ×
+                        أ—
                     </button>
                 </div>
 
@@ -204,7 +230,7 @@
                             <label for="admin-details-edit-name" class="exercises-page__modal-label">
                                 Name <span class="exercises-page__modal-required" aria-hidden="true">*</span>
                             </label>
-                            <span class="exercises-page__modal-hint">Required · max <span x-text="LIMITS.nameMax"></span></span>
+                            <span class="exercises-page__modal-hint">Required آ· max <span x-text="LIMITS.nameMax"></span></span>
                         </div>
                         <input
                             id="admin-details-edit-name"
@@ -225,7 +251,7 @@
                         <div class="exercises-page__modal-label-row">
                             <label for="admin-details-edit-desc" class="exercises-page__modal-label">Description</label>
                             <span class="exercises-page__modal-hint">
-                                Optional · <span x-text="(editForm.desc || '').length"></span>/<span x-text="LIMITS.descMax"></span>
+                                Optional آ· <span x-text="(editForm.desc || '').length"></span>/<span x-text="LIMITS.descMax"></span>
                             </span>
                         </div>
                         <textarea
@@ -246,7 +272,7 @@
                         <div class="exercises-page__modal-label-row">
                             <label for="admin-details-edit-instructions" class="exercises-page__modal-label">Instructions</label>
                             <span class="exercises-page__modal-hint">
-                                Optional · <span x-text="(editForm.instructions || '').length"></span>/<span x-text="LIMITS.instructionsMax"></span>
+                                Optional آ· <span x-text="(editForm.instructions || '').length"></span>/<span x-text="LIMITS.instructionsMax"></span>
                             </span>
                         </div>
                         <textarea
@@ -266,7 +292,7 @@
                     <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.target_munscle }">
                         <div class="exercises-page__modal-label-row">
                             <label for="admin-details-edit-target-munscle" class="exercises-page__modal-label">Target muscle</label>
-                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                            <span class="exercises-page__modal-hint">Optional آ· choose or Not specified</span>
                         </div>
                         <select
                             id="admin-details-edit-target-munscle"
@@ -288,7 +314,7 @@
                     <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.body_area }">
                         <div class="exercises-page__modal-label-row">
                             <label for="admin-details-edit-body-area" class="exercises-page__modal-label">Body area</label>
-                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                            <span class="exercises-page__modal-hint">Optional آ· choose or Not specified</span>
                         </div>
                         <select
                             id="admin-details-edit-body-area"
@@ -310,7 +336,7 @@
                     <div class="exercises-page__modal-field" x-bind:class="{ 'exercises-page__modal-field--invalid': editFieldErrors.difficulety_klevel }">
                         <div class="exercises-page__modal-label-row">
                             <label for="admin-details-edit-difficulety-klevel" class="exercises-page__modal-label">Difficulty level</label>
-                            <span class="exercises-page__modal-hint">Optional · choose or Not specified</span>
+                            <span class="exercises-page__modal-hint">Optional آ· choose or Not specified</span>
                         </div>
                         <select
                             id="admin-details-edit-difficulety-klevel"
@@ -333,7 +359,7 @@
                         <div class="exercises-page__modal-label-row">
                             <label for="admin-details-edit-equipment-needed" class="exercises-page__modal-label">Equipment needed</label>
                             <span class="exercises-page__modal-hint">
-                                Optional · <span x-text="(editForm.equipment_needed || '').length"></span>/<span x-text="LIMITS.equipmentMax"></span>
+                                Optional آ· <span x-text="(editForm.equipment_needed || '').length"></span>/<span x-text="LIMITS.equipmentMax"></span>
                             </span>
                         </div>
                         <input
@@ -391,7 +417,7 @@
                                 x-bind:aria-invalid="editFieldErrors.creater_therapist_user_id ? 'true' : 'false'"
                                 aria-describedby="admin-details-edit-creater-therapist-error"
                             >
-                                <option value="">Select a therapist…</option>
+                                <option value="">Select a therapistâ€¦</option>
                                 <template x-for="t in createrTherapists" :key="'details-edit-creater-t-' + t.user_id">
                                     <option x-bind:value="String(t.user_id)" x-text="t.label"></option>
                                 </template>
@@ -434,10 +460,78 @@
                         </button>
                         <button type="submit" class="exercises-page__modal-submit exercises-page__modal-submit--enabled" x-bind:disabled="savingEdit">
                             <span x-show="!savingEdit">Save changes</span>
-                            <span x-show="savingEdit" x-cloak>Saving…</span>
+                            <span x-show="savingEdit" x-cloak>Savingâ€¦</span>
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        {{-- Delete confirmation --}}
+        <div
+            class="exercises-page__modal-backdrop"
+            x-show="showDeleteModal"
+            x-cloak
+            x-transition.opacity.duration.200ms
+            x-on:click.self="!savingDelete && closeDeleteModal()"
+            role="presentation"
+        >
+            <div
+                class="exercises-page__modal exercises-page__modal--confirm"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="admin-exercise-details-delete-title"
+                x-bind:aria-busy="savingDelete ? 'true' : 'false'"
+                x-on:click.stop
+            >
+                <div class="exercises-page__modal-loading" x-show="savingDelete" x-cloak aria-live="polite">
+                    <span class="exercises-page__modal-loading-spinner" aria-hidden="true"></span>
+                    <span>Deletingâ€¦</span>
+                </div>
+
+                <div class="exercises-page__modal-head">
+                    <h2 id="admin-exercise-details-delete-title" class="exercises-page__modal-title">Delete exercise?</h2>
+                    <button
+                        type="button"
+                        class="exercises-page__modal-close"
+                        x-bind:disabled="savingDelete"
+                        x-on:click="closeDeleteModal()"
+                        aria-label="Close"
+                    >
+                        أ—
+                    </button>
+                </div>
+
+                <div class="exercises-page__modal-body">
+                    <p class="admin-exercise-details__delete-modal-lead">
+                        This will permanently remove
+                        <strong x-text="exercise.name || 'this exercise'"></strong>.
+                        This cannot be undone.
+                    </p>
+                    <p class="admin-exercise-details__delete-modal-hint">
+                        Deletion is only allowed when the exercise is not linked to any workout session.
+                    </p>
+                </div>
+
+                <div class="exercises-page__modal-foot">
+                    <button
+                        type="button"
+                        class="exercises-page__btn-secondary"
+                        x-bind:disabled="savingDelete"
+                        x-on:click="closeDeleteModal()"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        class="exercises-page__modal-submit exercises-page__modal-submit--danger exercises-page__modal-submit--enabled"
+                        x-bind:disabled="savingDelete"
+                        x-on:click="submitDelete()"
+                    >
+                        <span x-show="!savingDelete">Delete exercise</span>
+                        <span x-show="savingDelete" x-cloak>Deletingâ€¦</span>
+                    </button>
+                </div>
             </div>
         </div>
 
