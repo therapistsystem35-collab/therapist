@@ -11,7 +11,18 @@ class AdminSettingRepository implements IAdminSettingRepository
 {
     public function getOrCreateDefaults(array $defaults): AdminSetting
     {
-        return AdminSetting::query()->firstOrCreate(['id' => 1], $defaults);
+        $setting = AdminSetting::query()->find(1);
+
+        if ($setting !== null) {
+            return $setting;
+        }
+
+        $setting = new AdminSetting;
+        $setting->id = 1;
+        $setting->fill($defaults);
+        $setting->save();
+
+        return $setting;
     }
 
     public function update(AdminSetting $setting, array $values): AdminSetting

@@ -21,9 +21,13 @@ class AdminSettingSeeder extends Seeder
      */
     public function run(): void
     {
-        AdminSetting::query()->firstOrCreate(
-            ['id' => 1],
-            AdminSettingDefaults::defaults(),
-        );
+        if (AdminSetting::query()->find(1) !== null) {
+            return;
+        }
+
+        $setting = new AdminSetting;
+        $setting->id = 1;
+        $setting->fill(AdminSettingDefaults::defaults());
+        $setting->save();
     }
 }

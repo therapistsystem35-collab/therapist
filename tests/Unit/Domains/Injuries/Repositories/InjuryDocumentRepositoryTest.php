@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryDocument;
+
+it('does not list documents belonging to another case', function () {
+    $case1 = Injury::factory()->create();
+    $case2 = Injury::factory()->create();
+    $document = InjuryDocument::query()->create([
+        'injury_id' => $case1->id,
+        'uploaded_by' => $case1->therapist_id,
+        'file_url' => '/a.pdf',
+        'file_name' => 'a.pdf',
+        'file_type' => 'application/pdf',
+        'category' => null,
+    ]);
+
+    $results = app(IInjuryDocumentRepository::class)->listForCase((int) $case2->id);
+
+    expect($results->pluck('id'))->not->toContain($document->id);
+});
+
+it('returns documents for the correct case', function () {
+    $case = Injury::factory()->create();
+    $document = InjuryDocument::query()->create([
+        'injury_id' => $case->id,
+        'uploaded_by' => $case->therapist_id,
+        'file_url' => '/b.pdf',
+        'file_name' => 'b.pdf',
+        'file_type' => 'application/pdf',
+        'category' => null,
+    ]);
+
+    $results = app(IInjuryDocumentRepository::class)->listForCase((int) $case->id);
+
+    expect($results->pluck('id'))->toContain($document->id);
+});
+
+it('returns null when document id does not exist', function () {
+    expect(app(IInjuryDocumentRepository::class)->findById(999999))->toBeNull();
+});

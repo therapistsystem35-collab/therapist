@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Therapists\Actions\CreateTherapistAction;
+use App\Domains\Therapists\DTO\CreateTherapistDTO;
+use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Support\Facades\DB;
+
+it('creates a therapist profile with linked user and subscription', function () {
+    $plan = SubscriptionPlan::factory()->create();
+
+    $dto = new CreateTherapistDTO(
+        firstName: 'Rami',
+        middleName: null,
+        lastName: 'Hassan',
+        email: 'rami.therapist@example.com',
+        password: 'SecurePass123!',
+        type: TherapistType::PhysicalTherapist,
+        licenseNb: 'LIC-100',
+        phone: '+96170001111',
+        dob: '1990-01-01',
+        clinicAddress: 'Beirut clinic',
+        planId: (int) $plan->id,
+        durationMonths: 3,
+    );
+
+    $profile = app(CreateTherapistAction::class)->execute($dto);
+
+    expect($profile)->toBeInstanceOf(TherapistProfile::class)
+        ->and($profile->user->email)->toBe('rami.therapist@example.com')
+        ->and($profile->license_nb)->toBe('LIC-100');
+
+    expect(DB::table('subscriptions')->where('therapist_id', $profile->user_id)->exists())->toBeTrue();
+});
+
+it('persists therapist user and profile in the database', function () {
+    $plan = SubscriptionPlan::factory()->create();
+
+    $dto = new CreateTherapistDTO(
+        firstName: 'Maya',
+        middleName: 'A',
+        lastName: 'Saleh',
+        email: 'maya.therapist@example.com',
+        password: 'SecurePass123!',
+        type: TherapistType::PhysicalTherapist,
+        licenseNb: null,
+        phone: '+96170002222',
+        dob: '1988-05-05',
+        clinicAddress: null,
+        planId: (int) $plan->id,
+        durationMonths: 1,
+    );
+
+    $profile = app(CreateTherapistAction::class)->execute($dto);
+
+    expect(DB::table('therapist_profiles')->where('id', $profile->id)->exists())->toBeTrue();
+});
+
+it('returns a TherapistProfile model instance', function () {
+    $plan = SubscriptionPlan::factory()->create();
+
+    $dto = new CreateTherapistDTO(
+        firstName: 'Nadim',
+        middleName: null,
+        lastName: 'Karam',
+        email: 'nadim.therapist@example.com',
+        password: 'SecurePass123!',
+        type: TherapistType::PhysicalTherapist,
+        licenseNb: null,
+        phone: '+96170003333',
+        dob: '1992-02-02',
+        clinicAddress: null,
+        planId: (int) $plan->id,
+        durationMonths: 1,
+    );
+
+    expect(app(CreateTherapistAction::class)->execute($dto))->toBeInstanceOf(TherapistProfile::class);
+});

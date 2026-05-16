@@ -50,7 +50,7 @@ final class SystemErrorRepository implements ISystemErrorRepository
         $maxPages = max(1, $maxPages);
         $cap = $perPage * $maxPages;
 
-        $query = SystemError::query()->with(['user:id,name,email']);
+        $query = SystemError::query()->with(['user:id,first_name,middle_name,last_name,email']);
         $query->orderByDesc($query->qualifyColumn('created_at'))
             ->orderByDesc($query->qualifyColumn('id'));
 

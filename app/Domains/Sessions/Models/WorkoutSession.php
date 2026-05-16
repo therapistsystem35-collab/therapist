@@ -13,7 +13,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkoutSession extends Model
 {
+    /** @use HasFactory<\Database\Factories\WorkoutSessionFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\WorkoutSessionFactory
+    {
+        return \Database\Factories\WorkoutSessionFactory::new();
+    }
 
     protected $fillable = [
         'injury_id',

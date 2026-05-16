@@ -26,6 +26,8 @@ class InjuryPsychological extends Model
         return [
             'stress_level' => 'integer',
             'motivation_level' => 'integer',
+            'notes' => 'encrypted',
+            'mental_barriers' => 'encrypted',
         ];
     }
 

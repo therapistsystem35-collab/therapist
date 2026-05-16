@@ -21,6 +21,13 @@ class InjuryLifestyle extends Model
         'notes',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'notes' => 'encrypted',
+        ];
+    }
+
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);

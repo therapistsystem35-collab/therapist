@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Patients\Actions\Patient\CreatePatientAction;
+use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
+use Illuminate\Support\Facades\DB;
+
+it('creates a patient with correct fields', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapist->user_id,
+        firstName: 'Ahmad',
+        middleName: null,
+        lastName: 'Khalil',
+        dob: '1990-05-01',
+        gender: 'male',
+        phone: '+96170000000',
+    );
+
+    $patient = app(CreatePatientAction::class)->execute($data);
+
+    expect($patient)->toBeInstanceOf(Patient::class)
+        ->and($patient->first_name)->toBe('Ahmad')
+        ->and($patient->last_name)->toBe('Khalil')
+        ->and($patient->phone)->toBe('+96170000000');
+});
+
+it('persists the patient record in the database', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapist->user_id,
+        firstName: 'Layla',
+        middleName: null,
+        lastName: 'Mansour',
+        dob: '1992-03-10',
+        gender: 'female',
+        phone: '+96171234567',
+    );
+
+    $patient = app(CreatePatientAction::class)->execute($data);
+
+    expect(DB::table('patients')->where('id', $patient->id)->exists())->toBeTrue();
+});
+
+it('links the patient to the therapist in patient_therapist_visits', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapist->user_id,
+        firstName: 'Omar',
+        middleName: null,
+        lastName: 'Saleh',
+        dob: '1988-07-20',
+        gender: 'male',
+        phone: '+96179876543',
+    );
+
+    $patient = app(CreatePatientAction::class)->execute($data);
+
+    expect(DB::table('patient_therapist_visits')->where([
+        'patient_user_id' => $patient->user_id,
+        'therapist_user_id' => $therapist->user_id,
+    ])->exists())->toBeTrue();
+});
+
+it('returns a Patient model instance', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapist->user_id,
+        firstName: 'Nour',
+        middleName: null,
+        lastName: 'Fares',
+        dob: '1995-11-05',
+        gender: 'female',
+        phone: '+96170111222',
+    );
+
+    $result = app(CreatePatientAction::class)->execute($data);
+
+    expect($result)->toBeInstanceOf(Patient::class);
+});
+
+it('rolls back patient creation when therapist attachment fails', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapist->user_id,
+        firstName: 'Rollback',
+        middleName: null,
+        lastName: 'Test',
+        dob: '1990-01-01',
+        gender: 'male',
+        phone: '+96170000001',
+    );
+
+    $repository = Mockery::mock(app(PatientRepository::class))->makePartial();
+    $repository->shouldReceive('attachPatientUserToTherapist')
+        ->once()
+        ->andThrow(new RuntimeException('pivot failed'));
+
+    app()->instance(IPatientRepository::class, $repository);
+
+    expect(fn () => app(CreatePatientAction::class)->execute($data))
+        ->toThrow(RuntimeException::class);
+
+    expect(DB::table('patients')->count())->toBe(0)
+        ->and(DB::table('users')->where('role', 'patient')->count())->toBe(0);
+});
+
+afterEach(fn () => Mockery::close());

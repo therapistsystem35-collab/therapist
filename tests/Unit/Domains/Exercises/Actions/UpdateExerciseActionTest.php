@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Exercises\Actions\UpdateExerciseAction;
+use App\Domains\Exercises\DTO\UpdateExerciseData;
+use App\Domains\Exercises\Events\ExerciseUpdated;
+use App\Domains\Exercises\Models\Exercise;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Event;
+
+it('updates exercise fields using typo column names', function () {
+    Event::fake([ExerciseUpdated::class]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Old',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => 'Old muscle',
+        'body_area' => null,
+        'difficulety_klevel' => 'Easy',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $data = new UpdateExerciseData(
+        id: (int) $exercise->id,
+        name: 'Updated',
+        desc: 'New desc',
+        instructions: null,
+        targetMuscle: 'Glutes',
+        bodyArea: 'Hips',
+        difficultyLevel: 'Hard',
+        equipmentNeeded: 'Band',
+        userId: null,
+        isActive: false,
+        isDefault: true,
+    );
+
+    $updated = app(UpdateExerciseAction::class)->execute($data);
+
+    expect($updated->name)->toBe('Updated')
+        ->and($updated->target_munscle)->toBe('Glutes')
+        ->and($updated->difficulety_klevel)->toBe('Hard')
+        ->and($updated->is_active)->toBeFalse();
+});
+
+it('dispatches ExerciseUpdated after a successful update', function () {
+    Event::fake([ExerciseUpdated::class]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Event',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $data = new UpdateExerciseData(
+        id: (int) $exercise->id,
+        name: 'Event updated',
+        desc: null,
+        instructions: null,
+        targetMuscle: null,
+        bodyArea: null,
+        difficultyLevel: null,
+        equipmentNeeded: null,
+        userId: null,
+        isActive: true,
+        isDefault: true,
+    );
+
+    app(UpdateExerciseAction::class)->execute($data);
+
+    Event::assertDispatched(ExerciseUpdated::class);
+});
+
+it('throws when the exercise does not exist', function () {
+    Event::fake([ExerciseUpdated::class]);
+
+    $data = new UpdateExerciseData(
+        id: 999999,
+        name: 'Missing',
+        desc: null,
+        instructions: null,
+        targetMuscle: null,
+        bodyArea: null,
+        difficultyLevel: null,
+        equipmentNeeded: null,
+        userId: null,
+        isActive: true,
+        isDefault: false,
+    );
+
+    expect(fn () => app(UpdateExerciseAction::class)->execute($data))
+        ->toThrow(ModelNotFoundException::class);
+});

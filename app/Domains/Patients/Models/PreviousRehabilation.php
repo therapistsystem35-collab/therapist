@@ -9,7 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PreviousRehabilation extends Model
 {
+    /** @use HasFactory<\Database\Factories\PreviousRehabilitationFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\PreviousRehabilitationFactory
+    {
+        return \Database\Factories\PreviousRehabilitationFactory::new();
+    }
 
     protected $table = 'previous_rehabilation';
 
@@ -21,6 +27,15 @@ class PreviousRehabilation extends Model
         'clinic',
         'notes',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'condition' => 'encrypted',
+            'clinic' => 'encrypted',
+            'notes' => 'encrypted',
+        ];
+    }
 
     public function user(): BelongsTo
     {

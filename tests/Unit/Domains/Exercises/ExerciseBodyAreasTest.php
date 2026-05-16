@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 
-uses(Tests\TestCase::class);
-
 it('loads exercise body areas from json data file', function (): void {
     $values = ExerciseBodyAreas::values();
 

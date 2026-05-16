@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Templates\Actions\CreateCustomTemplateAction;
+use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Support\Facades\DB;
+
+it('creates a custom template with fields', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreateCustomTemplateData(
+        therapistId: (int) $therapist->user_id,
+        name: 'Knee intake',
+        description: 'Post-op checklist',
+        level: 'case',
+        fields: [
+            ['label' => 'Swelling', 'type' => 'select', 'required' => true, 'options' => ['Low', 'High']],
+            ['label' => 'Comments', 'type' => 'textarea', 'required' => false],
+        ],
+    );
+
+    $template = app(CreateCustomTemplateAction::class)->execute($data);
+
+    expect($template)->toBeInstanceOf(Template::class)
+        ->and($template->type)->toBe('custom')
+        ->and($template->therapist_id)->toBe($therapist->user_id)
+        ->and($template->level)->toBe('case')
+        ->and($template->fields)->toHaveCount(2)
+        ->and($template->fields->first()->order_indx)->toBe(1);
+});
+
+it('persists template and template_fields rows', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreateCustomTemplateData(
+        therapistId: (int) $therapist->user_id,
+        name: 'Session log',
+        description: null,
+        level: 'session',
+        fields: [
+            ['label' => 'Reps completed', 'type' => 'number', 'required' => true],
+        ],
+    );
+
+    $template = app(CreateCustomTemplateAction::class)->execute($data);
+
+    expect(DB::table('templates')->where('id', $template->id)->value('name'))->toBe('Session log')
+        ->and(DB::table('template_fields')->where('template_id', $template->id)->count())->toBe(1);
+});
+
+it('returns a Template model with eager-loaded fields', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreateCustomTemplateData(
+        therapistId: (int) $therapist->user_id,
+        name: 'Empty fields',
+        description: null,
+        level: 'patient',
+        fields: [],
+    );
+
+    $result = app(CreateCustomTemplateAction::class)->execute($data);
+
+    expect($result)->toBeInstanceOf(Template::class)
+        ->and($result->relationLoaded('fields'))->toBeTrue();
+});

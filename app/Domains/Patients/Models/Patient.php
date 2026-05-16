@@ -16,7 +16,13 @@ use Illuminate\Support\Str;
 
 class Patient extends Model
 {
+    /** @use HasFactory<\Database\Factories\PatientFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\PatientFactory
+    {
+        return \Database\Factories\PatientFactory::new();
+    }
 
     protected $fillable = [
         'user_id',
@@ -51,6 +57,9 @@ class Patient extends Model
             'referred_date' => 'date',
             'first_visit_date' => 'date',
             'nb_children' => 'integer',
+            'phone' => 'encrypted',
+            'family_tel' => 'encrypted',
+            'address' => 'encrypted',
         ];
     }
 

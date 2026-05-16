@@ -163,7 +163,7 @@
         @if (! $editingCaseInfo)
             <div class="pcd-info-grid">
                 <div>
-                    <p class="pcd-info-k">Injury type</p>
+                    <p class="pcd-info-k">Case type</p>
                     <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
                 </div>
                 <div>
@@ -182,7 +182,7 @@
         @else
             <div class="pcd-form-grid">
                 <div>
-                    <label class="pcd-label" for="pcd-case-injury-type">Injury type</label>
+                    <label class="pcd-label" for="pcd-case-injury-type">Case type</label>
                     <input id="pcd-case-injury-type" class="pcd-input" type="text" wire:model="caseEdit_injury_type" placeholder="e.g. Sports injury">
                 </div>
                 <div>

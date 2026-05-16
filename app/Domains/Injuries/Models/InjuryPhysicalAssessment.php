@@ -25,6 +25,12 @@ class InjuryPhysicalAssessment extends Model
     {
         return [
             'pain_level' => 'integer',
+            'notes' => 'encrypted',
+            'mobility_limitation' => 'encrypted',
+            'range_of_motion' => 'encrypted',
+            'strength_level' => 'encrypted',
+            'balance' => 'encrypted',
+            'posture' => 'encrypted',
         ];
     }
 

@@ -16,7 +16,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Injury extends Model
 {
+    /** @use HasFactory<\Database\Factories\InjuryFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\InjuryFactory
+    {
+        return \Database\Factories\InjuryFactory::new();
+    }
 
     protected $fillable = [
         'user_id',
@@ -39,6 +45,9 @@ class Injury extends Model
         return [
             'injury_date' => 'date',
             'end_date' => 'date',
+            'diagnose' => 'encrypted',
+            'notes' => 'encrypted',
+            'cause' => 'encrypted',
         ];
     }
 

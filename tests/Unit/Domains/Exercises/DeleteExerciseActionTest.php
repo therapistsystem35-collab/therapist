@@ -3,10 +3,6 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-uses(TestCase::class, RefreshDatabase::class);
 use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;

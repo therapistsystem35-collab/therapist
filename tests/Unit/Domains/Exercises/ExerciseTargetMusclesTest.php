@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 
-uses(Tests\TestCase::class);
-
 it('loads exercise target muscles from json data file', function (): void {
     $values = ExerciseTargetMuscles::values();
 

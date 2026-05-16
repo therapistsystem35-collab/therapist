@@ -9,7 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MedicalHistory extends Model
 {
+    /** @use HasFactory<\Database\Factories\MedicalHistoryFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\MedicalHistoryFactory
+    {
+        return \Database\Factories\MedicalHistoryFactory::new();
+    }
 
     protected $table = 'medical_history';
 
@@ -23,6 +29,15 @@ class MedicalHistory extends Model
         'blood_type',
         'notes',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'chronic_disease' => 'encrypted',
+            'alchohol_use' => 'encrypted',
+            'notes' => 'encrypted',
+        ];
+    }
 
     public function user(): BelongsTo
     {

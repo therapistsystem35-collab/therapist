@@ -29,6 +29,7 @@ use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Locked;
 
 class PatientProfile extends Page
 {
@@ -37,7 +38,8 @@ class PatientProfile extends Page
 
     public string $encryptedPatientId = '';
 
-    private int $patientId = 0;
+    #[Locked]
+    public int $patientId = 0;
 
     public int $assessmentsCount = 0;
 
@@ -114,8 +116,6 @@ class PatientProfile extends Page
 
     public bool $editingNote = false;
 
-    public Collection $medications;
-
     public bool $showAddMedication = false;
 
     public string $medForm_name = '';
@@ -160,11 +160,11 @@ class PatientProfile extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $this->patientId = $this->decryptPatientId();
-        $this->encryptedPatientId = EncryptedId::encode($this->patientId);
-        $this->authorizePatientOwnership($this->patientId);
+        $patientId = $this->resolvePatientId();
+        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
+        $patient = app(IPatientService::class)->findForTherapist($patientId, (int) auth()->id());
 
         if ($patient === null) {
             abort(404);
@@ -172,15 +172,22 @@ class PatientProfile extends Page
 
         $this->authorize('view', $patient);
 
-        $this->folders = PatientFolderStore::all($this->patientId);
+        $this->folders = PatientFolderStore::all($patientId);
 
         $this->fillProfileFormFromPatient($patient);
-
-        $this->medications = app(IMedicationService::class)->listForPatient((int) $patient->user_id);
 
         $this->assessmentsCount = FormEntry::query()
             ->where('patient_user_id', $patient->user_id)
             ->count();
+    }
+
+    private function resolvePatientId(): int
+    {
+        if ($this->patientId <= 0) {
+            $this->patientId = $this->decryptPatientId();
+        }
+
+        return $this->patientId;
     }
 
     private function fillProfileFormFromPatient(Patient $patient): void
@@ -270,11 +277,12 @@ class PatientProfile extends Page
 
     public function getPatientProperty(): ?Patient
     {
-        if ($this->patientId <= 0) {
+        $patientId = $this->resolvePatientId();
+        if ($patientId <= 0) {
             return null;
         }
 
-        $patient = app(IPatientService::class)->findForTherapist($this->patientId, $this->therapistUserId());
+        $patient = app(IPatientService::class)->findForTherapist($patientId, $this->therapistUserId());
         if ($patient !== null) {
             $patient->loadMissing([
                 'medicationHistory' => static function ($query): void {
@@ -284,6 +292,17 @@ class PatientProfile extends Page
         }
 
         return $patient;
+    }
+
+    public function getMedicationsProperty(): Collection
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return new Collection;
+        }
+
+        return app(IMedicationService::class)->listForPatient((int) $patient->user_id);
     }
 
     public function getCasesProperty(): Collection
@@ -489,14 +508,7 @@ class PatientProfile extends Page
 
     public function refreshMedications(): void
     {
-        $patient = $this->patient;
-        if ($patient === null) {
-            $this->medications = new Collection;
-
-            return;
-        }
-
-        $this->medications = app(IMedicationService::class)->listForPatient((int) $patient->user_id);
+        // Medications are loaded via the computed medications property on each render.
     }
 
     public function showAddMedicationForm(): void

@@ -9,7 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SurgicalHistory extends Model
 {
+    /** @use HasFactory<\Database\Factories\SurgicalHistoryFactory> */
     use HasFactory;
+
+    protected static function newFactory(): \Database\Factories\SurgicalHistoryFactory
+    {
+        return \Database\Factories\SurgicalHistoryFactory::new();
+    }
 
     protected $table = 'surgical_history';
 
@@ -26,6 +32,10 @@ class SurgicalHistory extends Model
     {
         return [
             'surgery_date' => 'date',
+            'surgery_name' => 'encrypted',
+            'hospital' => 'encrypted',
+            'surgeon' => 'encrypted',
+            'notes' => 'encrypted',
         ];
     }
 

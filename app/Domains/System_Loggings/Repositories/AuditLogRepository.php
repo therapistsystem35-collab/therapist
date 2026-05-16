@@ -17,7 +17,7 @@ final class AuditLogRepository implements IAuditLogRepository
     public function listRecent(int $limit): Collection
     {
         return AuditLog::query()
-            ->with(['user:id,name,email,role'])
+            ->with(['user:id,first_name,middle_name,last_name,email,role'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(max(1, min($limit, 500)))
@@ -27,7 +27,7 @@ final class AuditLogRepository implements IAuditLogRepository
     public function find(int $id): ?AuditLog
     {
         return AuditLog::query()
-            ->with(['user:id,name,email,role'])
+            ->with(['user:id,first_name,middle_name,last_name,email,role'])
             ->find($id);
     }
 
@@ -61,7 +61,7 @@ final class AuditLogRepository implements IAuditLogRepository
         $maxPages = max(1, $maxPages);
         $cap = $perPage * $maxPages;
 
-        $query = AuditLog::query()->with(['user:id,name,email,role']);
+        $query = AuditLog::query()->with(['user:id,first_name,middle_name,last_name,email,role']);
         $this->applyAdminFilters($query, $search, $roleFilter, $actionKey, $datePreset, $dateFrom, $dateTo);
         $query->orderByDesc($query->qualifyColumn('created_at'))
             ->orderByDesc($query->qualifyColumn('id'));
