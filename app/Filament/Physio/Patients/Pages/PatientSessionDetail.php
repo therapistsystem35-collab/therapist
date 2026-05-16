@@ -10,6 +10,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
+use App\Domains\Sessions\Actions\DeleteSessionAction;
 use App\Domains\Sessions\Actions\RemoveExerciseFromSessionAction;
 use App\Domains\Sessions\Actions\UpdateExerciseInSessionAction;
 use App\Domains\Sessions\Actions\UpdateSessionAction;
@@ -24,7 +25,6 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
-use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -72,7 +72,9 @@ class PatientSessionDetail extends Page
 
     public ?string $sessionEdit_notes = null;
 
-    public bool $showDeleteConfirm = false;
+    public bool $showDeleteSessionModal = false;
+
+    public string $deleteSessionConfirmText = '';
 
     /** @var Collection<int, \App\Domains\Sessions\Models\SessionExercise> */
     public Collection $exercises;
@@ -166,7 +168,7 @@ class PatientSessionDetail extends Page
         }
 
         $this->session = $session;
-        $this->session->load(['sessionExercises.exercise', 'documents', 'therapist']);
+        $this->session->load(['sessionExercises.exercise', 'therapist']);
 
         $this->initSessionEditFields();
         $this->loadExercises();
@@ -244,29 +246,42 @@ class PatientSessionDetail extends Page
         app(UpdateSessionAction::class)->execute($this->session, $data);
 
         $this->session = $this->session->fresh();
-        $this->session->load(['sessionExercises.exercise', 'documents', 'therapist']);
+        $this->session->load(['sessionExercises.exercise', 'therapist']);
         $this->editingSession = false;
         $this->dispatch('notify', message: 'Session updated successfully.');
     }
 
-    public function confirmDeleteSession(): void
+    public function openDeleteSessionModal(): void
     {
-        $this->showDeleteConfirm = true;
+        $this->deleteSessionConfirmText = '';
+        $this->showDeleteSessionModal = true;
     }
 
-    public function cancelDeleteSession(): void
+    public function closeDeleteSessionModal(): void
     {
-        $this->showDeleteConfirm = false;
+        $this->deleteSessionConfirmText = '';
+        $this->showDeleteSessionModal = false;
     }
 
     public function deleteSession(): void
     {
-        app(ISessionService::class)->deleteSession($this->session);
+        if ($this->deleteSessionConfirmText !== 'DELETE') {
+            return;
+        }
+
+        $this->authorizePatientOwnership((int) $this->patient->id);
+        $this->authorizeCaseBelongsToPatient($this->case->id, (int) $this->patient->user_id);
+        $this->authorizeSessionBelongsToCase($this->session->id, $this->case->id);
+
+        app(DeleteSessionAction::class)->execute($this->session->id);
+
+        session()->flash('success', 'Session deleted successfully.');
 
         $this->redirect(
-            Filament::getUrl()
-            .'/patients/case?patient_id='.rawurlencode(EncryptedId::encode((int) $this->patient->id))
-            .'&case_id='.rawurlencode(EncryptedId::encode((int) $this->case->id))
+            PatientCaseDetail::getUrl([
+                'patient_id' => $this->encryptedPatientId,
+                'case_id' => $this->encryptedCaseId,
+            ], panel: 'physio')
         );
     }
 

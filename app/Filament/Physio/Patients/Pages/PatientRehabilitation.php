@@ -21,6 +21,11 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PatientRehabilitation extends Page
 {
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
+
+    public string $encryptedPatientId = '';
+
     protected static ?string $slug = 'patients/rehabilitation';
 
     protected static bool $shouldRegisterNavigation = false;

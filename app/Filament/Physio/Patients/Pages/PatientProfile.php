@@ -12,6 +12,7 @@ use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
+use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
@@ -25,6 +26,7 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Models\FormEntry;
+use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -143,6 +145,10 @@ class PatientProfile extends Page
     public ?int $deletingMedicationId = null;
 
     public bool $showCreateCaseModal = false;
+
+    public bool $showDeletePatientModal = false;
+
+    public string $deletePatientConfirmText = '';
 
     protected static ?string $navigationLabel = null;
 
@@ -326,6 +332,41 @@ class PatientProfile extends Page
                 return ((int) $b->id) <=> ((int) $a->id);
             })
             ->values();
+    }
+
+    public function openDeletePatientModal(): void
+    {
+        $this->deletePatientConfirmText = '';
+        $this->showDeletePatientModal = true;
+    }
+
+    public function closeDeletePatientModal(): void
+    {
+        $this->deletePatientConfirmText = '';
+        $this->showDeletePatientModal = false;
+    }
+
+    public function deletePatient(): void
+    {
+        if ($this->deletePatientConfirmText !== 'DELETE') {
+            return;
+        }
+
+        $patientId = $this->resolvePatientId();
+        $this->authorizePatientOwnership($patientId);
+
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
+
+        session()->flash('success', 'Patient removed successfully.');
+
+        $this->redirect(PatientsList::getUrl(panel: 'physio'));
     }
 
     public function openCreateCaseModal(): void

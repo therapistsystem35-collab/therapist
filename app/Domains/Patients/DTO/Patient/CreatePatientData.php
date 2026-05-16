@@ -14,5 +14,6 @@ final readonly class CreatePatientData
         public string $dob,
         public string $gender,
         public string $phone,
+        public ?string $email = null,
     ) {}
 }

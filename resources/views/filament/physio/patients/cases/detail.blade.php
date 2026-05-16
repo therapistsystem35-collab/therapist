@@ -81,6 +81,14 @@
                 @else
                     <button type="button" class="pcd-btn pcd-btn--success-outline" wire:click="reopenCase">Reopen Case</button>
                 @endif
+
+                <button
+                    type="button"
+                    wire:click="openDeleteCaseModal"
+                    style="padding:6px 14px;border:1px solid #ef4444;border-radius:8px;background:#fff;color:#ef4444;font-size:13px;cursor:pointer;"
+                >
+                    Delete Case
+                </button>
             </div>
         </div>
     </div>
@@ -460,6 +468,61 @@
                 <div class="pcd-modal-footer">
                     <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="closeSessionModal">Cancel</button>
                     <button type="button" class="pcd-btn pcd-btn--primary" wire:click="createSession">Save Session</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if ($showDeleteCaseModal)
+        <div
+            style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+            wire:click.self="closeDeleteCaseModal"
+        >
+            <div
+                style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                wire:click.stop
+            >
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+                    <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
+                        <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="font-size:16px;font-weight:600;color:#111827;">Delete Case</div>
+                        <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
+                    </div>
+                </div>
+
+                <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
+                    This will permanently delete the case and all its sessions,
+                    exercises, assessments, and documents.
+                    Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
+                </p>
+
+                <input
+                    type="text"
+                    wire:model.live="deleteConfirmText"
+                    placeholder="Type DELETE here"
+                    style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
+                >
+
+                <div style="display:flex;gap:12px;justify-content:flex-end;">
+                    <button
+                        type="button"
+                        wire:click="closeDeleteCaseModal"
+                        style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="deleteCase"
+                        @disabled($deleteConfirmText !== 'DELETE')
+                        style="padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:{{ $deleteConfirmText === 'DELETE' ? '#ef4444' : '#fca5a5' }};color:#fff;transition:background 0.2s;"
+                    >
+                        Delete Case
+                    </button>
                 </div>
             </div>
         </div>

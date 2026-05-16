@@ -77,33 +77,18 @@
       {{-- Action buttons --}}
       <div style="display:flex; gap:8px; align-items:center;">
 
-        @if($showDeleteConfirm)
-          <span style="font-size:12px; color:#6b7280;">Are you sure?</span>
-          <button wire:click="deleteSession"
-            style="font-size:12px; color:#ffffff; background:#dc2626;
-                   border:none; border-radius:8px;
-                   padding:7px 16px; cursor:pointer;">
-            Yes, delete
-          </button>
-          <button wire:click="cancelDeleteSession"
-            style="font-size:12px; color:#6b7280; background:none;
-                   border:none; cursor:pointer; padding:7px 12px;">
-            Cancel
-          </button>
-        @else
-          <button wire:click="editSession"
-            style="font-size:12px; color:#374151; background:#ffffff;
-                   border:1px solid #e5e7eb; border-radius:8px;
-                   padding:7px 16px; cursor:pointer;">
-            Edit Session
-          </button>
-          <button wire:click="confirmDeleteSession"
-            style="font-size:12px; color:#A32D2D; background:#ffffff;
-                   border:1px solid #F09595; border-radius:8px;
-                   padding:7px 16px; cursor:pointer;">
-            Delete Session
-          </button>
-        @endif
+        <button wire:click="editSession"
+          style="font-size:12px; color:#374151; background:#ffffff;
+                 border:1px solid #e5e7eb; border-radius:8px;
+                 padding:7px 16px; cursor:pointer;">
+          Edit Session
+        </button>
+        <button wire:click="openDeleteSessionModal"
+          style="font-size:12px; color:#A32D2D; background:#ffffff;
+                 border:1px solid #F09595; border-radius:8px;
+                 padding:7px 16px; cursor:pointer;">
+          Delete Session
+        </button>
 
       </div>
     </div>
@@ -542,75 +527,59 @@
     </table>
   </div>
 
-  {{-- DOCUMENTS CARD --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+  @if ($showDeleteSessionModal)
+    <div
+      style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+      wire:click.self="closeDeleteSessionModal"
+    >
+      <div
+        style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+        wire:click.stop
+      >
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
+            <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size:16px;font-weight:600;color:#111827;">Delete Session</div>
+            <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
+          </div>
+        </div>
 
-    <div style="display:flex; justify-content:space-between;
-                align-items:center; margin-bottom:16px;">
-      <p style="font-size:11px; font-weight:500; color:#9ca3af;
-                text-transform:uppercase; letter-spacing:0.07em;">
-        Documents
-      </p>
-      <button
-        style="font-size:12px; color:#9ca3af; background:none;
-               border:1px solid #e5e7eb; border-radius:8px;
-               padding:6px 14px; cursor:not-allowed; opacity:0.5;"
-        disabled title="Document upload coming soon">
-        Upload Document
-      </button>
+        <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
+          This will permanently delete the session and all its exercises.
+          Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
+        </p>
+
+        <input
+          type="text"
+          wire:model.live="deleteSessionConfirmText"
+          placeholder="Type DELETE here"
+          style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
+        >
+
+        <div style="display:flex;gap:12px;justify-content:flex-end;">
+          <button
+            type="button"
+            wire:click="closeDeleteSessionModal"
+            style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            wire:click="deleteSession"
+            @disabled($deleteSessionConfirmText !== 'DELETE')
+            style="padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:{{ $deleteSessionConfirmText === 'DELETE' ? '#ef4444' : '#fca5a5' }};color:#fff;transition:background 0.2s;"
+          >
+            Delete Session
+          </button>
+        </div>
+      </div>
     </div>
-
-    @if($session->documents->count() > 0)
-      <table style="width:100%; border-collapse:collapse;">
-        <thead>
-          <tr style="border-bottom:1px solid #f3f4f6;">
-            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                       letter-spacing:0.05em; padding:8px 0; text-align:left;">
-              File
-            </th>
-            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                       letter-spacing:0.05em; padding:8px; text-align:left;">
-              Type
-            </th>
-            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                       letter-spacing:0.05em; padding:8px; text-align:left;">
-              Date
-            </th>
-            <th style="width:80px;"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @foreach($session->documents as $document)
-          <tr style="border-bottom:1px solid #f9fafb;">
-            <td style="padding:12px 0; font-size:13px;
-                       font-weight:500; color:#111827;">
-              {{ $document->file_url }}
-            </td>
-            <td style="padding:12px 8px; font-size:13px; color:#374151;">
-              {{ $document->file_type ?? '—' }}
-            </td>
-            <td style="padding:12px 8px; font-size:13px; color:#374151;">
-              {{ $document->created_at->format('M d, Y') }}
-            </td>
-            <td style="padding:12px 0;">
-              <a href="{{ $document->file_url }}" target="_blank"
-                 style="font-size:12px; color:#185FA5; text-decoration:none;">
-                Download
-              </a>
-            </td>
-          </tr>
-          @endforeach
-        </tbody>
-      </table>
-    @else
-      <p style="font-size:13px; color:#9ca3af; font-style:italic;
-                text-align:center; padding:24px 0;">
-        No documents uploaded yet.
-      </p>
-    @endif
-
-  </div>
+  @endif
 
 </div>
 </x-filament::page>

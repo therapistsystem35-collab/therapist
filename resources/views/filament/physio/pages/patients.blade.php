@@ -115,8 +115,25 @@
             </div>
         </div>
 
-        <div id="patient-create-modal" class="physio-patients-modal-backdrop" style="display: none;">
-            <div class="physio-patients-modal" role="dialog" aria-modal="true" aria-labelledby="patient-create-modal-title">
+        @if ($showAddPatientModal)
+            <div id="patient-create-modal" class="physio-patients-modal-backdrop" style="display: flex;" wire:click.self="closeAddPatientModal">
+            <div
+                class="physio-patients-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="patient-create-modal-title"
+                x-data="{
+                    scrollToError() {
+                        this.$nextTick(() => {
+                            const firstError = this.$el.querySelector('.physio-patients-field__error');
+                            if (firstError) {
+                                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        });
+                    }
+                }"
+                @scroll-to-first-error.window="scrollToError()"
+            >
                 <h3 id="patient-create-modal-title" class="physio-patients-modal__title">Add Patient</h3>
                 <form wire:submit="createPatient" class="physio-patients-modal-form">
                     <div class="physio-patients-modal-grid">
@@ -138,7 +155,7 @@
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-dob">Date of birth <span class="physio-patients-req">*</span></label>
                             <input id="create-dob" type="date" wire:model="createForm.dob" class="physio-patients-field__input @error('createForm.dob') physio-patients-field__input--error @enderror" required>
-                            @error('createForm.dob')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                            @error('createForm.dob')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-gender">Gender <span class="physio-patients-req">*</span></label>
@@ -152,16 +169,22 @@
                         <div class="physio-patients-field physio-patients-field--full">
                             <label class="physio-patients-field__label" for="create-phone">Phone <span class="physio-patients-req">*</span></label>
                             <input id="create-phone" type="tel" wire:model="createForm.phone" class="physio-patients-field__input @error('createForm.phone') physio-patients-field__input--error @enderror" placeholder="+961..." required>
-                            @error('createForm.phone')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
+                            @error('createForm.phone')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
+                        </div>
+                        <div class="physio-patients-field physio-patients-field--full">
+                            <label class="physio-patients-field__label" for="create-email">Email <span class="physio-patients-optional">(optional)</span></label>
+                            <input id="create-email" type="email" wire:model="createForm.email" class="physio-patients-field__input @error('createForm.email') physio-patients-field__input--error @enderror" placeholder="email@example.com">
+                            @error('createForm.email')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
                         </div>
                     </div>
                     <div class="physio-patients-modal-actions">
-                        <button type="button" class="physio-patients-btn-cancel" id="close-create-modal-btn">Cancel</button>
+                        <button type="button" class="physio-patients-btn-cancel" wire:click="closeAddPatientModal">Cancel</button>
                         <button type="submit" class="physio-patients-btn-submit" wire:loading.attr="disabled">Create Patient</button>
                     </div>
                 </form>
             </div>
-        </div>
+            </div>
+        @endif
 
         <div id="patient-edit-modal" class="physio-patients-modal-backdrop" style="display: none;">
             <div class="physio-patients-modal physio-patients-modal--compact" role="dialog" aria-modal="true">

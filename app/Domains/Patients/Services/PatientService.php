@@ -24,19 +24,22 @@ class PatientService implements IPatientService
     {
         // Transaction boundary for multi-step patient onboarding (user + patient + pivot).
         return DB::transaction(function () use ($data): Patient {
-            $internalEmail = $this->makeUniquePlaceholderEmail($data->firstName, $data->lastName);
+            $email = trim((string) ($data->email ?? ''));
+            $userEmail = $email !== ''
+                ? $email
+                : $this->makeUniquePlaceholderEmail($data->firstName, $data->lastName);
 
             $patientUser = $this->patientRepository->createPatientUser([
                 'first_name' => $data->firstName,
                 'middle_name' => $data->middleName,
                 'last_name' => $data->lastName,
-                'email' => $internalEmail,
+                'email' => $userEmail,
                 'password' => Str::password(40),
                 'role' => UserRole::Patient,
                 'is_active' => true,
             ]);
 
-            $fileNo = $this->makeUniqueFileNo($data->therapistUserId);
+            $fileNo = $this->generateFileNo();
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
@@ -49,7 +52,7 @@ class PatientService implements IPatientService
                 'gender' => $data->gender,
                 'dob' => $data->dob,
                 'phone' => $data->phone,
-                'email' => null,
+                'email' => $email !== '' ? $email : null,
                 'address' => null,
                 'profession' => null,
                 'educational_level' => null,
@@ -150,25 +153,25 @@ class PatientService implements IPatientService
         return $email;
     }
 
-    private function makeUniqueFileNo(int $therapistUserId): string
+    private function generateFileNo(): string
     {
-        $maxNumber = Patient::query()
-            ->whereNotNull('file_no')
-            ->where('file_no', 'like', 'P-%')
-            ->whereHas('user', function ($q) use ($therapistUserId): void {
-                $q->whereHas('patientTherapists', function ($rel) use ($therapistUserId): void {
-                    $rel->where('users.id', $therapistUserId);
-                });
-            })
-            ->get()
-            ->map(function (Patient $p): int {
-                $suffix = str_replace('P-', '', (string) $p->file_no);
+        $baseQuery = fn () => DB::table('patients')->where('file_no', 'like', 'P-%');
 
-                return is_numeric($suffix) ? (int) $suffix : 0;
-            })
-            ->max();
+        $latest = match (DB::connection()->getDriverName()) {
+            'pgsql' => $baseQuery()
+                ->orderByRaw('CAST(SUBSTRING(file_no FROM 3) AS INTEGER) DESC')
+                ->value('file_no'),
+            default => $baseQuery()
+                ->orderByRaw('CAST(SUBSTR(file_no, 3) AS INTEGER) DESC')
+                ->value('file_no'),
+        };
 
-        $next = ($maxNumber ?? 0) + 1;
+        if (blank($latest)) {
+            return 'P-0001';
+        }
+
+        $number = (int) substr((string) $latest, 2);
+        $next = $number + 1;
 
         return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }

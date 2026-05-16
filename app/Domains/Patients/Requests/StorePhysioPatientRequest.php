@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
+use Illuminate\Validation\Rule;
+
 final class StorePhysioPatientRequest
 {
     /**
@@ -18,6 +20,12 @@ final class StorePhysioPatientRequest
             'createForm.dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'createForm.gender' => ['required', 'string', 'in:male,female'],
             'createForm.phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'createForm.email' => [
+                'nullable',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email'),
+            ],
         ];
     }
 
@@ -34,6 +42,8 @@ final class StorePhysioPatientRequest
             'createForm.gender.required' => 'Gender is required.',
             'createForm.phone.required' => 'Phone number is required.',
             'createForm.phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'createForm.email.email' => 'Please enter a valid email address.',
+            'createForm.email.unique' => 'This email address is already registered.',
         ];
     }
 }
