@@ -72,6 +72,8 @@
                 $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
+                $patientsListUrl = \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio');
+                $patientNotesUrl = \App\Filament\Physio\Patients\Pages\PatientNotes::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
             @endphp
 
             <div
@@ -82,8 +84,10 @@
             ></div>
 
             {{-- 1. Breadcrumb + page title --}}
-            <p style="font-size: 12px; color: var(--color-text-tertiary);">
-                Patients › {{ $patient->fullName() }}
+            <p class="physio-pp-breadcrumb">
+                <a class="physio-pp-breadcrumb__link" href="{{ $patientsListUrl }}">Patients</a>
+                <span class="physio-pp-breadcrumb__sep">›</span>
+                <span class="physio-pp-breadcrumb__current">{{ $patient->fullName() }}</span>
             </p>
             <p style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px;">
                 {{ $patient->fullName() }}
@@ -112,6 +116,7 @@
                         </button>
                         <button
                             type="button"
+                            wire:click="openDeletePatientModal"
                             style="border: 1px solid rgb(254 202 202); color: rgb(220 38 38); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
                             Delete Patient
@@ -177,13 +182,12 @@
                     <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
                         <p class="physio-pp-stat-label">Quick actions</p>
                         <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                            <button
-                                type="button"
-                                wire:click="editNote"
-                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer;"
+                            <a
+                                href="{{ $patientNotesUrl }}"
+                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer; text-decoration: none; display: inline-block;"
                             >
                                 Add note
-                            </button>
+                            </a>
                             <a
                                 href="{{ $patientFilesUrl }}"
                                 style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; text-decoration: none; display: inline-block;"
@@ -891,6 +895,60 @@
                             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2" wire:loading.attr="disabled">Create Case</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        @endif
+
+        @if ($showDeletePatientModal)
+            <div
+                style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+                wire:click.self="closeDeletePatientModal"
+            >
+                <div
+                    style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                    wire:click.stop
+                >
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+                        <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
+                            <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div style="font-size:16px;font-weight:600;color:#111827;">Delete Patient</div>
+                            <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
+                        </div>
+                    </div>
+
+                    <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
+                        This will remove the patient from your records.
+                        Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
+                    </p>
+
+                    <input
+                        type="text"
+                        wire:model.live="deletePatientConfirmText"
+                        placeholder="Type DELETE here"
+                        style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
+                    >
+
+                    <div style="display:flex;gap:12px;justify-content:flex-end;">
+                        <button
+                            type="button"
+                            wire:click="closeDeletePatientModal"
+                            style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="deletePatient"
+                            @disabled($deletePatientConfirmText !== 'DELETE')
+                            style="padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:{{ $deletePatientConfirmText === 'DELETE' ? '#ef4444' : '#fca5a5' }};color:#fff;transition:background 0.2s;"
+                        >
+                            Delete Patient
+                        </button>
+                    </div>
                 </div>
             </div>
         @endif

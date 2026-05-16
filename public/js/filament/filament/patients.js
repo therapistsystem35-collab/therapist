@@ -126,4 +126,10 @@
     } else {
         attachPatientsPageListeners();
     }
+
+    document.addEventListener('livewire:init', function () {
+        Livewire.on('close-create-patient-modal', function () {
+            closeModal(document.getElementById('patient-create-modal'));
+        });
+    });
 })();

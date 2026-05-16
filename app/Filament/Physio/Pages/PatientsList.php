@@ -7,8 +7,8 @@ namespace App\Filament\Physio\Pages;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
-use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Core\Support\EncryptedId;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
@@ -16,9 +16,13 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class PatientsList extends Page
 {
+    public bool $showAddPatientModal = false;
+
     public string $search = '';
 
     /**
@@ -31,6 +35,7 @@ class PatientsList extends Page
         'dob' => '',
         'gender' => '',
         'phone' => '',
+        'email' => '',
     ];
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
@@ -56,13 +61,63 @@ class PatientsList extends Page
             ->listForTherapist((int) auth()->id(), $this->search !== '' ? $this->search : null);
     }
 
+    public function openAddPatientModal(): void
+    {
+        $this->resetErrorBag();
+        $this->resetValidation();
+        $this->resetCreateForm();
+        $this->showAddPatientModal = true;
+    }
+
+    public function closeAddPatientModal(): void
+    {
+        $this->resetCreateForm();
+        $this->resetErrorBag();
+        $this->resetValidation();
+        $this->showAddPatientModal = false;
+    }
+
     public function createPatient(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->authorize('create', Patient::class);
 
-        $this->validate(StorePhysioPatientRequest::rules(), StorePhysioPatientRequest::messages());
+        $validator = Validator::make(
+            ['createForm' => $this->createForm],
+            StorePhysioPatientRequest::rules(),
+            StorePhysioPatientRequest::messages(),
+        );
+
+        if ($validator->fails()) {
+            $this->setErrorBag($validator->errors());
+            $this->dispatch('scroll-to-first-error');
+
+            return;
+        }
+
+        $phone = trim($this->createForm['phone']);
+        $email = trim((string) ($this->createForm['email'] ?? ''));
+
+        if ($this->phoneExistsForTherapist($phone)) {
+            $this->addError(
+                'createForm.phone',
+                'A patient with this phone number already exists in your records.',
+            );
+            $this->dispatch('scroll-to-first-error');
+
+            return;
+        }
+
+        if ($email !== '' && $this->emailExistsInUsers($email)) {
+            $this->addError(
+                'createForm.email',
+                'This email address is already registered.',
+            );
+            $this->dispatch('scroll-to-first-error');
+
+            return;
+        }
 
         $data = new CreatePatientData(
             therapistUserId: (int) auth()->id(),
@@ -73,19 +128,13 @@ class PatientsList extends Page
             lastName: trim($this->createForm['last_name']),
             dob: $this->createForm['dob'],
             gender: $this->createForm['gender'],
-            phone: trim($this->createForm['phone']),
+            phone: $phone,
+            email: $email !== '' ? $email : null,
         );
 
         $patient = app(CreatePatientAction::class)->execute($data);
 
-        $this->createForm = [
-            'first_name' => '',
-            'middle_name' => '',
-            'last_name' => '',
-            'dob' => '',
-            'gender' => '',
-            'phone' => '',
-        ];
+        $this->closeAddPatientModal();
 
         Notification::make()
             ->title('Patient created')
@@ -113,11 +162,45 @@ class PatientsList extends Page
         return [
             Action::make('createPatient')
                 ->label('+ Add Patient')
-                ->livewireClickHandlerEnabled(false)
-                ->extraAttributes([
-                    'id' => 'open-create-patient-btn',
-                    'data-open-create-patient-modal' => 'true',
-                ]),
+                ->action(fn (): mixed => $this->openAddPatientModal()),
         ];
+    }
+
+    private function resetCreateForm(): void
+    {
+        $this->createForm = [
+            'first_name' => '',
+            'middle_name' => '',
+            'last_name' => '',
+            'dob' => '',
+            'gender' => '',
+            'phone' => '',
+            'email' => '',
+        ];
+    }
+
+    private function phoneExistsForTherapist(string $phone): bool
+    {
+        $therapistUserId = (int) auth()->id();
+
+        $patientUserIds = DB::table('patient_therapist_visits')
+            ->where('therapist_user_id', $therapistUserId)
+            ->pluck('patient_user_id');
+
+        if ($patientUserIds->isEmpty()) {
+            return false;
+        }
+
+        return Patient::query()
+            ->whereIn('user_id', $patientUserIds)
+            ->get()
+            ->contains(fn (Patient $patient): bool => $patient->phone === $phone);
+    }
+
+    private function emailExistsInUsers(string $email): bool
+    {
+        return DB::table('users')
+            ->where('email', $email)
+            ->exists();
     }
 }

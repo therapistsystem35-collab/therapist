@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Pages;
 
 use App\Domains\Injuries\Actions\CloseCaseAction;
+use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentAction;
@@ -82,6 +83,10 @@ class PatientCaseDetail extends Page
     public ?string $caseUploadCategory = null;
 
     public ?int $deletingDocumentId = null;
+
+    public bool $showDeleteCaseModal = false;
+
+    public string $deleteConfirmText = '';
 
     protected static ?string $slug = 'patients/case';
 
@@ -303,6 +308,36 @@ class PatientCaseDetail extends Page
         ]);
         $this->showCloseConfirm = false;
         $this->dispatch('notify', message: 'Case closed.');
+    }
+
+    public function openDeleteCaseModal(): void
+    {
+        $this->deleteConfirmText = '';
+        $this->showDeleteCaseModal = true;
+    }
+
+    public function closeDeleteCaseModal(): void
+    {
+        $this->deleteConfirmText = '';
+        $this->showDeleteCaseModal = false;
+    }
+
+    public function deleteCase(): void
+    {
+        if ($this->deleteConfirmText !== 'DELETE') {
+            return;
+        }
+
+        $this->authorizePatientOwnership((int) $this->patient->id);
+        $this->authorizeCaseBelongsToPatient($this->case->id, (int) $this->patient->user_id);
+
+        app(DeleteCaseAction::class)->execute($this->case->id);
+
+        session()->flash('success', 'Case deleted successfully.');
+
+        $this->redirect(
+            PatientCases::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio')
+        );
     }
 
     public function reopenCase(): void
