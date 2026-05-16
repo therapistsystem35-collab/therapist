@@ -297,15 +297,30 @@ class Therapists extends Page
             ->send();
     }
 
-    // ── Called from table row delete button ──
-    public function deleteTherapist(int $therapistId): void
+    public function confirmDeleteTherapist(int $therapistId): void
     {
-        $this->deleteAction->execute($therapistId);
+        try {
+            $this->deleteAction->execute($therapistId);
+        } catch (\DomainException $exception) {
+            Notification::make()
+                ->title('Cannot delete therapist')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-delete-therapist-modal');
+
+            return;
+        }
+
+        $this->resetPage();
 
         Notification::make()
             ->title('Therapist deleted')
-            ->danger()
+            ->success()
             ->send();
+
+        $this->dispatch('close-delete-therapist-modal');
     }
 
     // ── Provides therapist list to the blade view ──

@@ -194,7 +194,13 @@ Preferred edit open: pass row data from Blade to avoid extra round-trip when pos
 
 ## Confirm / delete dialogs
 
-Small confirmations may use Filament `Action::make()->requiresConfirmation()` on tables. Destructive + complex forms still use `<x-form-modal>`.
+Use `<x-confirm-modal>` (same Alpine `x-show` pattern as form modals — **never** `wire:click` to open).
+
+- Open instantly: pass row data from Blade into Alpine (`openDeleteModal(id, @js($name))`).
+- Confirm: `await $wire.confirmDeleteEntity(id)` — server runs only on confirm.
+- Close on response: PHP dispatches `close-{entity}-modal`; Alpine `closeDeleteModal()` clears state.
+
+Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resources only.
 
 ## Checklist for every new modal
 

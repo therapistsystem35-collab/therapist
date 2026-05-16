@@ -249,6 +249,47 @@ select.tm-input {
     pointer-events: none;
 }
 
+.tm-modal--confirm {
+    max-width: 28rem;
+}
+
+.tm-confirm-body {
+    padding: 1.1rem 1.5rem 0.25rem;
+}
+
+.tm-confirm-text {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    color: #374151;
+    line-height: 1.55;
+}
+
+.tm-confirm-name {
+    color: #111827;
+}
+
+.tm-confirm-hint {
+    margin: 0;
+    font-size: 0.78rem;
+    color: #6b7280;
+    line-height: 1.5;
+}
+
+.tm-footer--confirm {
+    margin-top: 1rem;
+}
+
+.tm-btn--danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #dc2626;
+}
+
+.tm-btn--danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
 .tm-error {
     font-size: 0.73rem;
     color: #ef4444;

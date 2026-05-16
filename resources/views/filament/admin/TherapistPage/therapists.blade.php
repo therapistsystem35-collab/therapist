@@ -5,9 +5,38 @@
 
     <div
         class="admin-page-shell"
-        x-data="{ createModalOpen: false }"
+        x-data="{
+            createModalOpen: false,
+            deleteModalOpen: false,
+            deleteConfirming: false,
+            pendingDeleteTherapistId: null,
+            pendingDeleteTherapistName: '',
+            openDeleteModal(id, name) {
+                this.pendingDeleteTherapistId = id;
+                this.pendingDeleteTherapistName = name;
+                this.deleteModalOpen = true;
+            },
+            closeDeleteModal() {
+                this.deleteModalOpen = false;
+                this.deleteConfirming = false;
+                this.pendingDeleteTherapistId = null;
+                this.pendingDeleteTherapistName = '';
+            },
+            async confirmDeleteTherapist() {
+                if (this.deleteConfirming || this.pendingDeleteTherapistId === null) {
+                    return;
+                }
+                this.deleteConfirming = true;
+                try {
+                    await $wire.confirmDeleteTherapist(this.pendingDeleteTherapistId);
+                } finally {
+                    this.deleteConfirming = false;
+                }
+            },
+        }"
         x-on:close-create-therapist-modal.window="createModalOpen = false; $wire.resetCreateForm()"
-        x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+        x-on:close-delete-therapist-modal.window="closeDeleteModal()"
+        x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell__card therapists-page">
             <section class="therapists-page__toolbar" aria-label="Therapist filters">
@@ -165,8 +194,7 @@
                                                 <button
                                                     type="button"
                                                     class="therapists-page__action-btn therapists-page__action-btn--danger"
-                                                    wire:click="deleteTherapist({{ $profile->id }})"
-                                                    wire:confirm="Are you sure you want to delete this therapist?"
+                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($profile->user->fullName()))"
                                                     aria-label="Delete">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                         <path d="M3 6h18"/><path d="M8 6V4h8v2"/>
@@ -286,6 +314,8 @@
         </div>
 
         @include('filament.admin.TherapistPage.AddTherapist')
+
+        @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>
 
     <script src="{{ asset('js/filament/form-modal-validation.js') }}"></script>
