@@ -1,8 +1,14 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
-    <div class="admin-page-shell">
+    <div
+        class="admin-page-shell"
+        x-data="{ createModalOpen: false }"
+        x-on:close-create-therapist-modal.window="createModalOpen = false; $wire.resetCreateForm()"
+        x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+    >
         <div class="admin-page-shell__card therapists-page">
             <section class="therapists-page__toolbar" aria-label="Therapist filters">
                 <div class="therapists-page__filterbar">
@@ -40,7 +46,11 @@
                     </div>
 
                     <div class="therapists-page__filterbar-right" aria-label="Top action">
-                        <button class="therapists-page__primary-btn" type="button" data-at-open>
+                        <button
+                            class="therapists-page__primary-btn"
+                            type="button"
+                            x-on:click="createModalOpen = true; $dispatch('reset-therapist-create-client-errors')"
+                        >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14"></path>
                                 <path d="M5 12h14"></path>
@@ -278,11 +288,12 @@
             @endif
 
         </div>
+
+        @include('filament.admin.TherapistPage.AddTherapist')
     </div>
 
-    @include('filament.admin.TherapistPage.AddTherapist')
-
-    <script src="{{ asset('js/filament/Therapist/AddTherapistJS.js') }}"></script>
+    <script src="{{ asset('js/filament/form-modal-validation.js') }}"></script>
+    <script src="{{ asset('js/filament/Therapist/therapist-create-form.js') }}"></script>
 
     <script>
         // Scroll to top of table after Livewire page change

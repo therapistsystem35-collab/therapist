@@ -20,8 +20,10 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Livewire\WithPagination;
+use Throwable;
 use UnitEnum;
 
 class Therapists extends Page
@@ -208,31 +210,67 @@ class Therapists extends Page
         ];
     }
 
-    public function updated(string $propertyName, mixed $value = null): void
+    public function resetCreateForm(): void
     {
-        if (! str_starts_with($propertyName, 'createData.')) {
+        $this->resetValidation();
+        $this->reset('createData');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function submitNewTherapist(array $data): void
+    {
+        $this->createData = $data;
+
+        $validator = Validator::make(
+            ['createData' => $this->createData],
+            $this->rules(),
+            $this->messages(),
+        );
+
+        if ($validator->fails()) {
+            $this->notifyCreateTherapistFailed($validator->errors()->first());
+            $this->closeCreateTherapistModal();
+
             return;
         }
 
-        $this->validateOnly($propertyName);
-    }
+        try {
+            $dto = CreateTherapistDTO::fromArray($this->createData);
 
-    // ── Called from Add Therapist modal form submit ──
-    public function createTherapist(): void
-    {
-        $this->validate();
+            $this->createAction->execute($dto);
+        } catch (Throwable $throwable) {
+            $this->notifyCreateTherapistFailed(
+                'An unexpected error occurred while creating the therapist. Please try again.',
+            );
 
-        $dto = CreateTherapistDTO::fromArray($this->createData);
+            $this->closeCreateTherapistModal();
 
-        $this->createAction->execute($dto);
+            throw $throwable;
+        }
 
-        $this->reset('createData');
-
-        $this->dispatch('close-add-therapist');
+        $this->resetPage();
 
         Notification::make()
             ->title('Therapist created successfully')
             ->success()
+            ->send();
+
+        $this->closeCreateTherapistModal();
+    }
+
+    private function closeCreateTherapistModal(): void
+    {
+        $this->dispatch('close-create-therapist-modal');
+    }
+
+    private function notifyCreateTherapistFailed(?string $message = null): void
+    {
+        Notification::make()
+            ->title('Could not create therapist')
+            ->body($message ?? 'Please correct the errors and try again.')
+            ->danger()
             ->send();
     }
 
