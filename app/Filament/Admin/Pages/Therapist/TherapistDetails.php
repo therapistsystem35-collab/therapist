@@ -275,22 +275,25 @@ class TherapistDetails extends Page
             ->send();
     }
 
-    public function toggleStatus(): void
+    public function toggleTherapistActive(): void
+    {
+        $this->setTherapistActive(! $this->isActive);
+    }
+
+    public function setTherapistActive(bool $isActive): void
     {
         if ($this->therapistId === null || $this->therapistId <= 0) {
             return;
         }
 
-        $newStatus = ! $this->isActive;
+        $this->toggleAction->execute((int) $this->therapistId, $isActive);
 
-        $this->toggleAction->execute((int) $this->therapistId, $newStatus);
-
-        $this->isActive = $newStatus;
-        $this->accountStatus = $newStatus ? 'Active' : 'Suspended';
+        $this->isActive = $isActive;
+        $this->accountStatus = $isActive ? 'Active' : 'Suspended';
 
         Notification::make()
-            ->title($newStatus ? 'Therapist activated successfully' : 'Therapist suspended successfully')
-            ->status($newStatus ? 'success' : 'warning')
+            ->title($isActive ? 'Therapist activated' : 'Therapist deactivated')
+            ->status($isActive ? 'success' : 'warning')
             ->send();
     }
 

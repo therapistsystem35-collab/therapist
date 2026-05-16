@@ -18,10 +18,19 @@
     justify-content: center;
     padding: 2rem 1rem;
     overflow-y: auto;
+    pointer-events: none;
 }
 
 .tm-overlay.is-open {
     display: flex;
+    pointer-events: auto;
+}
+
+/* Edit modal on therapist details — never block the page when closed */
+#et-overlay.tm-overlay:not(.is-open) {
+    display: none !important;
+    pointer-events: none !important;
+    visibility: hidden;
 }
 
 .tm-modal {

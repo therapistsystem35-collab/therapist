@@ -163,23 +163,10 @@
                                             </span>
                                         </td>
                                         <td class="therapists-page__col-active">
-                                            <button
-                                                type="button"
-                                                role="switch"
-                                                class="therapists-page__toggle {{ $profile->user->is_active ? 'is-on' : '' }}"
-                                                aria-checked="{{ $profile->user->is_active ? 'true' : 'false' }}"
-                                                aria-label="{{ $profile->user->is_active ? 'Deactivate therapist' : 'Activate therapist' }}"
-                                                wire:click="setTherapistActive({{ $profile->id }}, @js(! (bool) $profile->user->is_active))"
-                                                wire:loading.attr="disabled"
-                                                wire:target="setTherapistActive"
-                                            >
-                                                <span class="therapists-page__toggle-track" aria-hidden="true">
-                                                    <span class="therapists-page__toggle-thumb"></span>
-                                                </span>
-                                                <span class="therapists-page__toggle-label" wire:loading.remove wire:target="setTherapistActive">
-                                                    {{ $profile->user->is_active ? 'On' : 'Off' }}
-                                                </span>
-                                            </button>
+                                            <x-therapist-active-toggle
+                                                :is-active="(bool) $profile->user->is_active"
+                                                wire:click="setTherapistActive({{ $profile->id }}, {{ json_encode(! (bool) $profile->user->is_active) }})"
+                                            />
                                         </td>
                                         <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
                                             <div class="therapists-page__row-actions" role="group">

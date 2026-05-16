@@ -13,14 +13,13 @@
 @endphp
 
 <div
-    class="tm-overlay @if ($alpineShow === null) is-open @endif"
+    @class(['tm-overlay', 'is-open' => $alpineShow === null])
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
     @if ($alpineShow !== null)
-        x-show="{{ $alpineShow }}"
+        x-bind:class="{ 'is-open': {{ $alpineShow }} }"
         x-cloak
-        x-transition.opacity.duration.150ms
     @endif
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
