@@ -71,7 +71,7 @@
                     {{-- Loading overlay --}}
                     <div
                         wire:loading
-                        wire:target="gotoPage,search,status,planId"
+                        wire:target="gotoPage,search,status,planId,setTherapistActive"
                         class="therapists-page__table-loading"
                     >
                         <div class="therapists-page__table-loading-bar"></div>
@@ -80,7 +80,7 @@
                     {{-- Dim the table while loading --}}
                     <div
                         wire:loading
-                        wire:target="gotoPage,search,status,planId"
+                        wire:target="gotoPage,search,status,planId,setTherapistActive"
                         class="therapists-page__table-loading-dim"
                     ></div>
 
@@ -94,7 +94,8 @@
                                     <th>Email</th>
                                     <th>Subscription</th>
                                     <th>Account</th>
-                                    <th class="therapists-page__actions-col" style="min-width:120px;width:120px;white-space:nowrap;padding:0 12px;">Actions</th>
+                                    <th class="therapists-page__col-active">Active</th>
+                                    <th class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -132,7 +133,26 @@
                                                 {{ $profile->user->is_active ? 'Active' : 'Suspended' }}
                                             </span>
                                         </td>
-                                        <td class="therapists-page__actions-col" style="min-width:120px;width:120px;white-space:nowrap;padding:0 12px;">
+                                        <td class="therapists-page__col-active">
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                class="therapists-page__toggle {{ $profile->user->is_active ? 'is-on' : '' }}"
+                                                aria-checked="{{ $profile->user->is_active ? 'true' : 'false' }}"
+                                                aria-label="{{ $profile->user->is_active ? 'Deactivate therapist' : 'Activate therapist' }}"
+                                                wire:click="setTherapistActive({{ $profile->id }}, @js(! (bool) $profile->user->is_active))"
+                                                wire:loading.attr="disabled"
+                                                wire:target="setTherapistActive"
+                                            >
+                                                <span class="therapists-page__toggle-track" aria-hidden="true">
+                                                    <span class="therapists-page__toggle-thumb"></span>
+                                                </span>
+                                                <span class="therapists-page__toggle-label" wire:loading.remove wire:target="setTherapistActive">
+                                                    {{ $profile->user->is_active ? 'On' : 'Off' }}
+                                                </span>
+                                            </button>
+                                        </td>
+                                        <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
                                             <div class="therapists-page__row-actions" role="group">
                                                 <a class="therapists-page__action-btn"
                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
@@ -142,32 +162,8 @@
                                                         <circle cx="12" cy="12" r="3"/>
                                                     </svg>
                                                 </a>
-                                                @if ($profile->user->is_active)
-                                                    <button
-                                                        type="button"
-                                                        class="therapists-page__action-btn therapists-page__action-btn--danger"
-                                                        wire:click="toggleStatus({{ $profile->id }})"
-                                                        wire:confirm="Are you sure you want to suspend this therapist?"
-                                                        aria-label="Suspend">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                            <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
-                                                            <path d="M6 14h12l-2 8H8l-2-8Z"/>
-                                                        </svg>
-                                                    </button>
-                                                @else
-                                                    <button
-                                                        type="button"
-                                                        class="therapists-page__action-btn"
-                                                        wire:click="toggleStatus({{ $profile->id }})"
-                                                        wire:confirm="Are you sure you want to activate this therapist?"
-                                                        aria-label="Activate">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                            <path d="M18.5 14.5V6.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8"/>
-                                                            <path d="M6 14h12l-2 8H8l-2-8Z"/>
-                                                        </svg>
-                                                    </button>
-                                                @endif
                                                 <button
+                                                    type="button"
                                                     class="therapists-page__action-btn therapists-page__action-btn--danger"
                                                     wire:click="deleteTherapist({{ $profile->id }})"
                                                     wire:confirm="Are you sure you want to delete this therapist?"
@@ -182,7 +178,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="therapists-page__empty">
+                                        <td colspan="7" class="therapists-page__empty">
                                             No therapists found.
                                         </td>
                                     </tr>

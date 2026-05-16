@@ -14,7 +14,6 @@ use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -287,31 +286,15 @@ class Therapists extends Page
             ->send();
     }
 
-    // ── Called from table row suspend/activate toggle ──
-    public function toggleTherapistStatus(int $therapistId, bool $isActive): void
+    /** Active toggle in the therapists list table. */
+    public function setTherapistActive(int $therapistId, bool $isActive): void
     {
         $this->toggleAction->execute($therapistId, $isActive);
 
         Notification::make()
-            ->title($isActive ? 'Therapist activated' : 'Therapist suspended')
+            ->title($isActive ? 'Therapist activated' : 'Therapist deactivated')
             ->status($isActive ? 'success' : 'warning')
             ->send();
-    }
-
-    /** Resume/suspend from the list row (single id; target state derived from current profile). */
-    public function toggleStatus(int $therapistId): void
-    {
-        $profile = TherapistProfile::query()
-            ->with('user')
-            ->find($therapistId);
-
-        if ($profile === null || $profile->user === null) {
-            return;
-        }
-
-        $newActive = ! ((bool) $profile->user->is_active);
-
-        $this->toggleTherapistStatus($therapistId, $newActive);
     }
 
     // ── Called from table row delete button ──
