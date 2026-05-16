@@ -9,6 +9,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Domains\Patients\Models\Patient;
+use App\Core\Support\EncryptedId;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -91,7 +92,7 @@ class PatientsList extends Page
             ->success()
             ->send();
 
-        $this->redirect(PatientProfile::getUrl(['patient_id' => $patient->id], panel: 'physio'));
+        $this->redirect(PatientProfile::getUrl(['patient_id' => EncryptedId::encode((int) $patient->id)], panel: 'physio'));
     }
 
     public function getTitle(): string

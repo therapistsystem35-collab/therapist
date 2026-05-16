@@ -50,7 +50,7 @@
                                     $initials = '?';
                                 }
                                 $hasEmail = $patient->email !== null && trim((string) $patient->email) !== '';
-                                $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => $patient->id], panel: 'physio');
+                                $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
                             @endphp
                             <tr
                                 class="physio-patients-row patient-row"

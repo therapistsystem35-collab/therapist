@@ -12,11 +12,11 @@
     <p class="pcd-breadcrumb">
         <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
         <span class="pcd-breadcrumb__sep">›</span>
-        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id={{ $patient->id }}">
+        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)">
             {{ $patient->fullName() }}
         </a>
         <span class="pcd-breadcrumb__sep">›</span>
-        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ $patient->id }}">Cases</a>
+        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id=@eid($patient->id)">Cases</a>
         <span class="pcd-breadcrumb__sep">›</span>
         <span class="pcd-breadcrumb__current">{{ $case->title ?? 'Case Detail' }}</span>
     </p>
@@ -136,7 +136,7 @@
                         <td class="pcd-table__td pcd-table__td--right">
                             <a
                                 class="pcd-btn-view"
-                                href="{{ \Filament\Facades\Filament::getUrl() }}/patients/session?patient_id={{ $patient->id }}&case_id={{ $case->id }}&session_id={{ $session->id }}"
+                                href="{{ \Filament\Facades\Filament::getUrl() }}/patients/session?patient_id=@eid($patient->id)&case_id=@eid($case->id)&session_id=@eid($session->id)"
                             >View</a>
                         </td>
                     </tr>

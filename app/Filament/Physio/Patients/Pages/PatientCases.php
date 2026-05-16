@@ -7,6 +7,9 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use Filament\Pages\Page;
@@ -14,6 +17,11 @@ use Illuminate\Support\Collection;
 
 class PatientCases extends Page
 {
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
+
+    public string $encryptedPatientId = '';
+
     public Patient $patient;
 
     public Collection $cases;
@@ -57,14 +65,12 @@ class PatientCases extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $patientId = request()->query('patient_id');
-
-        if (! $patientId) {
-            abort(404);
-        }
+        $patientId = $this->decryptPatientId();
+        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)
-            ->findForTherapist((int) $patientId, (int) auth()->id());
+            ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {
             abort(404);

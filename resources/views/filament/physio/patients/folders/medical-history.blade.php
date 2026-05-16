@@ -17,7 +17,7 @@
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id={{ $patient->id }}"
+    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)"
        style="color:#9ca3af; text-decoration:none;">
       {{ $patient->fullName() }}
     </a>

@@ -11,6 +11,9 @@ use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Interface\Services\IRehabilitationService;
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use Filament\Pages\Page;
@@ -69,13 +72,12 @@ class PatientRehabilitation extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $patientId = request()->query('patient_id');
-        if (! $patientId) {
-            abort(404);
-        }
+        $patientId = $this->decryptPatientId();
+        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)
-            ->findForTherapist((int) $patientId, (int) auth()->id());
+            ->findForTherapist($patientId, $this->therapistUserId());
         if (! $patient) {
             abort(404);
         }

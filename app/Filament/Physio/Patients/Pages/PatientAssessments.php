@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Actions\CreateFormEntryAction;
@@ -16,6 +19,11 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PatientAssessments extends Page
 {
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
+
+    public string $encryptedPatientId = '';
+
     protected static ?string $slug = 'patients/assessments';
 
     protected string $view = 'filament.physio.patients.folders.assessments';
@@ -69,13 +77,12 @@ class PatientAssessments extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $patientId = request()->query('patient_id');
-        if (! $patientId) {
-            abort(404);
-        }
+        $patientId = $this->decryptPatientId();
+        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)
-            ->findForTherapist((int) $patientId, (int) auth()->id());
+            ->findForTherapist($patientId, $this->therapistUserId());
         if (! $patient) {
             abort(404);
         }

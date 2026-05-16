@@ -21,6 +21,9 @@ use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -31,8 +34,14 @@ use Livewire\WithFileUploads;
 
 class PatientCaseDetail extends Page
 {
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
     use ManagesTemplateAssessments;
     use WithFileUploads;
+
+    public string $encryptedPatientId = '';
+
+    public string $encryptedCaseId = '';
 
     public Patient $patient;
 
@@ -95,15 +104,16 @@ class PatientCaseDetail extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $patientId = request()->query('patient_id');
-        $caseId = request()->query('case_id');
+        $patientId = $this->decryptPatientId();
+        $caseId = $this->decryptCaseId();
 
-        if (! $patientId || ! $caseId) {
-            abort(404);
-        }
+        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->encryptedCaseId = EncryptedId::encode($caseId);
+
+        $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)
-            ->findForTherapist((int) $patientId, (int) auth()->id());
+            ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {
             abort(404);
@@ -111,8 +121,10 @@ class PatientCaseDetail extends Page
 
         $this->patient = $patient;
 
+        $this->authorizeCaseBelongsToPatient($caseId, (int) $this->patient->user_id);
+
         $case = app(IInjuryService::class)
-            ->findForPatient((int) $caseId, $this->patient->user_id);
+            ->findForPatient($caseId, $this->patient->user_id);
 
         if (! $case) {
             abort(404);

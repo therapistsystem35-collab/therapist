@@ -21,6 +21,9 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Models\FormEntry;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
@@ -29,7 +32,12 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PatientProfile extends Page
 {
-    public ?int $patientId = null;
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
+
+    public string $encryptedPatientId = '';
+
+    private int $patientId = 0;
 
     public int $assessmentsCount = 0;
 
@@ -152,14 +160,11 @@ class PatientProfile extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $id = (int) request()->query('patient_id', 0);
-        if ($id <= 0) {
-            abort(404);
-        }
+        $this->patientId = $this->decryptPatientId();
+        $this->encryptedPatientId = EncryptedId::encode($this->patientId);
+        $this->authorizePatientOwnership($this->patientId);
 
-        $this->patientId = $id;
-
-        $patient = app(IPatientService::class)->findForTherapist($id, (int) auth()->id());
+        $patient = app(IPatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
 
         if ($patient === null) {
             abort(404);
@@ -265,11 +270,11 @@ class PatientProfile extends Page
 
     public function getPatientProperty(): ?Patient
     {
-        if ($this->patientId === null || $this->patientId <= 0) {
+        if ($this->patientId <= 0) {
             return null;
         }
 
-        $patient = app(IPatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
+        $patient = app(IPatientService::class)->findForTherapist($this->patientId, $this->therapistUserId());
         if ($patient !== null) {
             $patient->loadMissing([
                 'medicationHistory' => static function ($query): void {

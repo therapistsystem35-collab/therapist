@@ -20,6 +20,9 @@ use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -27,7 +30,15 @@ use Illuminate\Database\Eloquent\Collection;
 
 class PatientSessionDetail extends Page
 {
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
     use ManagesTemplateAssessments;
+
+    public string $encryptedPatientId = '';
+
+    public string $encryptedCaseId = '';
+
+    public string $encryptedSessionId = '';
 
     protected static ?string $slug = 'patients/session';
 
@@ -115,16 +126,18 @@ class PatientSessionDetail extends Page
         $this->exercises = new Collection;
         $this->availableExercises = new Collection;
 
-        $patientId = request()->query('patient_id');
-        $caseId = request()->query('case_id');
-        $sessionId = request()->query('session_id');
+        $patientId = $this->decryptPatientId();
+        $caseId = $this->decryptCaseId();
+        $sessionId = $this->decryptSessionId();
 
-        if (! $patientId || ! $caseId || ! $sessionId) {
-            abort(404);
-        }
+        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->encryptedCaseId = EncryptedId::encode($caseId);
+        $this->encryptedSessionId = EncryptedId::encode($sessionId);
+
+        $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)
-            ->findForTherapist((int) $patientId, (int) auth()->id());
+            ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {
             abort(404);
@@ -132,8 +145,10 @@ class PatientSessionDetail extends Page
 
         $this->patient = $patient;
 
+        $this->authorizeCaseBelongsToPatient($caseId, (int) $this->patient->user_id);
+
         $case = app(IInjuryService::class)
-            ->findForPatient((int) $caseId, $this->patient->user_id);
+            ->findForPatient($caseId, $this->patient->user_id);
 
         if (! $case) {
             abort(404);
@@ -141,8 +156,10 @@ class PatientSessionDetail extends Page
 
         $this->case = $case;
 
+        $this->authorizeSessionBelongsToCase($sessionId, $caseId);
+
         $session = app(ISessionService::class)
-            ->findById((int) $sessionId);
+            ->findById($sessionId);
 
         if (! $session || $session->injury_id !== $this->case->id) {
             abort(404);
@@ -248,8 +265,8 @@ class PatientSessionDetail extends Page
 
         $this->redirect(
             Filament::getUrl()
-            .'/patients/case?patient_id='.$this->patient->id
-            .'&case_id='.$this->case->id
+            .'/patients/case?patient_id='.rawurlencode(EncryptedId::encode((int) $this->patient->id))
+            .'&case_id='.rawurlencode(EncryptedId::encode((int) $this->case->id))
         );
     }
 

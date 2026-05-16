@@ -19,7 +19,7 @@
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id={{ $patient->id }}"
+    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)"
        style="color:#9ca3af; text-decoration:none;">
       {{ $patient->fullName() }}
     </a>
@@ -171,7 +171,7 @@
 
           {{-- Actions --}}
           <td style="padding:14px 24px 14px 12px;">
-            <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id={{ $patient->id }}&case_id={{ $case->id }}"
+            <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
                style="font-size:12px; font-weight:500; color:#185FA5;
                       border:1px solid #B5D4F4; border-radius:8px;
                       padding:6px 14px; text-decoration:none;

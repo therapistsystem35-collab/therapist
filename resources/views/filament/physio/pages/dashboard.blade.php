@@ -71,7 +71,7 @@
                         <span class="avatar">{{ strtoupper($patient->initials()) }}</span>
                         <span class="name">{{ $patient->fullName() }}</span>
                         <a
-                            href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => $patient->id], panel: 'physio') }}"
+                            href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio') }}"
                             class="view-btn"
                         >View details</a>
                     </div>

@@ -67,10 +67,10 @@
                 $rehabCount = $patient->previousRehabilation()->count();
                 $documentsCount = $patient->documents()->count();
 
-                $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
-                $surgicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientSurgicalHistory::getUrl(['patient_id' => $patientId], panel: 'physio');
-                $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $patientId], panel: 'physio');
-                $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $patientId], panel: 'physio');
+                $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
+                $surgicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientSurgicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
+                $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
+                $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
             @endphp
 
@@ -98,7 +98,7 @@
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
                         <button
                             type="button"
-                            onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ $patient->id }}'"
+                            onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'"
                             style="background: #185fa5; color: #fff; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
                             + New Case
@@ -743,7 +743,7 @@
                 </p>
 
                 <div class="physio-pp-folder-grid">
-                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ $patient->id }}'">
+                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
                         <div class="physio-pp-folder-icon" style="background: #e6f1fb;">
                             <i class="ti ti-folder" style="color: #185fa5;" aria-hidden="true"></i>
                         </div>
@@ -785,7 +785,7 @@
                         <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Previous rehab records</p>
                     </a>
 
-                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/assessments?patient_id={{ $patient->id }}'">
+                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/assessments?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
                         <div class="physio-pp-folder-icon" style="background: #e1f5ee;">
                             <i class="ti ti-clipboard-list" style="color: #0f6e56;" aria-hidden="true"></i>
                         </div>

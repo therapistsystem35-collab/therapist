@@ -1,14 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Pages\Page;
 
 class PatientFolder extends Page
 {
-    public ?int $patientId = null;
+    use AuthorizesPhysioPatientAccess;
+    use DecryptsRouteIds;
+
+    public string $encryptedPatientId = '';
+
+    private int $patientId = 0;
 
     public ?int $folderId = null;
 
@@ -30,7 +41,19 @@ class PatientFolder extends Page
 
     public function mount(): void
     {
-        $this->patientId = (int) request()->get('patient_id', 1);
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $this->patientId = $this->decryptPatientId();
+        $this->encryptedPatientId = EncryptedId::encode($this->patientId);
+        $this->authorizePatientOwnership($this->patientId);
+
+        $patient = app(IPatientService::class)
+            ->findForTherapist($this->patientId, $this->therapistUserId());
+
+        if ($patient !== null) {
+            $this->patientName = $patient->fullName();
+        }
+
         $this->folderId = (int) request()->get('folder_id', 1);
         $folderName = trim((string) request()->get('folder_name', ''));
         $folderType = (string) request()->get('folder_type', 'notes');
@@ -65,7 +88,7 @@ class PatientFolder extends Page
     {
         return [
             route(PatientsList::getRouteName()) => 'Patients',
-            PatientProfile::getUrl(['patient_id' => $this->patientId]) => $this->patientName,
+            PatientProfile::getUrl(['patient_id' => $this->encryptedPatientId]) => $this->patientName,
             null => $this->getTitle(),
         ];
     }
