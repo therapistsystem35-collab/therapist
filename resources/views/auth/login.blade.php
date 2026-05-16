@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — TheraLink</title>
-    <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
 </head>
 <body>
     <div class="login-page">
@@ -16,7 +16,6 @@
                         alt="TheraLink Logo"
                         class="login-card__logo"
                         loading="eager"
-                        style="height: 72px; width: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;"
                     >
                 </div>
                 <p class="login-card__tagline">Therapist Management System</p>
