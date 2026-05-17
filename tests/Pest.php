@@ -2,6 +2,31 @@
 
 /*
 |--------------------------------------------------------------------------
+| Test environment (must run before Laravel boots)
+|--------------------------------------------------------------------------
+|
+| Docker Compose injects DB_DATABASE=therapist into the app container.
+| PHPUnit does not override existing environment variables, so we force the
+| testing database here before any test (or Pest.php) loads the application.
+|
+*/
+
+foreach ([
+    'APP_ENV' => 'testing',
+    'DB_CONNECTION' => 'pgsql',
+    'DB_HOST' => 'postgres',
+    'DB_PORT' => '5432',
+    'DB_DATABASE' => 'therapist_testing',
+    'DB_USERNAME' => 'therapist',
+    'DB_PASSWORD' => 'secret',
+] as $key => $value) {
+    putenv("{$key}={$value}");
+    $_ENV[$key] = $value;
+    $_SERVER[$key] = $value;
+}
+
+/*
+|--------------------------------------------------------------------------
 | Test Case
 |--------------------------------------------------------------------------
 |

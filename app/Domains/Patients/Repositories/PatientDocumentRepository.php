@@ -14,7 +14,6 @@ class PatientDocumentRepository implements IPatientDocumentRepository
     {
         return PatientDocument::query()
             ->where('user_id', $patientUserId)
-            ->with('uploader')
             ->orderByDesc('created_at')
             ->get();
     }

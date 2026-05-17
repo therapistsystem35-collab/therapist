@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Interface\Services;
 
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\PatientDocument;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 interface IPatientDocumentService
@@ -17,4 +18,6 @@ interface IPatientDocumentService
     public function upload(UploadPatientDocumentData $data): PatientDocument;
 
     public function delete(PatientDocument $document): void;
+
+    public function temporaryDownloadUrl(PatientDocument $document, ?DateTimeInterface $expiresAt = null): string;
 }
