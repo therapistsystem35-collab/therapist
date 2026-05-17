@@ -112,7 +112,7 @@ class Therapists extends Page
         return [
             'createData.email' => [
                 'required',
-                'email:rfc,dns',
+                'email:rfc',
                 'unique:users,email',
             ],
             'createData.password' => [
@@ -221,6 +221,7 @@ class Therapists extends Page
     public function submitNewTherapist(array $data): void
     {
         $this->createData = $data;
+        $this->createData['email'] = trim((string) ($this->createData['email'] ?? ''));
 
         $validator = Validator::make(
             ['createData' => $this->createData],

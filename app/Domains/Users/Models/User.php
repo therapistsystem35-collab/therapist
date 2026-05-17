@@ -52,9 +52,12 @@ class User extends Authenticatable implements FilamentUser, HasName
         'middle_name',
         'last_name',
         'email',
+        'phone',
         'password',
         'role',
         'is_active',
+        'account_activated',
+        'activated_at',
         'login_attempts',
         'locked_until',
         'blocked_at',
@@ -65,6 +68,7 @@ class User extends Authenticatable implements FilamentUser, HasName
      */
     protected $hidden = [
         'password',
+        'otp_code',
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
@@ -77,6 +81,10 @@ class User extends Authenticatable implements FilamentUser, HasName
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'account_activated' => 'boolean',
+            'activated_at' => 'datetime',
+            'otp_expires_at' => 'datetime',
+            'otp_attempts' => 'integer',
             'blocked_at' => 'datetime',
             'locked_until' => 'datetime',
             'login_attempts' => 'integer',
@@ -185,6 +193,8 @@ class User extends Authenticatable implements FilamentUser, HasName
             'last_visited_at',
             'visits_count',
             'is_active',
+            'invite_status',
+            'invited_at',
             'note',
         ])->withTimestamps();
     }
@@ -201,6 +211,8 @@ class User extends Authenticatable implements FilamentUser, HasName
             'last_visited_at',
             'visits_count',
             'is_active',
+            'invite_status',
+            'invited_at',
             'note',
         ])->withTimestamps();
     }

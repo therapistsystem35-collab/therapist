@@ -29,7 +29,7 @@ class PatientRepository implements IPatientRepository
                 $q->where('first_name', 'like', $term)
                     ->orWhere('middle_name', 'like', $term)
                     ->orWhere('last_name', 'like', $term)
-                    ->orWhere('phone', 'like', $term);
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('phone', 'like', $term));
             });
         }
 

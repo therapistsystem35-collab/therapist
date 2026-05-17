@@ -12,12 +12,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Patient extends Model
 {
     /** @use HasFactory<\Database\Factories\PatientFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected static function newFactory(): \Database\Factories\PatientFactory
     {
@@ -35,7 +36,6 @@ class Patient extends Model
         'nationality',
         'gender',
         'dob',
-        'phone',
         'family_tel',
         'email',
         'address',
@@ -57,7 +57,6 @@ class Patient extends Model
             'referred_date' => 'date',
             'first_visit_date' => 'date',
             'nb_children' => 'integer',
-            'phone' => 'encrypted',
             'family_tel' => 'encrypted',
             'address' => 'encrypted',
         ];
@@ -125,5 +124,10 @@ class Patient extends Model
         }
 
         return Carbon::parse($this->dob)->age;
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->user?->phone;
     }
 }

@@ -31,6 +31,7 @@ it('creates a therapist profile with linked user and subscription', function () 
 
     expect($profile)->toBeInstanceOf(TherapistProfile::class)
         ->and($profile->user->email)->toBe('rami.therapist@example.com')
+        ->and($profile->user->phone)->toBe('+96170001111')
         ->and($profile->license_nb)->toBe('LIC-100');
 
     expect(DB::table('subscriptions')->where('therapist_id', $profile->user_id)->exists())->toBeTrue();

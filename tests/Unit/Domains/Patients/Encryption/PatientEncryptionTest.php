@@ -5,15 +5,6 @@ declare(strict_types=1);
 use App\Domains\Patients\Models\Patient;
 use Illuminate\Support\Facades\Schema;
 
-it('stores phone encrypted in the database', function () {
-    $plaintext = '+96181995013';
-    $patient = Patient::factory()->create(['phone' => $plaintext]);
-
-    expect($patient->fresh()->phone)->toBe($plaintext);
-
-    assertRawColumnEncrypted('patients', (int) $patient->id, 'phone', $plaintext);
-});
-
 it('stores address encrypted in the database', function () {
     $plaintext = 'Hamra Street, Beirut';
     $patient = Patient::factory()->create(['address' => $plaintext]);

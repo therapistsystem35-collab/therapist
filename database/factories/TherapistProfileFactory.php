@@ -22,13 +22,14 @@ class TherapistProfileFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory()->therapist(),
+            'user_id' => User::factory()->therapist()->state(fn (): array => [
+                'phone' => fake()->unique()->e164PhoneNumber(),
+            ]),
             'type' => fake()->randomElement(array_map(
                 static fn (TherapistType $type): string => $type->value,
                 TherapistType::cases(),
             )),
             'license_nb' => fake()->bothify('LIC-####'),
-            'phone' => fake()->phoneNumber(),
             'dob' => now()->subYears(30),
             'clinic_address' => fake()->address(),
         ];

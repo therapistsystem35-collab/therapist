@@ -38,7 +38,8 @@ it('updates therapist profile and user email', function () {
     $updated = app(UpdateTherapistAction::class)->execute((int) $profile->id, $dto);
 
     expect($updated->license_nb)->toBe('LIC-UPDATED')
-        ->and($updated->user->fresh()->email)->toBe('updated.therapist@example.com');
+        ->and($updated->user->fresh()->email)->toBe('updated.therapist@example.com')
+        ->and($updated->user->fresh()->phone)->toBe('+96179999999');
 });
 
 it('returns the updated TherapistProfile model', function () {

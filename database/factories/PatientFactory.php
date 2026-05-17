@@ -21,7 +21,9 @@ class PatientFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory()->patient(),
+            'user_id' => User::factory()->patient()->state(fn (): array => [
+                'phone' => fake()->unique()->e164PhoneNumber(),
+            ]),
             'file_no' => 'P-'.fake()->unique()->numerify('####'),
             'first_name' => fake()->firstName(),
             'middle_name' => fake()->boolean(30) ? fake()->firstName() : null,
@@ -31,7 +33,6 @@ class PatientFactory extends Factory
             'nationality' => null,
             'gender' => fake()->randomElement(['male', 'female']),
             'dob' => fake()->date(),
-            'phone' => fake()->e164PhoneNumber(),
             'family_tel' => null,
             'email' => null,
             'address' => fake()->boolean(50) ? fake()->address() : null,
