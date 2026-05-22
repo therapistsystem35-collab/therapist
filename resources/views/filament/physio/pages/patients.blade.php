@@ -6,18 +6,100 @@
 
     <div class="physio-patients-layout patients-page fi-not-prose">
         <div class="physio-patients-toolbar">
-            <div class="physio-patients-search">
+            <div
+                class="physio-patients-search physio-patients-search--dropdown"
+                x-data
+                x-on:click.outside="$wire.closeDropdown()"
+            >
                 <svg class="physio-patients-search__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <input
-                    type="search"
+                    type="text"
                     id="patient-search"
                     class="physio-patients-search__input"
-                    placeholder="Search by name or phone"
-                    wire:model.live.debounce.300ms="search"
+                    placeholder="Search by name, phone, or email"
+                    autocomplete="off"
+                    wire:model.live.debounce.300ms="dropdownSearch"
+                    wire:focus="openDropdown"
+                >
+
+                @if ($showDropdown)
+                    <div class="physio-patients-dropdown" role="listbox">
+                        @if (count($dropdownResults) === 0)
+                            <div class="physio-patients-dropdown__empty">No patients found.</div>
+                        @else
+                            @foreach ($dropdownResults as $result)
+                                @php
+                                    $isMine = $result['is_my_patient'] && ! empty($result['encrypted_patient_id']);
+                                    $clickAction = $isMine
+                                        ? "goToPatient('".$result['encrypted_patient_id']."')"
+                                        : "prefillFromUser('".$result['encrypted_user_id']."')";
+                                @endphp
+                                <button
+                                    type="button"
+                                    class="physio-patients-dropdown__item"
+                                    wire:click="{{ $clickAction }}"
+                                    role="option"
+                                >
+                                    <span class="physio-patients-dropdown__avatar" aria-hidden="true">{{ $result['initials'] !== '' ? $result['initials'] : '?' }}</span>
+
+                                    <span class="physio-patients-dropdown__info">
+                                        <span class="physio-patients-dropdown__name-row">
+                                            <span class="physio-patients-dropdown__name">{{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}</span>
+                                            @if ($isMine)
+                                                <span class="physio-patients-dropdown__badge physio-patients-dropdown__badge--mine">My patient</span>
+                                            @else
+                                                <span class="physio-patients-dropdown__badge physio-patients-dropdown__badge--system">In system</span>
+                                            @endif
+                                        </span>
+                                        <span class="physio-patients-dropdown__meta">
+                                            {{ $result['phone'] !== null && $result['phone'] !== '' ? $result['phone'] : '—' }}
+                                            @if (! empty($result['email']))
+                                                <span class="physio-patients-dropdown__meta-sep">·</span>
+                                                <span class="physio-patients-dropdown__email">{{ $result['email'] }}</span>
+                                            @endif
+                                        </span>
+                                    </span>
+
+                                    <span class="physio-patients-dropdown__file">{{ $result['file_no'] ?? '' }}</span>
+                                </button>
+                            @endforeach
+
+                            @if (blank($dropdownSearch))
+                                <div class="physio-patients-dropdown__footer">Showing last 5 patients</div>
+                            @endif
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            <div class="physio-patients-dob-filter">
+                <svg class="physio-patients-dob-filter__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <input
+                    type="date"
+                    id="patient-dob-filter"
+                    class="physio-patients-dob-filter__input"
+                    placeholder="Filter by date of birth"
+                    aria-label="Filter by date of birth"
+                    wire:model.live="filterDob"
                 >
             </div>
+
+            @if ($filterDob !== '')
+                <button
+                    type="button"
+                    class="physio-patients-clear-filters"
+                    wire:click="$set('filterDob', '')"
+                >
+                    Clear filters
+                </button>
+            @endif
         </div>
 
         <div class="physio-patients-table-card">
@@ -138,30 +220,47 @@
             >
                 <h3 id="patient-create-modal-title" class="physio-patients-modal__title">Add Patient</h3>
                 <form wire:submit="createPatient" class="physio-patients-modal-form">
+                    @php
+                        $identityLocked = $existingUserId !== null;
+                        $lockedClass = $identityLocked ? ' physio-patients-field__input--locked' : '';
+                        $lockedAttr = $identityLocked ? 'disabled' : '';
+                    @endphp
+
+                    @if ($identityLocked)
+                        <div class="physio-patients-modal__notice" role="status">
+                            <svg class="physio-patients-modal__notice-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="16" x2="12" y2="12"/>
+                                <line x1="12" y1="8" x2="12.01" y2="8"/>
+                            </svg>
+                            <span>Existing patient selected. Identity fields cannot be edited.</span>
+                        </div>
+                    @endif
+
                     <div class="physio-patients-modal-grid">
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-first-name">First name <span class="physio-patients-req">*</span></label>
-                            <input id="create-first-name" type="text" wire:model="createForm.first_name" class="physio-patients-field__input @error('createForm.first_name') physio-patients-field__input--error @enderror" placeholder="First name" required>
+                            <input id="create-first-name" type="text" wire:model="createForm.first_name" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.first_name') physio-patients-field__input--error @enderror" placeholder="First name" required {{ $lockedAttr }}>
                             @error('createForm.first_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-last-name">Last name <span class="physio-patients-req">*</span></label>
-                            <input id="create-last-name" type="text" wire:model="createForm.last_name" class="physio-patients-field__input @error('createForm.last_name') physio-patients-field__input--error @enderror" placeholder="Last name" required>
+                            <input id="create-last-name" type="text" wire:model="createForm.last_name" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.last_name') physio-patients-field__input--error @enderror" placeholder="Last name" required {{ $lockedAttr }}>
                             @error('createForm.last_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field physio-patients-field--full">
                             <label class="physio-patients-field__label" for="create-middle-name">Middle name <span class="physio-patients-optional">(optional)</span></label>
-                            <input id="create-middle-name" type="text" wire:model="createForm.middle_name" class="physio-patients-field__input @error('createForm.middle_name') physio-patients-field__input--error @enderror" placeholder="Middle name">
+                            <input id="create-middle-name" type="text" wire:model="createForm.middle_name" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.middle_name') physio-patients-field__input--error @enderror" placeholder="Middle name" {{ $lockedAttr }}>
                             @error('createForm.middle_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-date-of-birth">Date of birth <span class="physio-patients-req">*</span></label>
-                            <input id="create-date-of-birth" type="date" wire:model="createForm.date_of_birth" class="physio-patients-field__input @error('createForm.date_of_birth') physio-patients-field__input--error @enderror" required>
+                            <input id="create-date-of-birth" type="date" wire:model="createForm.date_of_birth" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.date_of_birth') physio-patients-field__input--error @enderror" required {{ $lockedAttr }}>
                             @error('createForm.date_of_birth')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-gender">Gender <span class="physio-patients-req">*</span></label>
-                            <select id="create-gender" wire:model="createForm.gender" class="physio-patients-field__input @error('createForm.gender') physio-patients-field__input--error @enderror" required>
+                            <select id="create-gender" wire:model="createForm.gender" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.gender') physio-patients-field__input--error @enderror" required {{ $lockedAttr }}>
                                 <option value="">Select gender</option>
                                 <option value="male">Male</option>
                                 <option value="female">Female</option>
@@ -170,12 +269,12 @@
                         </div>
                         <div class="physio-patients-field physio-patients-field--full">
                             <label class="physio-patients-field__label" for="create-phone">Phone <span class="physio-patients-req">*</span></label>
-                            <input id="create-phone" type="tel" wire:model="createForm.phone" class="physio-patients-field__input @error('createForm.phone') physio-patients-field__input--error @enderror" placeholder="+961..." required>
+                            <input id="create-phone" type="tel" wire:model="createForm.phone" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.phone') physio-patients-field__input--error @enderror" placeholder="+961..." required {{ $lockedAttr }}>
                             @error('createForm.phone')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field physio-patients-field--full">
                             <label class="physio-patients-field__label" for="create-email">Email <span class="physio-patients-optional">(optional)</span></label>
-                            <input id="create-email" type="email" wire:model="createForm.email" class="physio-patients-field__input @error('createForm.email') physio-patients-field__input--error @enderror" placeholder="email@example.com">
+                            <input id="create-email" type="email" wire:model="createForm.email" class="physio-patients-field__input{{ $lockedClass }} @error('createForm.email') physio-patients-field__input--error @enderror" placeholder="email@example.com" {{ $lockedAttr }}>
                             @error('createForm.email')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
                         </div>
                     </div>

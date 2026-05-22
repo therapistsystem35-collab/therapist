@@ -14,8 +14,11 @@ class CreatePatientAction
         private readonly IPatientService $patientService,
     ) {}
 
-    public function execute(CreatePatientData $data): Patient
-    {
-        return $this->patientService->createForTherapist($data);
+    public function execute(
+        CreatePatientData $data,
+        ?int $therapistId = null,
+        ?int $existingUserId = null,
+    ): Patient {
+        return $this->patientService->createForTherapist($data, $therapistId, $existingUserId);
     }
 }

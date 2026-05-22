@@ -7,11 +7,14 @@ namespace App\Domains\Patients\Interface\Repositories;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 interface IPatientRepository
 {
 
-    public function listForTherapist(int $therapistUserId, ?string $search): Collection;
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection;
+
+    public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection;
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 

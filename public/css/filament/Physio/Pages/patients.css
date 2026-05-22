@@ -78,6 +78,210 @@
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
+.physio-patients-search--dropdown {
+    position: relative;
+}
+
+.physio-patients-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.10);
+    overflow: hidden;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.physio-patients-dropdown__empty {
+    padding: 14px 16px;
+    font-size: 0.875rem;
+    color: #9ca3af;
+}
+
+.physio-patients-dropdown__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #f3f4f6;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.physio-patients-dropdown__item:last-of-type {
+    border-bottom: none;
+}
+
+.physio-patients-dropdown__item:hover,
+.physio-patients-dropdown__item:focus {
+    background-color: #f9fafb;
+    outline: none;
+}
+
+.physio-patients-dropdown__avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.physio-patients-dropdown__info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.physio-patients-dropdown__name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.physio-patients-dropdown__name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #111827;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.physio-patients-dropdown__badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.physio-patients-dropdown__badge--mine {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.physio-patients-dropdown__badge--system {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+.physio-patients-dropdown__meta {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.physio-patients-dropdown__meta-sep {
+    margin: 0 4px;
+}
+
+.physio-patients-dropdown__email {
+    color: #6b7280;
+}
+
+.physio-patients-dropdown__file {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    color: #9ca3af;
+    margin-left: auto;
+}
+
+.physio-patients-dropdown__footer {
+    padding: 8px 16px;
+    font-size: 0.75rem;
+    color: #9ca3af;
+    background-color: #f9fafb;
+    border-top: 1px solid #f3f4f6;
+}
+
+.physio-patients-dob-filter {
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 200px;
+}
+
+.physio-patients-layout svg.physio-patients-dob-filter__icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    display: block;
+    width: 18px !important;
+    height: 18px !important;
+    max-width: 18px !important;
+    max-height: 18px !important;
+    flex-shrink: 0;
+    color: #9ca3af;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.physio-patients-dob-filter__input {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    padding: 11px 14px 11px 44px;
+    font-size: 0.875rem;
+    color: #111827;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.physio-patients-dob-filter__input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.physio-patients-clear-filters {
+    flex: 0 0 auto;
+    background: transparent;
+    border: none;
+    color: #2563eb;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 6px 8px;
+    cursor: pointer;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.physio-patients-clear-filters:hover {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+}
+
+.physio-patients-clear-filters:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
 .physio-patients-table-card {
     margin-top: 1.25rem;
     background: #ffffff;
@@ -360,6 +564,34 @@
 
 .physio-patients-field__input--error {
     border-color: #ef4444;
+}
+
+.physio-patients-field__input--locked,
+.physio-patients-field__input--locked:focus {
+    background-color: #f9fafb;
+    color: #6b7280;
+    border-color: #e5e7eb;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.physio-patients-modal__notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    margin: 0 0 16px;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #dbeafe;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.physio-patients-modal__notice-icon {
+    flex: 0 0 auto;
+    color: #2563eb;
 }
 
 .physio-patients-field__error {

@@ -11,11 +11,15 @@ use Illuminate\Database\Eloquent\Collection;
 
 interface IPatientService
 {
-    public function createForTherapist(CreatePatientData $data): Patient;
+    public function createForTherapist(
+        CreatePatientData $data,
+        ?int $therapistId = null,
+        ?int $existingUserId = null,
+    ): Patient;
 
     public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient;
 
-    public function listForTherapist(int $therapistUserId, ?string $search): Collection;
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection;
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 }

@@ -11,9 +11,11 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class PatientService implements IPatientService
 {
@@ -21,33 +23,66 @@ class PatientService implements IPatientService
         private readonly IPatientRepository $patientRepository,
     ) {}
 
-    public function createForTherapist(CreatePatientData $data): Patient
-    {
+    public function createForTherapist(
+        CreatePatientData $data,
+        ?int $therapistId = null,
+        ?int $existingUserId = null,
+    ): Patient {
         // Transaction boundary for patient onboarding (users + patients).
-        // Ownership is now expressed directly via patients.therapist_id; the
+        // Ownership is expressed directly via patients.therapist_id; the
         // patient_therapist_visits pivot is no longer written for new records.
-        return DB::transaction(function () use ($data): Patient {
-            $email = trim((string) ($data->email ?? ''));
+        //
+        // Two paths:
+        //   1. $existingUserId === null → create a fresh users row + a patients
+        //      row for this therapist.
+        //   2. $existingUserId !== null → therapist picked an existing user from
+        //      the search dropdown; reuse that users row untouched and only
+        //      create a patients row. Identity fields on users are NEVER
+        //      modified by the therapist here.
+        return DB::transaction(function () use ($data, $therapistId, $existingUserId): Patient {
+            $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
-            $patientUser = $this->patientRepository->createPatientUser([
-                'first_name' => $data->firstName,
-                'middle_name' => $data->middleName,
-                'last_name' => $data->lastName,
-                'email' => $email !== '' ? $email : null,
-                'phone' => $data->phone,
-                'date_of_birth' => $data->dateOfBirth,
-                'gender' => $data->gender,
-                'password' => Str::password(40),
-                'role' => UserRole::Patient,
-                'is_active' => true,
-                'account_activated' => false,
-            ]);
+            if ($resolvedTherapistId <= 0) {
+                throw new RuntimeException('Therapist profile could not be resolved for patient creation.');
+            }
+
+            if ($existingUserId !== null) {
+                $patientUser = User::query()->findOrFail($existingUserId);
+            } else {
+                $email = trim((string) ($data->email ?? ''));
+
+                $patientUser = $this->patientRepository->createPatientUser([
+                    'first_name' => $data->firstName,
+                    'middle_name' => $data->middleName,
+                    'last_name' => $data->lastName,
+                    'email' => $email !== '' ? $email : null,
+                    'phone' => $data->phone,
+                    'date_of_birth' => $data->dateOfBirth,
+                    'gender' => $data->gender,
+                    'password' => Str::password(40),
+                    'role' => UserRole::Patient,
+                    'is_active' => true,
+                    'account_activated' => false,
+                ]);
+            }
+
+            // Defensive: respect the (user_id, therapist_id) unique constraint
+            // even if the UI somehow bypasses the "My patient" routing. Returning
+            // the existing row keeps the action idempotent.
+            $alreadyLinked = Patient::query()
+                ->where('user_id', (int) $patientUser->id)
+                ->where('therapist_id', $resolvedTherapistId)
+                ->first();
+
+            if ($alreadyLinked !== null) {
+                return $this->patientRepository->findWithUser((int) $alreadyLinked->id);
+            }
 
             $fileNo = $this->generateFileNo();
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
-                'therapist_id' => $this->resolveTherapistProfileId($data->therapistUserId),
+                'therapist_id' => $resolvedTherapistId,
                 'file_no' => $fileNo,
                 'mother_name' => null,
                 'nationality' => null,
@@ -118,9 +153,9 @@ class PatientService implements IPatientService
         return $updated->fresh(['user']);
     }
 
-    public function listForTherapist(int $therapistUserId, ?string $search): Collection
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection
     {
-        return $this->patientRepository->listForTherapist($therapistUserId, $search);
+        return $this->patientRepository->listForTherapist($therapistUserId, $search, $dob);
     }
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient

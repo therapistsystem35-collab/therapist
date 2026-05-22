@@ -7,13 +7,16 @@ namespace App\Domains\Patients\Repositories;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class PatientRepository implements IPatientRepository
 {
-    public function listForTherapist(int $therapistUserId, ?string $search): Collection
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection
     {
         $therapistProfileId = $this->resolveTherapistProfileId($therapistUserId);
 
@@ -21,23 +24,109 @@ class PatientRepository implements IPatientRepository
             return new Collection();
         }
 
+        // Join users for identity-field filtering and ordering. Identity fields
+        // (first/middle/last/email/date_of_birth/phone) live on users after the
+        // identity refactor. Phone is plain text — LIKE works directly.
         $query = Patient::query()
-            ->with('user')
-            ->where('therapist_id', $therapistProfileId)
-            ->orderByDesc('id');
-
-        if ($search !== null && $search !== '') {
-            $term = '%'.$search.'%';
-            $query->whereHas('user', function ($userQuery) use ($term): void {
-                $userQuery->where('first_name', 'like', $term)
-                    ->orWhere('middle_name', 'like', $term)
-                    ->orWhere('last_name', 'like', $term)
-                    ->orWhere('phone', 'like', $term)
-                    ->orWhere('email', 'like', $term);
-            });
-        }
+            ->select(
+                'patients.id',
+                'patients.file_no',
+                'patients.therapist_id',
+                'patients.user_id',
+                'users.first_name',
+                'users.middle_name',
+                'users.last_name',
+                'users.phone',
+                'users.email',
+                'users.date_of_birth',
+                'users.gender',
+            )
+            ->join('users', 'users.id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->when(! blank($search), function ($q) use ($search): void {
+                $term = '%'.$search.'%';
+                $q->where(function ($inner) use ($term): void {
+                    $inner->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
+                        ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
+                        ->orWhereRaw('LOWER(users.middle_name) LIKE LOWER(?)', [$term])
+                        ->orWhereRaw(
+                            "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)",
+                            [$term],
+                        )
+                        ->orWhereRaw(
+                            "LOWER(CONCAT(users.first_name, ' ', COALESCE(users.middle_name, ''), ' ', users.last_name)) LIKE LOWER(?)",
+                            [$term],
+                        )
+                        ->orWhere('users.phone', 'like', $term)
+                        ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term]);
+                });
+            })
+            ->when(! blank($dob), function ($q) use ($dob): void {
+                $q->whereDate('users.date_of_birth', $dob);
+            })
+            ->orderBy('users.last_name')
+            ->orderBy('users.first_name')
+            ->with('user');
 
         return $query->get();
+    }
+
+    public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection
+    {
+        // Dropdown widget feed: searches ALL users with role='patient' across
+        // the whole system (NOT scoped to this therapist's patients). The
+        // therapist scope is applied only to the file_no / patient_id /
+        // is_my_patient correlated subqueries so we can flag and route each
+        // result properly. Soft-deleted patients are excluded everywhere.
+        $query = DB::table('users')
+            ->where('users.role', UserRole::Patient->value)
+            ->select(
+                'users.id',
+                'users.first_name',
+                'users.middle_name',
+                'users.last_name',
+                'users.phone',
+                'users.email',
+                'users.date_of_birth',
+                'users.gender',
+                DB::raw('('
+                    .'SELECT p.file_no FROM patients p '
+                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistId} AND p.deleted_at IS NULL "
+                    .'LIMIT 1'
+                    .') as file_no'),
+                DB::raw('('
+                    .'SELECT p.id FROM patients p '
+                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistId} AND p.deleted_at IS NULL "
+                    .'LIMIT 1'
+                    .') as patient_id'),
+                DB::raw('EXISTS('
+                    .'SELECT 1 FROM patients p '
+                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistId} AND p.deleted_at IS NULL"
+                    .') as is_my_patient'),
+            );
+
+        if (blank($term)) {
+            $query->orderByDesc('users.created_at');
+        } else {
+            $like = '%'.$term.'%';
+            $query->where(function ($q) use ($like): void {
+                $q->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$like])
+                    ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$like])
+                    ->orWhereRaw('LOWER(users.middle_name) LIKE LOWER(?)', [$like])
+                    ->orWhereRaw(
+                        "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)",
+                        [$like],
+                    )
+                    ->orWhereRaw(
+                        "LOWER(CONCAT(users.first_name, ' ', COALESCE(users.middle_name, ''), ' ', users.last_name)) LIKE LOWER(?)",
+                        [$like],
+                    )
+                    ->orWhere('users.phone', 'like', $like)
+                    ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$like]);
+            })->orderByRaw('LOWER(users.last_name), LOWER(users.first_name)');
+        }
+
+        return $query->limit($limit)->get();
     }
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
