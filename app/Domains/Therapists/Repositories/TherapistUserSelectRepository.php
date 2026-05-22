@@ -6,6 +6,7 @@ namespace App\Domains\Therapists\Repositories;
 
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
 use Illuminate\Database\Eloquent\Collection;
 
 class TherapistUserSelectRepository implements ITherapistUserSelectRepository
@@ -15,6 +16,37 @@ class TherapistUserSelectRepository implements ITherapistUserSelectRepository
         /** @var Collection<int, TherapistProfile> $profiles */
         $profiles = TherapistProfile::query()
             ->with(['user:id,first_name,middle_name,last_name,email'])
+            ->get();
+
+        return $profiles
+            ->map(static function (TherapistProfile $profile): array {
+                $user = $profile->user;
+                $name = $user !== null ? $user->fullName() : '';
+                $email = $user?->email ?? '';
+                $label = $name !== '' && $email !== ''
+                    ? $name.' · '.$email
+                    : ($email !== '' ? $email : 'User #'.$profile->user_id);
+
+                return [
+                    'user_id' => (int) $profile->user_id,
+                    'label' => $label,
+                ];
+            })
+            ->sortBy(static fn (array $row): string => $row['label'], SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+    }
+
+    public function activeTherapistsForAdminSelectOrderedByLabel(): array
+    {
+        /** @var Collection<int, TherapistProfile> $profiles */
+        $profiles = TherapistProfile::query()
+            ->with(['user:id,first_name,middle_name,last_name,email,is_active,role'])
+            ->whereHas('user', function ($query): void {
+                $query
+                    ->where('is_active', true)
+                    ->where('role', UserRole::Therapist->value);
+            })
             ->get();
 
         return $profiles

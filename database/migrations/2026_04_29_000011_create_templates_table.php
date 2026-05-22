@@ -12,7 +12,7 @@ return new class extends Migration
     {
         Schema::create('templates', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('therapist_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('name');
             $table->text('desc')->nullable();
             $table->boolean('is_default')->default(false);
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->enum('level', ['patient', 'case', 'session'])->default('case');
             $table->timestamps();
 
-            $table->index(['therapist_id', 'is_default']);
+            $table->index(['user_id', 'is_default']);
         });
     }
 

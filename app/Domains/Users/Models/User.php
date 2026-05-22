@@ -244,7 +244,7 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     public function templates(): HasMany
     {
-        return $this->hasMany(Template::class, 'therapist_id');
+        return $this->hasMany(Template::class, 'user_id');
     }
 
     public function injuries(): HasMany

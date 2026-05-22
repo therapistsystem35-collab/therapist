@@ -11,7 +11,7 @@ it('does not return custom templates belonging to another therapist', function (
     $therapist2 = makeTherapistProfile();
 
     Template::query()->create([
-        'therapist_id' => $therapist1->user_id,
+        'user_id' => $therapist1->user_id,
         'name' => 'Therapist 1 template',
         'desc' => null,
         'type' => 'custom',
@@ -29,7 +29,7 @@ it('returns custom templates for the correct therapist and level', function () {
     $therapist = makeTherapistProfile();
 
     $template = Template::query()->create([
-        'therapist_id' => $therapist->user_id,
+        'user_id' => $therapist->user_id,
         'name' => 'Owned template',
         'desc' => null,
         'type' => 'custom',
@@ -45,7 +45,7 @@ it('returns custom templates for the correct therapist and level', function () {
 
 it('returns only system templates for a given level', function () {
     Template::query()->create([
-        'therapist_id' => null,
+        'user_id' => null,
         'name' => 'System case',
         'desc' => null,
         'type' => 'system',
@@ -54,7 +54,7 @@ it('returns only system templates for a given level', function () {
     ]);
 
     Template::query()->create([
-        'therapist_id' => null,
+        'user_id' => null,
         'name' => 'System patient',
         'desc' => null,
         'type' => 'system',
@@ -70,7 +70,7 @@ it('returns only system templates for a given level', function () {
 
 it('loads template fields ordered by order_indx', function () {
     $template = Template::query()->create([
-        'therapist_id' => null,
+        'user_id' => null,
         'name' => 'With fields',
         'desc' => null,
         'type' => 'system',

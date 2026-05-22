@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
+use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
@@ -31,15 +33,46 @@ class TemplateService implements ITemplateService
         return $this->templateRepository->getAllCustomTemplates($therapistId);
     }
 
+    public function listAllForAdmin(): Collection
+    {
+        return $this->templateRepository->listAllForAdmin();
+    }
+
     public function findWithFields(int $templateId): ?Template
     {
         return $this->templateRepository->findWithFields($templateId);
     }
 
+    public function createAdminTemplate(CreateAdminTemplateData $data): Template
+    {
+        return $this->templateRepository->createTemplate([
+            'user_id' => $data->userId,
+            'name' => $data->name,
+            'desc' => $data->description,
+            'type' => $data->type,
+            'level' => $data->level,
+            'is_default' => $data->isDefault,
+        ]);
+    }
+
+    public function updateAdminTemplate(UpdateAdminTemplateData $data): Template
+    {
+        $template = Template::query()->findOrFail($data->templateId);
+
+        return $this->templateRepository->updateTemplate($template, [
+            'user_id' => $data->userId,
+            'name' => $data->name,
+            'desc' => $data->description,
+            'type' => $data->type,
+            'level' => $data->level,
+            'is_default' => $data->isDefault,
+        ]);
+    }
+
     public function createCustomTemplate(CreateCustomTemplateData $data): Template
     {
         $template = $this->templateRepository->createTemplate([
-            'therapist_id' => $data->therapistId,
+            'user_id' => $data->therapistId,
             'name' => $data->name,
             'desc' => $data->description,
             'type' => 'custom',

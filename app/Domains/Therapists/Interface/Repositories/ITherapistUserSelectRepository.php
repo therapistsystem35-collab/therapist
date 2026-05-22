@@ -12,4 +12,11 @@ interface ITherapistUserSelectRepository
      * @return list<array{user_id: int, label: string}>
      */
     public function allTherapistsForAdminSelectOrderedByLabel(): array;
+
+    /**
+     * Active therapist accounts for admin assignment dropdowns.
+     *
+     * @return list<array{user_id: int, label: string}>
+     */
+    public function activeTherapistsForAdminSelectOrderedByLabel(): array;
 }
