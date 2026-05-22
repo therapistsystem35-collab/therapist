@@ -26,7 +26,6 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -61,6 +60,8 @@ class User extends Authenticatable implements FilamentUser, HasName
         'login_attempts',
         'locked_until',
         'blocked_at',
+        'date_of_birth',
+        'gender',
     ];
 
     /**
@@ -88,6 +89,7 @@ class User extends Authenticatable implements FilamentUser, HasName
             'blocked_at' => 'datetime',
             'locked_until' => 'datetime',
             'login_attempts' => 'integer',
+            'date_of_birth' => 'date',
         ];
     }
 
@@ -179,42 +181,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function patient(): HasOne
     {
         return $this->hasOne(Patient::class);
-    }
-
-    public function therapistPatients(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            User::class,
-            'patient_therapist_visits',
-            'therapist_user_id',
-            'patient_user_id'
-        )->withPivot([
-            'first_visited_at',
-            'last_visited_at',
-            'visits_count',
-            'is_active',
-            'invite_status',
-            'invited_at',
-            'note',
-        ])->withTimestamps();
-    }
-
-    public function patientTherapists(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            User::class,
-            'patient_therapist_visits',
-            'patient_user_id',
-            'therapist_user_id'
-        )->withPivot([
-            'first_visited_at',
-            'last_visited_at',
-            'visits_count',
-            'is_active',
-            'invite_status',
-            'invited_at',
-            'note',
-        ])->withTimestamps();
     }
 
     public function sentNotifications(): HasMany

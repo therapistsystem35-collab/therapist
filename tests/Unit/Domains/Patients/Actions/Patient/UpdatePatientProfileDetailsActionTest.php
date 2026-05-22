@@ -16,7 +16,7 @@ it('updates patient profile fields in the database', function () {
         middleName: 'M',
         lastName: 'Name',
         fileNo: $originalFileNo,
-        dob: '1990-05-01',
+        dateOfBirth: '1990-05-01',
         gender: 'male',
         phone: '+96170009999',
         email: 'patient@example.com',
@@ -39,7 +39,7 @@ it('updates patient profile fields in the database', function () {
     $updated = app(UpdatePatientProfileDetailsAction::class)->execute($patient, $data);
 
     expect($updated)->toBeInstanceOf(Patient::class)
-        ->and($updated->first_name)->toBe('Updated')
+        ->and($updated->user->first_name)->toBe('Updated')
         ->and($updated->reffered_by)->toBe('Dr. Smith')
         ->and($updated->address)->toBe('Beirut');
 
@@ -54,7 +54,7 @@ it('syncs linked user name when profile is updated', function () {
         middleName: null,
         lastName: 'User',
         fileNo: $patient->file_no,
-        dob: '1990-05-01',
+        dateOfBirth: '1990-05-01',
         gender: 'male',
         phone: '+96170000000',
         email: null,
@@ -84,11 +84,11 @@ it('returns the updated Patient model', function () {
     $patient = makePatient();
 
     $data = new UpdatePatientProfileDetailsData(
-        firstName: $patient->first_name,
+        firstName: $patient->user?->first_name ?? '',
         middleName: null,
-        lastName: $patient->last_name,
+        lastName: $patient->user?->last_name ?? '',
         fileNo: $patient->file_no,
-        dob: '1990-05-01',
+        dateOfBirth: '1990-05-01',
         gender: 'male',
         phone: '+96170000000',
         email: null,

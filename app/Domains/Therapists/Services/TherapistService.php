@@ -35,6 +35,7 @@ class TherapistService implements ITherapistService
                 'last_name' => $dto->lastName,
                 'email' => $dto->email,
                 'phone' => $dto->phone,
+                'date_of_birth' => $dto->dateOfBirth,
                 'password' => Hash::make($dto->password),
                 'role' => UserRole::Therapist->value,
                 'is_active' => true,
@@ -43,7 +44,6 @@ class TherapistService implements ITherapistService
             $profile = $this->therapistRepository->create($user, [
                 'type' => $dto->type->value,
                 'license_nb' => $dto->licenseNb,
-                'dob' => $dto->dob,
                 'clinic_address' => $dto->clinicAddress,
             ]);
 
@@ -69,6 +69,7 @@ class TherapistService implements ITherapistService
         $userUpdates = array_filter([
             'email' => $dto->email,
             'phone' => $dto->phone,
+            'date_of_birth' => $dto->dateOfBirth,
         ], static fn ($value) => $value !== null && $value !== '');
 
         if ($dto->firstName !== null && $dto->lastName !== null) {

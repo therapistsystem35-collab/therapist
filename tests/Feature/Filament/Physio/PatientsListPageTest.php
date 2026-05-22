@@ -31,14 +31,19 @@ it('creates a patient from the patients list page', function (): void {
         ->set('createForm.first_name', 'Rana')
         ->set('createForm.middle_name', '')
         ->set('createForm.last_name', 'Haddad')
-        ->set('createForm.dob', '1991-04-12')
+        ->set('createForm.date_of_birth', '1991-04-12')
         ->set('createForm.gender', 'female')
         ->set('createForm.phone', '+96170123456')
         ->call('createPatient')
         ->assertHasNoErrors()
         ->assertRedirect();
 
-    $patient = Patient::query()->where('first_name', 'Rana')->where('last_name', 'Haddad')->first();
+    $patient = Patient::query()
+        ->whereHas('user', function ($query): void {
+            $query->where('first_name', 'Rana')->where('last_name', 'Haddad');
+        })
+        ->with('user')
+        ->first();
 
     expect($patient)->not->toBeNull()
         ->and($patient->phone)->toBe('+96170123456');
@@ -53,13 +58,17 @@ it('does not create a patient when validation fails on the list page', function 
     Livewire::test(PatientsList::class)
         ->set('createForm.first_name', '')
         ->set('createForm.last_name', 'Invalid')
-        ->set('createForm.dob', '1991-04-12')
+        ->set('createForm.date_of_birth', '1991-04-12')
         ->set('createForm.gender', 'female')
         ->set('createForm.phone', '+96170123456')
         ->call('createPatient')
         ->assertHasErrors(['createForm.first_name']);
 
-    expect(Patient::query()->where('last_name', 'Invalid')->exists())->toBeFalse();
+    expect(
+        Patient::query()
+            ->whereHas('user', fn ($query) => $query->where('last_name', 'Invalid'))
+            ->exists()
+    )->toBeFalse();
 });
 
 it('lists only patients linked to the authenticated therapist', function (): void {
@@ -103,13 +112,15 @@ it('redirects to patient profile after creating a patient', function (): void {
         ->set('createForm.first_name', 'Redirect')
         ->set('createForm.middle_name', '')
         ->set('createForm.last_name', 'Patient')
-        ->set('createForm.dob', '1988-01-01')
+        ->set('createForm.date_of_birth', '1988-01-01')
         ->set('createForm.gender', 'male')
         ->set('createForm.phone', '+96170999888')
         ->call('createPatient')
         ->assertHasNoErrors();
 
-    $patient = Patient::query()->where('first_name', 'Redirect')->first();
+    $patient = Patient::query()
+        ->whereHas('user', fn ($query) => $query->where('first_name', 'Redirect'))
+        ->first();
     expect($patient)->not->toBeNull();
 
     $component->assertRedirect();

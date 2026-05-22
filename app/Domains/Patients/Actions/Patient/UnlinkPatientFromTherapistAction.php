@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Removes the therapist–patient link for one physio user.
+ * Removes the therapist–patient link row from `patient_therapist_visits`.
  *
- * 1. Deletes the matching row in `patient_therapist_visits` (patient_user_id + therapist_user_id).
- * 2. If no other therapist is still linked to that patient user:
- *    - Soft-deletes the `patients` row (sets `deleted_at`).
- *    - Sets `users.account_activated` to false (blocks Phase 2 OTP login).
- *
- * If another therapist still has a visit row, only the pivot is removed; the patient stays active.
+ * Ownership scoping now lives on `patients.therapist_id` (see Rule 2/3/4),
+ * so unlinking only needs to clear the legacy pivot row. The `patients`
+ * row itself is intentionally left untouched: its `therapist_id` remains
+ * as a record of who created the card. Unlinking just removes the pivot
+ * (portal-access) row.
  */
 class UnlinkPatientFromTherapistAction
 {
@@ -26,27 +26,18 @@ class UnlinkPatientFromTherapistAction
     public function execute(int $patientId, int $therapistUserId): void
     {
         $patient = Patient::query()->findOrFail($patientId);
-        $patientUserId = (int) $patient->user_id;
 
-        DB::transaction(function () use ($patient, $patientUserId, $therapistUserId): void {
-            DB::table('patient_therapist_visits')
-                ->where('patient_user_id', $patientUserId)
-                ->where('therapist_user_id', $therapistUserId)
-                ->delete();
+        $therapistProfileId = (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
 
-            $hasOtherTherapists = DB::table('patient_therapist_visits')
-                ->where('patient_user_id', $patientUserId)
-                ->exists();
+        if ($therapistProfileId === 0) {
+            return;
+        }
 
-            if (! $hasOtherTherapists) {
-                Patient::withoutEvents(fn () => Patient::query()
-                    ->where('id', $patient->id)
-                    ->delete());
-
-                DB::table('users')
-                    ->where('id', $patientUserId)
-                    ->update(['account_activated' => false]);
-            }
-        });
+        DB::table('patient_therapist_visits')
+            ->where('patient_id', $patient->id)
+            ->where('therapist_id', $therapistProfileId)
+            ->delete();
     }
 }

@@ -66,7 +66,7 @@ class PatientProfile extends Page
 
     public string $profileForm_nationality_other = '';
 
-    public ?string $profileForm_dob = null;
+    public ?string $profileForm_date_of_birth = null;
 
     public ?string $profileForm_gender = null;
 
@@ -226,11 +226,11 @@ class PatientProfile extends Page
             $this->profileForm_nationality_other = (string) $nat;
         }
 
-        $this->profileForm_first_name = $patient->first_name ?? '';
-        $this->profileForm_middle_name = $patient->middle_name ?? '';
-        $this->profileForm_last_name = $patient->last_name ?? '';
-        $this->profileForm_dob = $patient->dob?->format('Y-m-d');
-        $this->profileForm_gender = $patient->gender;
+        $this->profileForm_first_name = $patient->user?->first_name ?? '';
+        $this->profileForm_middle_name = $patient->user?->middle_name ?? '';
+        $this->profileForm_last_name = $patient->user?->last_name ?? '';
+        $this->profileForm_date_of_birth = $patient->user?->date_of_birth?->format('Y-m-d');
+        $this->profileForm_gender = $patient->user?->gender;
         $this->profileForm_phone = $patient->phone;
         $this->profileForm_family_tel = $patient->family_tel;
         $this->profileForm_address = $patient->address;
@@ -241,7 +241,7 @@ class PatientProfile extends Page
         $this->profileForm_mother_name = $patient->mother_name;
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
-        $this->profileForm_email = $patient->email;
+        $this->profileForm_email = $patient->user?->email;
     }
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
@@ -263,7 +263,7 @@ class PatientProfile extends Page
             'middle_name' => $this->profileForm_middle_name ?? '',
             'last_name' => $this->profileForm_last_name,
             'file_no' => $patient->file_no,
-            'dob' => $this->profileForm_dob ?? '',
+            'date_of_birth' => $this->profileForm_date_of_birth ?? '',
             'gender' => $this->profileForm_gender ?? '',
             'phone' => $this->profileForm_phone ?? '',
             'family_tel' => $this->profileForm_family_tel,
@@ -771,7 +771,7 @@ class PatientProfile extends Page
             middleName: $this->emptyToNullString($f['middle_name'] ?? null),
             lastName: trim((string) ($f['last_name'] ?? '')),
             fileNo: trim((string) ($f['file_no'] ?? '')),
-            dob: trim((string) ($f['dob'] ?? '')),
+            dateOfBirth: trim((string) ($f['date_of_birth'] ?? '')),
             gender: trim((string) ($f['gender'] ?? '')),
             phone: trim((string) ($f['phone'] ?? '')),
             email: $this->emptyToNullString($f['email'] ?? null),

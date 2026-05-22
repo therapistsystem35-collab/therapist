@@ -166,19 +166,19 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="et-dob" class="tm-label">
+                        <label for="et-date-of-birth" class="tm-label">
                             Date of birth <span class="tm-required">*</span>
                         </label>
                         <input
-                            id="et-dob"
-                            name="dob"
+                            id="et-date-of-birth"
+                            name="date_of_birth"
                             type="date"
-                            class="tm-input @error('editData.dob') border-red-500 @enderror"
+                            class="tm-input @error('editData.date_of_birth') border-red-500 @enderror"
                             max="{{ now()->format('Y-m-d') }}"
-                            wire:model.blur="editData.dob"
+                            wire:model.blur="editData.date_of_birth"
                             required
                         />
-                        @error('editData.dob')
+                        @error('editData.date_of_birth')
                             <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
                         @enderror
                     </div>

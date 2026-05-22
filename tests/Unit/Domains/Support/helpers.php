@@ -14,9 +14,13 @@ function makeTherapistProfile(): TherapistProfile
 
 function linkPatientToTherapist(Patient $patient, int $therapistUserId): void
 {
+    $therapistProfileId = (int) TherapistProfile::query()
+        ->where('user_id', $therapistUserId)
+        ->value('id');
+
     DB::table('patient_therapist_visits')->insert([
-        'patient_user_id' => $patient->user_id,
-        'therapist_user_id' => $therapistUserId,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapistProfileId,
         'first_visited_at' => now(),
         'last_visited_at' => now(),
         'visits_count' => 1,
@@ -32,9 +36,19 @@ function makePatient(?int $therapistUserId = null): Patient
         'phone' => '+961'.fake()->unique()->numerify('#######'),
     ]);
 
-    $patient = Patient::factory()->create([
-        'user_id' => $user->id,
-    ]);
+    $attributes = ['user_id' => $user->id];
+
+    if ($therapistUserId !== null) {
+        $profileId = (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
+
+        if ($profileId !== 0) {
+            $attributes['therapist_id'] = $profileId;
+        }
+    }
+
+    $patient = Patient::factory()->create($attributes);
 
     if ($therapistUserId !== null) {
         linkPatientToTherapist($patient, $therapistUserId);

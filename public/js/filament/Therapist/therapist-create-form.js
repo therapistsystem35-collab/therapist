@@ -31,7 +31,7 @@
                     pattern: NAME_PATTERN,
                 },
                 phone: { required: true, pattern: PHONE_PATTERN, maxLength: 16 },
-                dob: {
+                date_of_birth: {
                     required: true,
                     date: true,
                     beforeToday: true,
@@ -83,7 +83,7 @@
                         'Phone number must start with + followed by digits (e.g. +9613000001).',
                     maxLength: 'Phone number is too long.',
                 },
-                dob: {
+                date_of_birth: {
                     required: 'Date of birth is required.',
                     date: 'Please enter a valid date.',
                     beforeToday: 'Date of birth cannot be in the future.',

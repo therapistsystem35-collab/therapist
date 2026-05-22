@@ -10,7 +10,7 @@ it('holds correct values after construction', function () {
         firstName: 'Ahmad',
         middleName: null,
         lastName: 'Khalil',
-        dob: '1990-05-01',
+        dateOfBirth: '1990-05-01',
         gender: 'male',
         phone: '+96170000000',
     );
@@ -29,7 +29,7 @@ it('instantiates with optional middle name', function () {
         firstName: 'Sara',
         middleName: 'Jean',
         lastName: 'Haddad',
-        dob: '1985-01-15',
+        dateOfBirth: '1985-01-15',
         gender: 'female',
         phone: '+96171111111',
     );

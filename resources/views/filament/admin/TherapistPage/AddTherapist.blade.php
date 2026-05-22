@@ -163,23 +163,23 @@
                 </div>
 
                 <div class="tm-field">
-                    <label for="at-dob" class="tm-label">
+                    <label for="at-date-of-birth" class="tm-label">
                         Date of birth <span class="tm-required">*</span>
                     </label>
                     <input
-                        id="at-dob"
-                        name="dob"
+                        id="at-date-of-birth"
+                        name="date_of_birth"
                         type="date"
                         required
                         min="1900-01-01"
                         max="{{ now()->format('Y-m-d') }}"
-                        wire:model="createData.dob"
-                        x-on:blur="onFieldBlur('dob', $event)"
-                        x-on:input="onFieldInput('dob', $event)"
-                        class="tm-input @error('createData.dob') is-invalid @enderror"
-                        x-bind:class="{ 'is-invalid': fieldInvalid('dob') }"
+                        wire:model="createData.date_of_birth"
+                        x-on:blur="onFieldBlur('date_of_birth', $event)"
+                        x-on:input="onFieldInput('date_of_birth', $event)"
+                        class="tm-input @error('createData.date_of_birth') is-invalid @enderror"
+                        x-bind:class="{ 'is-invalid': fieldInvalid('date_of_birth') }"
                     />
-                    <x-form-field-error field="dob" wire-key="createData.dob" />
+                    <x-form-field-error field="date_of_birth" wire-key="createData.date_of_birth" />
                 </div>
             </div>
         </div>

@@ -9,6 +9,7 @@ use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,9 @@ class PatientService implements IPatientService
 
     public function createForTherapist(CreatePatientData $data): Patient
     {
-        // Transaction boundary for multi-step patient onboarding (user + patient + pivot).
+        // Transaction boundary for patient onboarding (users + patients).
+        // Ownership is now expressed directly via patients.therapist_id; the
+        // patient_therapist_visits pivot is no longer written for new records.
         return DB::transaction(function () use ($data): Patient {
             $email = trim((string) ($data->email ?? ''));
             $userEmail = $email !== ''
@@ -35,6 +38,8 @@ class PatientService implements IPatientService
                 'last_name' => $data->lastName,
                 'email' => $userEmail,
                 'phone' => $data->phone,
+                'date_of_birth' => $data->dateOfBirth,
+                'gender' => $data->gender,
                 'password' => Str::password(40),
                 'role' => UserRole::Patient,
                 'is_active' => true,
@@ -45,15 +50,10 @@ class PatientService implements IPatientService
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
+                'therapist_id' => $this->resolveTherapistProfileId($data->therapistUserId),
                 'file_no' => $fileNo,
-                'first_name' => $data->firstName,
-                'middle_name' => $data->middleName,
-                'last_name' => $data->lastName,
                 'mother_name' => null,
                 'nationality' => null,
-                'gender' => $data->gender,
-                'dob' => $data->dob,
-                'email' => $email !== '' ? $email : null,
                 'address' => null,
                 'profession' => null,
                 'educational_level' => null,
@@ -64,18 +64,6 @@ class PatientService implements IPatientService
                 'note' => null,
             ]);
 
-            $this->patientRepository->attachPatientUserToTherapist(
-                $data->therapistUserId,
-                (int) $patientUser->id,
-                [
-                    'first_visited_at' => now(),
-                    'last_visited_at' => now(),
-                    'visits_count' => 1,
-                    'is_active' => true,
-                    'note' => null,
-                ],
-            );
-
             return $this->patientRepository->findWithUser((int) $patient->id);
         });
     }
@@ -83,9 +71,6 @@ class PatientService implements IPatientService
     public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient
     {
         $attributes = [
-            'first_name' => $data->firstName,
-            'middle_name' => $data->middleName,
-            'last_name' => $data->lastName,
             'file_no' => $data->fileNo,
             'mother_name' => $data->motherName,
             'nationality' => $data->nationality,
@@ -97,22 +82,11 @@ class PatientService implements IPatientService
             'reffered_by' => $data->refferedBy,
             'first_visit_date' => $data->firstVisitDate,
             'note' => $data->note,
-            'email' => $data->email,
             'family_tel' => $data->familyTel,
             'father_name' => $data->fatherName,
             'diagnosis' => $data->diagnosis,
             'referred_date' => $data->referredDate,
         ];
-
-        $dob = trim($data->dob);
-        if ($dob !== '') {
-            $attributes['dob'] = $dob;
-        }
-
-        $gender = trim($data->gender);
-        if ($gender !== '') {
-            $attributes['gender'] = $gender;
-        }
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
 
@@ -124,9 +98,24 @@ class PatientService implements IPatientService
                 'last_name' => $data->lastName,
             ];
 
+            $email = trim((string) ($data->email ?? ''));
+            if ($email !== '') {
+                $userUpdates['email'] = $email;
+            }
+
             $phone = trim($data->phone);
             if ($phone !== '') {
                 $userUpdates['phone'] = $phone;
+            }
+
+            $dateOfBirth = trim($data->dateOfBirth);
+            if ($dateOfBirth !== '') {
+                $userUpdates['date_of_birth'] = $dateOfBirth;
+            }
+
+            $gender = trim($data->gender);
+            if ($gender !== '') {
+                $userUpdates['gender'] = $gender;
             }
 
             $user->update($userUpdates);
@@ -143,6 +132,13 @@ class PatientService implements IPatientService
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
         return $this->patientRepository->findForTherapist($patientId, $therapistUserId);
+    }
+
+    private function resolveTherapistProfileId(int $therapistUserId): int
+    {
+        return (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
     }
 
     private function makeUniquePlaceholderEmail(string $firstName, string $lastName): string

@@ -8,7 +8,6 @@ use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Models\User;
 use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Core\Support\EncryptedId;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -33,7 +32,7 @@ class PatientsList extends Page
         'first_name' => '',
         'middle_name' => '',
         'last_name' => '',
-        'dob' => '',
+        'date_of_birth' => '',
         'gender' => '',
         'phone' => '',
         'email' => '',
@@ -127,7 +126,7 @@ class PatientsList extends Page
                 ? trim((string) $this->createForm['middle_name'])
                 : null,
             lastName: trim($this->createForm['last_name']),
-            dob: $this->createForm['dob'],
+            dateOfBirth: $this->createForm['date_of_birth'],
             gender: $this->createForm['gender'],
             phone: $phone,
             email: $email !== '' ? $email : null,
@@ -173,7 +172,7 @@ class PatientsList extends Page
             'first_name' => '',
             'middle_name' => '',
             'last_name' => '',
-            'dob' => '',
+            'date_of_birth' => '',
             'gender' => '',
             'phone' => '',
             'email' => '',
@@ -182,20 +181,17 @@ class PatientsList extends Page
 
     private function phoneExistsForTherapist(string $phone): bool
     {
-        $therapistUserId = (int) auth()->id();
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
 
-        $patientUserIds = DB::table('patient_therapist_visits')
-            ->where('therapist_user_id', $therapistUserId)
-            ->pluck('patient_user_id');
-
-        if ($patientUserIds->isEmpty()) {
+        if ($therapistProfileId === 0) {
             return false;
         }
 
-        return User::query()
-            ->whereIn('id', $patientUserIds)
-            ->where('phone', $phone)
-            ->exists();
+        return Patient::query()
+            ->where('therapist_id', $therapistProfileId)
+            ->with('user')
+            ->get()
+            ->contains(fn (Patient $patient): bool => $patient->user?->phone === $phone);
     }
 
     private function emailExistsInUsers(string $email): bool

@@ -24,15 +24,13 @@ class TherapistProfile extends Model
         'user_id',
         'type',
         'license_nb',
-        'dob',
         'clinic_address',
     ];
-    
+
     protected function casts(): array
     {
         return [
             'type' => \App\Domains\Therapists\Enums\TherapistType::class,
-            'dob'  => 'date',
         ];
     }
 

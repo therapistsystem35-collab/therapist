@@ -51,7 +51,7 @@ it('returns null when the patient record does not exist for the therapist', func
 it('filters patients by search term for the therapist', function () {
     $therapist = makeTherapistProfile();
     $match = makePatient((int) $therapist->user_id);
-    $match->update(['first_name' => 'UniqueSearchName']);
+    $match->user->update(['first_name' => 'UniqueSearchName']);
     makePatient((int) $therapist->user_id);
 
     $results = app(IPatientRepository::class)

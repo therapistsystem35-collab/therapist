@@ -20,7 +20,16 @@ class PatientPolicy
             return false;
         }
 
-        return $user->therapistPatients()->whereKey($patient->user_id)->exists();
+        $therapistProfileId = (int) ($user->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return false;
+        }
+
+        return Patient::query()
+            ->whereKey($patient->id)
+            ->where('therapist_id', $therapistProfileId)
+            ->exists();
     }
 
     public function create(User $user): bool

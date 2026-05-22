@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 
 class Patient extends Model
 {
@@ -27,17 +27,12 @@ class Patient extends Model
 
     protected $fillable = [
         'user_id',
+        'therapist_id',
         'file_no',
-        'first_name',
-        'middle_name',
-        'last_name',
         'mother_name',
         'father_name',
         'nationality',
-        'gender',
-        'dob',
         'family_tel',
-        'email',
         'address',
         'profession',
         'educational_level',
@@ -53,7 +48,6 @@ class Patient extends Model
     protected function casts(): array
     {
         return [
-            'dob' => 'date',
             'referred_date' => 'date',
             'first_visit_date' => 'date',
             'nb_children' => 'integer',
@@ -65,6 +59,11 @@ class Patient extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function therapist(): BelongsTo
+    {
+        return $this->belongsTo(TherapistProfile::class, 'therapist_id');
     }
 
     public function appointments(): HasMany
@@ -104,26 +103,30 @@ class Patient extends Model
 
     public function fullName(): string
     {
-        return collect([$this->first_name, $this->middle_name, $this->last_name])
-            ->filter()
-            ->implode(' ');
+        return trim(implode(' ', array_filter([
+            $this->user?->first_name,
+            $this->user?->middle_name,
+            $this->user?->last_name,
+        ])));
     }
 
     public function initials(): string
     {
-        return collect([$this->first_name, $this->last_name])
-            ->filter()
-            ->map(static fn (string $word): string => Str::substr($word, 0, 1))
-            ->implode('');
+        return strtoupper(
+            substr($this->user?->first_name ?? '', 0, 1).
+            substr($this->user?->last_name ?? '', 0, 1)
+        );
     }
 
     public function getAgeAttribute(): int
     {
-        if ($this->dob === null) {
+        $dateOfBirth = $this->user?->date_of_birth;
+
+        if ($dateOfBirth === null) {
             return 0;
         }
 
-        return Carbon::parse($this->dob)->age;
+        return Carbon::parse($dateOfBirth)->age;
     }
 
     public function getPhoneAttribute(): ?string

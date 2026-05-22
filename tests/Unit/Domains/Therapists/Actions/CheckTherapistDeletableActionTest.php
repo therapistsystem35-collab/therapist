@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Therapists\Actions\CheckTherapistDeletableAction;
 use App\Domains\Therapists\Models\TherapistProfile;
-use Illuminate\Support\Facades\DB;
 
 it('allows deletion when therapist has no blocking records', function () {
     $profile = TherapistProfile::factory()->create();
@@ -15,16 +14,13 @@ it('allows deletion when therapist has no blocking records', function () {
         ->and($result->blockingReasons)->toBe([]);
 });
 
-it('blocks deletion when therapist has patient visit records', function () {
+it('blocks deletion when therapist has patient records', function () {
     $profile = TherapistProfile::factory()->create();
-    $patient = \App\Domains\Users\Models\User::factory()->create(['role' => 'patient']);
+    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
 
-    DB::table('patient_therapist_visits')->insert([
-        'patient_user_id' => $patient->id,
-        'therapist_user_id' => $profile->user_id,
-        'is_active' => true,
-        'created_at' => now(),
-        'updated_at' => now(),
+    \App\Domains\Patients\Models\Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => (int) $profile->id,
     ]);
 
     $result = app(CheckTherapistDeletableAction::class)->execute((int) $profile->id);

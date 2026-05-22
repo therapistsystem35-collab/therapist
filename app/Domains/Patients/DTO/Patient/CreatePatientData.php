@@ -11,7 +11,7 @@ final readonly class CreatePatientData
         public string $firstName,
         public ?string $middleName,
         public string $lastName,
-        public string $dob,
+        public string $dateOfBirth,
         public string $gender,
         public string $phone,
         public ?string $email = null,

@@ -23,8 +23,6 @@ interface IPatientRepository
 
     public function createPatientRecord(array $attributes): Patient;
 
-    public function attachPatientUserToTherapist(int $therapistUserId, int $patientUserId, array $pivotAttributes): void;
-
     public function findWithUser(int $patientId): Patient;
 
     public function updateProfileDetails(Patient $patient, array $attributes): Patient;

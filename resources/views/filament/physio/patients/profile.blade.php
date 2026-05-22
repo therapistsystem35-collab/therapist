@@ -40,12 +40,12 @@
                     null, '' => null,
                     default => $natRead,
                 };
-                $genderFull = match ($patient->gender) {
+                $genderFull = match ($patient->user?->gender) {
                     'male' => 'Male',
                     'female' => 'Female',
                     default => null,
                 };
-                $ageDisplay = $patient->dob === null || $patient->age <= 0 ? null : (string) $patient->age;
+                $ageDisplay = $patient->user?->date_of_birth === null || $patient->age <= 0 ? null : (string) $patient->age;
 
                 $lastSession = $injuryIds->isEmpty()
                     ? null
@@ -277,9 +277,9 @@
                             </div>
                         @endif
                         <div>
-                            <label for="pi-dob" style="{{ $piLbl }}">DOB <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-dob" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_dob">
-                            @error('profileForm.dob')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label for="pi-date-of-birth" style="{{ $piLbl }}">DOB <span style="color: #dc2626;">*</span></label>
+                            <input id="pi-date-of-birth" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_date_of_birth">
+                            @error('profileForm.date_of_birth')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-phone" style="{{ $piLbl }}">Tel. <span style="color: #dc2626;">*</span></label>
@@ -356,15 +356,15 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px;">
                         <div>
                             <p class="physio-pp-mk-label">First name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->first_name ?: '—' }}</p>
+                            <p class="physio-pp-mk-value">{{ $patient->user?->first_name ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="physio-pp-mk-label">Last name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->last_name ?: '—' }}</p>
+                            <p class="physio-pp-mk-value">{{ $patient->user?->last_name ?: '—' }}</p>
                         </div>
                         <div style="grid-column: 1 / -1;">
                             <p class="physio-pp-mk-label">Middle name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->middle_name ? $patient->middle_name : '—' }}</p>
+                            <p class="physio-pp-mk-value">{{ $patient->user?->middle_name ? $patient->user->middle_name : '—' }}</p>
                         </div>
                         <div>
                             <p class="physio-pp-mk-label">Nationality</p>
@@ -389,8 +389,8 @@
                         <div>
                             <p class="physio-pp-mk-label">DOB</p>
                             <p class="physio-pp-mk-value">
-                                @if ($patient->dob)
-                                    {{ $patient->dob->format('M d, Y') }}
+                                @if ($patient->user?->date_of_birth)
+                                    {{ $patient->user->date_of_birth->format('M d, Y') }}
                                 @else
                                     <span class="physio-pp-mk-dash">—</span>
                                 @endif
@@ -470,8 +470,8 @@
                         <div>
                             <p class="physio-pp-mk-label">Patient email (record)</p>
                             <p class="physio-pp-mk-value">
-                                @if ($patient->email)
-                                    {{ $patient->email }}
+                                @if ($patient->user?->email)
+                                    {{ $patient->user->email }}
                                 @else
                                     <span class="physio-pp-mk-dash">—</span>
                                 @endif

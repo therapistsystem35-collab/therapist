@@ -17,7 +17,7 @@ it('creates a patient with correct fields', function () {
         firstName: 'Ahmad',
         middleName: null,
         lastName: 'Khalil',
-        dob: '1990-05-01',
+        dateOfBirth: '1990-05-01',
         gender: 'male',
         phone: '+96170000000',
     );
@@ -25,8 +25,8 @@ it('creates a patient with correct fields', function () {
     $patient = app(CreatePatientAction::class)->execute($data);
 
     expect($patient)->toBeInstanceOf(Patient::class)
-        ->and($patient->first_name)->toBe('Ahmad')
-        ->and($patient->last_name)->toBe('Khalil')
+        ->and($patient->user->first_name)->toBe('Ahmad')
+        ->and($patient->user->last_name)->toBe('Khalil')
         ->and($patient->phone)->toBe('+96170000000');
 });
 
@@ -38,7 +38,7 @@ it('persists the patient record in the database', function () {
         firstName: 'Layla',
         middleName: null,
         lastName: 'Mansour',
-        dob: '1992-03-10',
+        dateOfBirth: '1992-03-10',
         gender: 'female',
         phone: '+96171234567',
     );
@@ -48,7 +48,7 @@ it('persists the patient record in the database', function () {
     expect(DB::table('patients')->where('id', $patient->id)->exists())->toBeTrue();
 });
 
-it('links the patient to the therapist in patient_therapist_visits', function () {
+it('links the patient to the therapist via patients.therapist_id', function () {
     $therapist = makeTherapistProfile();
 
     $data = new CreatePatientData(
@@ -56,17 +56,14 @@ it('links the patient to the therapist in patient_therapist_visits', function ()
         firstName: 'Omar',
         middleName: null,
         lastName: 'Saleh',
-        dob: '1988-07-20',
+        dateOfBirth: '1988-07-20',
         gender: 'male',
         phone: '+96179876543',
     );
 
     $patient = app(CreatePatientAction::class)->execute($data);
 
-    expect(DB::table('patient_therapist_visits')->where([
-        'patient_user_id' => $patient->user_id,
-        'therapist_user_id' => $therapist->user_id,
-    ])->exists())->toBeTrue();
+    expect((int) $patient->therapist_id)->toBe((int) $therapist->id);
 });
 
 it('returns a Patient model instance', function () {
@@ -77,7 +74,7 @@ it('returns a Patient model instance', function () {
         firstName: 'Nour',
         middleName: null,
         lastName: 'Fares',
-        dob: '1995-11-05',
+        dateOfBirth: '1995-11-05',
         gender: 'female',
         phone: '+96170111222',
     );
@@ -87,7 +84,7 @@ it('returns a Patient model instance', function () {
     expect($result)->toBeInstanceOf(Patient::class);
 });
 
-it('rolls back patient creation when therapist attachment fails', function () {
+it('rolls back patient creation when patient record insert fails', function () {
     $therapist = makeTherapistProfile();
 
     $data = new CreatePatientData(
@@ -95,15 +92,15 @@ it('rolls back patient creation when therapist attachment fails', function () {
         firstName: 'Rollback',
         middleName: null,
         lastName: 'Test',
-        dob: '1990-01-01',
+        dateOfBirth: '1990-01-01',
         gender: 'male',
         phone: '+96170000001',
     );
 
     $repository = Mockery::mock(app(PatientRepository::class))->makePartial();
-    $repository->shouldReceive('attachPatientUserToTherapist')
+    $repository->shouldReceive('createPatientRecord')
         ->once()
-        ->andThrow(new RuntimeException('pivot failed'));
+        ->andThrow(new RuntimeException('patient insert failed'));
 
     app()->instance(IPatientRepository::class, $repository);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Repositories;
 
 use App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository;
+use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 
 class TherapistDeletionGuardRepository implements ITherapistDeletionGuardRepository
@@ -13,7 +14,12 @@ class TherapistDeletionGuardRepository implements ITherapistDeletionGuardReposit
     {
         $reasons = [];
 
-        if ($this->exists('patient_therapist_visits', 'therapist_user_id', $therapistUserId)) {
+        $therapistProfileId = (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
+
+        if ($therapistProfileId !== 0
+            && DB::table('patients')->where('therapist_id', $therapistProfileId)->exists()) {
             $reasons[] = 'This therapist has linked patient relationships.';
         }
 

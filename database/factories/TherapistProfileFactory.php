@@ -24,13 +24,13 @@ class TherapistProfileFactory extends Factory
         return [
             'user_id' => User::factory()->therapist()->state(fn (): array => [
                 'phone' => fake()->unique()->e164PhoneNumber(),
+                'date_of_birth' => now()->subYears(30)->toDateString(),
             ]),
             'type' => fake()->randomElement(array_map(
                 static fn (TherapistType $type): string => $type->value,
                 TherapistType::cases(),
             )),
             'license_nb' => fake()->bothify('LIC-####'),
-            'dob' => now()->subYears(30),
             'clinic_address' => fake()->address(),
         ];
     }

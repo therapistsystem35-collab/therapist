@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
@@ -63,7 +64,7 @@ class TherapistDetails extends Page
 
     public string $clinicAddress = '';
 
-    public string $dob = '';
+    public string $dateOfBirth = '';
 
     public string|int $planId = '';
 
@@ -81,7 +82,7 @@ class TherapistDetails extends Page
         'email' => '',
         'password' => '',
         'phone' => '',
-        'dob' => '',
+        'date_of_birth' => '',
         'type' => '',
         'license_nb' => '',
         'clinic_address' => '',
@@ -163,7 +164,7 @@ class TherapistDetails extends Page
                 'string',
                 'regex:/^\+[1-9]\d{6,14}$/',
             ],
-            'editData.dob' => [
+            'editData.date_of_birth' => [
                 'required',
                 'date',
                 'before:today',
@@ -216,10 +217,10 @@ class TherapistDetails extends Page
             'editData.last_name.max' => 'Last name must not exceed 100 characters.',
             'editData.phone.required' => 'Phone number is required.',
             'editData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
-            'editData.dob.required' => 'Date of birth is required.',
-            'editData.dob.date' => 'Please enter a valid date.',
-            'editData.dob.before' => 'Date of birth cannot be in the future.',
-            'editData.dob.after' => 'Please enter a valid date of birth.',
+            'editData.date_of_birth.required' => 'Date of birth is required.',
+            'editData.date_of_birth.date' => 'Please enter a valid date.',
+            'editData.date_of_birth.before' => 'Date of birth cannot be in the future.',
+            'editData.date_of_birth.after' => 'Please enter a valid date of birth.',
             'editData.type.required' => 'Please select a therapist type.',
             'editData.type.in' => 'Invalid therapist type selected.',
             'editData.plan_id.required' => 'Please select a subscription plan.',
@@ -254,7 +255,7 @@ class TherapistDetails extends Page
             'type' => $this->editData['type'],
             'license_nb' => $this->editData['license_nb'],
             'phone' => $this->editData['phone'],
-            'dob' => $this->editData['dob'],
+            'date_of_birth' => $this->editData['date_of_birth'],
             'clinic_address' => $this->editData['clinic_address'],
             'plan_id' => $this->editData['plan_id'],
             'duration_months' => $this->editData['duration_months'],
@@ -359,7 +360,9 @@ class TherapistDetails extends Page
                 ? ucfirst($subscription->status->value)
                 : ucfirst((string) ($subscription?->status ?? 'None'));
 
-            $this->totalPatients = $user->therapistPatients()->count();
+            $this->totalPatients = Patient::query()
+                ->where('therapist_id', (int) $profile->id)
+                ->count();
             $this->storageUsed = '0 GB';
             $this->storageLimit = '10 GB';
             $this->storagePercent = 0;
@@ -372,7 +375,7 @@ class TherapistDetails extends Page
             $this->phone = $user->phone ?? '';
             $this->licenseNb = $profile->license_nb ?? '';
             $this->clinicAddress = $profile->clinic_address ?? '';
-            $this->dob = $profile->dob?->format('Y-m-d') ?? '';
+            $this->dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
             $this->planId = $subscription?->plan_id ?? '';
 
             $this->renewalDate = $subscription?->renewal_date?->format('Y-m-d') ?? 'N/A';
@@ -386,7 +389,7 @@ class TherapistDetails extends Page
                 'email' => $this->therapistEmail,
                 'password' => '',
                 'phone' => $this->phone,
-                'dob' => $this->dob,
+                'date_of_birth' => $this->dateOfBirth,
                 'type' => $profile->type instanceof BackedEnum
                     ? $profile->type->value
                     : (string) ($profile->type ?? ''),

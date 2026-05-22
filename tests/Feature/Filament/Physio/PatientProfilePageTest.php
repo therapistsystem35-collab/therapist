@@ -28,7 +28,7 @@ it('allows the owning therapist to mount the patient profile page', function ():
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientProfile::class)
         ->assertSuccessful()
-        ->assertSet('profileForm_first_name', $patient->first_name);
+        ->assertSet('profileForm_first_name', $patient->user?->first_name);
 });
 
 it('renders the patient profile over HTTP for the owning therapist', function (): void {
@@ -40,7 +40,7 @@ it('renders the patient profile over HTTP for the owning therapist', function ()
     $this->actingAs($user)
         ->get($url)
         ->assertOk()
-        ->assertSee($patient->first_name, false);
+        ->assertSee($patient->user?->first_name, false);
 });
 
 it('returns forbidden when another therapist opens a patient they do not own', function (): void {
@@ -85,16 +85,16 @@ it('updates patient info from the profile page', function (): void {
         ->test(PatientProfile::class)
         ->set('profileForm_first_name', 'UpdatedFirst')
         ->set('profileForm_last_name', 'UpdatedLast')
-        ->set('profileForm_dob', '1990-06-15')
+        ->set('profileForm_date_of_birth', '1990-06-15')
         ->set('profileForm_gender', 'female')
         ->set('profileForm_phone', '+96171234567')
         ->call('savePatientInfo')
         ->assertHasNoErrors();
 
-    $patient->refresh();
+    $patient->refresh()->load('user');
 
-    expect($patient->first_name)->toBe('UpdatedFirst')
-        ->and($patient->last_name)->toBe('UpdatedLast')
+    expect($patient->user->first_name)->toBe('UpdatedFirst')
+        ->and($patient->user->last_name)->toBe('UpdatedLast')
         ->and($patient->phone)->toBe('+96171234567');
 });
 

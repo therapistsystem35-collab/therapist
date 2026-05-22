@@ -17,7 +17,7 @@ class UpdateTherapistDTO
         public readonly ?TherapistType $type = null,
         public readonly ?string $licenseNb = null,
         public readonly ?string $phone = null,
-        public readonly ?string $dob = null,
+        public readonly ?string $dateOfBirth = null,
         public readonly ?string $clinicAddress = null,
         public readonly ?int $planId = null,
         public readonly ?int $durationMonths = null,
@@ -36,7 +36,7 @@ class UpdateTherapistDTO
                 : null,
             licenseNb: self::stringOrNull($data, 'license_nb'),
             phone: self::stringOrNull($data, 'phone'),
-            dob: self::stringOrNull($data, 'dob'),
+            dateOfBirth: self::stringOrNull($data, 'date_of_birth'),
             clinicAddress: self::stringOrNull($data, 'clinic_address'),
             planId: self::intOrNull($data, 'plan_id'),
             durationMonths: self::intOrNull($data, 'duration_months'),
@@ -48,7 +48,6 @@ class UpdateTherapistDTO
         return array_filter([
             'type' => $this->type?->value,
             'license_nb' => $this->licenseNb,
-            'dob' => $this->dob,
             'clinic_address' => $this->clinicAddress,
         ], fn ($value) => $value !== null);
     }

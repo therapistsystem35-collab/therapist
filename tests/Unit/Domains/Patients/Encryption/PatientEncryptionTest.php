@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Schema;
 
 it('stores address encrypted in the database', function () {
@@ -24,9 +25,10 @@ it('stores family_tel encrypted in the database', function () {
 });
 
 it('does not store age as a column — calculates it from date_of_birth', function () {
-    $patient = Patient::factory()->create([
-        'dob' => now()->subYears(26)->toDateString(),
+    $user = User::factory()->patient()->create([
+        'date_of_birth' => now()->subYears(26)->toDateString(),
     ]);
+    $patient = Patient::factory()->for($user)->create();
 
     $columns = Schema::getColumnListing('patients');
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Support\Traits;
 
+use App\Domains\Patients\Models\Patient;
 use Illuminate\Support\Facades\DB;
 
 trait AuthorizesPhysioPatientAccess
@@ -15,11 +16,13 @@ trait AuthorizesPhysioPatientAccess
 
     protected function authorizePatientOwnership(int $patientId): void
     {
-        $owns = DB::table('patient_therapist_visits')
-            ->join('patients', 'patients.user_id', '=', 'patient_therapist_visits.patient_user_id')
-            ->where('patients.id', $patientId)
-            ->where('patient_therapist_visits.therapist_user_id', $this->therapistUserId())
-            ->exists();
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        $owns = $therapistProfileId !== 0
+            && Patient::query()
+                ->where('id', $patientId)
+                ->where('therapist_id', $therapistProfileId)
+                ->exists();
 
         abort_unless($owns, 403);
     }

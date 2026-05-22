@@ -35,21 +35,23 @@
                     <tbody class="physio-patients-table__body">
                         @forelse ($this->patients as $patient)
                             @php
-                                $nameParts = [$patient->first_name];
-                                if ($patient->middle_name !== null && trim((string) $patient->middle_name) !== '') {
-                                    $nameParts[] = $patient->middle_name;
+                                $patientUser = $patient->user;
+                                $nameParts = [$patientUser?->first_name];
+                                if ($patientUser?->middle_name !== null && trim((string) $patientUser?->middle_name) !== '') {
+                                    $nameParts[] = $patientUser->middle_name;
                                 }
-                                $nameParts[] = $patient->last_name;
-                                $listName = implode(' ', $nameParts);
-                                $fn = trim((string) $patient->first_name);
-                                $ln = trim((string) $patient->last_name);
+                                $nameParts[] = $patientUser?->last_name;
+                                $listName = trim(implode(' ', array_filter($nameParts)));
+                                $fn = trim((string) $patientUser?->first_name);
+                                $ln = trim((string) $patientUser?->last_name);
                                 $fi = $fn !== '' ? mb_strtoupper(mb_substr($fn, 0, 1)) : '';
                                 $li = $ln !== '' ? mb_strtoupper(mb_substr($ln, 0, 1)) : '';
                                 $initials = $fi.$li;
                                 if ($initials === '') {
                                     $initials = '?';
                                 }
-                                $hasEmail = $patient->email !== null && trim((string) $patient->email) !== '';
+                                $patientEmail = $patientUser?->email;
+                                $hasEmail = $patientEmail !== null && trim((string) $patientEmail) !== '';
                                 $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
                             @endphp
                             <tr
@@ -82,7 +84,7 @@
                                             <svg class="physio-patients-inline-icon physio-patients-inline-icon--muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
                                             </svg>
-                                            <span class="physio-patients-email-text">{{ $patient->email }}</span>
+                                            <span class="physio-patients-email-text">{{ $patientEmail }}</span>
                                         </span>
                                     @else
                                         <span class="physio-patients-email-empty">—</span>
@@ -153,9 +155,9 @@
                             @error('createForm.middle_name')<p class="physio-patients-field__error">{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field">
-                            <label class="physio-patients-field__label" for="create-dob">Date of birth <span class="physio-patients-req">*</span></label>
-                            <input id="create-dob" type="date" wire:model="createForm.dob" class="physio-patients-field__input @error('createForm.dob') physio-patients-field__input--error @enderror" required>
-                            @error('createForm.dob')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
+                            <label class="physio-patients-field__label" for="create-date-of-birth">Date of birth <span class="physio-patients-req">*</span></label>
+                            <input id="create-date-of-birth" type="date" wire:model="createForm.date_of_birth" class="physio-patients-field__input @error('createForm.date_of_birth') physio-patients-field__input--error @enderror" required>
+                            @error('createForm.date_of_birth')<p class="physio-patients-field__error" data-error>{{ $message }}</p>@enderror
                         </div>
                         <div class="physio-patients-field">
                             <label class="physio-patients-field__label" for="create-gender">Gender <span class="physio-patients-req">*</span></label>

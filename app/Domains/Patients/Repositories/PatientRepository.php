@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -14,22 +15,25 @@ class PatientRepository implements IPatientRepository
 {
     public function listForTherapist(int $therapistUserId, ?string $search): Collection
     {
+        $therapistProfileId = $this->resolveTherapistProfileId($therapistUserId);
+
+        if ($therapistProfileId === 0) {
+            return new Collection();
+        }
+
         $query = Patient::query()
-            ->with($this->therapistUserEagerLoad($therapistUserId))
-            ->whereHas('user', function ($userQuery) use ($therapistUserId): void {
-                $userQuery->whereHas('patientTherapists', function ($rel) use ($therapistUserId): void {
-                    $rel->whereKey($therapistUserId);
-                });
-            })
+            ->with('user')
+            ->where('therapist_id', $therapistProfileId)
             ->orderByDesc('id');
 
         if ($search !== null && $search !== '') {
             $term = '%'.$search.'%';
-            $query->where(function ($q) use ($term): void {
-                $q->where('first_name', 'like', $term)
+            $query->whereHas('user', function ($userQuery) use ($term): void {
+                $userQuery->where('first_name', 'like', $term)
                     ->orWhere('middle_name', 'like', $term)
                     ->orWhere('last_name', 'like', $term)
-                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('phone', 'like', $term));
+                    ->orWhere('phone', 'like', $term)
+                    ->orWhere('email', 'like', $term);
             });
         }
 
@@ -38,14 +42,16 @@ class PatientRepository implements IPatientRepository
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
+        $therapistProfileId = $this->resolveTherapistProfileId($therapistUserId);
+
+        if ($therapistProfileId === 0) {
+            return null;
+        }
+
         return Patient::query()
-            ->with($this->therapistUserEagerLoad($therapistUserId))
+            ->with('user')
             ->whereKey($patientId)
-            ->whereHas('user', function ($userQuery) use ($therapistUserId): void {
-                $userQuery->whereHas('patientTherapists', function ($rel) use ($therapistUserId): void {
-                    $rel->whereKey($therapistUserId);
-                });
-            })
+            ->where('therapist_id', $therapistProfileId)
             ->first();
     }
 
@@ -61,6 +67,16 @@ class PatientRepository implements IPatientRepository
 
     public function createPatientUser(array $attributes): User
     {
+        $phone = (string) ($attributes['phone'] ?? '');
+
+        $existing = $phone !== ''
+            ? User::query()->where('phone', $phone)->first()
+            : null;
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
         $attributes['password'] = Hash::make((string) $attributes['password']);
 
         return User::create($attributes);
@@ -69,12 +85,6 @@ class PatientRepository implements IPatientRepository
     public function createPatientRecord(array $attributes): Patient
     {
         return Patient::create($attributes);
-    }
-
-    public function attachPatientUserToTherapist(int $therapistUserId, int $patientUserId, array $pivotAttributes): void
-    {
-        $therapist = User::query()->findOrFail($therapistUserId);
-        $therapist->therapistPatients()->attach($patientUserId, $pivotAttributes);
     }
 
     public function findWithUser(int $patientId): Patient
@@ -92,17 +102,10 @@ class PatientRepository implements IPatientRepository
         return $patient->fresh(['user']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function therapistUserEagerLoad(int $therapistUserId): array
+    private function resolveTherapistProfileId(int $therapistUserId): int
     {
-        return [
-            'user' => function ($userQuery) use ($therapistUserId): void {
-                $userQuery->withWhereHas('patientTherapists', function ($tq) use ($therapistUserId): void {
-                    $tq->whereKey($therapistUserId);
-                });
-            },
-        ];
+        return (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
     }
 }

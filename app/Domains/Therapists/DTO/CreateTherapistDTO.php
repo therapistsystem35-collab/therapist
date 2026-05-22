@@ -20,7 +20,7 @@ class CreateTherapistDTO
         public readonly TherapistType $type,
         public readonly ?string $licenseNb,
         public readonly string $phone,
-        public readonly string $dob,
+        public readonly string $dateOfBirth,
         public readonly ?string $clinicAddress,
 
         // Subscription
@@ -39,7 +39,7 @@ class CreateTherapistDTO
             type: TherapistType::from($data['type']),
             licenseNb: self::optionalString($data, 'license_nb'),
             phone: $data['phone'],
-            dob: $data['dob'],
+            dateOfBirth: $data['date_of_birth'],
             clinicAddress: self::optionalString($data, 'clinic_address'),
             planId: (int) $data['plan_id'],
             durationMonths: (int) $data['duration_months'],

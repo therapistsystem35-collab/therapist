@@ -29,7 +29,7 @@ it('saves phone to users table when creating a patient', function () {
         firstName: 'Rami',
         middleName: null,
         lastName: 'Khoury',
-        dob: '1990-01-01',
+        dateOfBirth: '1990-01-01',
         gender: 'male',
         phone: '+96170123456',
     );
@@ -59,7 +59,7 @@ it('saves phone to users table when creating a therapist', function () {
         type: TherapistType::PhysicalTherapist,
         licenseNb: 'LB-12345',
         phone: '+96170555444',
-        dob: '1990-01-01',
+        dateOfBirth: '1990-01-01',
         clinicAddress: 'Beirut',
         planId: (int) $plan->id,
         durationMonths: 1,
@@ -74,18 +74,16 @@ it('saves phone to users table when creating a therapist', function () {
 it('rejects duplicate phone number using SQL query', function () {
     $therapist = makeTherapistProfile();
     $existingUser = User::factory()->patient()->create(['phone' => '+96170123456']);
-    $patient = Patient::factory()->create(['user_id' => $existingUser->id]);
+    Patient::factory()->create([
+        'user_id' => $existingUser->id,
+        'therapist_id' => (int) $therapist->id,
+    ]);
 
-    linkPatientToTherapist($patient, (int) $therapist->user_id);
-
-    $patientUserIds = DB::table('patient_therapist_visits')
-        ->where('therapist_user_id', $therapist->user_id)
-        ->pluck('patient_user_id');
-
-    $phoneExists = User::query()
-        ->whereIn('id', $patientUserIds)
-        ->where('phone', '+96170123456')
-        ->exists();
+    $phoneExists = Patient::query()
+        ->where('therapist_id', (int) $therapist->id)
+        ->with('user')
+        ->get()
+        ->contains(fn (Patient $patient): bool => $patient->user?->phone === '+96170123456');
 
     expect($phoneExists)->toBeTrue();
 });
