@@ -369,7 +369,7 @@ class TherapistDetails extends Page
                 : ($profile->type ?? 'N/A');
             $this->registrationDate = $profile->created_at?->format('Y-m-d') ?? 'N/A';
             $this->lastActivity = $user->updated_at?->diffForHumans() ?? 'N/A';
-            $this->phone = $profile->phone ?? '';
+            $this->phone = $user->phone ?? '';
             $this->licenseNb = $profile->license_nb ?? '';
             $this->clinicAddress = $profile->clinic_address ?? '';
             $this->dob = $profile->dob?->format('Y-m-d') ?? '';

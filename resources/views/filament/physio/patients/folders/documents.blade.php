@@ -1,15 +1,23 @@
 <x-filament::page>
 <div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
-     x-data="{ toast: false, toastMsg: '' }"
-     @notify.window="toastMsg = $event.detail.message; toast = true;
+     x-data="{ toast: false, toastMsg: '', toastError: false }"
+     @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
        clearTimeout(window.__docToast);
        window.__docToast = setTimeout(() => toast = false, 3000)">
+  @if(session('error'))
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.dispatchEvent(new CustomEvent('notify', { detail: { message: @js(session('error')), error: true } }));
+    });
+  </script>
+  @endif
 
   <div x-show="toast" x-cloak
        style="position:fixed; top:20px; right:20px; z-index:100;
-              background:#16a34a; color:#fff; font-size:13px;
+              color:#fff; font-size:13px;
               padding:10px 16px; border-radius:8px;
               box-shadow:0 4px 12px rgba(0,0,0,0.15);"
+       :style="toastError ? 'background:#dc2626;' : 'background:#16a34a;'"
        x-text="toastMsg">
   </div>
 
@@ -162,7 +170,7 @@
           </th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Uploaded by
+            Size
           </th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
@@ -190,6 +198,73 @@
                   Delete
                 </button>
                 <button wire:click="cancelDelete"
+                  style="font-size:11px; color:#6b7280; background:none;
+                         border:none; cursor:pointer;">
+                  Cancel
+                </button>
+              </div>
+            </td>
+          </tr>
+          @elseif($editingDocumentId === $document->id)
+          <tr style="border-bottom:1px solid #f9fafb; background:#f9fafb;">
+            <td style="padding:14px 24px;">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input type="text"
+                       wire:model="editFileName"
+                       maxlength="200"
+                       autofocus
+                       style="width:180px; border:1px solid #e5e7eb; border-radius:6px;
+                              padding:6px 10px; font-size:13px; background:#ffffff;
+                              outline:none; box-sizing:border-box;">
+                <span style="font-size:13px; color:#9ca3af; user-select:none;">
+                  {{ $editFileExtension }}
+                </span>
+              </div>
+              @error('editFileName')
+                <p style="font-size:11px; color:#dc2626; margin:4px 0 0;">{{ $message }}</p>
+              @enderror
+            </td>
+            <td style="padding:14px 12px;">
+              <select wire:model="editCategory"
+                style="width:140px; border:1px solid #e5e7eb; border-radius:6px;
+                       padding:6px 10px; font-size:13px; background:#ffffff;
+                       outline:none; box-sizing:border-box;">
+                <option value="">— No category —</option>
+                <option value="MRI">MRI</option>
+                <option value="X-Ray">X-Ray</option>
+                <option value="Scan">Scan</option>
+                <option value="Referral Letter">Referral Letter</option>
+                <option value="Insurance">Insurance</option>
+                <option value="Lab Results">Lab Results</option>
+                <option value="Report">Report</option>
+                <option value="Other">Other</option>
+              </select>
+              @error('editCategory')
+                <p style="font-size:11px; color:#dc2626; margin:4px 0 0;">{{ $message }}</p>
+              @enderror
+            </td>
+            <td style="padding:14px 12px; font-size:13px; color:#374151; text-transform:uppercase;">
+              {{ $document->file_type ?? '—' }}
+            </td>
+            <td style="padding:14px 12px; font-size:13px; color:#374151;">
+              {{ $document->displayFileSize() }}
+            </td>
+            <td style="padding:14px 12px; font-size:13px; color:#6b7280;">
+              {{ $document->created_at->format('M d, Y') }}
+            </td>
+            <td style="padding:14px 24px;">
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button"
+                        wire:click="saveDocumentEdit"
+                        wire:loading.attr="disabled"
+                        wire:target="saveDocumentEdit"
+                  style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
+                         padding:4px 10px; background:#185FA5; color:#ffffff;
+                         cursor:pointer;">
+                  <span wire:loading.remove wire:target="saveDocumentEdit">Save</span>
+                  <span wire:loading wire:target="saveDocumentEdit">Saving…</span>
+                </button>
+                <button type="button" wire:click="cancelEditDocument"
                   style="font-size:11px; color:#6b7280; background:none;
                          border:none; cursor:pointer;">
                   Cancel
@@ -227,28 +302,25 @@
               {{ $document->file_type ?? '—' }}
             </td>
             <td style="padding:14px 12px; font-size:13px; color:#374151;">
-              {{ $document->uploader?->fullName() ?? '—' }}
+              {{ $document->displayFileSize() }}
             </td>
             <td style="padding:14px 12px; font-size:13px; color:#6b7280;">
               {{ $document->created_at->format('M d, Y') }}
             </td>
             <td style="padding:14px 24px;">
               <div style="display:flex; gap:8px; align-items:center;">
-                <a href="{{ $document->file_url }}"
-                   target="_blank"
-                   download
-                   x-data="{ downloading: false }"
-                   @click="downloading = true; setTimeout(() => downloading = false, 3000)"
-                   style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
-                          padding:4px 10px; text-decoration:none; background:#ffffff;
-                          display:inline-block;"
-                   :style="downloading
-                     ? 'color:#9ca3af; pointer-events:none;'
-                     : 'color:#185FA5;'">
-                  <span x-show="!downloading">Download</span>
-                  <span x-show="downloading">Downloading...</span>
-                </a>
-                <button wire:click="confirmDelete({{ $document->id }})"
+                <button type="button" wire:click="downloadDocument({{ $document->id }})"
+                  style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
+                         padding:4px 10px; background:#ffffff; color:#185FA5;
+                         cursor:pointer;">
+                  Download
+                </button>
+                <button type="button" wire:click="startEditDocument({{ $document->id }})"
+                  style="font-size:11px; color:#6b7280; background:none;
+                         border:none; cursor:pointer;">
+                  Edit
+                </button>
+                <button type="button" wire:click="confirmDelete({{ $document->id }})"
                   style="font-size:11px; color:#dc2626; background:none;
                          border:none; cursor:pointer;">
                   Delete

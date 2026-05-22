@@ -48,7 +48,6 @@ class UpdateTherapistDTO
         return array_filter([
             'type' => $this->type?->value,
             'license_nb' => $this->licenseNb,
-            'phone' => $this->phone,
             'dob' => $this->dob,
             'clinic_address' => $this->clinicAddress,
         ], fn ($value) => $value !== null);

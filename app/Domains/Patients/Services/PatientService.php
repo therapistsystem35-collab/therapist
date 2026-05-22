@@ -34,9 +34,11 @@ class PatientService implements IPatientService
                 'middle_name' => $data->middleName,
                 'last_name' => $data->lastName,
                 'email' => $userEmail,
+                'phone' => $data->phone,
                 'password' => Str::password(40),
                 'role' => UserRole::Patient,
                 'is_active' => true,
+                'account_activated' => false,
             ]);
 
             $fileNo = $this->generateFileNo();
@@ -51,7 +53,6 @@ class PatientService implements IPatientService
                 'nationality' => null,
                 'gender' => $data->gender,
                 'dob' => $data->dob,
-                'phone' => $data->phone,
                 'email' => $email !== '' ? $email : null,
                 'address' => null,
                 'profession' => null,
@@ -113,20 +114,22 @@ class PatientService implements IPatientService
             $attributes['gender'] = $gender;
         }
 
-        $phone = trim($data->phone);
-        if ($phone !== '') {
-            $attributes['phone'] = $phone;
-        }
-
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
 
         $user = $updated->user;
         if ($user !== null) {
-            $user->update([
+            $userUpdates = [
                 'first_name' => $data->firstName,
                 'middle_name' => $data->middleName,
                 'last_name' => $data->lastName,
-            ]);
+            ];
+
+            $phone = trim($data->phone);
+            if ($phone !== '') {
+                $userUpdates['phone'] = $phone;
+            }
+
+            $user->update($userUpdates);
         }
 
         return $updated->fresh(['user']);

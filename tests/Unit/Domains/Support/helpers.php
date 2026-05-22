@@ -28,7 +28,9 @@ function linkPatientToTherapist(Patient $patient, int $therapistUserId): void
 
 function makePatient(?int $therapistUserId = null): Patient
 {
-    $user = User::factory()->patient()->create();
+    $user = User::factory()->patient()->create([
+        'phone' => '+961'.fake()->unique()->numerify('#######'),
+    ]);
 
     $patient = Patient::factory()->create([
         'user_id' => $user->id,

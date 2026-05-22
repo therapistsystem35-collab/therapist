@@ -73,7 +73,6 @@
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
                 $patientsListUrl = \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio');
-                $patientNotesUrl = \App\Filament\Physio\Patients\Pages\PatientNotes::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
             @endphp
 
             <div
@@ -182,12 +181,13 @@
                     <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
                         <p class="physio-pp-stat-label">Quick actions</p>
                         <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                            <a
-                                href="{{ $patientNotesUrl }}"
-                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer; text-decoration: none; display: inline-block;"
+                            <button
+                                type="button"
+                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer; display: inline-block;"
+                                x-on:click="$wire.editNote().then(() => document.getElementById('section-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
                             >
                                 Add note
-                            </a>
+                            </button>
                             <a
                                 href="{{ $patientFilesUrl }}"
                                 style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; text-decoration: none; display: inline-block;"

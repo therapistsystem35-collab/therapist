@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
+use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
 use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 class PatientDocumentService implements IPatientDocumentService
@@ -31,9 +34,11 @@ class PatientDocumentService implements IPatientDocumentService
         return $this->patientDocumentRepository->create([
             'user_id' => $data->patientUserId,
             'uploaded_by' => $data->uploadedBy,
-            'file_url' => $data->fileUrl,
+            'file_path' => $data->filePath,
             'file_name' => $data->fileName,
             'file_type' => $data->fileType,
+            'file_size' => $data->fileSize,
+            'formatted_file_size' => $data->formattedFileSize,
             'category' => $data->category,
         ]);
     }
@@ -41,5 +46,24 @@ class PatientDocumentService implements IPatientDocumentService
     public function delete(PatientDocument $document): void
     {
         $this->patientDocumentRepository->delete($document);
+    }
+
+    public function temporaryDownloadUrl(PatientDocument $document, ?DateTimeInterface $expiresAt = null): string
+    {
+        $path = PatientDocumentStorage::normalizePath($document->file_path);
+
+        if ($path === '' || ! PatientDocumentStorage::disk()->exists($path)) {
+            throw new PatientDocumentFileNotFoundException;
+        }
+
+        $expiresAt ??= now()->addMinutes(5);
+
+        return PatientDocumentStorage::disk()->temporaryUrl(
+            $path,
+            $expiresAt,
+            [
+                'ResponseContentDisposition' => 'attachment; filename="'.$document->file_name.'"',
+            ],
+        );
     }
 }

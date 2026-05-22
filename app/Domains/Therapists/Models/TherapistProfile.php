@@ -24,7 +24,6 @@ class TherapistProfile extends Model
         'user_id',
         'type',
         'license_nb',
-        'phone',
         'dob',
         'clinic_address',
     ];
@@ -40,5 +39,10 @@ class TherapistProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->user?->phone;
     }
 }

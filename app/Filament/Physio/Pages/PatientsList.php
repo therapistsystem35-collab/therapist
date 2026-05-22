@@ -8,6 +8,7 @@ use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
 use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Core\Support\EncryptedId;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -191,10 +192,10 @@ class PatientsList extends Page
             return false;
         }
 
-        return Patient::query()
-            ->whereIn('user_id', $patientUserIds)
-            ->get()
-            ->contains(fn (Patient $patient): bool => $patient->phone === $phone);
+        return User::query()
+            ->whereIn('id', $patientUserIds)
+            ->where('phone', $phone)
+            ->exists();
     }
 
     private function emailExistsInUsers(string $email): bool

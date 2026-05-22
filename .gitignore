@@ -3,6 +3,7 @@
 
 .env
 .env.*
+!.env.testing.example
 
 /storage/*.key
 /storage/logs
