@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +27,9 @@ it('creates a custom template with fields', function () {
     $template = app(CreateCustomTemplateAction::class)->execute($data);
 
     expect($template)->toBeInstanceOf(Template::class)
-        ->and($template->type)->toBe('custom')
+        ->and($template->type)->toBe(TemplateType::Custom)
         ->and($template->user_id)->toBe($therapist->user_id)
-        ->and($template->level)->toBe('case')
+        ->and($template->level)->toBe(TemplateLevel::Case)
         ->and($template->fields)->toHaveCount(2)
         ->and($template->fields->first()->order_indx)->toBe(1);
 });

@@ -14,7 +14,6 @@ final readonly class UpdatePatientProfileDetailsData
         public string $dateOfBirth,
         public string $gender,
         public string $phone,
-        public ?string $email,
         public ?string $motherName,
         public ?string $nationality,
         public ?string $address,

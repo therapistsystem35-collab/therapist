@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Repositories;
 
+use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
@@ -14,7 +15,7 @@ class TemplateRepository implements ITemplateRepository
     public function getSystemTemplates(string $level): Collection
     {
         return Template::query()
-            ->where('type', 'system')
+            ->where('type', TemplateType::System->value)
             ->where('level', $level)
             ->orderBy('name')
             ->get();
@@ -23,7 +24,7 @@ class TemplateRepository implements ITemplateRepository
     public function getCustomTemplates(int $therapistId, string $level): Collection
     {
         return Template::query()
-            ->where('type', 'custom')
+            ->where('type', TemplateType::Custom->value)
             ->where('user_id', $therapistId)
             ->where('level', $level)
             ->orderBy('name')
@@ -33,7 +34,7 @@ class TemplateRepository implements ITemplateRepository
     public function getAllCustomTemplates(int $therapistId): Collection
     {
         return Template::query()
-            ->where('type', 'custom')
+            ->where('type', TemplateType::Custom->value)
             ->where('user_id', $therapistId)
             ->withCount('fields')
             ->orderBy('level')

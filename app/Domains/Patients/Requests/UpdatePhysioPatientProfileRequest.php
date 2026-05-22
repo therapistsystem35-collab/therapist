@@ -30,7 +30,6 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'profileForm.gender' => ['required', 'string', 'in:male,female'],
             'profileForm.phone' => ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/'],
-            'profileForm.email' => ['nullable', 'email', 'max:255'],
         ];
     }
 

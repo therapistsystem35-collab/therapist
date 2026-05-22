@@ -14,9 +14,6 @@
             <header class="templates-page__header">
                 <div>
                     <h1 class="templates-page__title">Templates</h1>
-                    <p class="templates-page__subtitle">
-                        Manage system-wide assessment and intake form templates for therapists and patients.
-                    </p>
                 </div>
             </header>
 

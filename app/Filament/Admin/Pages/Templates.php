@@ -100,11 +100,6 @@ class Templates extends Page
         $this->activeTherapists = $therapistUserSelectRepository->activeTherapistsForAdminSelectOrderedByLabel();
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Manage system-wide assessment and intake form templates.';
-    }
-
     /**
      * @return array<string, int>
      */

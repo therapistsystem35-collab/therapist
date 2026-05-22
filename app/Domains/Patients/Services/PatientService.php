@@ -28,15 +28,12 @@ class PatientService implements IPatientService
         // patient_therapist_visits pivot is no longer written for new records.
         return DB::transaction(function () use ($data): Patient {
             $email = trim((string) ($data->email ?? ''));
-            $userEmail = $email !== ''
-                ? $email
-                : $this->makeUniquePlaceholderEmail($data->firstName, $data->lastName);
 
             $patientUser = $this->patientRepository->createPatientUser([
                 'first_name' => $data->firstName,
                 'middle_name' => $data->middleName,
                 'last_name' => $data->lastName,
-                'email' => $userEmail,
+                'email' => $email !== '' ? $email : null,
                 'phone' => $data->phone,
                 'date_of_birth' => $data->dateOfBirth,
                 'gender' => $data->gender,
@@ -92,16 +89,13 @@ class PatientService implements IPatientService
 
         $user = $updated->user;
         if ($user !== null) {
+            // users.email is owned by the patient (identity field).
+            // Only admin-facing flows may write to it; therapists must not.
             $userUpdates = [
                 'first_name' => $data->firstName,
                 'middle_name' => $data->middleName,
                 'last_name' => $data->lastName,
             ];
-
-            $email = trim((string) ($data->email ?? ''));
-            if ($email !== '') {
-                $userUpdates['email'] = $email;
-            }
 
             $phone = trim($data->phone);
             if ($phone !== '') {
@@ -139,17 +133,6 @@ class PatientService implements IPatientService
         return (int) TherapistProfile::query()
             ->where('user_id', $therapistUserId)
             ->value('id');
-    }
-
-    private function makeUniquePlaceholderEmail(string $firstName, string $lastName): string
-    {
-        $base = Str::lower(Str::slug($firstName, '').'.'.Str::slug($lastName, '').'.');
-
-        do {
-            $email = $base.Str::lower(Str::random(10)).'@patients.internal';
-        } while ($this->patientRepository->patientUserEmailExists($email));
-
-        return $email;
     }
 
     private function generateFileNo(): string

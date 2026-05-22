@@ -76,6 +76,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => 'patient',
+            'email' => null,
         ]);
     }
 }

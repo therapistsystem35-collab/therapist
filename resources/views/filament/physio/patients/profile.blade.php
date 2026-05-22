@@ -339,9 +339,17 @@
                             @error('profileForm.first_visit_date')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="pi-email" style="{{ $piLbl }}">Patient email</label>
-                            <input id="pi-email" type="email" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_email">
-                            @error('profileForm.email')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            {{-- Patient email is owned by the patient identity on users.email.
+                                 Therapists cannot edit it; only admin-facing flows write to it.
+                                 Shown here as a read-only record. --}}
+                            <label style="{{ $piLbl }}">Patient email (record)</label>
+                            <p style="font-size: 13px; color: #111827; margin: 0; padding: 8px 0;">
+                                @if ($patient->user?->email)
+                                    {{ $patient->user->email }}
+                                @else
+                                    <span style="color: #9CA3AF;">—</span>
+                                @endif
+                            </p>
                         </div>
                     </div>
                     <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">

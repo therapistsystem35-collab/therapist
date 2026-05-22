@@ -90,8 +90,6 @@ class PatientProfile extends Page
 
     public ?string $profileForm_first_visit_date = null;
 
-    public ?string $profileForm_email = null;
-
     public ?string $profileForm_reffered_by = null;
 
     public ?string $profileForm_referred_date = null;
@@ -241,7 +239,6 @@ class PatientProfile extends Page
         $this->profileForm_mother_name = $patient->mother_name;
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
-        $this->profileForm_email = $patient->user?->email;
     }
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
@@ -277,7 +274,6 @@ class PatientProfile extends Page
             'marital_status' => $this->profileForm_marital_status ?? '',
             'nb_children' => $nbChildren,
             'first_visit_date' => $this->profileForm_first_visit_date ?? '',
-            'email' => $this->profileForm_email ?? '',
         ]);
     }
 
@@ -774,7 +770,6 @@ class PatientProfile extends Page
             dateOfBirth: trim((string) ($f['date_of_birth'] ?? '')),
             gender: trim((string) ($f['gender'] ?? '')),
             phone: trim((string) ($f['phone'] ?? '')),
-            email: $this->emptyToNullString($f['email'] ?? null),
             motherName: $this->emptyToNullString($f['mother_name'] ?? null),
             nationality: $this->resolvedNationalityForDto($f),
             address: $this->emptyToNullString($f['address'] ?? null),

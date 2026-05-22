@@ -7,6 +7,7 @@ namespace App\Domains\Templates\Services;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
+use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
@@ -97,7 +98,7 @@ class TemplateService implements ITemplateService
 
     public function deleteCustomTemplate(Template $template): void
     {
-        if ($template->type !== 'custom') {
+        if ($template->type !== TemplateType::Custom) {
             throw new Exception('Cannot delete system templates.');
         }
 

@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\Actions\DeleteCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use Filament\Pages\Page;
@@ -236,7 +237,7 @@ class PatientTemplates extends Page
 
         if (
             $loaded === null
-            || $loaded->type !== 'custom'
+            || $loaded->type !== TemplateType::Custom
             || (int) $loaded->user_id !== (int) auth()->id()
         ) {
             return null;
