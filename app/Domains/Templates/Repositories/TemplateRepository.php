@@ -24,7 +24,7 @@ class TemplateRepository implements ITemplateRepository
     {
         return Template::query()
             ->where('type', 'custom')
-            ->where('therapist_id', $therapistId)
+            ->where('user_id', $therapistId)
             ->where('level', $level)
             ->orderBy('name')
             ->get();
@@ -34,9 +34,19 @@ class TemplateRepository implements ITemplateRepository
     {
         return Template::query()
             ->where('type', 'custom')
-            ->where('therapist_id', $therapistId)
+            ->where('user_id', $therapistId)
             ->withCount('fields')
             ->orderBy('level')
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function listAllForAdmin(): Collection
+    {
+        return Template::query()
+            ->with(['user:id,first_name,middle_name,last_name,email,role'])
+            ->withCount('fields')
+            ->orderByDesc('is_default')
             ->orderBy('name')
             ->get();
     }
@@ -51,6 +61,13 @@ class TemplateRepository implements ITemplateRepository
     public function createTemplate(array $attributes): Template
     {
         return Template::query()->create($attributes);
+    }
+
+    public function updateTemplate(Template $template, array $attributes): Template
+    {
+        $template->update($attributes);
+
+        return $template->fresh(['user']);
     }
 
     public function createField(array $attributes): TemplateField

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 it('removes a custom template from the database', function () {
     $therapist = makeTherapistProfile();
     $template = Template::query()->create([
-        'therapist_id' => $therapist->user_id,
+        'user_id' => $therapist->user_id,
         'name' => 'Delete me',
         'desc' => null,
         'type' => 'custom',
@@ -25,7 +25,7 @@ it('removes a custom template from the database', function () {
 
 it('throws when attempting to delete a system template', function () {
     $template = Template::query()->create([
-        'therapist_id' => null,
+        'user_id' => null,
         'name' => 'System ROM',
         'desc' => null,
         'type' => 'system',
@@ -39,7 +39,7 @@ it('throws when attempting to delete a system template', function () {
 
 it('does not delete the template row when deletion is rejected', function () {
     $template = Template::query()->create([
-        'therapist_id' => null,
+        'user_id' => null,
         'name' => 'Locked system',
         'desc' => null,
         'type' => 'system',

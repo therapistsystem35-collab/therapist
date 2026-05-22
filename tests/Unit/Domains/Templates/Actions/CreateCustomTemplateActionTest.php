@@ -26,7 +26,7 @@ it('creates a custom template with fields', function () {
 
     expect($template)->toBeInstanceOf(Template::class)
         ->and($template->type)->toBe('custom')
-        ->and($template->therapist_id)->toBe($therapist->user_id)
+        ->and($template->user_id)->toBe($therapist->user_id)
         ->and($template->level)->toBe('case')
         ->and($template->fields)->toHaveCount(2)
         ->and($template->fields->first()->order_indx)->toBe(1);

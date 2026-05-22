@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Templates\Models;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,17 +17,8 @@ class Template extends Model
 {
     use HasFactory;
 
-    protected static function booted(): void
-    {
-        static::saving(function (Template $template): void {
-            if ($template->is_default) {
-                $template->therapist_id = null;
-            }
-        });
-    }
-
     protected $fillable = [
-        'therapist_id',
+        'user_id',
         'name',
         'desc',
         'is_default',
@@ -37,14 +30,14 @@ class Template extends Model
     {
         return [
             'is_default' => 'boolean',
-            'type' => 'string',
-            'level' => 'string',
+            'type' => TemplateType::class,
+            'level' => TemplateLevel::class,
         ];
     }
 
-    public function therapist(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'therapist_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function fields(): HasMany

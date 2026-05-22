@@ -2,18 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Domains\Templates\Actions\UpdateAdminTemplateAction;
+use App\Domains\Templates\DTO\UpdateAdminTemplateData;
+use App\Domains\Templates\Models\Template;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Templates;
 use Livewire\Livewire;
 
-it('renders the admin templates page with header', function () {
+it('renders the admin templates page with create button', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     Livewire::test(Templates::class)
         ->assertSuccessful()
-        ->assertSee('Templates')
-        ->assertSee('Manage system-wide assessment and intake form templates');
+        ->assertSee('Create template')
+        ->assertDontSee('Manage system-wide assessment and intake form templates');
 });
 
 it('returns templates page over HTTP at admin-dashboard/templates', function () {
@@ -22,8 +25,8 @@ it('returns templates page over HTTP at admin-dashboard/templates', function () 
     $response = $this->actingAs($admin)->get('/admin-dashboard/templates');
 
     $response->assertOk();
-    $response->assertSee('templates-page__header', false);
-    $response->assertSee('Manage system-wide assessment and intake form templates', false);
+    $response->assertSee('templates-page__toolbar', false);
+    $response->assertSee('Create template', false);
 });
 
 it('forbids non-admin users from the templates page', function () {
@@ -31,4 +34,130 @@ it('forbids non-admin users from the templates page', function () {
     $this->actingAs($therapist);
 
     Livewire::test(Templates::class)->assertForbidden();
+});
+
+it('lists template cards and creates an admin-owned template', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Existing intake',
+        'desc' => 'Already in library.',
+        'is_default' => true,
+        'type' => 'system',
+        'level' => 'patient',
+    ]);
+
+    Livewire::test(Templates::class)
+        ->assertSee('Existing intake')
+        ->set('createData.owner_type', 'admin')
+        ->set('createData.name', 'New case form')
+        ->set('createData.desc', 'Used at case open.')
+        ->set('createData.type', 'system')
+        ->set('createData.level', 'case')
+        ->call('createTemplate')
+        ->assertNotified();
+
+    $created = Template::query()->where('name', 'New case form')->first();
+
+    expect($created)->not->toBeNull()
+        ->and($created->user_id)->toBe($admin->id)
+        ->and($created->is_default)->toBeTrue()
+        ->and($created->type->value)->toBe('system')
+        ->and($created->level->value)->toBe('case');
+});
+
+it('creates a therapist-owned template with is_default false', function () {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create(['is_active' => true]);
+    $this->actingAs($admin);
+
+    Livewire::test(Templates::class)
+        ->set('createData.owner_type', 'therapist')
+        ->set('createData.therapist_user_id', (string) $therapist->id)
+        ->set('createData.name', 'Therapist custom')
+        ->set('createData.desc', 'Private to therapist.')
+        ->set('createData.type', 'custom')
+        ->set('createData.level', 'session')
+        ->call('createTemplate')
+        ->assertNotified();
+
+    $created = Template::query()->where('name', 'Therapist custom')->first();
+
+    expect($created)->not->toBeNull()
+        ->and($created->user_id)->toBe($therapist->id)
+        ->and($created->is_default)->toBeFalse();
+});
+
+it('shows edit control on template cards', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Editable intake',
+        'desc' => 'Can be changed from the card.',
+        'is_default' => true,
+        'type' => 'system',
+        'level' => 'patient',
+    ]);
+
+    Livewire::test(Templates::class)
+        ->assertSee('Editable intake')
+        ->assertSee('Edit template')
+        ->assertSeeHtml('mountAction(\'editTemplate\'');
+});
+
+it('mounts the filament edit template action with record context', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $template = Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Before edit',
+        'desc' => 'Original description.',
+        'is_default' => true,
+        'type' => 'system',
+        'level' => 'patient',
+    ]);
+
+    Livewire::test(Templates::class)
+        ->call('mountAction', 'editTemplate', ['templateId' => $template->id])
+        ->assertSet('mountedActions.0.name', 'editTemplate')
+        ->assertSet('mountedActions.0.arguments.templateId', $template->id);
+});
+
+it('updates a template through the domain action', function () {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create(['is_active' => true]);
+    $this->actingAs($admin);
+
+    $template = Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Old name',
+        'desc' => 'Old description.',
+        'is_default' => true,
+        'type' => 'system',
+        'level' => 'patient',
+    ]);
+
+    app(UpdateAdminTemplateAction::class)->execute(new UpdateAdminTemplateData(
+        templateId: (int) $template->id,
+        userId: (int) $therapist->id,
+        name: 'Reassigned template',
+        description: 'Now therapist-owned.',
+        type: 'custom',
+        level: 'session',
+        isDefault: false,
+    ));
+
+    $template->refresh();
+
+    expect($template->name)->toBe('Reassigned template')
+        ->and($template->desc)->toBe('Now therapist-owned.')
+        ->and($template->user_id)->toBe($therapist->id)
+        ->and($template->is_default)->toBeFalse()
+        ->and($template->type->value)->toBe('custom')
+        ->and($template->level->value)->toBe('session');
 });

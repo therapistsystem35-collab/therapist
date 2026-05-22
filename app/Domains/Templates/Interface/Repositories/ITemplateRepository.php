@@ -25,12 +25,22 @@ interface ITemplateRepository
      */
     public function getAllCustomTemplates(int $therapistId): Collection;
 
+    /**
+     * @return Collection<int, Template>
+     */
+    public function listAllForAdmin(): Collection;
+
     public function findWithFields(int $templateId): ?Template;
 
     /**
      * @param  array<string, mixed>  $attributes
      */
     public function createTemplate(array $attributes): Template;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateTemplate(Template $template, array $attributes): Template;
 
     /**
      * @param  array<string, mixed>  $attributes

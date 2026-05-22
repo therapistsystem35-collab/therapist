@@ -35,7 +35,7 @@ class TherapistDeletionGuardRepository implements ITherapistDeletionGuardReposit
             $reasons[] = 'This therapist has workout session records.';
         }
 
-        if ($this->exists('templates', 'therapist_id', $therapistUserId)) {
+        if ($this->exists('templates', 'user_id', $therapistUserId)) {
             $reasons[] = 'This therapist has assessment templates.';
         }
 

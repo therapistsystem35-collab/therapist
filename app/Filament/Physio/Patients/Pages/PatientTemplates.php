@@ -237,7 +237,7 @@ class PatientTemplates extends Page
         if (
             $loaded === null
             || $loaded->type !== 'custom'
-            || (int) $loaded->therapist_id !== (int) auth()->id()
+            || (int) $loaded->user_id !== (int) auth()->id()
         ) {
             return null;
         }
