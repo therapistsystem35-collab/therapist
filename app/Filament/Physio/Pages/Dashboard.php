@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use BackedEnum;
 use Filament\Panel;
@@ -29,11 +28,23 @@ class Dashboard extends Page
         $this->authorize('viewAny', Patient::class);
     }
 
+    /**
+     * Five most-recent patients for the dashboard "Recent Patients"
+     * panel. Calls the repository directly (rather than chaining
+     * ->take(5) on the full list) so the LIMIT is pushed down to
+     * PostgreSQL and only 5 rows are ever hydrated — important once a
+     * therapist's roster grows past a few hundred patients.
+     */
     public function getRecentPatientsProperty(): Collection
     {
-        return app(IPatientService::class)
-            ->listForTherapist((int) auth()->id(), null)
-            ->take(5);
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return new Collection();
+        }
+
+        return app(IPatientRepository::class)
+            ->recentForTherapist($therapistProfileId, 5);
     }
 
     /**

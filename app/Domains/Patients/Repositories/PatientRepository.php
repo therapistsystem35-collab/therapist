@@ -10,41 +10,95 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class PatientRepository implements IPatientRepository
 {
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection
-    {
-        $therapistProfileId = $this->resolveTherapistProfileId($therapistUserId);
+    /**
+     * Paginated patient list for the physio panel.
+     *
+     * Returns a CursorPaginator (NOT a Collection) because the list page
+     * can hold thousands of rows per therapist and the previous unbounded
+     * ->get() consumed unbounded memory. Cursor pagination uses a
+     * keyset on patients.id, which stays O(log n) regardless of page
+     * depth and is consistent under concurrent inserts.
+     *
+     * Critical query-construction details — do not reorder:
+     *
+     *  1. `->with('user')` is declared BEFORE the manual ->join('users')
+     *     so Eloquent eager loads the relation via a separate query
+     *     (2 queries total) instead of folding the join into the
+     *     hydration step. This is what kills the previous N+1: every
+     *     row no longer triggers a per-patient SELECT on users for
+     *     name/phone/email display in the blade.
+     *
+     *  2. `->select('patients.*')` is mandatory whenever we join `users`.
+     *     Without it `users.id` overwrites `patients.id` in the result
+     *     set and Eloquent hydrates the wrong model (and the wrong
+     *     foreign key for the eager-loaded user relation).
+     *
+     *  3. `->orderBy('patients.id')` is required for cursor pagination.
+     *     Cursors need a stable, unique sort column; non-unique sorts
+     *     (e.g. by users.last_name) produce inconsistent pages when
+     *     rows tie. Alphabetical sort can be added in future ONLY as a
+     *     secondary ordering with patients.id as the tiebreaker.
+     *
+     *  4. `$cursor` is passed in by the caller (the Livewire page) and
+     *     forwarded as the 4th argument of cursorPaginate(). Letting
+     *     cursorPaginate() pull it from the request would build the
+     *     "next" URL from the current request path — inside a Livewire
+     *     update that path already includes `/physio-dashboard/...`,
+     *     so href-based Next links double the prefix and 404. Keeping
+     *     the cursor in component state instead avoids URL generation
+     *     entirely.
+     */
+    public function listForTherapist(
+        int $therapistProfileId,
+        ?string $search = null,
+        ?string $status = null,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator {
+        return $this->buildFilteredPatientQuery($therapistProfileId, $search, $status)
+            ->with('user')
+            ->select('patients.*')
+            ->orderBy('patients.id')
+            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+    }
 
-        if ($therapistProfileId === 0) {
-            return new Collection();
-        }
+    public function countForTherapist(
+        int $therapistProfileId,
+        ?string $search = null,
+        ?string $status = null,
+    ): int {
+        // Reuses the SAME builder as listForTherapist so the count and
+        // the page rows can never drift apart (a copy-pasted second
+        // filter chain would be a silent UI bug factory). We skip
+        // select() / with() / orderBy() on purpose — count(*) ignores
+        // them and the planner picks idx_patients_therapist_id.
+        return $this->buildFilteredPatientQuery($therapistProfileId, $search, $status)
+            ->count();
+    }
 
-        // Join users for identity-field filtering and ordering. Identity fields
-        // (first/middle/last/email/date_of_birth/phone) live on users after the
-        // identity refactor. Phone is plain text — LIKE works directly.
-        $query = Patient::query()
-            ->select(
-                'patients.id',
-                'patients.file_no',
-                'patients.therapist_id',
-                'patients.user_id',
-                'patients.blood_type',
-                'patients.is_active',
-                'users.first_name',
-                'users.middle_name',
-                'users.last_name',
-                'users.phone',
-                'users.email',
-                'users.date_of_birth',
-                'users.gender',
-            )
-            ->join('users', 'users.id', '=', 'patients.user_id')
+    /**
+     * Shared builder for listForTherapist + countForTherapist.
+     *
+     * Returns an Eloquent query with the WHERE/JOIN clauses applied
+     * but no SELECT, ORDER BY, or eager-load yet — the caller decides
+     * whether they want hydrated rows (list) or a scalar count.
+     */
+    private function buildFilteredPatientQuery(
+        int $therapistProfileId,
+        ?string $search,
+        ?string $status,
+    ): \Illuminate\Database\Eloquent\Builder {
+        return Patient::query()
             ->where('patients.therapist_id', $therapistProfileId)
+            ->join('users', 'users.id', '=', 'patients.user_id')
             ->when(! blank($search), function ($q) use ($search): void {
                 $term = '%'.$search.'%';
                 $q->where(function ($inner) use ($term): void {
@@ -60,16 +114,28 @@ class PatientRepository implements IPatientRepository
                             [$term],
                         )
                         ->orWhere('users.phone', 'like', $term)
-                        ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term]);
+                        ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$term]);
                 });
             })
             ->when($status === 'active', fn ($q) => $q->where('patients.is_active', true))
-            ->when($status === 'inactive', fn ($q) => $q->where('patients.is_active', false))
-            ->orderBy('users.last_name')
-            ->orderBy('users.first_name')
-            ->with('user');
+            ->when($status === 'inactive', fn ($q) => $q->where('patients.is_active', false));
+    }
 
-        return $query->get();
+    /**
+     * Most-recently-created patients owned by the given therapist.
+     *
+     * Powers the dashboard "Recent Patients" panel. Always bounded by
+     * `$limit`, never paginated — the dashboard never needs more than
+     * a handful. Eager loads `user` to keep the blade free of N+1.
+     */
+    public function recentForTherapist(int $therapistProfileId, int $limit = 5): Collection
+    {
+        return Patient::query()
+            ->with('user')
+            ->where('therapist_id', $therapistProfileId)
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
     }
 
     public function findByOwningTherapistProfile(int $patientId, int $therapistProfileId): ?Patient

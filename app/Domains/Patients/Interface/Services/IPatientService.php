@@ -7,7 +7,6 @@ namespace App\Domains\Patients\Interface\Services;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Models\Patient;
-use Illuminate\Database\Eloquent\Collection;
 
 interface IPatientService
 {
@@ -18,8 +17,6 @@ interface IPatientService
     ): Patient;
 
     public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient;
-
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection;
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 

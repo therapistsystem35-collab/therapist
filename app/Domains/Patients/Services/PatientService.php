@@ -12,7 +12,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -185,11 +184,6 @@ class PatientService implements IPatientService
             ->where('email', $email)
             ->where('id', '!=', $excludeUserId)
             ->exists();
-    }
-
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection
-    {
-        return $this->patientRepository->listForTherapist($therapistUserId, $search, $dob, $status);
     }
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient

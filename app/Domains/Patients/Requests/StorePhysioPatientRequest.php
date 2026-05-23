@@ -9,10 +9,31 @@ use Illuminate\Validation\Rule;
 final class StorePhysioPatientRequest
 {
     /**
+     * Validation rules for the physio "Add Patient" modal.
+     *
+     * When `$linkingExistingUser` is true the therapist is reusing an
+     * existing users row (selected from the system dropdown) instead of
+     * creating a fresh one. In that case the email field is pre-filled
+     * with that user's own address and Rule::unique would always fail
+     * against the user we are deliberately reusing. The unique check is
+     * therefore dropped — the rest of the field-shape validation
+     * (required, format, length) still applies to both flows.
+     *
+     * Uniqueness for the brand-new-user path is enforced both here and
+     * again inside PatientsList::createPatient() (phone) and
+     * PatientService::createPatientUser() (find-or-create on phone), so
+     * dropping it on the linking path does not weaken the new-user flow.
+     *
      * @return array<string, mixed>
      */
-    public static function rules(): array
+    public static function rules(bool $linkingExistingUser = false): array
     {
+        $emailRules = ['nullable', 'email', 'max:255'];
+
+        if (! $linkingExistingUser) {
+            $emailRules[] = Rule::unique('users', 'email');
+        }
+
         return [
             'createForm.first_name' => ['required', 'string', 'max:100'],
             'createForm.middle_name' => ['nullable', 'string', 'max:100'],
@@ -20,12 +41,7 @@ final class StorePhysioPatientRequest
             'createForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'createForm.gender' => ['required', 'string', 'in:male,female'],
             'createForm.phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
-            'createForm.email' => [
-                'nullable',
-                'email',
-                'max:255',
-                Rule::unique('users', 'email'),
-            ],
+            'createForm.email' => $emailRules,
         ];
     }
 

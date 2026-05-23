@@ -33,7 +33,10 @@ it('lists only patients linked to the requesting therapist', function () {
     $owned = makePatient((int) $therapist1->user_id);
     makePatient((int) $therapist2->user_id);
 
-    $results = app(IPatientRepository::class)->listForTherapist((int) $therapist1->user_id, null);
+    // listForTherapist now takes the therapist_profiles.id directly
+    // (not the underlying users.id) — the repo no longer resolves
+    // user_id → profile_id, since that lookup belonged in the caller.
+    $results = app(IPatientRepository::class)->listForTherapist((int) $therapist1->id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($owned->id);
@@ -70,26 +73,27 @@ it('filters patients by search term for the therapist', function () {
     ]);
 
     $repo = app(IPatientRepository::class);
+    $profileId = (int) $therapist->id;
 
-    expect($repo->listForTherapist((int) $therapist->user_id, 'Aurelia'))
+    expect($repo->listForTherapist($profileId, 'Aurelia'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist((int) $therapist->user_id, 'Aurelia')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($profileId, 'Aurelia')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist((int) $therapist->user_id, 'hawthorne'))
+    expect($repo->listForTherapist($profileId, 'hawthorne'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist((int) $therapist->user_id, 'hawthorne')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($profileId, 'hawthorne')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist((int) $therapist->user_id, 'Aurelia Hawthorne'))
+    expect($repo->listForTherapist($profileId, 'Aurelia Hawthorne'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist((int) $therapist->user_id, 'Aurelia Hawthorne')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($profileId, 'Aurelia Hawthorne')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist((int) $therapist->user_id, '71234567'))
+    expect($repo->listForTherapist($profileId, '71234567'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist((int) $therapist->user_id, '71234567')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($profileId, '71234567')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist((int) $therapist->user_id, 'aurelia.hawthorne@example.com'))
+    expect($repo->listForTherapist($profileId, 'aurelia.hawthorne@example.com'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist((int) $therapist->user_id, 'aurelia.hawthorne@example.com')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($profileId, 'aurelia.hawthorne@example.com')->first()->id)->toBe($match->id);
 
     $otherTherapist = makeTherapistProfile();
     $otherTherapistPatient = makePatient((int) $otherTherapist->user_id);
@@ -98,6 +102,6 @@ it('filters patients by search term for the therapist', function () {
         'last_name' => 'Hawthorne',
     ]);
 
-    expect($repo->listForTherapist((int) $therapist->user_id, 'NoSuchThingZZZ'))
+    expect($repo->listForTherapist($profileId, 'NoSuchThingZZZ'))
         ->toHaveCount(0);
 });

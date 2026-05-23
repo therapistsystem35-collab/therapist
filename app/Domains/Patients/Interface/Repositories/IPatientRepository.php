@@ -7,12 +7,61 @@ namespace App\Domains\Patients\Interface\Repositories;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection as SupportCollection;
 
 interface IPatientRepository
 {
+    /**
+     * Paginated patient list for the physio panel.
+     *
+     * `$therapistProfileId` is the `therapist_profiles.id` (not the
+     * underlying user_id) so the implementation can scope directly via
+     * `patients.therapist_id` without an extra lookup.
+     *
+     * `$cursor` is an explicit Cursor object (NOT pulled from the
+     * request). The Livewire page owns the cursor as component state
+     * and threads it in on every render; relying on the request would
+     * regress to the URL-based pagination that caused the
+     * /physio-dashboard/physio-dashboard/... double-path 404.
+     *
+     * Returns a CursorPaginator because the list can hold thousands of
+     * rows per therapist; offset pagination and ->get() are both
+     * forbidden here.
+     */
+    public function listForTherapist(
+        int $therapistProfileId,
+        ?string $search = null,
+        ?string $status = null,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator;
 
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection;
+    /**
+     * Total matching row count for the given filter combination.
+     *
+     * Cursor pagination intentionally skips COUNT(*) at the keyset
+     * level (that is what keeps page seeks O(log n) at any depth),
+     * but the UI still needs "Showing 21–40 of 1,006 patients". This
+     * is a separate, single, indexed COUNT(*) — at the current scale
+     * (≤ low thousands per therapist) it runs in a couple of
+     * milliseconds against `idx_patients_therapist_id`.
+     *
+     * Filters MUST mirror listForTherapist exactly; otherwise the
+     * "of N" total drifts from the rows actually returned.
+     */
+    public function countForTherapist(
+        int $therapistProfileId,
+        ?string $search = null,
+        ?string $status = null,
+    ): int;
+
+    /**
+     * Most-recent patients for the dashboard "Recent Patients" panel.
+     * Always bounded by `$limit`; never paginated.
+     */
+    public function recentForTherapist(int $therapistProfileId, int $limit = 5): Collection;
 
     public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection;
 
