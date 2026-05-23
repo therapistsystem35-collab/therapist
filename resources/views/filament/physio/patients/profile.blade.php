@@ -374,19 +374,38 @@
                             <input id="pi-first-visit" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_first_visit_date">
                             @error('profileForm.first_visit_date')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
-                        <div>
-                            {{-- Patient email is owned by the patient identity on users.email.
-                                 Therapists cannot edit it; only admin-facing flows write to it.
-                                 Shown here as a read-only record. --}}
-                            <label style="{{ $piLbl }}">Patient email (record)</label>
-                            <p style="font-size: 13px; color: #111827; margin: 0; padding: 8px 0;">
-                                @if ($patient->user?->email)
+                        @if ($this->canEditEmail)
+                            {{-- users.email is currently null — the therapist is allowed
+                                 to add an email. The Service still re-verifies (and the
+                                 Livewire validation enforces uniqueness via Rule::unique)
+                                 before any write hits the database. --}}
+                            <div>
+                                <label for="pi-email" style="{{ $piLbl }}">Patient email</label>
+                                <input
+                                    id="pi-email"
+                                    type="email"
+                                    class="physio-pi-inp"
+                                    style="{{ $piInp }}"
+                                    wire:model.blur="profileForm_email"
+                                    placeholder="Add email address"
+                                    autocomplete="off"
+                                >
+                                @error('profileForm.email')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            </div>
+                        @else
+                            {{-- users.email is already set. The therapist may not change
+                                 it — only an admin can (patient portal not yet available).
+                                 Render plainly, without any input. --}}
+                            <div>
+                                <label style="{{ $piLbl }}">Patient email</label>
+                                <p style="font-size: 13px; color: #374151; margin: 0; padding: 8px 0 2px 0;">
                                     {{ $patient->user->email }}
-                                @else
-                                    <span style="color: #9CA3AF;">—</span>
-                                @endif
-                            </p>
-                        </div>
+                                </p>
+                                <p style="font-size: 11px; color: #9ca3af; margin: 0;">
+                                    Email can only be changed by an admin.
+                                </p>
+                            </div>
+                        @endif
                     </div>
                     <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
                         <button type="button" wire:click="cancelPatientInfo" wire:loading.attr="disabled" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
@@ -522,7 +541,7 @@
                             </p>
                         </div>
                         <div>
-                            <p class="physio-pp-mk-label">Patient email (record)</p>
+                            <p class="physio-pp-mk-label">Patient email</p>
                             <p class="physio-pp-mk-value">
                                 @if ($patient->user?->email)
                                     {{ $patient->user->email }}
@@ -530,6 +549,11 @@
                                     <span class="physio-pp-mk-dash">—</span>
                                 @endif
                             </p>
+                            @if ($patient->user?->email)
+                                <p style="font-size: 11px; color: #9ca3af; margin: 4px 0 0 0;">
+                                    Email can only be changed by an admin.
+                                </p>
+                            @endif
                         </div>
                     </div>
                 @endif

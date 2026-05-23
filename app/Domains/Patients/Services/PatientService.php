@@ -125,8 +125,6 @@ class PatientService implements IPatientService
 
         $user = $updated->user;
         if ($user !== null) {
-            // users.email is owned by the patient (identity field).
-            // Only admin-facing flows may write to it; therapists must not.
             $userUpdates = [
                 'first_name' => $data->firstName,
                 'middle_name' => $data->middleName,
@@ -148,10 +146,45 @@ class PatientService implements IPatientService
                 $userUpdates['gender'] = $gender;
             }
 
+            // users.email guard — therapists may ADD an email when one is
+            // missing, but they must never overwrite an existing email
+            // (which may already be in use as a login credential in Phase 2).
+            //
+            // Rules enforced here, in order:
+            //   1. The DTO must carry a non-blank email string.
+            //   2. The current users.email must be null. Any non-null value
+            //      is owned by the patient or admin flow; silently ignore.
+            //   3. No other users row may already use that email
+            //      (uniqueness). On violation, silently skip the write —
+            //      this is the server-side defense in depth. The Livewire
+            //      validation layer surfaces this case as a form error
+            //      before the request ever reaches the service.
+            $candidateEmail = trim((string) ($data->email ?? ''));
+            if (
+                $candidateEmail !== ''
+                && $user->email === null
+                && ! $this->emailTakenByAnotherUser($candidateEmail, (int) $user->id)
+            ) {
+                $userUpdates['email'] = $candidateEmail;
+            }
+
             $user->update($userUpdates);
         }
 
         return $updated->fresh(['user']);
+    }
+
+    /**
+     * Uniqueness check used by the email-add guard above. Lives in the
+     * Service layer (not in the Livewire component) so the rule cannot be
+     * bypassed by anything calling the service directly.
+     */
+    private function emailTakenByAnotherUser(string $email, int $excludeUserId): bool
+    {
+        return DB::table('users')
+            ->where('email', $email)
+            ->where('id', '!=', $excludeUserId)
+            ->exists();
     }
 
     public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection

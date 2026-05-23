@@ -36,11 +36,16 @@ final class UpdatePhysioPatientProfileRequest
     /**
      * Patient Info card (identity + demographics + contact), excluding referral/diagnosis.
      *
+     * @param  int       $patientId             primary key of the patient being edited
+     * @param  int|null  $emailEditableForUserId  when not null, append email rules for
+     *                                            this `users.id` (the patient row's user).
+     *                                            null means the email field is locked and
+     *                                            no validation should run on it.
      * @return array<string, array<int, mixed>>
      */
-    public static function patientInfoRules(int $patientId): array
+    public static function patientInfoRules(int $patientId, ?int $emailEditableForUserId = null): array
     {
-        return array_merge(
+        $rules = array_merge(
             self::identityRules($patientId),
             self::personalRules(),
             [
@@ -57,6 +62,17 @@ final class UpdatePhysioPatientProfileRequest
                 'profileForm.father_name' => ['nullable', 'string', 'max:255'],
             ],
         );
+
+        if ($emailEditableForUserId !== null) {
+            $rules['profileForm.email'] = [
+                'nullable',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($emailEditableForUserId),
+            ];
+        }
+
+        return $rules;
     }
 
     /**
@@ -89,16 +105,18 @@ final class UpdatePhysioPatientProfileRequest
         return [
             'profileForm.phone.regex' => 'Phone must be a Lebanon number starting with +961 followed by digits.',
             'profileForm.family_tel.regex' => 'Family tel. must be in international format (e.g. +1234567890).',
+            'profileForm.email.email' => 'Please enter a valid email address.',
+            'profileForm.email.unique' => 'This email address is already in use.',
         ];
     }
 
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(int $patientId): array
+    public static function rules(int $patientId, ?int $emailEditableForUserId = null): array
     {
         return array_merge(
-            self::patientInfoRules($patientId),
+            self::patientInfoRules($patientId, $emailEditableForUserId),
             self::referralRules(),
             self::noteRules(),
         );

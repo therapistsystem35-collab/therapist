@@ -103,6 +103,16 @@ class PatientProfile extends Page
     public ?string $form_blood_type = null;
 
     /**
+     * Bound to the Patient Info edit-mode email input.
+     *
+     * Empty string when there is no email yet on `users.email` (therapist
+     * is allowed to add one). When `users.email` is already set, this
+     * field is never rendered as an input — the value lives unchanged on
+     * `users.email` and is shown read-only. See `canEditEmail` below.
+     */
+    public string $profileForm_email = '';
+
+    /**
      * @var array<string, string|null>
      */
     public array $caseForm = [
@@ -248,6 +258,11 @@ class PatientProfile extends Page
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
         $this->form_blood_type = $patient->blood_type;
+
+        // Email is editable only when `users.email` is null. When already
+        // set we still leave the form property empty — the input is never
+        // rendered, and the canonical value is read directly off the model.
+        $this->profileForm_email = '';
     }
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
@@ -283,6 +298,7 @@ class PatientProfile extends Page
             'marital_status' => $this->profileForm_marital_status ?? '',
             'nb_children' => $nbChildren,
             'first_visit_date' => $this->profileForm_first_visit_date ?? '',
+            'email' => $this->profileForm_email,
         ]);
     }
 
@@ -303,6 +319,19 @@ class PatientProfile extends Page
         }
 
         return $patient;
+    }
+
+    /**
+     * Whether the email input should be rendered as editable on the
+     * Patient Info section.
+     *
+     * Allowed (true) only when `users.email` is currently null —
+     * therapists may add an email but never overwrite one. Mirrors the
+     * authoritative guard in PatientService.
+     */
+    public function getCanEditEmailProperty(): bool
+    {
+        return $this->patient?->user?->email === null;
     }
 
     public function getMedicationsProperty(): Collection
@@ -495,7 +524,8 @@ class PatientProfile extends Page
 
         $this->fillProfileFormFromPatient($patient);
         $this->editingPatientInfo = false;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
+        $emailUserId = $patient->user?->email === null ? (int) $patient->user_id : null;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id, $emailUserId)));
     }
 
     public function savePatientInfo(): void
@@ -513,13 +543,20 @@ class PatientProfile extends Page
         $this->normalizeOptionalInternationalPhone('family_tel');
         $this->normalizeNationalityPresetForForm();
 
+        // Email rule is conditional: only enforced when the existing
+        // users.email is null. When it is non-null the field is not
+        // rendered, so no rule is needed (and `Rule::unique` would need
+        // an ignored id we should not expose at all).
+        $emailUserId = $this->canEditEmail ? (int) $patient->user_id : null;
+
         $this->validate(
-            UpdatePhysioPatientProfileRequest::rules($patient->id),
+            UpdatePhysioPatientProfileRequest::rules($patient->id, $emailUserId),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
         $this->persistProfileDetails($patient);
         $this->editingPatientInfo = false;
+        $this->profileForm_email = '';
 
         $this->dispatch('notify', message: 'Patient info saved successfully.');
     }
@@ -850,6 +887,11 @@ class PatientProfile extends Page
             diagnosis: $this->emptyToNullString($f['diagnosis'] ?? null),
             referredDate: $this->emptyToNullString($f['referred_date'] ?? null),
             bloodType: $this->emptyToNullString($this->form_blood_type),
+            // Belt-and-braces: even if profileForm_email is somehow set,
+            // never forward it when the field is not editable. The Service
+            // also enforces this — the two layers stack so neither alone
+            // is a single point of failure.
+            email: $this->canEditEmail ? $this->emptyToNullString($f['email'] ?? null) : null,
         );
     }
 
