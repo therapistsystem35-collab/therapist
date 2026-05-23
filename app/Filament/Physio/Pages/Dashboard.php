@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use BackedEnum;
@@ -33,6 +34,24 @@ class Dashboard extends Page
         return app(IPatientService::class)
             ->listForTherapist((int) auth()->id(), null)
             ->take(5);
+    }
+
+    /**
+     * Active patient count for the "Active Patients" stat card.
+     *
+     * Uses the raw `is_active` flag scoped to this therapist's profile —
+     * a single indexed scan, never a relationship traversal. Fast at any
+     * patient volume.
+     */
+    public function getActivePatientCountProperty(): int
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return 0;
+        }
+
+        return app(IPatientRepository::class)->countActiveForTherapist($therapistProfileId);
     }
 
     public static function getRoutePath(Panel $panel): string

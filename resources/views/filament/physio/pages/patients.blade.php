@@ -6,8 +6,45 @@
 
     <div class="physio-patients-layout patients-page fi-not-prose">
         <div class="physio-patients-toolbar">
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button
+                    type="button"
+                    wire:click="$set('statusFilter', null)"
+                    style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
+                           border:1.5px solid {{ is_null($statusFilter) ? '#2563eb' : '#e5e7eb' }};
+                           background:{{ is_null($statusFilter) ? '#2563eb' : '#ffffff' }};
+                           color:{{ is_null($statusFilter) ? '#ffffff' : '#6b7280' }};
+                           cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
+                >
+                    All
+                </button>
+                <button
+                    type="button"
+                    wire:click="$set('statusFilter', 'active')"
+                    style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
+                           border:1.5px solid {{ $statusFilter === 'active' ? '#16a34a' : '#e5e7eb' }};
+                           background:{{ $statusFilter === 'active' ? '#16a34a' : '#ffffff' }};
+                           color:{{ $statusFilter === 'active' ? '#ffffff' : '#6b7280' }};
+                           cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
+                >
+                    Active
+                </button>
+                <button
+                    type="button"
+                    wire:click="$set('statusFilter', 'inactive')"
+                    style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
+                           border:1.5px solid {{ $statusFilter === 'inactive' ? '#4b5563' : '#e5e7eb' }};
+                           background:{{ $statusFilter === 'inactive' ? '#4b5563' : '#ffffff' }};
+                           color:{{ $statusFilter === 'inactive' ? '#ffffff' : '#6b7280' }};
+                           cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
+                >
+                    Inactive
+                </button>
+            </div>
+
             <div
                 class="physio-patients-search physio-patients-search--dropdown"
+                style="flex:1;"
                 x-data
                 x-on:click.outside="$wire.closeDropdown()"
             >
@@ -74,32 +111,6 @@
                 @endif
             </div>
 
-            <div class="physio-patients-dob-filter">
-                <svg class="physio-patients-dob-filter__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                    <line x1="16" y1="2" x2="16" y2="6"/>
-                    <line x1="8" y1="2" x2="8" y2="6"/>
-                    <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-                <input
-                    type="date"
-                    id="patient-dob-filter"
-                    class="physio-patients-dob-filter__input"
-                    placeholder="Filter by date of birth"
-                    aria-label="Filter by date of birth"
-                    wire:model.live="filterDob"
-                >
-            </div>
-
-            @if ($filterDob !== '')
-                <button
-                    type="button"
-                    class="physio-patients-clear-filters"
-                    wire:click="$set('filterDob', '')"
-                >
-                    Clear filters
-                </button>
-            @endif
         </div>
 
         <div class="physio-patients-table-card">
@@ -111,6 +122,7 @@
                             <th class="physio-patients-col physio-patients-col--name" scope="col">Name</th>
                             <th class="physio-patients-col physio-patients-col--phone" scope="col">Phone</th>
                             <th class="physio-patients-col physio-patients-col--email" scope="col">Email</th>
+                            <th class="physio-patients-col physio-patients-col--status" scope="col">Status</th>
                             <th class="physio-patients-col physio-patients-col--actions" scope="col">Actions</th>
                         </tr>
                     </thead>
@@ -172,6 +184,17 @@
                                         <span class="physio-patients-email-empty">—</span>
                                     @endif
                                 </td>
+                                <td class="physio-patients-col physio-patients-col--status">
+                                    @if ($patient->is_active)
+                                        <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:500; padding:2px 10px; border-radius:99px; letter-spacing:.04em; white-space:nowrap;">
+                                            Active
+                                        </span>
+                                    @else
+                                        <span style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:500; padding:2px 10px; border-radius:99px; letter-spacing:.04em; white-space:nowrap;">
+                                            Inactive
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="physio-patients-col physio-patients-col--actions">
                                     <a
                                         href="{{ $profileUrl }}"
@@ -183,7 +206,7 @@
                             </tr>
                         @empty
                             <tr class="physio-patients-empty-row">
-                                <td class="physio-patients-empty-cell" colspan="5">
+                                <td class="physio-patients-empty-cell" colspan="6">
                                     <div class="physio-patients-empty">
                                         <svg class="physio-patients-empty__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />

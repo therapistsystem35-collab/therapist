@@ -12,6 +12,8 @@ use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
+use App\Domains\Patients\Actions\Patient\DeactivatePatientAction;
+use App\Domains\Patients\Actions\Patient\ReactivatePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
@@ -147,6 +149,10 @@ class PatientProfile extends Page
     public bool $showCreateCaseModal = false;
 
     public bool $showDeletePatientModal = false;
+
+    public bool $showDeactivateModal = false;
+
+    public bool $showReactivateModal = false;
 
     public string $deletePatientConfirmText = '';
 
@@ -343,6 +349,62 @@ class PatientProfile extends Page
     {
         $this->deletePatientConfirmText = '';
         $this->showDeletePatientModal = false;
+    }
+
+    public function openDeactivateModal(): void
+    {
+        $this->showDeactivateModal = true;
+    }
+
+    public function closeDeactivateModal(): void
+    {
+        $this->showDeactivateModal = false;
+    }
+
+    public function openReactivateModal(): void
+    {
+        $this->showReactivateModal = true;
+    }
+
+    public function closeReactivateModal(): void
+    {
+        $this->showReactivateModal = false;
+    }
+
+    public function deactivatePatient(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        app(DeactivatePatientAction::class)->execute(
+            (int) $patient->id,
+            (int) $patient->therapist_id,
+        );
+
+        $this->showDeactivateModal = false;
+        $this->dispatch('notify', message: 'Patient marked as inactive.');
+    }
+
+    public function reactivatePatient(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        app(ReactivatePatientAction::class)->execute(
+            (int) $patient->id,
+            (int) $patient->therapist_id,
+        );
+
+        $this->showReactivateModal = false;
+        $this->dispatch('notify', message: 'Patient marked as active.');
     }
 
     public function deletePatient(): void

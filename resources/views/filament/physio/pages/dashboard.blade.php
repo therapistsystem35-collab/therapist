@@ -23,7 +23,7 @@
             </div>
             <div class="stat-card">
                 <p class="stat-title">Active Patients</p>
-                <p class="stat-number">4</p>
+                <p class="stat-number">{{ $this->activePatientCount }}</p>
                 <p class="stat-sub">Under your care</p>
             </div>
         </div>

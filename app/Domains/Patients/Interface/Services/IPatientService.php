@@ -19,7 +19,20 @@ interface IPatientService
 
     public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient;
 
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection;
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection;
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
+
+    /**
+     * Force-deactivate a patient. Aborts 403 if the patient is not owned
+     * by the given therapist profile.
+     */
+    public function deactivatePatient(int $patientId, int $therapistProfileId): void;
+
+    /**
+     * Clear a manual deactivation. The patient may still show as
+     * Inactive in the UI if they have no open cases (the
+     * isEffectivelyActive derived attribute decides display).
+     */
+    public function reactivatePatient(int $patientId, int $therapistProfileId): void;
 }

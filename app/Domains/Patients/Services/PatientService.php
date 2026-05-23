@@ -154,14 +154,30 @@ class PatientService implements IPatientService
         return $updated->fresh(['user']);
     }
 
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection
     {
-        return $this->patientRepository->listForTherapist($therapistUserId, $search, $dob);
+        return $this->patientRepository->listForTherapist($therapistUserId, $search, $dob, $status);
     }
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
         return $this->patientRepository->findForTherapist($patientId, $therapistUserId);
+    }
+
+    public function deactivatePatient(int $patientId, int $therapistProfileId): void
+    {
+        $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
+        abort_unless($patient !== null, 403);
+
+        $patient->update(['is_active' => false]);
+    }
+
+    public function reactivatePatient(int $patientId, int $therapistProfileId): void
+    {
+        $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
+        abort_unless($patient !== null, 403);
+
+        $patient->update(['is_active' => true]);
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

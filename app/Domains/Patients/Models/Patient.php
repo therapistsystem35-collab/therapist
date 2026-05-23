@@ -44,6 +44,7 @@ class Patient extends Model
         'first_visit_date',
         'note',
         'blood_type',
+        'is_active',
     ];
 
     protected function casts(): array
@@ -54,6 +55,7 @@ class Patient extends Model
             'nb_children' => 'integer',
             'family_tel' => 'encrypted',
             'address' => 'encrypted',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -133,5 +135,28 @@ class Patient extends Model
     public function getPhoneAttribute(): ?string
     {
         return $this->user?->phone;
+    }
+
+    /**
+     * A patient is considered active if the therapist has not manually
+     * deactivated them AND they have at least one case with
+     * `injuries.status = 'active'`. Manual deactivation always wins.
+     *
+     * The injuries relationship is scoped through `user_id` (not
+     * `patient_id`) — the `injuries` table never carries `patient_id`.
+     *
+     * This is a computed attribute. It is never persisted. The dashboard
+     * counter and the inactivity background job MUST query the raw
+     * `is_active` column instead (single indexed scan, fast at scale).
+     */
+    public function getIsEffectivelyActiveAttribute(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        return $this->injuries()
+            ->where('status', 'active')
+            ->exists();
     }
 }

@@ -12,11 +12,25 @@ use Illuminate\Support\Collection as SupportCollection;
 interface IPatientRepository
 {
 
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection;
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection;
 
     public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection;
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
+
+    /**
+     * Resolve a patient by id scoped directly to a `therapist_profiles.id`
+     * (not the therapist user_id). Used by deactivate/reactivate flows
+     * where the caller already knows the owning profile id.
+     */
+    public function findByOwningTherapistProfile(int $patientId, int $therapistProfileId): ?Patient;
+
+    /**
+     * Fast indexed count of `is_active = true` patients owned by the
+     * given therapist profile. Powers the dashboard "Active patients"
+     * card and the inactivity background job.
+     */
+    public function countActiveForTherapist(int $therapistProfileId): int;
 
     public function patientUserEmailExists(string $email): bool;
 

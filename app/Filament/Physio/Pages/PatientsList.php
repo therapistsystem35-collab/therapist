@@ -28,7 +28,14 @@ class PatientsList extends Page
 
     public string $search = '';
 
-    public string $filterDob = '';
+    /**
+     * Tri-state status filter for the patient list.
+     *
+     *  - null       → show every patient (default)
+     *  - 'active'   → only patients with `is_active = true`
+     *  - 'inactive' → only patients with `is_active = false`
+     */
+    public ?string $statusFilter = null;
 
     public string $dropdownSearch = '';
 
@@ -81,7 +88,8 @@ class PatientsList extends Page
             ->listForTherapist(
                 (int) auth()->id(),
                 $this->search !== '' ? $this->search : null,
-                $this->filterDob !== '' ? $this->filterDob : null,
+                null,
+                $this->statusFilter,
             );
     }
 

@@ -88,8 +88,17 @@
                 <span class="physio-pp-breadcrumb__sep">›</span>
                 <span class="physio-pp-breadcrumb__current">{{ $patient->fullName() }}</span>
             </p>
-            <p style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px;">
-                {{ $patient->fullName() }}
+            <p style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span>{{ $patient->fullName() }}</span>
+                @if ($patient->isEffectivelyActive)
+                    <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;">
+                        Active
+                    </span>
+                @else
+                    <span style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;">
+                        Inactive
+                    </span>
+                @endif
             </p>
 
             {{-- 2. Header card --}}
@@ -113,6 +122,23 @@
                         >
                             Edit Patient
                         </button>
+                        @if ($patient->is_active)
+                            <button
+                                type="button"
+                                wire:click="openDeactivateModal"
+                                style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                            >
+                                Mark as inactive
+                            </button>
+                        @else
+                            <button
+                                type="button"
+                                wire:click="openReactivateModal"
+                                style="border: 1px solid #bbf7d0; color: #166534; background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                            >
+                                Mark as active
+                            </button>
+                        @endif
                         <button
                             type="button"
                             wire:click="openDeletePatientModal"
@@ -935,6 +961,89 @@
                             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2" wire:loading.attr="disabled">Create Case</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        @endif
+
+        @if ($showDeactivateModal)
+            <div
+                style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+                wire:click.self="closeDeactivateModal"
+            >
+                <div
+                    style="background:#fff;border-radius:16px;padding:28px 32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                    wire:click.stop
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="deactivate-modal-title"
+                >
+                    <h3 id="deactivate-modal-title" style="font-size:16px;font-weight:600;color:#111827;margin:0 0 8px 0;">
+                        Mark patient as inactive?
+                    </h3>
+                    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 24px 0;">
+                        This patient will be marked as inactive. Their records remain fully intact
+                        and you can reactivate them at any time.
+                    </p>
+
+                    <div style="display:flex;gap:10px;justify-content:flex-end;">
+                        <button
+                            type="button"
+                            wire:click="closeDeactivateModal"
+                            style="padding:8px 18px;font-size:13px;font-weight:500;border:1px solid #e5e7eb;border-radius:8px;background:#ffffff;color:#374151;cursor:pointer;"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="deactivatePatient"
+                            wire:loading.attr="disabled"
+                            wire:target="deactivatePatient"
+                            style="padding:8px 18px;font-size:13px;font-weight:500;border:none;border-radius:8px;background:#374151;color:#ffffff;cursor:pointer;"
+                        >
+                            Mark as inactive
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if ($showReactivateModal)
+            <div
+                style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+                wire:click.self="closeReactivateModal"
+            >
+                <div
+                    style="background:#fff;border-radius:16px;padding:28px 32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                    wire:click.stop
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="reactivate-modal-title"
+                >
+                    <h3 id="reactivate-modal-title" style="font-size:16px;font-weight:600;color:#111827;margin:0 0 8px 0;">
+                        Mark patient as active?
+                    </h3>
+                    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 24px 0;">
+                        This patient will be marked as active again.
+                    </p>
+
+                    <div style="display:flex;gap:10px;justify-content:flex-end;">
+                        <button
+                            type="button"
+                            wire:click="closeReactivateModal"
+                            style="padding:8px 18px;font-size:13px;font-weight:500;border:1px solid #e5e7eb;border-radius:8px;background:#ffffff;color:#374151;cursor:pointer;"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="reactivatePatient"
+                            wire:loading.attr="disabled"
+                            wire:target="reactivatePatient"
+                            style="padding:8px 18px;font-size:13px;font-weight:500;border:none;border-radius:8px;background:#1d4ed8;color:#ffffff;cursor:pointer;"
+                        >
+                            Mark as active
+                        </button>
+                    </div>
                 </div>
             </div>
         @endif

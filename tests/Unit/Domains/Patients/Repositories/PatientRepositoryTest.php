@@ -101,23 +101,3 @@ it('filters patients by search term for the therapist', function () {
     expect($repo->listForTherapist((int) $therapist->user_id, 'NoSuchThingZZZ'))
         ->toHaveCount(0);
 });
-
-it('filters patients by date of birth', function () {
-    $therapist = makeTherapistProfile();
-
-    $match = makePatient((int) $therapist->user_id);
-    $match->user->update(['date_of_birth' => '1985-06-15']);
-
-    $other = makePatient((int) $therapist->user_id);
-    $other->user->update(['date_of_birth' => '1990-02-20']);
-
-    $repo = app(IPatientRepository::class);
-
-    $results = $repo->listForTherapist((int) $therapist->user_id, null, '1985-06-15');
-
-    expect($results)->toHaveCount(1)
-        ->and($results->first()->id)->toBe($match->id);
-
-    expect($repo->listForTherapist((int) $therapist->user_id, null, '2000-01-01'))
-        ->toHaveCount(0);
-});

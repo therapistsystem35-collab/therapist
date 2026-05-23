@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Hash;
 
 class PatientRepository implements IPatientRepository
 {
-    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null): Collection
+    public function listForTherapist(int $therapistUserId, ?string $search = null, ?string $dob = null, ?string $status = null): Collection
     {
         $therapistProfileId = $this->resolveTherapistProfileId($therapistUserId);
 
@@ -34,6 +34,7 @@ class PatientRepository implements IPatientRepository
                 'patients.therapist_id',
                 'patients.user_id',
                 'patients.blood_type',
+                'patients.is_active',
                 'users.first_name',
                 'users.middle_name',
                 'users.last_name',
@@ -62,14 +63,29 @@ class PatientRepository implements IPatientRepository
                         ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term]);
                 });
             })
-            ->when(! blank($dob), function ($q) use ($dob): void {
-                $q->whereDate('users.date_of_birth', $dob);
-            })
+            ->when($status === 'active', fn ($q) => $q->where('patients.is_active', true))
+            ->when($status === 'inactive', fn ($q) => $q->where('patients.is_active', false))
             ->orderBy('users.last_name')
             ->orderBy('users.first_name')
             ->with('user');
 
         return $query->get();
+    }
+
+    public function findByOwningTherapistProfile(int $patientId, int $therapistProfileId): ?Patient
+    {
+        return Patient::query()
+            ->whereKey($patientId)
+            ->where('therapist_id', $therapistProfileId)
+            ->first();
+    }
+
+    public function countActiveForTherapist(int $therapistProfileId): int
+    {
+        return Patient::query()
+            ->where('therapist_id', $therapistProfileId)
+            ->where('is_active', true)
+            ->count();
     }
 
     public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection
