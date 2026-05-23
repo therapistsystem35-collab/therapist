@@ -27,7 +27,6 @@ class MedicalHistoryFactory extends Factory
             'family_history' => fake()->optional()->sentence(),
             'smoking_status' => fake()->optional()->randomElement(['Never', 'Former', 'Current']),
             'alchohol_use' => fake()->optional()->randomElement(['None', 'Occasional', 'Regular']),
-            'blood_type' => fake()->optional()->randomElement(['A+', 'B+', 'O+', 'AB+']),
             'notes' => fake()->optional()->paragraph(),
         ];
     }

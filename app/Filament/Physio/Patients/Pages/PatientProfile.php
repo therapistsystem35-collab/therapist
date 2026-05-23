@@ -98,6 +98,8 @@ class PatientProfile extends Page
 
     public ?string $profileForm_note = null;
 
+    public ?string $form_blood_type = null;
+
     /**
      * @var array<string, string|null>
      */
@@ -239,6 +241,7 @@ class PatientProfile extends Page
         $this->profileForm_mother_name = $patient->mother_name;
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
+        $this->form_blood_type = $patient->blood_type;
     }
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
@@ -784,6 +787,7 @@ class PatientProfile extends Page
             fatherName: $this->emptyToNullString($f['father_name'] ?? null),
             diagnosis: $this->emptyToNullString($f['diagnosis'] ?? null),
             referredDate: $this->emptyToNullString($f['referred_date'] ?? null),
+            bloodType: $this->emptyToNullString($this->form_blood_type),
         );
     }
 

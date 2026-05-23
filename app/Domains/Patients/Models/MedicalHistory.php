@@ -26,7 +26,6 @@ class MedicalHistory extends Model
         'family_history',
         'smoking_status',
         'alchohol_use',
-        'blood_type',
         'notes',
     ];
 

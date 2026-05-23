@@ -13,7 +13,6 @@ final readonly class CreateMedicalHistoryData
         public ?string $familyHistory,
         public ?string $smokingStatus,
         public ?string $alchoholUse,
-        public ?string $bloodType,
         public ?string $notes,
     ) {}
 }

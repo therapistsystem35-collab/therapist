@@ -33,6 +33,7 @@ class PatientRepository implements IPatientRepository
                 'patients.file_no',
                 'patients.therapist_id',
                 'patients.user_id',
+                'patients.blood_type',
                 'users.first_name',
                 'users.middle_name',
                 'users.last_name',

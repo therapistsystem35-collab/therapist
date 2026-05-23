@@ -269,6 +269,16 @@
                             </select>
                             @error('profileForm.gender')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
+                        <div>
+                            <label for="pi-blood-type" style="{{ $piLbl }}">Blood type</label>
+                            <select id="pi-blood-type" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="form_blood_type">
+                                <option value="">— Select —</option>
+                                @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'] as $bt)
+                                    <option value="{{ $bt }}">{{ $bt }}</option>
+                                @endforeach
+                            </select>
+                            @error('form_blood_type')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                        </div>
                         @if ($this->profileForm_nationality === 'Other')
                             <div style="grid-column: 1 / -1;">
                                 <label for="pi-nationality-other" style="{{ $piLbl }}">Specify nationality</label>
@@ -389,6 +399,16 @@
                             <p class="physio-pp-mk-value">
                                 @if ($genderFull)
                                     {{ $genderFull }}
+                                @else
+                                    <span class="physio-pp-mk-dash">—</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="physio-pp-mk-label">Blood type</p>
+                            <p class="physio-pp-mk-value">
+                                @if ($patient->blood_type)
+                                    {{ $patient->blood_type }}
                                 @else
                                     <span class="physio-pp-mk-dash">—</span>
                                 @endif

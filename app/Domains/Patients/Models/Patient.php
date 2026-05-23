@@ -43,6 +43,7 @@ class Patient extends Model
         'diagnosis',
         'first_visit_date',
         'note',
+        'blood_type',
     ];
 
     protected function casts(): array

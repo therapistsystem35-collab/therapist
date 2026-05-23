@@ -59,8 +59,6 @@ class PatientMedicalHistory extends Page
 
     public ?string $form_alchohol_use = null;
 
-    public ?string $form_blood_type = null;
-
     public ?string $form_notes = null;
 
     public ?int $editingId = null;
@@ -74,8 +72,6 @@ class PatientMedicalHistory extends Page
     public ?string $editForm_smoking_status = null;
 
     public ?string $editForm_alchohol_use = null;
-
-    public ?string $editForm_blood_type = null;
 
     public ?string $editForm_notes = null;
 
@@ -128,7 +124,6 @@ class PatientMedicalHistory extends Page
         $this->form_family_history = null;
         $this->form_smoking_status = null;
         $this->form_alchohol_use = null;
-        $this->form_blood_type = null;
         $this->form_notes = null;
     }
 
@@ -142,7 +137,6 @@ class PatientMedicalHistory extends Page
             'form_family_history' => ['nullable', 'string', 'max:500'],
             'form_smoking_status' => ['nullable', 'string', 'max:100'],
             'form_alchohol_use' => ['nullable', 'string', 'max:100'],
-            'form_blood_type' => ['nullable', 'string', 'max:10'],
             'form_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -153,7 +147,6 @@ class PatientMedicalHistory extends Page
             familyHistory: $this->form_family_history,
             smokingStatus: $this->form_smoking_status,
             alchoholUse: $this->form_alchohol_use,
-            bloodType: $this->form_blood_type,
             notes: $this->form_notes,
         );
 
@@ -181,7 +174,6 @@ class PatientMedicalHistory extends Page
         $this->editForm_family_history = $record->family_history;
         $this->editForm_smoking_status = $record->smoking_status;
         $this->editForm_alchohol_use = $record->alchohol_use;
-        $this->editForm_blood_type = $record->blood_type;
         $this->editForm_notes = $record->notes;
     }
 
@@ -200,7 +192,6 @@ class PatientMedicalHistory extends Page
             'editForm_family_history' => ['nullable', 'string', 'max:500'],
             'editForm_smoking_status' => ['nullable', 'string', 'max:100'],
             'editForm_alchohol_use' => ['nullable', 'string', 'max:100'],
-            'editForm_blood_type' => ['nullable', 'string', 'max:10'],
             'editForm_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -216,7 +207,6 @@ class PatientMedicalHistory extends Page
             familyHistory: $this->editForm_family_history,
             smokingStatus: $this->editForm_smoking_status,
             alchoholUse: $this->editForm_alchohol_use,
-            bloodType: $this->editForm_blood_type,
             notes: $this->editForm_notes,
         );
 

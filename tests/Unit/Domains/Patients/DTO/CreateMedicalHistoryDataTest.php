@@ -12,7 +12,6 @@ it('holds correct medical history values after construction', function () {
         familyHistory: 'Hypertension',
         smokingStatus: 'Never',
         alchoholUse: 'Occasional',
-        bloodType: 'O+',
         notes: 'Patient is compliant',
     );
 
@@ -30,7 +29,6 @@ it('allows all optional fields to be null', function () {
         familyHistory: null,
         smokingStatus: null,
         alchoholUse: null,
-        bloodType: null,
         notes: null,
     );
 

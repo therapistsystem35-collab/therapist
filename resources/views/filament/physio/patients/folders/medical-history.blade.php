@@ -66,10 +66,6 @@
           </th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Blood Type
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Smoking
           </th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
@@ -111,12 +107,6 @@
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
             <td style="padding:8px 12px;">
-              <input type="text" wire:model="editForm_blood_type"
-                placeholder="e.g. A+"
-                style="width:70px; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;">
-            </td>
-            <td style="padding:8px 12px;">
               <input type="text" wire:model="editForm_smoking_status"
                 placeholder="Status"
                 style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
@@ -149,7 +139,7 @@
 
           @elseif($deletingId === $record->id)
           <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
-            <td colspan="8" style="padding:12px 24px;">
+            <td colspan="7" style="padding:12px 24px;">
               <p style="font-size:13px; color:#dc2626;">
                 Are you sure you want to delete this record?
                 This cannot be undone.
@@ -185,16 +175,6 @@
               {{ $record->family_history ? \Illuminate\Support\Str::limit($record->family_history, 32) : '—' }}
             </td>
             <td style="padding:12px; font-size:13px; color:#374151;">
-              @if($record->blood_type)
-                <span style="font-size:11px; font-weight:500; padding:3px 10px;
-                             border-radius:20px; background:#E6F1FB; color:#185FA5;">
-                  {{ $record->blood_type }}
-                </span>
-              @else
-                <span style="color:#d1d5db;">—</span>
-              @endif
-            </td>
-            <td style="padding:12px; font-size:13px; color:#374151;">
               {{ $record->smoking_status ?? '—' }}
             </td>
             <td style="padding:12px; font-size:13px; color:#374151;">
@@ -221,7 +201,7 @@
         @empty
           @if(!$showAddForm)
           <tr>
-            <td colspan="9"
+            <td colspan="8"
               style="padding:48px 24px; text-align:center;">
               <p style="font-size:14px; font-weight:500;
                         color:#6b7280; margin-bottom:4px;">
@@ -256,12 +236,6 @@
             <input type="text" wire:model="form_family_history"
               placeholder="Family history"
               style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="text" wire:model="form_blood_type"
-              placeholder="e.g. A+"
-              style="width:70px; border:1px solid #e5e7eb; border-radius:6px;
                      padding:6px 8px; font-size:12px; outline:none;">
           </td>
           <td style="padding:8px 12px;">

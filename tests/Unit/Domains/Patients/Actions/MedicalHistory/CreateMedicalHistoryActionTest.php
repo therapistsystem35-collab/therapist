@@ -17,7 +17,6 @@ it('creates a medical history record with correct fields', function () {
         familyHistory: null,
         smokingStatus: 'Never',
         alchoholUse: 'None',
-        bloodType: 'A+',
         notes: 'Mild symptoms',
     );
 
@@ -38,7 +37,6 @@ it('persists medical history in the database', function () {
         familyHistory: null,
         smokingStatus: null,
         alchoholUse: null,
-        bloodType: null,
         notes: null,
     );
 
@@ -57,7 +55,6 @@ it('returns a MedicalHistory model instance', function () {
         familyHistory: null,
         smokingStatus: null,
         alchoholUse: null,
-        bloodType: null,
         notes: 'Note',
     );
 

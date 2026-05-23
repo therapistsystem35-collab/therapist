@@ -15,7 +15,6 @@ it('updates medical history fields in the database', function () {
         familyHistory: 'Heart disease',
         smokingStatus: 'Former',
         alchoholUse: 'Occasional',
-        bloodType: 'B+',
         notes: 'Updated notes',
     );
 
@@ -34,7 +33,6 @@ it('returns the updated MedicalHistory model', function () {
         familyHistory: null,
         smokingStatus: null,
         alchoholUse: null,
-        bloodType: null,
         notes: 'Only note',
     );
 

@@ -40,6 +40,7 @@ class PatientFactory extends Factory
             'diagnosis' => null,
             'first_visit_date' => null,
             'note' => null,
+            'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
         ];
     }
 }

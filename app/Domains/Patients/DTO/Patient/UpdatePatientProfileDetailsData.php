@@ -28,5 +28,6 @@ final readonly class UpdatePatientProfileDetailsData
         public ?string $fatherName,
         public ?string $diagnosis,
         public ?string $referredDate,
+        public ?string $bloodType = null,
     ) {}
 }

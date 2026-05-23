@@ -118,6 +118,7 @@ class PatientService implements IPatientService
             'father_name' => $data->fatherName,
             'diagnosis' => $data->diagnosis,
             'referred_date' => $data->referredDate,
+            'blood_type' => $data->bloodType,
         ];
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);

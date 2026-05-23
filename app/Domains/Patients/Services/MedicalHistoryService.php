@@ -36,7 +36,6 @@ class MedicalHistoryService implements IMedicalHistoryService
             'family_history' => $data->familyHistory,
             'smoking_status' => $data->smokingStatus,
             'alchohol_use' => $data->alchoholUse,
-            'blood_type' => $data->bloodType,
             'notes' => $data->notes,
         ]);
     }
@@ -49,7 +48,6 @@ class MedicalHistoryService implements IMedicalHistoryService
             'family_history' => $data->familyHistory,
             'smoking_status' => $data->smokingStatus,
             'alchohol_use' => $data->alchoholUse,
-            'blood_type' => $data->bloodType,
             'notes' => $data->notes,
         ]);
     }
