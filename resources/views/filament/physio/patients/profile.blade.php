@@ -610,6 +610,7 @@
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px 8px 8px 0; text-align:left; width:28px;">#</th>
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Medicine</th>
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Start date</th>
+                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">End date</th>
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Dose / Freq.</th>
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Comments</th>
                             <th style="width:100px;"></th>
@@ -625,9 +626,11 @@
                                         @error('medEditForm_name')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                     </td>
                                     <td style="padding:8px;">
-                                        <input type="date" wire:model="medEditForm_start_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none; margin-bottom:6px;">
-                                        <input type="date" wire:model="medEditForm_end_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                        <input type="date" wire:model="medEditForm_start_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                         @error('medEditForm_start_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                    </td>
+                                    <td style="padding:8px;">
+                                        <input type="date" wire:model="medEditForm_end_date" placeholder="End date (optional)" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                         @error('medEditForm_end_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                     </td>
                                     <td style="padding:8px;">
@@ -647,7 +650,7 @@
                                 </tr>
                             @elseif ($this->deletingMedicationId === $medication->id)
                                 <tr style="border-bottom:1px solid #f3f4f6; background:#fef2f2;">
-                                    <td colspan="5" style="padding:12px 8px;">
+                                    <td colspan="6" style="padding:12px 8px;">
                                         <p style="font-size:13px; color:#dc2626;">
                                             Are you sure you want to delete
                                             <strong>{{ $medication->medicationm_name }}</strong>?
@@ -666,6 +669,13 @@
                                     <td style="padding:10px 8px 10px 0; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
                                     <td style="padding:10px 8px; font-size:13px; font-weight:500; color:#111827;">{{ $medication->medicationm_name }}</td>
                                     <td style="padding:10px 8px; font-size:13px; color:#374151;">{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
+                                    <td style="padding:10px 8px; font-size:13px; color:{{ $medication->end_date ? '#374151' : '#9ca3af' }};">
+                                        @if ($medication->end_date)
+                                            {{ $medication->end_date->format('M d, Y') }}
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td style="padding:10px 8px; font-size:13px; color:#374151;">
                                         {{ $medication->dosage ?? '—' }}
                                         @if ($medication->frequency)
@@ -684,7 +694,7 @@
                         @empty
                             @if (! $this->showAddMedication)
                                 <tr>
-                                    <td colspan="6" style="padding:20px 0; text-align:center; font-size:12px; color:#9ca3af;">No medication records yet.</td>
+                                    <td colspan="7" style="padding:20px 0; text-align:center; font-size:12px; color:#9ca3af;">No medication records yet.</td>
                                 </tr>
                             @endif
                         @endforelse
@@ -697,9 +707,11 @@
                                     @error('medForm_name')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                 </td>
                                 <td style="padding:8px;">
-                                    <input type="date" wire:model="medForm_start_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none; margin-bottom:6px;">
-                                    <input type="date" wire:model="medForm_end_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
+                                    <input type="date" wire:model="medForm_start_date" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                     @error('medForm_start_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
+                                </td>
+                                <td style="padding:8px;">
+                                    <input type="date" wire:model="medForm_end_date" placeholder="End date (optional)" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                     @error('medForm_end_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                 </td>
                                 <td style="padding:8px;">

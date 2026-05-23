@@ -26,7 +26,7 @@ class MedicationHistoryFactory extends Factory
             'dosage' => fake()->randomElement(['500mg', '10ml', '1 tablet']),
             'frequency' => fake()->randomElement(['Once daily', 'Twice daily', 'As needed']),
             'start_date' => fake()->date(),
-            'end_date' => null,
+            'end_date' => fake()->optional(0.4)->dateTimeBetween('+1 month', '+2 years')?->format('Y-m-d'),
         ];
     }
 }
