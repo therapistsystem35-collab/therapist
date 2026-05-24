@@ -42,11 +42,14 @@ class UnlinkPatientFromTherapistAction
             ->where('therapist_id', $therapistProfileId)
             ->delete();
 
-        // The dashboard "Active patients" count for the unlinking
-        // therapist is now potentially stale (the patients row itself
-        // is left in place — see class docblock — but the displayed
-        // count can still drift if downstream callers ever start
-        // gating on the pivot row).
+        // The dashboard "Active patients" and patients-list
+        // "Inactive Patients" counts for the unlinking therapist are
+        // now potentially stale (the patients row itself is left in
+        // place — see class docblock — but the displayed counts can
+        // still drift if downstream callers ever start gating on the
+        // pivot row). Both keys are busted together so the stat cards
+        // can never disagree after a mutation.
         Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
+        Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
     }
 }

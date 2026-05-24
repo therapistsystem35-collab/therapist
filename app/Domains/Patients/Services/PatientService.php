@@ -105,10 +105,16 @@ class PatientService implements IPatientService
         //
         //   * Per-therapist active count cache (60s TTL) — the new row
         //     bumps this therapist's active count by one.
+        //   * Per-therapist inactive count cache (60s TTL) — busted in
+        //     lockstep with the active key so the two stat cards on
+        //     the patients list page can never disagree after a
+        //     mutation, even though a newly created row only changes
+        //     the active number.
         //   * System-wide patient user list (2 min TTL) — any therapist
         //     opening the Add Patient search modal must immediately see
         //     a newly created user, not wait out the TTL.
         Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
 
         return $patient;
@@ -213,8 +219,12 @@ class PatientService implements IPatientService
 
         $patient->update(['is_active' => false]);
 
-        // Active-count cache is now stale for this therapist.
+        // Active- and inactive-count caches are now stale for this
+        // therapist — a deactivate moves a row from one bucket to the
+        // other, so both stat cards on the patients list page need to
+        // be re-read on the next request.
         Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -224,8 +234,12 @@ class PatientService implements IPatientService
 
         $patient->update(['is_active' => true]);
 
-        // Active-count cache is now stale for this therapist.
+        // Active- and inactive-count caches are now stale for this
+        // therapist — a reactivate moves a row from one bucket to the
+        // other, so both stat cards on the patients list page need to
+        // be re-read on the next request.
         Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

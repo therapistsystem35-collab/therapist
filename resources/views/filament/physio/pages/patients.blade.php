@@ -5,6 +5,13 @@
         rel="stylesheet"
     >
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    {{-- Tabler icon webfont powers the `<i class="ti ti-…">` icons in
+         the stat cards above the patient table. Same CDN reference and
+         pinned version used on the patient profile page. --}}
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
+    >
 
     <div
         x-data="{ createModalOpen: false }"
@@ -12,6 +19,52 @@
         x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
+        {{--
+            Stat cards — overview of the therapist's caseload. Sits
+            above the filter bar so the totals stay visible regardless
+            of the current All/Active/Inactive pill or search term.
+
+            Counts come from computed properties on PatientsList:
+              - $totalCount    → getTotalCountProperty (already used by
+                                 the pagination footer; honours the
+                                 active table filters)
+              - $activeCount   → getActiveCountProperty (cached via
+                                 PatientRepository::countActiveForTherapist)
+              - $inactiveCount → getInactiveCountProperty (cached via
+                                 PatientRepository::countInactiveForTherapist)
+
+            The grid switches from 1 column on mobile to 3 columns at
+            md+ via the `.stat-cards-grid` class declared in the
+            shared `_responsive-utils.blade.php` partial above. Card
+            internals use plain inline styles — they don't need
+            breakpoints.
+        --}}
+        <div class="stat-cards-grid">
+            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
+                <div>
+                    <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Total Patients</div>
+                    <div style="font-size:28px; font-weight:600; color:#111827; margin-top:4px;">{{ number_format($this->totalCount) }}</div>
+                </div>
+                <i class="ti ti-users" style="font-size:20px; color:#6b7280;" aria-hidden="true"></i>
+            </div>
+
+            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
+                <div>
+                    <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Active Patients</div>
+                    <div style="font-size:28px; font-weight:600; color:#15803d; margin-top:4px;">{{ number_format($this->activeCount) }}</div>
+                </div>
+                <i class="ti ti-user-check" style="font-size:20px; color:#16a34a;" aria-hidden="true"></i>
+            </div>
+
+            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
+                <div>
+                    <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Inactive Patients</div>
+                    <div style="font-size:28px; font-weight:600; color:#6b7280; margin-top:4px;">{{ number_format($this->inactiveCount) }}</div>
+                </div>
+                <i class="ti ti-user-off" style="font-size:20px; color:#9ca3af;" aria-hidden="true"></i>
+            </div>
+        </div>
+
         {{--
             Top bar: status pills + table filter search + Add Patient button.
 

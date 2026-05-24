@@ -8,7 +8,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Owns the "Add Patient" search workflow for the physio panel.
@@ -120,6 +122,54 @@ class PatientSearchService implements IPatientSearchService
         }
 
         if ($totalFound === 0) {
+            // Last-line fallback BEFORE flipping to 'notfound'.
+            //
+            // The cached candidate set above (`allUsersWithPatients`,
+            // 2 min TTL keyed by PATIENT_USER_LIST_KEY) is the fast
+            // path, but it can miss real rows in two ways:
+            //
+            //   1. Cache drift — a patient row was created outside the
+            //      Add Patient flow (seeder, console script, future
+            //      backfill job) and the explicit `Cache::forget` in
+            //      PatientService::createForTherapist did not fire.
+            //   2. Normalisation drift — a stored phone has formatting
+            //      that the cached candidate's in-memory comparison
+            //      still matches correctly, but a future schema tweak
+            //      to the encrypted-cast or phone format could regress
+            //      silently. The fallback is the regression net.
+            //
+            // We only run this when the therapist supplied a phone
+            // with ≥ MIN_PHONE_DIGITS digits — otherwise the User::all()
+            // scan would burn cycles every search with no chance of
+            // finding a phone-based duplicate. Single hit, exact
+            // normalised match, returned as a single-card 'results'
+            // payload so the therapist can either add the existing
+            // user as their patient or recognise it as the duplicate
+            // that blocks the create branch.
+            //
+            // The cache is busted on hit so the next search re-reads
+            // from DB and stays consistent for the rest of the session.
+            if ($hasPhone) {
+                $phoneMatch = $this->userByNormalizedPhone($searchPhone);
+
+                if ($phoneMatch !== null) {
+                    Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+                    $patientRow = $therapistProfileId > 0
+                        ? Patient::query()
+                            ->where('user_id', $phoneMatch->id)
+                            ->where('therapist_id', $therapistProfileId)
+                            ->first()
+                        : null;
+
+                    return [
+                        'state' => 'results',
+                        'results' => [$this->buildResultPayload($phoneMatch, $patientRow)],
+                        'too_many' => false,
+                    ];
+                }
+            }
+
             return [
                 'state' => 'notfound',
                 'results' => [],
@@ -144,6 +194,30 @@ class PatientSearchService implements IPatientSearchService
                 ->all(),
             'too_many' => false,
         ];
+    }
+
+    public function userByNormalizedPhone(string $phone): ?User
+    {
+        $normalised = $this->normalizePhone($phone);
+
+        if ($normalised === '' || strlen($normalised) < self::MIN_PHONE_DIGITS) {
+            return null;
+        }
+
+        // User::all() decrypts every row in PHP. Phone is currently
+        // plain text on `users`, so a `where('phone', $normalised)`
+        // would be faster — BUT it would silently miss rows whose
+        // stored value carries any formatting (spaces, dashes, leading
+        // 00). The Add Patient duplicate guard would then leak past a
+        // legitimate match for an irrelevant reason. Normalise both
+        // sides in PHP instead; acceptable at the current users table
+        // size (low thousands). See the interface docblock for the
+        // revisit threshold.
+        return User::all()->first(function (User $candidate) use ($normalised): bool {
+            $stored = $this->normalizePhone((string) ($candidate->phone ?? ''));
+
+            return $stored !== '' && $stored === $normalised;
+        });
     }
 
     /**

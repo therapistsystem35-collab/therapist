@@ -10,6 +10,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
@@ -17,6 +18,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Url;
 
 class PatientsList extends Page
@@ -230,6 +232,44 @@ class PatientsList extends Page
             search: $this->effectiveSearchTerm(),
             status: $this->statusFilter,
         );
+    }
+
+    /**
+     * Active patient count for this therapist, ignoring the table
+     * filters above. Drives the "Active Patients" stat card on the
+     * patients list page, so the number reflects the therapist's
+     * overall caseload — not the currently filtered subset (otherwise
+     * the card would flip to "0" when the therapist filtered to
+     * Inactive, which is a confusing UI signal).
+     *
+     * Memoised by Livewire for the render cycle AND by the
+     * repository's Redis cache (see PatientRepository::
+     * countActiveForTherapist). The cache key is busted by
+     * PatientService and UnlinkPatientFromTherapistAction on every
+     * mutation that can change the active count, alongside the
+     * inactive key — they must invalidate together so the two cards
+     * can never disagree mid-mutation.
+     */
+    public function getActiveCountProperty(): int
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return 0;
+        }
+
+        return app(IPatientRepository::class)->countActiveForTherapist($therapistProfileId);
+    }
+
+    public function getInactiveCountProperty(): int
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return 0;
+        }
+
+        return app(IPatientRepository::class)->countInactiveForTherapist($therapistProfileId);
     }
 
     /**
@@ -604,6 +644,47 @@ class PatientsList extends Page
 
         $this->authorize('create', Patient::class);
 
+        // Hard phone-uniqueness gate.
+        //
+        // Even though searchPatient() already runs the cached candidate
+        // sweep AND its DB-fallback (see PatientSearchService::search),
+        // the create branch re-checks against the live `users` table
+        // immediately before persistence. This closes two windows the
+        // earlier search cannot:
+        //
+        //   1. Race window — another therapist created a row between
+        //      this therapist's last search and their "Create new
+        //      patient" click.
+        //   2. Force-create bypass — `forceCreateState()` flips the
+        //      state to 'notfound' from a 'results' card pile without
+        //      re-running the search; a phone in the form that matches
+        //      one of those (deliberately skipped) cards would still
+        //      be a duplicate at create time.
+        //
+        // On hit we bust the system patient-user cache (so the next
+        // search reflects DB truth), surface a field-level error on
+        // the phone input, and drop the modal back to 'idle' so the
+        // therapist re-runs the search and selects the existing row.
+        // The form values are left untouched — the therapist should
+        // not have to retype.
+        if (! blank($this->addForm_phone)) {
+            $existingUser = app(IPatientSearchService::class)
+                ->userByNormalizedPhone($this->addForm_phone);
+
+            if ($existingUser !== null) {
+                Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+                $this->addError(
+                    'addForm_phone',
+                    'A patient with this phone number already exists in the system. Please search again and select them from the results.',
+                );
+                $this->searchState = 'idle';
+                $this->searchResults = [];
+
+                return;
+            }
+        }
+
         $this->validate([
             'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'addForm_firstName' => ['required', 'string', 'max:100'],
@@ -651,6 +732,17 @@ class PatientsList extends Page
             $therapistProfileId > 0 ? $therapistProfileId : null,
             null,
         );
+
+        // Belt-and-braces invalidation of the system-wide patient-user
+        // list cache. The authoritative invalidation lives at the
+        // service layer (PatientService::createForTherapist forgets the
+        // same key after the transaction commits), but explicitly
+        // forgetting it here too costs one Redis DEL and guarantees
+        // that even if a future refactor inadvertently removes the
+        // service-level forget, the very next Add Patient search by
+        // ANY therapist on this page still observes the new row
+        // instead of waiting out the 2 min TTL.
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
 
         $this->closeAddModal();
 

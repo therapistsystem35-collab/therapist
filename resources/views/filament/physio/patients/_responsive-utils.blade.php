@@ -212,5 +212,25 @@
         .xl\:table-cell { display: table-cell; }
         .xl\:grid-cols-3\! { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
     }
+
+    /* Stat cards grid for the patients list page.
+       Stacks to a single column on mobile (≤767px) and switches to a
+       fixed 3-column row at md+ (≥768px). Lives in the responsive
+       partial — not Tailwind — because the Filament panel CSS bundle
+       doesn't ship arbitrary utility classes (see the file header
+       comment). The card internals use plain inline styles since they
+       don't need breakpoints. */
+    .stat-cards-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    @media (min-width: 768px) {
+        .stat-cards-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
 </style>
 @endonce

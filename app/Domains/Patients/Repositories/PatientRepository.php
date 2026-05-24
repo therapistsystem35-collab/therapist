@@ -59,6 +59,11 @@ class PatientRepository implements IPatientRepository
     {
         return "therapist:{$therapistProfileId}:active_patient_count";
     }
+
+    public static function inactivePatientCountKey(int $therapistProfileId): string
+    {
+        return "therapist:{$therapistProfileId}:inactive_patient_count";
+    }
     /**
      * Paginated patient list for the physio panel.
      *
@@ -202,6 +207,24 @@ class PatientRepository implements IPatientRepository
             fn (): int => Patient::query()
                 ->where('therapist_id', $therapistProfileId)
                 ->where('is_active', true)
+                ->count(),
+        );
+    }
+
+    public function countInactiveForTherapist(int $therapistProfileId): int
+    {
+        // Same caching contract as countActiveForTherapist — the two
+        // counts feed sibling stat cards on the physio patients list
+        // page and must invalidate together. The TTL safety-net is
+        // shared (ACTIVE_COUNT_TTL_SECONDS) so both keys age out at
+        // the same cadence even if a future mutation path forgets to
+        // bust one of them explicitly.
+        return (int) Cache::remember(
+            self::inactivePatientCountKey($therapistProfileId),
+            self::ACTIVE_COUNT_TTL_SECONDS,
+            fn (): int => Patient::query()
+                ->where('therapist_id', $therapistProfileId)
+                ->where('is_active', false)
                 ->count(),
         );
     }

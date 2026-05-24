@@ -94,6 +94,8 @@ interface IPatientRepository
      */
     public function countActiveForTherapist(int $therapistProfileId): int;
 
+    public function countInactiveForTherapist(int $therapistProfileId): int;
+
     public function patientUserEmailExists(string $email): bool;
 
     public function patientFileNoExists(string $fileNo): bool;
