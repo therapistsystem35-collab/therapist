@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Actions\CloseCaseAction;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
-use App\Domains\Injuries\Actions\UploadInjuryDocumentAction;
+use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\DTO\UpdateCaseData;
-use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
+use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
@@ -22,14 +25,11 @@ use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Core\Support\EncryptedId;
-use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
@@ -44,11 +44,20 @@ class PatientCaseDetail extends Page
 
     public string $encryptedCaseId = '';
 
-    public Patient $patient;
+    /**
+     * #[Locked] — security identifier. Set ONLY in mount() after the
+     * encrypted query-string id has been decoded and patient + case
+     * ownership has been authorised. Every mutating method reads
+     * this property to re-fetch the live Patient/Injury via the
+     * computed properties below; the models themselves are never
+     * held on public properties (the Livewire snapshot would
+     * otherwise let an attacker swap them to unrelated rows).
+     */
+    #[Locked]
+    public int $patientId = 0;
 
-    public Injury $case;
-
-    public Collection $sessions;
+    #[Locked]
+    public int $caseId = 0;
 
     public bool $showSessionModal = false;
 
@@ -82,6 +91,15 @@ class PatientCaseDetail extends Page
 
     public ?string $caseUploadCategory = null;
 
+    /**
+     * #[Locked] — security identifier. Set only via
+     * confirmDeleteDocument(int $id) which validates the document
+     * belongs to this case before storing the id. The locked
+     * attribute is the defence-in-depth that stops the wire payload
+     * from being rewritten between the confirm click and the
+     * subsequent deleteCaseDocument() call.
+     */
+    #[Locked]
     public ?int $deletingDocumentId = null;
 
     public bool $showDeleteCaseModal = false;
@@ -124,29 +142,74 @@ class PatientCaseDetail extends Page
             abort(404);
         }
 
-        $this->patient = $patient;
-
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $this->patient->user_id);
+        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
 
         $case = app(IInjuryService::class)
-            ->findForPatient($caseId, $this->patient->user_id);
+            ->findForPatient($caseId, $patient->user_id);
 
         if (! $case) {
             abort(404);
         }
 
-        $this->case = $case;
+        $this->patientId = (int) $patient->id;
+        $this->caseId = (int) $case->id;
 
-        $this->case->load([
+        $this->initCaseEditFields($case);
+        $this->initializeAssessments();
+    }
+
+    /**
+     * Computed Patient model — re-fetched on every render and on every
+     * method call that reads `$this->patient`. Never held on a public
+     * property. Returns null when the patient is gone (concurrent
+     * delete); mutating methods call ensurePatient() to abort cleanly
+     * in that case.
+     */
+    public function getPatientProperty(): ?Patient
+    {
+        if ($this->patientId <= 0) {
+            return null;
+        }
+
+        return app(IPatientService::class)
+            ->findForTherapist($this->patientId, $this->therapistUserId());
+    }
+
+    public function getCaseProperty(): ?Injury
+    {
+        if ($this->caseId <= 0 || $this->patientId <= 0) {
+            return null;
+        }
+
+        $patient = $this->patient;
+        if ($patient === null) {
+            return null;
+        }
+
+        $case = app(IInjuryService::class)
+            ->findForPatient($this->caseId, (int) $patient->user_id);
+
+        if ($case === null) {
+            return null;
+        }
+
+        $case->load([
             'documents',
             'physicalAssessments',
             'lifestyles',
             'psychologicalRecords',
         ]);
 
-        $this->loadSessions();
-        $this->initCaseEditFields();
-        $this->initializeAssessments();
+        return $case;
+    }
+
+    public function getSessionsProperty(): Collection
+    {
+        if ($this->caseId <= 0) {
+            return new Collection;
+        }
+
+        return app(ISessionService::class)->listForCase($this->caseId);
     }
 
     protected function assessmentLevel(): string
@@ -156,7 +219,7 @@ class PatientCaseDetail extends Page
 
     protected function fetchAssessments(): EloquentCollection
     {
-        return app(IFormEntryService::class)->listForCase($this->case->id);
+        return app(IFormEntryService::class)->listForCase($this->caseId);
     }
 
     protected function buildFormEntryData(): CreateFormEntryData
@@ -165,24 +228,23 @@ class PatientCaseDetail extends Page
             templateId: (int) $this->selectedTemplateId,
             therapistId: (int) auth()->id(),
             patientUserId: (int) $this->patient->user_id,
-            injuryId: $this->case->id,
+            injuryId: $this->caseId,
             sessionId: null,
             answers: $this->formAnswers,
         );
     }
 
-    public function loadSessions(): void
+    public function initCaseEditFields(?Injury $case = null): void
     {
-        $this->sessions = app(ISessionService::class)
-            ->listForCase($this->case->id);
-    }
+        $case ??= $this->case;
+        if ($case === null) {
+            return;
+        }
 
-    public function initCaseEditFields(): void
-    {
-        $this->caseEdit_diagnose = $this->case->diagnose;
-        $this->caseEdit_injury_type = $this->case->injury_type;
-        $this->caseEdit_cause = $this->case->cause;
-        $this->caseEdit_notes = $this->case->notes;
+        $this->caseEdit_diagnose = $case->diagnose;
+        $this->caseEdit_injury_type = $case->injury_type;
+        $this->caseEdit_cause = $case->cause;
+        $this->caseEdit_notes = $case->notes;
     }
 
     public function openSessionModal(): void
@@ -203,6 +265,8 @@ class PatientCaseDetail extends Page
 
     public function createSession(): void
     {
+        $case = $this->ensureCase();
+
         if ($this->sessionForm_duration === 0) {
             $this->sessionForm_duration = null;
         }
@@ -217,7 +281,7 @@ class PatientCaseDetail extends Page
         ]);
 
         $data = new CreateSessionData(
-            injuryId: $this->case->id,
+            injuryId: $case->id,
             therapistId: (int) auth()->id(),
             sessionDate: $this->sessionForm_date,
             durationMinutes: $this->sessionForm_duration,
@@ -230,14 +294,6 @@ class PatientCaseDetail extends Page
         app(CreateSessionAction::class)->execute($data);
 
         $this->showSessionModal = false;
-        $this->loadSessions();
-        $this->case = $this->case->fresh() ?? $this->case;
-        $this->case->load([
-            'documents',
-            'physicalAssessments',
-            'lifestyles',
-            'psychologicalRecords',
-        ]);
         $this->dispatch('notify', message: 'Session added successfully.');
     }
 
@@ -254,6 +310,8 @@ class PatientCaseDetail extends Page
 
     public function saveCaseInfo(): void
     {
+        $case = $this->ensureCase();
+
         $this->validate([
             'caseEdit_diagnose' => ['nullable', 'string', 'max:5000'],
             'caseEdit_injury_type' => ['nullable', 'string', 'max:255'],
@@ -262,27 +320,20 @@ class PatientCaseDetail extends Page
         ]);
 
         $data = new UpdateCaseData(
-            title: $this->case->title,
+            title: $case->title,
             diagnose: $this->caseEdit_diagnose,
             injuryType: $this->caseEdit_injury_type,
-            bodyArea: $this->case->body_area,
-            severity: $this->case->severity,
+            bodyArea: $case->body_area,
+            severity: $case->severity,
             cause: $this->caseEdit_cause,
-            injuryDate: $this->case->injury_date?->format('Y-m-d'),
+            injuryDate: $case->injury_date?->format('Y-m-d'),
             notes: $this->caseEdit_notes,
-            status: $this->case->status,
-            endDate: $this->case->end_date?->format('Y-m-d'),
+            status: $case->status,
+            endDate: $case->end_date?->format('Y-m-d'),
         );
 
-        app(UpdateCaseAction::class)->execute($this->case, $data);
+        app(UpdateCaseAction::class)->execute($case, $data);
 
-        $this->case = $this->case->fresh() ?? $this->case;
-        $this->case->load([
-            'documents',
-            'physicalAssessments',
-            'lifestyles',
-            'psychologicalRecords',
-        ]);
         $this->editingCaseInfo = false;
         $this->dispatch('notify', message: 'Case info updated.');
     }
@@ -299,13 +350,10 @@ class PatientCaseDetail extends Page
 
     public function closeCase(): void
     {
-        $this->case = app(CloseCaseAction::class)->execute($this->case);
-        $this->case->load([
-            'documents',
-            'physicalAssessments',
-            'lifestyles',
-            'psychologicalRecords',
-        ]);
+        $case = $this->ensureCase();
+
+        app(CloseCaseAction::class)->execute($case);
+
         $this->showCloseConfirm = false;
         $this->dispatch('notify', message: 'Case closed.');
     }
@@ -328,10 +376,13 @@ class PatientCaseDetail extends Page
             return;
         }
 
-        $this->authorizePatientOwnership((int) $this->patient->id);
-        $this->authorizeCaseBelongsToPatient($this->case->id, (int) $this->patient->user_id);
+        $case = $this->ensureCase();
+        $patient = $this->ensurePatient();
 
-        app(DeleteCaseAction::class)->execute($this->case->id);
+        $this->authorizePatientOwnership($this->patientId);
+        $this->authorizeCaseBelongsToPatient($case->id, (int) $patient->user_id);
+
+        app(DeleteCaseAction::class)->execute($case->id);
 
         session()->flash('success', 'Case deleted successfully.');
 
@@ -342,28 +393,23 @@ class PatientCaseDetail extends Page
 
     public function reopenCase(): void
     {
+        $case = $this->ensureCase();
+
         $data = new UpdateCaseData(
-            title: $this->case->title,
-            diagnose: $this->case->diagnose,
-            injuryType: $this->case->injury_type,
-            bodyArea: $this->case->body_area,
-            severity: $this->case->severity,
-            cause: $this->case->cause,
-            injuryDate: $this->case->injury_date?->format('Y-m-d'),
-            notes: $this->case->notes,
+            title: $case->title,
+            diagnose: $case->diagnose,
+            injuryType: $case->injury_type,
+            bodyArea: $case->body_area,
+            severity: $case->severity,
+            cause: $case->cause,
+            injuryDate: $case->injury_date?->format('Y-m-d'),
+            notes: $case->notes,
             status: 'active',
             endDate: null,
         );
 
-        app(UpdateCaseAction::class)->execute($this->case, $data);
+        app(UpdateCaseAction::class)->execute($case, $data);
 
-        $this->case = $this->case->fresh() ?? $this->case;
-        $this->case->load([
-            'documents',
-            'physicalAssessments',
-            'lifestyles',
-            'psychologicalRecords',
-        ]);
         $this->dispatch('notify', message: 'Case reopened.');
     }
 
@@ -383,6 +429,8 @@ class PatientCaseDetail extends Page
 
     public function uploadCaseDocument(): void
     {
+        $case = $this->ensureCase();
+
         $this->validate([
             'caseUploadFile' => [
                 'required',
@@ -400,39 +448,49 @@ class PatientCaseDetail extends Page
             return;
         }
 
-        $fileName = $file->getClientOriginalName();
-        $fileExt = strtolower($file->getClientOriginalExtension());
-        $path = $file->store('case-documents', 'r2');
-        $fileUrl = env('AWS_URL').'/'.$path;
-
-        $data = new UploadInjuryDocumentData(
-            injuryId: $this->case->id,
-            uploadedBy: (int) auth()->id(),
-            fileUrl: $fileUrl,
-            fileName: $fileName,
-            fileType: $fileExt,
-            category: $this->caseUploadCategory ?: null,
+        // File I/O delegated to UploadInjuryDocumentFileAction. Page
+        // never touches Storage:: directly — that would be
+        // infrastructure leaking into the presentation layer.
+        app(UploadInjuryDocumentFileAction::class)->execute(
+            new UploadInjuryDocumentFileData(
+                injuryId: $case->id,
+                uploadedBy: (int) auth()->id(),
+                file: $file,
+                category: $this->caseUploadCategory ?: null,
+            ),
         );
-
-        app(UploadInjuryDocumentAction::class)->execute($data);
 
         $this->showDocumentUpload = false;
         $this->caseUploadFile = null;
         $this->caseUploadCategory = null;
 
-        $this->case = $this->case->fresh() ?? $this->case;
-        $this->case->load([
-            'documents',
-            'physicalAssessments',
-            'lifestyles',
-            'psychologicalRecords',
-        ]);
+        // Livewire 3 caches computed properties for the duration of a
+        // single request. ensureCase() above already resolved $this->case,
+        // so the post-render read in the blade would otherwise reuse the
+        // stale instance (without the document we just inserted). unset()
+        // busts the cache so the next access to $this->case re-runs
+        // getCaseProperty() and re-loads the documents relation.
+        unset($this->case);
 
         $this->dispatch('notify', message: 'Document uploaded successfully.');
     }
 
+    /**
+     * Belongs-to-case guard for the inline delete-confirm row. The
+     * #[Locked] attribute on $deletingDocumentId is the defence in
+     * depth — but the guard here is the authoritative check that the
+     * document the therapist clicked actually belongs to the case
+     * they are currently viewing.
+     */
     public function confirmDeleteDocument(int $id): void
     {
+        $document = app(IInjuryDocumentService::class)->findById($id);
+        abort_unless(
+            $document instanceof InjuryDocument
+                && (int) $document->injury_id === $this->caseId,
+            403
+        );
+
         $this->deletingDocumentId = $id;
     }
 
@@ -443,51 +501,63 @@ class PatientCaseDetail extends Page
 
     public function deleteCaseDocument(): void
     {
+        if ($this->deletingDocumentId === null) {
+            return;
+        }
+
         $document = app(IInjuryDocumentService::class)
             ->findById((int) $this->deletingDocumentId);
 
         if (! $document instanceof InjuryDocument) {
+            $this->deletingDocumentId = null;
+
             return;
         }
 
-        if ($document->injury_id !== $this->case->id) {
-            return;
-        }
+        // Re-run the ownership check — defence-in-depth in case the
+        // case id changed between the confirm and this click.
+        abort_unless(
+            (int) $document->injury_id === $this->caseId,
+            403
+        );
 
-        $this->deleteStoredFile($document->file_url);
-
+        // File I/O delegated to DeleteInjuryDocumentAction. The action
+        // is responsible for both the DB row and the underlying R2 /
+        // public-disk file — neither concern leaks into this page.
         app(DeleteInjuryDocumentAction::class)->execute($document);
 
         $this->deletingDocumentId = null;
-        $this->reloadCaseWithRelations();
+
+        // Bust the computed-property cache (see uploadCaseDocument()) so
+        // the documents table re-renders without the deleted row.
+        unset($this->case);
+
         $this->dispatch('notify', message: 'Document deleted.');
     }
 
-    private function reloadCaseWithRelations(): void
+    /**
+     * Mutating-method guards. Re-fetch the live model via the computed
+     * properties and abort cleanly when the row is gone (concurrent
+     * delete). Use these in every method that persists changes —
+     * never trust the wire payload to still resolve to the live row.
+     */
+    private function ensurePatient(): Patient
     {
-        $this->case = $this->case->fresh() ?? $this->case;
-        $this->case->load([
-            'documents',
-            'physicalAssessments',
-            'lifestyles',
-            'psychologicalRecords',
-        ]);
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        return $patient;
     }
 
-    private function deleteStoredFile(string $fileUrl): void
+    private function ensureCase(): Injury
     {
-        $baseUrl = rtrim((string) env('AWS_URL'), '/');
-
-        if ($baseUrl !== '' && str_starts_with($fileUrl, $baseUrl)) {
-            $path = ltrim(substr($fileUrl, strlen($baseUrl)), '/');
-            Storage::disk('r2')->delete($path);
-
-            return;
+        $case = $this->case;
+        if ($case === null) {
+            abort(404);
         }
 
-        if (str_contains($fileUrl, '/storage/')) {
-            $path = str_replace('/storage/', '', parse_url($fileUrl, PHP_URL_PATH) ?? $fileUrl);
-            Storage::disk('public')->delete($path);
-        }
+        return $case;
     }
 }

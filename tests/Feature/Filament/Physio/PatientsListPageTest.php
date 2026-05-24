@@ -18,16 +18,15 @@ it('allows a physio therapist to mount the patients list page', function (): voi
     Livewire::test(PatientsList::class)
         ->assertSuccessful()
         ->assertSet('search', '')
-        ->assertSet('showAddModal', false)
         ->assertSet('searchState', 'idle');
 });
 
 it('opens the add patient modal in a clean idle state', function (): void {
-    // Modal state is owned exclusively by openAddModal / closeAddModal.
-    // Open must reset every modal field, idle the search state, and
-    // wipe any previous error bag — otherwise stale values bleed
-    // across consecutive opens and the next user sees the prior
-    // search's name/phone/result list.
+    // Modal visibility is now owned by Alpine; the Livewire methods
+    // only reset state. Open must reset every modal field, idle the
+    // search state, and wipe any previous error bag — otherwise
+    // stale values bleed across consecutive opens and the next user
+    // sees the prior search's name/phone/result list.
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -38,12 +37,10 @@ it('opens the add patient modal in a clean idle state', function (): void {
         ->set('searchState', 'results')
         ->set('tooManyResults', true)
         ->call('openAddModal')
-        ->assertSet('showAddModal', true)
         ->assertSet('addForm_phone', '')
         ->assertSet('searchState', 'idle')
         ->assertSet('searchResults', [])
-        ->assertSet('tooManyResults', false)
-        ->assertSet('foundUserId', null);
+        ->assertSet('tooManyResults', false);
 });
 
 it('closes the add patient modal and wipes form state', function (): void {
@@ -57,10 +54,10 @@ it('closes the add patient modal and wipes form state', function (): void {
         ->set('addForm_phone', '+96170000000')
         ->set('addForm_firstName', 'Test')
         ->call('closeAddModal')
-        ->assertSet('showAddModal', false)
         ->assertSet('addForm_phone', '')
         ->assertSet('addForm_firstName', '')
-        ->assertSet('searchState', 'idle');
+        ->assertSet('searchState', 'idle')
+        ->assertDispatched('close-add-patient-modal');
 });
 
 it('blocks searchPatient when no identifying fields are filled', function (): void {
@@ -874,7 +871,6 @@ it('keeps the table filter search completely separate from the modal', function 
 
     Livewire::test(PatientsList::class)
         ->set('search', 'something')
-        ->assertSet('showAddModal', false)
         ->assertSet('addForm_phone', '')
         ->call('openAddModal')
         ->set('addForm_phone', '+96170000000')

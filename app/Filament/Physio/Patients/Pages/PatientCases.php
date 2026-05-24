@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
-use App\Domains\Injuries\Actions\CreateCaseAction;
-use App\Domains\Injuries\DTO\CreateCaseData;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Injuries\Actions\CreateCaseAction;
+use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 
 class PatientCases extends Page
 {
@@ -22,27 +24,46 @@ class PatientCases extends Page
 
     public string $encryptedPatientId = '';
 
-    public Patient $patient;
-
-    public Collection $cases;
+    /**
+     * #[Locked] — security identifier. Set ONLY in mount() after the
+     * encrypted query-string id has been decoded and the
+     * patient-ownership check has passed. Mutating methods read this
+     * property to re-fetch the live Patient via the computed
+     * property below; the model itself is never held on a public
+     * property (which would allow the Livewire snapshot to be
+     * tampered to swap to an unrelated patient).
+     */
+    #[Locked]
+    public int $patientId = 0;
 
     public bool $showCaseModal = false;
 
-    public string $caseForm_title = '';
-
-    public string $caseForm_body_area = '';
-
-    public ?string $caseForm_severity = null;
-
-    public ?string $caseForm_injury_type = null;
-
-    public ?string $caseForm_cause = null;
-
-    public ?string $caseForm_injury_date = null;
-
-    public ?string $caseForm_diagnose = null;
-
-    public ?string $caseForm_notes = null;
+    /**
+     * Shape mirrors PatientProfile::$caseForm so we can reuse
+     * StoreCaseRequest::rules() verbatim instead of carrying a second
+     * inline copy that would silently drift on every rule tweak.
+     *
+     * @var array{
+     *     title: string,
+     *     body_area: string,
+     *     severity: ?string,
+     *     injury_type: ?string,
+     *     cause: ?string,
+     *     injury_date: ?string,
+     *     diagnose: ?string,
+     *     notes: ?string,
+     * }
+     */
+    public array $caseForm = [
+        'title' => '',
+        'body_area' => '',
+        'severity' => null,
+        'injury_type' => null,
+        'cause' => null,
+        'injury_date' => null,
+        'diagnose' => null,
+        'notes' => null,
+    ];
 
     protected static ?string $slug = 'patients/cases';
 
@@ -76,17 +97,30 @@ class PatientCases extends Page
             abort(404);
         }
 
-        $this->patient = $patient;
+        $this->patientId = (int) $patient->id;
 
-        $this->authorize('view', $this->patient);
-
-        $this->loadCases();
+        $this->authorize('view', $patient);
     }
 
-    public function loadCases(): void
+    public function getPatientProperty(): ?Patient
     {
-        $this->cases = app(IInjuryService::class)
-            ->listForPatient($this->patient->user_id, (int) auth()->id())
+        if ($this->patientId <= 0) {
+            return null;
+        }
+
+        return app(IPatientService::class)
+            ->findForTherapist($this->patientId, $this->therapistUserId());
+    }
+
+    public function getCasesProperty(): Collection
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return new Collection;
+        }
+
+        return app(IInjuryService::class)
+            ->listForPatient((int) $patient->user_id, (int) auth()->id())
             ->sortBy(function ($case) {
                 return match ($case->status) {
                     'active' => 0,
@@ -100,7 +134,9 @@ class PatientCases extends Page
 
     public function openCaseModal(): void
     {
-        $this->authorize('update', $this->patient);
+        $patient = $this->ensurePatient();
+        $this->authorize('update', $patient);
+
         $this->showCaseModal = true;
         $this->resetCaseForm();
     }
@@ -113,46 +149,45 @@ class PatientCases extends Page
 
     public function resetCaseForm(): void
     {
-        $this->caseForm_title = '';
-        $this->caseForm_body_area = '';
-        $this->caseForm_severity = null;
-        $this->caseForm_injury_type = null;
-        $this->caseForm_cause = null;
-        $this->caseForm_injury_date = null;
-        $this->caseForm_diagnose = null;
-        $this->caseForm_notes = null;
+        $this->caseForm = [
+            'title' => '',
+            'body_area' => '',
+            'severity' => null,
+            'injury_type' => null,
+            'cause' => null,
+            'injury_date' => null,
+            'diagnose' => null,
+            'notes' => null,
+        ];
+        $this->resetValidation();
     }
 
     public function createCase(): void
     {
-        $this->authorize('update', $this->patient);
+        $patient = $this->ensurePatient();
+        $this->authorize('update', $patient);
 
-        if ($this->caseForm_severity === '') {
-            $this->caseForm_severity = null;
+        if (($this->caseForm['severity'] ?? null) === '') {
+            $this->caseForm['severity'] = null;
         }
 
-        $this->validate([
-            'caseForm_title' => ['required', 'string', 'max:255'],
-            'caseForm_body_area' => ['required', 'string', 'max:100'],
-            'caseForm_severity' => ['nullable', 'in:mild,moderate,severe'],
-            'caseForm_injury_type' => ['nullable', 'string', 'max:255'],
-            'caseForm_cause' => ['nullable', 'string', 'max:255'],
-            'caseForm_injury_date' => ['nullable', 'date'],
-            'caseForm_diagnose' => ['nullable', 'string', 'max:5000'],
-            'caseForm_notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        // Single source of truth for case validation. Mirrors
+        // PatientProfile::createCase(); both use the same
+        // StoreCaseRequest::rules() so a rule tweak in one place
+        // propagates everywhere automatically.
+        $this->validate(StoreCaseRequest::rules());
 
         $data = new CreateCaseData(
-            patientUserId: $this->patient->user_id,
+            patientUserId: (int) $patient->user_id,
             therapistUserId: (int) auth()->id(),
-            title: $this->caseForm_title,
-            diagnose: $this->caseForm_diagnose,
-            injuryType: $this->caseForm_injury_type,
-            bodyArea: $this->caseForm_body_area,
-            severity: $this->caseForm_severity,
-            cause: $this->caseForm_cause,
-            injuryDate: $this->caseForm_injury_date,
-            notes: $this->caseForm_notes,
+            title: (string) ($this->caseForm['title'] ?? ''),
+            diagnose: $this->caseForm['diagnose'] ?? null,
+            injuryType: $this->caseForm['injury_type'] ?? null,
+            bodyArea: (string) ($this->caseForm['body_area'] ?? ''),
+            severity: $this->caseForm['severity'] ?? null,
+            cause: $this->caseForm['cause'] ?? null,
+            injuryDate: $this->caseForm['injury_date'] ?? null,
+            notes: $this->caseForm['notes'] ?? null,
             status: 'active',
         );
 
@@ -160,7 +195,16 @@ class PatientCases extends Page
 
         $this->showCaseModal = false;
         $this->resetCaseForm();
-        $this->loadCases();
         $this->dispatch('notify', message: 'Case created successfully.');
+    }
+
+    private function ensurePatient(): Patient
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        return $patient;
     }
 }

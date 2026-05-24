@@ -90,10 +90,13 @@
     </div>
 
     {{-- Create Template Modal --}}
+    {{-- Teleported to body so the backdrop fixes to the viewport, --}}
+    {{-- escaping any Filament parent transforms/overflow. --}}
     @if ($showCreateModal)
-    <div style="position:fixed; inset:0; background:rgba(0,0,0,0.2); z-index:50; display:flex; align-items:center; justify-content:center; padding:24px;"
+    <template x-teleport="body">
+    <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
          wire:click.self="closeCreateModal">
-        <div style="background:#ffffff; width:100%; max-width:640px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+        <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:640px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
                 <p style="font-size:18px; font-weight:500; color:#111827; margin:0;">Create Template</p>
@@ -219,13 +222,16 @@
             </div>
         </div>
     </div>
+    </template>
     @endif
 
     {{-- View Fields Modal --}}
+    {{-- Teleported to body so the backdrop fixes to the viewport. --}}
     @if ($showViewFieldsModal && $viewingTemplate)
-    <div style="position:fixed; inset:0; background:rgba(0,0,0,0.2); z-index:50; display:flex; align-items:center; justify-content:center; padding:24px;"
+    <template x-teleport="body">
+    <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
          wire:click.self="closeViewFields">
-        <div style="background:#ffffff; width:100%; max-width:520px; border-radius:16px; padding:32px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+        <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:520px; border-radius:16px; padding:32px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
                 <div>
@@ -270,6 +276,7 @@
             </div>
         </div>
     </div>
+    </template>
     @endif
 
 </div>

@@ -1,6 +1,12 @@
 <x-filament::page>
+@php
+    $patient = $this->patient;
+    $cases = $this->cases;
+@endphp
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
 <div class="cases-page"
      style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
@@ -41,12 +47,16 @@
       <p style="font-size:13px; color:#6b7280;">
         {{ $cases->count() }} {{ Str::plural('case', $cases->count()) }} found
       </p>
-      <button type="button" wire:click="openCaseModal"
+      <button type="button"
+              wire:click="openCaseModal"
+              wire:loading.attr="disabled"
+              wire:target="openCaseModal"
         style="font-size:13px; font-weight:500; color:#ffffff;
                background:#185FA5; border:none; border-radius:8px;
                padding:8px 16px; cursor:pointer; display:flex;
                align-items:center; gap:6px;">
-        + New Case
+        <span wire:loading.remove wire:target="openCaseModal">+ New Case</span>
+        <span wire:loading wire:target="openCaseModal">Opening…</span>
       </button>
     </div>
 
@@ -203,18 +213,27 @@
 
   </div>
 
-  {{-- NEW CASE — centered dialog --}}
-  @if($showCaseModal)
-  <div style="position:fixed; inset:0; background:rgba(0,0,0,0.2);
-              z-index:50; display:flex; align-items:center;
-              justify-content:center; padding:24px;"
-       wire:click.self="closeCaseModal">
-
-    <div style="background:#ffffff; width:100%; max-width:640px;
-                border-radius:16px; padding:32px;
-                max-height:90vh; overflow-y:auto;
-                box-shadow:0 20px 60px rgba(0,0,0,0.12);"
-         wire:click.stop>
+  {{-- NEW CASE — centered dialog                                       --}}
+  {{-- Centering uses .tl-modal-overlay class (display:flex !important   --}}
+  {{-- when .is-open) instead of inline style + x-show, because          --}}
+  {{-- Livewire morphdom can strip inline display:flex during            --}}
+  {{-- re-renders and collapse the flex centering. Toggling a class via  --}}
+  {{-- x-bind:class never touches inline style and survives morphs.      --}}
+  {{--                                                                   --}}
+  {{-- Teleported to body so position:fixed escapes any Filament parent  --}}
+  {{-- with `transform` / `filter` (those break fixed positioning).      --}}
+  <template x-teleport="body">
+    <div
+      class="tl-modal-overlay"
+      x-bind:class="{ 'is-open': $wire.showCaseModal }"
+      x-cloak
+      wire:click.self="closeCaseModal"
+    >
+      <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:640px;
+                  border-radius:16px; padding:32px;
+                  max-height:90vh; overflow-y:auto;
+                  box-shadow:0 20px 60px rgba(0,0,0,0.12);"
+           wire:click.stop>
 
       {{-- Modal header --}}
       <div style="display:flex; justify-content:space-between;
@@ -239,12 +258,12 @@
                       color:#374151; margin-bottom:6px;">
           Case title <span style="color:#dc2626;">*</span>
         </label>
-        <input type="text" wire:model="caseForm_title"
+        <input type="text" wire:model="caseForm.title"
                placeholder="e.g. Left Knee Rehabilitation"
                style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                       padding:9px 12px; font-size:13px; color:#111827;
                       outline:none; box-sizing:border-box;">
-        @error('caseForm_title')
+        @error('caseForm.title')
           <p style="font-size:11px; color:#dc2626; margin-top:3px;">
             {{ $message }}
           </p>
@@ -259,7 +278,7 @@
                         color:#374151; margin-bottom:6px;">
             Body area <span style="color:#dc2626;">*</span>
           </label>
-          <select wire:model="caseForm_body_area"
+          <select wire:model="caseForm.body_area"
             style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                    padding:9px 12px; font-size:13px; color:#111827;
                    outline:none; background:#ffffff; box-sizing:border-box;">
@@ -277,7 +296,7 @@
             <option value="Foot">Foot</option>
             <option value="Other">Other</option>
           </select>
-          @error('caseForm_body_area')
+          @error('caseForm.body_area')
             <p style="font-size:11px; color:#dc2626; margin-top:3px;">
               {{ $message }}
             </p>
@@ -288,7 +307,7 @@
                         color:#374151; margin-bottom:6px;">
             Severity
           </label>
-          <select wire:model="caseForm_severity"
+          <select wire:model="caseForm.severity"
             style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                    padding:9px 12px; font-size:13px; color:#111827;
                    outline:none; background:#ffffff; box-sizing:border-box;">
@@ -308,7 +327,7 @@
                         color:#374151; margin-bottom:6px;">
             Case type
           </label>
-          <input type="text" wire:model="caseForm_injury_type"
+          <input type="text" wire:model="caseForm.injury_type"
                  placeholder="e.g. Sports injury"
                  style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                         padding:9px 12px; font-size:13px; color:#111827;
@@ -319,7 +338,7 @@
                         color:#374151; margin-bottom:6px;">
             Case date
           </label>
-          <input type="date" wire:model="caseForm_injury_date"
+          <input type="date" wire:model="caseForm.injury_date"
                  style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                         padding:9px 12px; font-size:13px; color:#111827;
                         outline:none; box-sizing:border-box;">
@@ -332,7 +351,7 @@
                       color:#374151; margin-bottom:6px;">
           Cause
         </label>
-        <input type="text" wire:model="caseForm_cause"
+        <input type="text" wire:model="caseForm.cause"
                placeholder="e.g. Fall, accident, sports..."
                style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                       padding:9px 12px; font-size:13px; color:#111827;
@@ -345,7 +364,7 @@
                       color:#374151; margin-bottom:6px;">
           Diagnosis
         </label>
-        <textarea wire:model="caseForm_diagnose" rows="3"
+        <textarea wire:model="caseForm.diagnose" rows="3"
                   placeholder="Enter diagnosis details..."
                   style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                          padding:9px 12px; font-size:13px; color:#111827;
@@ -358,7 +377,7 @@
                       color:#374151; margin-bottom:6px;">
           Notes
         </label>
-        <textarea wire:model="caseForm_notes" rows="3"
+        <textarea wire:model="caseForm.notes" rows="3"
                   placeholder="Any additional notes..."
                   style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
                          padding:9px 12px; font-size:13px; color:#111827;
@@ -373,17 +392,21 @@
                  border:none; cursor:pointer; padding:8px 16px;">
           Cancel
         </button>
-        <button type="button" wire:click="createCase"
+        <button type="button"
+                wire:click="createCase"
+                wire:loading.attr="disabled"
+                wire:target="createCase"
           style="font-size:13px; font-weight:500; color:#ffffff;
                  background:#185FA5; border:none; border-radius:8px;
                  padding:9px 24px; cursor:pointer;">
-          Create Case
+          <span wire:loading.remove wire:target="createCase">Create Case</span>
+          <span wire:loading wire:target="createCase">Creating…</span>
         </button>
       </div>
 
+      </div>
     </div>
-  </div>
-  @endif
+  </template>
 
 </div>
 </x-filament::page>

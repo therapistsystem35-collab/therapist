@@ -278,6 +278,8 @@
                 <button
                     type="button"
                     wire:click="forceCreateState"
+                    wire:loading.attr="disabled"
+                    wire:target="forceCreateState"
                     style="width:100%; padding:10px 12px;
                            font-size:12px; font-weight:500;
                            border:1px dashed #93c5fd;
@@ -287,7 +289,8 @@
                            justify-content:center; gap:6px;"
                 >
                     <i class="ti ti-plus" aria-hidden="true"></i>
-                    None of these — create new patient
+                    <span wire:loading.remove wire:target="forceCreateState">None of these — create new patient</span>
+                    <span wire:loading wire:target="forceCreateState">Switching…</span>
                 </button>
             </div>
         </div>
@@ -414,16 +417,22 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 wire:click="$set('searchState', 'idle')"
+                wire:loading.attr="disabled"
+                wire:target="searchState"
             >
-                ← Search again
+                <span wire:loading.remove wire:target="searchState">← Search again</span>
+                <span wire:loading wire:target="searchState">Resetting…</span>
             </button>
         @elseif ($searchState === 'notfound')
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 wire:click="$set('searchState', 'idle')"
+                wire:loading.attr="disabled"
+                wire:target="searchState"
             >
-                ← Search again
+                <span wire:loading.remove wire:target="searchState">← Search again</span>
+                <span wire:loading wire:target="searchState">Resetting…</span>
             </button>
             <button
                 type="button"

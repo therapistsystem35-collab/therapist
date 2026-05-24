@@ -13,6 +13,7 @@ use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
 use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
+use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Interface\Services\IRehabilitationService;
 use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
@@ -25,6 +26,7 @@ use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\Services\PatientDocumentService;
+use App\Domains\Patients\Services\PatientSearchService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Services\SurgicalHistoryService;
@@ -59,5 +61,7 @@ class PatientServiceProvider extends ServiceProvider
             IPatientDocumentService::class,
             PatientDocumentService::class,
         );
+
+        $this->app->bind(IPatientSearchService::class, PatientSearchService::class);
     }
 }

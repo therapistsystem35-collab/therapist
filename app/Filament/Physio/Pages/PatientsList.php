@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -84,9 +85,16 @@ class PatientsList extends Page
     // above. The modal owns its own state, its own search action, and
     // its own three terminal states (results / toomany / notfound). It
     // must never read or write $search.
+    //
+    // Visibility is owned ENTIRELY by Alpine on the blade
+    // (`createModalOpen`). There is no Livewire boolean mirror — the
+    // previous `$showAddModal` flag was a dual source of truth that
+    // could desync with Alpine, and Livewire round-trips just to flip
+    // a UI boolean were a wasted request on every modal open/close.
+    // Server-side success paths fire the `close-add-patient-modal`
+    // browser event; the page-level `x-on:close-add-patient-modal.window`
+    // listener flips `createModalOpen` back to false.
     // ---------------------------------------------------------------
-
-    public bool $showAddModal = false;
 
     public string $addForm_phone = '';
 
@@ -145,16 +153,6 @@ class PatientsList extends Page
      * by resetAddModal().
      */
     public bool $tooManyResults = false;
-
-    /**
-     * Reserved — used by the legacy single-result flow to carry the
-     * encrypted matched user id between searchPatient() and
-     * addExistingPatient(). The multi-result flow now passes that id
-     * as a method argument from the blade button, so this property is
-     * currently unset on every code path. Kept on the snapshot for
-     * compatibility with anything that may still read it.
-     */
-    public ?string $foundUserId = null;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
@@ -338,31 +336,36 @@ class PatientsList extends Page
     // ---------------------------------------------------------------
     // Add Patient modal — open / close / reset
     //
-    // Modal visibility is owned by Alpine on the blade
-    // (`createModalOpen`); the Livewire flag `$showAddModal` is kept
-    // for backwards compatibility with feature tests that assert on
-    // it via `openAddModal` / `closeAddModal`. The shared
-    // <x-form-modal> partial calls `resetAddModal()` from its close
-    // handlers (X button, Cancel, Escape, backdrop) — that method
-    // wipes form state but does NOT close the modal, since Alpine
-    // already does that side of it on the same click. Server-driven
-    // closes (after a successful add/create) go through
-    // `closeAddModal()` which fires the
-    // `close-add-patient-modal` browser event the page-level
-    // `x-on:close-add-patient-modal.window` listener flips
-    // `createModalOpen` back to false.
+    // Modal visibility is owned ENTIRELY by Alpine on the blade
+    // (`createModalOpen`). The Livewire methods below own only the
+    // server-side concerns:
+    //
+    //  - `openAddModal()` resets every modal field so the next open
+    //    paints a clean form. Tests call it as a setup hook; the
+    //    blade does not need to call it because the Alpine
+    //    `createModalOpen = true` toggle is instant and the form is
+    //    already in the DOM with its default values.
+    //
+    //  - `closeAddModal()` resets state and dispatches the
+    //    `close-add-patient-modal` browser event so any open instance
+    //    of the Alpine-controlled modal flips back to closed. Used
+    //    by every server-side success path (addExistingPatient,
+    //    createNewPatient) and by tests.
+    //
+    //  - `resetAddModal()` is the shared `wire-reset-method` for the
+    //    <x-form-modal> close handlers (X button, Cancel, Escape,
+    //    backdrop). Wipes form state without touching visibility —
+    //    Alpine already handled the close side on the same click.
     // ---------------------------------------------------------------
 
     public function openAddModal(): void
     {
         $this->resetAddModal();
-        $this->showAddModal = true;
     }
 
     public function closeAddModal(): void
     {
         $this->resetAddModal();
-        $this->showAddModal = false;
         $this->dispatch('close-add-patient-modal');
     }
 
@@ -373,10 +376,7 @@ class PatientsList extends Page
      * errors so the next open shows a clean form.
      *
      * Public (not private) because the Alpine close handlers in
-     * `<x-form-modal>` call it as `$wire.resetAddModal()`. Does NOT
-     * touch `$showAddModal` — Alpine owns visibility on the blade,
-     * and the legacy flag is only flipped by the open/close pair
-     * above for test compatibility.
+     * `<x-form-modal>` call it as `$wire.resetAddModal()`.
      */
     public function resetAddModal(): void
     {
@@ -390,7 +390,6 @@ class PatientsList extends Page
         $this->searchState = 'idle';
         $this->searchResults = [];
         $this->tooManyResults = false;
-        $this->foundUserId = null;
         $this->resetErrorBag();
         $this->resetValidation();
     }
@@ -459,9 +458,7 @@ class PatientsList extends Page
         // with only name (+ optional DOB) at the first encounter. The
         // validate() call only fences format/length on whatever WAS
         // supplied; the "did the user enter ANYTHING usable" rule is
-        // enforced by the explicit guard below, because Laravel's
-        // required_without_all is awkward to spell across three keys
-        // and would not understand the digit-count nuance.
+        // enforced by the explicit guard below.
         $this->validate([
             'addForm_phone' => ['nullable', 'string', 'min:4'],
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
@@ -472,23 +469,13 @@ class PatientsList extends Page
             'addForm_lastName.max' => 'Last name must not exceed 100 characters.',
         ]);
 
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
-
-        // Field-count guard.
-        //
-        // The therapist must provide at least TWO identifying values
-        // before the search fires. A single field — even a perfectly
-        // formed phone — is too thin a query to be worth fanning out
-        // into a per-user PHP loop; the same threshold also stops
-        // accidental "open modal, hit Enter" submissions returning
-        // misleading match cards built from one weak signal.
-        //
-        // Eligible fields: phone (≥ 4 digits after normalisation),
-        // first name, last name, date of birth, email. Middle name
-        // and gender are intentionally excluded — neither is
-        // identifying on its own and counting them would let the
-        // therapist clear the guard without giving the search any
-        // actual lookup material.
+        // Field-count guard. At least TWO identifying values must be
+        // present before the search fires — a single field is too
+        // thin a query to be worth fanning out into a per-user PHP
+        // loop, and the same threshold also stops accidental
+        // "open modal, hit Enter" submissions. Eligible: phone (≥ 4
+        // digits), first name, last name, dob, email. Middle name and
+        // gender are intentionally excluded.
         $filledFields = collect([
             'phone' => ! blank($this->addForm_phone)
                 && strlen((string) preg_replace('/\D+/', '', $this->addForm_phone)) >= 4,
@@ -507,203 +494,24 @@ class PatientsList extends Page
             return;
         }
 
-        $searchPhone = $this->normalizePhone($this->addForm_phone);
-        $searchFirst = trim(mb_strtolower($this->addForm_firstName));
-        $searchLast = trim(mb_strtolower($this->addForm_lastName));
-        $searchDob = trim($this->addForm_dob);
-        $searchEmail = trim(mb_strtolower($this->addForm_email));
+        // All search rules (candidate set, score, 20-row cap,
+        // result-payload construction) live in PatientSearchService.
+        // This page stays a thin coordinator — read the docblock on
+        // the service for the full business contract.
+        $result = app(IPatientSearchService::class)->search(
+            criteria: [
+                'phone' => $this->addForm_phone,
+                'firstName' => $this->addForm_firstName,
+                'lastName' => $this->addForm_lastName,
+                'dob' => $this->addForm_dob,
+                'email' => $this->addForm_email,
+            ],
+            therapistProfileId: (int) (auth()->user()?->therapistProfile?->id ?? 0),
+        );
 
-        // Search-pass gates, distinct from the field-count guard
-        // above. $hasPhone needs ≥ 4 digits to avoid matching every
-        // stored number on a 3-digit fragment; $hasName needs BOTH
-        // first and last set because the "name match" rule is
-        // first-AND-last, while single-token name input falls through
-        // to a separate first-OR-last partial branch.
-        $hasPhone = strlen($searchPhone) >= 4;
-        $hasName = $searchFirst !== '' && $searchLast !== '';
-
-        // Delegated to the repository so this entire candidate set can
-        // be Redis-cached (2 min TTL, busted on patient creation). The
-        // modal needs the full system list because filtering happens
-        // in-memory across fuzzy phone/name/DOB/email criteria that
-        // SQL cannot express cleanly; pulling all candidates once per
-        // 120 s beats the previous N + 1-ish per-search whereHas scan.
-        $candidates = app(IPatientRepository::class)->allUsersWithPatients();
-
-        // Filter pass — keep any candidate that matches at least one
-        // criterion. The same loop is used both for filtering and as
-        // the input to the scoring sort below; we deliberately do not
-        // re-load the collection between the two so a 1,000-patient
-        // clinic still completes in a single in-memory pass.
-        $matches = $candidates->filter(function (User $user) use (
-            $searchPhone,
-            $searchFirst,
-            $searchLast,
-            $searchDob,
-            $searchEmail,
-            $hasPhone,
-            $hasName
-        ): bool {
-            $matchCount = 0;
-
-            if ($hasPhone) {
-                $stored = $this->normalizePhone((string) ($user->phone ?? ''));
-
-                if ($stored !== ''
-                    && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
-                ) {
-                    $matchCount++;
-                }
-            }
-
-            if ($hasName) {
-                $firstOk = str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst);
-                $lastOk = str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast);
-
-                if ($firstOk && $lastOk) {
-                    $matchCount++;
-                }
-            } elseif ($searchFirst !== '') {
-                if (str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst)) {
-                    $matchCount++;
-                }
-            } elseif ($searchLast !== '') {
-                if (str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast)) {
-                    $matchCount++;
-                }
-            }
-
-            if ($searchDob !== '' && $user->date_of_birth !== null) {
-                if ($user->date_of_birth->format('Y-m-d') === $searchDob) {
-                    $matchCount++;
-                }
-            }
-
-            if ($searchEmail !== '' && $user->email !== null && $user->email !== '') {
-                if (str_contains(mb_strtolower((string) $user->email), $searchEmail)) {
-                    $matchCount++;
-                }
-            }
-
-            return $matchCount >= 1;
-        });
-
-        // Score pass — exact phone beats partial, full name beats
-        // single-token, exact email beats partial. Higher score
-        // surfaces first so the most likely candidate is at the top
-        // of the scrollable list.
-        $matches = $matches->sortByDesc(function (User $user) use (
-            $searchPhone,
-            $searchFirst,
-            $searchLast,
-            $searchDob,
-            $searchEmail,
-            $hasPhone,
-            $hasName
-        ): int {
-            $score = 0;
-
-            if ($hasPhone) {
-                $stored = $this->normalizePhone((string) ($user->phone ?? ''));
-
-                if ($stored !== '' && $stored === $searchPhone) {
-                    $score += 3;
-                } elseif ($stored !== ''
-                    && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
-                ) {
-                    $score += 2;
-                }
-            }
-
-            if ($hasName) {
-                $firstOk = str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst);
-                $lastOk = str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast);
-
-                if ($firstOk && $lastOk) {
-                    $score += 2;
-                } elseif ($firstOk || $lastOk) {
-                    $score += 1;
-                }
-            }
-
-            if ($searchDob !== '' && $user->date_of_birth !== null) {
-                if ($user->date_of_birth->format('Y-m-d') === $searchDob) {
-                    $score += 2;
-                }
-            }
-
-            if ($searchEmail !== '' && $user->email !== null && $user->email !== '') {
-                $email = mb_strtolower((string) $user->email);
-
-                if ($email === $searchEmail) {
-                    $score += 2;
-                } elseif (str_contains($email, $searchEmail)) {
-                    $score += 1;
-                }
-            }
-
-            return $score;
-        })->values();
-
-        $totalFound = $matches->count();
-
-        if ($totalFound > 20) {
-            // Truncating silently would risk hiding the correct row
-            // (the user the therapist is actually looking for might be
-            // match #23). Clear the array and let the UI ask for a
-            // narrower query instead.
-            $this->searchState = 'toomany';
-            $this->searchResults = [];
-            $this->tooManyResults = true;
-
-            return;
-        }
-
-        if ($totalFound === 0) {
-            $this->searchState = 'notfound';
-            $this->searchResults = [];
-            $this->tooManyResults = false;
-
-            return;
-        }
-
-        $this->tooManyResults = false;
-        $this->searchState = 'results';
-
-        // `already_mine` is computed once per candidate here, not in
-        // the blade — keeping a per-row exists() query out of every
-        // re-render keeps the modal cheap when the list is full. The
-        // matching patients row (when one exists for this therapist)
-        // is fetched in the same query so the result card can render
-        // a direct link to that patient's profile without a second
-        // round-trip on click.
-        $this->searchResults = $matches
-            ->take(20)
-            ->map(function (User $user) use ($therapistProfileId): array {
-                $patientRow = $therapistProfileId > 0
-                    ? Patient::query()
-                        ->where('user_id', $user->id)
-                        ->where('therapist_id', $therapistProfileId)
-                        ->first()
-                    : null;
-
-                return $this->buildResultPayload($user, $patientRow);
-            })
-            ->all();
-    }
-
-    /**
-     * Reduce a phone string to digits only. Used on BOTH sides of the
-     * search comparison so any formatting (spaces, dashes, leading 00,
-     * country-code "+") never blocks a legitimate match.
-     *
-     *   "+961 30 521 489"  → "96130521489"
-     *   "0096130521489"    → "0096130521489"  (still contains "96130521489")
-     *   "30521"            → "30521"          (partial substring match)
-     */
-    private function normalizePhone(string $phone): string
-    {
-        return (string) preg_replace('/\D+/', '', $phone);
+        $this->searchState = $result['state'];
+        $this->searchResults = $result['results'];
+        $this->tooManyResults = $result['too_many'];
     }
 
     /**
@@ -869,80 +677,4 @@ class PatientsList extends Page
         return 'Search, filter, and access patient records quickly.';
     }
 
-    /**
-     * Build the result-card payload from a matched users row.
-     *
-     *  - `encrypted_user_id`: signed id round-tripped through
-     *                 EncryptedId. The blade renders it in
-     *                 wire:click — never expose a raw int.
-     *  - `full_name`: first + middle (if any) + last, single-spaced.
-     *  - `initials`:  uppercase first letter of first and last names,
-     *                 with sensible fallbacks so the avatar never
-     *                 renders blank.
-     *  - `email`:     stripped if it is the legacy
-     *                 "@patients.internal" placeholder so that fake
-     *                 address is never presented to the therapist as
-     *                 a real one.
-     *  - `dob`:       human-formatted ("Jun 15, 1990"); helps the
-     *                 therapist confirm identity when two patients
-     *                 share a name. Null when the users row has no DOB.
-     *  - `already_mine`: precomputed in the caller so the blade does
-     *                 not have to re-issue an exists() query per card
-     *                 on every re-render. Derived from $patientRow:
-     *                 a non-null row means the user is already linked
-     *                 to the current therapist.
-     *  - `profile_url`: deep link to the existing patient's profile
-     *                 page, populated only when already_mine is true.
-     *                 Lets the result card act as a direct anchor for
-     *                 patients the therapist already owns, instead of
-     *                 forcing a close-modal → table-scroll round-trip.
-     *
-     * @return array{
-     *     encrypted_user_id: string,
-     *     full_name: string,
-     *     initials: string,
-     *     phone: ?string,
-     *     email: ?string,
-     *     dob: ?string,
-     *     already_mine: bool,
-     *     profile_url: ?string,
-     * }
-     */
-    private function buildResultPayload(User $user, ?Patient $patientRow): array
-    {
-        $firstName = (string) ($user->first_name ?? '');
-        $middleName = (string) ($user->middle_name ?? '');
-        $lastName = (string) ($user->last_name ?? '');
-
-        $fullName = trim(implode(' ', array_filter([
-            $firstName !== '' ? $firstName : null,
-            $middleName !== '' ? $middleName : null,
-            $lastName !== '' ? $lastName : null,
-        ])));
-
-        $firstInitial = $firstName !== '' ? mb_substr($firstName, 0, 1) : 'P';
-        $lastInitial = $lastName !== '' ? mb_substr($lastName, 0, 1) : 'T';
-
-        $rawEmail = $user->email !== null ? (string) $user->email : '';
-        $email = ($rawEmail !== '' && ! str_ends_with($rawEmail, '@patients.internal'))
-            ? $rawEmail
-            : null;
-
-        $alreadyMine = $patientRow !== null;
-
-        $profileUrl = $alreadyMine
-            ? '/physio-dashboard/patients/profile?patient_id='.EncryptedId::encode((int) $patientRow->id)
-            : null;
-
-        return [
-            'encrypted_user_id' => EncryptedId::encode((int) $user->id),
-            'full_name' => $fullName,
-            'initials' => mb_strtoupper($firstInitial.$lastInitial),
-            'phone' => $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null,
-            'email' => $email,
-            'dob' => $user->date_of_birth?->format('M d, Y'),
-            'already_mine' => $alreadyMine,
-            'profile_url' => $profileUrl,
-        ];
-    }
 }

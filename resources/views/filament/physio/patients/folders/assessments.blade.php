@@ -1,4 +1,5 @@
 <x-filament::page>
+@php($viewingEntry = $this->viewingEntry)
 <div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
@@ -171,12 +172,13 @@
   </div>
 
   {{-- VIEW ENTRY MODAL --}}
+  {{-- Teleported to body so the backdrop fixes to the viewport, --}}
+  {{-- escaping any Filament parent transforms/overflow. --}}
   @if($viewingEntry)
-  <div style="position:fixed; inset:0; background:rgba(0,0,0,0.2);
-              z-index:50; display:flex; align-items:center;
-              justify-content:center; padding:24px;"
+  <template x-teleport="body">
+  <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
        wire:click.self="closeViewEntry">
-    <div style="background:#ffffff; width:100%; max-width:560px;
+    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px;
                 border-radius:16px; padding:32px; max-height:90vh;
                 overflow-y:auto;
                 box-shadow:0 20px 60px rgba(0,0,0,0.12);">
@@ -219,15 +221,16 @@
       </div>
     </div>
   </div>
+  </template>
   @endif
 
   {{-- TEMPLATE PICKER MODAL --}}
+  {{-- Teleported to body so the backdrop fixes to the viewport. --}}
   @if($showTemplatePickerModal)
-  <div style="position:fixed; inset:0; background:rgba(0,0,0,0.2);
-              z-index:50; display:flex; align-items:center;
-              justify-content:center; padding:24px;"
+  <template x-teleport="body">
+  <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
        wire:click.self="closeTemplatePicker">
-    <div style="background:#ffffff; width:100%; max-width:520px;
+    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:520px;
                 border-radius:16px; padding:32px; max-height:80vh;
                 overflow-y:auto;
                 box-shadow:0 20px 60px rgba(0,0,0,0.12);">
@@ -296,15 +299,16 @@
       @endif
     </div>
   </div>
+  </template>
   @endif
 
   {{-- FILL FORM MODAL --}}
+  {{-- Teleported to body so the backdrop fixes to the viewport. --}}
   @if($showFillFormModal)
-  <div style="position:fixed; inset:0; background:rgba(0,0,0,0.2);
-              z-index:50; display:flex; align-items:center;
-              justify-content:center; padding:24px;"
+  <template x-teleport="body">
+  <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
        wire:click.self="closeFillForm">
-    <div style="background:#ffffff; width:100%; max-width:560px;
+    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px;
                 border-radius:16px; padding:32px; max-height:90vh;
                 overflow-y:auto;
                 box-shadow:0 20px 60px rgba(0,0,0,0.12);">
@@ -388,6 +392,7 @@
       </div>
     </div>
   </div>
+  </template>
   @endif
 
 </div>

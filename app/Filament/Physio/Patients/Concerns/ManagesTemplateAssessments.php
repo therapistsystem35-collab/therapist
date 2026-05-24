@@ -10,6 +10,7 @@ use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
 use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Locked;
 
 trait ManagesTemplateAssessments
 {
@@ -19,6 +20,17 @@ trait ManagesTemplateAssessments
 
     public bool $showFillFormModal = false;
 
+    /**
+     * #[Locked] — security identifier. selectTemplate() resolves a
+     * template, validates its availability for the current therapist
+     * and assessment level, then writes this property. The submit
+     * path reads it back via buildFormEntryData() to attach the
+     * entry to the right template. A tampered Livewire payload that
+     * rewrote this id mid-flow could otherwise let a therapist
+     * submit form data against a template they were never authorised
+     * to use.
+     */
+    #[Locked]
     public ?int $selectedTemplateId = null;
 
     public ?string $selectedTemplateName = null;
@@ -34,9 +46,14 @@ trait ManagesTemplateAssessments
     /** @var array<int, string> */
     public array $formAnswers = [];
 
+    /**
+     * #[Locked] — security identifier. Set only by viewEntry() once
+     * the entry has been resolved via the service. The view-entry
+     * modal reads the live FormEntry through the computed property
+     * below; the model itself is never on a public property.
+     */
+    #[Locked]
     public ?int $viewingEntryId = null;
-
-    public ?FormEntry $viewingEntry = null;
 
     abstract protected function assessmentLevel(): string;
 
@@ -53,6 +70,21 @@ trait ManagesTemplateAssessments
     public function loadAssessments(): void
     {
         $this->assessments = $this->fetchAssessments();
+    }
+
+    /**
+     * Computed FormEntry — re-fetched on every render so the
+     * Livewire snapshot never carries the full Eloquent model
+     * (which would be both bloated and tamperable).
+     */
+    public function getViewingEntryProperty(): ?FormEntry
+    {
+        if ($this->viewingEntryId === null) {
+            return null;
+        }
+
+        return app(IFormEntryService::class)
+            ->findWithAnswers((int) $this->viewingEntryId);
     }
 
     public function openTemplatePicker(): void
@@ -114,13 +146,11 @@ trait ManagesTemplateAssessments
 
     public function viewEntry(int $entryId): void
     {
-        $this->viewingEntry = app(IFormEntryService::class)->findWithAnswers($entryId);
         $this->viewingEntryId = $entryId;
     }
 
     public function closeViewEntry(): void
     {
-        $this->viewingEntry = null;
         $this->viewingEntryId = null;
     }
 }

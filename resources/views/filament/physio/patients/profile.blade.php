@@ -15,6 +15,10 @@
         rel="stylesheet"
     >
     <link
+        href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}"
+        rel="stylesheet"
+    >
+    <link
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
     >
@@ -905,9 +909,24 @@
 
         @endif
 
-        @if ($this->showCreateCaseModal)
-            <div class="physio-case-drawer-backdrop" wire:click.self="closeCreateCaseModal">
-                <div class="physio-case-drawer-panel" wire:click.stop>
+        {{-- U3: Alpine-driven visibility; Livewire keeps the property.       --}}
+        {{--                                                                    --}}
+        {{-- Centering uses .tl-modal-overlay class (display:flex !important   --}}
+        {{-- when .is-open) instead of inline style + x-show, because          --}}
+        {{-- Livewire morphdom can strip inline display:flex during            --}}
+        {{-- re-renders and collapse the flex centering. Toggling a class via  --}}
+        {{-- x-bind:class never touches inline style and survives morphs.      --}}
+        {{--                                                                    --}}
+        {{-- Teleported to body so position:fixed escapes any Filament parent  --}}
+        {{-- with `transform` / `filter` (those break fixed positioning).      --}}
+        <template x-teleport="body">
+            <div
+                class="tl-modal-overlay"
+                x-bind:class="{ 'is-open': $wire.showCreateCaseModal }"
+                x-cloak
+                wire:click.self="closeCreateCaseModal"
+            >
+                <div class="physio-case-drawer-panel" style="position: relative; z-index: 10000;" wire:click.stop>
                     <div class="physio-case-drawer-header">
                         <h2 class="text-lg font-semibold text-gray-900">New Case</h2>
                         <button type="button" class="physio-case-drawer-close" wire:click="closeCreateCaseModal" aria-label="Close">
@@ -982,20 +1001,33 @@
 
                         <div class="physio-case-drawer-footer">
                             <button type="button" class="text-sm font-medium text-gray-600 hover:text-gray-800 px-2" wire:click="closeCreateCaseModal">Cancel</button>
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2" wire:loading.attr="disabled">Create Case</button>
+                            <button type="submit"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2"
+                                    wire:loading.attr="disabled"
+                                    wire:target="createCase">
+                                <span wire:loading.remove wire:target="createCase">Create Case</span>
+                                <span wire:loading wire:target="createCase">Creating…</span>
+                            </button>
                         </div>
                     </form>
                 </div>
             </div>
-        @endif
+        </template>
 
-        @if ($showDeactivateModal)
+        {{-- U3: Alpine-driven visibility, Livewire still owns the boolean.   --}}
+        {{-- Modal stays in the DOM so open is instant (no mount flicker).    --}}
+        {{--                                                                   --}}
+        {{-- Centering uses .tl-modal-overlay class                            --}}
+        {{-- (see Create Case modal above for full rationale).                 --}}
+        <template x-teleport="body">
             <div
-                style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+                class="tl-modal-overlay"
+                x-bind:class="{ 'is-open': $wire.showDeactivateModal }"
+                x-cloak
                 wire:click.self="closeDeactivateModal"
             >
                 <div
-                    style="background:#fff;border-radius:16px;padding:28px 32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                    style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
                     wire:click.stop
                     role="dialog"
                     aria-modal="true"
@@ -1024,20 +1056,25 @@
                             wire:target="deactivatePatient"
                             style="padding:8px 18px;font-size:13px;font-weight:500;border:none;border-radius:8px;background:#374151;color:#ffffff;cursor:pointer;"
                         >
-                            Mark as inactive
+                            <span wire:loading.remove wire:target="deactivatePatient">Mark as inactive</span>
+                            <span wire:loading wire:target="deactivatePatient">Processing…</span>
                         </button>
                     </div>
                 </div>
             </div>
-        @endif
+        </template>
 
-        @if ($showReactivateModal)
+        {{-- Centering uses .tl-modal-overlay class                            --}}
+        {{-- (see Create Case modal above for full rationale).                 --}}
+        <template x-teleport="body">
             <div
-                style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+                class="tl-modal-overlay"
+                x-bind:class="{ 'is-open': $wire.showReactivateModal }"
+                x-cloak
                 wire:click.self="closeReactivateModal"
             >
                 <div
-                    style="background:#fff;border-radius:16px;padding:28px 32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                    style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
                     wire:click.stop
                     role="dialog"
                     aria-modal="true"
@@ -1065,20 +1102,31 @@
                             wire:target="reactivatePatient"
                             style="padding:8px 18px;font-size:13px;font-weight:500;border:none;border-radius:8px;background:#1d4ed8;color:#ffffff;cursor:pointer;"
                         >
-                            Mark as active
+                            <span wire:loading.remove wire:target="reactivatePatient">Mark as active</span>
+                            <span wire:loading wire:target="reactivatePatient">Processing…</span>
                         </button>
                     </div>
                 </div>
             </div>
-        @endif
+        </template>
 
-        @if ($showDeletePatientModal)
+        {{-- P1: confirmText now lives in Alpine — no per-keystroke wire trip. --}}
+        {{-- Server still validates the field as defence-in-depth on submit.   --}}
+        {{--                                                                    --}}
+        {{-- Centering uses .tl-modal-overlay class                            --}}
+        {{-- (see Create Case modal above for full rationale).                 --}}
+        <template x-teleport="body">
             <div
-                style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+                class="tl-modal-overlay"
+                x-data="{ confirmText: '' }"
+                x-bind:class="{ 'is-open': $wire.showDeletePatientModal }"
+                x-cloak
+                x-on:close-delete-patient-modal.window="confirmText = ''"
+                x-effect="if (! $wire.showDeletePatientModal) confirmText = ''"
                 wire:click.self="closeDeletePatientModal"
             >
                 <div
-                    style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                    style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
                     wire:click.stop
                 >
                     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
@@ -1100,7 +1148,8 @@
 
                     <input
                         type="text"
-                        wire:model.live="deletePatientConfirmText"
+                        x-model="confirmText"
+                        wire:model="deletePatientConfirmText"
                         placeholder="Type DELETE here"
                         style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
                     >
@@ -1116,14 +1165,19 @@
                         <button
                             type="button"
                             wire:click="deletePatient"
-                            @disabled($deletePatientConfirmText !== 'DELETE')
-                            style="padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:{{ $deletePatientConfirmText === 'DELETE' ? '#ef4444' : '#fca5a5' }};color:#fff;transition:background 0.2s;"
+                            wire:loading.attr="disabled"
+                            wire:target="deletePatient"
+                            x-bind:disabled="confirmText !== 'DELETE'"
+                            x-bind:style="confirmText === 'DELETE'
+                                ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
+                                : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
                         >
-                            Delete Patient
+                            <span wire:loading.remove wire:target="deletePatient">Delete Patient</span>
+                            <span wire:loading wire:target="deletePatient">Deleting…</span>
                         </button>
                     </div>
                 </div>
             </div>
-        @endif
+        </template>
     </div>
 </x-filament::page>

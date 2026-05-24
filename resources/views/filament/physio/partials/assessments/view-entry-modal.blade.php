@@ -1,8 +1,12 @@
+@php($viewingEntry = $this->viewingEntry)
+{{-- Teleported to body so the backdrop fixes to the viewport, --}}
+{{-- escaping any Filament parent transforms/overflow. --}}
 @if ($viewingEntry)
-<div style="position:fixed; inset:0; background:rgba(0,0,0,0.2); z-index:50; display:flex; align-items:center; justify-content:center; padding:24px;"
+<template x-teleport="body">
+<div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
      wire:click.self="closeViewEntry">
 
-    <div style="background:#ffffff; width:100%; max-width:560px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px;">
             <div>
@@ -39,4 +43,5 @@
 
     </div>
 </div>
+</template>
 @endif

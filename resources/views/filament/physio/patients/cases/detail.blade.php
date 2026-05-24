@@ -1,13 +1,29 @@
 <x-filament::page>
+@php
+    $patient = $this->patient;
+    $case = $this->case;
+    $sessions = $this->sessions;
+@endphp
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
 <div
     class="case-detail-page"
-    x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
-    @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
+    x-data="{ toast: false, toastMsg: '', toastError: false }"
+    @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
+      clearTimeout(window.__docToast);
+      window.__docToast = setTimeout(() => toast = false, 3000)"
 >
-    <div class="pcd-toast" x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"></div>
+    <div x-show="toast" x-cloak
+         style="position:fixed; top:20px; right:20px; z-index:100;
+                color:#fff; font-size:13px;
+                padding:10px 16px; border-radius:8px;
+                box-shadow:0 4px 12px rgba(0,0,0,0.15);"
+         :style="toastError ? 'background:#dc2626;' : 'background:#16a34a;'"
+         x-text="toastMsg">
+    </div>
 
     <p class="pcd-breadcrumb">
         <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
@@ -73,13 +89,27 @@
                 @if ($case->status !== 'closed')
                     @if ($showCloseConfirm)
                         <span class="pcd-close-confirm-label">Are you sure?</span>
-                        <button type="button" class="pcd-btn pcd-btn--danger-solid" wire:click="closeCase">Yes, close</button>
+                        <button type="button"
+                                class="pcd-btn pcd-btn--danger-solid"
+                                wire:click="closeCase"
+                                wire:loading.attr="disabled"
+                                wire:target="closeCase">
+                            <span wire:loading.remove wire:target="closeCase">Yes, close</span>
+                            <span wire:loading wire:target="closeCase">Closing…</span>
+                        </button>
                         <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelCloseCase">Cancel</button>
                     @else
                         <button type="button" class="pcd-btn pcd-btn--danger-outline" wire:click="confirmCloseCase">Close Case</button>
                     @endif
                 @else
-                    <button type="button" class="pcd-btn pcd-btn--success-outline" wire:click="reopenCase">Reopen Case</button>
+                    <button type="button"
+                            class="pcd-btn pcd-btn--success-outline"
+                            wire:click="reopenCase"
+                            wire:loading.attr="disabled"
+                            wire:target="reopenCase">
+                        <span wire:loading.remove wire:target="reopenCase">Reopen Case</span>
+                        <span wire:loading wire:target="reopenCase">Reopening…</span>
+                    </button>
                 @endif
 
                 <button
@@ -209,7 +239,14 @@
 
             <div class="pcd-form-actions">
                 <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelCaseInfo">Cancel</button>
-                <button type="button" class="pcd-btn pcd-btn--primary" wire:click="saveCaseInfo">Save changes</button>
+                <button type="button"
+                        class="pcd-btn pcd-btn--primary"
+                        wire:click="saveCaseInfo"
+                        wire:loading.attr="disabled"
+                        wire:target="saveCaseInfo">
+                    <span wire:loading.remove wire:target="saveCaseInfo">Save changes</span>
+                    <span wire:loading wire:target="saveCaseInfo">Saving…</span>
+                </button>
             </div>
         @endif
     </div>
@@ -225,18 +262,21 @@
                   text-transform:uppercase; letter-spacing:0.07em;">
           Documents
         </p>
-        @if(!$showDocumentUpload)
         <button wire:click="openDocumentUpload"
+          x-show="! $wire.showDocumentUpload"
+          x-cloak
           style="font-size:11px; padding:4px 12px; color:#185FA5;
                  border:1px solid #B5D4F4; border-radius:8px;
                  background:transparent; cursor:pointer;">
           + Upload
         </button>
-        @endif
       </div>
 
-      @if($showDocumentUpload)
-      <div style="padding:16px; background:#f9fafb; border-radius:8px;
+      {{-- U3: upload panel visibility now lives in Alpine; the Livewire --}}
+      {{-- $showDocumentUpload boolean is still the single source of truth. --}}
+      <div x-show="$wire.showDocumentUpload"
+           x-cloak
+           style="padding:16px; background:#f9fafb; border-radius:8px;
                   margin-bottom:16px; border:1px solid #e5e7eb;">
         <div style="display:grid; grid-template-columns:1fr 1fr;
                     gap:12px; margin-bottom:12px;">
@@ -322,7 +362,6 @@
           </button>
         </div>
       </div>
-      @endif
 
       @if($case->documents->count() > 0)
       <table style="width:100%; border-collapse:collapse;">
@@ -356,9 +395,14 @@
               <td style="padding:12px 0;">
                 <div style="display:flex; gap:6px;">
                   <button wire:click="deleteCaseDocument"
+                          wire:loading.attr="disabled"
+                          wire:target="deleteCaseDocument"
                     style="font-size:11px; color:#ffffff; background:#dc2626;
                            border:none; border-radius:6px;
-                           padding:4px 10px; cursor:pointer;">Delete</button>
+                           padding:4px 10px; cursor:pointer;">
+                    <span wire:loading.remove wire:target="deleteCaseDocument">Delete</span>
+                    <span wire:loading wire:target="deleteCaseDocument">Deleting…</span>
+                  </button>
                   <button wire:click="cancelDeleteDocument"
                     style="font-size:11px; color:#6b7280; background:none;
                            border:none; cursor:pointer;">Cancel</button>
@@ -409,19 +453,35 @@
       </table>
 
       @else
-        @if(!$showDocumentUpload)
-        <p style="font-size:13px; color:#9ca3af; font-style:italic;
+        <p x-show="! $wire.showDocumentUpload"
+           x-cloak
+           style="font-size:13px; color:#9ca3af; font-style:italic;
                   text-align:center; padding:24px 0;">
           No documents uploaded yet.
         </p>
-        @endif
       @endif
 
     </div>
 
-    @if ($showSessionModal)
-        <div class="pcd-modal-backdrop" wire:click.self="closeSessionModal">
-            <div class="pcd-modal-dialog" wire:click.stop>
+    {{-- U3: Alpine-driven visibility; Livewire keeps the property.       --}}
+    {{--                                                                    --}}
+    {{-- Centering uses .tl-modal-overlay class (display:flex !important    --}}
+    {{-- when .is-open) instead of inline style + x-show, because Livewire  --}}
+    {{-- morphdom can strip inline display:flex during re-renders, leaving  --}}
+    {{-- the backdrop at default display:block and collapsing the flex      --}}
+    {{-- centering. Toggling a class via x-bind:class never touches inline  --}}
+    {{-- style and survives every morph cycle.                              --}}
+    {{--                                                                    --}}
+    {{-- Teleported to body so position:fixed escapes any Filament parent   --}}
+    {{-- with `transform` / `filter` (those break fixed positioning).       --}}
+    <template x-teleport="body">
+        <div
+            class="tl-modal-overlay"
+            x-bind:class="{ 'is-open': $wire.showSessionModal }"
+            x-cloak
+            wire:click.self="closeSessionModal"
+        >
+            <div class="pcd-modal-dialog" style="position: relative; z-index: 10000;" wire:click.stop>
                 <div class="pcd-modal-header">
                     <div>
                         <p class="pcd-modal-kicker">New Session</p>
@@ -467,19 +527,37 @@
 
                 <div class="pcd-modal-footer">
                     <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="closeSessionModal">Cancel</button>
-                    <button type="button" class="pcd-btn pcd-btn--primary" wire:click="createSession">Save Session</button>
+                    <button type="button"
+                            class="pcd-btn pcd-btn--primary"
+                            wire:click="createSession"
+                            wire:loading.attr="disabled"
+                            wire:target="createSession">
+                        <span wire:loading.remove wire:target="createSession">Save Session</span>
+                        <span wire:loading wire:target="createSession">Saving…</span>
+                    </button>
                 </div>
             </div>
         </div>
-    @endif
+    </template>
 
-    @if ($showDeleteCaseModal)
+    {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
+    {{-- The Livewire deleteCase() guard still runs server-side as defence- --}}
+    {{-- in-depth, but the per-keystroke wire trip is gone.                 --}}
+    {{--                                                                    --}}
+    {{-- See New Session modal above for the rationale behind using         --}}
+    {{-- .tl-modal-overlay + x-bind:class instead of inline styles+x-show.  --}}
+    <template x-teleport="body">
         <div
-            style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+            class="tl-modal-overlay"
+            x-data="{ confirmText: '' }"
+            x-bind:class="{ 'is-open': $wire.showDeleteCaseModal }"
+            x-cloak
+            x-on:close-delete-case-modal.window="confirmText = ''"
+            x-effect="if (! $wire.showDeleteCaseModal) confirmText = ''"
             wire:click.self="closeDeleteCaseModal"
         >
             <div
-                style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+                style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
                 wire:click.stop
             >
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
@@ -502,7 +580,8 @@
 
                 <input
                     type="text"
-                    wire:model.live="deleteConfirmText"
+                    x-model="confirmText"
+                    wire:model="deleteConfirmText"
                     placeholder="Type DELETE here"
                     style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
                 >
@@ -518,14 +597,19 @@
                     <button
                         type="button"
                         wire:click="deleteCase"
-                        @disabled($deleteConfirmText !== 'DELETE')
-                        style="padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:{{ $deleteConfirmText === 'DELETE' ? '#ef4444' : '#fca5a5' }};color:#fff;transition:background 0.2s;"
+                        wire:loading.attr="disabled"
+                        wire:target="deleteCase"
+                        x-bind:disabled="confirmText !== 'DELETE'"
+                        x-bind:style="confirmText === 'DELETE'
+                            ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
+                            : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
                     >
-                        Delete Case
+                        <span wire:loading.remove wire:target="deleteCase">Delete Case</span>
+                        <span wire:loading wire:target="deleteCase">Deleting…</span>
                     </button>
                 </div>
             </div>
         </div>
-    @endif
+    </template>
 </div>
 </x-filament::page>

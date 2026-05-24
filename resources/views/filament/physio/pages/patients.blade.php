@@ -26,6 +26,8 @@
                 <button
                     type="button"
                     wire:click="$set('statusFilter', null)"
+                    wire:loading.attr="disabled"
+                    wire:target="statusFilter"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
                            border:1.5px solid {{ is_null($statusFilter) ? '#2563eb' : '#e5e7eb' }};
                            background:{{ is_null($statusFilter) ? '#2563eb' : '#ffffff' }};
@@ -37,6 +39,8 @@
                 <button
                     type="button"
                     wire:click="$set('statusFilter', 'active')"
+                    wire:loading.attr="disabled"
+                    wire:target="statusFilter"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
                            border:1.5px solid {{ $statusFilter === 'active' ? '#16a34a' : '#e5e7eb' }};
                            background:{{ $statusFilter === 'active' ? '#16a34a' : '#ffffff' }};
@@ -48,6 +52,8 @@
                 <button
                     type="button"
                     wire:click="$set('statusFilter', 'inactive')"
+                    wire:loading.attr="disabled"
+                    wire:target="statusFilter"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
                            border:1.5px solid {{ $statusFilter === 'inactive' ? '#4b5563' : '#e5e7eb' }};
                            background:{{ $statusFilter === 'inactive' ? '#4b5563' : '#ffffff' }};

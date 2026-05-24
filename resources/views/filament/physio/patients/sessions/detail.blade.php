@@ -1,6 +1,15 @@
 <x-filament::page>
+@php
+    $patient = $this->patient;
+    $case = $this->case;
+    $session = $this->session;
+    $exercises = $this->exercises;
+    $availableExercises = $this->availableExercises;
+@endphp
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
 <div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
@@ -240,10 +249,13 @@
         Cancel
       </button>
       <button wire:click="saveSession"
+              wire:loading.attr="disabled"
+              wire:target="saveSession"
         style="font-size:13px; font-weight:500; color:#ffffff;
                background:#185FA5; border:none; border-radius:8px;
                padding:8px 20px; cursor:pointer;">
-        Save changes
+        <span wire:loading.remove wire:target="saveSession">Save changes</span>
+        <span wire:loading wire:target="saveSession">Saving…</span>
       </button>
     </div>
     @endif
@@ -366,9 +378,14 @@
             <td style="padding:8px 12px;">
               <div style="display:flex; gap:6px;">
                 <button wire:click="updateExercise"
+                        wire:loading.attr="disabled"
+                        wire:target="updateExercise"
                   style="font-size:11px; color:#ffffff; background:#185FA5;
                          border:none; border-radius:6px;
-                         padding:4px 10px; cursor:pointer;">Save</button>
+                         padding:4px 10px; cursor:pointer;">
+                  <span wire:loading.remove wire:target="updateExercise">Save</span>
+                  <span wire:loading wire:target="updateExercise">Saving…</span>
+                </button>
                 <button wire:click="cancelEditExercise"
                   style="font-size:11px; color:#6b7280; background:none;
                          border:none; cursor:pointer;">Cancel</button>
@@ -388,9 +405,14 @@
             <td style="padding:12px;">
               <div style="display:flex; gap:6px;">
                 <button wire:click="removeExercise"
+                        wire:loading.attr="disabled"
+                        wire:target="removeExercise"
                   style="font-size:11px; color:#ffffff; background:#dc2626;
                          border:none; border-radius:6px;
-                         padding:4px 10px; cursor:pointer;">Remove</button>
+                         padding:4px 10px; cursor:pointer;">
+                  <span wire:loading.remove wire:target="removeExercise">Remove</span>
+                  <span wire:loading wire:target="removeExercise">Removing…</span>
+                </button>
                 <button wire:click="cancelRemoveExercise"
                   style="font-size:11px; color:#6b7280; background:none;
                          border:none; cursor:pointer;">Cancel</button>
@@ -512,9 +534,14 @@
           <td style="padding:8px 12px;">
             <div style="display:flex; gap:6px;">
               <button wire:click="saveExercise"
+                      wire:loading.attr="disabled"
+                      wire:target="saveExercise"
                 style="font-size:11px; color:#ffffff; background:#185FA5;
                        border:none; border-radius:6px;
-                       padding:4px 10px; cursor:pointer;">Save</button>
+                       padding:4px 10px; cursor:pointer;">
+                <span wire:loading.remove wire:target="saveExercise">Save</span>
+                <span wire:loading wire:target="saveExercise">Saving…</span>
+              </button>
               <button wire:click="cancelAddExercise"
                 style="font-size:11px; color:#6b7280; background:none;
                        border:none; cursor:pointer;">Cancel</button>
@@ -527,13 +554,30 @@
     </table>
   </div>
 
-  @if ($showDeleteSessionModal)
+  {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
+  {{-- Server-side guard in deleteSession() still validates as defence- --}}
+  {{-- in-depth; the per-keystroke wire trip is gone.                   --}}
+  {{--                                                                  --}}
+  {{-- Centering uses .tl-modal-overlay class (display:flex !important  --}}
+  {{-- when .is-open) instead of inline style + x-show, because         --}}
+  {{-- Livewire morphdom can strip inline display:flex during           --}}
+  {{-- re-renders and collapse the flex centering. Toggling a class via --}}
+  {{-- x-bind:class never touches inline style and survives morphs.     --}}
+  {{--                                                                  --}}
+  {{-- Teleported to body so position:fixed escapes any Filament parent --}}
+  {{-- with `transform` / `filter` (those break fixed positioning).     --}}
+  <template x-teleport="body">
     <div
-      style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;"
+      class="tl-modal-overlay"
+      x-data="{ confirmText: '' }"
+      x-bind:class="{ 'is-open': $wire.showDeleteSessionModal }"
+      x-cloak
+      x-on:close-delete-session-modal.window="confirmText = ''"
+      x-effect="if (! $wire.showDeleteSessionModal) confirmText = ''"
       wire:click.self="closeDeleteSessionModal"
     >
       <div
-        style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,0.2);"
+        style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
         wire:click.stop
       >
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
@@ -555,7 +599,8 @@
 
         <input
           type="text"
-          wire:model.live="deleteSessionConfirmText"
+          x-model="confirmText"
+          wire:model="deleteSessionConfirmText"
           placeholder="Type DELETE here"
           style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
         >
@@ -571,15 +616,20 @@
           <button
             type="button"
             wire:click="deleteSession"
-            @disabled($deleteSessionConfirmText !== 'DELETE')
-            style="padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:{{ $deleteSessionConfirmText === 'DELETE' ? '#ef4444' : '#fca5a5' }};color:#fff;transition:background 0.2s;"
+            wire:loading.attr="disabled"
+            wire:target="deleteSession"
+            x-bind:disabled="confirmText !== 'DELETE'"
+            x-bind:style="confirmText === 'DELETE'
+                ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
+                : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
           >
-            Delete Session
+            <span wire:loading.remove wire:target="deleteSession">Delete Session</span>
+            <span wire:loading wire:target="deleteSession">Deleting…</span>
           </button>
         </div>
       </div>
     </div>
-  @endif
+  </template>
 
 </div>
 </x-filament::page>

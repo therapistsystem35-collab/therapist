@@ -142,6 +142,7 @@ class PatientProfile extends Page
 
     public ?string $medForm_end_date = null;
 
+    #[Locked]
     public ?int $editingMedicationId = null;
 
     public string $medEditForm_name = '';
@@ -154,6 +155,7 @@ class PatientProfile extends Page
 
     public ?string $medEditForm_end_date = null;
 
+    #[Locked]
     public ?int $deletingMedicationId = null;
 
     public bool $showCreateCaseModal = false;
