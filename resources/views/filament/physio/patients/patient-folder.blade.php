@@ -1,27 +1,28 @@
 <x-filament::page>
+    @include('filament.physio.patients._responsive-utils')
     <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
 
-    <div class="page-container">
-        <div class="page-header">
+    <div class="page-container p-4! md:px-8! md:py-4!">
+        <div class="page-header flex! flex-col md:flex-row md:items-start! md:justify-between! gap-3">
             <div>
                 <p class="page-eyebrow">Patient Folder</p>
-                <h1 class="page-title">{{ $this->getTitle() }}</h1>
+                <h1 class="page-title text-xl! md:text-2xl!">{{ $this->getTitle() }}</h1>
                 <p class="page-subtitle">
                     {{ \App\Filament\Physio\Patients\Support\PatientFolderStore::descriptionFor($folderType) }}
                 </p>
             </div>
 
-            <div class="page-actions">
+            <div class="page-actions flex! flex-col md:flex-row gap-2 w-full md:w-auto">
                 @if ($folderType === 'notes')
-                    <button class="primary-btn" type="button">+ Add Note</button>
+                    <button class="primary-btn w-full! md:w-auto! min-h-[44px] md:min-h-0" type="button">+ Add Note</button>
                 @else
-                    <button class="secondary-btn" type="button">New Folder</button>
-                    <button class="primary-btn" type="button">Upload File</button>
+                    <button class="secondary-btn w-full! md:w-auto! min-h-[44px] md:min-h-0" type="button">New Folder</button>
+                    <button class="primary-btn w-full! md:w-auto! min-h-[44px] md:min-h-0" type="button">Upload File</button>
                 @endif
             </div>
         </div>
 
-        <div class="content-card">
+        <div class="content-card overflow-x-auto">
             <table class="data-table">
                 <thead>
                     @if ($folderType === 'notes')

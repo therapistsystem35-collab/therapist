@@ -1,6 +1,7 @@
 <x-filament::page>
+@include('filament.physio.patients._responsive-utils')
 @php($viewingEntry = $this->viewingEntry)
-<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
 
@@ -12,7 +13,7 @@
   ></div>
 
   {{-- Breadcrumb --}}
-  <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
+  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
@@ -23,21 +24,22 @@
     › Assessments
   </p>
 
-  <p style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
+  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
     Assessments
   </p>
 
   {{-- PATIENT LEVEL --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
+  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
-    <div style="display:flex; justify-content:space-between;
+    <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-2" style="display:flex; justify-content:space-between;
                 align-items:center; margin-bottom:16px;">
       <p style="font-size:11px; font-weight:500; color:#9ca3af;
                 text-transform:uppercase; letter-spacing:0.07em;">
         Patient Assessments
       </p>
       <button type="button" wire:click="openTemplatePicker('patient')"
+        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
         style="font-size:11px; padding:4px 12px; color:#185FA5;
                border:1px solid #B5D4F4; border-radius:8px;
                background:transparent; cursor:pointer;">
@@ -77,7 +79,7 @@
   </div>
 
   {{-- CASE LEVEL --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
+  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
     <p style="font-size:11px; font-weight:500; color:#9ca3af;
@@ -127,7 +129,7 @@
   </div>
 
   {{-- SESSION LEVEL --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
+  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
     <p style="font-size:11px; font-weight:500; color:#9ca3af;
@@ -178,7 +180,7 @@
   <template x-teleport="body">
   <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
        wire:click.self="closeViewEntry">
-    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px;
+    <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px;
                 border-radius:16px; padding:32px; max-height:90vh;
                 overflow-y:auto;
                 box-shadow:0 20px 60px rgba(0,0,0,0.12);">
@@ -230,7 +232,7 @@
   <template x-teleport="body">
   <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
        wire:click.self="closeTemplatePicker">
-    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:520px;
+    <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:520px;
                 border-radius:16px; padding:32px; max-height:80vh;
                 overflow-y:auto;
                 box-shadow:0 20px 60px rgba(0,0,0,0.12);">
@@ -308,7 +310,7 @@
   <template x-teleport="body">
   <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
        wire:click.self="closeFillForm">
-    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px;
+    <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px;
                 border-radius:16px; padding:32px; max-height:90vh;
                 overflow-y:auto;
                 box-shadow:0 20px 60px rgba(0,0,0,0.12);">
@@ -376,14 +378,16 @@
         @endif
       </div>
       @endforeach
-      <div style="display:flex; justify-content:flex-end; gap:10px;
+      <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;
                   padding-top:20px; border-top:1px solid #f3f4f6;">
         <button type="button" wire:click="closeFillForm"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; color:#6b7280; background:none;
                  border:none; cursor:pointer; padding:8px 16px;">
           Cancel
         </button>
         <button type="button" wire:click="submitAssessment"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; font-weight:500; color:#ffffff;
                  background:#185FA5; border:none; border-radius:8px;
                  padding:9px 24px; cursor:pointer;">

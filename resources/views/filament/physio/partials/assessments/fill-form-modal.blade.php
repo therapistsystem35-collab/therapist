@@ -5,7 +5,7 @@
 <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
      wire:click.self="closeFillForm">
 
-    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+    <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
             <div>
@@ -62,12 +62,14 @@
             </div>
         @endforeach
 
-        <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:20px; border-top:1px solid #f3f4f6; margin-top:8px;">
+        <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px; padding-top:20px; border-top:1px solid #f3f4f6; margin-top:8px;">
             <button type="button" wire:click="closeFillForm"
+                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                 style="font-size:13px; color:#6b7280; background:none; border:none; cursor:pointer; padding:8px 16px;">
                 Cancel
             </button>
             <button type="button" wire:click="submitAssessment"
+                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                 style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:9px 24px; cursor:pointer;">
                 Save Assessment
             </button>

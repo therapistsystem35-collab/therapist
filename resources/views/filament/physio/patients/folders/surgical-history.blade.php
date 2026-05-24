@@ -1,8 +1,9 @@
 <x-filament::page>
+@include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientSurgicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSurgicalHistory.css')) }}">
 
-<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
   <div
@@ -12,7 +13,7 @@
     x-text="patientInfoToastMsg"
   ></div>
 
-  <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
+  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
@@ -23,18 +24,19 @@
     › Surgical History
   </p>
 
-  <p style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
+  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
     Surgical History
   </p>
 
   <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
-    <div style="display:flex; justify-content:space-between; align-items:center;
+    <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-3 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center;
                 padding:16px 24px; border-bottom:1px solid #f3f4f6;">
       <p style="font-size:13px; color:#6b7280;">
         {{ $records->count() }} {{ \Illuminate\Support\Str::plural('record', $records->count()) }}
       </p>
       @if(!$showAddForm)
       <button type="button" wire:click="showAdd"
+        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
         style="font-size:13px; font-weight:500; color:#ffffff;
                background:#185FA5; border:none; border-radius:8px;
                padding:8px 16px; cursor:pointer;">
@@ -43,7 +45,8 @@
       @endif
     </div>
 
-    <table style="width:100%; border-collapse:collapse;">
+    <div class="overflow-x-auto">
+    <table style="width:100%; border-collapse:collapse; min-width:720px;">
       <thead>
         <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 24px; text-align:left; width:40px;">#</th>
@@ -163,6 +166,7 @@
         @endif
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 </x-filament::page>

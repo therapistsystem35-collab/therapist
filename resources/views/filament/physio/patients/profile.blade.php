@@ -2,6 +2,7 @@
     $patient = $this->patient;
 @endphp
 <x-filament::page>
+    @include('filament.physio.patients._responsive-utils')
     <link
         href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
         rel="stylesheet"
@@ -24,7 +25,7 @@
     >
 
     <div
-        class="patients-page page-container"
+        class="patients-page page-container p-4! md:px-8! md:py-6!"
         style="background-color: #f9fafb; min-height: 100vh; padding: 24px 32px;"
         x-data="{
             patientInfoToast: false,
@@ -87,12 +88,12 @@
             ></div>
 
             {{-- 1. Breadcrumb + page title --}}
-            <p class="physio-pp-breadcrumb">
+            <p class="physio-pp-breadcrumb truncate max-w-xs md:max-w-none">
                 <a class="physio-pp-breadcrumb__link" href="{{ $patientsListUrl }}">Patients</a>
                 <span class="physio-pp-breadcrumb__sep">›</span>
                 <span class="physio-pp-breadcrumb__current">{{ $patient->fullName() }}</span>
             </p>
-            <p style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <p class="text-xl! md:text-2xl!" style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <span>{{ $patient->fullName() }}</span>
                 @if ($patient->isEffectivelyActive)
                     <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;">
@@ -106,15 +107,16 @@
             </p>
 
             {{-- 2. Header card --}}
-            <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
-                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+            <div class="p-4! md:p-6!" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+                <div class="flex! flex-col md:flex-row items-stretch! md:items-start! md:justify-between! gap-3" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                     <p style="font-size: 10px; font-weight: 600; color: #185fa5; text-transform: uppercase; letter-spacing: 0.06em; margin: 0;">
                         Patient profile
                     </p>
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
+                    <div class="flex! flex-col md:flex-row md:flex-wrap md:justify-end! gap-2 w-full md:w-auto" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
                         <button
                             type="button"
                             onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'"
+                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             style="background: #185fa5; color: #fff; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
                             + New Case
@@ -122,6 +124,7 @@
                         <button
                             type="button"
                             wire:click="openPatientInfoSection"
+                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
                             Edit Patient
@@ -130,6 +133,7 @@
                             <button
                                 type="button"
                                 wire:click="openDeactivateModal"
+                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                                 style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                             >
                                 Mark as inactive
@@ -138,6 +142,7 @@
                             <button
                                 type="button"
                                 wire:click="openReactivateModal"
+                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                                 style="border: 1px solid #bbf7d0; color: #166534; background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                             >
                                 Mark as active
@@ -146,6 +151,7 @@
                         <button
                             type="button"
                             wire:click="openDeletePatientModal"
+                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             style="border: 1px solid rgb(254 202 202); color: rgb(220 38 38); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
                             Delete Patient
@@ -187,7 +193,7 @@
 
                 <div style="border-top: 1px solid #e5e7eb; margin: 0 0 16px;"></div>
 
-                <div class="physio-pp-stat-grid" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px;">
+                <div class="physio-pp-stat-grid grid! grid-cols-1! md:grid-cols-3! gap-3!" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px;">
                     <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
                         <p class="physio-pp-stat-label">Last session</p>
                         <p class="physio-pp-stat-value">
@@ -247,7 +253,7 @@
                     box-shadow: 0 0 0 2px #e6f1fb !important;
                 }
             </style>
-            <div id="section-patient-info" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
+            <div id="section-patient-info" class="p-4! md:p-6!" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
                     <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
                         Patient info
@@ -263,7 +269,7 @@
                 </div>
 
                 @if ($this->editingPatientInfo)
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                         <div>
                             <label for="pi-first" style="{{ $piLbl }}">First name <span style="color: #dc2626;">*</span></label>
                             <input id="pi-first" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_first_name">
@@ -411,16 +417,16 @@
                             </div>
                         @endif
                     </div>
-                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-                        <button type="button" wire:click="cancelPatientInfo" wire:loading.attr="disabled" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
+                    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                        <button type="button" wire:click="cancelPatientInfo" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
                             Cancel
                         </button>
-                        <button type="button" wire:click="savePatientInfo" wire:loading.attr="disabled" style="font-size: 13px; font-weight: 500; color: #ffffff; background: #185fa5; border: none; border-radius: 8px; padding: 8px 20px; cursor: pointer;">
+                        <button type="button" wire:click="savePatientInfo" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; font-weight: 500; color: #ffffff; background: #185fa5; border: none; border-radius: 8px; padding: 8px 20px; cursor: pointer;">
                             Save changes
                         </button>
                     </div>
                 @else
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px;">
+                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px;">
                         <div>
                             <p class="physio-pp-mk-label">First name</p>
                             <p class="physio-pp-mk-value">{{ $patient->user?->first_name ?: '—' }}</p>
@@ -565,7 +571,7 @@
 
             {{-- 4. Referral & Diagnosis --}}
             @if (! $this->editingReferral)
-                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                         <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
                             Referral &amp; diagnosis
@@ -575,7 +581,7 @@
                         </button>
                     </div>
 
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
                         <div>
                             <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Referred by Dr.</p>
                             <p style="font-size:13px; font-weight:500; color:#111827;">
@@ -598,12 +604,12 @@
                     </div>
                 </div>
             @else
-                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
                     <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0 0 16px 0;">
                         Referral &amp; diagnosis
                     </p>
 
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
                         <div>
                             <label for="rf-referred" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
                                 Referred by Dr.
@@ -634,11 +640,11 @@
                         @enderror
                     </div>
 
-                    <div style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelReferral" wire:loading.attr="disabled" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button type="button" wire:click="cancelReferral" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
                             Cancel
                         </button>
-                        <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
+                        <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
                             Save changes
                         </button>
                     </div>
@@ -646,7 +652,7 @@
             @endif
 
             {{-- 5. Medication / Antecedents --}}
-            <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+            <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                     <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
                         Medication / Antecedents
@@ -658,6 +664,7 @@
                     @endif
                 </div>
 
+                <div class="overflow-x-auto -mx-4 md:mx-0">
                 <table style="width:100%; border-collapse:collapse;">
                     <thead>
                         <tr style="border-bottom:1px solid #f3f4f6;">
@@ -666,7 +673,7 @@
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Start date</th>
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">End date</th>
                             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Dose / Freq.</th>
-                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Comments</th>
+                            <th class="hidden md:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Comments</th>
                             <th style="width:100px;"></th>
                         </tr>
                     </thead>
@@ -691,7 +698,7 @@
                                         <input type="text" wire:model="medEditForm_dosage" placeholder="e.g. 500mg twice daily" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                         @error('medEditForm_dosage')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                     </td>
-                                    <td style="padding:8px;">
+                                    <td class="hidden md:table-cell" style="padding:8px;">
                                         <input type="text" wire:model="medEditForm_frequency" placeholder="Allergic to..." style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                         @error('medEditForm_frequency')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                     </td>
@@ -736,7 +743,7 @@
                                             · {{ $medication->frequency }}
                                         @endif
                                     </td>
-                                    <td style="padding:10px 8px; font-size:13px; color:#374151;">—</td>
+                                    <td class="hidden md:table-cell" style="padding:10px 8px; font-size:13px; color:#374151;">—</td>
                                     <td style="padding:10px 8px;">
                                         <div style="display:flex; gap:8px;">
                                             <button type="button" wire:click="editMedication({{ (int) $medication->id }})" style="font-size:11px; color:#185FA5; background:none; border:none; cursor:pointer;">Edit</button>
@@ -772,7 +779,7 @@
                                     <input type="text" wire:model="medForm_dosage" placeholder="e.g. 500mg twice daily" style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                     @error('medForm_dosage')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                 </td>
-                                <td style="padding:8px;">
+                                <td class="hidden md:table-cell" style="padding:8px;">
                                     <input type="text" wire:model="medForm_frequency" placeholder="Allergic to..." style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
                                     @error('medForm_frequency')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
                                 </td>
@@ -786,12 +793,13 @@
                         @endif
                     </tbody>
                 </table>
+                </div>
             </div>
 
             {{-- 6. Note --}}
             <div id="section-note">
             @if (! $this->editingNote)
-                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                         <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">Note</p>
                         <button type="button" wire:click="editNote" style="font-size:12px; color:#9ca3af; background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:4px;">
@@ -806,7 +814,7 @@
                     @endif
                 </div>
             @else
-                <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
+                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
                     <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0 0 16px 0;">
                         Note
                     </p>
@@ -816,11 +824,11 @@
                         <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
                     @enderror
 
-                    <div style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelNote" wire:loading.attr="disabled" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button type="button" wire:click="cancelNote" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
                             Cancel
                         </button>
-                        <button type="button" wire:click="saveNote" wire:loading.attr="disabled" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
+                        <button type="button" wire:click="saveNote" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
                             Save changes
                         </button>
                     </div>

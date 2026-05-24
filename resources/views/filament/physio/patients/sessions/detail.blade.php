@@ -1,4 +1,5 @@
 <x-filament::page>
+@include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
     $case = $this->case;
@@ -11,14 +12,14 @@
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
-<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
   <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
        style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
 
   {{-- Breadcrumb --}}
-  <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
+  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
@@ -38,15 +39,15 @@
   </p>
 
   {{-- Page title --}}
-  <p style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
+  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
     Session — {{ $session->session_date->format('M d, Y') }}
   </p>
 
   {{-- HEADER CARD --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
+  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
-    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+    <div class="flex! flex-col md:flex-row items-stretch! md:items-start! md:justify-between! gap-3" style="display:flex; justify-content:space-between; align-items:flex-start;">
 
       {{-- Session summary pills --}}
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -84,15 +85,17 @@
       </div>
 
       {{-- Action buttons --}}
-      <div style="display:flex; gap:8px; align-items:center;">
+      <div class="flex! flex-col md:flex-row md:items-center! gap-2 w-full md:w-auto" style="display:flex; gap:8px; align-items:center;">
 
         <button wire:click="editSession"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:12px; color:#374151; background:#ffffff;
                  border:1px solid #e5e7eb; border-radius:8px;
                  padding:7px 16px; cursor:pointer;">
           Edit Session
         </button>
         <button wire:click="openDeleteSessionModal"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:12px; color:#A32D2D; background:#ffffff;
                  border:1px solid #F09595; border-radius:8px;
                  padding:7px 16px; cursor:pointer;">
@@ -104,7 +107,7 @@
   </div>
 
   {{-- SESSION INFO CARD --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
+  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
     <div style="display:flex; justify-content:space-between;
@@ -124,7 +127,7 @@
 
     @if(!$editingSession)
     {{-- Read mode --}}
-    <div style="display:grid; grid-template-columns:1fr 1fr 1fr;
+    <div class="grid! grid-cols-1! md:grid-cols-2! xl:grid-cols-3!" style="display:grid; grid-template-columns:1fr 1fr 1fr;
                 gap:16px; margin-bottom:16px;">
       <div>
         <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
@@ -173,7 +176,7 @@
 
     @else
     {{-- Edit mode --}}
-    <div style="display:grid; grid-template-columns:1fr 1fr 1fr;
+    <div class="grid! grid-cols-1! md:grid-cols-2! xl:grid-cols-3!" style="display:grid; grid-template-columns:1fr 1fr 1fr;
                 gap:16px; margin-bottom:16px;">
       <div>
         <label style="display:block; font-size:13px; font-weight:500;
@@ -242,8 +245,9 @@
                        resize:vertical; box-sizing:border-box;"></textarea>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; gap:10px;">
+    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
       <button wire:click="cancelSession"
+        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
         style="font-size:13px; color:#6b7280; background:none;
                border:none; cursor:pointer; padding:6px 12px;">
         Cancel
@@ -251,6 +255,7 @@
       <button wire:click="saveSession"
               wire:loading.attr="disabled"
               wire:target="saveSession"
+        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
         style="font-size:13px; font-weight:500; color:#ffffff;
                background:#185FA5; border:none; border-radius:8px;
                padding:8px 20px; cursor:pointer;">
@@ -286,7 +291,7 @@
       @endif
     </div>
 
-    <table style="width:100%; border-collapse:collapse;">
+    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
       <thead>
         <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
@@ -304,7 +309,7 @@
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Reps
           </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+          <th class="hidden xl:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Weight
           </th>
@@ -312,7 +317,7 @@
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Duration
           </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+          <th class="hidden xl:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Notes
           </th>
@@ -357,7 +362,7 @@
                 style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
-            <td style="padding:8px 12px;">
+            <td class="hidden xl:table-cell" style="padding:8px 12px;">
               <input type="number" wire:model="exerciseEditForm_weight"
                 min="0" step="0.5" placeholder="kg"
                 style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
@@ -369,7 +374,7 @@
                 style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
-            <td style="padding:8px 12px;">
+            <td class="hidden xl:table-cell" style="padding:8px 12px;">
               <input type="text" wire:model="exerciseEditForm_notes"
                 placeholder="Notes..."
                 style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
@@ -443,13 +448,13 @@
             <td style="padding:12px; font-size:13px; color:#374151;">
               {{ $ex->reps ?? '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:#374151;">
+            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:#374151;">
               {{ $ex->weight ? $ex->weight . ' kg' : '—' }}
             </td>
             <td style="padding:12px; font-size:13px; color:#374151;">
               {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:#374151;">
+            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:#374151;">
               {{ $ex->notes
                  ? \Illuminate\Support\Str::limit($ex->notes, 30)
                  : '—' }}
@@ -513,7 +518,7 @@
               style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
                      padding:6px 8px; font-size:12px; outline:none;">
           </td>
-          <td style="padding:8px 12px;">
+          <td class="hidden xl:table-cell" style="padding:8px 12px;">
             <input type="number" wire:model="exerciseForm_weight"
               min="0" step="0.5" placeholder="kg"
               style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
@@ -525,7 +530,7 @@
               style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
                      padding:6px 8px; font-size:12px; outline:none;">
           </td>
-          <td style="padding:8px 12px;">
+          <td class="hidden xl:table-cell" style="padding:8px 12px;">
             <input type="text" wire:model="exerciseForm_notes"
               placeholder="Notes..."
               style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
@@ -552,6 +557,56 @@
 
       </tbody>
     </table>
+
+    {{-- Mobile exercise card list — replaces table below md. --}}
+    <div class="block md:hidden divide-y divide-gray-100">
+      @forelse($exercises as $index => $ex)
+        @if($editingExerciseId === $ex->id || $deletingExerciseId === $ex->id)
+          {{-- Skip on mobile when editing/deleting; user must use desktop for inline editing.
+               Avoids broken table-row layout on mobile. --}}
+        @else
+          <div wire:key="exercise-card-{{ $ex->id }}" class="p-4 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900">
+                  {{ $ex->exercise?->name ?? '—' }}
+                </p>
+                @if($ex->exercise?->body_area)
+                  <p class="text-xs text-gray-500 mt-0.5">{{ $ex->exercise->body_area }}</p>
+                @endif
+              </div>
+              <span class="text-xs font-medium text-gray-700 whitespace-nowrap">
+                {{ $ex->sets ?? '—' }} × {{ $ex->reps ?? '—' }}
+              </span>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-gray-600">
+              @if($ex->weight)
+                <span>{{ $ex->weight }} kg</span>
+              @endif
+              @if($ex->duration_seconds)
+                <span>{{ $ex->duration_seconds }} sec</span>
+              @endif
+            </div>
+            <div class="flex gap-2">
+              <button wire:click="editExercise({{ $ex->id }})"
+                class="flex-1 min-h-[44px] text-sm rounded-lg border border-blue-200 bg-white" style="color:#185FA5;">
+                Edit
+              </button>
+              <button wire:click="confirmRemoveExercise({{ $ex->id }})"
+                class="flex-1 min-h-[44px] text-sm rounded-lg border border-red-200 bg-white text-red-600">
+                Remove
+              </button>
+            </div>
+          </div>
+        @endif
+      @empty
+        @if(!$showAddExercise)
+          <div class="p-6 text-center">
+            <p class="text-sm text-gray-400">No exercises added yet.</p>
+          </div>
+        @endif
+      @endforelse
+    </div>
   </div>
 
   {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
@@ -577,6 +632,7 @@
       wire:click.self="closeDeleteSessionModal"
     >
       <div
+        class="mx-4 md:mx-0"
         style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
         wire:click.stop
       >
@@ -605,10 +661,11 @@
           style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
         >
 
-        <div style="display:flex;gap:12px;justify-content:flex-end;">
+        <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-3" style="display:flex;gap:12px;justify-content:flex-end;">
           <button
             type="button"
             wire:click="closeDeleteSessionModal"
+            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
           >
             Cancel
@@ -619,6 +676,7 @@
             wire:loading.attr="disabled"
             wire:target="deleteSession"
             x-bind:disabled="confirmText !== 'DELETE'"
+            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             x-bind:style="confirmText === 'DELETE'
                 ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
                 : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"

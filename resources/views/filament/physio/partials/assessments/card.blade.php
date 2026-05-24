@@ -1,9 +1,10 @@
 <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; margin-bottom:12px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 24px; border-bottom:1px solid #f3f4f6;">
+    <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-2 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center; padding:16px 24px; border-bottom:1px solid #f3f4f6;">
         <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
             Assessments
         </p>
         <button type="button" wire:click="openTemplatePicker"
+            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             style="font-size:11px; padding:4px 12px; color:#185FA5; border:1px solid #B5D4F4; border-radius:8px; background:transparent; cursor:pointer;">
             + Fill Assessment
         </button>

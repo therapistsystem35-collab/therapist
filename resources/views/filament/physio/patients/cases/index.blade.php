@@ -1,4 +1,5 @@
 <x-filament::page>
+@include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
     $cases = $this->cases;
@@ -8,7 +9,7 @@
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
-<div class="cases-page"
+<div class="cases-page p-4! md:px-8! md:py-4!"
      style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
@@ -21,7 +22,7 @@
   ></div>
 
   {{-- Breadcrumb --}}
-  <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
+  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
@@ -33,7 +34,7 @@
   </p>
 
   {{-- Page title --}}
-  <p style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
+  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
     Cases
   </p>
 
@@ -60,8 +61,8 @@
       </button>
     </div>
 
-    {{-- Table --}}
-    <table style="width:100%; border-collapse:collapse;">
+    {{-- Table (desktop / tablet) --}}
+    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
       <thead>
         <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
@@ -211,6 +212,65 @@
       </tbody>
     </table>
 
+    {{-- Mobile card list — shown below md breakpoint instead of the table. --}}
+    <div class="block md:hidden divide-y divide-gray-100">
+      @forelse($cases as $index => $case)
+        <div wire:key="case-card-{{ $case->id }}" class="p-4 flex flex-col gap-2 {{ $case->status !== 'active' ? 'opacity-65' : '' }}">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-gray-900 truncate">{{ $case->title ?? '—' }}</p>
+              @if($case->injury_type)
+                <p class="text-xs text-gray-400 mt-0.5 truncate">{{ $case->injury_type }}</p>
+              @endif
+            </div>
+            @if($case->status === 'active')
+              <span class="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-green-700">
+                <span class="w-2 h-2 rounded-full bg-green-600 inline-block"></span>
+                Active
+              </span>
+            @elseif($case->status === 'on_hold')
+              <span class="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                On Hold
+              </span>
+            @else
+              <span class="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <span class="w-2 h-2 rounded-full bg-gray-400 inline-block"></span>
+                Closed
+              </span>
+            @endif
+          </div>
+
+          <div class="flex flex-wrap gap-2 items-center">
+            @if($case->body_area)
+              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#E6F1FB; color:#185FA5;">{{ $case->body_area }}</span>
+            @endif
+            @if($case->severity === 'severe')
+              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#FCEBEB; color:#A32D2D;">Severe</span>
+            @elseif($case->severity === 'moderate')
+              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#FAEEDA; color:#854F0B;">Moderate</span>
+            @elseif($case->severity === 'mild')
+              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#EAF3DE; color:#3B6D11;">Mild</span>
+            @endif
+            <span class="text-xs text-gray-500 ml-auto">
+              {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+            </span>
+          </div>
+
+          <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
+             class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white"
+             style="color:#185FA5; border-color:#B5D4F4;">
+            View Details
+          </a>
+        </div>
+      @empty
+        <div class="p-6 text-center">
+          <p class="text-sm font-medium text-gray-500 mb-1">No cases yet.</p>
+          <p class="text-xs text-gray-400">Click + New Case to create the first case for this patient.</p>
+        </div>
+      @endforelse
+    </div>
+
   </div>
 
   {{-- NEW CASE — centered dialog                                       --}}
@@ -229,7 +289,7 @@
       x-cloak
       wire:click.self="closeCaseModal"
     >
-      <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:640px;
+      <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:640px;
                   border-radius:16px; padding:32px;
                   max-height:90vh; overflow-y:auto;
                   box-shadow:0 20px 60px rgba(0,0,0,0.12);"
@@ -271,7 +331,7 @@
       </div>
 
       {{-- Row 2: Body area + Severity (2 columns) --}}
-      <div style="display:grid; grid-template-columns:1fr 1fr;
+      <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr;
                   gap:12px; margin-bottom:16px;">
         <div>
           <label style="display:block; font-size:13px; font-weight:500;
@@ -320,7 +380,7 @@
       </div>
 
       {{-- Row 3: Case type + Case date (2 columns) --}}
-      <div style="display:grid; grid-template-columns:1fr 1fr;
+      <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr;
                   gap:12px; margin-bottom:16px;">
         <div>
           <label style="display:block; font-size:13px; font-weight:500;
@@ -385,9 +445,10 @@
       </div>
 
       {{-- Footer buttons --}}
-      <div style="display:flex; justify-content:flex-end; gap:10px;
+      <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;
                   padding-top:20px; border-top:1px solid #f3f4f6;">
         <button type="button" wire:click="closeCaseModal"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; color:#6b7280; background:none;
                  border:none; cursor:pointer; padding:8px 16px;">
           Cancel
@@ -396,6 +457,7 @@
                 wire:click="createCase"
                 wire:loading.attr="disabled"
                 wire:target="createCase"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; font-weight:500; color:#ffffff;
                  background:#185FA5; border:none; border-radius:8px;
                  padding:9px 24px; cursor:pointer;">

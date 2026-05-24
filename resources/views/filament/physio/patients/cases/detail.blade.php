@@ -1,4 +1,5 @@
 <x-filament::page>
+@include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
     $case = $this->case;
@@ -10,7 +11,7 @@
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
 <div
-    class="case-detail-page"
+    class="case-detail-page p-4! md:px-8! md:py-4!"
     x-data="{ toast: false, toastMsg: '', toastError: false }"
     @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
       clearTimeout(window.__docToast);
@@ -25,7 +26,7 @@
          x-text="toastMsg">
     </div>
 
-    <p class="pcd-breadcrumb">
+    <p class="pcd-breadcrumb truncate max-w-xs md:max-w-none">
         <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
         <span class="pcd-breadcrumb__sep">›</span>
         <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)">
@@ -37,10 +38,10 @@
         <span class="pcd-breadcrumb__current">{{ $case->title ?? 'Case Detail' }}</span>
     </p>
 
-    <p class="pcd-page-title">{{ $case->title ?? 'Case Detail' }}</p>
+    <p class="pcd-page-title text-xl! md:text-2xl!">{{ $case->title ?? 'Case Detail' }}</p>
 
-    <div class="pcd-card pcd-header-card">
-        <div class="pcd-header-card__inner">
+    <div class="pcd-card pcd-header-card p-4! md:p-6!">
+        <div class="pcd-header-card__inner flex-col! md:flex-row! items-stretch! md:items-start!">
             <div>
                 <div class="pcd-badges-row">
                     @if ($case->status === 'active')
@@ -83,27 +84,27 @@
                 </p>
             </div>
 
-            <div class="pcd-header-actions">
-                <button type="button" class="pcd-btn pcd-btn--secondary" wire:click="editCaseInfo">Edit Case</button>
+            <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
+                <button type="button" class="pcd-btn pcd-btn--secondary w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="editCaseInfo">Edit Case</button>
 
                 @if ($case->status !== 'closed')
                     @if ($showCloseConfirm)
                         <span class="pcd-close-confirm-label">Are you sure?</span>
                         <button type="button"
-                                class="pcd-btn pcd-btn--danger-solid"
+                                class="pcd-btn pcd-btn--danger-solid w-full! md:w-auto! min-h-[44px] md:min-h-0"
                                 wire:click="closeCase"
                                 wire:loading.attr="disabled"
                                 wire:target="closeCase">
                             <span wire:loading.remove wire:target="closeCase">Yes, close</span>
                             <span wire:loading wire:target="closeCase">Closing…</span>
                         </button>
-                        <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelCloseCase">Cancel</button>
+                        <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCloseCase">Cancel</button>
                     @else
-                        <button type="button" class="pcd-btn pcd-btn--danger-outline" wire:click="confirmCloseCase">Close Case</button>
+                        <button type="button" class="pcd-btn pcd-btn--danger-outline w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="confirmCloseCase">Close Case</button>
                     @endif
                 @else
                     <button type="button"
-                            class="pcd-btn pcd-btn--success-outline"
+                            class="pcd-btn pcd-btn--success-outline w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             wire:click="reopenCase"
                             wire:loading.attr="disabled"
                             wire:target="reopenCase">
@@ -115,6 +116,7 @@
                 <button
                     type="button"
                     wire:click="openDeleteCaseModal"
+                    class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                     style="padding:6px 14px;border:1px solid #ef4444;border-radius:8px;background:#fff;color:#ef4444;font-size:13px;cursor:pointer;"
                 >
                     Delete Case
@@ -131,12 +133,12 @@
             @endif
         </div>
 
-        <table class="pcd-table">
+        <table class="pcd-table hidden md:table">
             <thead>
                 <tr>
                     <th class="pcd-table__th pcd-table__th--num">#</th>
                     <th class="pcd-table__th">Date</th>
-                    <th class="pcd-table__th">Duration</th>
+                    <th class="pcd-table__th hidden xl:table-cell">Duration</th>
                     <th class="pcd-table__th">Pain</th>
                     <th class="pcd-table__th">Progression</th>
                     <th class="pcd-table__th">Notes</th>
@@ -148,7 +150,7 @@
                     <tr class="pcd-table__row">
                         <td class="pcd-table__td pcd-table__td--muted-num">{{ $index + 1 }}</td>
                         <td class="pcd-table__td pcd-table__td--strong">{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
-                        <td class="pcd-table__td">{{ $session->duration_minutes ? $session->duration_minutes . ' min' : '—' }}</td>
+                        <td class="pcd-table__td hidden xl:table-cell">{{ $session->duration_minutes ? $session->duration_minutes . ' min' : '—' }}</td>
                         <td class="pcd-table__td">
                             @if ($session->pain_level_before !== null && $session->pain_level_after !== null)
                                 <span class="pcd-pain-values">
@@ -188,9 +190,49 @@
                 @endforelse
             </tbody>
         </table>
+
+        {{-- Mobile session card list — replaces sessions table below md. --}}
+        <div class="block md:hidden divide-y divide-gray-100">
+            @forelse ($sessions as $index => $session)
+                <div wire:key="session-card-{{ $session->id }}" class="p-4 flex flex-col gap-2">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-900">{{ $session->session_date?->format('M d, Y') ?? '—' }}</p>
+                            @if ($session->duration_minutes)
+                                <p class="text-xs text-gray-500 mt-0.5">{{ $session->duration_minutes }} min</p>
+                            @endif
+                        </div>
+                        @if ($session->pain_level_before !== null && $session->pain_level_after !== null)
+                            <span class="flex-shrink-0 inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full {{ $session->pain_level_after < $session->pain_level_before ? 'text-green-700 bg-green-50' : ($session->pain_level_after > $session->pain_level_before ? 'text-red-700 bg-red-50' : 'text-gray-700 bg-gray-100') }}">
+                                Pain: {{ $session->pain_level_before }} → {{ $session->pain_level_after }}
+                                {{ $session->pain_level_after < $session->pain_level_before ? '↓' : ($session->pain_level_after > $session->pain_level_before ? '↑' : '') }}
+                            </span>
+                        @endif
+                    </div>
+                    @if ($session->progression_evaluation || $session->notes)
+                        <p class="text-xs text-gray-600">
+                            {{ $session->progression_evaluation ? \Illuminate\Support\Str::limit($session->progression_evaluation, 60) : '' }}
+                            @if ($session->notes)
+                                @if ($session->progression_evaluation) · @endif
+                                {{ \Illuminate\Support\Str::limit($session->notes, 60) }}
+                            @endif
+                        </p>
+                    @endif
+                    <a class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white" style="color:#185FA5; border-color:#B5D4F4;"
+                       href="{{ \Filament\Facades\Filament::getUrl() }}/patients/session?patient_id=@eid($patient->id)&case_id=@eid($case->id)&session_id=@eid($session->id)">
+                        View
+                    </a>
+                </div>
+            @empty
+                <div class="p-6 text-center">
+                    <p class="text-sm font-medium text-gray-500 mb-1">No sessions recorded yet.</p>
+                    <p class="text-xs text-gray-400">Click + New Session to log the first session.</p>
+                </div>
+            @endforelse
+        </div>
     </div>
 
-    <div class="pcd-card pcd-case-info">
+    <div class="pcd-card pcd-case-info p-4! md:p-6!">
         <div class="pcd-case-info__head">
             <p class="pcd-section-label">Case Info</p>
             @if (! $editingCaseInfo)
@@ -199,7 +241,7 @@
         </div>
 
         @if (! $editingCaseInfo)
-            <div class="pcd-info-grid">
+            <div class="pcd-info-grid grid-cols-1! md:grid-cols-2!">
                 <div>
                     <p class="pcd-info-k">Case type</p>
                     <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
@@ -218,7 +260,7 @@
                 </div>
             </div>
         @else
-            <div class="pcd-form-grid">
+            <div class="pcd-form-grid grid-cols-1! md:grid-cols-2!">
                 <div>
                     <label class="pcd-label" for="pcd-case-injury-type">Case type</label>
                     <input id="pcd-case-injury-type" class="pcd-input" type="text" wire:model="caseEdit_injury_type" placeholder="e.g. Sports injury">
@@ -237,10 +279,10 @@
                 </div>
             </div>
 
-            <div class="pcd-form-actions">
-                <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelCaseInfo">Cancel</button>
+            <div class="pcd-form-actions flex-col-reverse! md:flex-row!">
+                <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCaseInfo">Cancel</button>
                 <button type="button"
-                        class="pcd-btn pcd-btn--primary"
+                        class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
                         wire:click="saveCaseInfo"
                         wire:loading.attr="disabled"
                         wire:target="saveCaseInfo">
@@ -253,7 +295,7 @@
 
     @include('filament.physio.partials.assessments.section')
 
-    <div style="background:#ffffff; border:1px solid #e5e7eb;
+    <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
             border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
       <div style="display:flex; justify-content:space-between;
@@ -278,7 +320,7 @@
            x-cloak
            style="padding:16px; background:#f9fafb; border-radius:8px;
                   margin-bottom:16px; border:1px solid #e5e7eb;">
-        <div style="display:grid; grid-template-columns:1fr 1fr;
+        <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr;
                     gap:12px; margin-bottom:12px;">
           <div>
             <div x-data="{ progress: 0, uploading: false }"
@@ -345,8 +387,9 @@
             </select>
           </div>
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
           <button type="button" wire:click="cancelDocumentUpload"
+            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             style="font-size:13px; color:#6b7280; background:none;
                    border:none; cursor:pointer; padding:6px 12px;">
             Cancel
@@ -354,6 +397,7 @@
           <button type="button" wire:click="uploadCaseDocument"
                   wire:loading.attr="disabled"
                   wire:target="caseUploadFile, uploadCaseDocument"
+            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             style="font-size:13px; font-weight:500; color:#ffffff;
                    background:#185FA5; border:none; border-radius:8px;
                    padding:8px 20px; cursor:pointer;">
@@ -364,7 +408,7 @@
       </div>
 
       @if($case->documents->count() > 0)
-      <table style="width:100%; border-collapse:collapse;">
+      <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
         <thead>
           <tr style="border-bottom:1px solid #f3f4f6;">
             <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
@@ -452,6 +496,48 @@
         </tbody>
       </table>
 
+      {{-- Mobile card list for case documents (< md breakpoint). --}}
+      <div class="block md:hidden divide-y divide-gray-100">
+        @foreach($case->documents as $document)
+          @if($deletingDocumentId === $document->id)
+            <div class="p-4 bg-red-50 flex flex-col gap-3">
+              <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name ?? $document->file_url }}</strong>?</p>
+              <div class="flex gap-2">
+                <button wire:click="deleteCaseDocument" wire:loading.attr="disabled" wire:target="deleteCaseDocument"
+                  class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626; border:none;">
+                  <span wire:loading.remove wire:target="deleteCaseDocument">Delete</span>
+                  <span wire:loading wire:target="deleteCaseDocument">Deleting…</span>
+                </button>
+                <button wire:click="cancelDeleteDocument" class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
+              </div>
+            </div>
+          @else
+            <div class="p-4 flex flex-col gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">📄</span>
+                <p class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate">{{ $document->file_name ?? 'Document' }}</p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                @if($document->category)
+                  <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ $document->category }}</span>
+                @endif
+                <span class="text-xs text-gray-500 ml-auto">{{ $document->created_at->format('M d, Y') }}</span>
+              </div>
+              <div class="flex gap-2">
+                <a href="{{ $document->file_url }}" target="_blank" download
+                   class="flex-1 text-center min-h-[44px] inline-flex items-center justify-center text-sm rounded-lg border bg-white" style="color:#185FA5; border-color:#B5D4F4;">
+                  Download
+                </a>
+                <button wire:click="confirmDeleteDocument({{ $document->id }})"
+                  class="flex-1 min-h-[44px] text-sm text-red-600 rounded-lg border border-red-200 bg-white">
+                  Delete
+                </button>
+              </div>
+            </div>
+          @endif
+        @endforeach
+      </div>
+
       @else
         <p x-show="! $wire.showDocumentUpload"
            x-cloak
@@ -481,7 +567,7 @@
             x-cloak
             wire:click.self="closeSessionModal"
         >
-            <div class="pcd-modal-dialog" style="position: relative; z-index: 10000;" wire:click.stop>
+            <div class="pcd-modal-dialog mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000;" wire:click.stop>
                 <div class="pcd-modal-header">
                     <div>
                         <p class="pcd-modal-kicker">New Session</p>
@@ -525,10 +611,10 @@
                     <textarea id="pcd-session-notes" class="pcd-textarea pcd-textarea--tall" wire:model="sessionForm_notes" rows="4" placeholder="Session notes, observations..."></textarea>
                 </div>
 
-                <div class="pcd-modal-footer">
-                    <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="closeSessionModal">Cancel</button>
+                <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">
+                    <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="closeSessionModal">Cancel</button>
                     <button type="button"
-                            class="pcd-btn pcd-btn--primary"
+                            class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             wire:click="createSession"
                             wire:loading.attr="disabled"
                             wire:target="createSession">

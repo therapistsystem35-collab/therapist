@@ -1,18 +1,20 @@
 <x-filament::page>
-<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+@include('filament.physio.patients._responsive-utils')
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
 
     <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
          style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
 
-    <p style="font-size:22px; font-weight:500; color:#111827; margin:0 0 4px;">My Assessment Templates</p>
+    <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin:0 0 4px;">My Assessment Templates</p>
     <p style="font-size:13px; color:#6b7280; margin:0 0 20px;">
         Create and manage custom assessment forms for patient, case, and session levels.
     </p>
 
     <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
         <button type="button" wire:click="openCreateModal"
+            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:9px 20px; cursor:pointer;">
             + Create Template
         </button>
@@ -20,7 +22,8 @@
 
     <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
         @if ($myTemplates->count() > 0)
-            <table style="width:100%; border-collapse:collapse;">
+            <div class="overflow-x-auto">
+            <table style="width:100%; border-collapse:collapse; min-width:640px;">
                 <thead>
                     <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
                         <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:12px 24px; text-align:left;">Name</th>
@@ -76,6 +79,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @else
             <div style="padding:48px 24px; text-align:center;">
                 <p style="font-size:14px; color:#9ca3af; font-style:italic; margin:0 0 16px;">
@@ -96,7 +100,7 @@
     <template x-teleport="body">
     <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
          wire:click.self="closeCreateModal">
-        <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:640px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+        <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:640px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
                 <p style="font-size:18px; font-weight:500; color:#111827; margin:0;">Create Template</p>
@@ -142,7 +146,7 @@
 
             @foreach ($newTemplate_fields as $index => $field)
                 <div style="border:1px solid #e5e7eb; border-radius:10px; padding:16px; margin-bottom:12px; background:#fafafa;">
-                    <div style="display:grid; grid-template-columns:1fr 140px 80px 32px; gap:10px; align-items:end; margin-bottom:10px;">
+                    <div class="grid! grid-cols-1! sm:grid-cols-[1fr_140px_80px_32px]!" style="display:grid; grid-template-columns:1fr 140px 80px 32px; gap:10px; align-items:end; margin-bottom:10px;">
                         <div>
                             <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:4px;">Label</label>
                             <input type="text" wire:model="newTemplate_fields.{{ $index }}.label"
@@ -210,12 +214,14 @@
                 + Add Field
             </button>
 
-            <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:16px; border-top:1px solid #f3f4f6;">
+            <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px; padding-top:16px; border-top:1px solid #f3f4f6;">
                 <button type="button" wire:click="closeCreateModal"
+                    class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                     style="font-size:13px; color:#6b7280; background:none; border:none; cursor:pointer; padding:8px 16px;">
                     Cancel
                 </button>
                 <button type="button" wire:click="saveTemplate"
+                    class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                     style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:9px 24px; cursor:pointer;">
                     Save Template
                 </button>
@@ -231,7 +237,7 @@
     <template x-teleport="body">
     <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
          wire:click.self="closeViewFields">
-        <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:520px; border-radius:16px; padding:32px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+        <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:520px; border-radius:16px; padding:32px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
                 <div>

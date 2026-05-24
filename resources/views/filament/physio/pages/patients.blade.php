@@ -1,4 +1,5 @@
 <x-filament::page>
+    @include('filament.physio.patients._responsive-utils')
     <link
         href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
         rel="stylesheet"
@@ -21,13 +22,14 @@
             bottom of this template (Alpine-owned visibility) and
             never touches the table filter.
         --}}
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
-            <div style="display:flex; gap:6px; flex-shrink:0;">
+        <div class="flex! flex-col md:flex-row items-stretch! md:items-center! flex-wrap md:flex-nowrap" style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+            <div class="flex-shrink-0 overflow-x-auto md:overflow-visible whitespace-nowrap" style="display:flex; gap:6px; flex-shrink:0;">
                 <button
                     type="button"
                     wire:click="$set('statusFilter', null)"
                     wire:loading.attr="disabled"
                     wire:target="statusFilter"
+                    class="min-h-[44px] md:min-h-0"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
                            border:1.5px solid {{ is_null($statusFilter) ? '#2563eb' : '#e5e7eb' }};
                            background:{{ is_null($statusFilter) ? '#2563eb' : '#ffffff' }};
@@ -41,6 +43,7 @@
                     wire:click="$set('statusFilter', 'active')"
                     wire:loading.attr="disabled"
                     wire:target="statusFilter"
+                    class="min-h-[44px] md:min-h-0"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
                            border:1.5px solid {{ $statusFilter === 'active' ? '#16a34a' : '#e5e7eb' }};
                            background:{{ $statusFilter === 'active' ? '#16a34a' : '#ffffff' }};
@@ -54,6 +57,7 @@
                     wire:click="$set('statusFilter', 'inactive')"
                     wire:loading.attr="disabled"
                     wire:target="statusFilter"
+                    class="min-h-[44px] md:min-h-0"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
                            border:1.5px solid {{ $statusFilter === 'inactive' ? '#4b5563' : '#e5e7eb' }};
                            background:{{ $statusFilter === 'inactive' ? '#4b5563' : '#ffffff' }};
@@ -66,7 +70,7 @@
 
             {{-- Table filter search — filters MY patients only. Debounced,
                  stays in the table, no dropdown, no system-wide search. --}}
-            <div style="flex:1; position:relative;">
+            <div class="w-full md:flex-1" style="flex:1; position:relative;">
                 <svg
                     style="position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:#9ca3af;"
                     width="14"
@@ -105,6 +109,7 @@
             <button
                 type="button"
                 x-on:click="createModalOpen = true"
+                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                 style="font-size:13px; font-weight:500; padding:8px 18px; border-radius:8px;
                        background:#1d4ed8; color:#ffffff; border:none; cursor:pointer;
                        white-space:nowrap; flex-shrink:0;"
@@ -114,14 +119,20 @@
         </div>
 
         <div class="physio-patients-table-card">
+            {{-- Desktop / tablet table — hidden on mobile.
+                 The toggle lives on the <table> itself (per the patients-section
+                 responsive contract): putting `hidden md:block` on the wrapper
+                 forces a `display:block` on the wrapper at md+, which fights with
+                 the natural <table> display and broke the visibility swap before.
+                 The wrapper now only owns horizontal-scroll behaviour. --}}
             <div class="physio-patients-table-scroll">
-                <table class="physio-patients-table">
+                <table class="physio-patients-table hidden md:table w-full">
                     <thead>
                         <tr>
                             <th class="physio-patients-col physio-patients-col--nb" scope="col">NB</th>
                             <th class="physio-patients-col physio-patients-col--name" scope="col">Name</th>
                             <th class="physio-patients-col physio-patients-col--phone" scope="col">Phone</th>
-                            <th class="physio-patients-col physio-patients-col--email" scope="col">Email</th>
+                            <th class="physio-patients-col physio-patients-col--email hidden xl:table-cell" scope="col">Email</th>
                             <th class="physio-patients-col physio-patients-col--status" scope="col">Status</th>
                             <th class="physio-patients-col physio-patients-col--actions" scope="col">Actions</th>
                         </tr>
@@ -176,7 +187,7 @@
                                         <span>{{ $patient->phone }}</span>
                                     </span>
                                 </td>
-                                <td class="physio-patients-col physio-patients-col--email">
+                                <td class="physio-patients-col physio-patients-col--email hidden xl:table-cell">
                                     @if ($hasEmail)
                                         <span class="physio-patients-email-cell">
                                             <svg class="physio-patients-inline-icon physio-patients-inline-icon--muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
@@ -237,6 +248,62 @@
                 </table>
             </div>
 
+            {{-- Mobile patient card list — replaces the table below md breakpoint.
+                 Same data, swipe-friendly stacked cards with 44px+ touch targets. --}}
+            <div class="block md:hidden divide-y divide-gray-100">
+                @forelse ($this->patients as $patient)
+                    @php
+                        $patientUserM = $patient->user;
+                        $namePartsM = [$patientUserM?->first_name];
+                        if ($patientUserM?->middle_name !== null && trim((string) $patientUserM?->middle_name) !== '') {
+                            $namePartsM[] = $patientUserM->middle_name;
+                        }
+                        $namePartsM[] = $patientUserM?->last_name;
+                        $listNameM = trim(implode(' ', array_filter($namePartsM)));
+                        $fnM = trim((string) $patientUserM?->first_name);
+                        $lnM = trim((string) $patientUserM?->last_name);
+                        $fiM = $fnM !== '' ? mb_strtoupper(mb_substr($fnM, 0, 1)) : '';
+                        $liM = $lnM !== '' ? mb_strtoupper(mb_substr($lnM, 0, 1)) : '';
+                        $initialsM = $fiM.$liM === '' ? '?' : $fiM.$liM;
+                        $profileUrlM = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
+                    @endphp
+                    <div wire:key="patient-card-{{ $patient->id }}" class="p-4 flex flex-col gap-3">
+                        <div class="flex items-start gap-3">
+                            <span class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{{ $initialsM }}</span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900 truncate">{{ $listNameM }}</p>
+                                <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $patient->phone }}</p>
+                            </div>
+                            @if ($patient->is_active)
+                                <span class="flex-shrink-0 inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 uppercase tracking-wider">Active</span>
+                            @else
+                                <span class="flex-shrink-0 inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 uppercase tracking-wider">Inactive</span>
+                            @endif
+                        </div>
+                        <a href="{{ $profileUrlM }}" class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium text-blue-700 border border-blue-200 rounded-lg bg-white hover:bg-blue-50 transition-colors">
+                            View details
+                        </a>
+                    </div>
+                @empty
+                    <div class="p-6 text-center">
+                        <p class="text-sm font-medium text-gray-500">
+                            @if (strlen(trim($search)) >= 2 || $statusFilter !== null)
+                                No patients match the current filters.
+                            @else
+                                No patients yet.
+                            @endif
+                        </p>
+                        <p class="text-xs text-gray-400 mt-1">
+                            @if (strlen(trim($search)) >= 2 || $statusFilter !== null)
+                                Try clearing the search or filters.
+                            @else
+                                Click + Add Patient to register your first patient.
+                            @endif
+                        </p>
+                    </div>
+                @endforelse
+            </div>
+
             {{--
                 Cursor pagination footer. CursorPaginator has NO concept of
                 total rows or a current page number (the whole point — it
@@ -266,8 +333,8 @@
                     $from = $this->offset + 1;
                     $to = min($this->offset + $this->patients->count(), $this->totalCount);
                 @endphp
-                <div class="physio-patients-pagination" style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid #f3f4f6;">
-                    <span style="font-size:12px; color:#9ca3af;">
+                <div class="physio-patients-pagination flex! flex-col md:flex-row items-stretch! md:items-center! gap-3 md:gap-0" style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid #f3f4f6;">
+                    <span class="text-center md:text-left" style="font-size:12px; color:#9ca3af;">
                         Showing {{ number_format($from) }}–{{ number_format($to) }}
                         of {{ number_format($this->totalCount) }}
                         {{ $this->totalCount === 1 ? 'patient' : 'patients' }}
@@ -275,7 +342,7 @@
                         Page {{ number_format($this->currentPage) }} of {{ number_format($this->totalPages) }}
                     </span>
 
-                    <div style="display:flex; gap:8px; align-items:center;">
+                    <div class="justify-center md:justify-end" style="display:flex; gap:8px; align-items:center;">
                         @if ($this->patients->previousCursor())
                             <button
                                 type="button"

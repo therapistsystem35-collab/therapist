@@ -1,5 +1,6 @@
 <x-filament::page>
-<div style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+@include('filament.physio.patients._responsive-utils')
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
      x-data="{ toast: false, toastMsg: '', toastError: false }"
      @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
        clearTimeout(window.__docToast);
@@ -21,7 +22,7 @@
        x-text="toastMsg">
   </div>
 
-  <p style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
+  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
        style="color:#9ca3af; text-decoration:none;">Patients</a>
     ›
@@ -32,20 +33,21 @@
     › Documents
   </p>
 
-  <p style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
+  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
     Documents
   </p>
 
   <div style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; overflow:hidden;">
 
-    <div style="display:flex; justify-content:space-between; align-items:center;
+    <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-3 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center;
                 padding:16px 24px; border-bottom:1px solid #f3f4f6;">
       <p style="font-size:13px; color:#6b7280; margin:0;">
         {{ $documents->count() }} {{ $documents->count() === 1 ? 'file' : 'files' }}
       </p>
       @if(!$showUploadForm)
       <button wire:click="openUploadForm"
+        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
         style="font-size:13px; font-weight:500; color:#ffffff;
                background:#185FA5; border:none; border-radius:8px;
                padding:8px 16px; cursor:pointer;">
@@ -55,12 +57,12 @@
     </div>
 
     @if($showUploadForm)
-    <div style="padding:20px 24px; border-bottom:1px solid #f3f4f6;
+    <div class="p-4! md:p-6!" style="padding:20px 24px; border-bottom:1px solid #f3f4f6;
                 background:#f9fafb;">
       <p style="font-size:13px; font-weight:500; color:#111827; margin-bottom:16px;">
         Upload New Document
       </p>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+      <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
         <div>
           <div x-data="{ progress: 0, uploading: false }"
                x-on:livewire-upload-start="uploading = true; progress = 0"
@@ -133,8 +135,9 @@
       </div>
 
 
-      <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" wire:click="cancelUpload"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; color:#6b7280; background:none;
                  border:none; cursor:pointer; padding:6px 12px;">
           Cancel
@@ -142,6 +145,7 @@
         <button type="button" wire:click="uploadDocument"
                 wire:loading.attr="disabled"
                 wire:target="uploadFile, uploadDocument"
+          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; font-weight:500; color:#ffffff;
                  background:#185FA5; border:none; border-radius:8px;
                  padding:8px 20px; cursor:pointer;">
@@ -153,7 +157,7 @@
     @endif
 
     @if($documents->count() > 0)
-    <table style="width:100%; border-collapse:collapse;">
+    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
       <thead>
         <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
@@ -168,7 +172,7 @@
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Type
           </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
+          <th class="hidden xl:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Size
           </th>
@@ -246,7 +250,7 @@
             <td style="padding:14px 12px; font-size:13px; color:#374151; text-transform:uppercase;">
               {{ $document->file_type ?? '—' }}
             </td>
-            <td style="padding:14px 12px; font-size:13px; color:#374151;">
+            <td class="hidden xl:table-cell" style="padding:14px 12px; font-size:13px; color:#374151;">
               {{ $document->displayFileSize() }}
             </td>
             <td style="padding:14px 12px; font-size:13px; color:#6b7280;">
@@ -301,7 +305,7 @@
             <td style="padding:14px 12px; font-size:13px; color:#374151; text-transform:uppercase;">
               {{ $document->file_type ?? '—' }}
             </td>
-            <td style="padding:14px 12px; font-size:13px; color:#374151;">
+            <td class="hidden xl:table-cell" style="padding:14px 12px; font-size:13px; color:#374151;">
               {{ $document->displayFileSize() }}
             </td>
             <td style="padding:14px 12px; font-size:13px; color:#6b7280;">
@@ -332,6 +336,82 @@
         @endforeach
       </tbody>
     </table>
+
+    {{-- Mobile card list — replaces document table below md. --}}
+    <div class="block md:hidden divide-y divide-gray-100">
+      @foreach($documents as $document)
+        @if($deletingDocumentId === $document->id)
+          <div class="p-4 bg-red-50 flex flex-col gap-3">
+            <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.</p>
+            <div class="flex gap-2">
+              <button wire:click="deleteDocument" class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626;">Delete</button>
+              <button wire:click="cancelDelete" class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
+            </div>
+          </div>
+        @elseif($editingDocumentId === $document->id)
+          <div class="p-4 bg-gray-50 flex flex-col gap-3">
+            <div class="flex items-center gap-1">
+              <input type="text" wire:model="editFileName" maxlength="200" autofocus
+                class="flex-1 min-w-0" style="border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:13px; background:#ffffff; outline:none;">
+              <span class="text-sm text-gray-400 select-none">{{ $editFileExtension }}</span>
+            </div>
+            @error('editFileName')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+            <select wire:model="editCategory" style="border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:13px; background:#ffffff; outline:none;">
+              <option value="">— No category —</option>
+              <option value="MRI">MRI</option>
+              <option value="X-Ray">X-Ray</option>
+              <option value="Scan">Scan</option>
+              <option value="Referral Letter">Referral Letter</option>
+              <option value="Insurance">Insurance</option>
+              <option value="Lab Results">Lab Results</option>
+              <option value="Report">Report</option>
+              <option value="Other">Other</option>
+            </select>
+            <div class="flex gap-2">
+              <button type="button" wire:click="saveDocumentEdit" wire:loading.attr="disabled" wire:target="saveDocumentEdit"
+                class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#185FA5;">
+                <span wire:loading.remove wire:target="saveDocumentEdit">Save</span>
+                <span wire:loading wire:target="saveDocumentEdit">Saving…</span>
+              </button>
+              <button type="button" wire:click="cancelEditDocument"
+                class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
+            </div>
+          </div>
+        @else
+          <div class="p-4 flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+              @if(in_array(strtolower($document->file_type), ['jpg','jpeg','png']))
+                <span class="text-lg">🖼️</span>
+              @else
+                <span class="text-lg">📄</span>
+              @endif
+              <p class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate">{{ $document->file_name ?? 'Unknown' }}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              @if($document->category)
+                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ $document->category }}</span>
+              @endif
+              @if($document->file_type)
+                <span class="text-xs text-gray-500 uppercase">{{ $document->file_type }}</span>
+              @endif
+              <span class="text-xs text-gray-500 ml-auto">{{ $document->created_at->format('M d, Y') }}</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <button type="button" wire:click="downloadDocument({{ $document->id }})"
+                class="w-full min-h-[44px] text-sm rounded-lg border bg-white" style="color:#185FA5; border-color:#B5D4F4;">
+                Download
+              </button>
+              <div class="flex gap-2">
+                <button type="button" wire:click="startEditDocument({{ $document->id }})"
+                  class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Edit</button>
+                <button type="button" wire:click="confirmDelete({{ $document->id }})"
+                  class="flex-1 min-h-[44px] text-sm text-red-600 rounded-lg border border-red-200 bg-white">Delete</button>
+              </div>
+            </div>
+          </div>
+        @endif
+      @endforeach
+    </div>
     @else
       @if(!$showUploadForm)
       <div style="padding:48px 24px; text-align:center;">

@@ -6,7 +6,7 @@
 <div style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45);"
      wire:click.self="closeViewEntry">
 
-    <div style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
+    <div class="mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000; background:#ffffff; width:100%; max-width:560px; border-radius:16px; padding:32px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.12);">
 
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px;">
             <div>
