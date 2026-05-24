@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Actions\CloseCaseAction;
+use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
@@ -103,6 +104,20 @@ class PatientCaseDetail extends Page
     public ?int $deletingDocumentId = null;
 
     public bool $showDeleteCaseModal = false;
+
+    public bool $showExportModal = false;
+
+    /** @var array<string, bool> */
+    public array $exportSections = [
+        'personal_info'    => true,
+        'referral'         => true,
+        'medications'      => true,
+        'medical_history'  => true,
+        'surgical_history' => true,
+        'rehabilitation'   => true,
+        'cases'            => true,
+        'notes'            => true,
+    ];
 
     public string $deleteConfirmText = '';
 
@@ -356,6 +371,60 @@ class PatientCaseDetail extends Page
 
         $this->showCloseConfirm = false;
         $this->dispatch('notify', message: 'Case closed.');
+    }
+
+    public function openExportModal(): void
+    {
+        $this->ensurePatient();
+        $this->ensureCase();
+        $this->showExportModal = true;
+    }
+
+    public function closeExportModal(): void
+    {
+        $this->showExportModal = false;
+        $this->exportSections = [
+            'personal_info'    => true,
+            'referral'         => true,
+            'medications'      => true,
+            'medical_history'  => true,
+            'surgical_history' => true,
+            'rehabilitation'   => true,
+            'cases'            => true,
+            'notes'            => true,
+        ];
+    }
+
+    public function exportCase(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        // Ownership check
+        abort_unless(
+            \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
+                ->where('therapist_id', auth()->user()->therapistProfile->id)
+                ->exists(),
+            403
+        );
+
+        $allowed = ['personal_info', 'referral', 'cases', 'notes'];
+
+        $sections = array_values(array_intersect(
+            array_keys(array_filter($this->exportSections)),
+            $allowed
+        ));
+
+        $patient = \App\Domains\Patients\Models\Patient::findOrFail($this->patientId);
+        $case    = \App\Domains\Injuries\Models\Injury::findOrFail($this->caseId);
+
+        $pdf = app(ExportCaseReportAction::class)
+            ->execute($patient, $case, $sections);
+
+        $filename = 'case-report-' . $case->id . '-' . now()->format('Y-m-d') . '.pdf';
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->output();
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function openDeleteCaseModal(): void

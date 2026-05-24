@@ -9,6 +9,10 @@
   href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
+>
 
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
@@ -87,6 +91,18 @@
             <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
                 <button type="button" class="pcd-btn pcd-btn--secondary w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="editCaseInfo">Edit Case</button>
 
+                <button
+                    type="button"
+                    wire:click="openExportModal"
+                    class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
+                    style="border:1px solid #e5e7eb; color:#374151; background:#ffffff;
+                           border-radius:8px; padding:6px 14px; font-size:13px; font-weight:500;
+                           cursor:pointer; display:inline-flex; align-items:center; gap:6px;"
+                >
+                    <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
+                    Export case
+                </button>
+
                 @if ($case->status !== 'closed')
                     @if ($showCloseConfirm)
                         <span class="pcd-close-confirm-label">Are you sure?</span>
@@ -125,13 +141,59 @@
         </div>
     </div>
 
-    <div class="pcd-card pcd-card--table">
+    <div class="pcd-card pcd-card--table" x-data="{ sessionsView: 'table' }">
         <div class="pcd-card__toolbar">
             <p class="pcd-section-label">Sessions</p>
-            @if ($case->status !== 'closed')
-                <button type="button" class="pcd-btn pcd-btn--primary-sm" wire:click="openSessionModal">+ New Session</button>
-            @endif
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end">
+
+                {{-- Segmented control: a single light-gray track holding both --}}
+                {{-- view buttons. Active state = white pill + subtle shadow.   --}}
+                {{-- Calmer than solid-blue fills and leaves the brand blue    --}}
+                {{-- exclusively for the primary "+ New Session" CTA next to   --}}
+                {{-- it.                                                       --}}
+                <div role="tablist" aria-label="Sessions view"
+                     style="display:inline-flex;background:#f3f4f6;border:1px solid #e5e7eb;
+                            border-radius:8px;padding:3px;gap:2px">
+                    <button
+                        type="button"
+                        role="tab"
+                        x-on:click="sessionsView = 'table'"
+                        :aria-selected="sessionsView === 'table' ? 'true' : 'false'"
+                        :style="sessionsView === 'table'
+                            ? 'background:#ffffff;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,0.06)'
+                            : 'background:transparent;color:#6b7280'"
+                        style="font-size:12px;font-weight:500;line-height:1;
+                               padding:6px 12px;border-radius:6px;border:none;
+                               display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+                               transition:background 0.15s ease,color 0.15s ease,box-shadow 0.15s ease">
+                        <i class="ti ti-layout-list" style="font-size:14px" aria-hidden="true"></i>
+                        Table view
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        x-on:click="sessionsView = 'timeline'"
+                        :aria-selected="sessionsView === 'timeline' ? 'true' : 'false'"
+                        :style="sessionsView === 'timeline'
+                            ? 'background:#ffffff;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,0.06)'
+                            : 'background:transparent;color:#6b7280'"
+                        style="font-size:12px;font-weight:500;line-height:1;
+                               padding:6px 12px;border-radius:6px;border:none;
+                               display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+                               transition:background 0.15s ease,color 0.15s ease,box-shadow 0.15s ease">
+                        <i class="ti ti-timeline" style="font-size:14px" aria-hidden="true"></i>
+                        Timeline view
+                    </button>
+                </div>
+
+                @if ($case->status !== 'closed')
+                    <button type="button" class="pcd-btn pcd-btn--primary-sm" wire:click="openSessionModal">+ New Session</button>
+                @endif
+            </div>
         </div>
+
+        {{-- Table view --}}
+        <div x-show="sessionsView === 'table'">
 
         <table class="pcd-table hidden md:table">
             <thead>
@@ -229,6 +291,180 @@
                     <p class="text-xs text-gray-400">Click + New Session to log the first session.</p>
                 </div>
             @endforelse
+        </div>
+
+        </div>
+
+        {{-- Timeline view --}}
+        <div x-show="sessionsView === 'timeline'" x-cloak style="padding:16px 24px">
+
+            @php
+                // Trend bar uses only sessions that carry a pain reading.
+                // Sorted oldest -> newest so first/last reflect chronological
+                // edges; pluck/values() gives a 0-indexed list for the inline
+                // chart on the right side of the bar.
+                $completedWithPain = $sessions->sortBy('session_date')
+                    ->filter(fn ($s) => ! is_null($s->pain_level_before));
+
+                $showTrend = $completedWithPain->count() >= 2;
+
+                if ($showTrend) {
+                    $first = (int) $completedWithPain->first()->pain_level_before;
+                    $last = (int) $completedWithPain->last()->pain_level_before;
+                    $diff = $last - $first;
+
+                    if ($diff < 0) {
+                        $trendLabel = 'Improving';
+                        $trendColor = '#16a34a';
+                        $trendIcon = '↓';
+                        $trendBg = '#dcfce7';
+                    } elseif ($diff > 0) {
+                        $trendLabel = 'Worsening';
+                        $trendColor = '#dc2626';
+                        $trendIcon = '↑';
+                        $trendBg = '#fee2e2';
+                    } else {
+                        $trendLabel = 'Stable';
+                        $trendColor = '#d97706';
+                        $trendIcon = '→';
+                        $trendBg = '#fef3c7';
+                    }
+
+                    $painPoints = $completedWithPain->pluck('pain_level_before')->values();
+                }
+            @endphp
+
+            @if ($showTrend)
+                <div style="background:{{ $trendBg }};border-radius:10px;
+                            padding:10px 14px;margin-bottom:20px;
+                            display:flex;align-items:center;justify-content:space-between;
+                            flex-wrap:wrap;gap:8px">
+
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span style="font-size:11px;font-weight:500;color:{{ $trendColor }}">
+                            {{ $trendIcon }} {{ $trendLabel }}
+                        </span>
+                        <span style="font-size:11px;color:{{ $trendColor }};opacity:0.8">
+                            Pain trend across {{ $completedWithPain->count() }} sessions
+                        </span>
+                    </div>
+
+                    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+                        @foreach ($painPoints as $point)
+                            <span style="font-size:12px;font-weight:500;
+                                         color:{{ $point >= 7 ? '#dc2626' : ($point >= 4 ? '#d97706' : '#16a34a') }}">
+                                {{ $point }}
+                            </span>
+                            @if (! $loop->last)
+                                <span style="font-size:11px;color:#9ca3af;margin:0 1px">→</span>
+                            @endif
+                        @endforeach
+                    </div>
+
+                </div>
+            @endif
+
+            @forelse ($sessions->sortByDesc('session_date') as $session)
+                @php
+                    $isLast = $loop->last;
+                @endphp
+
+                <div style="display:flex;gap:16px;align-items:stretch">
+
+                    {{-- Left: dot + vertical line --}}
+                    <div style="display:flex;flex-direction:column;align-items:center;
+                                width:20px;flex-shrink:0;margin-top:3px">
+                        <div style="width:10px;height:10px;border-radius:50%;
+                                    background:#16a34a;flex-shrink:0"></div>
+                        @if (! $isLast)
+                            <div style="width:1px;background:#e5e7eb;flex-grow:1;
+                                        min-height:48px;margin-top:4px"></div>
+                        @endif
+                    </div>
+
+                    {{-- Right: content --}}
+                    <div style="flex:1;padding-bottom:24px;min-width:0">
+
+                        <div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:2px">
+                            {{ $session->session_date?->format('M d, Y') ?? '—' }}
+                        </div>
+
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+                            <span style="font-size:13px;font-weight:500">
+                                Session {{ $loop->count - $loop->index }}
+                                @if ($session->duration_minutes) — {{ $session->duration_minutes }} min @endif
+                            </span>
+                            <span style="font-size:10px;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534">
+                                Completed
+                            </span>
+                        </div>
+
+                        @if (! is_null($session->pain_level_before) || ! is_null($session->pain_level_after))
+                            <div style="background:var(--color-background-secondary);border-radius:8px;padding:8px 10px;margin-bottom:6px;max-width:480px">
+
+                                @if (! is_null($session->pain_level_before))
+                                    <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">
+                                        <span style="width:60px;flex-shrink:0">Pain before</span>
+                                        <div style="flex:1;height:4px;background:#e5e7eb;border-radius:99px;overflow:hidden;min-width:0">
+                                            <div style="height:100%;border-radius:99px;
+                                                        width:{{ ($session->pain_level_before / 10) * 100 }}%;
+                                                        background:{{ $session->pain_level_before >= 7 ? '#dc2626' : ($session->pain_level_before >= 4 ? '#f59e0b' : '#16a34a') }}"></div>
+                                        </div>
+                                        <span style="width:28px;flex-shrink:0">{{ $session->pain_level_before }}/10</span>
+                                    </div>
+                                @endif
+
+                                @if (! is_null($session->pain_level_after))
+                                    <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--color-text-secondary)">
+                                        <span style="width:60px;flex-shrink:0">Pain after</span>
+                                        <div style="flex:1;height:4px;background:#e5e7eb;border-radius:99px;overflow:hidden;min-width:0">
+                                            <div style="height:100%;border-radius:99px;
+                                                        width:{{ ($session->pain_level_after / 10) * 100 }}%;
+                                                        background:{{ $session->pain_level_after >= 7 ? '#dc2626' : ($session->pain_level_after >= 4 ? '#f59e0b' : '#16a34a') }}"></div>
+                                        </div>
+                                        <span style="width:28px;flex-shrink:0">{{ $session->pain_level_after }}/10</span>
+                                    </div>
+                                @endif
+
+                            </div>
+                        @endif
+
+                        @if (! blank($session->notes))
+                            <div style="font-size:11px;color:var(--color-text-secondary);line-height:1.5;margin-bottom:6px">
+                                {{ Str::limit($session->notes, 120) }}
+                            </div>
+                        @endif
+
+                        <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/session?patient_id=@eid($patient->id)&case_id=@eid($case->id)&session_id=@eid($session->id)"
+                           style="font-size:11px;color:#1a56db;text-decoration:none">
+                            View session →
+                        </a>
+
+                    </div>
+                </div>
+            @empty
+                <div style="text-align:center;padding:32px;color:var(--color-text-secondary);font-size:13px">
+                    No sessions recorded yet.
+                </div>
+            @endforelse
+
+            {{-- Case opened marker at the bottom (only when at least 1 session) --}}
+            @if ($sessions->count() > 0)
+                <div style="display:flex;gap:16px;align-items:flex-start">
+                    <div style="display:flex;flex-direction:column;align-items:center;
+                                width:20px;flex-shrink:0;margin-top:3px">
+                        <div style="width:10px;height:10px;border-radius:50%;background:#e5e7eb;flex-shrink:0"></div>
+                    </div>
+                    <div style="flex:1;padding-bottom:8px">
+                        <div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:2px">
+                            {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                        </div>
+                        <div style="font-size:12px;color:var(--color-text-secondary)">
+                            Case opened — {{ $case->title }}
+                        </div>
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -697,5 +933,12 @@
             </div>
         </div>
     </template>
+
+    @include('filament.physio.patients.partials.export-modal', [
+        'modalTitle' => 'Export case report',
+        'modalSubtitle' => $patient->fullName().' · '.($case->title ?? 'Case'),
+        'showScopeToggle' => false,
+        'exportAction' => 'exportCase',
+    ])
 </div>
 </x-filament::page>

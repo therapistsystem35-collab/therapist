@@ -129,6 +129,15 @@
                         >
                             Edit Patient
                         </button>
+                        <button
+                            type="button"
+                            wire:click="openExportModal"
+                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
+                            style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;"
+                        >
+                            <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
+                            Export record
+                        </button>
                         @if ($patient->is_active)
                             <button
                                 type="button"
@@ -1187,5 +1196,12 @@
                 </div>
             </div>
         </template>
+
+        @include('filament.physio.patients.partials.export-modal', [
+            'modalTitle' => 'Export patient record',
+            'modalSubtitle' => $patient ? $patient->fullName().' · File No '.$patient->file_no : null,
+            'showScopeToggle' => true,
+            'exportAction' => 'exportRecord',
+        ])
     </div>
 </x-filament::page>

@@ -12,6 +12,7 @@ use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
+use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Actions\Patient\DeactivatePatientAction;
 use App\Domains\Patients\Actions\Patient\ReactivatePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
@@ -165,6 +166,20 @@ class PatientProfile extends Page
     public bool $showDeactivateModal = false;
 
     public bool $showReactivateModal = false;
+
+    public bool $showExportModal = false;
+
+    /** @var array<string, bool> */
+    public array $exportSections = [
+        'personal_info'    => true,
+        'referral'         => true,
+        'medications'      => true,
+        'medical_history'  => true,
+        'surgical_history' => true,
+        'rehabilitation'   => true,
+        'cases'            => true,
+        'notes'            => true,
+    ];
 
     public string $deletePatientConfirmText = '';
 
@@ -459,6 +474,69 @@ class PatientProfile extends Page
         session()->flash('success', 'Patient removed successfully.');
 
         $this->redirect(PatientsList::getUrl(panel: 'physio'));
+    }
+
+    public function openExportModal(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('view', $patient);
+
+        $this->showExportModal = true;
+    }
+
+    public function closeExportModal(): void
+    {
+        $this->showExportModal = false;
+        $this->exportSections = [
+            'personal_info'    => true,
+            'referral'         => true,
+            'medications'      => true,
+            'medical_history'  => true,
+            'surgical_history' => true,
+            'rehabilitation'   => true,
+            'cases'            => true,
+            'notes'            => true,
+        ];
+    }
+
+    public function exportRecord(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        // Ownership check — same guard as mount()
+        abort_unless(
+            \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
+                ->where('therapist_id', auth()->user()->therapistProfile->id)
+                ->exists(),
+            403
+        );
+
+        // Whitelist sections — never trust raw client input
+        $allowed = [
+            'personal_info', 'referral', 'medications',
+            'medical_history', 'surgical_history',
+            'rehabilitation', 'cases', 'notes',
+        ];
+
+        $sections = array_values(array_intersect(
+            array_keys(array_filter($this->exportSections)),
+            $allowed
+        ));
+
+        $patient = \App\Domains\Patients\Models\Patient::findOrFail($this->patientId);
+
+        $pdf = app(ExportPatientRecordAction::class)
+            ->execute($patient, $sections);
+
+        $filename = 'patient-record-' . $patient->file_no . '-' . now()->format('Y-m-d') . '.pdf';
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->output();
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function openCreateCaseModal(): void
