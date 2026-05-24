@@ -1,0 +1,440 @@
+{{--
+    Add Patient modal — converted to the shared <x-form-modal> pattern.
+
+    Visibility is owned by Alpine via the parent page's
+    `createModalOpen` state. The wire-reset-method is the public
+    `resetAddModal()` on the PatientsList Livewire component, which
+    clears every addForm_* field, resets searchState back to 'idle',
+    and wipes the error bag. The shared CSS (`form-modal.css`) is
+    linked from the parent page.
+
+    The modal carries three terminal search states beyond 'idle':
+    'results', 'toomany', 'notfound'. Each state branch renders
+    inside the same modal shell so the form values typed for the
+    initial search remain visible on every screen — the therapist
+    never has to re-key information when the flow forks.
+--}}
+<x-form-modal
+    title="Add patient"
+    subtitle="Fill in at least 2 fields to search. If no match is found, the entered data will be used to create a new patient."
+    alpine-show="createModalOpen"
+    wire-reset-method="resetAddModal"
+    dialog-id="ap"
+>
+    <div class="tm-section">
+        <p class="tm-section__title">Patient information</p>
+        <div class="tm-grid">
+            <div class="tm-field tm-field--full">
+                <label for="ap-phone" class="tm-label">
+                    Phone number <span class="tm-hint">(optional)</span>
+                </label>
+                <input
+                    id="ap-phone"
+                    name="phone"
+                    type="tel"
+                    wire:model="addForm_phone"
+                    placeholder="+961... or leave blank to search by name"
+                    autocomplete="off"
+                    maxlength="16"
+                    class="tm-input @error('addForm_phone') is-invalid @enderror"
+                />
+                @error('addForm_phone')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field">
+                <label for="ap-first-name" class="tm-label">First name</label>
+                <input
+                    id="ap-first-name"
+                    name="first_name"
+                    type="text"
+                    wire:model="addForm_firstName"
+                    placeholder="First name"
+                    autocomplete="off"
+                    maxlength="100"
+                    class="tm-input @error('addForm_firstName') is-invalid @enderror"
+                />
+                @error('addForm_firstName')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field">
+                <label for="ap-last-name" class="tm-label">Last name</label>
+                <input
+                    id="ap-last-name"
+                    name="last_name"
+                    type="text"
+                    wire:model="addForm_lastName"
+                    placeholder="Last name"
+                    autocomplete="off"
+                    maxlength="100"
+                    class="tm-input @error('addForm_lastName') is-invalid @enderror"
+                />
+                @error('addForm_lastName')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field tm-field--full">
+                <label for="ap-middle-name" class="tm-label">
+                    Middle name <span class="tm-hint">(optional)</span>
+                </label>
+                <input
+                    id="ap-middle-name"
+                    name="middle_name"
+                    type="text"
+                    wire:model="addForm_middleName"
+                    placeholder="Middle name"
+                    autocomplete="off"
+                    maxlength="100"
+                    class="tm-input @error('addForm_middleName') is-invalid @enderror"
+                />
+                @error('addForm_middleName')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field">
+                <label for="ap-dob" class="tm-label">Date of birth</label>
+                <input
+                    id="ap-dob"
+                    name="date_of_birth"
+                    type="date"
+                    wire:model="addForm_dob"
+                    min="1900-01-01"
+                    max="{{ now()->subDay()->toDateString() }}"
+                    class="tm-input @error('addForm_dob') is-invalid @enderror"
+                />
+                @error('addForm_dob')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field">
+                <label for="ap-gender" class="tm-label">Gender</label>
+                <select
+                    id="ap-gender"
+                    name="gender"
+                    wire:model="addForm_gender"
+                    class="tm-input @error('addForm_gender') is-invalid @enderror"
+                >
+                    <option value="">— Select —</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+                @error('addForm_gender')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field tm-field--full">
+                <label for="ap-email" class="tm-label">
+                    Email <span class="tm-hint">(optional)</span>
+                </label>
+                <input
+                    id="ap-email"
+                    name="email"
+                    type="email"
+                    wire:model="addForm_email"
+                    placeholder="email@example.com"
+                    autocomplete="off"
+                    maxlength="255"
+                    class="tm-input @error('addForm_email') is-invalid @enderror"
+                />
+                @error('addForm_email')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+        </div>
+    </div>
+
+    {{--
+        State 'results': 1–20 candidate matches. Each card is either
+        "Add" (not yet linked to this therapist) or "Your patient"
+        (already linked). The already_mine flag is precomputed inside
+        searchPatient() so the same template covers both cases. The
+        scrollable container caps vertical growth so the action
+        buttons in the footer stay reachable even when 20 cards are
+        rendered.
+    --}}
+    @if ($searchState === 'results' && count($searchResults) > 0)
+        <div class="tm-divider"></div>
+        <div class="tm-section">
+            <p class="tm-section__title">
+                {{ count($searchResults) }}
+                {{ count($searchResults) === 1 ? 'patient' : 'patients' }}
+                found — select the correct one
+            </p>
+
+            <div style="max-height:320px; overflow-y:auto; display:flex;
+                        flex-direction:column; gap:8px; padding-right:4px;">
+                @foreach ($searchResults as $result)
+                    @if ($result['already_mine'])
+                        <a
+                            href="{{ $result['profile_url'] }}"
+                            wire:key="add-patient-result-{{ $result['encrypted_user_id'] }}"
+                            style="border:1px solid #bbf7d0;
+                                   border-radius:8px; padding:10px 12px;
+                                   background:#f0fdf4;
+                                   display:flex; align-items:center;
+                                   justify-content:space-between; gap:12px;
+                                   color:inherit; text-decoration:none;"
+                        >
+                            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                                <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
+                                            background:#dcfce7; color:#166534;
+                                            font-size:11px; font-weight:600;
+                                            display:flex; align-items:center; justify-content:center;">
+                                    {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
+                                </div>
+                                <div style="min-width:0;">
+                                    <div style="font-size:13px; font-weight:500; color:#111827;
+                                                white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                        {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
+                                    </div>
+                                    <div style="font-size:11px; color:#6b7280; margin-top:1px;">
+                                        @if (! empty($result['phone']))
+                                            {{ $result['phone'] }}
+                                        @endif
+                                        @if (! empty($result['dob']))
+                                            @if (! empty($result['phone'])) · @endif
+                                            {{ $result['dob'] }}
+                                        @endif
+                                        @if (! empty($result['email']))
+                                            @if (! empty($result['phone']) || ! empty($result['dob'])) · @endif
+                                            {{ $result['email'] }}
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                            <span style="font-size:11px; font-weight:500; color:#16a34a;
+                                         white-space:nowrap; flex-shrink:0;">
+                                ✓ Your patient
+                            </span>
+                        </a>
+                    @else
+                        <div
+                            wire:key="add-patient-result-{{ $result['encrypted_user_id'] }}"
+                            style="border:1px solid #e5e7eb;
+                                   border-radius:8px; padding:10px 12px;
+                                   background:#ffffff;
+                                   display:flex; align-items:center;
+                                   justify-content:space-between; gap:12px;"
+                        >
+                            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                                <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
+                                            background:#dbeafe; color:#1e40af;
+                                            font-size:11px; font-weight:600;
+                                            display:flex; align-items:center; justify-content:center;">
+                                    {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
+                                </div>
+                                <div style="min-width:0;">
+                                    <div style="font-size:13px; font-weight:500; color:#111827;
+                                                white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                        {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
+                                    </div>
+                                    <div style="font-size:11px; color:#6b7280; margin-top:1px;">
+                                        @if (! empty($result['phone']))
+                                            {{ $result['phone'] }}
+                                        @endif
+                                        @if (! empty($result['dob']))
+                                            @if (! empty($result['phone'])) · @endif
+                                            {{ $result['dob'] }}
+                                        @endif
+                                        @if (! empty($result['email']))
+                                            @if (! empty($result['phone']) || ! empty($result['dob'])) · @endif
+                                            {{ $result['email'] }}
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                wire:click="addExistingPatient('{{ $result['encrypted_user_id'] }}')"
+                                wire:loading.attr="disabled"
+                                wire:target="addExistingPatient"
+                                style="font-size:11px; font-weight:500; padding:5px 12px;
+                                       border:none; border-radius:6px; background:#1d4ed8;
+                                       color:#ffffff; cursor:pointer; white-space:nowrap;
+                                       flex-shrink:0;"
+                            >
+                                Add
+                            </button>
+                        </div>
+                    @endif
+                @endforeach
+
+                {{--
+                    Escape hatch: the result list does not show the patient
+                    the therapist actually means to onboard. Flips
+                    searchState straight to 'notfound' (preserving the
+                    typed form values) so the next click is "Create
+                    patient" rather than a full re-search round-trip.
+                --}}
+                <button
+                    type="button"
+                    wire:click="forceCreateState"
+                    style="width:100%; padding:10px 12px;
+                           font-size:12px; font-weight:500;
+                           border:1px dashed #93c5fd;
+                           border-radius:8px; background:#ffffff;
+                           color:#1d4ed8; cursor:pointer;
+                           display:flex; align-items:center;
+                           justify-content:center; gap:6px;"
+                >
+                    <i class="ti ti-plus" aria-hidden="true"></i>
+                    None of these — create new patient
+                </button>
+            </div>
+        </div>
+    @endif
+
+    {{--
+        State 'toomany': > 20 matches. Showing a truncated subset
+        would risk hiding the row the therapist is actually looking
+        for, so the UI refuses to guess and asks for a narrower
+        query instead.
+    --}}
+    @if ($searchState === 'toomany')
+        <div class="tm-divider"></div>
+        <div class="tm-section">
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px;
+                        padding:12px 14px; text-align:center;">
+                <p style="font-size:13px; color:#92400e; font-weight:500; margin:0 0 4px;">
+                    Too many results
+                </p>
+                <p style="font-size:12px; color:#b45309; margin:0;">
+                    More than 20 patients match. Add a date of birth, email,
+                    or more of the name to narrow the search.
+                </p>
+            </div>
+        </div>
+    @endif
+
+    {{-- State 'notfound': offer to create with the entered data. --}}
+    @if ($searchState === 'notfound')
+        @php
+            $summaryFirst = trim((string) $addForm_firstName);
+            $summaryMiddle = trim((string) $addForm_middleName);
+            $summaryLast = trim((string) $addForm_lastName);
+            $summaryName = trim(implode(' ', array_filter([
+                $summaryFirst !== '' ? $summaryFirst : null,
+                $summaryMiddle !== '' ? $summaryMiddle : null,
+                $summaryLast !== '' ? $summaryLast : null,
+            ])));
+            $summaryPhone = trim((string) $addForm_phone);
+            $summaryEmail = trim((string) $addForm_email);
+            $summaryGender = trim((string) $addForm_gender);
+            $summaryDobRaw = trim((string) $addForm_dob);
+            $summaryDob = '';
+            if ($summaryDobRaw !== '') {
+                try {
+                    $summaryDob = \Carbon\Carbon::parse($summaryDobRaw)->format('M d, Y');
+                } catch (\Throwable $e) {
+                    $summaryDob = $summaryDobRaw;
+                }
+            }
+        @endphp
+
+        <div class="tm-divider"></div>
+        <div class="tm-section">
+            <p style="font-size:13px; color:#9ca3af; margin:0 0 12px; text-align:center;">
+                No patient found with this information.
+            </p>
+
+            <p class="tm-section__title">
+                Patient will be created with this information
+            </p>
+            <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px;
+                        padding:10px 12px; font-size:12px; color:#374151;">
+                @if ($summaryName !== '')
+                    <div style="display:flex; gap:6px; padding:2px 0;">
+                        <span style="color:#6b7280; min-width:90px;">Name:</span>
+                        <span style="color:#111827;">{{ $summaryName }}</span>
+                    </div>
+                @endif
+                @if ($summaryPhone !== '')
+                    <div style="display:flex; gap:6px; padding:2px 0;">
+                        <span style="color:#6b7280; min-width:90px;">Phone:</span>
+                        <span style="color:#111827;">{{ $summaryPhone }}</span>
+                    </div>
+                @endif
+                @if ($summaryDob !== '')
+                    <div style="display:flex; gap:6px; padding:2px 0;">
+                        <span style="color:#6b7280; min-width:90px;">Date of birth:</span>
+                        <span style="color:#111827;">{{ $summaryDob }}</span>
+                    </div>
+                @endif
+                @if ($summaryGender !== '')
+                    <div style="display:flex; gap:6px; padding:2px 0;">
+                        <span style="color:#6b7280; min-width:90px;">Gender:</span>
+                        <span style="color:#111827;">{{ ucfirst($summaryGender) }}</span>
+                    </div>
+                @endif
+                @if ($summaryEmail !== '')
+                    <div style="display:flex; gap:6px; padding:2px 0;">
+                        <span style="color:#6b7280; min-width:90px;">Email:</span>
+                        <span style="color:#111827;">{{ $summaryEmail }}</span>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    {{--
+        Footer: state-specific primary action plus a Cancel /
+        Search-again secondary that takes the therapist back to a
+        clean form without losing the typed data.
+    --}}
+    <div class="tm-footer">
+        @if ($searchState === 'idle')
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                x-on:click="createModalOpen = false; $wire.resetAddModal()"
+            >
+                Cancel
+            </button>
+            <button
+                type="button"
+                class="tm-btn tm-btn--primary"
+                wire:click="searchPatient"
+                wire:loading.attr="disabled"
+                wire:target="searchPatient"
+            >
+                <span wire:loading.remove wire:target="searchPatient">Search</span>
+                <span wire:loading wire:target="searchPatient">Searching…</span>
+            </button>
+        @elseif ($searchState === 'results' || $searchState === 'toomany')
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                wire:click="$set('searchState', 'idle')"
+            >
+                ← Search again
+            </button>
+        @elseif ($searchState === 'notfound')
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                wire:click="$set('searchState', 'idle')"
+            >
+                ← Search again
+            </button>
+            <button
+                type="button"
+                class="tm-btn tm-btn--primary"
+                wire:click="createNewPatient"
+                wire:loading.attr="disabled"
+                wire:target="createNewPatient"
+            >
+                <span wire:loading.remove wire:target="createNewPatient">Create new patient</span>
+                <span wire:loading wire:target="createNewPatient">Creating…</span>
+            </button>
+        @endif
+    </div>
+</x-form-modal>

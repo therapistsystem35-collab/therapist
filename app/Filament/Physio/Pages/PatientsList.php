@@ -134,6 +134,7 @@ class PatientsList extends Page
      *     email: ?string,
      *     dob: ?string,
      *     already_mine: bool,
+     *     profile_url: ?string,
      * }>
      */
     public array $searchResults = [];
@@ -141,7 +142,7 @@ class PatientsList extends Page
     /**
      * Flips true when the candidate set exceeded 20 rows. Drives the
      * 'toomany' warning card in the modal. Reset by every search and
-     * by resetAddForm().
+     * by resetAddModal().
      */
     public bool $tooManyResults = false;
 
@@ -337,25 +338,47 @@ class PatientsList extends Page
     // ---------------------------------------------------------------
     // Add Patient modal — open / close / reset
     //
-    // The modal's visibility is owned exclusively by $showAddModal.
-    // Any other code path that flips it would race with the reset
-    // helper and leave stale form values on screen. Only openAddModal
-    // and closeAddModal write that flag.
+    // Modal visibility is owned by Alpine on the blade
+    // (`createModalOpen`); the Livewire flag `$showAddModal` is kept
+    // for backwards compatibility with feature tests that assert on
+    // it via `openAddModal` / `closeAddModal`. The shared
+    // <x-form-modal> partial calls `resetAddModal()` from its close
+    // handlers (X button, Cancel, Escape, backdrop) — that method
+    // wipes form state but does NOT close the modal, since Alpine
+    // already does that side of it on the same click. Server-driven
+    // closes (after a successful add/create) go through
+    // `closeAddModal()` which fires the
+    // `close-add-patient-modal` browser event the page-level
+    // `x-on:close-add-patient-modal.window` listener flips
+    // `createModalOpen` back to false.
     // ---------------------------------------------------------------
 
     public function openAddModal(): void
     {
-        $this->resetAddForm();
+        $this->resetAddModal();
         $this->showAddModal = true;
     }
 
     public function closeAddModal(): void
     {
-        $this->resetAddForm();
+        $this->resetAddModal();
         $this->showAddModal = false;
+        $this->dispatch('close-add-patient-modal');
     }
 
-    private function resetAddForm(): void
+    /**
+     * Public reset hook used by the shared form-modal component as
+     * its `wire-reset-method`. Wipes every modal field, resets the
+     * search state machine to 'idle', and drops any stale validation
+     * errors so the next open shows a clean form.
+     *
+     * Public (not private) because the Alpine close handlers in
+     * `<x-form-modal>` call it as `$wire.resetAddModal()`. Does NOT
+     * touch `$showAddModal` — Alpine owns visibility on the blade,
+     * and the legacy flag is only flipped by the open/close pair
+     * above for test compatibility.
+     */
+    public function resetAddModal(): void
     {
         $this->addForm_phone = '';
         $this->addForm_firstName = '';
@@ -370,6 +393,25 @@ class PatientsList extends Page
         $this->foundUserId = null;
         $this->resetErrorBag();
         $this->resetValidation();
+    }
+
+    /**
+     * Escape hatch from the 'results' branch into the 'notfound'
+     * branch — i.e. the therapist scanned the result list, did not
+     * recognise any of the matched users as their patient, and wants
+     * to create a brand-new record using the same form values they
+     * already typed.
+     *
+     * Without this, a legitimate near-miss (same first name as some
+     * unrelated existing user) would force the therapist to clear
+     * the form, re-enter the same data, and pray the second search
+     * returns zero rows. The form values stay untouched on purpose;
+     * createNewPatient() reads them straight off the component.
+     */
+    public function forceCreateState(): void
+    {
+        $this->searchState = 'notfound';
+        $this->searchResults = [];
     }
 
     /**
@@ -425,7 +467,7 @@ class PatientsList extends Page
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
             'addForm_lastName' => ['nullable', 'string', 'max:100'],
         ], [
-            'addForm_phone.min' => 'Enter at least 4 characters of phone to search.',
+            'addForm_phone.min' => 'Enter at least 4 digits of phone number to search.',
             'addForm_firstName.max' => 'First name must not exceed 100 characters.',
             'addForm_lastName.max' => 'Last name must not exceed 100 characters.',
         ]);
@@ -630,17 +672,22 @@ class PatientsList extends Page
 
         // `already_mine` is computed once per candidate here, not in
         // the blade — keeping a per-row exists() query out of every
-        // re-render keeps the modal cheap when the list is full.
+        // re-render keeps the modal cheap when the list is full. The
+        // matching patients row (when one exists for this therapist)
+        // is fetched in the same query so the result card can render
+        // a direct link to that patient's profile without a second
+        // round-trip on click.
         $this->searchResults = $matches
             ->take(20)
             ->map(function (User $user) use ($therapistProfileId): array {
-                $alreadyMine = $therapistProfileId > 0
-                    && Patient::query()
+                $patientRow = $therapistProfileId > 0
+                    ? Patient::query()
                         ->where('user_id', $user->id)
                         ->where('therapist_id', $therapistProfileId)
-                        ->exists();
+                        ->first()
+                    : null;
 
-                return $this->buildResultPayload($user, $alreadyMine);
+                return $this->buildResultPayload($user, $patientRow);
             })
             ->all();
     }
@@ -723,12 +770,23 @@ class PatientsList extends Page
 
     /**
      * "Create new patient" branch — runs only after a search returned
-     * 'notfound'. The form values entered for the search are reused
-     * directly as the new patient's identity. Uniqueness checks are
-     * intentionally NOT re-run: the preceding searchPatient() already
-     * confirmed no user exists with this phone, and the
-     * (user_id, therapist_id) unique constraint in the service layer
-     * is the authoritative duplicate-link guard.
+     * 'notfound' (or after the therapist explicitly forced that state
+     * from the results list via forceCreateState()). The form values
+     * entered for the search are reused directly as the new patient's
+     * identity. Uniqueness checks are intentionally NOT re-run: the
+     * preceding searchPatient() already confirmed no user exists with
+     * this phone, and the (user_id, therapist_id) unique constraint
+     * in the service layer is the authoritative duplicate-link guard.
+     *
+     * Required fields are intentionally limited to first/last name —
+     * the search-state guard already required two identifying fields
+     * to even reach this branch, so re-imposing required:phone /
+     * required:dob / required:gender here would reject legitimate
+     * "name + email" or "name + dob" creation attempts. Phone, DOB
+     * and gender are still validated for FORMAT when supplied; they
+     * fall back to safe defaults at DTO construction time when blank
+     * (mirrors the addExistingPatient fallback for the DTO's non-null
+     * string fields).
      */
     public function createNewPatient(): void
     {
@@ -739,21 +797,18 @@ class PatientsList extends Page
         $this->authorize('create', Patient::class);
 
         $this->validate([
-            'addForm_phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'addForm_firstName' => ['required', 'string', 'max:100'],
             'addForm_lastName' => ['required', 'string', 'max:100'],
             'addForm_middleName' => ['nullable', 'string', 'max:100'],
-            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['required', 'string', 'in:male,female'],
+            'addForm_dob' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'addForm_gender' => ['nullable', 'string', 'in:male,female'],
             'addForm_email' => ['nullable', 'email', 'max:255'],
         ], [
-            'addForm_phone.required' => 'Phone number is required.',
             'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_firstName.required' => 'First name is required.',
             'addForm_lastName.required' => 'Last name is required.',
-            'addForm_dob.required' => 'Date of birth is required.',
             'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_gender.required' => 'Gender is required.',
             'addForm_gender.in' => 'Gender must be either male or female.',
             'addForm_email.email' => 'Please enter a valid email address.',
         ]);
@@ -762,15 +817,24 @@ class PatientsList extends Page
 
         $email = trim($this->addForm_email);
         $middleName = trim($this->addForm_middleName);
+        $phone = trim($this->addForm_phone);
+        $dob = trim($this->addForm_dob);
+        $gender = trim($this->addForm_gender);
 
+        // Defaults mirror addExistingPatient's fallback for the DTO's
+        // non-null string fields. These NEVER overwrite a real value —
+        // they are only used when the therapist legitimately created
+        // the patient without that information at first encounter.
+        // The patient profile page exposes the same fields for later
+        // amendment.
         $data = new CreatePatientData(
             therapistUserId: (int) auth()->id(),
             firstName: trim($this->addForm_firstName),
             middleName: $middleName !== '' ? $middleName : null,
             lastName: trim($this->addForm_lastName),
-            dateOfBirth: $this->addForm_dob,
-            gender: $this->addForm_gender,
-            phone: trim($this->addForm_phone),
+            dateOfBirth: $dob !== '' ? $dob : '1990-01-01',
+            gender: $gender !== '' ? $gender : 'male',
+            phone: $phone,
             email: $email !== '' ? $email : null,
         );
 
@@ -824,7 +888,14 @@ class PatientsList extends Page
      *                 share a name. Null when the users row has no DOB.
      *  - `already_mine`: precomputed in the caller so the blade does
      *                 not have to re-issue an exists() query per card
-     *                 on every re-render.
+     *                 on every re-render. Derived from $patientRow:
+     *                 a non-null row means the user is already linked
+     *                 to the current therapist.
+     *  - `profile_url`: deep link to the existing patient's profile
+     *                 page, populated only when already_mine is true.
+     *                 Lets the result card act as a direct anchor for
+     *                 patients the therapist already owns, instead of
+     *                 forcing a close-modal → table-scroll round-trip.
      *
      * @return array{
      *     encrypted_user_id: string,
@@ -834,9 +905,10 @@ class PatientsList extends Page
      *     email: ?string,
      *     dob: ?string,
      *     already_mine: bool,
+     *     profile_url: ?string,
      * }
      */
-    private function buildResultPayload(User $user, bool $alreadyMine): array
+    private function buildResultPayload(User $user, ?Patient $patientRow): array
     {
         $firstName = (string) ($user->first_name ?? '');
         $middleName = (string) ($user->middle_name ?? '');
@@ -856,6 +928,12 @@ class PatientsList extends Page
             ? $rawEmail
             : null;
 
+        $alreadyMine = $patientRow !== null;
+
+        $profileUrl = $alreadyMine
+            ? '/physio-dashboard/patients/profile?patient_id='.EncryptedId::encode((int) $patientRow->id)
+            : null;
+
         return [
             'encrypted_user_id' => EncryptedId::encode((int) $user->id),
             'full_name' => $fullName,
@@ -864,6 +942,7 @@ class PatientsList extends Page
             'email' => $email,
             'dob' => $user->date_of_birth?->format('M d, Y'),
             'already_mine' => $alreadyMine,
+            'profile_url' => $profileUrl,
         ];
     }
 }

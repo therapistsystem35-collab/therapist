@@ -3,7 +3,13 @@
         href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
         rel="stylesheet"
     >
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
+    <div
+        x-data="{ createModalOpen: false }"
+        x-on:close-add-patient-modal.window="createModalOpen = false"
+        x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+    >
     <div class="physio-patients-layout patients-page fi-not-prose">
         {{--
             Top bar: status pills + table filter search + Add Patient button.
@@ -11,9 +17,9 @@
             Three completely separate controls. The pills and the table
             filter share the same `$search` / `$statusFilter` component
             state and only filter THIS therapist's patients. The Add
-            Patient button opens a dedicated Livewire-controlled modal
-            (defined at the bottom of this template) and never touches
-            the table filter.
+            Patient button opens the modal partial included at the
+            bottom of this template (Alpine-owned visibility) and
+            never touches the table filter.
         --}}
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
             <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -84,10 +90,15 @@
                 >
             </div>
 
-            {{-- Opens the dedicated Add Patient search modal below. --}}
+            {{--
+                Opens the dedicated Add Patient search modal below.
+                Visibility is owned by Alpine (`createModalOpen`) so the
+                button does not trigger a Livewire round-trip — the modal
+                is always in the DOM and toggles instantly.
+            --}}
             <button
                 type="button"
-                wire:click="openAddModal"
+                x-on:click="createModalOpen = true"
                 style="font-size:13px; font-weight:500; padding:8px 18px; border-radius:8px;
                        background:#1d4ed8; color:#ffffff; border:none; cursor:pointer;
                        white-space:nowrap; flex-shrink:0;"
@@ -292,367 +303,19 @@
         {{--
             Add Patient modal.
 
-            Visibility is owned exclusively by $showAddModal on the
-            Livewire component — no Alpine x-show, no JS toggling, no
-            wire:click.outside to close. The result-card branches
-            (results / toomany / notfound) and the matching action
-            buttons are all keyed off $searchState. The results branch
-            renders a scrollable list of up to 20 cards; each card
-            carries its own already_mine flag so the same template
-            handles both "add me" and "already yours" states without a
-            separate state value.
+            Renders via the shared <x-form-modal> component (see
+            `resources/views/components/form-modal.blade.php` and
+            `public/css/filament/form-modal.css`) which provides the
+            centred-overlay shell, focus trap, backdrop dismiss, and
+            Escape handling. Visibility is owned by the Alpine
+            `createModalOpen` flag on the wrapper above; the partial
+            consumes it via `alpine-show="createModalOpen"`. The
+            Livewire component still owns form state and the search
+            state machine; the partial wires its inputs to the
+            existing addForm_* properties unchanged.
         --}}
-        @if ($showAddModal)
-            <div
-                style="position:fixed; inset:0; z-index:50; display:flex; align-items:center;
-                       justify-content:center; background:rgba(0,0,0,0.4);"
-                wire:click.self="closeAddModal"
-            >
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="add-patient-modal-title"
-                    style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px;
-                           padding:28px 32px; width:100%; max-width:480px;
-                           max-height:90vh; overflow-y:auto;"
-                >
-                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                        <h3 id="add-patient-modal-title" style="font-size:16px; font-weight:600; color:#111827; margin:0;">Add patient</h3>
-                        <button
-                            type="button"
-                            wire:click="closeAddModal"
-                            aria-label="Close"
-                            style="background:none; border:none; cursor:pointer; color:#9ca3af; font-size:18px; line-height:1; padding:0;"
-                        >
-                            &times;
-                        </button>
-                    </div>
-                    <p style="font-size:13px; color:#9ca3af; margin:0 0 20px;">
-                        Fill in at least 2 fields to search.
-                        If no match is found, the entered data will be used to create a new patient.
-                    </p>
-
-                    <div style="margin-bottom:12px;">
-                        <label for="add-phone" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                            Phone number <span style="font-weight:400; text-transform:none; color:#9ca3af;">(optional)</span>
-                        </label>
-                        <input
-                            id="add-phone"
-                            type="tel"
-                            wire:model="addForm_phone"
-                            placeholder="+961... or leave blank to search by name"
-                            autocomplete="off"
-                            style="width:100%; padding:8px 12px; font-size:13px;
-                                   border:1px solid {{ $errors->has('addForm_phone') ? '#ef4444' : '#e5e7eb' }};
-                                   border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                            onfocus="this.style.borderColor='#3b82f6'"
-                            onblur="this.style.borderColor='{{ $errors->has('addForm_phone') ? '#ef4444' : '#e5e7eb' }}'"
-                        >
-                        @error('addForm_phone')
-                            <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
-                        <div>
-                            <label for="add-first-name" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                                First name
-                            </label>
-                            <input
-                                id="add-first-name"
-                                type="text"
-                                wire:model="addForm_firstName"
-                                placeholder="First name"
-                                autocomplete="off"
-                                style="width:100%; padding:8px 12px; font-size:13px;
-                                       border:1px solid {{ $errors->has('addForm_firstName') ? '#ef4444' : '#e5e7eb' }};
-                                       border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                                onfocus="this.style.borderColor='#3b82f6'"
-                                onblur="this.style.borderColor='{{ $errors->has('addForm_firstName') ? '#ef4444' : '#e5e7eb' }}'"
-                            >
-                            @error('addForm_firstName')
-                                <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label for="add-last-name" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                                Last name
-                            </label>
-                            <input
-                                id="add-last-name"
-                                type="text"
-                                wire:model="addForm_lastName"
-                                placeholder="Last name"
-                                autocomplete="off"
-                                style="width:100%; padding:8px 12px; font-size:13px;
-                                       border:1px solid {{ $errors->has('addForm_lastName') ? '#ef4444' : '#e5e7eb' }};
-                                       border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                                onfocus="this.style.borderColor='#3b82f6'"
-                                onblur="this.style.borderColor='{{ $errors->has('addForm_lastName') ? '#ef4444' : '#e5e7eb' }}'"
-                            >
-                            @error('addForm_lastName')
-                                <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom:12px;">
-                        <label for="add-middle-name" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                            Middle name <span style="font-weight:400; text-transform:none;">(optional)</span>
-                        </label>
-                        <input
-                            id="add-middle-name"
-                            type="text"
-                            wire:model="addForm_middleName"
-                            placeholder="Middle name"
-                            autocomplete="off"
-                            style="width:100%; padding:8px 12px; font-size:13px;
-                                   border:1px solid {{ $errors->has('addForm_middleName') ? '#ef4444' : '#e5e7eb' }};
-                                   border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                            onfocus="this.style.borderColor='#3b82f6'"
-                            onblur="this.style.borderColor='{{ $errors->has('addForm_middleName') ? '#ef4444' : '#e5e7eb' }}'"
-                        >
-                        @error('addForm_middleName')
-                            <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
-                        <div>
-                            <label for="add-dob" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                                Date of birth
-                            </label>
-                            <input
-                                id="add-dob"
-                                type="date"
-                                wire:model="addForm_dob"
-                                max="{{ now()->subDay()->toDateString() }}"
-                                style="width:100%; padding:8px 12px; font-size:13px;
-                                       border:1px solid {{ $errors->has('addForm_dob') ? '#ef4444' : '#e5e7eb' }};
-                                       border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                                onfocus="this.style.borderColor='#3b82f6'"
-                                onblur="this.style.borderColor='{{ $errors->has('addForm_dob') ? '#ef4444' : '#e5e7eb' }}'"
-                            >
-                            @error('addForm_dob')
-                                <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label for="add-gender" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                                Gender
-                            </label>
-                            <select
-                                id="add-gender"
-                                wire:model="addForm_gender"
-                                style="width:100%; padding:8px 12px; font-size:13px;
-                                       border:1px solid {{ $errors->has('addForm_gender') ? '#ef4444' : '#e5e7eb' }};
-                                       border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                            >
-                                <option value="">— Select —</option>
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
-                            </select>
-                            @error('addForm_gender')
-                                <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom:20px;">
-                        <label for="add-email" style="font-size:10px; font-weight:600; text-transform:uppercase; color:#9ca3af; letter-spacing:.06em; display:block; margin-bottom:4px;">
-                            Email <span style="font-weight:400; text-transform:none;">(optional)</span>
-                        </label>
-                        <input
-                            id="add-email"
-                            type="email"
-                            wire:model="addForm_email"
-                            placeholder="email@example.com"
-                            autocomplete="off"
-                            style="width:100%; padding:8px 12px; font-size:13px;
-                                   border:1px solid {{ $errors->has('addForm_email') ? '#ef4444' : '#e5e7eb' }};
-                                   border-radius:8px; color:#111827; background:#ffffff; outline:none;"
-                            onfocus="this.style.borderColor='#3b82f6'"
-                            onblur="this.style.borderColor='{{ $errors->has('addForm_email') ? '#ef4444' : '#e5e7eb' }}'"
-                        >
-                        @error('addForm_email')
-                            <p style="font-size:11px; color:#ef4444; margin:3px 0 0;">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    {{-- State 1: idle → primary action is the Search button. --}}
-                    @if ($searchState === 'idle')
-                        <button
-                            type="button"
-                            wire:click="searchPatient"
-                            wire:loading.attr="disabled"
-                            wire:target="searchPatient"
-                            style="width:100%; padding:9px; font-size:13px; font-weight:500;
-                                   border:none; border-radius:8px; background:#1d4ed8;
-                                   color:#ffffff; cursor:pointer;"
-                        >
-                            <span wire:loading.remove wire:target="searchPatient">Search</span>
-                            <span wire:loading wire:target="searchPatient">Searching…</span>
-                        </button>
-                    @endif
-
-                    {{--
-                        State 2: 1–20 candidate matches. Each card is
-                        either "Add" (not yet linked to this therapist)
-                        or "Your patient" (already linked) — the
-                        already_mine flag is precomputed inside
-                        searchPatient() so the same template covers
-                        both cases without two states.
-
-                        The list itself is fixed-height + scrollable so
-                        the modal does NOT grow vertically when 20
-                        results come back. A 320px viewport shows ~5
-                        cards before scrolling, which keeps the action
-                        buttons (Search again, etc.) on screen without
-                        the therapist having to scroll past the entire
-                        list to reach them.
-                    --}}
-                    @if ($searchState === 'results' && count($searchResults) > 0)
-                        <div style="margin-bottom:12px;">
-                            <p style="font-size:12px; color:#6b7280; margin-bottom:8px;">
-                                {{ count($searchResults) }}
-                                {{ count($searchResults) === 1 ? 'patient' : 'patients' }}
-                                found — select the correct one:
-                            </p>
-
-                            <div style="max-height:320px; overflow-y:auto; display:flex;
-                                        flex-direction:column; gap:8px; padding-right:4px;">
-                                @foreach ($searchResults as $result)
-                                    <div
-                                        wire:key="add-patient-result-{{ $result['encrypted_user_id'] }}"
-                                        style="border:1px solid {{ $result['already_mine'] ? '#bbf7d0' : '#e5e7eb' }};
-                                               border-radius:8px; padding:10px 12px;
-                                               background:{{ $result['already_mine'] ? '#f0fdf4' : '#ffffff' }};
-                                               display:flex; align-items:center;
-                                               justify-content:space-between; gap:12px;"
-                                    >
-                                        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                                            <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
-                                                        background:{{ $result['already_mine'] ? '#dcfce7' : '#dbeafe' }};
-                                                        color:{{ $result['already_mine'] ? '#166534' : '#1e40af' }};
-                                                        font-size:11px; font-weight:600;
-                                                        display:flex; align-items:center; justify-content:center;">
-                                                {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
-                                            </div>
-                                            <div style="min-width:0;">
-                                                <div style="font-size:13px; font-weight:500; color:#111827;
-                                                            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                                                    {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
-                                                </div>
-                                                <div style="font-size:11px; color:#6b7280; margin-top:1px;">
-                                                    @if (! empty($result['phone']))
-                                                        {{ $result['phone'] }}
-                                                    @endif
-                                                    @if (! empty($result['dob']))
-                                                        @if (! empty($result['phone'])) · @endif
-                                                        {{ $result['dob'] }}
-                                                    @endif
-                                                    @if (! empty($result['email']))
-                                                        @if (! empty($result['phone']) || ! empty($result['dob'])) · @endif
-                                                        {{ $result['email'] }}
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        @if ($result['already_mine'])
-                                            <span style="font-size:11px; font-weight:500; color:#16a34a;
-                                                         white-space:nowrap; flex-shrink:0;">
-                                                ✓ Your patient
-                                            </span>
-                                        @else
-                                            <button
-                                                type="button"
-                                                wire:click="addExistingPatient('{{ $result['encrypted_user_id'] }}')"
-                                                wire:loading.attr="disabled"
-                                                wire:target="addExistingPatient"
-                                                style="font-size:11px; font-weight:500; padding:5px 12px;
-                                                       border:none; border-radius:6px; background:#1d4ed8;
-                                                       color:#ffffff; cursor:pointer; white-space:nowrap;
-                                                       flex-shrink:0;"
-                                            >
-                                                Add
-                                            </button>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            wire:click="$set('searchState', 'idle')"
-                            style="width:100%; padding:8px; font-size:12px; font-weight:500;
-                                   border:1px solid #e5e7eb; border-radius:8px; background:#ffffff;
-                                   color:#6b7280; cursor:pointer;"
-                        >
-                            Search again
-                        </button>
-                    @endif
-
-                    {{--
-                        State 2b: > 20 matches. Showing a truncated
-                        subset would risk hiding the row the therapist
-                        is actually looking for, so the UI refuses to
-                        guess and asks for a narrower query instead.
-                    --}}
-                    @if ($searchState === 'toomany')
-                        <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px;
-                                    padding:12px 14px; margin-bottom:12px; text-align:center;">
-                            <p style="font-size:13px; color:#92400e; font-weight:500; margin:0 0 4px;">
-                                Too many results
-                            </p>
-                            <p style="font-size:12px; color:#b45309; margin:0;">
-                                More than 20 patients match. Add a date of birth, email,
-                                or more of the name to narrow the search.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            wire:click="$set('searchState', 'idle')"
-                            style="width:100%; padding:8px; font-size:12px; font-weight:500;
-                                   border:1px solid #e5e7eb; border-radius:8px; background:#ffffff;
-                                   color:#6b7280; cursor:pointer;"
-                        >
-                            Search again
-                        </button>
-                    @endif
-
-                    {{-- State 3: not found → offer to create with the entered data. --}}
-                    @if ($searchState === 'notfound')
-                        <div style="text-align:center; padding:8px 0 14px;">
-                            <p style="font-size:13px; color:#9ca3af; margin:0 0 14px;">
-                                No patient found with this information.
-                            </p>
-                            <button
-                                type="button"
-                                wire:click="createNewPatient"
-                                wire:loading.attr="disabled"
-                                wire:target="createNewPatient"
-                                style="width:100%; padding:9px; font-size:13px; font-weight:500;
-                                       border:none; border-radius:8px; background:#1d4ed8;
-                                       color:#ffffff; cursor:pointer;"
-                            >
-                                <span wire:loading.remove wire:target="createNewPatient">Create new patient with this info</span>
-                                <span wire:loading wire:target="createNewPatient">Creating…</span>
-                            </button>
-                        </div>
-                        <button
-                            type="button"
-                            wire:click="$set('searchState', 'idle')"
-                            style="width:100%; padding:8px; font-size:12px; font-weight:500;
-                                   border:1px solid #e5e7eb; border-radius:8px; background:#ffffff;
-                                   color:#6b7280; cursor:pointer; margin-top:6px;"
-                        >
-                            Search again
-                        </button>
-                    @endif
-                </div>
-            </div>
-        @endif
+        @include('filament.physio.pages.partials.add-patient-modal')
+    </div>
     </div>
 
     <script src="{{ asset('js/filament/filament/patients.js') }}?v={{ filemtime(public_path('js/filament/filament/patients.js')) }}"></script>
