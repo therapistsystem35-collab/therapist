@@ -16,7 +16,6 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 
 class PatientsList extends Page
@@ -481,16 +480,13 @@ class PatientsList extends Page
         $hasPhone = strlen($searchPhone) >= 4;
         $hasName = $searchFirst !== '' && $searchLast !== '';
 
-        $candidates = User::query()->whereHas('patient')->get();
-
-        if ($candidates->isEmpty()) {
-            $userIds = DB::table('patients')
-                ->whereNull('deleted_at')
-                ->distinct()
-                ->pluck('user_id');
-
-            $candidates = User::query()->whereIn('id', $userIds)->get();
-        }
+        // Delegated to the repository so this entire candidate set can
+        // be Redis-cached (2 min TTL, busted on patient creation). The
+        // modal needs the full system list because filtering happens
+        // in-memory across fuzzy phone/name/DOB/email criteria that
+        // SQL cannot express cleanly; pulling all candidates once per
+        // 120 s beats the previous N + 1-ish per-search whereHas scan.
+        $candidates = app(IPatientRepository::class)->allUsersWithPatients();
 
         // Filter pass — keep any candidate that matches at least one
         // criterion. The same loop is used both for filtering and as

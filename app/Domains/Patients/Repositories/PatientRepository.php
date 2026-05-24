@@ -13,11 +13,52 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class PatientRepository implements IPatientRepository
 {
+    /**
+     * TTL (seconds) for the per-therapist active patient count cache.
+     *
+     * Intentionally short — correctness over performance at this scale.
+     * Cache is also busted explicitly by PatientService and
+     * UnlinkPatientFromTherapistAction on every create/deactivate/
+     * reactivate/unlink. The TTL is just a safety net in case an
+     * invalidation path is added later and forgotten.
+     */
+    public const ACTIVE_COUNT_TTL_SECONDS = 60;
+
+    /**
+     * TTL (seconds) for the system-wide "users that own a patient row"
+     * list used by the Add Patient search modal. Short on purpose —
+     * any therapist creating a patient busts it explicitly, so this is
+     * only the safety-net upper bound.
+     */
+    public const PATIENT_USER_LIST_TTL_SECONDS = 120;
+
+    /**
+     * Cache key for the system-wide patient user list.
+     *
+     * NOTE: this cache stores decrypted Eloquent User models — Laravel
+     * serializes the model AFTER the encrypted-cast accessor has
+     * already run. Acceptable on trusted same-host Redis; revisit if
+     * Redis ever moves to an external host.
+     */
+    public const PATIENT_USER_LIST_KEY = 'system:patients_user_list';
+
+    /**
+     * Cache key for the per-therapist active patient count.
+     *
+     * Shared between this repository (which writes the cache) and
+     * PatientService / UnlinkPatientFromTherapistAction (which bust it
+     * on mutation). Always use this helper — never inline the key.
+     */
+    public static function activePatientCountKey(int $therapistProfileId): string
+    {
+        return "therapist:{$therapistProfileId}:active_patient_count";
+    }
     /**
      * Paginated patient list for the physio panel.
      *
@@ -148,10 +189,66 @@ class PatientRepository implements IPatientRepository
 
     public function countActiveForTherapist(int $therapistProfileId): int
     {
-        return Patient::query()
-            ->where('therapist_id', $therapistProfileId)
-            ->where('is_active', true)
-            ->count();
+        // Redis-backed cache. The dashboard hits this on every load,
+        // and the underlying COUNT(*) is the only query the panel
+        // actually needs to repeat at sub-second cadence. TTL is short
+        // (60s) and the key is also explicitly invalidated by the
+        // Service / Action layer on every create / activate / deactivate
+        // / unlink, so the cache cannot serve a stale number across a
+        // mutation in the same request cycle.
+        return (int) Cache::remember(
+            self::activePatientCountKey($therapistProfileId),
+            self::ACTIVE_COUNT_TTL_SECONDS,
+            fn (): int => Patient::query()
+                ->where('therapist_id', $therapistProfileId)
+                ->where('is_active', true)
+                ->count(),
+        );
+    }
+
+    /**
+     * Full system list of `users` rows that own (or have ever owned) a
+     * patients row. Powers the Add Patient search modal in the physio
+     * panel — that flow needs to scan every existing patient-user once,
+     * then filter in-memory across fuzzy phone/name/DOB/email criteria
+     * the SQL layer cannot express cleanly.
+     *
+     * Cached in Redis because:
+     *  1. The set changes only when a brand-new patient is created
+     *     (rare relative to search frequency).
+     *  2. Every therapist hitting the modal repeats the same query.
+     *
+     * Cache key is busted from PatientService::createForTherapist().
+     * TTL is short on purpose — if invalidation is ever missed, the
+     * worst case is a 2-minute window where a newly created patient
+     * does not yet appear in the search.
+     *
+     * Includes the legacy fallback against `patients.user_id` for
+     * deployments where the User → Patient hasOne relation cannot
+     * be eager-loaded (e.g. soft-deleted patient rows would otherwise
+     * hide their owning user); the second query only fires when the
+     * first returned zero rows.
+     */
+    public function allUsersWithPatients(): Collection
+    {
+        return Cache::remember(
+            self::PATIENT_USER_LIST_KEY,
+            self::PATIENT_USER_LIST_TTL_SECONDS,
+            function (): Collection {
+                $users = User::query()->whereHas('patient')->get();
+
+                if ($users->isEmpty()) {
+                    $userIds = DB::table('patients')
+                        ->whereNull('deleted_at')
+                        ->distinct()
+                        ->pluck('user_id');
+
+                    $users = User::query()->whereIn('id', $userIds)->get();
+                }
+
+                return $users;
+            },
+        );
     }
 
     public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection

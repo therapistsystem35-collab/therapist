@@ -65,6 +65,19 @@ interface IPatientRepository
 
     public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection;
 
+    /**
+     * Full system list of users that own (or have owned) a patients
+     * row. Backs the Add Patient search modal — needs the entire set
+     * up-front because the modal filters in-memory across phone /
+     * name / DOB / email with fuzzy matching the database cannot
+     * express cleanly.
+     *
+     * Implementations MUST cache this result and the cache MUST be
+     * invalidated whenever a new patient is created (see
+     * `App\Domains\Patients\Services\PatientService::createForTherapist`).
+     */
+    public function allUsersWithPatients(): Collection;
+
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**

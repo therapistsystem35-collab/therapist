@@ -9,9 +9,11 @@ use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -38,7 +40,7 @@ class PatientService implements IPatientService
         //      the search dropdown; reuse that users row untouched and only
         //      create a patients row. Identity fields on users are NEVER
         //      modified by the therapist here.
-        return DB::transaction(function () use ($data, $therapistId, $existingUserId): Patient {
+        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId): Patient {
             $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
             if ($resolvedTherapistId <= 0) {
@@ -97,6 +99,19 @@ class PatientService implements IPatientService
 
             return $this->patientRepository->findWithUser((int) $patient->id);
         });
+
+        // Cache invalidation lives AFTER the transaction commits — a
+        // rollback must never wipe a still-correct cached value.
+        //
+        //   * Per-therapist active count cache (60s TTL) — the new row
+        //     bumps this therapist's active count by one.
+        //   * System-wide patient user list (2 min TTL) — any therapist
+        //     opening the Add Patient search modal must immediately see
+        //     a newly created user, not wait out the TTL.
+        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+        return $patient;
     }
 
     public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient
@@ -197,6 +212,9 @@ class PatientService implements IPatientService
         abort_unless($patient !== null, 403);
 
         $patient->update(['is_active' => false]);
+
+        // Active-count cache is now stale for this therapist.
+        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -205,6 +223,9 @@ class PatientService implements IPatientService
         abort_unless($patient !== null, 403);
 
         $patient->update(['is_active' => true]);
+
+        // Active-count cache is now stale for this therapist.
+        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

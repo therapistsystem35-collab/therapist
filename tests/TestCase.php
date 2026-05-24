@@ -23,6 +23,21 @@ abstract class TestCase extends BaseTestCase
             );
         }
 
+        // The test environment now uses Redis for cache (see .env.testing),
+        // and Redis state survives between tests — unlike the array store
+        // it replaces. Without an explicit flush per test, cached entries
+        // written by an earlier test (per-therapist active patient count,
+        // the system:patients_user_list backing the Add Patient search
+        // modal, RateLimiter buckets, etc.) leak into the next test and
+        // silently corrupt assertions that depend on a fresh DB snapshot
+        // (RefreshDatabase resets the DB but never touched the cache).
+        //
+        // Cache::flush() targets only the configured cache store
+        // (REDIS_CACHE_DB = 1 in config/database.php), so queue jobs and
+        // any other Redis-backed state living on a different DB index
+        // are unaffected.
+        \Illuminate\Support\Facades\Cache::flush();
+
         $this->withoutMiddleware([
             ValidateCsrfToken::class,
             VerifyCsrfToken::class,

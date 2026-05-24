@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -39,5 +41,12 @@ class UnlinkPatientFromTherapistAction
             ->where('patient_id', $patient->id)
             ->where('therapist_id', $therapistProfileId)
             ->delete();
+
+        // The dashboard "Active patients" count for the unlinking
+        // therapist is now potentially stale (the patients row itself
+        // is left in place — see class docblock — but the displayed
+        // count can still drift if downstream callers ever start
+        // gating on the pivot row).
+        Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
     }
 }
