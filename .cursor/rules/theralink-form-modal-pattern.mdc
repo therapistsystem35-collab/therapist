@@ -1,28 +1,58 @@
 ---
-description: TheraLink unified fast form modals (Alpine + Livewire), design system, and dual validation
+description: Pattern A — TheraLink standard forms (Alpine + Livewire + tm-* modals). Mandatory default for new Admin/Physio modals.
 alwaysApply: true
 ---
 
-# TheraLink form modal pattern
+# Pattern A — TheraLink standard (mandatory default)
 
-All create/edit (and similar) forms inside **Admin** or **Physio** Filament panels MUST use this pattern. Reference implementation: therapists create modal (`Therapists` page + `AddTherapist.blade.php`).
+**All new create/edit modals** in **Admin** or **Physio** Filament panels MUST use **Pattern A**. This is the single consistent UI pattern for forms going forward.
 
-## Architecture (fast + DDD-safe)
+**Reference implementation:** `Therapists` page + `AddTherapist.blade.php` + `form-modal.css`.
 
-| Layer | Responsibility |
-|-------|----------------|
-| **Alpine.js** | Open/close visibility only (`x-show`) — instant, no server round-trip |
-| **Livewire (Filament Page)** | Form state (`$formData` array), validation, submit → DTO → Action |
-| **Blade** | `<x-form-modal>` + `tm-*` markup |
-| **Domain** | Business logic in Actions only; never in Blade or JS files |
+**Decision guide (full context):** `docs/sweid/forms/[02] overview_and_difference_ways_of_forms_used_to_decide.md`.
 
-### Forbidden for modals
+Other patterns (B Livewire-owned modal, C plan-modal + vanilla JS, G Filament `mountAction` schema) exist in the codebase for legacy or narrow cases — **do not add new instances** without an explicit migration plan and user approval. When touching a screen that still uses another pattern, prefer migrating to Pattern A.
 
-- `wire:click` / `$showModal` + `@if` to mount/unmount the modal (slow; full Livewire re-render)
-- Vanilla JS open/close files (`openModal()`, `display:none`, `data-*-open` triggers)
-- `novalidate` on modal forms (disables HTML5 submit blocking)
-- Calling Actions before `$this->validate()`
-- Filament Page logic beyond validation, DTO mapping, and notifications
+---
+
+## Backend (never changes — any pattern)
+
+UI pattern only changes how data is collected and how the modal opens. Persistence is always:
+
+```
+User input → Filament Page (thin) → validate → DTO → Action → Service/Repository → DB
+```
+
+- Business logic in **Actions** only; never in Blade, JS, or Filament form callbacks beyond mapping/validation.
+- Page: notifications, modal close events, `rules()`, DTO mapping — no domain rules or raw queries.
+
+---
+
+## Pattern A — layer responsibilities
+
+| Layer | Role |
+|-------|------|
+| **Alpine** | Open/close only (`createModalOpen` / `editModalOpen`) — `x-show`, instant, no server round-trip |
+| **Livewire** | `$formData` / `$createData` / `$editData`, `rules()`, `messages()`, `updated()` + `validateOnly`, submit method |
+| **Blade** | `<x-form-modal>` + `tm-*` classes (`form-modal.css`) |
+| **JS (optional)** | `TheraLinkFormValidator` + entity rules in `public/js/filament/{Entity}/{entity}-form.js` — gate before `$wire.save` |
+| **Domain** | DTO → Action |
+
+### Choose Pattern A when
+
+- New create/edit modal in Admin or Physio.
+- Standard fields (text, select, date, phone, email, etc.).
+- You want one visual system (`tm-*`) and instant modal open.
+
+### Forbidden for new modals
+
+- **Pattern B:** `$showModal` + `@if` to mount/unmount; `wire:click` to open modal.
+- **Pattern C (new):** Vanilla `openModal()`, `display:none`, `data-*-open`, plan-modal shell for greenfield features.
+- `novalidate` on forms (disables HTML5 submit blocking).
+- Calling Actions before `$this->validate()` (or equivalent validator on submit path).
+- Filament Page logic beyond validation, DTO mapping, and notifications.
+
+---
 
 ## File layout
 
@@ -32,7 +62,10 @@ resources/views/filament/{panel}/.../some-page.blade.php
 resources/views/filament/{panel}/.../partials/{entity}-form-modal.blade.php
 resources/views/components/form-modal.blade.php          # shared shell (do not fork)
 public/css/filament/form-modal.css                       # shared styles (do not fork)
+public/js/filament/{Entity}/{entity}-form.js             # optional — TheraLinkFormValidator only
 ```
+
+---
 
 ## Modal shell (required)
 
@@ -41,9 +74,10 @@ public/css/filament/form-modal.css                       # shared styles (do not
 
 ```blade
 <div
-    x-data="{ createModalOpen: false }"
+    x-data="{ createModalOpen: false, editModalOpen: false }"
     x-on:close-{entity}-modal.window="createModalOpen = false"
-    x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+    x-on:close-{entity}-edit-modal.window="editModalOpen = false"
+    x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
 >
 ```
 
@@ -66,19 +100,29 @@ public/css/filament/form-modal.css                       # shared styles (do not
 >
 ```
 
-6. On success, PHP dispatches `close-{entity}-modal` and calls `resetCreateForm()`.
+6. On request end (success or handled failure): PHP dispatches `close-{entity}-modal` (or edit variant) and calls `resetCreateForm()` / `resetEditForm()` as appropriate.
 
-### `resetCreateForm()` (Page)
+### `resetCreateForm()` / `resetEditForm()` (Page)
 
 ```php
 public function resetCreateForm(): void
 {
     $this->resetValidation();
-    $this->reset('formData'); // or createData / editData
+    $this->reset('formData'); // or createData
+}
+
+public function resetEditForm(): void
+{
+    $this->resetValidation();
+    $this->reset('editData');
 }
 ```
 
 Close (X, Cancel, backdrop, Escape) runs Alpine hide + `$wire.resetCreateForm()` in background via `form-modal` (already wired).
+
+Reset on close via Alpine: `x-on:close-{entity}-modal.window="$wire.resetCreateForm()"`.
+
+---
 
 ## Form markup (required classes)
 
@@ -87,15 +131,22 @@ Close (X, Cancel, backdrop, Escape) runs Alpine hide + `$wire.resetCreateForm()`
 - Inputs: `tm-input`, invalid state `@error('formData.x') is-invalid @enderror`
 - Errors: `@error('formData.x')<span class="tm-error">{{ $message }}</span>@enderror`
 - Footer: `tm-footer`, `tm-btn tm-btn--cancel`, `tm-btn tm-btn--primary`
-- Submit: `wire:submit="saveEntity"`, `wire:loading.attr="disabled"`, `wire:target="saveEntity"`
+- Submit: `wire:submit="saveEntity"` **or** `x-on:submit.prevent="submitCreate()"` when JS gate is used; always `wire:loading.attr="disabled"` + `wire:target="saveEntity"`
 
 Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly needed).
 
-## Dual validation (mandatory)
+---
 
-### 1) Frontend (instant feedback + block bad submit)
+## Validation (PHP authoritative; client improves UX)
 
-**A. HTML5 (no `novalidate`)** — mirror backend constraints on every input:
+| Layer | Pattern A |
+|-------|-----------|
+| HTML5 | Required on inputs (no `novalidate`); mirror backend constraints |
+| Livewire | `updated()` → `validateOnly` for `formData.*` / `createData.*` / `editData.*` |
+| JS (optional) | `TheraLinkFormValidator` + `validateAll($wire.formData)` before `$wire.save` |
+| PHP (required) | `rules()` + `messages()`; `$this->validate()` (or `Validator::make`) before Action |
+
+### HTML5 attributes (mirror backend)
 
 | Field type | HTML5 attributes |
 |------------|------------------|
@@ -107,29 +158,29 @@ Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly neede
 | Number | `type="number"`, `min`, `max` |
 | Select | `required`, empty placeholder option |
 
-**B. Livewire per-field (red text under input)** — in Page:
+### Livewire per-field
 
 ```php
 public function updated(string $propertyName, mixed $value = null): void
 {
-    if (! str_starts_with($propertyName, 'formData.')) {
+    if (! str_starts_with($propertyName, 'formData.')
+        && ! str_starts_with($propertyName, 'createData.')
+        && ! str_starts_with($propertyName, 'editData.')) {
         return;
     }
     $this->validateOnly($propertyName);
 }
 ```
 
-**C. Client-side gate (required for modals)** — use `TheraLinkFormValidator` + form-specific rules in `public/js/filament/{Entity}/{entity}-form.js`. Form uses `x-on:submit.prevent="submitCreate()"` which calls `validateAll($wire.formData)` and **does not** call `$wire.save` until client passes. Show errors with `<x-form-field-error field="…" wire-key="formData.…" />` and `x-bind:class="{ 'is-invalid': fieldInvalid('…') }"`.
+### Optional JS gate
 
-**D. Submit** — first line of save method MUST be `$this->validate();`. If validation fails, modal stays open; errors render via `@error`.
+When using `TheraLinkFormValidator`: form `x-on:submit.prevent="submitCreate()"` calls `validateAll($wire.formData)` and does **not** call `$wire.save` until client passes. Use `<x-form-field-error field="…" wire-key="formData.…" />` and `x-bind:class="{ 'is-invalid': fieldInvalid('…') }"`.
 
 Do not call Actions or persist when validation fails.
 
-### 2) Backend (authoritative)
+### Default backend rules
 
-Define `protected function rules(): array` and `protected function messages(): array` on the Page (or dedicated FormRequest if extracted later).
-
-**Default rules** (apply unless the user prompt overrides for that feature):
+Define `protected function rules(): array` and `protected function messages(): array` on the Page.
 
 | Field | Rules |
 |-------|--------|
@@ -147,9 +198,11 @@ Define `protected function rules(): array` and `protected function messages(): a
 | Boolean | `boolean` |
 | File (medical) | `nullable`, `file`, `mimes:pdf,jpg,jpeg,png`, `max:10240` |
 
-Prefix keys with the form array name: `formData.email`, `createData.phone`, etc.
+Prefix keys with the form array name: `formData.email`, `createData.phone`, `editData.first_name`, etc.
 
-**User prompt overrides**: When asked to add a modal, apply defaults above, then merge/override rules stated in that prompt (stricter is fine; never weaken medical/security rules without explicit ask).
+**User prompt overrides:** Apply defaults above, then merge stricter rules from the prompt; never weaken medical/security rules without explicit ask.
+
+---
 
 ## Submit flow (create example)
 
@@ -182,34 +235,53 @@ public function submitNewEntity(array $data): void
 }
 ```
 
-Reset form on close via Alpine: `x-on:close-{entity}-modal.window="$wire.resetCreateForm()"`.
+First line of save methods that use Livewire submit directly: `$this->validate();` then DTO → Action.
 
-## Edit modals
+---
+
+## Edit modals (Pattern A)
 
 - Use `editModalOpen` + `close-{entity}-edit-modal` event name.
 - `wire:reset-method="resetEditForm"`.
-- Pre-fill via `openEditModal(int $id)`: load model, map to `editData`, set Alpine open from button: `x-on:click="$wire.openEditModal(id).then(() => editModalOpen = true)"` OR set data in Livewire then `editModalOpen = true` in one click with `$wire.openEditModal(id)` that only sets data (Alpine open on same click after wire returns — prefer load-on-open with single `$wire` call that only fills data; open stays Alpine instant if data already on row).
+- Pre-fill: prefer row data from Blade (no round-trip); otherwise one `$wire.openEditModal(id)` that only fills `editData`, then Alpine `editModalOpen = true` on the same click after data returns.
 
-Preferred edit open: pass row data from Blade to avoid extra round-trip when possible; otherwise one `$wire` call to load, then Alpine `editModalOpen = true`.
+```blade
+x-on:click="$wire.openEditModal({{ $id }}).then(() => editModalOpen = true)"
+```
+
+Use Pattern A for **both** create and edit on the same entity when possible — avoid mixing plan-modal (C) or Filament Action (G) on the same screen without a migration plan.
+
+---
 
 ## Confirm / delete dialogs
 
-Use `<x-confirm-modal>` (same Alpine `x-show` pattern as form modals — **never** `wire:click` to open).
+Use `<x-confirm-modal>` (same Alpine `x-show` pattern — **never** `wire:click` to open).
 
 - Open instantly: pass row data from Blade into Alpine (`openDeleteModal(id, @js($name))`).
 - Confirm: `await $wire.confirmDeleteEntity(id)` — server runs only on confirm.
-- Close on response: PHP dispatches `close-{entity}-modal`; Alpine `closeDeleteModal()` clears state.
+- Close on response: PHP dispatches `close-{entity}-modal`; Alpine clears state.
 
 Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resources only.
 
-## Checklist for every new modal
+---
+
+## Checklist for every new modal (Pattern A)
 
 - [ ] `form-modal.css` linked
-- [ ] Alpine `x-data` + instant open; modal always in DOM
+- [ ] Alpine `createModalOpen` / `editModalOpen` + instant open; modal always in DOM
 - [ ] `<x-form-modal alpine-show wire-reset-method>`
 - [ ] No `novalidate`; HTML5 attrs match backend
 - [ ] `wire:model.blur` + `validateOnly` in `updated()`
 - [ ] `@error` + `tm-error` under every field
-- [ ] `rules()` + `messages()`; `$this->validate()` before Action
-- [ ] DTO → Action; notification; dispatch close event
-- [ ] No modal-specific `.js` files
+- [ ] `rules()` + `messages()`; validate before Action
+- [ ] DTO → Action; notification; dispatch close event on request end
+- [ ] Optional JS only if `TheraLinkFormValidator` gate is needed — not for open/close
+- [ ] No new Pattern B/C modals; no `plan-modal__` / vanilla open for greenfield
+
+---
+
+## Related
+
+- `docs/sweid/forms/[01] overview_of_current_forms_types.md` — inventory
+- `docs/sweid/forms/[02] overview_and_difference_ways_of_forms_used_to_decide.md` — patterns B–G and when not to use them
+- `.cursor/rules/theralink-ddd-laravel-architecture.mdc` — Actions, DTOs, layers
