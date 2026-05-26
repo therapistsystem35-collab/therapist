@@ -67,30 +67,100 @@
 
             {{-- Scope toggle (only on patient profile export) --}}
             @if (! empty($showScopeToggle))
-                <div style="display:inline-flex; background:#f3f4f6; border:1px solid #e5e7eb;
-                            border-radius:8px; padding:3px; gap:2px; margin-bottom:16px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;">
+
+                    {{-- Full record card --}}
                     <button
                         type="button"
                         x-on:click="setScope('full')"
                         :style="scope === 'full'
-                            ? 'background:#ffffff; color:#111827; box-shadow:0 1px 2px rgba(0,0,0,0.06);'
-                            : 'background:transparent; color:#6b7280;'"
-                        style="font-size:12px; font-weight:500; padding:6px 14px;
-                               border-radius:6px; border:none; cursor:pointer; transition:background .15s, color .15s, box-shadow .15s;"
+                            ? 'border-color:#185fa5; background:linear-gradient(135deg,#eaf2fb 0%,#f0f7ff 100%); box-shadow:0 0 0 3px rgba(24,95,165,.12), 0 2px 8px rgba(24,95,165,.10);'
+                            : 'border-color:#e5e7eb; background:#fafafa; box-shadow:none;'"
+                        style="position:relative; display:flex; flex-direction:column; align-items:flex-start;
+                               gap:6px; padding:14px 14px 12px;
+                               border:2px solid; border-radius:12px; cursor:pointer;
+                               text-align:left; transition:all .2s ease;"
                     >
-                        Full record
+                        {{-- Icon badge --}}
+                        <span
+                            :style="scope === 'full'
+                                ? 'background:#185fa5; color:#fff;'
+                                : 'background:#e5e7eb; color:#6b7280;'"
+                            style="display:inline-flex; align-items:center; justify-content:center;
+                                   width:30px; height:30px; border-radius:8px; transition:all .2s ease;"
+                        >
+                            <i class="ti ti-file-text" style="font-size:15px;" aria-hidden="true"></i>
+                        </span>
+
+                        <span
+                            :style="scope === 'full' ? 'color:#185fa5;' : 'color:#374151;'"
+                            style="font-size:13px; font-weight:600; line-height:1.2; transition:color .2s ease;"
+                        >Full record</span>
+
+                        <span style="font-size:10.5px; color:#9ca3af; font-weight:400; line-height:1.35;">
+                            All sections &amp; history
+                        </span>
+
+                        {{-- Active check mark --}}
+                        <span
+                            x-show="scope === 'full'"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-75"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            style="position:absolute; top:10px; right:10px;
+                                   width:18px; height:18px; border-radius:50%;
+                                   background:#185fa5; display:flex; align-items:center; justify-content:center;"
+                        >
+                            <i class="ti ti-check" style="font-size:11px; color:#fff;" aria-hidden="true"></i>
+                        </span>
                     </button>
+
+                    {{-- Cases only card --}}
                     <button
                         type="button"
                         x-on:click="setScope('case')"
                         :style="scope === 'case'
-                            ? 'background:#ffffff; color:#111827; box-shadow:0 1px 2px rgba(0,0,0,0.06);'
-                            : 'background:transparent; color:#6b7280;'"
-                        style="font-size:12px; font-weight:500; padding:6px 14px;
-                               border-radius:6px; border:none; cursor:pointer; transition:background .15s, color .15s, box-shadow .15s;"
+                            ? 'border-color:#185fa5; background:linear-gradient(135deg,#eaf2fb 0%,#f0f7ff 100%); box-shadow:0 0 0 3px rgba(24,95,165,.12), 0 2px 8px rgba(24,95,165,.10);'
+                            : 'border-color:#e5e7eb; background:#fafafa; box-shadow:none;'"
+                        style="position:relative; display:flex; flex-direction:column; align-items:flex-start;
+                               gap:6px; padding:14px 14px 12px;
+                               border:2px solid; border-radius:12px; cursor:pointer;
+                               text-align:left; transition:all .2s ease;"
                     >
-                        Cases only
+                        {{-- Icon badge --}}
+                        <span
+                            :style="scope === 'case'
+                                ? 'background:#185fa5; color:#fff;'
+                                : 'background:#e5e7eb; color:#6b7280;'"
+                            style="display:inline-flex; align-items:center; justify-content:center;
+                                   width:30px; height:30px; border-radius:8px; transition:all .2s ease;"
+                        >
+                            <i class="ti ti-folders" style="font-size:15px;" aria-hidden="true"></i>
+                        </span>
+
+                        <span
+                            :style="scope === 'case' ? 'color:#185fa5;' : 'color:#374151;'"
+                            style="font-size:13px; font-weight:600; line-height:1.2; transition:color .2s ease;"
+                        >Cases only</span>
+
+                        <span style="font-size:10.5px; color:#9ca3af; font-weight:400; line-height:1.35;">
+                            Sessions &amp; notes
+                        </span>
+
+                        {{-- Active check mark --}}
+                        <span
+                            x-show="scope === 'case'"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-75"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            style="position:absolute; top:10px; right:10px;
+                                   width:18px; height:18px; border-radius:50%;
+                                   background:#185fa5; display:flex; align-items:center; justify-content:center;"
+                        >
+                            <i class="ti ti-check" style="font-size:11px; color:#fff;" aria-hidden="true"></i>
+                        </span>
                     </button>
+
                 </div>
             @endif
 
