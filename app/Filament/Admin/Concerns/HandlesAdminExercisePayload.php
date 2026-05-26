@@ -20,8 +20,7 @@ use Illuminate\Validation\ValidationException;
 trait HandlesAdminExercisePayload
 {
     /**
-     * Realistic limits kept in sync with the frontend Alpine validator
-     * ({@see public/js/filament/admin/admin-exercises.js LIMITS}).
+     * Realistic limits kept in sync with admin exercise form HTML5 attributes.
      */
     private const ADMIN_EXERCISE_NAME_MAX = 120;
 
@@ -65,8 +64,8 @@ trait HandlesAdminExercisePayload
     protected function adminExerciseCreaterRules(bool $forUpdate = false): array
     {
         $types = $forUpdate
-            ? ['none', 'me', 'therapist', 'other']
-            : ['none', 'me', 'therapist'];
+            ? ['me', 'therapist', 'other']
+            : ['me', 'therapist'];
 
         return [
             'creater_type' => ['required', Rule::in($types)],
@@ -145,6 +144,8 @@ trait HandlesAdminExercisePayload
 
             if (($validated['creater_type'] ?? '') === 'therapist') {
                 $validated['is_default'] = false;
+            } elseif (($validated['creater_type'] ?? '') === 'me') {
+                $validated['is_default'] = true;
             }
         } else {
             $resolvedUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
@@ -186,7 +187,7 @@ trait HandlesAdminExercisePayload
 
         if ($withCreater) {
             if (! isset($payload['creater_type']) || ! is_string($payload['creater_type'])) {
-                $payload['creater_type'] = 'none';
+                $payload['creater_type'] = 'me';
             } else {
                 $payload['creater_type'] = strtolower(trim($payload['creater_type']));
             }
@@ -215,6 +216,8 @@ trait HandlesAdminExercisePayload
 
             if ($payload['creater_type'] === 'therapist') {
                 $payload['is_default'] = false;
+            } elseif ($payload['creater_type'] === 'me') {
+                $payload['is_default'] = true;
             }
         }
 
@@ -253,6 +256,93 @@ trait HandlesAdminExercisePayload
      *     notSpecified: string,
      * }
      */
+    protected function adminExerciseNotSpecifiedValue(): string
+    {
+        return self::ADMIN_EXERCISE_NOT_SPECIFIED;
+    }
+
+    /**
+     * Maps an admin library card row to Livewire {@see editData} for Pattern A modals.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  list<int>  $therapistUserIds
+     * @return array<string, mixed>
+     */
+    protected function editDataFromLibraryRow(array $row, ?int $currentUserId, array $therapistUserIds): array
+    {
+        $notSpecified = self::ADMIN_EXERCISE_NOT_SPECIFIED;
+
+        $selectOrNotSpecified = static function (?string $value) use ($notSpecified): string {
+            $trimmed = trim((string) ($value ?? ''));
+
+            return $trimmed !== '' ? $trimmed : $notSpecified;
+        };
+
+        $uid = $row['user_id'] ?? null;
+        $uid = $uid === null || $uid === '' ? null : (int) $uid;
+
+        $createrType = 'me';
+        $createrTherapistUserId = '';
+        $createrOtherLabel = '';
+
+        if ($uid !== null) {
+            if ($currentUserId !== null && $uid === $currentUserId) {
+                $createrType = 'me';
+            } elseif (in_array($uid, $therapistUserIds, true)) {
+                $createrType = 'therapist';
+                $createrTherapistUserId = (string) $uid;
+            } else {
+                $createrType = 'other';
+                $createrOtherLabel = (string) ($row['creater_owner_label'] ?? 'Linked user #'.$uid);
+            }
+        }
+
+        $isDefault = (bool) ($row['is_default'] ?? false);
+        if ($createrType === 'me') {
+            $isDefault = true;
+        } elseif ($createrType === 'therapist') {
+            $isDefault = false;
+        }
+
+        return [
+            'name' => (string) ($row['name'] ?? ''),
+            'desc' => (string) ($row['desc'] ?? ''),
+            'instructions' => (string) ($row['instructions'] ?? ''),
+            'target_munscle' => $selectOrNotSpecified(isset($row['target_munscle']) ? (string) $row['target_munscle'] : null),
+            'body_area' => $selectOrNotSpecified(isset($row['body_area']) ? (string) $row['body_area'] : null),
+            'difficulety_klevel' => $selectOrNotSpecified(isset($row['difficulety_klevel']) ? (string) $row['difficulety_klevel'] : null),
+            'equipment_needed' => (string) ($row['equipment_needed'] ?? ''),
+            'creater_type' => $createrType,
+            'creater_therapist_user_id' => $createrTherapistUserId,
+            'creater_other_label' => $createrOtherLabel,
+            'is_active' => (bool) ($row['is_active'] ?? true),
+            'is_default' => $isDefault,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function defaultAdminExerciseCreateData(): array
+    {
+        $notSpecified = self::ADMIN_EXERCISE_NOT_SPECIFIED;
+
+        return [
+            'name' => '',
+            'desc' => '',
+            'instructions' => '',
+            'target_munscle' => $notSpecified,
+            'body_area' => $notSpecified,
+            'difficulety_klevel' => $notSpecified,
+            'equipment_needed' => '',
+            'creater_type' => 'me',
+            'creater_therapist_user_id' => '',
+            'creater_other_label' => '',
+            'is_active' => true,
+            'is_default' => true,
+        ];
+    }
+
     protected function adminExerciseFormLimitsForView(): array
     {
         return [

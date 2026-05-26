@@ -177,6 +177,21 @@ select.tm-input {
     cursor: pointer;
 }
 
+textarea.tm-input,
+.tm-input--textarea {
+    height: auto;
+    min-height: 5.5rem;
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.tm-input--readonly-check {
+    pointer-events: none;
+    cursor: default;
+}
+
 .tm-input.is-invalid {
     border-color: #ef4444;
 }

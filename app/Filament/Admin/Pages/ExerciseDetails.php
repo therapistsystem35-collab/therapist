@@ -21,6 +21,7 @@ use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -67,6 +68,9 @@ class ExerciseDetails extends Page
      */
     public array $adminExerciseCreaterTherapists = [];
 
+    /** @var array<string, mixed> */
+    public array $editData = [];
+
     public function mount(
         ITherapistUserSelectRepository $therapistUserSelectRepository,
         ?int $exerciseId = null,
@@ -100,6 +104,250 @@ class ExerciseDetails extends Page
         $this->exerciseName = (string) $exercise->name;
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($exercise);
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
+        $this->syncEditDataFromExercise();
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    public function adminExerciseFormLimits(): array
+    {
+        return $this->adminExerciseFormLimitsForView();
+    }
+
+    protected function rules(): array
+    {
+        $base = $this->adminExercisePayloadRules();
+        $createrEdit = $this->adminExerciseCreaterRules(true);
+
+        $rules = [];
+
+        foreach ($base as $field => $fieldRules) {
+            $rules['editData.'.$field] = $fieldRules;
+        }
+
+        foreach ($createrEdit as $field => $fieldRules) {
+            $rules['editData.'.$field] = $fieldRules;
+        }
+
+        return $rules;
+    }
+
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if (str_starts_with($propertyName, 'editData.')) {
+            $this->validateOnly($propertyName);
+        }
+
+        if ($propertyName === 'editData.creater_type') {
+            $this->syncCreaterTypeSideEffects();
+        }
+    }
+
+    public function resetEditForm(): void
+    {
+        $this->resetValidation();
+        $this->syncEditDataFromExercise();
+    }
+
+    public function updateExercise(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $exercise = Exercise::query()->find($this->exerciseId);
+
+        if ($exercise === null) {
+            Notification::make()
+                ->title('Exercise not found. Refresh the page.')
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-edit-exercise-details-modal');
+
+            return;
+        }
+
+        $this->authorize('update', $exercise);
+
+        try {
+            $this->validate();
+            $resolved = $this->validateAdminExerciseUpdatePayload($exercise, $this->editData);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+
+        $validated = $resolved['validated'];
+        $createrUserId = $resolved['resolved_user_id'];
+
+        $dto = new UpdateExerciseData(
+            id: $this->exerciseId,
+            name: trim((string) $validated['name']),
+            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
+            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
+            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
+            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
+            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
+            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
+            userId: $createrUserId,
+            isActive: (bool) $validated['is_active'],
+            isDefault: (bool) $validated['is_default'],
+        );
+
+        try {
+            app(UpdateExerciseAction::class)->execute($dto);
+        } catch (ModelNotFoundException) {
+            Notification::make()
+                ->title('Exercise not found. Refresh the page.')
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-edit-exercise-details-modal');
+
+            return;
+        } catch (Throwable $e) {
+            report($e);
+
+            Notification::make()
+                ->title(config('app.debug') ? $e->getMessage() : 'Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+
+            throw $e;
+        }
+
+        $this->refreshExerciseDetails();
+
+        Notification::make()
+            ->title('Exercise updated successfully')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-edit-exercise-details-modal');
+        $this->dispatch('admin-exercise-details-updated', exercise: $this->exercise);
+    }
+
+    public function confirmDeleteExercise(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $exercise = Exercise::query()->find($this->exerciseId);
+
+        if ($exercise === null) {
+            Notification::make()
+                ->title('Exercise not found. Refresh the page.')
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-delete-exercise-details-modal');
+
+            return;
+        }
+
+        $this->authorize('delete', $exercise);
+
+        try {
+            app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: $this->exerciseId));
+        } catch (ExerciseCannotBeDeleted $e) {
+            Notification::make()
+                ->title($e->getMessage())
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-delete-exercise-details-modal');
+
+            return;
+        } catch (ModelNotFoundException) {
+            Notification::make()
+                ->title('Exercise not found. Refresh the page.')
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-delete-exercise-details-modal');
+
+            return;
+        } catch (Throwable $e) {
+            report($e);
+
+            Notification::make()
+                ->title(config('app.debug') ? $e->getMessage() : 'Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+
+            throw $e;
+        }
+
+        Notification::make()
+            ->title('Exercise deleted')
+            ->success()
+            ->send();
+
+        $this->redirect(Exercises::getUrl(panel: 'admin'));
+    }
+
+    private function notifyValidationFailure(ValidationException $exception): void
+    {
+        $messages = collect($exception->errors())
+            ->flatten()
+            ->take(4)
+            ->implode("\n");
+
+        Notification::make()
+            ->title('Please fix the highlighted fields')
+            ->body($messages !== '' ? $messages : null)
+            ->danger()
+            ->send();
+    }
+
+    private function syncEditDataFromExercise(): void
+    {
+        $therapistUserIds = array_map(
+            static fn (array $therapist): int => (int) $therapist['user_id'],
+            $this->adminExerciseCreaterTherapists,
+        );
+
+        $this->editData = $this->editDataFromLibraryRow(
+            $this->exercise,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            $therapistUserIds,
+        );
+    }
+
+    private function syncCreaterTypeSideEffects(): void
+    {
+        if ($this->editData['creater_type'] === 'me') {
+            $this->editData['is_default'] = true;
+        } elseif ($this->editData['creater_type'] === 'therapist') {
+            $this->editData['is_default'] = false;
+        }
+
+        if ($this->editData['creater_type'] !== 'therapist') {
+            $this->editData['creater_therapist_user_id'] = '';
+        }
+
+        if ($this->editData['creater_type'] !== 'other') {
+            $this->editData['creater_other_label'] = '';
+        }
+    }
+
+    private function refreshExerciseDetails(): void
+    {
+        $fresh = Exercise::query()
+            ->withCount(['images', 'sessionExercises'])
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+            ])
+            ->find($this->exerciseId);
+
+        if ($fresh === null) {
+            return;
+        }
+
+        $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($fresh);
+        $this->exerciseName = (string) $fresh->name;
+        $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
+        $this->syncEditDataFromExercise();
     }
 
     /**
@@ -154,122 +402,6 @@ class ExerciseDetails extends Page
             ],
             'stats' => AdminExerciseSessionUsageStatsPresenter::toArray($rawStats),
             'therapist_filter_options' => $repository->therapistFilterOptionsForExercise($exerciseId),
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array{
-     *     ok: bool,
-     *     exercise?: array<string, mixed>,
-     *     error?: string,
-     * }
-     */
-    public function updateExercise(int $id, array $payload): array
-    {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
-        $exercise = Exercise::query()->find($id);
-
-        if ($exercise === null) {
-            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
-        }
-
-        $this->authorize('update', $exercise);
-
-        try {
-            $resolved = $this->validateAdminExerciseUpdatePayload($exercise, $payload);
-        } catch (ValidationException $exception) {
-            $first = collect($exception->errors())->flatten()->first() ?? 'Please check the form and try again.';
-
-            return ['ok' => false, 'error' => $first];
-        }
-
-        $validated = $resolved['validated'];
-        $createrUserId = $resolved['resolved_user_id'];
-
-        $dto = new UpdateExerciseData(
-            id: $id,
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
-            isDefault: (bool) $validated['is_default'],
-        );
-
-        try {
-            app(UpdateExerciseAction::class)->execute($dto);
-        } catch (ModelNotFoundException) {
-            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
-        } catch (Throwable $e) {
-            report($e);
-
-            $body = config('app.debug')
-                ? $e->getMessage()
-                : 'Something went wrong. Please try again.';
-
-            return ['ok' => false, 'error' => $body];
-        }
-
-        $fresh = Exercise::query()
-            ->withCount(['images', 'sessionExercises'])
-            ->with([
-                'createrUser:id,first_name,middle_name,last_name,email',
-            ])
-            ->find($id);
-
-        if ($fresh === null) {
-            return ['ok' => false, 'error' => 'Exercise not found after update.'];
-        }
-
-        $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($fresh);
-        $this->exerciseName = (string) $fresh->name;
-
-        return [
-            'ok' => true,
-            'exercise' => $this->exercise,
-        ];
-    }
-
-    /**
-     * @return array{ok: bool, redirect?: string, error?: string}
-     */
-    public function deleteExercise(int $id): array
-    {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
-        $exercise = Exercise::query()->find($id);
-
-        if ($exercise === null) {
-            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
-        }
-
-        $this->authorize('delete', $exercise);
-
-        try {
-            app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: $id));
-        } catch (ExerciseCannotBeDeleted $e) {
-            return ['ok' => false, 'error' => $e->getMessage()];
-        } catch (ModelNotFoundException) {
-            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
-        } catch (Throwable $e) {
-            report($e);
-
-            $body = config('app.debug')
-                ? $e->getMessage()
-                : 'Something went wrong. Please try again.';
-
-            return ['ok' => false, 'error' => $body];
-        }
-
-        return [
-            'ok' => true,
-            'redirect' => Exercises::getUrl(panel: 'admin'),
         ];
     }
 

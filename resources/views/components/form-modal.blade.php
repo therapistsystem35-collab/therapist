@@ -5,13 +5,20 @@
     'alpineShow' => null,
     'wireResetMethod' => 'resetCreateForm',
     'lockWhen' => null,
+    'alpineCloseMethod' => null,
 ])
 
 @php
     $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
-    $closeAction = $alpineShow !== null
-        ? "if ({$lockGuard}) { {$alpineShow} = false; \$wire.{$wireResetMethod}(); }"
-        : "if ({$lockGuard}) { \$wire.{$wireResetMethod}(); }";
+
+    if ($alpineCloseMethod !== null) {
+        $closeAction = "if ({$lockGuard}) { {$alpineCloseMethod}(); }";
+    } elseif ($alpineShow !== null) {
+        $closeAction = "if ({$lockGuard}) { {$alpineShow} = false; \$wire.{$wireResetMethod}(); }";
+    } else {
+        $closeAction = "if ({$lockGuard}) { \$wire.{$wireResetMethod}(); }";
+    }
+
     $escapeAction = $alpineShow !== null
         ? "{$alpineShow} && ({$closeAction})"
         : $closeAction;

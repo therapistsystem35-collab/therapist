@@ -72,7 +72,44 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function adminExerciseFormPayload(array $overrides = []): array
 {
-    // ..
+    $base = [
+        'name' => '',
+        'desc' => '',
+        'instructions' => '',
+        'target_munscle' => 'Not specified',
+        'body_area' => 'Not specified',
+        'difficulety_klevel' => 'Not specified',
+        'equipment_needed' => '',
+        'creater_type' => 'me',
+        'creater_therapist_user_id' => '',
+        'creater_other_label' => '',
+        'is_active' => true,
+        'is_default' => true,
+    ];
+
+    $merged = array_merge($base, $overrides);
+
+    foreach (['target_munscle', 'body_area', 'difficulety_klevel'] as $key) {
+        if (($merged[$key] ?? null) === null) {
+            $merged[$key] = 'Not specified';
+        }
+    }
+
+    foreach (['desc', 'instructions', 'equipment_needed'] as $key) {
+        if (($merged[$key] ?? null) === null) {
+            $merged[$key] = '';
+        }
+    }
+
+    if (($merged['creater_therapist_user_id'] ?? null) === null) {
+        $merged['creater_therapist_user_id'] = '';
+    }
+
+    return $merged;
 }

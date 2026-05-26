@@ -58,14 +58,21 @@
 
 ---
 
-## Pattern D — Alpine `x-model` + JS submit — 4
+## Pattern D — Alpine `x-model` + JS submit — 2
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
-| Admin | Exercises | Create |
-| Admin | Exercise details | Edit, delete |
 | Physio | Exercises | Create |
 | Physio | Exercise details | Edit, delete |
+
+---
+
+## Pattern A — Livewire form modal (migrated) — Admin Exercises
+
+| Panel | Screen | Form / modal |
+|-------|--------|----------------|
+| Admin | Exercises | Create, edit (list) |
+| Admin | Exercise details | Edit, delete |
 
 ---
 

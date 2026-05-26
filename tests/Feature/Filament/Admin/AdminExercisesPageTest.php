@@ -13,7 +13,7 @@ it('allows admins to create an exercise from the admin exercises page', function
     $this->actingAs($admin);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', adminExerciseFormPayload([
             'name' => 'Platform Neutral Row',
             'desc' => 'Scapular stability.',
             'instructions' => 'Slow eccentric.',
@@ -22,17 +22,17 @@ it('allows admins to create an exercise from the admin exercises page', function
             'difficulety_klevel' => 'Intermediate',
             'equipment_needed' => 'Cable',
             'is_active' => true,
-            'is_default' => false,
-        ]);
+        ]))
+        ->call('createExercise');
 
     $row = Exercise::query()->where('name', 'Platform Neutral Row')->first();
 
     expect($row)->not->toBeNull()
         ->and((bool) $row->is_active)->toBeTrue()
-        ->and((bool) $row->is_default)->toBeFalse()
+        ->and((bool) $row->is_default)->toBeTrue()
         ->and($row->body_area)->toBe('Shoulder')
         ->and($row->difficulety_klevel)->toBe('Intermediate')
-        ->and($row->user_id)->toBeNull();
+        ->and($row->user_id)->toBe((int) $admin->getKey());
 });
 
 it('allows admins to update an exercise from the admin exercises page', function (): void {
@@ -52,7 +52,8 @@ it('allows admins to update an exercise from the admin exercises page', function
     ]);
 
     Livewire::test(Exercises::class)
-        ->call('updateExercise', (int) $row->getKey(), [
+        ->set('editingExerciseId', (int) $row->getKey())
+        ->set('editData', adminExerciseFormPayload([
             'name' => 'Updated Movement',
             'desc' => 'New description',
             'instructions' => 'Brace core.',
@@ -62,7 +63,8 @@ it('allows admins to update an exercise from the admin exercises page', function
             'equipment_needed' => 'Band',
             'is_active' => false,
             'is_default' => false,
-        ]);
+        ]))
+        ->call('updateExercise');
 
     $row->refresh();
 
@@ -78,17 +80,11 @@ it('does not create an exercise when admin validation fails', function (): void 
     $this->actingAs($admin);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', adminExerciseFormPayload([
             'name' => '',
             'desc' => 'Missing name',
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ]))
+        ->call('createExercise');
 
     expect(Exercise::query()->where('desc', 'Missing name')->exists())->toBeFalse();
 });
@@ -100,17 +96,8 @@ it('rejects names exceeding the admin name length limit', function (): void {
     $longName = str_repeat('A', 121);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
-            'name' => $longName,
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ->set('createData', adminExerciseFormPayload(['name' => $longName]))
+        ->call('createExercise');
 
     expect(Exercise::query()->where('name', $longName)->exists())->toBeFalse();
 });
@@ -122,17 +109,11 @@ it('rejects descriptions exceeding the admin description length limit', function
     $longDesc = str_repeat('d', 1001);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', adminExerciseFormPayload([
             'name' => 'Valid Name For Long Desc',
             'desc' => $longDesc,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ]))
+        ->call('createExercise');
 
     expect(Exercise::query()->where('name', 'Valid Name For Long Desc')->exists())->toBeFalse();
 });
@@ -142,17 +123,8 @@ it('stores Not specified select values as null when creating an exercise', funct
     $this->actingAs($admin);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
-            'name' => 'Bilateral Stance Hold',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => 'Not specified',
-            'body_area' => 'Not specified',
-            'difficulety_klevel' => 'Not specified',
-            'equipment_needed' => '',
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ->set('createData', adminExerciseFormPayload(['name' => 'Bilateral Stance Hold']))
+        ->call('createExercise');
 
     $row = Exercise::query()->where('name', 'Bilateral Stance Hold')->first();
 
@@ -180,17 +152,9 @@ it('maps Not specified select values to null when updating an exercise', functio
     ]);
 
     Livewire::test(Exercises::class)
-        ->call('updateExercise', (int) $row->getKey(), [
-            'name' => 'Seed Movement',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => 'Not specified',
-            'body_area' => 'Not specified',
-            'difficulety_klevel' => 'Not specified',
-            'equipment_needed' => '',
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ->set('editingExerciseId', (int) $row->getKey())
+        ->set('editData', adminExerciseFormPayload(['name' => 'Seed Movement']))
+        ->call('updateExercise');
 
     $row->refresh();
 
@@ -205,20 +169,12 @@ it('stores the logged-in admin user_id when creater is me', function (): void {
     $this->actingAs($admin);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', adminExerciseFormPayload([
             'name' => 'Creater Me Exercise',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
             'creater_type' => 'me',
             'creater_me_user_id' => (int) $admin->getKey(),
-            'creater_therapist_user_id' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ]))
+        ->call('createExercise');
 
     $row = Exercise::query()->where('name', 'Creater Me Exercise')->first();
 
@@ -234,19 +190,12 @@ it('stores the selected therapist user_id when creater is therapist', function (
     $this->actingAs($admin);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', adminExerciseFormPayload([
             'name' => 'Creater Therapist Exercise',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
             'creater_type' => 'therapist',
-            'creater_therapist_user_id' => (int) $therapistUser->getKey(),
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+            'creater_therapist_user_id' => (string) $therapistUser->getKey(),
+        ]))
+        ->call('createExercise');
 
     $row = Exercise::query()->where('name', 'Creater Therapist Exercise')->first();
 
@@ -260,19 +209,12 @@ it('does not create an exercise when therapist creater is missing a therapist id
     $this->actingAs($admin);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', adminExerciseFormPayload([
             'name' => 'Missing Therapist Creater',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
             'creater_type' => 'therapist',
-            'creater_therapist_user_id' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+            'creater_therapist_user_id' => '',
+        ]))
+        ->call('createExercise');
 
     expect(Exercise::query()->where('name', 'Missing Therapist Creater')->exists())->toBeFalse();
 });
@@ -295,20 +237,13 @@ it('updates creater to the logged-in admin when editing with creater me', functi
     ]);
 
     Livewire::test(Exercises::class)
-        ->call('updateExercise', (int) $row->getKey(), [
+        ->set('editingExerciseId', (int) $row->getKey())
+        ->set('editData', adminExerciseFormPayload([
             'name' => 'Owner Switch',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
             'creater_type' => 'me',
             'creater_me_user_id' => (int) $admin->getKey(),
-            'creater_therapist_user_id' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ]))
+        ->call('updateExercise');
 
     $row->refresh();
 
@@ -334,19 +269,13 @@ it('preserves a non-therapist non-admin user_id when updating with creater other
     ]);
 
     Livewire::test(Exercises::class)
-        ->call('updateExercise', (int) $row->getKey(), [
+        ->set('editingExerciseId', (int) $row->getKey())
+        ->set('editData', adminExerciseFormPayload([
             'name' => 'Orphan Owner Renamed',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
             'creater_type' => 'other',
-            'creater_therapist_user_id' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+            'creater_other_label' => 'Linked user #'.$other->getKey(),
+        ]))
+        ->call('updateExercise');
 
     $row->refresh();
 

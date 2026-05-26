@@ -355,8 +355,8 @@ it('deletes an exercise from the admin details page when allowed', function (): 
     ]);
 
     Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('deleteExercise', (int) $exercise->getKey())
-        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true && ($result['redirect'] ?? '') !== '');
+        ->call('confirmDeleteExercise')
+        ->assertRedirect();
 
     expect(Exercise::query()->find($exercise->getKey()))->toBeNull();
 });
@@ -402,7 +402,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
     ]);
 
     Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('updateExercise', (int) $exercise->getKey(), [
+        ->set('editData', adminExerciseFormPayload([
             'name' => 'Renamed Stance',
             'desc' => 'new desc',
             'instructions' => 'Brace core.',
@@ -412,7 +412,8 @@ it('updates the exercise via the admin details Livewire method and persists the 
             'equipment_needed' => 'Resistance band',
             'is_active' => false,
             'is_default' => false,
-        ]);
+        ]))
+        ->call('updateExercise');
 
     $exercise->refresh();
 
@@ -444,17 +445,8 @@ it('does not update when admin details validation fails on the edit form', funct
     ]);
 
     Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('updateExercise', (int) $exercise->getKey(), [
-            'name' => '',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => null,
-            'body_area' => null,
-            'difficulety_klevel' => null,
-            'equipment_needed' => null,
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ->set('editData', adminExerciseFormPayload(['name' => '']))
+        ->call('updateExercise');
 
     $exercise->refresh();
 
@@ -478,17 +470,8 @@ it('maps Not specified to null when updating from the details page', function ()
     ]);
 
     Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('updateExercise', (int) $exercise->getKey(), [
-            'name' => 'Reset Probe',
-            'desc' => null,
-            'instructions' => null,
-            'target_munscle' => 'Not specified',
-            'body_area' => 'Not specified',
-            'difficulety_klevel' => 'Not specified',
-            'equipment_needed' => '',
-            'is_active' => true,
-            'is_default' => true,
-        ]);
+        ->set('editData', adminExerciseFormPayload(['name' => 'Reset Probe']))
+        ->call('updateExercise');
 
     $exercise->refresh();
 
