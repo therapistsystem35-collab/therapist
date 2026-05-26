@@ -51,7 +51,7 @@ it('lets an admin create a subscription plan', function () {
         ->set('createData', validPlanCreatePayload())
         ->call('createPlan')
         ->assertHasNoErrors()
-        ->assertDispatched('close-add-plan');
+        ->assertDispatched('close-add-subscription-plan-modal');
 
     $plan = SubscriptionPlan::query()->where('name', 'Pro')->first();
 
@@ -132,7 +132,7 @@ it('lets an admin update an existing plan', function () {
         ])
         ->call('updatePlan')
         ->assertHasNoErrors()
-        ->assertDispatched('close-edit-plan')
+        ->assertDispatched('close-edit-subscription-plan-modal')
         ->assertSet('editingPlanId', null);
 
     $fresh = $plan->fresh();
@@ -210,7 +210,7 @@ it('updatePlan returns silently when no plan is currently being edited', functio
     Livewire::test(SubscriptionPlans::class)
         ->call('updatePlan')
         ->assertHasNoErrors()
-        ->assertNotDispatched('close-edit-plan');
+        ->assertNotDispatched('close-edit-subscription-plan-modal');
 });
 
 it('forbids non-admin users from updating a plan', function () {

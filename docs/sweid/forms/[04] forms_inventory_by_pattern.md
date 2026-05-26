@@ -5,15 +5,18 @@
 
 ---
 
-## Pattern A (standard) — 3
+## Pattern A (standard) — 6
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
 | Admin | Therapists | Create therapist |
 | Admin | Therapists | Delete confirm (`<x-confirm-modal>`) |
+| Admin | Subscription plans | Add plan |
+| Admin | Subscription plans | Edit plan (list + plan details) |
+| Admin | Plan details | Delete confirm (`<x-confirm-modal>`) |
 | Physio | Patients list | Add patient |
 
-**Refs:** `Therapists.php` + `AddTherapist.blade.php`; `PatientsList.php` + `add-patient-modal.blade.php`
+**Refs:** `Therapists.php` + `AddTherapist.blade.php`; `SubscriptionPlans.php` + `add/edit-subscription-plan-modal`; `PatientsList.php` + `add-patient-modal.blade.php`
 
 ---
 
@@ -44,17 +47,14 @@
 
 ---
 
-## Pattern C — plan-modal + vanilla JS — 4 (+1 shell)
+## Pattern C — plan-modal + vanilla JS — 2
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
-| Admin | Subscription plans | Add plan |
-| Admin | Subscription plans | Edit plan (list + plan details) |
 | Admin | Templates | Create template |
 | Admin | Therapist details | Edit therapist (UI disabled; code present) |
-| Admin | Plan details | Delete confirm (plan-modal styling only) |
 
-**Refs:** `AddPlanJS.js`, `EditPlanJS.js`, `AddTemplateJS.js`, `EditTherapistJS.js`
+**Refs:** `AddTemplateJS.js`, `EditTherapistJS.js`
 
 ---
 
@@ -102,10 +102,10 @@
 
 | Pattern | Surfaces | Action |
 |---------|----------|--------|
-| A | 3 | Keep |
+| A | 6 | Keep |
 | B | 5 | Migrate to A |
 | B hybrid | 8 | Migrate to A |
-| C | 4 + 1 shell | Migrate to A |
+| C | 2 | Migrate to A |
 | D | 4 | Migrate or keep D for heavy client UX |
 | E | 5 | Optional `tm-*`; not modal rewrites |
 | F | 2 | Keep F; optional shared input styles |

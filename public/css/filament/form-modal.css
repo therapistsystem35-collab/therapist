@@ -255,6 +255,12 @@ select.tm-input {
     pointer-events: none;
 }
 
+.tm-form-body:disabled .tm-input,
+.tm-form-body:disabled select.tm-input,
+.tm-form-body:disabled textarea.tm-input {
+    cursor: not-allowed;
+}
+
 .tm-modal--confirm {
     max-width: 28rem;
 }

@@ -1,6 +1,7 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/subscription-plans.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     @php
         /**
@@ -58,11 +59,26 @@
         };
     @endphp
 
+    <div
+        x-data="{
+            createModalOpen: false,
+            editModalOpen: false,
+            planCreateSubmitting: false,
+            planEditSubmitting: false,
+        }"
+        x-on:close-add-subscription-plan-modal.window="createModalOpen = false"
+        x-on:close-edit-subscription-plan-modal.window="editModalOpen = false"
+        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
+    >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card subscription-plans-page">
             <section class="subscription-plans-page__toolbar" aria-label="Plans toolbar">
                 <div class="subscription-plans-page__toolbar-left">
-                    <button class="subscription-plans-page__primary-btn" type="button" data-ap-open>
+                    <button
+                        class="subscription-plans-page__primary-btn"
+                        type="button"
+                        x-on:click="createModalOpen = true"
+                    >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 5v14"></path>
                             <path d="M5 12h14"></path>
@@ -256,9 +272,9 @@
                                     <button
                                         class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $stateClass }}"
                                         type="button"
-                                        wire:click="openEditPlan({{ (int) $plan->id }})"
                                         wire:loading.attr="disabled"
-                                        wire:target="openEditPlan"
+                                        wire:target="openEditPlan({{ (int) $plan->id }})"
+                                        x-on:click="$wire.openEditPlan({{ (int) $plan->id }}).then(() => editModalOpen = true)"
                                     >
                                         <span wire:loading.remove wire:target="openEditPlan({{ (int) $plan->id }})">Edit</span>
                                         <span wire:loading wire:target="openEditPlan({{ (int) $plan->id }})">Loading…</span>
@@ -409,11 +425,9 @@
         </div>
     </div>
 
-    @include('filament.admin.SubscriptionPlansPage.AddPlan')
-    @include('filament.admin.SubscriptionPlansPage.EditPlan')
+    @include('filament.admin.pages.partials.add-subscription-plan-modal')
+    @include('filament.admin.pages.partials.edit-subscription-plan-modal')
+    </div>
 
-    <script src="{{ asset('js/filament/SubscriptionPlans/PlanValidationJS.js') }}"></script>
-    <script src="{{ asset('js/filament/SubscriptionPlans/AddPlanJS.js') }}"></script>
-    <script src="{{ asset('js/filament/SubscriptionPlans/EditPlanJS.js') }}"></script>
     <script src="{{ asset('js/filament/SubscriptionPlans/PlanStatusFilterJS.js') }}"></script>
 </x-filament::page>

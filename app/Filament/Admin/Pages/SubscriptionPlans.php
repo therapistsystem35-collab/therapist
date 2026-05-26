@@ -178,6 +178,29 @@ class SubscriptionPlans extends Page
         return $out;
     }
 
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if (! str_starts_with($propertyName, 'createData.')
+            && ! str_starts_with($propertyName, 'editData.')) {
+            return;
+        }
+
+        $this->validateOnly($propertyName);
+    }
+
+    public function resetCreateForm(): void
+    {
+        $this->resetValidation();
+        $this->resetCreateData();
+    }
+
+    public function resetEditForm(): void
+    {
+        $this->resetValidation();
+        $this->editingPlanId = null;
+        $this->resetEditData();
+    }
+
     public function createPlan(): void
     {
         $this->authorize('create', SubscriptionPlan::class);
@@ -188,6 +211,7 @@ class SubscriptionPlans extends Page
             $this->validate($this->createOnlyRules());
         } catch (ValidationException $e) {
             $this->notifyValidationFailure($e);
+
             throw $e;
         }
 
@@ -197,12 +221,12 @@ class SubscriptionPlans extends Page
 
         $this->resetCreateData();
 
-        $this->dispatch('close-add-plan');
-
         Notification::make()
             ->title('Subscription plan created successfully')
             ->success()
             ->send();
+
+        $this->dispatch('close-add-subscription-plan-modal');
     }
 
     public function openEditPlan(int $planId): void
@@ -233,7 +257,6 @@ class SubscriptionPlans extends Page
         ];
 
         $this->resetErrorBag();
-        $this->dispatch('open-edit-plan');
     }
 
     public function updatePlan(): void
@@ -252,6 +275,7 @@ class SubscriptionPlans extends Page
             $this->validate($this->editOnlyRules());
         } catch (ValidationException $e) {
             $this->notifyValidationFailure($e);
+
             throw $e;
         }
 
@@ -262,12 +286,12 @@ class SubscriptionPlans extends Page
         $this->editingPlanId = null;
         $this->resetEditData();
 
-        $this->dispatch('close-edit-plan');
-
         Notification::make()
             ->title('Subscription plan updated successfully')
             ->success()
             ->send();
+
+        $this->dispatch('close-edit-subscription-plan-modal');
     }
 
     private function notifyValidationFailure(ValidationException $e): void

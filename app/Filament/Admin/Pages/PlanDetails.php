@@ -148,7 +148,22 @@ class PlanDetails extends Page
         ];
 
         $this->resetErrorBag();
-        $this->dispatch('open-edit-plan');
+    }
+
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if (! str_starts_with($propertyName, 'editData.')) {
+            return;
+        }
+
+        $this->validateOnly($propertyName);
+    }
+
+    public function resetEditForm(): void
+    {
+        $this->resetValidation();
+        $this->editingPlanId = null;
+        $this->resetEditData();
     }
 
     public function updatePlan(): void
@@ -181,9 +196,9 @@ class PlanDetails extends Page
         $this->editingPlanId = null;
         $this->resetEditData();
 
-        $this->dispatch('close-edit-plan');
-
         $this->planName = (string) $this->planRepository->findById($this->planId)->name;
+
+        $this->dispatch('close-edit-subscription-plan-modal');
 
         Notification::make()
             ->title('Subscription plan updated successfully')
@@ -205,7 +220,7 @@ class PlanDetails extends Page
                 ->danger()
                 ->send();
 
-            $this->dispatch('plan-delete-rejected');
+            $this->dispatch('close-delete-subscription-plan-modal');
 
             return;
         }

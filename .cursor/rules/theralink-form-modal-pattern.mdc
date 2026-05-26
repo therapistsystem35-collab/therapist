@@ -131,9 +131,83 @@ Reset on close via Alpine: `x-on:close-{entity}-modal.window="$wire.resetCreateF
 - Inputs: `tm-input`, invalid state `@error('formData.x') is-invalid @enderror`
 - Errors: `@error('formData.x')<span class="tm-error">{{ $message }}</span>@enderror`
 - Footer: `tm-footer`, `tm-btn tm-btn--cancel`, `tm-btn tm-btn--primary`
-- Submit: `wire:submit="saveEntity"` **or** `x-on:submit.prevent="submitCreate()"` when JS gate is used; always `wire:loading.attr="disabled"` + `wire:target="saveEntity"`
+- Submit: **instant Alpine busy state** (required) — see [Submit UX (required)](#submit-ux-required) below
+- **Do not** use `wire:loading` / `wire:loading.remove` on modal primary buttons (delayed + morph flash)
 
 Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly needed).
+
+---
+
+## Submit UX (required)
+
+`wire:loading` waits for the Livewire round-trip before showing busy UI and causes the modal to **flash** when the DOM morphs. Pattern A modals must use **Alpine `*Submitting` flags on the page wrapper** (same scope as `createModalOpen`).
+
+### Page wrapper (example)
+
+```blade
+<div
+    x-data="{
+        createModalOpen: false,
+        editModalOpen: false,
+        entityCreateSubmitting: false,
+        entityEditSubmitting: false,
+    }"
+    x-on:close-entity-modal.window="createModalOpen = false"
+    x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
+>
+```
+
+- On **success**, PHP dispatches `close-*-modal`; Alpine listener sets `*ModalOpen = false` only (no `$wire.reset*` — PHP already reset form data before dispatch).
+- On **cancel / X / backdrop / Escape**, `<x-form-modal>` calls `$wire.resetCreateForm()` / `resetEditForm()`.
+
+### Modal shell
+
+```blade
+<x-form-modal
+    alpine-show="createModalOpen"
+    lock-when="entityCreateSubmitting"
+    wire-reset-method="resetCreateForm"
+>
+```
+
+`lock-when` must reference a variable on the **page** `x-data` (modal chrome is outside the form).
+
+### Form submit (no `wire:submit`)
+
+```blade
+<form
+    x-on:submit.prevent="
+        if (entityCreateSubmitting) return;
+        if (! $el.reportValidity()) return;
+        entityCreateSubmitting = true;
+        $wire.saveEntity().finally(() => { entityCreateSubmitting = false });
+    "
+>
+    <fieldset class="tm-form-body" x-bind:disabled="entityCreateSubmitting">
+        {{-- fields --}}
+    </fieldset>
+    <div class="tm-footer">
+        <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="entityCreateSubmitting" …>Cancel</button>
+        <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="entityCreateSubmitting">
+            <span x-show="! entityCreateSubmitting">Save</span>
+            <span x-show="entityCreateSubmitting" x-cloak>Saving…</span>
+        </button>
+    </div>
+</form>
+```
+
+- `entityCreateSubmitting = true` runs **synchronously** on click — button shows “Saving…” immediately.
+- `fieldset` + `lock-when` block close and second submits while the request runs.
+- Use `x-show` + `x-cloak` for labels — never `wire:loading` on modal actions.
+
+### With `TheraLinkFormValidator` (therapist create)
+
+Set `submitting = true` only **after** client `validateAll()` passes, then `await $wire.submitNewEntity(data)`; `lock-when="submitting"` still on page scope (validator `x-data` on form — hoist `submitting` to page `x-data` if the modal shell must lock).
+
+### PHP
+
+- Validate before Action; on validation failure keep modal open (do not dispatch close).
+- On success: reset form array in PHP → toast → `dispatch('close-*-modal')` (Alpine closes only).
 
 ---
 
@@ -206,7 +280,7 @@ Prefix keys with the form array name: `formData.email`, `createData.phone`, `edi
 
 ## Submit flow (create example)
 
-When the **request ends** (success or failure): **close modal** + **status toast**. Never leave the modal open in a loading state.
+On **success**: reset form in PHP → toast → `dispatch('close-*-modal')` (Alpine sets `*ModalOpen = false` only). On **validation failure**: toast, modal stays open, Alpine `*Submitting` cleared in `.finally()`.
 
 ```php
 public function submitNewEntity(array $data): void
@@ -249,6 +323,8 @@ First line of save methods that use Livewire submit directly: `$this->validate()
 x-on:click="$wire.openEditModal({{ $id }}).then(() => editModalOpen = true)"
 ```
 
+**Edit on a card grid:** never use `wire:target="openEditPlan"` without the plan id — Livewire will show loading on **every** Edit button. Scope it: `wire:target="openEditPlan({{ $id }})"`, or drop `wire:loading` on Edit and open the modal with Alpine first.
+
 Use Pattern A for **both** create and edit on the same entity when possible — avoid mixing plan-modal (C) or Filament Action (G) on the same screen without a migration plan.
 
 ---
@@ -275,6 +351,9 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 - [ ] `@error` + `tm-error` under every field
 - [ ] `rules()` + `messages()`; validate before Action
 - [ ] DTO → Action; notification; dispatch close event on request end
+- [ ] Page `x-data`: `*Submitting` flags; `lock-when` on `<x-form-modal>`
+- [ ] Submit via Alpine + `$wire.method().finally()` — no `wire:submit`, no `wire:loading` on modal buttons
+- [ ] Close event resets modal open only; PHP resets form on success; `$wire.reset*` on cancel/close
 - [ ] Optional JS only if `TheraLinkFormValidator` gate is needed — not for open/close
 - [ ] No new Pattern B/C modals; no `plan-modal__` / vanilla open for greenfield
 
