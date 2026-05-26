@@ -2,52 +2,98 @@
 
 namespace App\Domains\Appointments\Models;
 
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Models\User;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Therapists\Models\TherapistProfile;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AppointmentSchedule extends Model
 {
-    use HasFactory;
+    protected $table = 'appointment_schedules';
 
     protected $fillable = [
         'therapist_id',
-        'user_id',
+        'patient_id',
+        'injury_id',
         'date',
-        'start_time',
-        'end_time',
-        'title',
-        'desc',
+        'time',
+        'duration',
+        'type',
         'status',
-        'location',
-        'cancellation_reason',
-        'cancelled_at',
+        'notes',
+        'workout_session_id',
     ];
+
+    // ─── Casts ────────────────────────────────────────────────────────────────
 
     protected function casts(): array
     {
         return [
-            'date' => 'date',
-            'start_time' => 'datetime:H:i',
-            'end_time' => 'datetime:H:i',
-            'cancelled_at' => 'datetime',
+            'status'   => AppointmentStatus::class,
+            'type'     => AppointmentType::class,
+            'date'     => 'date',
+            'duration' => 'integer',
         ];
     }
 
-    public function therapist(): BelongsTo
+    // ─── Relationships ────────────────────────────────────────────────────────
+
+    public function therapistProfile(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'therapist_id');
+        return $this->belongsTo(TherapistProfile::class, 'therapist_id');
     }
 
     public function patient(): BelongsTo
     {
-        return $this->belongsTo(Patient::class, 'user_id', 'user_id');
+        return $this->belongsTo(Patient::class, 'patient_id');
     }
 
-    public function user(): BelongsTo
+    public function injury(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Injury::class, 'injury_id');
+    }
+
+    public function workoutSession(): BelongsTo
+    {
+        return $this->belongsTo(WorkoutSession::class, 'workout_session_id');
+    }
+
+    // ─── Helper methods ───────────────────────────────────────────────────────
+
+    /**
+     * Returns the Carbon datetime when this appointment ends.
+     * Combines date + time + duration minutes.
+     * Used by: AutoCloseAppointmentsJob, UI display.
+     */
+    public function endTime(): Carbon
+    {
+        $start = Carbon::parse(
+            $this->date->format('Y-m-d') . ' ' . $this->time
+        );
+
+        return $start->addMinutes($this->duration);
+    }
+
+    /**
+     * Returns true if the appointment end time has already passed.
+     * Used by: AutoCloseAppointmentsJob to decide whether to auto-complete.
+     */
+    public function isPast(): bool
+    {
+        return $this->endTime()->isPast();
+    }
+
+    /**
+     * Returns true if no further status transitions are possible.
+     * Delegates to the enum — single source of truth.
+     */
+    public function isTerminal(): bool
+    {
+        return $this->status->isTerminal();
     }
 }

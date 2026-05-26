@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Appointments\Repositories;
+
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class AppointmentRepository implements IAppointmentRepository
+{
+    /**
+     * Lightweight payload for the month-view calendar dots.
+     * Returns one row per (date, status) pair with an aggregate count —
+     * no eager loads, no patient/injury joins.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function getForMonth(int $therapistId, int $year, int $month): Collection
+    {
+        $start = sprintf('%04d-%02d-01', $year, $month);
+        $end   = Carbon::parse($start)->endOfMonth()->toDateString();
+
+        return AppointmentSchedule::query()
+            ->select('date', 'status', DB::raw('count(*) as total'))
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$start, $end])
+            ->groupBy('date', 'status')
+            ->get();
+    }
+
+    /**
+     * Full appointments inside an inclusive [$start, $end] range with
+     * patient name and injury title eager-loaded for the week grid.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function getForRange(int $therapistId, string $start, string $end): Collection
+    {
+        return AppointmentSchedule::query()
+            ->select('appointment_schedules.*')
+            ->with([
+                'patient.user:id,first_name,last_name',
+                'injury:id,title',
+            ])
+            ->where('appointment_schedules.therapist_id', $therapistId)
+            ->whereBetween('appointment_schedules.date', [$start, $end])
+            ->orderBy('appointment_schedules.date')
+            ->orderBy('appointment_schedules.time')
+            ->get();
+    }
+
+    /**
+     * Full appointments for a single date with eager-loaded patient
+     * name and injury title for the day grid.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function getForDate(int $therapistId, string $date): Collection
+    {
+        return AppointmentSchedule::query()
+            ->select('appointment_schedules.*')
+            ->with([
+                'patient.user:id,first_name,last_name',
+                'injury:id,title',
+            ])
+            ->where('appointment_schedules.therapist_id', $therapistId)
+            ->whereDate('appointment_schedules.date', $date)
+            ->orderBy('appointment_schedules.time')
+            ->get();
+    }
+
+    /**
+     * Locate an appointment by id scoped to its owning therapist.
+     * Returns null for not found OR wrong therapist — callers must
+     * treat both the same way. Never aborts; never throws.
+     */
+    public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule
+    {
+        return AppointmentSchedule::query()
+            ->whereKey($id)
+            ->where('therapist_id', $therapistId)
+            ->first();
+    }
+
+    /**
+     * Persist a new appointment row. Status is force-set to
+     * AppointmentStatus::Confirmed and workout_session_id to null —
+     * the repository is the last defense against dirty inputs here.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function create(array $data): AppointmentSchedule
+    {
+        $data['status']             = AppointmentStatus::Confirmed->value;
+        $data['workout_session_id'] = null;
+
+        return AppointmentSchedule::query()->create($data);
+    }
+
+    /**
+     * Update mutable fields on an existing appointment.
+     * Status, therapist_id, patient_id, and workout_session_id are
+     * stripped — each has its own dedicated mutation path.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function update(int $id, array $data): AppointmentSchedule
+    {
+        unset(
+            $data['status'],
+            $data['therapist_id'],
+            $data['patient_id'],
+            $data['workout_session_id'],
+        );
+
+        $appointment = AppointmentSchedule::query()->findOrFail($id);
+        $appointment->update($data);
+
+        return $appointment->fresh();
+    }
+
+    /**
+     * Persist a status transition. Stores the backed string value of
+     * the enum — never the enum itself. The service layer is
+     * responsible for verifying the transition is legal first.
+     */
+    public function updateStatus(int $id, AppointmentStatus $status): void
+    {
+        AppointmentSchedule::query()
+            ->whereKey($id)
+            ->update(['status' => $status->value]);
+    }
+
+    /**
+     * Hard-delete an appointment row. No soft delete is used.
+     */
+    public function delete(int $id): void
+    {
+        AppointmentSchedule::query()->whereKey($id)->delete();
+    }
+
+    /**
+     * Stat-card count: total non-cancelled, non-noshow appointments
+     * in the inclusive [$start, $end] window for the therapist.
+     */
+    public function countForWeek(int $therapistId, string $start, string $end): int
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$start, $end])
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+                AppointmentStatus::NoShow->value,
+            ])
+            ->count();
+    }
+
+    /**
+     * Stat-card count: appointments matching $status inside the
+     * inclusive [$start, $end] window for the therapist.
+     */
+    public function countByStatusForWeek(
+        int $therapistId,
+        AppointmentStatus $status,
+        string $start,
+        string $end
+    ): int {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->where('status', $status->value)
+            ->whereBetween('date', [$start, $end])
+            ->count();
+    }
+
+    /**
+     * Stat-card count: number of DISTINCT patients with at least one
+     * non-cancelled, non-noshow appointment in the inclusive
+     * [$start, $end] window for the therapist.
+     */
+    public function countUniquePatientsForWeek(
+        int $therapistId,
+        string $start,
+        string $end
+    ): int {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$start, $end])
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+                AppointmentStatus::NoShow->value,
+            ])
+            ->distinct('patient_id')
+            ->count('patient_id');
+    }
+}
