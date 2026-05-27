@@ -4,6 +4,28 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     @php
+        $subscriptionPlanRowsById = $this->plans
+            ->mapWithKeys(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array => [
+                (string) $plan->id => [
+                    'id' => (int) $plan->id,
+                    'name' => (string) $plan->name,
+                    'price' => (string) $plan->price,
+                    'currency' => (string) ($plan->currency ?? 'USD'),
+                    'billing_cycle' => $plan->billing_cycle instanceof \App\Domains\Subscriptions\Enums\BillingCycle
+                        ? $plan->billing_cycle->value
+                        : strtolower((string) $plan->billing_cycle),
+                    'max_patients' => (int) $plan->max_patients,
+                    'max_documents' => (int) $plan->max_documents,
+                    'max_templates' => (int) $plan->max_templates,
+                    'max_storage_mb' => (int) $plan->max_storage_mb,
+                    'max_workout_sessions_per_month' => (int) $plan->max_workout_sessions_per_month,
+                    'desc' => (string) ($plan->desc ?? ''),
+                    'is_active' => (bool) $plan->is_active,
+                    'sort_order' => (int) $plan->sort_order,
+                ],
+            ])
+            ->all();
+
         /**
          * Helpers — local to this view.
          * Keep purely-presentational formatting close to the markup it serves.
@@ -59,15 +81,99 @@
         };
     @endphp
 
+    <script>
+        window.adminSubscriptionPlansPayload = @js($subscriptionPlanRowsById);
+    </script>
+
     <div
         x-data="{
             createModalOpen: false,
             editModalOpen: false,
             planCreateSubmitting: false,
             planEditSubmitting: false,
+            editingPlanIdLocal: null,
+            editPlanDraft: {
+                plan_id: '',
+                name: '',
+                price: '',
+                currency: 'USD',
+                billing_cycle: '',
+                max_patients: 0,
+                max_documents: 0,
+                max_templates: 0,
+                max_storage_mb: 0,
+                max_workout_sessions_per_month: 0,
+                desc: '',
+                is_active: true,
+                sort_order: 0,
+            },
+            plansById: window.adminSubscriptionPlansPayload || {},
+            resetEditPlanDraft() {
+                this.editingPlanIdLocal = null;
+                this.editPlanDraft = {
+                    plan_id: '',
+                    name: '',
+                    price: '',
+                    currency: 'USD',
+                    billing_cycle: '',
+                    max_patients: 0,
+                    max_documents: 0,
+                    max_templates: 0,
+                    max_storage_mb: 0,
+                    max_workout_sessions_per_month: 0,
+                    desc: '',
+                    is_active: true,
+                    sort_order: 0,
+                };
+            },
+            openEditPlanModal(plan) {
+                if (!plan || !plan.id) return;
+                this.editingPlanIdLocal = Number(plan.id);
+                this.editPlanDraft = {
+                    plan_id: Number(plan.id),
+                    name: String(plan.name ?? ''),
+                    price: String(plan.price ?? ''),
+                    currency: String(plan.currency ?? 'USD'),
+                    billing_cycle: String(plan.billing_cycle ?? ''),
+                    max_patients: Number(plan.max_patients ?? 0),
+                    max_documents: Number(plan.max_documents ?? 0),
+                    max_templates: Number(plan.max_templates ?? 0),
+                    max_storage_mb: Number(plan.max_storage_mb ?? 0),
+                    max_workout_sessions_per_month: Number(plan.max_workout_sessions_per_month ?? 0),
+                    desc: String(plan.desc ?? ''),
+                    is_active: !!plan.is_active,
+                    sort_order: Number(plan.sort_order ?? 0),
+                };
+                this.editModalOpen = true;
+            },
+            openEditPlanModalById(planId) {
+                var key = String(planId);
+                var plan = this.plansById[key] || this.plansById[planId];
+                if (!plan) return;
+                this.openEditPlanModal(plan);
+            },
+            closeEditPlanModal() {
+                if (this.planEditSubmitting) return;
+                this.editModalOpen = false;
+                this.resetEditPlanDraft();
+                $wire.resetEditForm();
+            },
+            closeEditPlanModalFromServer() {
+                this.editModalOpen = false;
+                this.resetEditPlanDraft();
+            },
+            submitEditPlan(formEl) {
+                if (this.planEditSubmitting) return;
+                if (!formEl || !formEl.reportValidity()) return;
+                if (!this.editingPlanIdLocal) return;
+                this.planEditSubmitting = true;
+                $wire
+                    .submitEditPlanFromClient(Number(this.editingPlanIdLocal), this.editPlanDraft)
+                    .finally(() => { this.planEditSubmitting = false; });
+            },
         }"
         x-on:close-add-subscription-plan-modal.window="createModalOpen = false"
-        x-on:close-edit-subscription-plan-modal.window="editModalOpen = false"
+        x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
     <div class="admin-page-shell">
@@ -272,12 +378,10 @@
                                     <button
                                         class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $stateClass }}"
                                         type="button"
-                                        wire:loading.attr="disabled"
-                                        wire:target="openEditPlan({{ (int) $plan->id }})"
-                                        x-on:click="$wire.openEditPlan({{ (int) $plan->id }}).then(() => editModalOpen = true)"
+                                        x-bind:disabled="planEditSubmitting && editingPlanIdLocal === {{ (int) $plan->id }}"
+                                        x-on:click="openEditPlanModalById({{ (int) $plan->id }})"
                                     >
-                                        <span wire:loading.remove wire:target="openEditPlan({{ (int) $plan->id }})">Edit</span>
-                                        <span wire:loading wire:target="openEditPlan({{ (int) $plan->id }})">Loading…</span>
+                                        <span>Edit</span>
                                     </button>
                                 </div>
                             </article>
@@ -426,7 +530,9 @@
     </div>
 
     @include('filament.admin.pages.partials.add-subscription-plan-modal')
-    @include('filament.admin.pages.partials.edit-subscription-plan-modal')
+    <div wire:ignore>
+        @include('filament.admin.pages.partials.edit-subscription-plan-modal')
+    </div>
     </div>
 
     <script src="{{ asset('js/filament/SubscriptionPlans/PlanStatusFilterJS.js') }}"></script>

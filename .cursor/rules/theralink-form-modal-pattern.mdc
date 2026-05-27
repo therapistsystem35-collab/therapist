@@ -1,13 +1,18 @@
 ---
 description: Pattern A — TheraLink standard forms (Alpine + Livewire + tm-* modals). Mandatory default for new Admin/Physio modals.
-alwaysApply: true
+alwaysApply: false
 ---
-
 # Pattern A — TheraLink standard (mandatory default)
 
 **All new create/edit modals** in **Admin** or **Physio** Filament panels MUST use **Pattern A**. This is the single consistent UI pattern for forms going forward.
 
-**Reference implementation:** `Therapists` page + `AddTherapist.blade.php` + `form-modal.css`.
+**Reference implementations:**
+
+| Use case | Reference |
+|----------|-----------|
+| Standard create + edit (`wire:model`) | `Therapists` page + `AddTherapist.blade.php` + `form-modal.css` |
+| **Alpine draft edit on card grid** | Admin `Exercises` + `admin-exercises-list.js` + `admin-exercise-edit-form-fields-alpine.blade.php` |
+| **Alpine draft edit (Blade `@foreach` cards)** | `SubscriptionPlans` + `subscription-plan-edit-form-fields-alpine.blade.php` + `rowsById` / `openEditById` |
 
 **Decision guide (full context):** `docs/sweid/forms/[02] overview_and_difference_ways_of_forms_used_to_decide.md`.
 
@@ -317,31 +322,174 @@ First line of save methods that use Livewire submit directly: `$this->validate()
 
 - Use `editModalOpen` + `close-{entity}-edit-modal` event name.
 - `wire:reset-method="resetEditForm"`.
-- Pre-fill: prefer row data from Blade (no round-trip); otherwise one `$wire.openEditModal(id)` that only fills `editData`, then Alpine `editModalOpen = true` on the same click after data returns.
+- **Standard edit (small pages / detail view):** pre-fill via `$wire.openEditModal(id)` then Alpine `editModalOpen = true` after promise, with `wire:model` on `editData.*`.
+- **Card/list grids (preferred):** use [Alpine draft variant](#fast-edit-modals-on-heavy-card-grids-alpine-draft--mandatory-for-list-pages) below — do **not** use `$wire.openEditPlan(...).then(() => editModalOpen = true)` on card grids.
 
-```blade
-x-on:click="$wire.openEditModal({{ $id }}).then(() => editModalOpen = true)"
-```
-
-**Edit on a card grid:** never use `wire:target="openEditPlan"` without the plan id — Livewire will show loading on **every** Edit button. Scope it: `wire:target="openEditPlan({{ $id }})"`, or drop `wire:loading` on Edit and open the modal with Alpine first.
+**Edit on a card grid:** never use unscoped `wire:target="openEditPlan"` — Livewire shows loading on **every** Edit button. Prefer Alpine draft open (no open-time Livewire call).
 
 Use Pattern A for **both** create and edit on the same entity when possible — avoid mixing plan-modal (C) or Filament Action (G) on the same screen without a migration plan.
 
 ---
 
-## Fast edit modals on heavy card grids (allowed Pattern A variant)
+## Fast edit modals on heavy card grids (Alpine draft — mandatory for list pages)
 
-When an edit modal is opened from a heavy list/card Livewire page and opening causes delayed morph/flash, use this **Pattern A-compatible Alpine draft variant**:
+When edit is opened from a **card grid or list** on a Livewire page, use this variant. **Reference implementations:**
 
-- Open modal instantly with Alpine and prefill from the already-rendered card row (`openEditModal(row)`).
-- Keep edit fields in Alpine draft state (`editDraft`) while modal is open.
-- Do **not** call `$wire.$set(...)` repeatedly on open for every field; avoid open-time Livewire round-trips.
-- For the edit modal subtree, use `wire:ignore`/`wire:ignore.self` so late Livewire morphs do not repaint inputs.
-- On submit only: send one payload to the page method (`$wire.submitEdit...FromClient(id, editDraft)`), then run validate → DTO → Action on PHP side.
-- On successful response, close via server-dispatched browser event (e.g. `close-edit-...-modal`) handled by an Alpine close method that does **not** block on submitting flags.
-- Keep create modals and other forms on standard Pattern A unless this specific morph/flash issue exists.
+| Screen | Page | JS / Alpine | Alpine fields partial |
+|--------|------|-------------|------------------------|
+| Admin exercises | `app/Filament/Admin/Pages/Exercises.php` | `public/js/filament/admin/admin-exercises-list.js` | `admin-exercise-edit-form-fields-alpine.blade.php` |
+| Subscription plans | `app/Filament/Admin/Pages/SubscriptionPlans.php` | inline `x-data` on page | `subscription-plan-edit-form-fields-alpine.blade.php` |
 
-This variant keeps backend architecture unchanged (validate + DTO + Action) while eliminating open-time UI flashing on large Livewire pages.
+Backend persistence is unchanged: validate → DTO → Action. Only **how data is collected and when Livewire runs** differs.
+
+### Why (do not regress)
+
+| Approach | Problem |
+|----------|---------|
+| `$wire.openEdit*(id).then(() => editModalOpen = true)` on open | Slow; waits on server before modal |
+| `$wire.$set('editData', …)` on open | Delayed morph / flash; fields reset |
+| `wire:model` on edit fields + open-time Livewire sync | Same morph/flash |
+| `wire:key="…-{{ $editingId }}"` on edit form | Full form remount flash when id changes |
+| Huge inline `@js([...])` inside `x-on:click='open…(@js(...))'` | Fragile quoting; click handler may not run |
+
+### Layer responsibilities (Alpine draft edit)
+
+| Layer | Role |
+|-------|------|
+| **Alpine** | `editDraft`, `editing*IdLocal`, `editModalOpen`, `*EditSubmitting`; open/close; map row → draft |
+| **Blade (edit only)** | `x-model="editDraft.*"` fields; `wire:ignore` on modal wrapper + form |
+| **Livewire** | `submitEdit*FromClient(id, draft)` on submit only; `update*` / Action; dispatch close event |
+| **Create modal** | Keep standard Pattern A (`wire:model` on `createData.*`) on same page |
+
+### File layout (additions for Alpine draft edit)
+
+```
+resources/views/filament/{panel}/.../partials/{entity}-edit-form-fields-alpine.blade.php  # x-model editDraft
+resources/views/filament/{panel}/.../partials/edit-{entity}-modal.blade.php              # wire:ignore.self, submitEdit*
+public/js/filament/admin/{entity}-list.js                                               # optional; or inline x-data on page
+app/Filament/{Admin|Physio}/Pages/{Entity}.php                                            # submitEdit*FromClient()
+```
+
+### Passing row data into open handler (required — pick one)
+
+**A — Alpine `x-for` row object (exercises):**
+
+```blade
+x-on:click="openEditExerciseModal(ex)"
+```
+
+**B — Server-built map + open by id (Blade `@foreach` cards, subscription plans):**
+
+```blade
+{{-- Once per page --}}
+<script>window.admin{Entity}Payload = @js($rowsById);</script>
+
+{{-- In x-data --}}
+rowsById: window.admin{Entity}Payload || {},
+openEditById(id) {
+    var row = this.rowsById[String(id)] || this.rowsById[id];
+    if (!row) return;
+    this.openEditModal(row);
+},
+
+{{-- Per card Edit button — id only, no inline JSON --}}
+x-on:click="openEditById({{ (int) $row->id }})"
+```
+
+**Forbidden on Edit click:** `x-on:click='openEditModal(@js([ "name" => $row->name, ... ]))'`.
+
+Build `$rowsById` in Blade `@php` from the same data that renders the card.
+
+### Page wrapper (Alpine draft edit)
+
+```blade
+<div
+    x-data="{ editModalOpen: false, entityEditSubmitting: false, editingIdLocal: null, editDraft: { … }, … }"
+    x-on:close-edit-{entity}-modal.window="closeEditModalFromServer()"
+    x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
+>
+    {{-- cards --}}
+    <div wire:ignore>
+        @include('…partials.edit-{entity}-modal')
+    </div>
+</div>
+```
+
+- **`closeEditModal()`** — user cancel/X/backdrop: checks `*EditSubmitting`, clears draft, `$wire.resetEditForm()`.
+- **`closeEditModalFromServer()`** — listens to PHP `dispatch('close-edit-…')` after success: closes + clears draft only; **does not** check submitting flag (submit may still be in `.finally()`).
+
+### Open flow (no Livewire on open)
+
+```javascript
+openEditModal(row) {
+    this.editingIdLocal = Number(row.id);
+    this.editDraft = this.mapRowToEditDraft(row);  // mirror PHP editData shape
+    this.editModalOpen = true;
+}
+```
+
+No `$wire`, no `$wire.$set`, no `prefillEdit*` on open.
+
+### Edit modal partial
+
+```blade
+<x-form-modal
+    alpine-show="editModalOpen"
+    alpine-close-method="closeEditModal"
+    lock-when="entityEditSubmitting"
+    wire-reset-method="resetEditForm"
+>
+    <form wire:ignore.self x-on:submit.prevent="submitEditEntity($el)">
+        <fieldset x-bind:disabled="entityEditSubmitting">
+            @include('…{entity}-edit-form-fields-alpine')
+        </fieldset>
+        {{-- tm-footer + Alpine submitting labels --}}
+    </form>
+</x-form-modal>
+```
+
+- Edit fields: **`x-model="editDraft.field"`** only — no `wire:model` on edit fields in this variant.
+- No dynamic `wire:key` tied to `editingId` on the edit form.
+
+### Submit flow
+
+```javascript
+submitEditEntity(formEl) {
+    if (this.entityEditSubmitting || !formEl?.reportValidity() || !this.editingIdLocal) return;
+    this.entityEditSubmitting = true;
+    $wire.submitEditEntityFromClient(Number(this.editingIdLocal), this.editDraft)
+        .finally(() => { this.entityEditSubmitting = false; });
+}
+```
+
+```php
+public function submitEditEntityFromClient(int $id, array $clientEditData): void
+{
+    if ($id <= 0) {
+        return;
+    }
+
+    $this->editingEntityId = $id;
+    $this->editData = array_merge($this->defaultEditData(), $clientEditData);
+
+    $this->updateEntity(app(IEntityRepository::class));  // existing validate → DTO → Action
+}
+```
+
+On **success** inside `update*`: reset server edit state → toast → `$this->dispatch('close-edit-{entity}-modal')`.
+
+On **validation failure**: toast; modal stays open; do **not** dispatch close.
+
+### Checklist (Alpine draft edit — in addition to Pattern A)
+
+- [ ] Row payload available client-side (Alpine list or `rowsById` map)
+- [ ] Edit open: `mapRowToEditDraft` + `editModalOpen = true` only
+- [ ] Separate `{entity}-edit-form-fields-alpine.blade.php` with `x-model="editDraft.*"`
+- [ ] Edit modal wrapped in `wire:ignore`; form has `wire:ignore.self`
+- [ ] `submitEdit*FromClient(id, editDraft)` on page; reuses existing `update*`
+- [ ] `closeEditModalFromServer()` for PHP close event (no submitting guard)
+- [ ] Create modal still standard Pattern A (`wire:model` on `createData`)
+- [ ] No open-time `$wire.$set`, `$wire.openEdit*`, or inline `@js([...])` on Edit click
 
 ---
 
@@ -363,13 +511,13 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 - [ ] Alpine `createModalOpen` / `editModalOpen` + instant open; modal always in DOM
 - [ ] `<x-form-modal alpine-show wire-reset-method>`
 - [ ] No `novalidate`; HTML5 attrs match backend
-- [ ] `wire:model.blur` + `validateOnly` in `updated()`
-- [ ] `@error` + `tm-error` under every field
+- [ ] **Create:** `wire:model.blur` + `validateOnly` in `updated()`; `@error` + `tm-error`
+- [ ] **Edit on card/list page:** Alpine draft variant checklist above (not `wire:model` on edit fields)
 - [ ] `rules()` + `messages()`; validate before Action
-- [ ] DTO → Action; notification; dispatch close event on request end
+- [ ] DTO → Action; notification; dispatch close event on success
 - [ ] Page `x-data`: `*Submitting` flags; `lock-when` on `<x-form-modal>`
 - [ ] Submit via Alpine + `$wire.method().finally()` — no `wire:submit`, no `wire:loading` on modal buttons
-- [ ] Close event resets modal open only; PHP resets form on success; `$wire.reset*` on cancel/close
+- [ ] Success close: `close*FromServer()` (no submitting guard); cancel: `close*()` + `$wire.resetEditForm()`
 - [ ] Optional JS only if `TheraLinkFormValidator` gate is needed — not for open/close
 - [ ] No new Pattern B/C modals; no `plan-modal__` / vanilla open for greenfield
 

@@ -294,6 +294,23 @@ class SubscriptionPlans extends Page
         $this->dispatch('close-edit-subscription-plan-modal');
     }
 
+    /**
+     * Accepts Alpine edit draft payload and runs the existing update pipeline.
+     *
+     * @param  array<string, mixed>  $clientEditData
+     */
+    public function submitEditPlanFromClient(int $planId, array $clientEditData): void
+    {
+        if ($planId <= 0) {
+            return;
+        }
+
+        $this->editingPlanId = $planId;
+        $this->editData = array_merge($this->editData, $clientEditData, ['plan_id' => $planId]);
+
+        $this->updatePlan();
+    }
+
     private function notifyValidationFailure(ValidationException $e): void
     {
         $messages = collect($e->errors())

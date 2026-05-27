@@ -1,29 +1,21 @@
-@php
-    $planLabel = $editData['name'] !== '' ? $editData['name'] : 'this plan';
-@endphp
-
 <x-form-modal
     title="Edit subscription plan"
-    :subtitle="'Update pricing, limits, and availability for '.$planLabel.'.'"
+    subtitle="Update pricing, limits, and availability."
     alpine-show="editModalOpen"
     wire-reset-method="resetEditForm"
+    alpine-close-method="closeEditPlanModal"
     lock-when="planEditSubmitting"
     dialog-id="edit-subscription-plan"
 >
     <form
         id="sp-edit-form"
+        wire:ignore.self
         x-on:submit.prevent="
-            if (planEditSubmitting) return;
-            if (! $el.reportValidity()) return;
-            planEditSubmitting = true;
-            $wire.updatePlan().finally(() => { planEditSubmitting = false });
+            submitEditPlan($el)
         "
     >
         <fieldset class="tm-form-body" x-bind:disabled="planEditSubmitting">
-            <input type="hidden" wire:model="editData.plan_id" />
-
-            @include('filament.admin.pages.partials.subscription-plan-form-fields', [
-                'wirePrefix' => 'editData',
+            @include('filament.admin.pages.partials.subscription-plan-edit-form-fields-alpine', [
                 'idPrefix' => 'sp-edit',
             ])
         </fieldset>
@@ -33,7 +25,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="planEditSubmitting"
-                x-on:click="if (! planEditSubmitting) { editModalOpen = false; $wire.resetEditForm(); }"
+                x-on:click="closeEditPlanModal()"
             >
                 Cancel
             </button>
