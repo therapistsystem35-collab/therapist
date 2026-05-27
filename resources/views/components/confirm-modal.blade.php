@@ -8,8 +8,9 @@
 
 @php
     $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
-    $closeAction = "if ({$lockGuard}) { {$alpineShow} = false; }";
-    $escapeAction = "{$alpineShow} && ({$closeAction})";
+    // Alpine attributes must be single expressions (no `if` / block statements).
+    $closeAction = "{$lockGuard} && ({$alpineShow} = false)";
+    $escapeAction = "{$alpineShow} && {$closeAction}";
 @endphp
 
 <div

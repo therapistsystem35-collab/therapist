@@ -190,7 +190,12 @@
                                     class="exercises-page__card-action-btn exercises-page__card-action-btn--edit exercises-page__card-action-btn--enabled"
                                     x-bind:disabled="editingCardId === ex.id"
                                     x-bind:aria-busy="editingCardId === ex.id ? 'true' : 'false'"
-                                    x-on:click="openEditExerciseModal(ex)"
+                                    x-on:click="
+                                        if (typeof adminExerciseEditDebugEnabled === 'function' && adminExerciseEditDebugEnabled()) {
+                                            adminExerciseEditLog('1', 'card Edit button clicked', null, { exerciseId: ex.id, name: ex.name, t: performance.now() });
+                                        }
+                                        openEditExerciseModal(ex);
+                                    "
                                 >
                                     <span x-show="editingCardId !== ex.id">Edit</span>
                                     <span x-show="editingCardId === ex.id" x-cloak>Loading…</span>

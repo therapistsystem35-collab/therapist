@@ -161,11 +161,16 @@ class Exercises extends Page
 
     public function prefillEditExercise(string $payloadJson): void
     {
+        $startedAt = microtime(true);
+        $stepMs = [];
+
         /** @var array<string, mixed> $row */
         $row = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
+        $stepMs['decode'] = round((microtime(true) - $startedAt) * 1000, 2);
 
         $this->editingExerciseId = (int) ($row['id'] ?? 0);
 
+        $mapStartedAt = microtime(true);
         $therapistUserIds = array_map(
             static fn (array $therapist): int => (int) $therapist['user_id'],
             $this->adminExerciseCreaterTherapists,
@@ -176,8 +181,31 @@ class Exercises extends Page
             auth()->id() !== null ? (int) auth()->id() : null,
             $therapistUserIds,
         );
+        $stepMs['mapEditData'] = round((microtime(true) - $mapStartedAt) * 1000, 2);
 
         $this->resetErrorBag();
+        $stepMs['total'] = round((microtime(true) - $startedAt) * 1000, 2);
+
+        $this->logAdminExerciseEditPrefillToBrowser($stepMs, strlen($payloadJson));
+    }
+
+    /**
+     * @param  array<string, float>  $stepMs
+     */
+    private function logAdminExerciseEditPrefillToBrowser(array $stepMs, int $payloadBytes): void
+    {
+        if (! config('app.debug')) {
+            return;
+        }
+
+        $debugPayload = json_encode([
+            'exerciseId' => $this->editingExerciseId,
+            'payloadBytes' => $payloadBytes,
+            'therapistOptionsCount' => count($this->adminExerciseCreaterTherapists),
+            'stepMs' => $stepMs,
+        ], JSON_THROW_ON_ERROR);
+
+        $this->js('console.log("[admin-exercise-edit][server]", '.$debugPayload.')');
     }
 
     public function createExercise(IExerciseRepository $exerciseRepository): void

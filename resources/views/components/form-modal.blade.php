@@ -12,16 +12,18 @@
     $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
 
     if ($alpineCloseMethod !== null) {
-        $closeAction = "if ({$lockGuard}) { {$alpineCloseMethod}(); }";
+        $closeCore = "{$lockGuard} && {$alpineCloseMethod}()";
     } elseif ($alpineShow !== null) {
-        $closeAction = "if ({$lockGuard}) { {$alpineShow} = false; \$wire.{$wireResetMethod}(); }";
+        $closeCore = "{$lockGuard} && ({$alpineShow} = false, \$wire.{$wireResetMethod}())";
     } else {
-        $closeAction = "if ({$lockGuard}) { \$wire.{$wireResetMethod}(); }";
+        $closeCore = "{$lockGuard} && \$wire.{$wireResetMethod}()";
     }
 
+    // Alpine attributes must be single expressions (no `if` / block statements).
+    $closeAction = $closeCore;
     $escapeAction = $alpineShow !== null
-        ? "{$alpineShow} && ({$closeAction})"
-        : $closeAction;
+        ? "{$alpineShow} && {$closeCore}"
+        : $closeCore;
 @endphp
 
 <div

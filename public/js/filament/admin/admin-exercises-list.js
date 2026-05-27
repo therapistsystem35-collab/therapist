@@ -1,3 +1,117 @@
+/**
+ * Edit-modal open timing. Filter DevTools console by: [admin-exercise-edit]
+ * Disable: ?edit_debug=0 or localStorage.setItem('adminExerciseEditDebug', '0')
+ * Force on:  ?edit_debug=1 or window.ADMIN_EXERCISE_EDIT_DEBUG = true
+ */
+function adminExerciseEditDebugEnabled() {
+    try {
+        if (window.ADMIN_EXERCISE_EDIT_DEBUG === false) {
+            return false;
+        }
+        if (window.ADMIN_EXERCISE_EDIT_DEBUG === true) {
+            return true;
+        }
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('edit_debug') === '0') {
+            return false;
+        }
+        if (params.get('edit_debug') === '1') {
+            return true;
+        }
+        if (window.localStorage.getItem('adminExerciseEditDebug') === '0') {
+            return false;
+        }
+        if (window.localStorage.getItem('adminExerciseEditDebug') === '1') {
+            return true;
+        }
+    } catch (e) {
+        return true;
+    }
+
+    return true;
+}
+
+function adminExerciseEditLog(step, message, trace, extra) {
+    if (!adminExerciseEditDebugEnabled()) {
+        return;
+    }
+
+    var elapsed =
+        trace && typeof trace.t0 === 'number' ? '+' + Math.round(performance.now() - trace.t0) + 'ms' : '';
+    var payload = { step: step, msg: message, elapsed: elapsed };
+    if (extra && typeof extra === 'object') {
+        Object.keys(extra).forEach(function (key) {
+            payload[key] = extra[key];
+        });
+    }
+    console.log('[admin-exercise-edit][' + step + ']', payload);
+}
+
+function adminExerciseEditStartTrace(exerciseId) {
+    var trace = {
+        id: 'edit-' + Date.now() + '-' + exerciseId,
+        exerciseId: exerciseId,
+        t0: performance.now(),
+    };
+    window.__adminExerciseEditTrace = trace;
+
+    return trace;
+}
+
+function adminExerciseEditClearTrace(trace) {
+    if (window.__adminExerciseEditTrace && trace && window.__adminExerciseEditTrace.id === trace.id) {
+        window.__adminExerciseEditTrace = null;
+    }
+}
+
+function adminExerciseEditInstallLivewireHook() {
+    if (!adminExerciseEditDebugEnabled() || window.__adminExerciseEditLivewireHooked) {
+        return;
+    }
+
+    window.__adminExerciseEditLivewireHooked = true;
+
+    document.addEventListener('livewire:init', function () {
+        if (typeof Livewire === 'undefined' || typeof Livewire.hook !== 'function') {
+            return;
+        }
+
+        Livewire.hook('commit', function (_ref) {
+            var succeed = _ref.succeed;
+            var commit = _ref.commit;
+
+            if (!window.__adminExerciseEditTrace || !commit || !Array.isArray(commit.calls)) {
+                return;
+            }
+
+            var isPrefill = commit.calls.some(function (call) {
+                return call && call.method === 'prefillEditExercise';
+            });
+
+            if (!isPrefill) {
+                return;
+            }
+
+            var trace = window.__adminExerciseEditTrace;
+
+            adminExerciseEditLog('4a', 'Livewire commit queued (prefillEditExercise)', trace);
+
+            succeed(function () {
+                adminExerciseEditLog('4b', 'Livewire succeed — server finished, DOM morph starting', trace);
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        adminExerciseEditLog(
+                            '4c',
+                            'after morph + paint (2× rAF)',
+                            trace,
+                        );
+                    });
+                });
+            });
+        });
+    });
+}
+
 window.adminExercisesPage = function (payload) {
     payload = payload || {};
 
@@ -88,6 +202,7 @@ window.adminExercisesPage = function (payload) {
         defaultFilter: 'all',
         init() {
             var self = this;
+            adminExerciseEditInstallLivewireHook();
             this.sortExercisesByName();
             this.resetCardPagination();
             var reset = function () {
@@ -98,6 +213,13 @@ window.adminExercisesPage = function (payload) {
             this.$watch('difficulty', reset);
             this.$watch('activeFilter', reset);
             this.$watch('defaultFilter', reset);
+            this.$watch('editModalOpen', function (open) {
+                if (!open || !adminExerciseEditDebugEnabled()) {
+                    return;
+                }
+                var trace = window.__adminExerciseEditTrace;
+                adminExerciseEditLog('7', 'Alpine $watch: editModalOpen became true', trace);
+            });
         },
         closeCreateModal() {
             if (this.exerciseCreateSubmitting) {
@@ -117,16 +239,49 @@ window.adminExercisesPage = function (payload) {
             var self = this;
             var id = ex && ex.id !== null && ex.id !== undefined ? Number(ex.id) : null;
             if (id === null || isNaN(id)) {
+                adminExerciseEditLog('2', 'openEditExerciseModal aborted — invalid id', null, { ex: ex });
                 return;
             }
+
+            var trace = adminExerciseEditStartTrace(id);
+            var payloadJson = JSON.stringify(ex);
+
+            adminExerciseEditLog('2', 'openEditExerciseModal entered', trace, {
+                exerciseId: id,
+                exerciseName: ex && ex.name,
+            });
+
             this.editingCardId = id;
+            adminExerciseEditLog('3', 'before $wire.prefillEditExercise (Livewire round-trip starts)', trace, {
+                payloadBytes: payloadJson.length,
+            });
+
             this.$wire
-                .prefillEditExercise(JSON.stringify(ex))
+                .prefillEditExercise(payloadJson)
                 .then(function () {
+                    adminExerciseEditLog(
+                        '4',
+                        'prefillEditExercise promise resolved (network + server + morph done)',
+                        trace,
+                    );
                     self.editModalOpen = true;
+                    adminExerciseEditLog('5', 'editModalOpen set to true', trace);
+                    self.$nextTick(function () {
+                        adminExerciseEditLog('6', '$nextTick after editModalOpen (DOM should show modal)', trace, {
+                            overlayOpen: !!document.querySelector('#edit-admin-exercise-title')?.closest('.tm-overlay.is-open'),
+                        });
+                        adminExerciseEditClearTrace(trace);
+                    });
+                })
+                .catch(function (err) {
+                    adminExerciseEditLog('ERR', 'prefillEditExercise failed', trace, {
+                        error: err && err.message ? err.message : String(err),
+                    });
+                    adminExerciseEditClearTrace(trace);
                 })
                 .finally(function () {
                     self.editingCardId = null;
+                    adminExerciseEditLog('8', 'finally — editingCardId cleared (button loading state off)', trace);
                 });
         },
         applyLibraryUpdate(detail) {
