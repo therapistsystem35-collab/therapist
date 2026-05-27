@@ -285,6 +285,21 @@ class Exercises extends Page
         $this->dispatchLibraryUpdated();
     }
 
+    /**
+     * @param  array<string, mixed>  $clientEditData
+     */
+    public function submitEditExerciseFromClient(int $exerciseId, array $clientEditData, IExerciseRepository $exerciseRepository): void
+    {
+        if ($exerciseId <= 0) {
+            return;
+        }
+
+        $this->editingExerciseId = $exerciseId;
+        $this->editData = $clientEditData;
+
+        $this->updateExercise($exerciseRepository);
+    }
+
     public function updateExercise(IExerciseRepository $exerciseRepository): void
     {
         if ($this->editingExerciseId === null || $this->editingExerciseId <= 0) {

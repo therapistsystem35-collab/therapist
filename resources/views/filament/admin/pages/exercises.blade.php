@@ -4,6 +4,11 @@
         'filterOptions' => $adminExerciseFilterOptions,
         'stats' => $adminExerciseStats,
         'exerciseDetailUrlSample' => \App\Filament\Admin\Pages\ExerciseDetails::getUrl(['exercise_id' => 1], panel: 'admin'),
+        'currentUserId' => auth()->id() !== null ? (int) auth()->id() : null,
+        'therapistUserIds' => array_map(
+            static fn (array $therapist): int => (int) ($therapist['user_id'] ?? 0),
+            $adminExerciseCreaterTherapists,
+        ),
     ];
 @endphp
 
@@ -16,7 +21,7 @@
         class="admin-page-shell"
         x-data="adminExercisesPage(@js($adminExercisesAlpinePayload))"
         x-on:close-add-admin-exercise-modal.window="closeCreateModal()"
-        x-on:close-edit-admin-exercise-modal.window="closeEditModal()"
+        x-on:close-edit-admin-exercise-modal.window="closeEditModalFromServer()"
         x-on:admin-exercises-library-updated.window="applyLibraryUpdate($event.detail)"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
@@ -225,7 +230,9 @@
         </div>
 
         @include('filament.admin.pages.partials.add-admin-exercise-modal')
-        @include('filament.admin.pages.partials.edit-admin-exercise-modal')
+        <div wire:ignore>
+            @include('filament.admin.pages.partials.edit-admin-exercise-modal')
+        </div>
     </div>
 
     <script src="{{ asset('js/filament/admin/admin-exercises-list.js') }}"></script>

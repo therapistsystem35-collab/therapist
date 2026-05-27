@@ -329,6 +329,22 @@ Use Pattern A for **both** create and edit on the same entity when possible — 
 
 ---
 
+## Fast edit modals on heavy card grids (allowed Pattern A variant)
+
+When an edit modal is opened from a heavy list/card Livewire page and opening causes delayed morph/flash, use this **Pattern A-compatible Alpine draft variant**:
+
+- Open modal instantly with Alpine and prefill from the already-rendered card row (`openEditModal(row)`).
+- Keep edit fields in Alpine draft state (`editDraft`) while modal is open.
+- Do **not** call `$wire.$set(...)` repeatedly on open for every field; avoid open-time Livewire round-trips.
+- For the edit modal subtree, use `wire:ignore`/`wire:ignore.self` so late Livewire morphs do not repaint inputs.
+- On submit only: send one payload to the page method (`$wire.submitEdit...FromClient(id, editDraft)`), then run validate → DTO → Action on PHP side.
+- On successful response, close via server-dispatched browser event (e.g. `close-edit-...-modal`) handled by an Alpine close method that does **not** block on submitting flags.
+- Keep create modals and other forms on standard Pattern A unless this specific morph/flash issue exists.
+
+This variant keeps backend architecture unchanged (validate + DTO + Action) while eliminating open-time UI flashing on large Livewire pages.
+
+---
+
 ## Confirm / delete dialogs
 
 Use `<x-confirm-modal>` (same Alpine `x-show` pattern — **never** `wire:click` to open).

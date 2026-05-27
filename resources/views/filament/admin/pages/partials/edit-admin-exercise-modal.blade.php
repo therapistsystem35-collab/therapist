@@ -9,19 +9,12 @@
 >
     <form
         id="admin-exercise-edit-form"
-        wire:key="admin-exercise-edit-form-{{ $editingExerciseId ?? 'none' }}"
-        x-on:submit.prevent="
-            if (exerciseEditSubmitting) return;
-            if (! $el.reportValidity()) return;
-            exerciseEditSubmitting = true;
-            $wire.updateExercise().finally(() => { exerciseEditSubmitting = false });
-        "
+        wire:ignore.self
+        x-on:submit.prevent="submitEditExercise($el)"
     >
         <fieldset class="tm-form-body" x-bind:disabled="exerciseEditSubmitting">
-            @include('filament.admin.pages.partials.admin-exercise-form-fields', [
-                'wirePrefix' => 'editData',
+            @include('filament.admin.pages.partials.admin-exercise-edit-form-fields-alpine', [
                 'idPrefix' => 'admin-exercise-edit',
-                'mode' => 'edit',
                 'filterOptions' => $adminExerciseFilterOptions,
                 'createrTherapists' => $adminExerciseCreaterTherapists,
                 'limits' => $this->adminExerciseFormLimits(),
