@@ -105,3 +105,271 @@ it('filters patients by search term for the therapist', function () {
     expect($repo->listForTherapist($profileId, 'NoSuchThingZZZ'))
         ->toHaveCount(0);
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// searchForTherapist — typeahead used by the appointment slide-over
+// ═════════════════════════════════════════════════════════════════════════════
+
+it('searchForTherapist returns patients matching name for this therapist', function () {
+    $therapist = makeTherapistProfile();
+    $match     = makePatient((int) $therapist->user_id);
+    $match->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
+
+    $other = makePatient((int) $therapist->user_id);
+    $other->user->update(['first_name' => 'Roland', 'last_name' => 'Smith']);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, 'aurelia');
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->id)->toBe($match->id);
+});
+
+it('searchForTherapist does not return patients belonging to another therapist', function () {
+    $t1 = makeTherapistProfile();
+    $t2 = makeTherapistProfile();
+
+    $mine = makePatient((int) $t1->user_id);
+    $mine->user->update(['first_name' => 'Shared', 'last_name' => 'Name']);
+
+    $foreign = makePatient((int) $t2->user_id);
+    $foreign->user->update(['first_name' => 'Shared', 'last_name' => 'Name']);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $t1->id, 'shared');
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->id)->toBe($mine->id);
+});
+
+it('searchForTherapist is case insensitive', function () {
+    $therapist = makeTherapistProfile();
+    $patient   = makePatient((int) $therapist->user_id);
+    $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
+
+    $repo      = app(IPatientRepository::class);
+    $profileId = (int) $therapist->id;
+
+    expect($repo->searchForTherapist($profileId, 'aurelia'))->toHaveCount(1)
+        ->and($repo->searchForTherapist($profileId, 'AURELIA'))->toHaveCount(1)
+        ->and($repo->searchForTherapist($profileId, 'AuReLiA'))->toHaveCount(1)
+        ->and($repo->searchForTherapist($profileId, 'hawthorne'))->toHaveCount(1);
+});
+
+it('searchForTherapist returns an empty collection when no patient matches', function () {
+    $therapist = makeTherapistProfile();
+    $patient   = makePatient((int) $therapist->user_id);
+    $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, 'zzznosuchname');
+
+    expect($results)->toBeEmpty();
+});
+
+it('searchForTherapist respects the limit parameter', function () {
+    $therapist = makeTherapistProfile();
+
+    foreach (range(1, 6) as $i) {
+        $p = makePatient((int) $therapist->user_id);
+        $p->user->update(['first_name' => 'Shared'.$i, 'last_name' => 'Lastname']);
+    }
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, 'shared', 3);
+
+    expect($results)->toHaveCount(3);
+});
+
+it('searchForTherapist returns at most 10 results by default', function () {
+    $therapist = makeTherapistProfile();
+
+    foreach (range(1, 15) as $i) {
+        $p = makePatient((int) $therapist->user_id);
+        $p->user->update(['first_name' => 'Bulk'.$i, 'last_name' => 'Sample']);
+    }
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, 'bulk');
+
+    expect($results)->toHaveCount(10);
+});
+
+it('searchForTherapist eager loads user first_name, last_name, and phone', function () {
+    $therapist = makeTherapistProfile();
+    $patient   = makePatient((int) $therapist->user_id);
+    $patient->user->update([
+        'first_name' => 'Aurelia',
+        'last_name'  => 'Hawthorne',
+        'phone'      => '+1-555-0142',
+    ]);
+
+    $result = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, 'aurelia')
+        ->first();
+
+    expect($result->relationLoaded('user'))->toBeTrue()
+        ->and($result->user->first_name)->toBe('Aurelia')
+        ->and($result->user->last_name)->toBe('Hawthorne')
+        ->and($result->user->phone)->toBe('+1-555-0142');
+});
+
+// ─── searchForTherapist — phone search ─────────────────────────────────────
+// Phone is encrypted at rest, so the repository filters in PHP after a
+// bounded SELECT. These tests pin the digit-substring matching and the
+// digits-only branching rule: a term that contains letters routes to the
+// SQL name search, anything else (digits + spaces/dashes/parens) routes
+// to the in-PHP phone filter against the decrypted column.
+
+it('searchForTherapist matches an exact stored phone number', function () {
+    $therapist = makeTherapistProfile();
+    $match     = makePatient((int) $therapist->user_id);
+    $match->user->update([
+        'first_name' => 'Zara',
+        'last_name'  => 'Klein',
+        'phone'      => '+1-555-0142',
+    ]);
+
+    $noise = makePatient((int) $therapist->user_id);
+    $noise->user->update(['phone' => '+1-555-9999']);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, '+1-555-0142');
+
+    $ids = $results->pluck('id')->all();
+
+    expect($ids)->toContain($match->id)
+        ->and($ids)->not->toContain($noise->id);
+});
+
+it('searchForTherapist matches a partial phone substring of digits', function () {
+    $therapist = makeTherapistProfile();
+    $match     = makePatient((int) $therapist->user_id);
+    $match->user->update([
+        'first_name' => 'Zara',
+        'last_name'  => 'Klein',
+        'phone'      => '+1-555-0142',
+    ]);
+
+    $noise = makePatient((int) $therapist->user_id);
+    $noise->user->update(['phone' => '+1-555-9999']);
+
+    // "0142" is the trailing slice of $match's phone; the repository must
+    // strip non-digits from both sides before comparing.
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, '0142');
+
+    $ids = $results->pluck('id')->all();
+
+    expect($ids)->toContain($match->id)
+        ->and($ids)->not->toContain($noise->id);
+});
+
+it('searchForTherapist ignores formatting punctuation in the phone term', function () {
+    $therapist = makeTherapistProfile();
+    $match     = makePatient((int) $therapist->user_id);
+    $match->user->update([
+        'first_name' => 'Zara',
+        'last_name'  => 'Klein',
+        'phone'      => '+15550142',
+    ]);
+
+    // Caller types "(555) 0142" — the digits-only normalisation must still
+    // find the patient even though the punctuation does not match.
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, '(555) 0142');
+
+    expect($results->pluck('id')->all())->toContain($match->id);
+});
+
+it('searchForTherapist routes a digits-only term through the phone branch (Round 2)', function () {
+    // Round 2 reworked the search to be branchy on input shape, not on a
+    // digit-count threshold: anything that is digits + punctuation goes
+    // straight to the phone filter, anything containing letters goes to
+    // the SQL name search. "555" is digits-only → phone branch → matches
+    // "+1-555-0142" by substring.
+    $therapist = makeTherapistProfile();
+    $patient   = makePatient((int) $therapist->user_id);
+    $patient->user->update([
+        'first_name' => 'Zara',
+        'last_name'  => 'Klein',
+        'phone'      => '+1-555-0142',
+    ]);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, '555');
+
+    expect($results->pluck('id')->all())->toContain($patient->id);
+});
+
+it('searchForTherapist routes a term with letters through the SQL name branch (Round 2)', function () {
+    // Any letter in the input flips the search back to the SQL name path.
+    // We prove the phone column is NOT consulted by giving the patient a
+    // name that has no overlap with any digit substring of their phone
+    // and searching for the letter portion.
+    $therapist = makeTherapistProfile();
+    $match     = makePatient((int) $therapist->user_id);
+    $match->user->update([
+        'first_name' => 'Hassan',
+        'last_name'  => 'Ali',
+        'phone'      => '+1-555-0142',
+    ]);
+
+    $noise = makePatient((int) $therapist->user_id);
+    $noise->user->update([
+        'first_name' => 'Mira',
+        'last_name'  => 'Smith',
+        'phone'      => '+1-555-9999',
+    ]);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, 'hassan');
+
+    $ids = $results->pluck('id')->all();
+
+    expect($ids)->toContain($match->id)
+        ->and($ids)->not->toContain($noise->id);
+});
+
+it('searchForTherapist does not return another therapist patients via phone match', function () {
+    $t1     = makeTherapistProfile();
+    $t2     = makeTherapistProfile();
+    $mine   = makePatient((int) $t1->user_id);
+    $other  = makePatient((int) $t2->user_id);
+
+    // `users.phone` is unique, so we cannot reuse the literal value. Both
+    // patients share the digit substring "0142" so the in-PHP filter would
+    // match them both — except the SQL pre-scope to this therapist's rows
+    // must drop the foreign patient before we ever apply the digit check.
+    $mine->user->update(['phone'  => '+1-555-0142']);
+    $other->user->update(['phone' => '+1-444-0142']);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $t1->id, '0142');
+
+    $ids = $results->pluck('id')->all();
+
+    expect($ids)->toContain($mine->id)
+        ->and($ids)->not->toContain($other->id);
+});
+
+it('searchForTherapist returns a single row per patient when the phone branch fires', function () {
+    // Round 2: the search is now branchy — a digits-only term goes ONLY to
+    // the phone filter, never to the name LIKE. There is no merge/dedup
+    // step anymore, but a single patient must still surface exactly once.
+    // We use a digits-only term to ensure we exercise the phone branch
+    // path that previously needed the unique('id') call.
+    $therapist = makeTherapistProfile();
+    $patient   = makePatient((int) $therapist->user_id);
+    $patient->user->update([
+        'first_name' => 'Aurelia',
+        'last_name'  => 'Hawthorne',
+        'phone'      => '+1-555-2873542',
+    ]);
+
+    $results = app(IPatientRepository::class)
+        ->searchForTherapist((int) $therapist->id, '2873');
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->id)->toBe($patient->id);
+});

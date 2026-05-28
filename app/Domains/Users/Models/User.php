@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Users\Models;
 
 use App\Core\Auth\Models\Session;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
@@ -191,16 +190,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function receivedNotifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'to_user_id');
-    }
-
-    public function therapistAppointments(): HasMany
-    {
-        return $this->hasMany(AppointmentSchedule::class, 'therapist_id');
-    }
-
-    public function patientAppointments(): HasMany
-    {
-        return $this->hasMany(AppointmentSchedule::class, 'user_id');
     }
 
     public function uploadedPatientDocuments(): HasMany

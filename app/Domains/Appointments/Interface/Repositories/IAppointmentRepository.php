@@ -36,6 +36,8 @@ interface IAppointmentRepository
 
     public function update(int $id, array $data): AppointmentSchedule;
     public function updateStatus(int $id, AppointmentStatus $status): void;
+    public function updateCloseJobId(int $id, ?string $jobId): void;
+
     public function delete(int $id): void;
     public function countForWeek(int $therapistId, string $start, string $end): int;
     public function countByStatusForWeek(

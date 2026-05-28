@@ -61,10 +61,10 @@
                         ->first();
 
                 $nextAppointment = $patient->appointments()
-                    ->whereNull('cancelled_at')
+                    ->where('status', '!=', \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled->value)
                     ->whereDate('date', '>=', now()->toDateString())
                     ->orderBy('date')
-                    ->orderBy('start_time')
+                    ->orderBy('time')
                     ->first();
 
                 $medicalFilled = $patient->medicalHistory()->exists();

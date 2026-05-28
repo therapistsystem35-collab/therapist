@@ -32,7 +32,7 @@ it('has all required columns', function () {
     }
 });
 
-it('has no scheduled status as default — default is confirmed', function () {
+it('persists explicit scheduled status and rehydrates as the enum case', function () {
     $user = User::factory()->create();
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
@@ -48,10 +48,10 @@ it('has no scheduled status as default — default is confirmed', function () {
         'time'         => '10:00:00',
         'duration'     => 45,
         'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Confirmed->value,
+        'status'       => AppointmentStatus::Scheduled->value,
     ]);
 
-    expect($appt->status)->toBe(AppointmentStatus::Confirmed);
+    expect($appt->status)->toBe(AppointmentStatus::Scheduled);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -74,11 +74,11 @@ it('casts status to AppointmentStatus enum', function () {
         'time'         => '10:00:00',
         'duration'     => 45,
         'type'         => AppointmentType::FollowUp->value,
-        'status'       => 'confirmed',
+        'status'       => 'scheduled',
     ]);
 
     expect($appt->fresh()->status)->toBeInstanceOf(AppointmentStatus::class);
-    expect($appt->fresh()->status)->toBe(AppointmentStatus::Confirmed);
+    expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
 });
 
 it('casts type to AppointmentType enum', function () {
@@ -97,7 +97,7 @@ it('casts type to AppointmentType enum', function () {
         'time'         => '10:00:00',
         'duration'     => 45,
         'type'         => 'followup',
-        'status'       => 'confirmed',
+        'status'       => 'scheduled',
     ]);
 
     expect($appt->fresh()->type)->toBeInstanceOf(AppointmentType::class);
@@ -120,7 +120,7 @@ it('casts date to Carbon instance', function () {
         'time'         => '10:00:00',
         'duration'     => 45,
         'type'         => 'followup',
-        'status'       => 'confirmed',
+        'status'       => 'scheduled',
     ]);
 
     expect($appt->fresh()->date)->toBeInstanceOf(Carbon::class);
@@ -142,7 +142,7 @@ it('casts duration to integer', function () {
         'time'         => '10:00:00',
         'duration'     => 45,
         'type'         => 'followup',
-        'status'       => 'confirmed',
+        'status'       => 'scheduled',
     ]);
 
     expect($appt->fresh()->duration)->toBeInt();
@@ -158,7 +158,7 @@ it('endTime returns correct Carbon adding duration to start', function () {
         'date'     => '2026-05-26',
         'time'     => '10:00:00',
         'duration' => 45,
-        'status'   => 'confirmed',
+        'status'   => 'scheduled',
         'type'     => 'followup',
     ]);
 
@@ -173,7 +173,7 @@ it('endTime handles hour boundary correctly', function () {
         'date'     => '2026-05-26',
         'time'     => '10:30:00',
         'duration' => 60,
-        'status'   => 'confirmed',
+        'status'   => 'scheduled',
         'type'     => 'followup',
     ]);
 
@@ -185,7 +185,7 @@ it('isPast returns true for past appointment', function () {
         'date'     => '2020-01-01',
         'time'     => '09:00:00',
         'duration' => 45,
-        'status'   => 'confirmed',
+        'status'   => 'scheduled',
         'type'     => 'followup',
     ]);
 
@@ -197,23 +197,26 @@ it('isPast returns false for future appointment', function () {
         'date'     => '2099-12-31',
         'time'     => '09:00:00',
         'duration' => 45,
-        'status'   => 'confirmed',
+        'status'   => 'scheduled',
         'type'     => 'followup',
     ]);
 
     expect($appt->isPast())->toBeFalse();
 });
 
-it('isTerminal delegates to status enum', function () {
-    $confirmed = new AppointmentSchedule(['status' => AppointmentStatus::Confirmed]);
+it('isTerminal delegates to status enum (Round 2: never terminal)', function () {
+    // Round 2 made every status reversible (e.g. Completed → Scheduled
+    // when a therapist mis-clicked complete). The model delegates to
+    // the enum, which now returns false for every case.
+    $scheduled = new AppointmentSchedule(['status' => AppointmentStatus::Scheduled]);
     $completed = new AppointmentSchedule(['status' => AppointmentStatus::Completed]);
     $cancelled = new AppointmentSchedule(['status' => AppointmentStatus::Cancelled]);
-    $noshow    = new AppointmentSchedule(['status' => AppointmentStatus::NoShow]);
+    $missed    = new AppointmentSchedule(['status' => AppointmentStatus::Missed]);
 
-    expect($confirmed->isTerminal())->toBeFalse();
-    expect($completed->isTerminal())->toBeTrue();
-    expect($cancelled->isTerminal())->toBeTrue();
-    expect($noshow->isTerminal())->toBeTrue();
+    expect($scheduled->isTerminal())->toBeFalse();
+    expect($completed->isTerminal())->toBeFalse();
+    expect($cancelled->isTerminal())->toBeFalse();
+    expect($missed->isTerminal())->toBeFalse();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -233,12 +236,12 @@ it('multiple patients can have appointments at the same time slot', function () 
     AppointmentSchedule::create([
         'therapist_id' => $therapist->id, 'patient_id' => $p1->id,
         'date' => '2026-06-15', 'time' => '10:00:00',
-        'duration' => 45, 'type' => 'followup', 'status' => 'confirmed',
+        'duration' => 45, 'type' => 'followup', 'status' => 'scheduled',
     ]);
     AppointmentSchedule::create([
         'therapist_id' => $therapist->id, 'patient_id' => $p2->id,
         'date' => '2026-06-15', 'time' => '10:00:00',
-        'duration' => 45, 'type' => 'initial', 'status' => 'confirmed',
+        'duration' => 45, 'type' => 'initial', 'status' => 'scheduled',
     ]);
 
     $count = AppointmentSchedule::query()
