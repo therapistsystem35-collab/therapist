@@ -5,7 +5,7 @@
 
 ---
 
-## Pattern A (standard) — 7
+## Pattern A (standard) — 8
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
@@ -15,6 +15,7 @@
 | Admin | Subscription plans | Edit plan (list + plan details) |
 | Admin | Plan details | Delete confirm (`<x-confirm-modal>`) |
 | Admin | Templates | Create template |
+| Admin | Templates | Edit template |
 | Physio | Patients list | Add patient |
 
 **Refs:** `Therapists.php` + `AddTherapist.blade.php`; `SubscriptionPlans.php` + `add/edit-subscription-plan-modal`; `PatientsList.php` + `add-patient-modal.blade.php`
@@ -97,11 +98,9 @@
 
 ---
 
-## Pattern G — Filament `mountAction` + schema — 1
+## Pattern G — Filament `mountAction` + schema — 0
 
-| Panel | Screen | Form |
-|-------|--------|------|
-| Admin | Templates | Edit template |
+No active surfaces.
 
 ---
 
@@ -109,14 +108,14 @@
 
 | Pattern | Surfaces | Action |
 |---------|----------|--------|
-| A | 7 | Keep |
+| A | 8 | Keep |
 | B | 5 | Migrate to A |
 | B hybrid | 8 | Migrate to A |
 | C | 1 | Migrate to A |
 | D | 4 | Migrate or keep D for heavy client UX |
 | E | 5 | Optional `tm-*`; not modal rewrites |
 | F | 2 | Keep F; optional shared input styles |
-| G | 1 | Migrate to A or unify Templates page |
+| G | 0 | Keep at zero |
 
 ---
 

@@ -89,7 +89,7 @@ See [01] for file examples per row.
 
 ## Pattern G — Filament Action + Form Schema (hybrid)
 
-**Reference:** **Admin Templates edit** — `Templates::editTemplateAction()` + card button `mountAction('editTemplate', { templateId })` + `<x-filament-actions::modals />`.
+**Reference:** No active surfaces in current inventory (legacy pattern only).
 
 This is the first custom Page in the project that uses Filament’s form builder (`TextInput`, `Select`, `ToggleButtons`, `Section`, etc.) inside a **mounted action modal**, not a Resource CRUD form.
 
@@ -169,14 +169,14 @@ Page footer (once):
 
 ---
 
-## Case study: Admin Templates (create vs edit split)
+## Case study: Admin Templates (migrated)
 
-The Templates page intentionally uses **two** patterns:
+The Templates page now uses **Pattern A** for both create and edit.
 
 | Operation | Pattern | Why |
 |-----------|---------|-----|
-| **Create** | C (plan-modal + JS) | Already aligned with subscription plans; `wire:ignore` + defer fixed flicker/slow submit on create |
-| **Edit** | G (Filament Action) | Experiment: professional modal, prefill via `fillForm`, less custom Blade for edit-only fields |
+| **Create** | A (`<x-form-modal>` + Alpine) | Standardized modal shell and validation flow |
+| **Edit** | A (`<x-form-modal>` + Alpine draft) | Instant open on card grid and consistent UX with create |
 
 Same business rules on both:
 
@@ -185,10 +185,8 @@ Same business rules on both:
 
 Files:
 
-- Create: `Templates::createTemplate()`, `partials/create-template-modal.blade.php`, `public/js/filament/Admin/Templates/*.js`
-- Edit: `Templates::editTemplateAction()`, `UpdateAdminTemplateAction`, card `mountAction` in `templates.blade.php`
-
-**If you unify later:** either move create to Pattern A (`<x-form-modal>`), or move edit to Pattern A as well and drop Pattern G on this page — avoid three modal systems on one screen long term.
+- Create: `Templates::createTemplate()`, `partials/create-template-modal.blade.php`
+- Edit: `Templates::submitEditTemplateFromClient()`, `Templates::updateTemplate()`, `partials/edit-template-modal.blade.php`
 
 ---
 

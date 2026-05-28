@@ -113,6 +113,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Patients\Policies\PatientPolicy::class,
         );
 
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Templates\Models\Template::class,
+            \App\Domains\Templates\Policies\TemplatePolicy::class,
+        );
+
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);

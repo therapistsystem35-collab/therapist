@@ -9,17 +9,114 @@
     <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
+    @php
+        $templateRowsById = $this->templates
+            ->mapWithKeys(static function (\App\Domains\Templates\Models\Template $template): array {
+                $owner = $template->user;
+                $isAdminOwner = $owner?->isAdmin() ?? (bool) $template->is_default;
+                $type = $template->type instanceof \App\Domains\Templates\Enums\TemplateType
+                    ? $template->type->value
+                    : (string) $template->type;
+                $level = $template->level instanceof \App\Domains\Templates\Enums\TemplateLevel
+                    ? $template->level->value
+                    : (string) $template->level;
+
+                return [
+                    (string) $template->id => [
+                        'id' => (int) $template->id,
+                        'owner_type' => $isAdminOwner ? 'admin' : 'therapist',
+                        'therapist_user_id' => $isAdminOwner ? '' : (string) ($owner?->id ?? ''),
+                        'name' => (string) $template->name,
+                        'desc' => (string) $template->desc,
+                        'type' => $type,
+                        'level' => $level,
+                        'is_default' => $isAdminOwner ? '1' : '0',
+                    ],
+                ];
+            })
+            ->all();
+    @endphp
+    <script>
+        window.adminTemplatesPayload = @js($templateRowsById);
+    </script>
+
     <div
         x-data="{
             createModalOpen: false,
+            editModalOpen: false,
             templateCreateSubmitting: false,
+            templateEditSubmitting: false,
+            editingTemplateIdLocal: null,
+            editTemplateDraft: {
+                template_id: '',
+                owner_type: 'admin',
+                therapist_user_id: '',
+                name: '',
+                desc: '',
+                type: '',
+                level: '',
+                is_default: '1',
+            },
+            templatesById: window.adminTemplatesPayload || {},
             isTherapistOwner() {
                 return $wire.createData.owner_type === 'therapist';
+            },
+            isEditTherapistOwner() {
+                return this.editTemplateDraft.owner_type === 'therapist';
             },
             closeCreateTemplateModal() {
                 if (this.templateCreateSubmitting) return;
                 this.createModalOpen = false;
                 $wire.resetCreateForm();
+            },
+            resetEditTemplateDraft() {
+                this.editingTemplateIdLocal = null;
+                this.editTemplateDraft = {
+                    template_id: '',
+                    owner_type: 'admin',
+                    therapist_user_id: '',
+                    name: '',
+                    desc: '',
+                    type: '',
+                    level: '',
+                    is_default: '1',
+                };
+            },
+            openEditTemplateModalById(templateId) {
+                var key = String(templateId);
+                var row = this.templatesById[key] || this.templatesById[templateId];
+                if (!row) return;
+                this.editingTemplateIdLocal = Number(row.id);
+                this.editTemplateDraft = {
+                    template_id: Number(row.id),
+                    owner_type: String(row.owner_type ?? 'admin'),
+                    therapist_user_id: String(row.therapist_user_id ?? ''),
+                    name: String(row.name ?? ''),
+                    desc: String(row.desc ?? ''),
+                    type: String(row.type ?? ''),
+                    level: String(row.level ?? ''),
+                    is_default: String(row.is_default ?? '1'),
+                };
+                this.editModalOpen = true;
+            },
+            closeEditTemplateModal() {
+                if (this.templateEditSubmitting) return;
+                this.editModalOpen = false;
+                this.resetEditTemplateDraft();
+                $wire.resetEditForm();
+            },
+            closeEditTemplateModalFromServer() {
+                this.editModalOpen = false;
+                this.resetEditTemplateDraft();
+            },
+            submitEditTemplate(formEl) {
+                if (this.templateEditSubmitting) return;
+                if (!formEl || !formEl.reportValidity()) return;
+                if (!this.editingTemplateIdLocal) return;
+                this.templateEditSubmitting = true;
+                $wire
+                    .submitEditTemplateFromClient(Number(this.editingTemplateIdLocal), this.editTemplateDraft)
+                    .finally(() => { this.templateEditSubmitting = false; });
             },
             submitCreateTemplate(formEl) {
                 if (this.templateCreateSubmitting) return;
@@ -31,7 +128,8 @@
             },
         }"
         x-on:close-create-template-modal.window="createModalOpen = false"
-        x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+        x-on:close-edit-template-modal.window="closeEditTemplateModalFromServer()"
+        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card templates-page">
@@ -112,7 +210,8 @@
                                     <button
                                         type="button"
                                         class="templates-page__edit-btn"
-                                        wire:click="mountAction('editTemplate', { templateId: {{ $template->id }} })"
+                                        x-bind:disabled="templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }}"
+                                        x-on:click="openEditTemplateModalById({{ (int) $template->id }})"
                                     >
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -129,8 +228,9 @@
         </div>
 
         @include('filament.admin.pages.partials.create-template-modal')
+        <div wire:ignore>
+            @include('filament.admin.pages.partials.edit-template-modal')
+        </div>
     </div>
     </div>
-
-    <x-filament-actions::modals />
 </x-filament::page>
