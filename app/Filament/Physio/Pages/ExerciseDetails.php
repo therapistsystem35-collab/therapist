@@ -44,6 +44,29 @@ class ExerciseDetails extends Page
     public array $sessionUsageRows = [];
 
     /**
+     * @var array{
+     *   name: string,
+     *   desc: string,
+     *   instructions: string,
+     *   target_munscle: string,
+     *   body_area: string,
+     *   difficulety_klevel: string,
+     *   equipment_needed: string,
+     *   is_active: bool
+     * }
+     */
+    public array $editData = [
+        'name' => '',
+        'desc' => '',
+        'instructions' => '',
+        'target_munscle' => 'Not specified',
+        'body_area' => 'Not specified',
+        'difficulety_klevel' => 'Not specified',
+        'equipment_needed' => '',
+        'is_active' => true,
+    ];
+
+    /**
      * @return list<array{value: string, label: string}>
      */
     public function getBodyAreaOptions(): array
@@ -94,6 +117,8 @@ class ExerciseDetails extends Page
             ->map(static fn ($sessionExercise): array => PhysioExerciseSessionUsageRowPresenter::toArray($sessionExercise))
             ->values()
             ->all();
+
+        $this->resetEditForm();
     }
 
     public function getTitle(): string
@@ -141,6 +166,38 @@ class ExerciseDetails extends Page
         return $this->updatePhysioExercise($this->exerciseId, $payload);
     }
 
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if (! str_starts_with($propertyName, 'editData.')) {
+            return;
+        }
+
+        $this->validateOnly($propertyName, $this->editOnlyRules(), $this->messages());
+    }
+
+    public function updateExerciseFromForm(): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+
+        if ($this->exerciseId === null || $this->exerciseId <= 0) {
+            return;
+        }
+
+        $validated = $this->validate($this->editOnlyRules(), $this->messages());
+        $result = $this->updatePhysioExercise($this->exerciseId, $validated['editData']);
+
+        if (! ($result['ok'] ?? false)) {
+            return;
+        }
+
+        if (isset($result['exercise']) && is_array($result['exercise'])) {
+            $this->exercise = $result['exercise'];
+        }
+
+        $this->resetEditForm();
+        $this->dispatch('close-edit-exercise-modal');
+    }
+
     /**
      * @return array{ok: bool, redirect?: string, message?: string, error?: string}
      */
@@ -157,6 +214,62 @@ class ExerciseDetails extends Page
 
     public function resetEditForm(): void
     {
-        // Alpine draft owns form state on this page.
+        $this->resetValidation();
+        $this->editData = [
+            'name' => (string) ($this->exercise['name'] ?? ''),
+            'desc' => (string) ($this->exercise['desc'] ?? ''),
+            'instructions' => (string) ($this->exercise['instructions'] ?? ''),
+            'target_munscle' => (string) ($this->exercise['target_munscle'] ?? 'Not specified'),
+            'body_area' => (string) ($this->exercise['body_area'] ?? 'Not specified'),
+            'difficulety_klevel' => (string) ($this->exercise['difficulety_klevel'] ?? 'Not specified'),
+            'equipment_needed' => (string) ($this->exercise['equipment_needed'] ?? ''),
+            'is_active' => (bool) ($this->exercise['is_active'] ?? true),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        $rules = [];
+        foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
+            $rules['editData.'.$key] = $ruleSet;
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'editData.name.required' => 'Exercise name is required.',
+            'editData.name.max' => 'Exercise name must be at most 255 characters.',
+            'editData.desc.max' => 'Description must be at most 5000 characters.',
+            'editData.instructions.max' => 'Instructions are too long.',
+            'editData.target_munscle.required' => 'Please choose a target muscle.',
+            'editData.target_munscle.in' => 'Invalid target muscle.',
+            'editData.body_area.required' => 'Please choose a body area.',
+            'editData.body_area.in' => 'Invalid body area.',
+            'editData.difficulety_klevel.required' => 'Please choose a difficulty level.',
+            'editData.difficulety_klevel.in' => 'Invalid difficulty level.',
+            'editData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
+            'editData.is_active.required' => 'Please choose exercise status.',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function editOnlyRules(): array
+    {
+        return array_filter(
+            $this->rules(),
+            static fn (string $key): bool => str_starts_with($key, 'editData.'),
+            ARRAY_FILTER_USE_KEY,
+        );
     }
 }

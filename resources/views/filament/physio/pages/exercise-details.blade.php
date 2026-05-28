@@ -39,56 +39,58 @@
             {
                 editModalOpen: false,
                 editSubmitting: false,
-                editDraft: {
-                    name: '',
-                    desc: '',
-                    instructions: '',
-                    target_munscle: 'Not specified',
-                    body_area: 'Not specified',
-                    difficulety_klevel: 'Not specified',
-                    equipment_needed: '',
-                    is_active: true,
-                },
+                deleteModalOpen: false,
+                deleteSubmitting: false,
                 openEditModalPatternA() {
                     var exercise = (this.exercises && this.exercises[0]) ? this.exercises[0] : null;
                     if (!exercise || !exercise.can_edit) return;
-                    this.editDraft = {
-                        name: String(exercise.name || ''),
-                        desc: String(exercise.desc || ''),
-                        instructions: String(exercise.instructions || ''),
-                        target_munscle: String(exercise.target_munscle || 'Not specified'),
-                        body_area: String(exercise.body_area || 'Not specified'),
-                        difficulety_klevel: String(exercise.difficulety_klevel || 'Not specified'),
-                        equipment_needed: String(exercise.equipment_needed || ''),
-                        is_active: exercise.is_active !== false,
-                    };
+                    $wire.resetEditForm();
                     this.editModalOpen = true;
                 },
                 closeEditModalPatternA() {
                     if (this.editSubmitting) return;
                     this.editModalOpen = false;
+                    $wire.resetEditForm();
+                },
+                openDeleteModalPatternA() {
+                    if (this.deleteSubmitting) return;
+                    this.deleteModalOpen = true;
+                },
+                closeDeleteModalPatternA() {
+                    if (this.deleteSubmitting) return;
+                    this.deleteModalOpen = false;
+                },
+                async confirmDeleteExercisePatternA() {
+                    if (this.deleteSubmitting) return;
+                    this.deleteSubmitting = true;
+                    try {
+                        var result = await $wire.deleteExercise();
+                        if (result && result.ok) {
+                            if (result.redirect) {
+                                window.location.href = result.redirect;
+                                return;
+                            }
+                            this.deleteModalOpen = false;
+                            window.location.reload();
+                            return;
+                        }
+                        this.showToast(result && result.error ? result.error : 'Could not delete exercise.');
+                    } catch (e) {
+                        this.showToast(e && e.message ? e.message : 'Could not delete exercise.');
+                    } finally {
+                        this.deleteSubmitting = false;
+                    }
                 },
                 async submitEditModalPatternA(formEl) {
                     if (this.editSubmitting) return;
                     if (!formEl || !formEl.reportValidity()) return;
                     this.editSubmitting = true;
-                    try {
-                        var result = await $wire.updateExercise(this.editDraft);
-                        if (result && result.ok) {
-                            this.editModalOpen = false;
-                            window.location.reload();
-                            return;
-                        }
-                        this.showToast(result && result.error ? result.error : 'Could not update exercise.');
-                    } catch (e) {
-                        this.showToast(e && e.message ? e.message : 'Could not update exercise.');
-                    } finally {
-                        this.editSubmitting = false;
-                    }
+                    $wire.updateExerciseFromForm().finally(() => { this.editSubmitting = false; });
                 },
             }
         )"
-        x-effect="document.body.style.overflow = (editModalOpen || showDeleteModal) ? 'hidden' : ''"
+        x-on:close-edit-exercise-modal.window="editModalOpen = false"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
         <header class="exercise-details-header">
             <div class="exercise-details-header-top">
@@ -108,7 +110,7 @@
                             <button
                                 type="button"
                                 class="exercise-details-delete-btn"
-                                x-on:click="openDeleteModal()"
+                                x-on:click="openDeleteModalPatternA()"
                             >
                                 Delete
                             </button>

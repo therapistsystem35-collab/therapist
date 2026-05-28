@@ -5,7 +5,7 @@
 
 ---
 
-## Pattern A (standard & migrated) — 13
+## Pattern A (standard & migrated) — 14
 
 | Panel  | Screen            | Form / modal                       |
 |--------|-------------------|------------------------------------|
@@ -21,6 +21,7 @@
 | Admin  | Exercise details  | Edit, delete                       |
 | Physio | Exercises         | Create                             |
 | Physio | Exercise details  | Edit                               |
+| Physio | Exercise details  | Delete                             |
 | Physio | Patients list     | Add patient                        |
 
 **Refs:** `Therapists.php` + `AddTherapist.blade.php`;  
@@ -61,11 +62,9 @@ No active surfaces.
 
 ---
 
-## Pattern D — Alpine `x-model` + JS submit — 1
+## Pattern D — Alpine `x-model` + JS submit — 0
 
-| Panel | Screen | Form / modal |
-|-------|--------|----------------|
-| Physio | Exercise details | Delete |
+No active surfaces.
 
 ---
 
@@ -100,11 +99,11 @@ No active surfaces.
 
 | Pattern | Surfaces | Action |
 |---------|----------|--------|
-| A | 13 | Keep |
+| A | 14 | Keep |
 | B | 5 | Migrate to A |
 | B hybrid | 8 | Migrate to A |
 | C | 0 | Keep at zero |
-| D | 1 | Migrate or keep D for heavy client UX |
+| D | 0 | Keep at zero |
 | E | 5 | Optional `tm-*`; not modal rewrites |
 | F | 2 | Keep F; optional shared input styles |
 | G | 0 | Keep at zero |
