@@ -398,51 +398,47 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-on:click="createModalOpen = false; $wire.resetAddModal()"
+                x-on:click="createModalOpen = false; clearPatientModalBusyState(); $wire.resetAddModal()"
             >
                 Cancel
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                wire:click="searchPatient"
-                wire:loading.attr="disabled"
-                wire:target="searchPatient"
+                x-bind:disabled="patientSearchSubmitting"
+                x-on:click="submitPatientSearch()"
             >
-                <span wire:loading.remove wire:target="searchPatient">Search</span>
-                <span wire:loading wire:target="searchPatient">Searching…</span>
+                <span x-show="!patientSearchSubmitting">Search</span>
+                <span x-show="patientSearchSubmitting" x-cloak>Searching…</span>
             </button>
         @elseif ($searchState === 'results' || $searchState === 'toomany')
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                wire:click="$set('searchState', 'idle')"
-                wire:loading.attr="disabled"
-                wire:target="searchState"
+                x-bind:disabled="patientStateSubmitting"
+                x-on:click="resetPatientSearchState()"
             >
-                <span wire:loading.remove wire:target="searchState">← Search again</span>
-                <span wire:loading wire:target="searchState">Resetting…</span>
+                <span x-show="!patientStateSubmitting">← Search again</span>
+                <span x-show="patientStateSubmitting" x-cloak>Resetting…</span>
             </button>
         @elseif ($searchState === 'notfound')
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                wire:click="$set('searchState', 'idle')"
-                wire:loading.attr="disabled"
-                wire:target="searchState"
+                x-bind:disabled="patientStateSubmitting"
+                x-on:click="resetPatientSearchState()"
             >
-                <span wire:loading.remove wire:target="searchState">← Search again</span>
-                <span wire:loading wire:target="searchState">Resetting…</span>
+                <span x-show="!patientStateSubmitting">← Search again</span>
+                <span x-show="patientStateSubmitting" x-cloak>Resetting…</span>
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                wire:click="createNewPatient"
-                wire:loading.attr="disabled"
-                wire:target="createNewPatient"
+                x-bind:disabled="patientCreateSubmitting"
+                x-on:click="submitCreatePatient()"
             >
-                <span wire:loading.remove wire:target="createNewPatient">Create new patient</span>
-                <span wire:loading wire:target="createNewPatient">Creating…</span>
+                <span x-show="!patientCreateSubmitting">Create new patient</span>
+                <span x-show="patientCreateSubmitting" x-cloak>Creating…</span>
             </button>
         @endif
     </div>

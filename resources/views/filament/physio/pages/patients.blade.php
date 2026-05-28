@@ -14,8 +14,33 @@
     >
 
     <div
-        x-data="{ createModalOpen: false }"
-        x-on:close-add-patient-modal.window="createModalOpen = false"
+        x-data="{
+            createModalOpen: false,
+            patientSearchSubmitting: false,
+            patientCreateSubmitting: false,
+            patientStateSubmitting: false,
+            submitPatientSearch() {
+                if (this.patientSearchSubmitting) return;
+                this.patientSearchSubmitting = true;
+                $wire.searchPatient().finally(() => { this.patientSearchSubmitting = false; });
+            },
+            submitCreatePatient() {
+                if (this.patientCreateSubmitting) return;
+                this.patientCreateSubmitting = true;
+                $wire.createNewPatient().finally(() => { this.patientCreateSubmitting = false; });
+            },
+            resetPatientSearchState() {
+                if (this.patientStateSubmitting) return;
+                this.patientStateSubmitting = true;
+                $wire.set('searchState', 'idle').finally(() => { this.patientStateSubmitting = false; });
+            },
+            clearPatientModalBusyState() {
+                this.patientSearchSubmitting = false;
+                this.patientCreateSubmitting = false;
+                this.patientStateSubmitting = false;
+            },
+        }"
+        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
         x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
