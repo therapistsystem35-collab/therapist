@@ -391,7 +391,7 @@ class Appointments extends Page
                 'label'        => $d->format('D'),
                 'dayNum'       => (int) $d->day,
                 'isToday'      => $ds === $today,
-                'appointments' => $byDate->get($ds, collect()),
+                'appointments' => $byDate->get($ds, collect())->values(),
             ];
         }
 
@@ -421,7 +421,7 @@ class Appointments extends Page
     public function getWeekColumnsGrouped(): array
     {
         return array_map(static function (array $col): array {
-            $appts    = $col['appointments']->values()->all();
+            $appts    = $col['appointments']->all();
             $visible  = array_slice($appts, 0, 1);
             $overflow = max(0, count($appts) - count($visible));
 

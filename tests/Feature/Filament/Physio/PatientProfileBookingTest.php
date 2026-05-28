@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
+use Carbon\Carbon;
+use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+function bookingMakeTherapist(): User
+{
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    return $user;
+}
+
+function bookingMakeComponent(User $therapistUser, int $patientId)
+{
+    return Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patientId)])
+        ->test(PatientProfile::class);
+}
+
+beforeEach(function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
+});
+
+afterEach(function (): void {
+    Carbon::setTestNow();
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Panel open / close
+// ═════════════════════════════════════════════════════════════════════════════
+
+it('openBookingPanel shows the panel and sets defaults', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->assertSet('showBookingPanel', true)
+        ->assertSet('bookingType', AppointmentType::FollowUp->value)
+        ->assertSet('bookingTime', '09:00')
+        ->assertSet('bookingDuration', '45')
+        ->assertSet('bookingNotes', '');
+});
+
+it('opening booking panel defaults bookingDate to today', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->assertSet('bookingDate', '2026-06-01');
+});
+
+it('closeBookingPanel hides the panel and clears conflict flag', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->call('closeBookingPanel')
+        ->assertSet('showBookingPanel', false)
+        ->assertSet('bookingConflictWarn', false);
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// saveBooking — success path
+// ═════════════════════════════════════════════════════════════════════════════
+
+it('saveBooking creates an appointment with the profile patient pre-filled', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->call('saveBooking');
+
+    $appt = AppointmentSchedule::where('patient_id', $patient->id)->first();
+    expect($appt)->not->toBeNull();
+    expect($appt->patient_id)->toBe($patient->id);
+    expect($appt->status)->toBe(AppointmentStatus::Scheduled);
+});
+
+it('saveBooking sets status to scheduled', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::Initial->value)
+        ->call('saveBooking');
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->status)
+        ->toBe(AppointmentStatus::Scheduled);
+});
+
+it('saveBooking uses the therapist from the auth session — not a user-supplied value', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    $profile = $user->therapistProfile;
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->call('saveBooking');
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->therapist_id)
+        ->toBe($profile->id);
+});
+
+it('saveBooking closes the panel and dispatches a success notify', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->call('saveBooking')
+        ->assertSet('showBookingPanel', false)
+        ->assertDispatched('notify', type: 'success', message: 'Appointment booked successfully.');
+});
+
+it('stays on the patient profile page after booking — no redirect', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    $component = bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->call('saveBooking');
+
+    $component->assertSet('showBookingPanel', false);
+    $component->assertNoRedirect();
+});
+
+it('saves optional notes when provided', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->set('bookingNotes', '  bring x-ray  ')
+        ->call('saveBooking');
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->notes)
+        ->toBe('bring x-ray');
+});
+
+it('saves null notes when bookingNotes is blank', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->set('bookingNotes', '')
+        ->call('saveBooking');
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->notes)
+        ->toBeNull();
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// saveBooking — validation
+// ═════════════════════════════════════════════════════════════════════════════
+
+it('requires bookingDate to save', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '')
+        ->call('saveBooking')
+        ->assertHasErrors(['bookingDate']);
+});
+
+it('requires bookingTime to save', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '')
+        ->call('saveBooking')
+        ->assertHasErrors(['bookingTime']);
+});
+
+it('requires bookingType to be a valid enum value', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', 'not-a-real-type')
+        ->call('saveBooking')
+        ->assertHasErrors(['bookingType']);
+});
+
+it('keeps the panel open when validation fails', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '')
+        ->call('saveBooking')
+        ->assertSet('showBookingPanel', true);
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Authorization — patient must belong to the authenticated therapist
+// ═════════════════════════════════════════════════════════════════════════════
+
+it('cannot mount the profile for a patient owned by another therapist', function (): void {
+    $owner    = bookingMakeTherapist();
+    $intruder = bookingMakeTherapist();
+    $patient  = makePatient((int) $owner->id);
+    actingAs($intruder);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patient->id)])
+        ->test(PatientProfile::class)
+        ->assertForbidden();
+});

@@ -239,12 +239,16 @@
                             >
                                 Upload file
                             </a>
-                            <a
-                                href="{{ $appointmentsUrl }}"
-                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; text-decoration: none; display: inline-block;"
+                            <button
+                                type="button"
+                                wire:click="openBookingPanel"
+                                wire:loading.attr="disabled"
+                                wire:target="openBookingPanel"
+                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
                             >
+                                <i class="ti ti-calendar-plus" aria-hidden="true" style="font-size: 12px;"></i>
                                 Schedule
-                            </a>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1204,4 +1208,212 @@
             'exportAction' => 'exportRecord',
         ])
     </div>
+
+{{-- ═══════════════════════════════════════════════════════
+     BOOKING SLIDE-OVER — teleported to body
+     Patient is pre-filled from profile context.
+════════════════════════════════════════════════════════ --}}
+<template x-teleport="body">
+    <div x-show="$wire.showBookingPanel" x-cloak style="position:fixed;inset:0;z-index:9990;">
+
+        {{-- Backdrop --}}
+        <div
+            style="position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:9990;"
+            x-on:click="$wire.closeBookingPanel()"
+        ></div>
+
+        {{-- Panel --}}
+        <div
+            style="position:fixed;top:0;right:0;bottom:0;
+                   width:100%;max-width:380px;
+                   background:#ffffff;z-index:9991;
+                   display:flex;flex-direction:column;
+                   box-shadow:-4px 0 24px rgba(0,0,0,0.08);"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="transform translate-x-full"
+            x-transition:enter-end="transform translate-x-0"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="transform translate-x-0"
+            x-transition:leave-end="transform translate-x-full"
+        >
+            {{-- Header --}}
+            <div style="padding:16px 18px;border-bottom:1px solid #f3f4f6;
+                        display:flex;align-items:center;justify-content:space-between;
+                        flex-shrink:0;">
+                <span style="font-size:15px;font-weight:600;color:#111827;">
+                    New Appointment
+                </span>
+                <button
+                    x-on:click="$wire.closeBookingPanel()"
+                    style="width:30px;height:30px;border-radius:6px;
+                           border:1px solid #e5e7eb;background:#f9fafb;
+                           display:flex;align-items:center;justify-content:center;
+                           cursor:pointer;font-size:16px;color:#6b7280;"
+                    aria-label="Close"
+                >
+                    <i class="ti ti-x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            {{-- Body --}}
+            <div style="flex:1;overflow-y:auto;padding:18px;
+                        display:flex;flex-direction:column;gap:14px;">
+
+                {{-- Patient — read only, pre-filled --}}
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <div style="font-size:11px;font-weight:600;
+                                color:#9ca3af;letter-spacing:.06em;">PATIENT</div>
+                    <div style="padding:8px 10px;background:#f9fafb;
+                                border:1px solid #e5e7eb;border-radius:8px;
+                                font-size:13px;color:#374151;
+                                display:flex;align-items:center;gap:8px;">
+                        <div style="width:28px;height:28px;border-radius:50%;
+                                    background:#dbeafe;color:#1e40af;
+                                    display:flex;align-items:center;justify-content:center;
+                                    font-size:11px;font-weight:600;flex-shrink:0;">
+                            {{ strtoupper(substr($patient->user->first_name ?? '', 0, 1)) }}{{ strtoupper(substr($patient->user->last_name ?? '', 0, 1)) }}
+                        </div>
+                        <div>
+                            <div style="font-weight:500;">
+                                {{ $patient->user->first_name }} {{ $patient->user->last_name }}
+                            </div>
+                            <div style="font-size:11px;color:#9ca3af;">
+                                {{ $patient->file_no }}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="font-size:11px;color:#9ca3af;">
+                        Patient is pre-filled from this profile.
+                    </div>
+                </div>
+
+                {{-- Date + Time --}}
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <label style="font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.06em;"
+                               for="booking-date">DATE</label>
+                        <input
+                            id="booking-date"
+                            type="date"
+                            wire:model="bookingDate"
+                            style="padding:8px 10px;border:1px solid #e5e7eb;
+                                   border-radius:8px;font-size:13px;color:#111827;
+                                   background:#ffffff;outline:none;width:100%;"
+                        >
+                        @error('bookingDate')
+                            <span style="font-size:11px;color:#dc2626;">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <label style="font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.06em;"
+                               for="booking-time">TIME</label>
+                        <input
+                            id="booking-time"
+                            type="time"
+                            wire:model="bookingTime"
+                            step="900"
+                            style="padding:8px 10px;border:1px solid #e5e7eb;
+                                   border-radius:8px;font-size:13px;color:#111827;
+                                   background:#ffffff;outline:none;width:100%;"
+                        >
+                        @error('bookingTime')
+                            <span style="font-size:11px;color:#dc2626;">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- Duration --}}
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <label style="font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.06em;"
+                           for="booking-dur">DURATION</label>
+                    <select
+                        id="booking-dur"
+                        wire:model="bookingDuration"
+                        style="padding:8px 10px;border:1px solid #e5e7eb;
+                               border-radius:8px;font-size:13px;color:#111827;
+                               background:#ffffff;outline:none;width:100%;"
+                    >
+                        @foreach($this->getBookingDurations() as $val => $label)
+                            <option value="{{ $val }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Type --}}
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <div style="font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.06em;">
+                        TYPE
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"
+                         role="radiogroup" aria-label="Appointment type"
+                         x-data="{ selected: @entangle('bookingType') }">
+                        @foreach(\App\Domains\Appointments\Enums\AppointmentType::cases() as $type)
+                            <button
+                                x-on:click="selected = '{{ $type->value }}'"
+                                wire:click="$set('bookingType', '{{ $type->value }}')"
+                                :style="selected === '{{ $type->value }}'
+                                    ? 'border-color:#1a7abf;background:#eff8ff;color:#1a7abf;font-weight:500;'
+                                    : 'border-color:#e5e7eb;background:#f9fafb;color:#6b7280;'"
+                                style="padding:7px;font-size:12px;text-align:center;
+                                       border-radius:8px;cursor:pointer;border:1px solid;"
+                                type="button"
+                                role="radio"
+                                :aria-checked="selected === '{{ $type->value }}'"
+                            >{{ $type->label() }}</button>
+                        @endforeach
+                    </div>
+                    @error('bookingType')
+                        <span style="font-size:11px;color:#dc2626;">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                {{-- Notes --}}
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <label style="font-size:11px;font-weight:600;color:#9ca3af;letter-spacing:.06em;"
+                           for="booking-notes">NOTES</label>
+                    <textarea
+                        id="booking-notes"
+                        wire:model="bookingNotes"
+                        rows="2"
+                        placeholder="Pre-session notes or reminders..."
+                        style="padding:8px 10px;border:1px solid #e5e7eb;
+                               border-radius:8px;font-size:13px;color:#111827;
+                               background:#ffffff;outline:none;width:100%;resize:none;"
+                    ></textarea>
+                </div>
+
+            </div>
+
+            {{-- Footer --}}
+            <div style="padding:14px 18px;border-top:1px solid #f3f4f6;
+                        display:flex;gap:8px;flex-shrink:0;">
+                <button
+                    x-on:click="$wire.closeBookingPanel()"
+                    style="flex:1;padding:9px;font-size:13px;
+                           background:#f9fafb;border:1px solid #e5e7eb;
+                           border-radius:8px;cursor:pointer;color:#374151;"
+                >
+                    Cancel
+                </button>
+                <button
+                    wire:click="saveBooking"
+                    wire:loading.attr="disabled"
+                    wire:target="saveBooking"
+                    style="flex:2;padding:9px;font-size:13px;
+                           background:#1a7abf;border:none;
+                           border-radius:8px;cursor:pointer;
+                           color:#ffffff;font-weight:500;"
+                >
+                    <span wire:loading.remove wire:target="saveBooking">
+                        Save appointment
+                    </span>
+                    <span wire:loading wire:target="saveBooking">
+                        Saving...
+                    </span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+</template>
 </x-filament::page>
