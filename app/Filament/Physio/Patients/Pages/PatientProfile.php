@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Domains\Appointments\Actions\CreateAppointmentAction;
+use App\Domains\Appointments\DTO\CreateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
@@ -158,6 +161,15 @@ class PatientProfile extends Page
 
     #[Locked]
     public ?int $deletingMedicationId = null;
+
+    // ─── Appointment booking slide-over ──────────────────────────────────────────
+    public bool   $showBookingPanel    = false;
+    public string $bookingDate         = '';
+    public string $bookingTime         = '09:00';
+    public string $bookingDuration     = '45';
+    public string $bookingType         = 'followup';
+    public string $bookingNotes        = '';
+    public bool   $bookingConflictWarn = false;
 
     public bool $showCreateCaseModal = false;
 
@@ -537,6 +549,62 @@ class PatientProfile extends Page
         }, $filename, [
             'Content-Type' => 'application/pdf',
         ]);
+    }
+
+    // ─── Appointment booking ─────────────────────────────────────────────────
+
+    public function openBookingPanel(): void
+    {
+        $this->bookingDate         = now()->format('Y-m-d');
+        $this->bookingTime         = '09:00';
+        $this->bookingDuration     = '45';
+        $this->bookingType         = AppointmentType::FollowUp->value;
+        $this->bookingNotes        = '';
+        $this->bookingConflictWarn = false;
+        $this->showBookingPanel    = true;
+    }
+
+    public function closeBookingPanel(): void
+    {
+        $this->showBookingPanel    = false;
+        $this->bookingConflictWarn = false;
+        $this->resetValidation();
+        $this->resetErrorBag();
+    }
+
+    public function saveBooking(): void
+    {
+        $this->validate([
+            'bookingDate'     => ['required', 'date'],
+            'bookingTime'     => ['required'],
+            'bookingDuration' => ['required', 'integer', 'min:15'],
+            'bookingType'     => ['required', 'in:' . implode(',', AppointmentType::values())],
+        ]);
+
+        try {
+            $data = new CreateAppointmentData(
+                therapistId: (int) auth()->user()->therapistProfile->id,
+                patientId:   $this->patientId,
+                date:        $this->bookingDate,
+                time:        $this->bookingTime . ':00',
+                duration:    (int) $this->bookingDuration,
+                type:        AppointmentType::from($this->bookingType),
+                injuryId:    null,
+                notes:       blank($this->bookingNotes) ? null : trim($this->bookingNotes),
+            );
+
+            app(CreateAppointmentAction::class)->execute($data);
+
+            $this->closeBookingPanel();
+            $this->dispatch('notify', type: 'success', message: 'Appointment booked successfully.');
+        } catch (\Exception $e) {
+            $this->dispatch('notify', type: 'error', message: 'Could not book appointment: ' . $e->getMessage());
+        }
+    }
+
+    public function getBookingDurations(): array
+    {
+        return ['30' => '30 min', '45' => '45 min', '60' => '60 min', '90' => '90 min'];
     }
 
     public function openCreateCaseModal(): void

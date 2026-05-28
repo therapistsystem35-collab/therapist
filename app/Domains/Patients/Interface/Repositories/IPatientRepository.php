@@ -107,4 +107,18 @@ interface IPatientRepository
     public function findWithUser(int $patientId): Patient;
 
     public function updateProfileDetails(Patient $patient, array $attributes): Patient;
+
+    /**
+     * Search patients belonging to a specific therapist by full name.
+     *
+     * Used by the appointment slide-over live search. Scoped to
+     * `patients.therapist_id` so a therapist can never surface or
+     * book another therapist's patient via the typeahead. Returns a
+     * lightweight collection with `user` eager loaded — only id,
+     * first_name, last_name are needed to render the dropdown.
+     *
+     * The match is case-insensitive — the implementation lowercases
+     * `$term` before binding so callers do not need to pre-normalize.
+     */
+    public function searchForTherapist(int $therapistId, string $term, int $limit = 10): SupportCollection;
 }

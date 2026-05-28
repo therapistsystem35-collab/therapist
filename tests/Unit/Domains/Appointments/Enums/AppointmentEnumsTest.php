@@ -16,14 +16,18 @@ describe('AppointmentStatus', function () {
     });
 
     it('has correct backed string values', function () {
-        expect(AppointmentStatus::Confirmed->value)->toBe('confirmed');
+        expect(AppointmentStatus::Scheduled->value)->toBe('scheduled');
         expect(AppointmentStatus::Completed->value)->toBe('completed');
         expect(AppointmentStatus::Cancelled->value)->toBe('cancelled');
-        expect(AppointmentStatus::NoShow->value)->toBe('noshow');
+        expect(AppointmentStatus::Missed->value)->toBe('missed');
     });
 
-    it('does not have a scheduled case', function () {
-        expect(AppointmentStatus::tryFrom('scheduled'))->toBeNull();
+    it('does not have a confirmed case', function () {
+        expect(AppointmentStatus::tryFrom('confirmed'))->toBeNull();
+    });
+
+    it('does not have a noshow case', function () {
+        expect(AppointmentStatus::tryFrom('noshow'))->toBeNull();
     });
 
     it('does not have a rescheduled case', function () {
@@ -31,10 +35,10 @@ describe('AppointmentStatus', function () {
     });
 
     it('can be created from string value', function () {
-        expect(AppointmentStatus::from('confirmed'))->toBe(AppointmentStatus::Confirmed);
+        expect(AppointmentStatus::from('scheduled'))->toBe(AppointmentStatus::Scheduled);
         expect(AppointmentStatus::from('completed'))->toBe(AppointmentStatus::Completed);
         expect(AppointmentStatus::from('cancelled'))->toBe(AppointmentStatus::Cancelled);
-        expect(AppointmentStatus::from('noshow'))->toBe(AppointmentStatus::NoShow);
+        expect(AppointmentStatus::from('missed'))->toBe(AppointmentStatus::Missed);
     });
 
     it('returns null for unknown value via tryFrom', function () {
@@ -45,10 +49,10 @@ describe('AppointmentStatus', function () {
     // ── Labels ────────────────────────────────────────────────────────────
 
     it('returns correct labels', function () {
-        expect(AppointmentStatus::Confirmed->label())->toBe('Confirmed');
+        expect(AppointmentStatus::Scheduled->label())->toBe('Scheduled');
         expect(AppointmentStatus::Completed->label())->toBe('Completed');
         expect(AppointmentStatus::Cancelled->label())->toBe('Cancelled');
-        expect(AppointmentStatus::NoShow->label())->toBe('No-show');
+        expect(AppointmentStatus::Missed->label())->toBe('Missed');
     });
 
     it('every status has a non-empty label', function () {
@@ -58,105 +62,128 @@ describe('AppointmentStatus', function () {
     });
 
     // ── Terminal ──────────────────────────────────────────────────────────
+    //
+    // Round 2 made every status reversible by the therapist: there is no
+    // longer such a thing as a terminal status. The enum still exposes
+    // isTerminal() so call sites can stay generic (Blade buttons, model
+    // delegation), but every case now returns false.
 
-    it('confirmed is not terminal', function () {
-        expect(AppointmentStatus::Confirmed->isTerminal())->toBeFalse();
-    });
-
-    it('completed is terminal', function () {
-        expect(AppointmentStatus::Completed->isTerminal())->toBeTrue();
-    });
-
-    it('cancelled is terminal', function () {
-        expect(AppointmentStatus::Cancelled->isTerminal())->toBeTrue();
-    });
-
-    it('noshow is terminal', function () {
-        expect(AppointmentStatus::NoShow->isTerminal())->toBeTrue();
-    });
-
-    it('only confirmed is non-terminal', function () {
-        $nonTerminal = collect(AppointmentStatus::cases())
-            ->filter(fn($s) => !$s->isTerminal())
-            ->values();
-
-        expect($nonTerminal)->toHaveCount(1);
-        expect($nonTerminal[0])->toBe(AppointmentStatus::Confirmed);
-    });
-
-    // ── Transitions from confirmed ────────────────────────────────────────
-
-    it('confirmed can transition to completed', function () {
-        expect(AppointmentStatus::Confirmed->canTransitionTo(AppointmentStatus::Completed))->toBeTrue();
-    });
-
-    it('confirmed can transition to cancelled', function () {
-        expect(AppointmentStatus::Confirmed->canTransitionTo(AppointmentStatus::Cancelled))->toBeTrue();
-    });
-
-    it('confirmed can transition to noshow', function () {
-        expect(AppointmentStatus::Confirmed->canTransitionTo(AppointmentStatus::NoShow))->toBeTrue();
-    });
-
-    it('confirmed cannot transition to itself', function () {
-        expect(AppointmentStatus::Confirmed->canTransitionTo(AppointmentStatus::Confirmed))->toBeFalse();
-    });
-
-    it('confirmed has exactly 3 allowed transitions', function () {
-        expect(AppointmentStatus::Confirmed->allowedTransitions())->toHaveCount(3);
-    });
-
-    // ── Transitions from terminal statuses ────────────────────────────────
-
-    it('completed cannot transition to anything', function () {
-        foreach (AppointmentStatus::cases() as $next) {
-            expect(AppointmentStatus::Completed->canTransitionTo($next))->toBeFalse();
+    it('no status is terminal — every case is reversible by the therapist', function () {
+        foreach (AppointmentStatus::cases() as $status) {
+            expect($status->isTerminal())->toBeFalse();
         }
     });
 
-    it('cancelled cannot transition to anything', function () {
-        foreach (AppointmentStatus::cases() as $next) {
-            expect(AppointmentStatus::Cancelled->canTransitionTo($next))->toBeFalse();
-        }
+    // ── Transitions from scheduled ────────────────────────────────────────
+
+    it('scheduled can transition to completed', function () {
+        expect(AppointmentStatus::Scheduled->canTransitionTo(AppointmentStatus::Completed))->toBeTrue();
     });
 
-    it('noshow cannot transition to anything', function () {
-        foreach (AppointmentStatus::cases() as $next) {
-            expect(AppointmentStatus::NoShow->canTransitionTo($next))->toBeFalse();
-        }
+    it('scheduled can transition to cancelled', function () {
+        expect(AppointmentStatus::Scheduled->canTransitionTo(AppointmentStatus::Cancelled))->toBeTrue();
     });
 
-    it('all terminal statuses have empty allowedTransitions', function () {
-        foreach ([AppointmentStatus::Completed, AppointmentStatus::Cancelled, AppointmentStatus::NoShow] as $s) {
-            expect($s->allowedTransitions())->toBeEmpty();
+    it('scheduled can transition to missed', function () {
+        expect(AppointmentStatus::Scheduled->canTransitionTo(AppointmentStatus::Missed))->toBeTrue();
+    });
+
+    it('scheduled cannot transition to itself', function () {
+        expect(AppointmentStatus::Scheduled->canTransitionTo(AppointmentStatus::Scheduled))->toBeFalse();
+    });
+
+    it('scheduled has exactly 3 allowed transitions', function () {
+        expect(AppointmentStatus::Scheduled->allowedTransitions())->toHaveCount(3);
+    });
+
+    // ── Bidirectional transitions (Round 2) ────────────────────────────────
+    //
+    // The previous model treated Completed/Cancelled/Missed as one-way
+    // sinks. Therapists hit too many "I clicked the wrong status" cases,
+    // so every closed status can now move back to Scheduled (and Completed
+    // can also flip to Cancelled/Missed without going through Scheduled).
+    // The single rule that is still enforced: a status cannot transition
+    // to itself.
+
+    it('completed can transition back to scheduled', function () {
+        expect(AppointmentStatus::Completed->canTransitionTo(AppointmentStatus::Scheduled))->toBeTrue();
+    });
+
+    it('completed can flip directly to cancelled', function () {
+        expect(AppointmentStatus::Completed->canTransitionTo(AppointmentStatus::Cancelled))->toBeTrue();
+    });
+
+    it('completed can flip directly to missed', function () {
+        expect(AppointmentStatus::Completed->canTransitionTo(AppointmentStatus::Missed))->toBeTrue();
+    });
+
+    it('completed cannot transition to itself', function () {
+        expect(AppointmentStatus::Completed->canTransitionTo(AppointmentStatus::Completed))->toBeFalse();
+    });
+
+    it('cancelled can transition back to scheduled', function () {
+        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Scheduled))->toBeTrue();
+    });
+
+    it('cancelled cannot transition to itself', function () {
+        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Cancelled))->toBeFalse();
+    });
+
+    it('cancelled only transitions back to scheduled (not direct to completed/missed)', function () {
+        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Completed))->toBeFalse();
+        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Missed))->toBeFalse();
+        expect(AppointmentStatus::Cancelled->allowedTransitions())->toHaveCount(1);
+    });
+
+    it('missed can transition back to scheduled', function () {
+        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Scheduled))->toBeTrue();
+    });
+
+    it('missed cannot transition to itself', function () {
+        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Missed))->toBeFalse();
+    });
+
+    it('missed only transitions back to scheduled (not direct to completed/cancelled)', function () {
+        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Completed))->toBeFalse();
+        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Cancelled))->toBeFalse();
+        expect(AppointmentStatus::Missed->allowedTransitions())->toHaveCount(1);
+    });
+
+    it('every status has at least one allowed transition', function () {
+        foreach (AppointmentStatus::cases() as $status) {
+            expect($status->allowedTransitions())->not->toBeEmpty();
         }
     });
 
     // ── Static helpers ────────────────────────────────────────────────────
 
-    it('autoCloseable contains only confirmed', function () {
+    it('autoCloseable contains only scheduled', function () {
         $list = AppointmentStatus::autoCloseable();
         expect($list)->toHaveCount(1);
-        expect($list[0])->toBe(AppointmentStatus::Confirmed);
+        expect($list[0])->toBe(AppointmentStatus::Scheduled);
     });
 
-    it('active contains only confirmed', function () {
+    it('active contains only scheduled', function () {
         $list = AppointmentStatus::active();
         expect($list)->toHaveCount(1);
-        expect($list[0])->toBe(AppointmentStatus::Confirmed);
+        expect($list[0])->toBe(AppointmentStatus::Scheduled);
     });
 
     it('values returns all 4 string values', function () {
         $values = AppointmentStatus::values();
         expect($values)->toHaveCount(4);
-        expect($values)->toContain('confirmed');
+        expect($values)->toContain('scheduled');
         expect($values)->toContain('completed');
         expect($values)->toContain('cancelled');
-        expect($values)->toContain('noshow');
+        expect($values)->toContain('missed');
     });
 
-    it('values does not contain scheduled', function () {
-        expect(AppointmentStatus::values())->not->toContain('scheduled');
+    it('values does not contain confirmed', function () {
+        expect(AppointmentStatus::values())->not->toContain('confirmed');
+    });
+
+    it('values does not contain noshow', function () {
+        expect(AppointmentStatus::values())->not->toContain('noshow');
     });
 
     it('values does not contain rescheduled', function () {

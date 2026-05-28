@@ -9,6 +9,18 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // ── Re-point therapist_id from users.id to therapist_profiles.id ──
+        // The original migration constrained therapist_id to users — a leak
+        // from the pre-profile data model. Every new code path expects this
+        // column to reference therapist_profiles.id, so we drop the legacy
+        // FK and re-add the correct one in a single shot.
+        if (Schema::hasColumn('appointment_schedules', 'therapist_id')) {
+            DB::statement('
+                ALTER TABLE appointment_schedules
+                DROP CONSTRAINT IF EXISTS appointment_schedules_therapist_id_foreign
+            ');
+        }
+
         Schema::table('appointment_schedules', function (Blueprint $table) {
 
             // ── therapist_id — direct FK, required for scoping ────────────
@@ -18,6 +30,12 @@ return new class extends Migration
                 $table->foreignId('therapist_id')
                       ->after('id')
                       ->constrained('therapist_profiles')
+                      ->cascadeOnDelete();
+            } else {
+                // Column already exists — re-bind it to therapist_profiles.
+                $table->foreign('therapist_id')
+                      ->references('id')
+                      ->on('therapist_profiles')
                       ->cascadeOnDelete();
             }
 
@@ -82,6 +100,42 @@ return new class extends Migration
                       ->after('notes')
                       ->constrained('workout_sessions')
                       ->nullOnDelete();
+            }
+
+            // ── close_job_id — pending auto-close job correlation token ───
+            // A fresh UUID is generated each time a CloseAppointmentAtEndTimeJob
+            // is dispatched and stored here AND on the job payload. When the
+            // job fires it verifies the token still matches. A reschedule /
+            // cancel / no-show simply nulls or rewrites this column, making
+            // the previously-queued job a no-op when it eventually runs.
+            // null = no pending close job.
+            if (! Schema::hasColumn('appointment_schedules', 'close_job_id')) {
+                $table->string('close_job_id')->nullable()->after('workout_session_id');
+            }
+        });
+
+        // ── Drop the legacy user_id column ────────────────────────────────────
+        // patient_id (FK to patients.id) fully replaces user_id (FK to users.id).
+        // Therapists schedule against a Patient profile, not a raw User, so the
+        // user_id column has been dead weight since the patient_id back-patch.
+        // It was originally NOT NULL — leaving it forces every insert to set a
+        // value, but the service/repository layer no longer populates it.
+        if (Schema::hasColumn('appointment_schedules', 'user_id')) {
+            Schema::table('appointment_schedules', function (Blueprint $table) {
+                $table->dropConstrainedForeignId('user_id');
+            });
+        }
+
+        // ── Drop legacy scheduling columns superseded by date/time/duration ──
+        // The original migration carried start_time + end_time + title + desc.
+        // The new design splits the start into (date, time) and computes the
+        // end from (time + duration). title/desc were never used by the new
+        // form — notes (already added above) carries pre-session text instead.
+        Schema::table('appointment_schedules', function (Blueprint $table) {
+            foreach (['start_time', 'end_time', 'title', 'desc', 'location', 'cancellation_reason', 'cancelled_at'] as $col) {
+                if (Schema::hasColumn('appointment_schedules', $col)) {
+                    $table->dropColumn($col);
+                }
             }
         });
 
@@ -150,6 +204,11 @@ return new class extends Migration
 
         // ── Drop columns added by this migration ──────────────────────────
         Schema::table('appointment_schedules', function (Blueprint $table) {
+            // Non-FK column added in the close_job_id back-patch
+            if (Schema::hasColumn('appointment_schedules', 'close_job_id')) {
+                $table->dropColumn('close_job_id');
+            }
+
             // FK columns — drop constraint + column together
             if (Schema::hasColumn('appointment_schedules', 'workout_session_id')) {
                 $table->dropConstrainedForeignId('workout_session_id');

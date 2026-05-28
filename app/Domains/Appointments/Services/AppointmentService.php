@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Appointments\Services;
+
+use App\Domains\Appointments\DTO\CreateAppointmentData;
+use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Interface\Services\IAppointmentService;
+use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
+use Illuminate\Support\Str;
+
+final class AppointmentService implements IAppointmentService
+{
+    public function __construct(
+        private readonly IAppointmentRepository $repository,
+    ) {}
+
+    // ─── Create ───────────────────────────────────────────────────────────────
+    // Ownership is verified twice: patient → therapist, then injury → patient.
+    // Status is intentionally absent from the payload — the repository forces
+    // AppointmentStatus::Scheduled regardless of input.
+
+    public function create(CreateAppointmentData $data): AppointmentSchedule
+    {
+        $patient = Patient::query()
+            ->where('id', $data->patientId)
+            ->where('therapist_id', $data->therapistId)
+            ->first();
+
+        abort_if($patient === null, 403);
+
+        if ($data->injuryId !== null) {
+            $injuryBelongsToPatient = Injury::query()
+                ->where('id', $data->injuryId)
+                ->where('user_id', $patient->user_id)
+                ->exists();
+
+            abort_if(! $injuryBelongsToPatient, 403);
+        }
+
+        $appointment = $this->repository->create([
+            'therapist_id' => $data->therapistId,
+            'patient_id'   => $data->patientId,
+            'injury_id'    => $data->injuryId,
+            'date'         => $data->date,
+            'time'         => $data->time,
+            'duration'     => $data->duration,
+            'type'         => $data->type->value,
+            'notes'        => $data->notes,
+        ]);
+
+        $this->scheduleAutoClose($appointment);
+
+        return $appointment->refresh();
+    }
+
+    // ─── Update ───────────────────────────────────────────────────────────────
+    // patient_id, therapist_id, status, and workout_session_id are never in the
+    // update payload — each has its own dedicated mutation path. Therapist
+    // can edit date/time/type/notes on ANY appointment regardless of status,
+    // because clinical history corrections are part of normal record-keeping.
+
+    public function update(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
+    {
+        $appointment = $this->repository->findForTherapist($data->appointmentId, $therapistId);
+
+        abort_if($appointment === null, 403);
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($appointment->id, null);
+        }
+
+        if ($data->injuryId !== null && $data->injuryId !== $appointment->injury_id) {
+            $patientUserId = Patient::query()
+                ->where('id', $appointment->patient_id)
+                ->value('user_id');
+
+            $injuryBelongsToPatient = Injury::query()
+                ->where('id', $data->injuryId)
+                ->where('user_id', $patientUserId)
+                ->exists();
+
+            abort_if(! $injuryBelongsToPatient, 403);
+        }
+
+        $updated = $this->repository->update($data->appointmentId, [
+            'injury_id' => $data->injuryId,
+            'date'      => $data->date,
+            'time'      => $data->time,
+            'duration'  => $data->duration,
+            'type'      => $data->type->value,
+            'notes'     => $data->notes,
+        ]);
+
+        // Only re-arm the auto-close job when the appointment is still in
+        // an active (Scheduled) state. Editing a terminal appointment is
+        // just a record correction — there is no future end-time event to
+        // trigger, and queuing a job we know will no-op is just noise.
+        if ($updated->status === AppointmentStatus::Scheduled) {
+            $this->scheduleAutoClose($updated);
+        }
+
+        return $updated->refresh();
+    }
+
+    // ─── Status transitions ───────────────────────────────────────────────────
+    // canTransitionTo() is the single source of truth for legality.
+    // Never hardcode status comparisons here.
+
+    public function confirm(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Scheduled);
+    }
+
+    public function complete(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Completed);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Completed);
+    }
+
+    public function cancel(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($id, null);
+        }
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Cancelled);
+    }
+
+    public function markNoShow(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($id, null);
+        }
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Missed);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Missed);
+    }
+
+    // ─── Revert any status back to Scheduled ─────────────────────────────────
+    // Used by the detail modal's "Mark scheduled" action when the therapist
+    // wants to undo a Completed / Cancelled / Missed appointment so the row
+    // is once again the source of truth for an upcoming session. We rearm
+    // the auto-close job because the appointment is once again active and
+    // its end time is the trigger we want to react to.
+
+    public function revertToScheduled(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Scheduled);
+
+        // updateStatus() returns void, so re-fetch to pick up the new status
+        // before handing the row to the auto-close scheduler.
+        $refreshed = $this->repository->findForTherapist($id, $therapistId);
+        if ($refreshed !== null) {
+            $this->scheduleAutoClose($refreshed);
+        }
+    }
+
+    // ─── Delete ───────────────────────────────────────────────────────────────
+    // Therapist has full delete authority on any appointment they own — clinical
+    // history correction is part of normal record-keeping (e.g. a row created
+    // for the wrong patient must be removable even after it was completed).
+    // The only enforced rule is therapist ownership.
+
+    public function delete(int $id, int $therapistId): void
+    {
+        $this->guardOwnership($id, $therapistId);
+
+        $this->repository->delete($id);
+    }
+
+    // ─── Link a workout session to a completed appointment ───────────────────
+    // workout_session_id is stripped by the repository's update() — this is
+    // the one mutation path that touches the model attribute directly.
+
+    public function linkSession(int $appointmentId, int $sessionId, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($appointmentId, $therapistId);
+
+        if ($appointment->status !== AppointmentStatus::Completed) {
+            throw new InvalidStatusTransitionException(
+                'Only completed appointments can be linked to a workout session.'
+            );
+        }
+
+        $session = WorkoutSession::query()->find($sessionId);
+        abort_if($session === null, 403);
+
+        $sessionPatientUserId = Injury::query()
+            ->where('id', $session->injury_id)
+            ->value('user_id');
+
+        $appointmentPatientUserId = Patient::query()
+            ->where('id', $appointment->patient_id)
+            ->value('user_id');
+
+        abort_if(
+            $sessionPatientUserId === null
+            || $appointmentPatientUserId === null
+            || (int) $sessionPatientUserId !== (int) $appointmentPatientUserId,
+            403,
+        );
+
+        $appointment->workout_session_id = $session->id;
+        $appointment->save();
+    }
+
+    // ─── Internal guards ─────────────────────────────────────────────────────
+
+    private function guardOwnership(int $id, int $therapistId): AppointmentSchedule
+    {
+        $appointment = $this->repository->findForTherapist($id, $therapistId);
+
+        abort_if($appointment === null, 403);
+
+        return $appointment;
+    }
+
+    private function guardTransition(AppointmentStatus $current, AppointmentStatus $next): void
+    {
+        if (! $current->canTransitionTo($next)) {
+            throw new InvalidStatusTransitionException(sprintf(
+                'Cannot transition appointment from %s to %s.',
+                $current->value,
+                $next->value,
+            ));
+        }
+    }
+
+    /**
+     * Mint a fresh correlation token, dispatch the auto-close job with a
+     * delay until the appointment's computed end time, and persist the
+     * token onto the appointment row. A backdated appointment (end time
+     * already in the past) dispatches with no delay so the queue worker
+     * closes it as soon as it can.
+     */
+    private function scheduleAutoClose(AppointmentSchedule $appointment): void
+    {
+        $jobId   = (string) Str::uuid();
+        $endTime = $appointment->endTime();
+        $delay   = $endTime->isPast() ? now() : $endTime;
+
+        CloseAppointmentAtEndTimeJob::dispatch($appointment->id, $jobId)
+            ->delay($delay);
+
+        $this->repository->updateCloseJobId($appointment->id, $jobId);
+    }
+}

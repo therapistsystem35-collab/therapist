@@ -142,10 +142,9 @@
     width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
 }
 .dot-scheduled { background: #378add; }
-.dot-confirmed { background: #1d9e75; }
 .dot-completed { background: #888780; }
 .dot-cancelled { background: #d1d5db; }
-.dot-noshow    { background: #e24b4a; }
+.dot-missed    { background: #e24b4a; }
 
 /* ── MONTHLY VIEW ────────────────────────────────────────────── */
 .month-dow {
@@ -188,10 +187,9 @@
     overflow: hidden; text-overflow: ellipsis;
 }
 .m-evt.scheduled  { background: #dbeafe; color: #1e40af; }
-.m-evt.confirmed  { background: #d1fae5; color: #065f46; }
 .m-evt.completed  { background: #f3f4f6; color: #4b5563; }
 .m-evt.cancelled  { background: #f3f4f6; color: #9ca3af; text-decoration: line-through; }
-.m-evt.noshow     { background: #fee2e2; color: #991b1b; }
+.m-evt.missed     { background: #fee2e2; color: #991b1b; }
 .m-more { font-size: 10px; color: #9ca3af; padding-left: 2px; }
 
 /* ── WEEKLY VIEW ─────────────────────────────────────────────── */
@@ -238,9 +236,8 @@
     font-size: 10px; cursor: pointer; overflow: hidden; z-index: 1;
 }
 .w-evt.scheduled  { background: #bfdbfe; color: #1e3a8a; border-left: 3px solid #378add; }
-.w-evt.confirmed  { background: #a7f3d0; color: #064e3b; border-left: 3px solid #1d9e75; }
 .w-evt.completed  { background: #e5e7eb; color: #374151; border-left: 3px solid #9ca3af; }
-.w-evt.noshow     { background: #fecaca; color: #7f1d1d; border-left: 3px solid #e24b4a; }
+.w-evt.missed     { background: #fecaca; color: #7f1d1d; border-left: 3px solid #e24b4a; }
 .w-evt.cancelled  { background: #f3f4f6; color: #9ca3af; border-left: 3px solid #d1d5db; }
 .w-evt-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-evt-meta { font-size: 9px; opacity: 0.75; }
@@ -256,9 +253,9 @@
 .day-badge {
     font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 500;
 }
-.day-badge.total    { background: #f3f4f6; color: #4b5563; }
-.day-badge.conf     { background: #d1fae5; color: #065f46; }
-.day-badge.noshow   { background: #fee2e2; color: #991b1b; }
+.day-badge.total     { background: #f3f4f6; color: #4b5563; }
+.day-badge.scheduled { background: #dbeafe; color: #1e40af; }
+.day-badge.missed    { background: #fee2e2; color: #991b1b; }
 .day-body {
     display: grid; grid-template-columns: 52px 1fr;
     max-height: 440px; overflow-y: auto;
@@ -280,34 +277,54 @@
         #fafafa 4px, #fafafa 8px
     );
 }
+/* The day-view appointment block has to render at every width from
+   ~600px (single column) down to ~120px (4-way overlap). The previous
+   layout used `flex-direction: column` on the right-side badge stack,
+   which clipped the status pill out of the 42px-tall 45-min block
+   whenever the badges totalled more than ~36px of vertical space
+   (type pill + status pill + Edit button = ~64px). The new layout
+   has two compact horizontal rows: name|type-pill on top, meta|status
+   pill on the bottom — same information, always visible regardless
+   of how narrow the column gets. */
 .d-appt {
     position: absolute; left: 8px; right: 8px;
-    border-radius: 8px; padding: 8px 12px;
-    display: flex; align-items: flex-start; justify-content: space-between;
-    cursor: pointer; z-index: 1; overflow: hidden;
+    border-radius: 8px; padding: 6px 10px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    gap: 2px; cursor: pointer; z-index: 1; overflow: hidden;
 }
 .d-appt.scheduled  { background: #dbeafe; border-left: 4px solid #378add; }
-.d-appt.confirmed  { background: #d1fae5; border-left: 4px solid #1d9e75; }
 .d-appt.completed  { background: #f3f4f6; border-left: 4px solid #9ca3af; }
-.d-appt.noshow     { background: #fee2e2; border-left: 4px solid #e24b4a; }
+.d-appt.missed     { background: #fee2e2; border-left: 4px solid #e24b4a; }
 .d-appt.cancelled  { background: #f9fafb; border-left: 4px solid #d1d5db; opacity: 0.6; }
-.d-appt-name   { font-size: 13px; font-weight: 500; color: #111827; }
-.d-appt-meta   { font-size: 11px; color: #6b7280; margin-top: 2px; }
-.d-appt-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.d-appt-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; min-width: 0;
+}
+.d-appt-name   {
+    font-size: 12px; font-weight: 600; color: #111827;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1; min-width: 0;
+}
+.d-appt-meta   {
+    font-size: 10px; color: #6b7280;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1; min-width: 0;
+}
 .d-type-badge {
-    font-size: 10px; padding: 2px 7px; border-radius: 4px; white-space: nowrap;
+    font-size: 10px; padding: 1px 6px; border-radius: 4px;
+    white-space: nowrap; flex-shrink: 0;
 }
 .d-type-badge.initial      { background: #ede9fe; color: #4c1d95; }
 .d-type-badge.follow-up    { background: #dbeafe; color: #1e3a8a; }
 .d-type-badge.re-assessment{ background: #fef3c7; color: #78350f; }
 .d-type-badge.discharge    { background: #d1fae5; color: #064e3b; }
 .d-status-pill {
-    font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 500;
+    font-size: 10px; padding: 1px 7px; border-radius: 99px;
+    font-weight: 500; white-space: nowrap; flex-shrink: 0;
 }
 .d-status-pill.scheduled  { background: #dbeafe; color: #1e40af; }
-.d-status-pill.confirmed  { background: #d1fae5; color: #065f46; }
 .d-status-pill.completed  { background: #f3f4f6; color: #4b5563; }
-.d-status-pill.noshow     { background: #fee2e2; color: #991b1b; }
+.d-status-pill.missed     { background: #fee2e2; color: #991b1b; }
 .d-status-pill.cancelled  { background: #f3f4f6; color: #9ca3af; }
 
 /* ── SLIDE-OVER ──────────────────────────────────────────────── */
@@ -376,15 +393,22 @@
 .so-btn-save:hover { background: #185fa5; }
 
 /* ── DETAIL MODAL ────────────────────────────────────────────── */
+/* The overlay carries the centering AND a 16px gutter so the card
+   can never bleed past the viewport edges on narrow widths. The
+   card itself uses `width: calc(100% - 32px)` as a hard cap that
+   matches the overlay padding even if the flex layout is overridden
+   by Filament defaults. */
 .detail-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-    z-index: 9990; display: flex; align-items: center; justify-content: center;
+    z-index: 9990;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
 }
 .detail-card {
     position: relative; z-index: 9991;
     background: #ffffff; border-radius: 12px;
-    width: 100%; max-width: 400px;
-    overflow: hidden; margin: 0 16px;
+    width: calc(100% - 32px); max-width: 480px;
+    overflow: hidden; margin: 0 auto;
 }
 .dc-header {
     padding: 16px 18px; border-bottom: 1px solid #f3f4f6;
@@ -443,8 +467,8 @@
     /* Slide-over: full width on mobile */
     .so-panel          { max-width: 100%; }
 
-    /* Detail card: full-width on mobile */
-    .detail-card       { margin: 0 10px; }
+    /* Detail card already inherits the calc(100% - 32px) cap from
+       its base rule; nothing extra to override on mobile. */
 
     /* Hide medium columns in week time labels */
     .week-head-cell .wh-label { display: none; }
@@ -468,8 +492,6 @@
         calView: @entangle('calendarView'),
         showSlideover: @entangle('showSlideover'),
         showDetail: @entangle('showDetail'),
-        selectedType: 'Follow-up',
-        setType(t) { this.selectedType = t; }
     }"
 >
 
@@ -512,26 +534,89 @@
                 <i class="ti ti-plus" style="font-size:14px;line-height:1;" aria-hidden="true"></i>Add Appointment
             </button>
 
-            {{-- Patient search --}}
-            <div class="search-wrap">
+            {{-- Patient search (toolbar filter — separate from slide-over search) --}}
+            <div
+                class="search-wrap"
+                x-data="{ open: false }"
+                style="position:relative;"
+            >
                 <i class="ti ti-search" aria-hidden="true"></i>
                 <input
                     type="text"
                     class="search-input"
                     placeholder="Search patient..."
-                    wire:model.live.debounce.300ms="search"
-                    aria-label="Search patient"
+                    wire:model.live.debounce.300ms="toolbarPatientSearch"
+                    x-on:focus="open = true"
+                    x-on:click.outside="open = false"
+                    autocomplete="off"
+                    aria-label="Filter calendar by patient"
+                    @if($toolbarSelectedPatientId > 0)
+                        style="border-color:#1a7abf;background:#eff8ff;"
+                    @endif
                 >
+
+                @if($toolbarSelectedPatientId > 0)
+                    <button
+                        wire:click="clearToolbarPatient"
+                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
+                               background:none;border:none;cursor:pointer;
+                               font-size:14px;color:#9ca3af;padding:2px;"
+                        title="Clear patient filter"
+                        aria-label="Clear patient filter"
+                    >
+                        <i class="ti ti-x" aria-hidden="true"></i>
+                    </button>
+                @endif
+
+                @if(count($toolbarPatientResults) > 0)
+                    <div
+                        x-show="open"
+                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                               background:#ffffff;border:1px solid #e5e7eb;
+                               border-radius:8px;
+                               box-shadow:0 4px 16px rgba(0,0,0,0.08);
+                               z-index:200;max-height:220px;overflow-y:auto;"
+                    >
+                        @foreach($toolbarPatientResults as $result)
+                            <div
+                                wire:click="selectToolbarPatient({{ $result['id'] }}, '{{ addslashes($result['name']) }}')"
+                                x-on:click="open = false"
+                                style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f9fafb;"
+                                onmouseover="this.style.background='#f9fafb'"
+                                onmouseout="this.style.background='#ffffff'"
+                            >
+                                <div style="font-size:13px;font-weight:500;color:#111827;">
+                                    {{ $result['name'] }}
+                                </div>
+                                @if($result['phone'])
+                                    <div style="font-size:11px;color:#6b7280;margin-top:2px;">
+                                        {{ $result['phone'] }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if(strlen($toolbarPatientSearch) >= 2 && count($toolbarPatientResults) === 0 && $toolbarSelectedPatientId === 0)
+                    <div
+                        x-show="open"
+                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                               background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;
+                               padding:12px 14px;font-size:12px;color:#9ca3af;z-index:200;"
+                    >
+                        No patients found.
+                    </div>
+                @endif
             </div>
 
             {{-- Status filter --}}
             <select class="status-select" wire:model.live="statusFilter" aria-label="Filter by status">
                 <option value="all">All Sessions</option>
                 <option value="scheduled">Scheduled</option>
-                <option value="confirmed">Confirmed</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
-                <option value="noshow">No-show</option>
+                <option value="missed">Missed</option>
             </select>
         </div>
     </div>
@@ -585,13 +670,13 @@
             </div>
         </div>
 
-        {{-- Status legend --}}
+        {{-- Status legend — four dots, one per enum case. Inline colors keep
+             this self-contained even if the page-level CSS forgets a class. --}}
         <div class="legend-bar" aria-hidden="true">
-            <div class="leg"><div class="leg-dot dot-scheduled"></div> Scheduled</div>
-            <div class="leg"><div class="leg-dot dot-confirmed"></div> Confirmed</div>
-            <div class="leg"><div class="leg-dot dot-completed"></div> Completed</div>
-            <div class="leg"><div class="leg-dot dot-noshow"></div> No-show</div>
-            <div class="leg"><div class="leg-dot dot-cancelled"></div> Cancelled</div>
+            <div class="leg"><div class="leg-dot" style="background:#378add;"></div> Scheduled</div>
+            <div class="leg"><div class="leg-dot" style="background:#888780;"></div> Completed</div>
+            <div class="leg"><div class="leg-dot" style="background:#e24b4a;"></div> Missed</div>
+            <div class="leg"><div class="leg-dot" style="background:#d1d5db;"></div> Cancelled</div>
         </div>
 
         {{-- ── MONTHLY VIEW ───────────────────────────────────────────── --}}
@@ -607,43 +692,41 @@
             <div class="month-cells" role="grid">
                 @foreach($this->getMonthGrid() as $cell)
                     @php
-                        $cellDate   = $cell['date'];
-                        $evts       = $cell['appointments'];
-                        $shown      = array_slice($evts, 0, 3);
-                        $more       = count($evts) - count($shown);
+                        $cellDate     = $cell['date'];
+                        $evts         = $cell['appointments']; // Collection of (date,status,total) groups
+                        $totalEvts    = (int) $evts->sum('total');
                         [$cy,$cm,$cd] = explode('-', $cellDate);
                     @endphp
                     <div
                         class="m-cell {{ $cell['isToday'] ? 'today' : '' }} {{ !$cell['currentMonth'] ? 'other-month' : '' }}"
                         wire:click="switchToDay({{ (int)$cy }}, {{ (int)$cm }}, {{ (int)$cd }})"
                         role="gridcell"
-                        aria-label="{{ \Carbon\Carbon::parse($cellDate)->format('M d, Y') }}, {{ count($evts) }} appointment(s)"
+                        aria-label="{{ \Carbon\Carbon::parse($cellDate)->format('M d, Y') }}, {{ $totalEvts }} appointment(s)"
                     >
                         <div class="m-num">{{ $cell['day'] }}</div>
 
-                        {{-- Desktop: event pills --}}
+                        {{-- Desktop: status count pills --}}
                         <div class="m-events" style="display:flex;flex-direction:column;gap:2px;">
-                            @foreach($shown as $evt)
-                                <div class="m-evt {{ $evt['status'] }}">
-                                    {{ substr($evt['time'], 0, 5) }} {{ explode(' ', $evt['name'])[0] }}
+                            @foreach($evts as $evt)
+                                <div class="m-evt {{ $evt->status->value }}">
+                                    {{ (int) $evt->total }} {{ $evt->status->label() }}
                                 </div>
                             @endforeach
-                            @if($more > 0)
-                                <div class="m-more">+{{ $more }} more</div>
-                            @endif
                         </div>
 
                         {{-- Mobile: colored dots only --}}
-                        @if(count($evts) > 0)
+                        @if($totalEvts > 0)
                             <div class="m-dot-row">
-                                @foreach(array_slice($evts, 0, 5) as $evt)
-                                    <div class="m-dot" style="background:{{ match($evt['status']) {
-                                        'scheduled' => '#378add',
-                                        'confirmed' => '#1d9e75',
-                                        'completed' => '#9ca3af',
-                                        'noshow'    => '#e24b4a',
-                                        default     => '#d1d5db',
-                                    } }}"></div>
+                                @foreach($evts as $evt)
+                                    @php
+                                        $dotColor = match($evt->status) {
+                                            \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled => '#378add',
+                                            \App\Domains\Appointments\Enums\AppointmentStatus::Completed => '#888780',
+                                            \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled => '#d1d5db',
+                                            \App\Domains\Appointments\Enums\AppointmentStatus::Missed    => '#e24b4a',
+                                        };
+                                    @endphp
+                                    <div class="m-dot" style="background:{{ $dotColor }}"></div>
                                 @endforeach
                             </div>
                         @endif
@@ -667,8 +750,32 @@
                         @endforeach
                     </div>
 
-                    {{-- Time grid + events --}}
-                    <div class="week-body">
+                    {{-- Time grid + events.
+
+                         Auto-scroll mirrors the day view's behaviour, with
+                         one important twist: the week has 7 columns and any
+                         of them may hold the earliest appointment of the
+                         visible range. We collect the inline `top` from
+                         every .w-evt across all columns and scroll the body
+                         so the smallest top is ~60px from the top of the
+                         viewport. Without this, a 14:30 appointment in a
+                         week that also contains a 06:00 appointment (which
+                         expanded the dynamic grid down to 05:00) would sit
+                         ~520px down in a 380px-tall scroll container and
+                         appear "missing" from the week view, even though
+                         the same row renders fine in the day view. --}}
+                    <div
+                        class="week-body"
+                        x-data="{}"
+                        x-init="
+                            $nextTick(() => {
+                                const tops = Array.from($el.querySelectorAll('.w-evt'))
+                                    .map(e => parseInt(e.style.top) || 0);
+                                if (tops.length === 0) return;
+                                $el.scrollTop = Math.max(0, Math.min(...tops) - 60);
+                            })
+                        "
+                    >
                         {{-- Time labels --}}
                         <div class="week-time-col">
                             @foreach($this->getHourSlots() as $hour)
@@ -676,28 +783,71 @@
                             @endforeach
                         </div>
 
-                        {{-- Day columns --}}
-                        @foreach($this->getWeekColumns() as $col)
+                        {{-- Day columns ─ each column shows the first
+                             appointment block. Anything beyond that surfaces
+                             as a single "+N more" badge that switches the
+                             calendar to day view for that date — the day
+                             view's side-by-side layout is the right place
+                             to disambiguate overlapping bookings. --}}
+                        @foreach($this->getWeekColumnsGrouped() as $col)
                             <div class="week-day-col {{ $col['isToday'] ? 'today-col' : '' }}">
                                 {{-- Background slots --}}
                                 @foreach($this->getHourSlots() as $hour)
                                     <div class="week-slot"></div>
                                 @endforeach
 
-                                {{-- Positioned appointment blocks --}}
-                                @foreach($col['appointments'] as $appt)
-                                    @php $pos = $this->getApptPosition($appt['time'], $appt['duration']); @endphp
+                                {{-- Visible appointment block (max 1). --}}
+                                @foreach($col['visibleAppointments'] as $appt)
+                                    @php
+                                        $apptTime  = (string) $appt->time;
+                                        $apptHHMM  = substr($apptTime, 0, 5);
+                                        $pos       = $this->getApptPosition($apptHHMM, (int) $appt->duration);
+                                        $firstName = $appt->patient?->user?->first_name ?? '—';
+                                        $lastName  = $appt->patient?->user?->last_name ?? '';
+                                    @endphp
                                     <div
-                                        class="w-evt {{ $appt['status'] }}"
+                                        class="w-evt {{ $appt->status->value }}"
                                         style="top:{{ $pos['top'] }}px; height:{{ $pos['height'] }}px;"
-                                        wire:click="openDetail({{ $appt['id'] }})"
+                                        wire:click="openDetail({{ $appt->id }})"
                                         x-on:click="showDetail = true"
-                                        title="{{ $appt['name'] }} — {{ $appt['type'] }}"
+                                        title="{{ trim($firstName . ' ' . $lastName) }} — {{ $appt->type->label() }}"
                                     >
-                                        <div class="w-evt-name">{{ explode(' ', $appt['name'])[0] }}</div>
-                                        <div class="w-evt-meta">{{ $appt['time'] }} · {{ $appt['duration'] }}m</div>
+                                        <div class="w-evt-name">{{ $firstName }}</div>
+                                        <div class="w-evt-meta">{{ $apptHHMM }} · {{ (int) $appt->duration }}m</div>
                                     </div>
                                 @endforeach
+
+                                {{-- Overflow badge — anchored just below the
+                                     visible block so it never overlaps the
+                                     first appointment's title/meta area. --}}
+                                @if($col['overflowCount'] > 0)
+                                    @php
+                                        $firstAppt  = $col['appointments'][0] ?? null;
+                                        $badgeTop   = $firstAppt
+                                            ? $this->getApptPosition(substr((string) $firstAppt->time, 0, 5), (int) $firstAppt->duration)
+                                            : ['top' => 0, 'height' => 0];
+                                        [$cy, $cm, $cd] = array_map('intval', explode('-', $col['date']));
+                                        $apptsTotal = $col['overflowCount'] + count($col['visibleAppointments']);
+                                    @endphp
+                                    <div
+                                        wire:click="switchToDay({{ $cy }}, {{ $cm }}, {{ $cd }})"
+                                        style="position:absolute;
+                                               top:{{ $badgeTop['top'] + $badgeTop['height'] + 2 }}px;
+                                               left:4px; right:4px;
+                                               background:#1a7abf;
+                                               color:#ffffff;
+                                               border-radius:4px;
+                                               font-size:10px;
+                                               font-weight:500;
+                                               padding:3px 6px;
+                                               cursor:pointer;
+                                               text-align:center;
+                                               z-index:2;"
+                                        title="Click to see all {{ $apptsTotal }} appointments on this day"
+                                    >
+                                        +{{ $col['overflowCount'] }} more
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -708,10 +858,22 @@
         {{-- ── DAILY VIEW ──────────────────────────────────────────────── --}}
         <div x-show="calView === 'day'" x-cloak>
             @php
-                $dayAppts     = $this->getDayAppointments();
-                $confirmedCnt = collect($dayAppts)->where('status','confirmed')->count();
-                $noshowCnt    = collect($dayAppts)->where('status','noshow')->count();
-                $dayLabel     = \Carbon\Carbon::create($currentYear, $currentMonth, $currentDay)->format('D, M d Y');
+                // Calculate the day's column layout once at the top of the
+                // panel — both the header badges and the side-by-side
+                // appointment grid below derive their counts from it. Going
+                // through getDayAppointmentsWithColumns() (instead of
+                // getDayAppointments() again) means a single repository
+                // call powers the entire view and the two sections can
+                // never disagree on how many rows exist.
+                $dayApptColumns = $this->getDayAppointmentsWithColumns();
+                $totalCnt       = count($dayApptColumns);
+                $scheduledCnt   = collect($dayApptColumns)->filter(
+                    fn ($i) => $i['appointment']->status === \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
+                )->count();
+                $missedCnt      = collect($dayApptColumns)->filter(
+                    fn ($i) => $i['appointment']->status === \App\Domains\Appointments\Enums\AppointmentStatus::Missed
+                )->count();
+                $dayLabel       = \Carbon\Carbon::create($currentYear, $currentMonth, $currentDay)->format('D, M d Y');
             @endphp
 
             <div class="day-header">
@@ -720,24 +882,24 @@
                 </div>
                 <div class="day-badges">
                     <div class="day-badge total">
-                        {{ count($dayAppts) }} appointment{{ count($dayAppts) !== 1 ? 's' : '' }}
+                        {{ $totalCnt }} appointment{{ $totalCnt !== 1 ? 's' : '' }}
                     </div>
-                    @if($confirmedCnt)
-                        <div class="day-badge conf">{{ $confirmedCnt }} confirmed</div>
+                    @if($scheduledCnt > 0)
+                        <div class="day-badge scheduled">{{ $scheduledCnt }} scheduled</div>
                     @endif
-                    @if($noshowCnt)
-                        <div class="day-badge noshow">{{ $noshowCnt }} no-show</div>
+                    @if($missedCnt > 0)
+                        <div class="day-badge missed">{{ $missedCnt }} missed</div>
                     @endif
                 </div>
             </div>
 
-            @if(count($dayAppts) === 0 && !blank($search))
+            @if($totalCnt === 0 && ($toolbarSelectedPatientId > 0 || $statusFilter !== 'all'))
                 <div class="empty-state">
                     <i class="ti ti-search" aria-hidden="true"></i>
-                    <p>No appointments match "{{ $search }}".</p>
-                    <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Try a different name or clear the search.</p>
+                    <p>No appointments match the active filter.</p>
+                    <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Try a different filter or clear the search.</p>
                 </div>
-            @elseif(count($dayAppts) === 0)
+            @elseif($totalCnt === 0)
                 <div class="empty-state">
                     <i class="ti ti-calendar-off" aria-hidden="true"></i>
                     <p>No appointments scheduled for this day.</p>
@@ -751,7 +913,27 @@
                     </button>
                 </div>
             @else
-                <div class="day-body">
+                {{-- Auto-scroll to the first appointment of the day on render.
+                     The grid is dynamic (08–17 default, expands around the
+                     earliest/latest appt), but a 14:30-only day still loads
+                     scrolled to the top by default. $nextTick runs after the
+                     d-appt blocks are in the DOM; we read the inline top
+                     style (set by getApptPosition) and scroll the body 60px
+                     above it so the slot label just before the appointment
+                     is also visible. --}}
+                <div
+                    class="day-body"
+                    x-data="{}"
+                    x-init="
+                        $nextTick(() => {
+                            const firstAppt = $el.querySelector('.d-appt');
+                            if (firstAppt) {
+                                const top = parseInt(firstAppt.style.top) || 0;
+                                $el.scrollTop = Math.max(0, top - 60);
+                            }
+                        })
+                    "
+                >
                     <div class="d-time-col">
                         @foreach($this->getHourSlots() as $hour)
                             <div class="d-time-cell">{{ $hour }}</div>
@@ -762,28 +944,67 @@
                             <div class="d-slot {{ $hour === '13:00' ? 'break-slot' : '' }}"></div>
                         @endforeach
 
-                        @foreach($dayAppts as $appt)
+                        {{-- Side-by-side column layout: appointments that
+                             overlap in time get distinct column indexes,
+                             so a double-booked 10:00 slot renders as two
+                             half-width blocks instead of one row hiding
+                             the other. $dayApptColumns is computed once
+                             at the top of this panel so the header badges
+                             and this grid stay in lockstep. --}}
+                        @foreach($dayApptColumns as $item)
                             @php
-                                $pos      = $this->getApptPosition($appt['time'], $appt['duration']);
-                                $typeKey  = strtolower(str_replace(' ', '-', $appt['type']));
+                                $appt       = $item['appointment'];
+                                $col        = $item['column'];
+                                $totalCols  = $item['totalColumns'];
+                                $apptHHMM   = substr((string) $appt->time, 0, 5);
+                                $pos        = $this->getApptPosition($apptHHMM, (int) $appt->duration);
+                                $firstName  = $appt->patient?->user?->first_name ?? '';
+                                $lastName   = $appt->patient?->user?->last_name ?? '';
+                                $fullName   = trim($firstName . ' ' . $lastName);
+                                $typeClass  = match($appt->type) {
+                                    \App\Domains\Appointments\Enums\AppointmentType::Initial      => 'initial',
+                                    \App\Domains\Appointments\Enums\AppointmentType::FollowUp     => 'follow-up',
+                                    \App\Domains\Appointments\Enums\AppointmentType::ReAssessment => 're-assessment',
+                                    \App\Domains\Appointments\Enums\AppointmentType::Discharge    => 'discharge',
+                                };
+                                $caseTitle  = $appt->injury?->title;
+                                $widthPct   = 100 / max($totalCols, 1);
+                                $leftPct    = $col * $widthPct;
+                                $gapPx      = 4;
+                                $leftOffset = $col > 0 ? $gapPx : 0;
+                                $widthOffset = $totalCols > 1 ? $gapPx : 0;
                             @endphp
+                            {{-- Two-row compact layout. The block is as small
+                                 as ~120px × 42px under a 4-way overlap, so
+                                 every text node uses `nowrap` + ellipsis and
+                                 every badge uses `flex-shrink: 0` to keep
+                                 the status pill — the most operationally
+                                 important piece — visible at every width.
+                                 The inline "Edit" button was removed: it
+                                 was the first thing clipped on narrow blocks
+                                 and the detail modal already exposes Edit
+                                 (a single click on the block opens it). --}}
                             <div
-                                class="d-appt {{ $appt['status'] }}"
-                                style="top:{{ $pos['top'] }}px; height:{{ $pos['height'] }}px;"
-                                wire:click="openDetail({{ $appt['id'] }})"
+                                class="d-appt {{ $appt->status->value }}"
+                                style="top:{{ $pos['top'] }}px;
+                                       height:{{ $pos['height'] }}px;
+                                       left:calc({{ $leftPct }}% + {{ $leftOffset }}px);
+                                       width:calc({{ $widthPct }}% - {{ $widthOffset }}px);
+                                       right:auto;"
+                                wire:click="openDetail({{ $appt->id }})"
                                 x-on:click="showDetail = true"
+                                title="{{ ($fullName !== '' ? $fullName : '—') }} · {{ $apptHHMM }} · {{ (int) $appt->duration }} min · {{ $appt->type->label() }} · {{ $appt->status->label() }}"
                             >
-                                <div>
-                                    <div class="d-appt-name">{{ $appt['name'] }}</div>
-                                    <div class="d-appt-meta">
-                                        {{ $appt['time'] }} · {{ $appt['duration'] }} min
-                                        @if($appt['case']) · {{ $appt['case'] }} @endif
-                                    </div>
+                                <div class="d-appt-row">
+                                    <div class="d-appt-name">{{ $fullName !== '' ? $fullName : '—' }}</div>
+                                    <span class="d-type-badge {{ $typeClass }}">{{ $appt->type->label() }}</span>
                                 </div>
-                                <div class="d-appt-badges">
-                                    <span class="d-type-badge {{ $typeKey }}">{{ $appt['type'] }}</span>
-                                    <span class="d-status-pill {{ $appt['status'] }}">
-                                        {{ ucfirst($appt['status']) }}
+                                <div class="d-appt-row">
+                                    <div class="d-appt-meta">
+                                        {{ $apptHHMM }} · {{ (int) $appt->duration }}m{{ $caseTitle ? ' · ' . $caseTitle : '' }}
+                                    </div>
+                                    <span class="d-status-pill {{ $appt->status->value }}">
+                                        {{ $appt->status->label() }}
                                     </span>
                                 </div>
                             </div>
@@ -815,7 +1036,7 @@
                 x-transition:leave-end="transform translate-x-full"
             >
                 <div class="so-header">
-                    <span class="so-title">New Appointment</span>
+                    <span class="so-title">{{ $isEditing ? 'Edit Appointment' : 'New Appointment' }}</span>
                     <button
                         class="so-close"
                         x-on:click="showSlideover = false; $wire.closeSlideover()"
@@ -826,50 +1047,113 @@
                 </div>
 
                 <div class="so-body">
-                    {{-- Patient --}}
-                    <div class="so-field">
-                        <label class="so-label" for="so-patient">PATIENT</label>
-                        <input
-                            id="so-patient"
-                            class="so-input"
-                            type="text"
-                            placeholder="Search by name or phone…"
-                            wire:model="newPatient"
-                            list="so-patient-suggestions"
-                        >
-                        <datalist id="so-patient-suggestions">
-                            @foreach($this->getPatientSuggestions() as $suggestion)
-                                <option value="{{ $suggestion }}">
-                            @endforeach
-                        </datalist>
-                    </div>
+                    {{-- Patient — create mode is a live-search typeahead
+                         backed by PatientRepository::searchForTherapist();
+                         edit mode shows a read-only label because patient_id
+                         is immutable on an existing appointment. --}}
+                    @if($isEditing)
+                        <div class="so-field">
+                            <div class="so-label">PATIENT</div>
+                            <div style="padding:8px 10px;background:#f9fafb;border:1px solid #e5e7eb;
+                                        border-radius:8px;font-size:13px;color:#374151;">
+                                {{ $editingPatientName !== '' ? $editingPatientName : '—' }}
+                            </div>
+                            <div style="font-size:11px;color:#9ca3af;margin-top:4px;">
+                                Patient cannot be changed on an existing appointment.
+                            </div>
+                        </div>
+                    @else
+                        {{-- PATIENT — live search, therapist patients only --}}
+                        <div class="so-field" x-data="{ open: false, confirmed: false }">
+                            <label class="so-label" for="so-patient">PATIENT</label>
 
-                    {{-- Case --}}
-                    <div class="so-field">
-                        <label class="so-label" for="so-case">CASE (OPTIONAL)</label>
-                        <select id="so-case" class="so-input" wire:model="newCase">
-                            <option value="">— No case linked —</option>
-                            <option>Left knee rehabilitation</option>
-                            <option>Lower back pain</option>
-                            <option>Shoulder impingement</option>
-                            <option>Post-op knee</option>
-                            <option>Cervical strain</option>
-                        </select>
-                    </div>
+                            <div style="position:relative;">
+                                <input
+                                    id="so-patient"
+                                    class="so-input"
+                                    type="text"
+                                    placeholder="Type name to search..."
+                                    wire:model.live.debounce.300ms="newPatient"
+                                    x-on:focus="open = true"
+                                    x-on:click.outside="open = false"
+                                    autocomplete="off"
+                                    :style="confirmed
+                                        ? 'border-color:#1d9e75;background:#f0fdf4;'
+                                        : ''"
+                                >
+
+                                {{-- Results list --}}
+                                @if(count($patientSearchResults) > 0)
+                                    <div
+                                        x-show="open"
+                                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                                               background:#ffffff;border:1px solid #e5e7eb;
+                                               border-radius:8px;
+                                               box-shadow:0 4px 16px rgba(0,0,0,0.08);
+                                               z-index:200;max-height:200px;overflow-y:auto;"
+                                    >
+                                        @foreach($patientSearchResults as $result)
+                                            <div
+                                                wire:click="selectPatient({{ $result['id'] }}, '{{ addslashes($result['name']) }}')"
+                                                x-on:click="open = false; confirmed = true"
+                                                style="padding:10px 14px;cursor:pointer;
+                                                       border-bottom:1px solid #f3f4f6;"
+                                                onmouseover="this.style.background='#f9fafb'"
+                                                onmouseout="this.style.background='#ffffff'"
+                                            >
+                                                <div style="font-size:13px;font-weight:500;color:#111827;">
+                                                    {{ $result['name'] }}
+                                                </div>
+                                                @if(! empty($result['phone']))
+                                                    <div style="font-size:11px;color:#6b7280;margin-top:2px;">
+                                                        {{ $result['phone'] }}
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+
+                                {{-- No results hint --}}
+                                @if(strlen($newPatient) >= 2 && count($patientSearchResults) === 0)
+                                    <div style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                                                background:#ffffff;border:1px solid #e5e7eb;
+                                                border-radius:8px;padding:12px 14px;
+                                                font-size:12px;color:#9ca3af;z-index:200;">
+                                        No patients found for "{{ $newPatient }}".
+                                    </div>
+                                @endif
+                            </div>
+
+                            @error('selectedPatientId')
+                                <span style="font-size:11px;color:#dc2626;margin-top:4px;display:block;">
+                                    {{ $message }}
+                                </span>
+                            @enderror
+                        </div>
+                    @endif
 
                     {{-- Date + Time --}}
                     <div class="so-row">
                         <div class="so-field">
                             <label class="so-label" for="so-date">DATE</label>
                             <input id="so-date" class="so-input" type="date" wire:model="newDate">
+                            @error('newDate')
+                                <span style="font-size:11px;color:#a32d2d;">{{ $message }}</span>
+                            @enderror
                         </div>
                         <div class="so-field">
                             <label class="so-label" for="so-time">TIME</label>
-                            <select id="so-time" class="so-input" wire:model="newTime">
-                                @foreach(['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00'] as $t)
-                                    <option value="{{ $t }}">{{ $t }}</option>
-                                @endforeach
-                            </select>
+                            <input
+                                id="so-time"
+                                class="so-input"
+                                type="time"
+                                wire:model="newTime"
+                                step="900"
+                            >
+                            @error('newTime')
+                                <span style="font-size:11px;color:#a32d2d;">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
 
@@ -881,31 +1165,29 @@
                                 <option value="{{ $d }}">{{ $d }} min</option>
                             @endforeach
                         </select>
+                        @error('newDuration')
+                            <span style="font-size:11px;color:#a32d2d;">{{ $message }}</span>
+                        @enderror
                     </div>
 
-                    {{-- Type — Alpine toggle only --}}
+                    {{-- Type --}}
                     <div class="so-field">
                         <div class="so-label">TYPE</div>
                         <div class="so-type-grid" role="radiogroup" aria-label="Appointment type">
-                            @foreach($this->getAppointmentTypes() as $type)
+                            @foreach(\App\Domains\Appointments\Enums\AppointmentType::cases() as $typeCase)
                                 <button
-                                    class="so-type-btn"
-                                    :class="{ sel: selectedType === '{{ $type }}' }"
-                                    x-on:click="setType('{{ $type }}')"
+                                    type="button"
+                                    class="so-type-btn {{ $newType === $typeCase->value ? 'sel' : '' }}"
+                                    wire:click="$set('newType', '{{ $typeCase->value }}')"
                                     role="radio"
-                                    :aria-checked="selectedType === '{{ $type }}'"
-                                >{{ $type }}</button>
+                                    aria-checked="{{ $newType === $typeCase->value ? 'true' : 'false' }}"
+                                >{{ $typeCase->label() }}</button>
                             @endforeach
                         </div>
+                        @error('newType')
+                            <span style="font-size:11px;color:#a32d2d;">{{ $message }}</span>
+                        @enderror
                     </div>
-
-                    {{-- Conflict warning --}}
-                    @if($showConflictWarn)
-                        <div class="so-warn" role="alert">
-                            <i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:15px;flex-shrink:0;margin-top:1px;"></i>
-                            <span>This time slot overlaps with an existing appointment. You can still save to override.</span>
-                        </div>
-                    @endif
 
                     {{-- Notes --}}
                     <div class="so-field">
@@ -932,7 +1214,9 @@
                         wire:loading.attr="disabled"
                         wire:target="saveAppointment"
                     >
-                        <span wire:loading.remove wire:target="saveAppointment">Save appointment</span>
+                        <span wire:loading.remove wire:target="saveAppointment">
+                            {{ $isEditing ? 'Save changes' : 'Save appointment' }}
+                        </span>
                         <span wire:loading wire:target="saveAppointment">Saving…</span>
                     </button>
                 </div>
@@ -948,21 +1232,31 @@
         <div x-show="showDetail" x-cloak>
             @if($detail = $this->getDetailAppointment())
                 @php
-                    [$hh, $mm] = array_map('intval', explode(':', $detail['time']));
-                    $ampm  = $hh >= 12 ? 'PM' : 'AM';
-                    $h12   = $hh > 12 ? $hh - 12 : ($hh === 0 ? 12 : $hh);
-                    $timeF = sprintf('%d:%02d %s', $h12, $mm, $ampm);
-                    $typeKey = strtolower(str_replace(' ', '-', $detail['type']));
+                    $apptTime  = (string) $detail->time;
+                    [$hh, $mm] = array_map('intval', explode(':', substr($apptTime, 0, 5)));
+                    $ampm      = $hh >= 12 ? 'PM' : 'AM';
+                    $h12       = $hh > 12 ? $hh - 12 : ($hh === 0 ? 12 : $hh);
+                    $timeF     = sprintf('%d:%02d %s', $h12, $mm, $ampm);
+                    $typeClass = match($detail->type) {
+                        \App\Domains\Appointments\Enums\AppointmentType::Initial      => 'initial',
+                        \App\Domains\Appointments\Enums\AppointmentType::FollowUp     => 'follow-up',
+                        \App\Domains\Appointments\Enums\AppointmentType::ReAssessment => 're-assessment',
+                        \App\Domains\Appointments\Enums\AppointmentType::Discharge    => 'discharge',
+                    };
+                    $patientFirst = $detail->patient?->user?->first_name ?? '';
+                    $patientLast  = $detail->patient?->user?->last_name ?? '';
+                    $patientName  = trim($patientFirst . ' ' . $patientLast);
+                    $statusValue  = $detail->status->value;
                 @endphp
                 <div class="detail-overlay">
                     <div style="position:absolute;inset:0;" x-on:click="showDetail=false;$wire.closeDetail()"></div>
                     <div class="detail-card">
                         <div class="dc-header">
                             <div>
-                                <div class="dc-name">{{ $detail['name'] }}</div>
+                                <div class="dc-name">{{ $patientName !== '' ? $patientName : '—' }}</div>
                                 <div class="dc-time">
-                                    {{ \Carbon\Carbon::parse($detail['date'])->format('D, M d') }}
-                                    — {{ $timeF }} · {{ $detail['duration'] }} min
+                                    {{ $detail->date->format('D, M d') }}
+                                    — {{ $timeF }} · {{ (int) $detail->duration }} min
                                 </div>
                             </div>
                             <button
@@ -974,35 +1268,116 @@
                             </button>
                         </div>
                         <div class="dc-body">
-                            <div class="dc-row">
-                                <i class="ti ti-activity" aria-hidden="true"></i>
-                                <span>{{ $detail['case'] ?: '— No case linked' }}</span>
-                            </div>
+                            {{-- Case row — only rendered when a case is actually
+                                 linked. Showing "— No case linked" on every
+                                 appointment was noise; absence is the signal. --}}
+                            @if(! empty($detail->injury_id) && $detail->injury)
+                                <div class="dc-row">
+                                    <i class="ti ti-activity" aria-hidden="true"></i>
+                                    <span>{{ $detail->injury->title }}</span>
+                                </div>
+                            @endif
+
                             <div class="dc-row">
                                 <i class="ti ti-tag" aria-hidden="true"></i>
-                                <span class="d-type-badge {{ $typeKey }}">{{ $detail['type'] }}</span>
+                                <span class="d-type-badge {{ $typeClass }}">{{ $detail->type->label() }}</span>
                             </div>
                             <div class="dc-row">
                                 <i class="ti ti-circle-dot" aria-hidden="true"></i>
-                                <span class="d-status-pill {{ $detail['status'] }}">
-                                    {{ ucfirst($detail['status']) }}
+                                <span class="d-status-pill {{ $statusValue }}">
+                                    {{ $detail->status->label() }}
                                 </span>
                             </div>
+
+                            {{-- Notes row — only when present. --}}
+                            @if($detail->notes)
+                                <div class="dc-row">
+                                    <i class="ti ti-note" aria-hidden="true"></i>
+                                    <span style="font-size:12px;color:#6b7280;">{{ $detail->notes }}</span>
+                                </div>
+                            @endif
                         </div>
                         <div class="dc-actions">
-                            @if($detail['status'] === 'scheduled')
-                                <button class="dc-act confirm" wire:click="closeDetail" x-on:click="showDetail=false">
-                                    ✓ Confirm
-                                </button>
-                            @endif
-                            @if(in_array($detail['status'], ['scheduled','confirmed']))
-                                <button class="dc-act complete" wire:click="closeDetail" x-on:click="showDetail=false">
+                            {{-- Edit + Delete are ALWAYS available — record
+                                 correction on a clinical history row is a
+                                 legitimate flow (wrong patient / wrong time
+                                 written after the fact). The service layer
+                                 still enforces ownership. --}}
+                            <button
+                                class="dc-act"
+                                wire:click="openEdit('{{ \App\Core\Support\EncryptedId::encode($detail->id) }}')"
+                                wire:loading.attr="disabled"
+                                wire:target="openEdit"
+                                x-on:click="showDetail=false; showSlideover=true"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                class="dc-act cancel"
+                                wire:click="deleteAppointment({{ $detail->id }})"
+                                x-on:click="showDetail=false"
+                                wire:confirm="Delete this appointment? This cannot be undone."
+                            >
+                                Delete
+                            </button>
+
+                            {{-- Status transitions: no status is terminal
+                                 anymore, so the only thing we hide is the
+                                 button that matches the current status —
+                                 clicking "Mark complete" on a completed
+                                 appointment would be a no-op the service
+                                 would reject for InvalidStatusTransition
+                                 anyway. The enum still owns transition
+                                 legality at the API surface; this is the
+                                 cheap UI mirror. --}}
+                            @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Completed)
+                                <button
+                                    class="dc-act complete"
+                                    wire:click="completeAppointment({{ $detail->id }})"
+                                    wire:loading.attr="disabled"
+                                    wire:target="completeAppointment"
+                                    x-on:click="showDetail=false"
+                                >
                                     Mark complete
                                 </button>
-                                <button class="dc-act cancel" wire:click="closeDetail" x-on:click="showDetail=false">
+                            @endif
+
+                            @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled)
+                                <button
+                                    class="dc-act confirm"
+                                    wire:click="rescheduleToActive({{ $detail->id }})"
+                                    wire:loading.attr="disabled"
+                                    wire:target="rescheduleToActive"
+                                    x-on:click="showDetail=false"
+                                >
+                                    Mark scheduled
+                                </button>
+                            @endif
+
+                            @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled)
+                                <button
+                                    class="dc-act"
+                                    wire:click="cancelAppointment({{ $detail->id }})"
+                                    wire:loading.attr="disabled"
+                                    wire:target="cancelAppointment"
+                                    x-on:click="showDetail=false"
+                                >
                                     Cancel
                                 </button>
                             @endif
+
+                            @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Missed)
+                                <button
+                                    class="dc-act"
+                                    wire:click="markNoShow({{ $detail->id }})"
+                                    wire:loading.attr="disabled"
+                                    wire:target="markNoShow"
+                                    x-on:click="showDetail=false"
+                                >
+                                    Missed
+                                </button>
+                            @endif
+
                             <button class="dc-act" wire:click="closeDetail" x-on:click="showDetail=false">
                                 Close
                             </button>

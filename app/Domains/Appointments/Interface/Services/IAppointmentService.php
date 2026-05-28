@@ -38,6 +38,14 @@ interface IAppointmentService
 
     public function markNoShow(int $id, int $therapistId): void;
 
+    /**
+     * Reverse a closed appointment (Completed / Cancelled / Missed) back to
+     * Scheduled so the therapist can correct a mistaken status change. The
+     * service also re-arms the auto-close job because the appointment is
+     * active once again.
+     */
+    public function revertToScheduled(int $id, int $therapistId): void;
+
     public function delete(int $id, int $therapistId): void;
 
  

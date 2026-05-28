@@ -71,7 +71,7 @@ class Patient extends Model
 
     public function appointments(): HasMany
     {
-        return $this->hasMany(AppointmentSchedule::class, 'user_id', 'user_id');
+        return $this->hasMany(AppointmentSchedule::class, 'patient_id');
     }
 
     public function medicalHistory(): HasMany

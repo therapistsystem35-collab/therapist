@@ -20,8 +20,13 @@ class AppointmentRepository implements IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForMonth(int $therapistId, int $year, int $month): Collection
-    {
+    public function getForMonth(
+        int     $therapistId,
+        int     $year,
+        int     $month,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection {
         $start = sprintf('%04d-%02d-01', $year, $month);
         $end   = Carbon::parse($start)->endOfMonth()->toDateString();
 
@@ -29,6 +34,8 @@ class AppointmentRepository implements IAppointmentRepository
             ->select('date', 'status', DB::raw('count(*) as total'))
             ->where('therapist_id', $therapistId)
             ->whereBetween('date', [$start, $end])
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->when($patientId !== null, fn ($q) => $q->where('patient_id', $patientId))
             ->groupBy('date', 'status')
             ->get();
     }
@@ -39,8 +46,13 @@ class AppointmentRepository implements IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForRange(int $therapistId, string $start, string $end): Collection
-    {
+    public function getForRange(
+        int     $therapistId,
+        string  $start,
+        string  $end,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
@@ -49,6 +61,8 @@ class AppointmentRepository implements IAppointmentRepository
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereBetween('appointment_schedules.date', [$start, $end])
+            ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
+            ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
             ->orderBy('appointment_schedules.date')
             ->orderBy('appointment_schedules.time')
             ->get();
@@ -60,8 +74,12 @@ class AppointmentRepository implements IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForDate(int $therapistId, string $date): Collection
-    {
+    public function getForDate(
+        int     $therapistId,
+        string  $date,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
@@ -70,6 +88,8 @@ class AppointmentRepository implements IAppointmentRepository
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereDate('appointment_schedules.date', $date)
+            ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
+            ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
             ->orderBy('appointment_schedules.time')
             ->get();
     }
@@ -89,14 +109,14 @@ class AppointmentRepository implements IAppointmentRepository
 
     /**
      * Persist a new appointment row. Status is force-set to
-     * AppointmentStatus::Confirmed and workout_session_id to null —
+     * AppointmentStatus::Scheduled and workout_session_id to null —
      * the repository is the last defense against dirty inputs here.
      *
      * @param array<string, mixed> $data
      */
     public function create(array $data): AppointmentSchedule
     {
-        $data['status']             = AppointmentStatus::Confirmed->value;
+        $data['status']             = AppointmentStatus::Scheduled->value;
         $data['workout_session_id'] = null;
 
         return AppointmentSchedule::query()->create($data);
@@ -136,6 +156,14 @@ class AppointmentRepository implements IAppointmentRepository
             ->update(['status' => $status->value]);
     }
 
+
+    public function updateCloseJobId(int $id, ?string $jobId): void
+    {
+        AppointmentSchedule::query()
+            ->whereKey($id)
+            ->update(['close_job_id' => $jobId]);
+    }
+
     /**
      * Hard-delete an appointment row. No soft delete is used.
      */
@@ -145,7 +173,7 @@ class AppointmentRepository implements IAppointmentRepository
     }
 
     /**
-     * Stat-card count: total non-cancelled, non-noshow appointments
+     * Stat-card count: total non-cancelled, non-missed appointments
      * in the inclusive [$start, $end] window for the therapist.
      */
     public function countForWeek(int $therapistId, string $start, string $end): int
@@ -155,7 +183,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->whereNotIn('status', [
                 AppointmentStatus::Cancelled->value,
-                AppointmentStatus::NoShow->value,
+                AppointmentStatus::Missed->value,
             ])
             ->count();
     }
@@ -179,7 +207,7 @@ class AppointmentRepository implements IAppointmentRepository
 
     /**
      * Stat-card count: number of DISTINCT patients with at least one
-     * non-cancelled, non-noshow appointment in the inclusive
+     * non-cancelled, non-missed appointment in the inclusive
      * [$start, $end] window for the therapist.
      */
     public function countUniquePatientsForWeek(
@@ -192,7 +220,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->whereNotIn('status', [
                 AppointmentStatus::Cancelled->value,
-                AppointmentStatus::NoShow->value,
+                AppointmentStatus::Missed->value,
             ])
             ->distinct('patient_id')
             ->count('patient_id');
