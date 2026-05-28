@@ -268,12 +268,21 @@ class TherapistDetails extends Page
 
         $this->loadTherapist((int) $this->editData['therapist_id']);
 
-        $this->dispatch('close-edit-therapist');
+        $this->dispatch('close-edit-therapist-modal');
 
         Notification::make()
             ->title('Therapist updated successfully')
             ->success()
             ->send();
+    }
+
+    public function resetEditForm(): void
+    {
+        $this->resetValidation();
+
+        if ($this->therapistId !== null && $this->therapistId > 0) {
+            $this->loadTherapist($this->therapistId);
+        }
     }
 
     public function toggleTherapistActive(): void

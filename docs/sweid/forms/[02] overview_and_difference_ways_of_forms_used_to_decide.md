@@ -63,7 +63,7 @@ See [01] for file examples per row.
 
 ## Pattern C — Plan-modal + defer + JS submit
 
-**Reference:** legacy `EditTherapistJS.js` workflow (UI currently disabled).
+**Reference:** No active surfaces in current inventory (legacy pattern only).
 
 | Piece | Behavior |
 |-------|----------|

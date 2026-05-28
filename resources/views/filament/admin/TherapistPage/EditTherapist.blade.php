@@ -1,36 +1,13 @@
-<div
-    id="et-overlay"
-    class="tm-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="et-title"
+<x-form-modal
+    title="Edit therapist"
+    subtitle="Update the therapist account and profile details."
+    alpine-show="editModalOpen"
+    wire-reset-method="resetEditForm"
+    alpine-close-method="closeEditTherapistModal"
+    lock-when="editSubmitting"
+    dialog-id="edit-therapist-modal"
 >
-    <div class="tm-modal">
-
-        {{-- HEADER --}}
-        <div class="tm-modal__header">
-            <div>
-                <h2 id="et-title" class="tm-modal__title">
-                    Edit therapist
-                </h2>
-                <p class="tm-modal__subtitle">
-                    Update the therapist account and profile details.
-                </p>
-            </div>
-            <button
-                id="et-close"
-                type="button"
-                aria-label="Close"
-                class="tm-modal__close"
-            >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-
-        {{-- FORM --}}
-        <form id="et-form" wire:submit="updateTherapistData" novalidate>
+        <form id="et-form" x-on:submit.prevent="submitEditTherapist($el)">
 
             {{-- hidden therapist id --}}
             <input type="hidden" name="therapist_id" wire:model="editData.therapist_id"/>
@@ -54,7 +31,7 @@
                             required
                         />
                         @error('editData.first_name')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -72,7 +49,7 @@
                             required
                         />
                         @error('editData.last_name')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -89,7 +66,7 @@
                             placeholder="Middle name"
                         />
                         @error('editData.middle_name')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -107,11 +84,11 @@
                             required
                         />
                         @error('editData.email')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
-                    <div class="tm-field tm-field--full">
+                    <div class="tm-field tm-field--full" x-data="{ showPassword: false }">
                         <label for="et-password" class="tm-label">
                             New password <span class="tm-hint">(leave blank to keep current)</span>
                         </label>
@@ -119,21 +96,21 @@
                             <input
                                 id="et-password"
                                 name="password"
-                                type="password"
+                                x-bind:type="showPassword ? 'text' : 'password'"
                                 class="tm-input tm-input--password @error('editData.password') border-red-500 @enderror"
                                 wire:model.blur="editData.password"
                                 placeholder="Min. 8 characters"
                                 autocomplete="new-password"
                             />
-                            <button id="et-pw-toggle" type="button" class="tm-input-toggle" aria-label="Toggle password visibility">
-                                <svg id="et-pw-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <button type="button" class="tm-input-toggle" x-on:click="showPassword = ! showPassword" aria-label="Toggle password visibility">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
                                     <circle cx="12" cy="12" r="3"/>
                                 </svg>
                             </button>
                         </div>
                         @error('editData.password')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -161,7 +138,7 @@
                             required
                         />
                         @error('editData.phone')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -179,7 +156,7 @@
                             required
                         />
                         @error('editData.date_of_birth')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -210,7 +187,7 @@
                             @endforeach
                         </select>
                         @error('editData.type')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -227,7 +204,7 @@
                             placeholder="e.g. PT-2024-00123"
                         />
                         @error('editData.license_nb')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -244,7 +221,7 @@
                             placeholder="123 Main St, City, State"
                         />
                         @error('editData.clinic_address')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -277,7 +254,7 @@
                             @endforeach
                         </select>
                         @error('editData.plan_id')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -297,7 +274,7 @@
                             <option value="12">12 months</option>
                         </select>
                         @error('editData.duration_months')
-                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
@@ -306,26 +283,23 @@
 
             {{-- FOOTER --}}
             <div class="tm-footer">
-                <button id="et-cancel" type="button" class="tm-btn tm-btn--cancel">
+                <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="editSubmitting" x-on:click="closeEditTherapistModal()">
                     Cancel
                 </button>
                 <button
-                    id="et-submit"
                     type="submit"
                     class="tm-btn tm-btn--primary"
-                    wire:loading.attr="disabled"
-                    wire:target="updateTherapistData"
+                    x-bind:disabled="editSubmitting"
                 >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/>
                         <polyline points="17 21 17 13 7 13 7 21"/>
                         <polyline points="7 3 7 8 15 8"/>
                     </svg>
-                    <span wire:loading.remove wire:target="updateTherapistData">Save changes</span>
-                    <span wire:loading wire:target="updateTherapistData">Saving…</span>
+                    <span x-show="! editSubmitting">Save changes</span>
+                    <span x-show="editSubmitting" x-cloak>Saving…</span>
                 </button>
             </div>
 
         </form>
-    </div>
-</div>
+</x-form-modal>

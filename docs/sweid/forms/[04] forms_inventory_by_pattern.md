@@ -5,12 +5,13 @@
 
 ---
 
-## Pattern A (standard) — 8
+## Pattern A (standard) — 9
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
 | Admin | Therapists | Create therapist |
 | Admin | Therapists | Delete confirm (`<x-confirm-modal>`) |
+| Admin | Therapist details | Edit therapist |
 | Admin | Subscription plans | Add plan |
 | Admin | Subscription plans | Edit plan (list + plan details) |
 | Admin | Plan details | Delete confirm (`<x-confirm-modal>`) |
@@ -49,13 +50,9 @@
 
 ---
 
-## Pattern C — plan-modal + vanilla JS — 1
+## Pattern C — plan-modal + vanilla JS — 0
 
-| Panel | Screen | Form / modal |
-|-------|--------|----------------|
-| Admin | Therapist details | Edit therapist (UI disabled; code present) |
-
-**Refs:** `EditTherapistJS.js`
+No active surfaces.
 
 ---
 
@@ -108,10 +105,10 @@ No active surfaces.
 
 | Pattern | Surfaces | Action |
 |---------|----------|--------|
-| A | 8 | Keep |
+| A | 9 | Keep |
 | B | 5 | Migrate to A |
 | B hybrid | 8 | Migrate to A |
-| C | 1 | Migrate to A |
+| C | 0 | Keep at zero |
 | D | 4 | Migrate or keep D for heavy client UX |
 | E | 5 | Optional `tm-*`; not modal rewrites |
 | F | 2 | Keep F; optional shared input styles |

@@ -14,7 +14,29 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/therapist-modal.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    <div
+        x-data="{
+            editModalOpen: false,
+            editSubmitting: false,
+            submitEditTherapist(formEl) {
+                if (this.editSubmitting) return;
+                if (!formEl || !formEl.reportValidity()) return;
+                this.editSubmitting = true;
+                $wire.updateTherapistData().finally(() => { this.editSubmitting = false; });
+            },
+            closeEditTherapistModal() {
+                if (this.editSubmitting) return;
+                this.editModalOpen = false;
+                $wire.resetEditForm();
+            },
+            closeEditTherapistModalFromServer() {
+                this.editModalOpen = false;
+            },
+        }"
+        x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
+        x-effect="document.body.style.overflow = editModalOpen ? 'hidden' : ''"
+    >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
             <header class="therapist-details__header">
@@ -50,9 +72,7 @@
                         <button
                             type="button"
                             class="therapist-details__btn therapist-details__btn--primary"
-                            disabled
-                            aria-disabled="true"
-                            title="Edit therapist — coming soon"
+                            x-on:click="editModalOpen = true"
                         >
                             <span class="therapist-details__btn-icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -140,7 +160,5 @@
 
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
-
-    {{-- Edit Therapist JS --}}
-    <script src="{{ asset('js/filament/Therapist/EditTherapistJS.js') }}"></script>
+    </div>
 </x-filament::page>
