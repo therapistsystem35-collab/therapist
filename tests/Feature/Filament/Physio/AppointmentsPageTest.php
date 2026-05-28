@@ -1801,3 +1801,405 @@ describe('toolbar patient filter', function () {
         expect($ids)->not->toContain($foreign->id);
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Week view appointments — Sun–Sat range, query/column key alignment
+//
+// Regression cover for the "appointment booked on Tuesday shows up in day
+// view but is missing from week view" symptom. The week column dates and
+// the getForRange() query boundaries MUST agree on calendar boundaries
+// (Sunday start) and on the Y-m-d key format used to group results back
+// onto the column data structure.
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('week view appointments', function () {
+
+    it('appointment booked on Tuesday appears in week view for that week', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Tuesday May 26, 2026 — inside the Sun May 24 → Sat May 30 week.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '10:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $cols   = $component->instance()->getWeekColumns();
+        $tueCol = collect($cols)->firstWhere('date', '2026-05-26');
+
+        expect($tueCol)->not->toBeNull();
+        expect($tueCol['appointments'])->toHaveCount(1);
+        expect((string) $tueCol['appointments']->first()->time)->toStartWith('10:');
+    });
+
+    it('appointment booked via CreateAppointmentAction appears in week view', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        actingAs($user);
+
+        // Mirror the patient-profile booking path: go through the real
+        // CreateAppointmentAction (no mocks) and persist via the service.
+        app(CreateAppointmentAction::class)->execute(
+            new \App\Domains\Appointments\DTO\CreateAppointmentData(
+                therapistId: $therapist->id,
+                patientId:   $patient->id,
+                date:        '2026-05-28', // Thursday — inside the target week
+                time:        '11:30:00',
+                duration:    45,
+                type:        AppointmentType::FollowUp,
+                injuryId:    null,
+                notes:       null,
+            ),
+        );
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $cols   = $component->instance()->getWeekColumns();
+        $thuCol = collect($cols)->firstWhere('date', '2026-05-28');
+
+        expect($thuCol)->not->toBeNull();
+        expect($thuCol['appointments'])->toHaveCount(1);
+    });
+
+    it('getWeekColumns uses Sunday–Saturday boundaries', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Sun May 24 — inclusive start of the target week
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-24', 'time' => '09:00:00']);
+        // Sat May 30 — inclusive end of the target week
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-30', 'time' => '09:00:00']);
+        // Sat May 23 — previous week, must NOT leak in
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-23', 'time' => '09:00:00']);
+        // Sun May 31 — next week, must NOT leak in
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-31', 'time' => '09:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $cols  = $component->instance()->getWeekColumns();
+        $dates = collect($cols)->pluck('date')->all();
+
+        expect($dates)->toBe([
+            '2026-05-24', '2026-05-25', '2026-05-26', '2026-05-27',
+            '2026-05-28', '2026-05-29', '2026-05-30',
+        ]);
+
+        // Both Sunday and Saturday boundaries are included.
+        expect(collect($cols)->firstWhere('date', '2026-05-24')['appointments'])->toHaveCount(1);
+        expect(collect($cols)->firstWhere('date', '2026-05-30')['appointments'])->toHaveCount(1);
+    });
+
+    it('week column date keys match getForRange query boundaries', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // One appointment on every day of the target week.
+        foreach (
+            ['2026-05-24', '2026-05-25', '2026-05-26', '2026-05-27',
+             '2026-05-28', '2026-05-29', '2026-05-30'] as $date
+        ) {
+            apptPageMakeAppt($therapist, $patient, ['date' => $date, 'time' => '09:00:00']);
+        }
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $cols = $component->instance()->getWeekColumns();
+
+        // Every day must surface its appointment — proves the Y-m-d key used
+        // to group the repository result lines up with the Y-m-d key used to
+        // build the column array. A mismatch (e.g. one side using format('d-m-Y'))
+        // would land the appointments on the empty-collection fallback and
+        // the column would silently be 0.
+        foreach ($cols as $col) {
+            expect($col['appointments'])
+                ->toHaveCount(1, "Column {$col['date']} should have its appointment");
+        }
+    });
+
+    it('getForRange returns appointments created via CreateAppointmentAction', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        actingAs($user);
+
+        app(CreateAppointmentAction::class)->execute(
+            new \App\Domains\Appointments\DTO\CreateAppointmentData(
+                therapistId: $therapist->id,
+                patientId:   $patient->id,
+                date:        '2026-05-26',
+                time:        '10:30:00',
+                duration:    60,
+                type:        AppointmentType::FollowUp,
+                injuryId:    null,
+                notes:       null,
+            ),
+        );
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $cols = $component->instance()->getWeekColumns();
+        $col  = collect($cols)->firstWhere('date', '2026-05-26');
+
+        expect($col['appointments'])->toHaveCount(1);
+        expect((string) $col['appointments']->first()->time)->toStartWith('10:30');
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Dynamic time grid — getHourSlots / getGridStartHour / getApptPosition
+//
+// The grid is no longer hardcoded to 08:00–17:00. It expands around the
+// earliest/latest appointment in the active view so an evening session at
+// 19:00 or an early-morning session at 06:00 is always visible without
+// scrolling past invisible empty hours.
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('dynamic time grid', function () {
+
+    it('returns the default 08:00–17:00 grid when no appointments exist', function (): void {
+        [$user] = apptPageMakeTherapist();
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        expect($component->instance()->getHourSlots())->toBe([
+            '08:00', '09:00', '10:00', '11:00', '12:00',
+            '13:00', '14:00', '15:00', '16:00', '17:00',
+        ]);
+    });
+
+    it('starts 1 hour before the earliest appointment in day view', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '14:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $slots = $component->instance()->getHourSlots();
+
+        // earliest 07 → start = 06
+        expect($slots[0])->toBe('06:00');
+    });
+
+    it('ends 1 hour after the latest appointment end in day view', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // 07:00 is the earliest; the 8-hour minimum cannot push the end past
+        // the latest appointment's natural buffer.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
+        // 18:30 + 45m = 19:15 → ceil(19:15 / 60min) = 20 → end = 21.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '18:30:00', 'duration' => 45]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $slots = $component->instance()->getHourSlots();
+
+        expect($slots)->toContain('19:00');
+        expect($slots)->toContain('20:00');
+        expect(end($slots))->toBe('21:00');
+    });
+
+    it('expands the grid to show the 19:00 slot for an evening 18:30 appointment', function (): void {
+        // Regression for the original symptom: the old static 08:00–17:00
+        // grid would have rendered the time labels stopping at 17:00 and
+        // any 18:30 appointment would have been positioned below the
+        // visible grid (or clipped entirely depending on the container).
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '18:30:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $slots = $component->instance()->getHourSlots();
+
+        expect($slots)->toContain('19:00');
+    });
+
+    it('enforces a minimum 8-hour span', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // A lone 30-min appointment at noon. Without the floor the grid
+        // would be 11:00..13:00 (3 slots) — too narrow to feel like a grid.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '12:00:00', 'duration' => 30]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $slots = $component->instance()->getHourSlots();
+
+        // 8 hours wide → at least 9 inclusive hour labels.
+        expect(count($slots))->toBeGreaterThanOrEqual(9);
+    });
+
+    it('week view computes the grid range across all 7 days', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Earliest of the week is Monday 06:00.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25', 'time' => '06:00:00']);
+        // Latest of the week is Friday 19:00 + 60m = 20:00.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-29', 'time' => '19:00:00', 'duration' => 60]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'week')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $slots = $component->instance()->getHourSlots();
+
+        // earliest 06 → start = 05; latestEndHour 20 → end = 21.
+        expect($slots[0])->toBe('05:00');
+        expect(end($slots))->toBe('21:00');
+    });
+
+    it('getGridStartHour reflects the dynamic grid start', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        // earliest 07 → grid starts at 06.
+        expect($component->instance()->getGridStartHour())->toBe(6);
+    });
+
+    it('getGridStartHour defaults to 8 when no appointments exist', function (): void {
+        [$user] = apptPageMakeTherapist();
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        expect($component->instance()->getGridStartHour())->toBe(8);
+    });
+
+    it('getApptPosition uses the dynamic grid start hour, not a hardcoded 8', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Earliest appt at 07:00 → gridStart = 6.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        // 07:00 against gridStart=6 is one hour past the top → 1 * 56 = 56px.
+        // With the OLD hardcoded base of 8 the offset would have been -112.
+        $pos = $component->instance()->getApptPosition('07:00', 45);
+
+        expect($pos['top'])->toBe(56);
+        expect($pos['top'])->toBeGreaterThan(0);
+    });
+
+    it('appointment at the grid start hour has top = 0', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Earliest 07:00 → gridStart = 6.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        $pos = $component->instance()->getApptPosition('06:00', 45);
+
+        expect($pos['top'])->toBe(0);
+    });
+
+    it('getApptPosition never returns a negative top (clamps to 0)', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Only appt at 12:00 → gridStart = 11.
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '12:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('calendarView', 'day')
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27);
+
+        // Ask for a position before the grid start → safety clamp triggers.
+        $pos = $component->instance()->getApptPosition('05:00', 30);
+
+        expect($pos['top'])->toBe(0);
+    });
+});

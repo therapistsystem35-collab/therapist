@@ -939,21 +939,129 @@ class Appointments extends Page
             ->format('D, M d Y');
     }
 
+    // ─── Dynamic hour grid ────────────────────────────────────────────────────
+    //
+    // The blade calls getHourSlots() 8+ times per render (once for the week
+    // time-label column + once per day column for background slots + once
+    // each for the day-view time labels and slots). The dynamic version
+    // hits the repository, so we memoize the resolved range for the
+    // lifetime of the request — Livewire reconstructs the component on
+    // every roundtrip, so this is safe per-request state, not a leak.
+    private ?array $cachedHourSlots = null;
+
+    /**
+     * Hour slots for the current calendar view, dynamically sized so every
+     * appointment is visible regardless of when the therapist books.
+     *
+     * Range rules:
+     *  - Start: 1 hour before the earliest appointment start hour.
+     *  - End:   1 hour after the latest appointment end hour.
+     *  - Floor at 00:00 / ceiling at 23:00.
+     *  - Always at least 8 hours wide so very tight days still feel like a grid.
+     *  - With no appointments → 08:00–17:00 (matches the old static default).
+     *
+     * Day view uses the filtered day appointments so the range reflects
+     * what's actually rendered. Week view uses an unfiltered range scan
+     * across the whole Sun–Sat window so the grid doesn't shrink and clip
+     * appointments just because a status / patient filter is active.
+     *
+     * @return array<int, string>  e.g. ['07:00', '08:00', ..., '20:00']
+     */
     public function getHourSlots(): array
     {
-        return ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00'];
+        if ($this->cachedHourSlots !== null) {
+            return $this->cachedHourSlots;
+        }
+
+        if ($this->calendarView === 'day') {
+            $appts = $this->getDayAppointments();
+        } else {
+            $date      = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
+            $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
+            $weekEnd   = $weekStart->copy()->addDays(6);
+
+            $appts = $this->repository->getForRange(
+                therapistId: $this->therapistId(),
+                start:       $weekStart->format('Y-m-d'),
+                end:         $weekEnd->format('Y-m-d'),
+            )->all();
+        }
+
+        if ($appts === []) {
+            return $this->cachedHourSlots = $this->buildHourSlots(8, 17);
+        }
+
+        $earliestHour = collect($appts)->min(static function ($a): int {
+            $time = is_object($a) ? (string) $a->time : ($a['time'] ?? '08:00');
+
+            return (int) substr($time, 0, 2);
+        });
+
+        $latestHour = collect($appts)->max(static function ($a): int {
+            $time     = is_object($a) ? (string) $a->time : ($a['time'] ?? '08:00');
+            $duration = is_object($a) ? (int) $a->duration : (int) ($a['duration'] ?? 45);
+            $hh       = (int) substr($time, 0, 2);
+            $mm       = (int) substr($time, 3, 2);
+            $endMin   = $hh * 60 + $mm + $duration;
+
+            return (int) ceil($endMin / 60);
+        });
+
+        $startHour = max(0, (int) $earliestHour - 1);
+        $endHour   = min(23, max((int) $latestHour + 1, $startHour + 8));
+
+        return $this->cachedHourSlots = $this->buildHourSlots($startHour, $endHour);
     }
 
     /**
-     * Convert HH:MM + duration to top/height px values for absolute positioning.
-     * Base: 08:00, each hour = 56px.
+     * Inclusive HH:00 list between two whole hours.
+     *
+     * @return array<int, string>
+     */
+    private function buildHourSlots(int $startHour, int $endHour): array
+    {
+        $slots = [];
+        for ($h = $startHour; $h <= $endHour; $h++) {
+            $slots[] = sprintf('%02d:00', $h);
+        }
+
+        return $slots;
+    }
+
+    /**
+     * First hour rendered in the day/week time grid. The blade uses this
+     * to position the auto-scroll target; getApptPosition() uses it to
+     * translate absolute appointment times into pixel offsets that align
+     * with the (dynamic) grid start.
+     */
+    public function getGridStartHour(): int
+    {
+        $slots = $this->getHourSlots();
+
+        if ($slots === []) {
+            return 8;
+        }
+
+        return (int) substr($slots[0], 0, 2);
+    }
+
+    /**
+     * Convert HH:MM + duration into top/height px values for absolute
+     * positioning inside the day/week grid. Each hour = 56px (matches
+     * .week-slot / .d-slot heights). The base hour is whatever the
+     * dynamic grid resolved to — NOT a hardcoded 08:00 — so appointments
+     * at 06:00 or 19:00 are positioned correctly relative to the grid
+     * the blade is actually rendering. `max(0, $top)` is a safety net
+     * for the rare case where an appointment somehow sits before the
+     * grid start (e.g. a stale cache between view switches).
      */
     public function getApptPosition(string $time, int $duration): array
     {
-        [$hh, $mm] = array_map('intval', explode(':', $time));
-        $top    = ($hh - 8) * 56 + (int) ($mm / 60 * 56);
-        $height = max((int) ($duration / 60 * 56), 36);
+        [$hh, $mm]  = array_map('intval', explode(':', $time));
+        $gridStart  = $this->getGridStartHour();
+        $top        = ($hh - $gridStart) * 56 + (int) ($mm / 60 * 56);
+        $height     = max((int) ($duration / 60 * 56), 36);
 
-        return ['top' => $top, 'height' => $height];
+        return ['top' => max(0, $top), 'height' => $height];
     }
 }

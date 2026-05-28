@@ -750,8 +750,32 @@
                         @endforeach
                     </div>
 
-                    {{-- Time grid + events --}}
-                    <div class="week-body">
+                    {{-- Time grid + events.
+
+                         Auto-scroll mirrors the day view's behaviour, with
+                         one important twist: the week has 7 columns and any
+                         of them may hold the earliest appointment of the
+                         visible range. We collect the inline `top` from
+                         every .w-evt across all columns and scroll the body
+                         so the smallest top is ~60px from the top of the
+                         viewport. Without this, a 14:30 appointment in a
+                         week that also contains a 06:00 appointment (which
+                         expanded the dynamic grid down to 05:00) would sit
+                         ~520px down in a 380px-tall scroll container and
+                         appear "missing" from the week view, even though
+                         the same row renders fine in the day view. --}}
+                    <div
+                        class="week-body"
+                        x-data="{}"
+                        x-init="
+                            $nextTick(() => {
+                                const tops = Array.from($el.querySelectorAll('.w-evt'))
+                                    .map(e => parseInt(e.style.top) || 0);
+                                if (tops.length === 0) return;
+                                $el.scrollTop = Math.max(0, Math.min(...tops) - 60);
+                            })
+                        "
+                    >
                         {{-- Time labels --}}
                         <div class="week-time-col">
                             @foreach($this->getHourSlots() as $hour)
@@ -889,7 +913,27 @@
                     </button>
                 </div>
             @else
-                <div class="day-body">
+                {{-- Auto-scroll to the first appointment of the day on render.
+                     The grid is dynamic (08–17 default, expands around the
+                     earliest/latest appt), but a 14:30-only day still loads
+                     scrolled to the top by default. $nextTick runs after the
+                     d-appt blocks are in the DOM; we read the inline top
+                     style (set by getApptPosition) and scroll the body 60px
+                     above it so the slot label just before the appointment
+                     is also visible. --}}
+                <div
+                    class="day-body"
+                    x-data="{}"
+                    x-init="
+                        $nextTick(() => {
+                            const firstAppt = $el.querySelector('.d-appt');
+                            if (firstAppt) {
+                                const top = parseInt(firstAppt.style.top) || 0;
+                                $el.scrollTop = Math.max(0, top - 60);
+                            }
+                        })
+                    "
+                >
                     <div class="d-time-col">
                         @foreach($this->getHourSlots() as $hour)
                             <div class="d-time-cell">{{ $hour }}</div>
