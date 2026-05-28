@@ -154,4 +154,9 @@ class ExerciseDetails extends Page
 
         return $this->deletePhysioExercise($this->exerciseId);
     }
+
+    public function resetEditForm(): void
+    {
+        // Alpine draft owns form state on this page.
+    }
 }

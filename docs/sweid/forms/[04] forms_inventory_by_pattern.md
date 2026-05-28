@@ -5,23 +5,28 @@
 
 ---
 
-## Pattern A (standard) — 9
+## Pattern A (standard & migrated) — 13
 
-| Panel | Screen | Form / modal |
-|-------|--------|----------------|
-| Admin | Therapists | Create therapist |
-| Admin | Therapists | Delete confirm (`<x-confirm-modal>`) |
-| Admin | Therapist details | Edit therapist |
-| Admin | Subscription plans | Add plan |
-| Admin | Subscription plans | Edit plan (list + plan details) |
-| Admin | Plan details | Delete confirm (`<x-confirm-modal>`) |
-| Admin | Templates | Create template |
-| Admin | Templates | Edit template |
-| Physio | Patients list | Add patient |
+| Panel  | Screen            | Form / modal                       |
+|--------|-------------------|------------------------------------|
+| Admin  | Therapists        | Create therapist                   |
+| Admin  | Therapists        | Delete confirm (`<x-confirm-modal>`) |
+| Admin  | Therapist details | Edit therapist                     |
+| Admin  | Subscription plans| Add plan                           |
+| Admin  | Subscription plans| Edit plan (list + plan details)    |
+| Admin  | Plan details      | Delete confirm (`<x-confirm-modal>`) |
+| Admin  | Templates         | Create template                    |
+| Admin  | Templates         | Edit template                      |
+| Admin  | Exercises         | Create, edit (list)                |
+| Admin  | Exercise details  | Edit, delete                       |
+| Physio | Exercises         | Create                             |
+| Physio | Exercise details  | Edit                               |
+| Physio | Patients list     | Add patient                        |
 
-**Refs:** `Therapists.php` + `AddTherapist.blade.php`; `SubscriptionPlans.php` + `add/edit-subscription-plan-modal`; `PatientsList.php` + `add-patient-modal.blade.php`
-
----
+**Refs:** `Therapists.php` + `AddTherapist.blade.php`;  
+`SubscriptionPlans.php` + `add/edit-subscription-plan-modal`;  
+`PatientsList.php` + `add-patient-modal.blade.php`;  
+`Exercises.php` + corresponding modals/partials.
 
 ## Pattern B — Livewire `$show*` + `@if` / `wire:click` open — 5
 
@@ -56,21 +61,11 @@ No active surfaces.
 
 ---
 
-## Pattern D — Alpine `x-model` + JS submit — 2
+## Pattern D — Alpine `x-model` + JS submit — 1
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
-| Physio | Exercises | Create |
-| Physio | Exercise details | Edit, delete |
-
----
-
-## Pattern A — Livewire form modal (migrated) — Admin Exercises
-
-| Panel | Screen | Form / modal |
-|-------|--------|----------------|
-| Admin | Exercises | Create, edit (list) |
-| Admin | Exercise details | Edit, delete |
+| Physio | Exercise details | Delete |
 
 ---
 
@@ -105,11 +100,11 @@ No active surfaces.
 
 | Pattern | Surfaces | Action |
 |---------|----------|--------|
-| A | 9 | Keep |
+| A | 13 | Keep |
 | B | 5 | Migrate to A |
 | B hybrid | 8 | Migrate to A |
 | C | 0 | Keep at zero |
-| D | 4 | Migrate or keep D for heavy client UX |
+| D | 1 | Migrate or keep D for heavy client UX |
 | E | 5 | Optional `tm-*`; not modal rewrites |
 | F | 2 | Keep F; optional shared input styles |
 | G | 0 | Keep at zero |

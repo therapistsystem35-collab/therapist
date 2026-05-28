@@ -1,19 +1,26 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <div
         class="exercises-page"
-        x-data="physioExercisesPage({
-            initialRows: @js($this->libraryRows),
-            libraryJsonUrl: @js(route('physio.api.exercises')),
-            bodyAreaPresets: @js($this->getBodyAreaOptions()),
-            targetMusclePresets: @js($this->getTargetMuscleOptions()),
-            difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
-        })"
+        x-data="Object.assign(physioExercisesPage({
+                initialRows: @js($this->libraryRows),
+                libraryJsonUrl: @js(route('physio.api.exercises')),
+                bodyAreaPresets: @js($this->getBodyAreaOptions()),
+                targetMusclePresets: @js($this->getTargetMuscleOptions()),
+                difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
+            }), {
+                createModalOpen: false,
+                createSubmitting: false,
+            })"
+        x-on:close-create-exercise-modal.window="createModalOpen = false"
+        x-on:exercise-created.window="if ($event.detail && $event.detail.exercise) { upsertExerciseRow($event.detail.exercise); }"
+        x-effect="document.body.style.overflow = (createModalOpen || showModal || showDeleteModal) ? 'hidden' : ''"
     >
         <div class="exercises-header">
             <div class="exercises-actions">
-                <button type="button" class="new-exercise-btn" x-on:click="openCreateModal()">
+                <button type="button" class="new-exercise-btn" x-on:click="createModalOpen = true; $wire.resetCreateForm()">
                     + New Exercise
                 </button>
             </div>
@@ -98,6 +105,7 @@
             <span x-text="toastMessage"></span>
         </div>
 
+        @include('filament.physio.pages.partials.create-exercise-modal')
         @include('filament.physio.pages.partials.exercise-form-modal')
     </div>
     <script src="{{ asset('js/filament/filament/exercises.js') }}"></script>

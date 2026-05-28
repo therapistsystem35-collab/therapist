@@ -21,19 +21,74 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <div
         class="exercise-details-page exercise-details-page--with-usage exercises-page"
-        x-data="physioExercisesPage({
-            initialRows: [@js($e)],
-            bodyAreaPresets: @js($this->getBodyAreaOptions()),
-            targetMusclePresets: @js($this->getTargetMuscleOptions()),
-            difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
-            detailsMode: true,
-            detailExerciseId: @js($this->exerciseId),
-            exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
-            sessionUsageRows: @js($this->sessionUsageRows),
-        })"
+        x-data="Object.assign(
+            physioExercisesPage({
+                initialRows: [@js($e)],
+                bodyAreaPresets: @js($this->getBodyAreaOptions()),
+                targetMusclePresets: @js($this->getTargetMuscleOptions()),
+                difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
+                detailsMode: true,
+                detailExerciseId: @js($this->exerciseId),
+                exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
+                sessionUsageRows: @js($this->sessionUsageRows),
+            }),
+            {
+                editModalOpen: false,
+                editSubmitting: false,
+                editDraft: {
+                    name: '',
+                    desc: '',
+                    instructions: '',
+                    target_munscle: 'Not specified',
+                    body_area: 'Not specified',
+                    difficulety_klevel: 'Not specified',
+                    equipment_needed: '',
+                    is_active: true,
+                },
+                openEditModalPatternA() {
+                    var exercise = (this.exercises && this.exercises[0]) ? this.exercises[0] : null;
+                    if (!exercise || !exercise.can_edit) return;
+                    this.editDraft = {
+                        name: String(exercise.name || ''),
+                        desc: String(exercise.desc || ''),
+                        instructions: String(exercise.instructions || ''),
+                        target_munscle: String(exercise.target_munscle || 'Not specified'),
+                        body_area: String(exercise.body_area || 'Not specified'),
+                        difficulety_klevel: String(exercise.difficulety_klevel || 'Not specified'),
+                        equipment_needed: String(exercise.equipment_needed || ''),
+                        is_active: exercise.is_active !== false,
+                    };
+                    this.editModalOpen = true;
+                },
+                closeEditModalPatternA() {
+                    if (this.editSubmitting) return;
+                    this.editModalOpen = false;
+                },
+                async submitEditModalPatternA(formEl) {
+                    if (this.editSubmitting) return;
+                    if (!formEl || !formEl.reportValidity()) return;
+                    this.editSubmitting = true;
+                    try {
+                        var result = await $wire.updateExercise(this.editDraft);
+                        if (result && result.ok) {
+                            this.editModalOpen = false;
+                            window.location.reload();
+                            return;
+                        }
+                        this.showToast(result && result.error ? result.error : 'Could not update exercise.');
+                    } catch (e) {
+                        this.showToast(e && e.message ? e.message : 'Could not update exercise.');
+                    } finally {
+                        this.editSubmitting = false;
+                    }
+                },
+            }
+        )"
+        x-effect="document.body.style.overflow = (editModalOpen || showDeleteModal) ? 'hidden' : ''"
     >
         <header class="exercise-details-header">
             <div class="exercise-details-header-top">
@@ -44,7 +99,7 @@
                             <button
                                 type="button"
                                 class="exercise-details-edit-btn"
-                                x-on:click="openEditModal(exercises[0])"
+                                x-on:click="openEditModalPatternA()"
                             >
                                 Edit
                             </button>
@@ -119,7 +174,7 @@
             <span x-text="toastMessage"></span>
         </div>
 
-        @include('filament.physio.pages.partials.exercise-form-modal')
+        @include('filament.physio.pages.partials.exercise-details-edit-modal')
         @include('filament.physio.pages.partials.exercise-delete-confirm-modal')
     </div>
 
