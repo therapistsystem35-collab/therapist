@@ -103,3 +103,105 @@
         grid-template-columns: 1fr !important;
     }
 }
+
+/* Patient profile — active/inactive status toggle (header actions) */
+.physio-patient-status-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    justify-content: center;
+    padding: 6px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    box-sizing: border-box;
+}
+
+.physio-patient-status-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    user-select: none;
+}
+
+.physio-patient-status-toggle:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.physio-patient-status-toggle__track {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    border-radius: 999px;
+    border: 2px solid #64748b;
+    background: #64748b;
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.2);
+}
+
+.physio-patient-status-toggle__thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+    transition: transform 180ms ease;
+}
+
+.physio-patient-status-toggle.is-on .physio-patient-status-toggle__track {
+    border-color: #15803d;
+    background: #16a34a;
+    box-shadow:
+        inset 0 1px 2px rgba(15, 23, 42, 0.12),
+        0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+
+.physio-patient-status-toggle.is-on .physio-patient-status-toggle__thumb {
+    transform: translateX(20px);
+}
+
+.physio-patient-status-toggle.is-off .physio-patient-status-toggle__track {
+    border-color: #475569;
+    background: #64748b;
+    box-shadow:
+        inset 0 1px 2px rgba(15, 23, 42, 0.25),
+        0 0 0 2px rgba(100, 116, 139, 0.18);
+}
+
+.physio-patient-status-toggle__text {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    min-width: 4.5rem;
+    text-align: left;
+}
+
+.physio-patient-status-toggle.is-on .physio-patient-status-toggle__text {
+    color: #15803d;
+}
+
+.physio-patient-status-toggle.is-off .physio-patient-status-toggle__text {
+    color: #334155;
+}
+
+.physio-patient-status-toggle:focus-visible .physio-patient-status-toggle__track {
+    outline: none;
+    box-shadow:
+        inset 0 1px 2px rgba(15, 23, 42, 0.12),
+        0 0 0 3px rgba(24, 95, 165, 0.35);
+}
+
+.physio-patient-status-toggle.is-on:focus-visible .physio-patient-status-toggle__track {
+    box-shadow:
+        inset 0 1px 2px rgba(15, 23, 42, 0.12),
+        0 0 0 3px rgba(22, 163, 74, 0.4);
+}

@@ -171,14 +171,6 @@ class PatientProfile extends Page
     public string $bookingNotes        = '';
     public bool   $bookingConflictWarn = false;
 
-    public bool $showCreateCaseModal = false;
-
-    public bool $showDeletePatientModal = false;
-
-    public bool $showDeactivateModal = false;
-
-    public bool $showReactivateModal = false;
-
     public bool $showExportModal = false;
 
     /** @var array<string, bool> */
@@ -192,8 +184,6 @@ class PatientProfile extends Page
         'cases'            => true,
         'notes'            => true,
     ];
-
-    public string $deletePatientConfirmText = '';
 
     protected static ?string $navigationLabel = null;
 
@@ -397,38 +387,6 @@ class PatientProfile extends Page
             ->values();
     }
 
-    public function openDeletePatientModal(): void
-    {
-        $this->deletePatientConfirmText = '';
-        $this->showDeletePatientModal = true;
-    }
-
-    public function closeDeletePatientModal(): void
-    {
-        $this->deletePatientConfirmText = '';
-        $this->showDeletePatientModal = false;
-    }
-
-    public function openDeactivateModal(): void
-    {
-        $this->showDeactivateModal = true;
-    }
-
-    public function closeDeactivateModal(): void
-    {
-        $this->showDeactivateModal = false;
-    }
-
-    public function openReactivateModal(): void
-    {
-        $this->showReactivateModal = true;
-    }
-
-    public function closeReactivateModal(): void
-    {
-        $this->showReactivateModal = false;
-    }
-
     public function deactivatePatient(): void
     {
         $patient = $this->patient;
@@ -443,7 +401,7 @@ class PatientProfile extends Page
             (int) $patient->therapist_id,
         );
 
-        $this->showDeactivateModal = false;
+        $this->dispatch('close-deactivate-patient-modal');
         $this->dispatch('notify', message: 'Patient marked as inactive.');
     }
 
@@ -461,13 +419,13 @@ class PatientProfile extends Page
             (int) $patient->therapist_id,
         );
 
-        $this->showReactivateModal = false;
+        $this->dispatch('close-reactivate-patient-modal');
         $this->dispatch('notify', message: 'Patient marked as active.');
     }
 
-    public function deletePatient(): void
+    public function deletePatient(string $confirmText = ''): void
     {
-        if ($this->deletePatientConfirmText !== 'DELETE') {
+        if ($confirmText !== 'DELETE') {
             return;
         }
 
@@ -607,16 +565,8 @@ class PatientProfile extends Page
         return ['30' => '30 min', '45' => '45 min', '60' => '60 min', '90' => '90 min'];
     }
 
-    public function openCreateCaseModal(): void
+    public function resetCreateCaseForm(): void
     {
-        $this->resetCaseForm();
-        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
-        $this->showCreateCaseModal = true;
-    }
-
-    public function closeCreateCaseModal(): void
-    {
-        $this->showCreateCaseModal = false;
         $this->resetCaseForm();
         $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
     }
@@ -644,7 +594,8 @@ class PatientProfile extends Page
             notes: $this->emptyToNullString($this->caseForm['notes'] ?? null),
         ));
 
-        $this->closeCreateCaseModal();
+        $this->resetCreateCaseForm();
+        $this->dispatch('close-create-case-modal');
 
         Notification::make()
             ->title('Case created')

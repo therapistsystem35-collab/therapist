@@ -19,6 +19,7 @@
         href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}"
         rel="stylesheet"
     >
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <link
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
@@ -30,8 +31,83 @@
         x-data="{
             patientInfoToast: false,
             patientInfoToastMsg: '',
+            patientIsActive: @js((bool) $patient?->is_active),
+            createCaseModalOpen: false,
+            createCaseSubmitting: false,
+            deactivateModalOpen: false,
+            deactivateSubmitting: false,
+            reactivateModalOpen: false,
+            reactivateSubmitting: false,
+            deletePatientModalOpen: false,
+            deletePatientSubmitting: false,
+            deletePatientConfirmText: '',
+            togglePatientActiveStatus() {
+                if (this.deactivateSubmitting || this.reactivateSubmitting) return;
+                if (this.patientIsActive) {
+                    this.openDeactivatePatientModal();
+                } else {
+                    this.openReactivatePatientModal();
+                }
+            },
+            openDeactivatePatientModal() {
+                if (this.deactivateSubmitting) return;
+                this.deactivateModalOpen = true;
+            },
+            closeDeactivatePatientModal() {
+                if (this.deactivateSubmitting) return;
+                this.deactivateModalOpen = false;
+            },
+            async confirmDeactivatePatient() {
+                if (this.deactivateSubmitting) return;
+                this.deactivateSubmitting = true;
+                try {
+                    await $wire.deactivatePatient();
+                } finally {
+                    this.deactivateSubmitting = false;
+                }
+            },
+            openReactivatePatientModal() {
+                if (this.reactivateSubmitting) return;
+                this.reactivateModalOpen = true;
+            },
+            closeReactivatePatientModal() {
+                if (this.reactivateSubmitting) return;
+                this.reactivateModalOpen = false;
+            },
+            async confirmReactivatePatient() {
+                if (this.reactivateSubmitting) return;
+                this.reactivateSubmitting = true;
+                try {
+                    await $wire.reactivatePatient();
+                } finally {
+                    this.reactivateSubmitting = false;
+                }
+            },
+            openDeletePatientModal() {
+                if (this.deletePatientSubmitting) return;
+                this.deletePatientConfirmText = '';
+                this.deletePatientModalOpen = true;
+            },
+            closeDeletePatientModal() {
+                if (this.deletePatientSubmitting) return;
+                this.deletePatientModalOpen = false;
+                this.deletePatientConfirmText = '';
+            },
+            async confirmDeletePatient() {
+                if (this.deletePatientSubmitting || this.deletePatientConfirmText !== 'DELETE') return;
+                this.deletePatientSubmitting = true;
+                try {
+                    await $wire.deletePatient(this.deletePatientConfirmText);
+                } finally {
+                    this.deletePatientSubmitting = false;
+                }
+            },
         }"
         @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
+        x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
+        x-on:close-deactivate-patient-modal.window="deactivateModalOpen = false; deactivateSubmitting = false; patientIsActive = false"
+        x-on:close-reactivate-patient-modal.window="reactivateModalOpen = false; reactivateSubmitting = false; patientIsActive = true"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || deactivateModalOpen || reactivateModalOpen || deletePatientModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -95,15 +171,20 @@
             </p>
             <p class="text-xl! md:text-2xl!" style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <span>{{ $patient->fullName() }}</span>
-                @if ($patient->isEffectivelyActive)
-                    <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;">
-                        Active
-                    </span>
-                @else
-                    <span style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;">
-                        Inactive
-                    </span>
-                @endif
+                <span
+                    x-show="patientIsActive"
+                    x-cloak
+                    style="background:#dcfce7; color:#166534; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;"
+                >
+                    Active
+                </span>
+                <span
+                    x-show="! patientIsActive"
+                    x-cloak
+                    style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;"
+                >
+                    Inactive
+                </span>
             </p>
 
             {{-- 2. Header card --}}
@@ -115,7 +196,7 @@
                     <div class="flex! flex-col md:flex-row md:flex-wrap md:justify-end! gap-2 w-full md:w-auto" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
                         <button
                             type="button"
-                            onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'"
+                            x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
                             class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             style="background: #185fa5; color: #fff; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
@@ -138,28 +219,28 @@
                             <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
                             Export record
                         </button>
-                        @if ($patient->is_active)
+                        <div class="physio-patient-status-toggle-wrap w-full! md:w-auto!">
                             <button
                                 type="button"
-                                wire:click="openDeactivateModal"
-                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                                style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                                role="switch"
+                                class="physio-patient-status-toggle"
+                                x-bind:class="patientIsActive ? 'is-on' : 'is-off'"
+                                x-bind:aria-checked="patientIsActive ? 'true' : 'false'"
+                                x-bind:disabled="deactivateSubmitting || reactivateSubmitting"
+                                x-on:click="togglePatientActiveStatus()"
                             >
-                                Mark as inactive
+                                <span class="physio-patient-status-toggle__track" aria-hidden="true">
+                                    <span class="physio-patient-status-toggle__thumb"></span>
+                                </span>
+                                <span
+                                    class="physio-patient-status-toggle__text"
+                                    x-text="patientIsActive ? 'Active' : 'Inactive'"
+                                ></span>
                             </button>
-                        @else
-                            <button
-                                type="button"
-                                wire:click="openReactivateModal"
-                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                                style="border: 1px solid #bbf7d0; color: #166534; background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
-                            >
-                                Mark as active
-                            </button>
-                        @endif
+                        </div>
                         <button
                             type="button"
-                            wire:click="openDeletePatientModal"
+                            x-on:click="openDeletePatientModal()"
                             class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                             style="border: 1px solid rgb(254 202 202); color: rgb(220 38 38); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
                         >
@@ -930,276 +1011,10 @@
 
         @endif
 
-        {{-- U3: Alpine-driven visibility; Livewire keeps the property.       --}}
-        {{--                                                                    --}}
-        {{-- Centering uses .tl-modal-overlay class (display:flex !important   --}}
-        {{-- when .is-open) instead of inline style + x-show, because          --}}
-        {{-- Livewire morphdom can strip inline display:flex during            --}}
-        {{-- re-renders and collapse the flex centering. Toggling a class via  --}}
-        {{-- x-bind:class never touches inline style and survives morphs.      --}}
-        {{--                                                                    --}}
-        {{-- Teleported to body so position:fixed escapes any Filament parent  --}}
-        {{-- with `transform` / `filter` (those break fixed positioning).      --}}
-        <template x-teleport="body">
-            <div
-                class="tl-modal-overlay"
-                x-bind:class="{ 'is-open': $wire.showCreateCaseModal }"
-                x-cloak
-                wire:click.self="closeCreateCaseModal"
-            >
-                <div class="physio-case-drawer-panel" style="position: relative; z-index: 10000;" wire:click.stop>
-                    <div class="physio-case-drawer-header">
-                        <h2 class="text-lg font-semibold text-gray-900">New Case</h2>
-                        <button type="button" class="physio-case-drawer-close" wire:click="closeCreateCaseModal" aria-label="Close">
-                            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <form wire:submit.prevent="createCase" class="physio-case-drawer-form">
-                        <div class="physio-case-drawer-body">
-                            <div class="mb-4">
-                                <label class="physio-pp-field-label" for="case-title">Case title <span class="physio-pp-req">*</span></label>
-                                <input id="case-title" type="text" class="physio-pp-input w-full" placeholder="e.g. Left Knee Rehabilitation" wire:model.blur="caseForm.title">
-                                @error('caseForm.title')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                            </div>
-
-                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 mb-4">
-                                <div>
-                                    <label class="physio-pp-field-label" for="case-body-area">Body area <span class="physio-pp-req">*</span></label>
-                                    <select id="case-body-area" class="physio-pp-input w-full" wire:model.blur="caseForm.body_area">
-                                        <option value="">Select body area</option>
-                                        @foreach (['Neck', 'Shoulder', 'Elbow', 'Wrist', 'Hand', 'Upper Back', 'Lower Back', 'Hip', 'Knee', 'Ankle', 'Foot', 'Other'] as $bodyArea)
-                                            <option value="{{ $bodyArea }}">{{ $bodyArea }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('caseForm.body_area')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="physio-pp-field-label" for="case-severity">Severity</label>
-                                    <select id="case-severity" class="physio-pp-input w-full" wire:model.blur="caseForm.severity">
-                                        <option value="">—</option>
-                                        <option value="mild">Mild</option>
-                                        <option value="moderate">Moderate</option>
-                                        <option value="severe">Severe</option>
-                                    </select>
-                                    @error('caseForm.severity')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 mb-4">
-                                <div>
-                                    <label class="physio-pp-field-label" for="case-injury-type">Case type / Injury type</label>
-                                    <input id="case-injury-type" type="text" class="physio-pp-input w-full" wire:model.blur="caseForm.injury_type">
-                                    @error('caseForm.injury_type')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="physio-pp-field-label" for="case-injury-date">Case date</label>
-                                    <input id="case-injury-date" type="date" class="physio-pp-input w-full" wire:model.blur="caseForm.injury_date">
-                                    @error('caseForm.injury_date')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                                </div>
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="physio-pp-field-label" for="case-cause">Cause</label>
-                                <input id="case-cause" type="text" class="physio-pp-input w-full" wire:model.blur="caseForm.cause">
-                                @error('caseForm.cause')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="physio-pp-field-label" for="case-diagnose">Diagnosis</label>
-                                <textarea id="case-diagnose" class="physio-pp-input physio-pp-textarea w-full" rows="3" wire:model.blur="caseForm.diagnose"></textarea>
-                                @error('caseForm.diagnose')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="physio-pp-field-label" for="case-notes">Notes</label>
-                                <textarea id="case-notes" class="physio-pp-input physio-pp-textarea w-full" rows="3" wire:model.blur="caseForm.notes"></textarea>
-                                @error('caseForm.notes')<p class="physio-pp-field-error">{{ $message }}</p>@enderror
-                            </div>
-                        </div>
-
-                        <div class="physio-case-drawer-footer">
-                            <button type="button" class="text-sm font-medium text-gray-600 hover:text-gray-800 px-2" wire:click="closeCreateCaseModal">Cancel</button>
-                            <button type="submit"
-                                    class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg px-4 py-2"
-                                    wire:loading.attr="disabled"
-                                    wire:target="createCase">
-                                <span wire:loading.remove wire:target="createCase">Create Case</span>
-                                <span wire:loading wire:target="createCase">Creating…</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </template>
-
-        {{-- U3: Alpine-driven visibility, Livewire still owns the boolean.   --}}
-        {{-- Modal stays in the DOM so open is instant (no mount flicker).    --}}
-        {{--                                                                   --}}
-        {{-- Centering uses .tl-modal-overlay class                            --}}
-        {{-- (see Create Case modal above for full rationale).                 --}}
-        <template x-teleport="body">
-            <div
-                class="tl-modal-overlay"
-                x-bind:class="{ 'is-open': $wire.showDeactivateModal }"
-                x-cloak
-                wire:click.self="closeDeactivateModal"
-            >
-                <div
-                    style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
-                    wire:click.stop
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="deactivate-modal-title"
-                >
-                    <h3 id="deactivate-modal-title" style="font-size:16px;font-weight:600;color:#111827;margin:0 0 8px 0;">
-                        Mark patient as inactive?
-                    </h3>
-                    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 24px 0;">
-                        This patient will be marked as inactive. Their records remain fully intact
-                        and you can reactivate them at any time.
-                    </p>
-
-                    <div style="display:flex;gap:10px;justify-content:flex-end;">
-                        <button
-                            type="button"
-                            wire:click="closeDeactivateModal"
-                            style="padding:8px 18px;font-size:13px;font-weight:500;border:1px solid #e5e7eb;border-radius:8px;background:#ffffff;color:#374151;cursor:pointer;"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="deactivatePatient"
-                            wire:loading.attr="disabled"
-                            wire:target="deactivatePatient"
-                            style="padding:8px 18px;font-size:13px;font-weight:500;border:none;border-radius:8px;background:#374151;color:#ffffff;cursor:pointer;"
-                        >
-                            <span wire:loading.remove wire:target="deactivatePatient">Mark as inactive</span>
-                            <span wire:loading wire:target="deactivatePatient">Processing…</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </template>
-
-        {{-- Centering uses .tl-modal-overlay class                            --}}
-        {{-- (see Create Case modal above for full rationale).                 --}}
-        <template x-teleport="body">
-            <div
-                class="tl-modal-overlay"
-                x-bind:class="{ 'is-open': $wire.showReactivateModal }"
-                x-cloak
-                wire:click.self="closeReactivateModal"
-            >
-                <div
-                    style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
-                    wire:click.stop
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="reactivate-modal-title"
-                >
-                    <h3 id="reactivate-modal-title" style="font-size:16px;font-weight:600;color:#111827;margin:0 0 8px 0;">
-                        Mark patient as active?
-                    </h3>
-                    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 24px 0;">
-                        This patient will be marked as active again.
-                    </p>
-
-                    <div style="display:flex;gap:10px;justify-content:flex-end;">
-                        <button
-                            type="button"
-                            wire:click="closeReactivateModal"
-                            style="padding:8px 18px;font-size:13px;font-weight:500;border:1px solid #e5e7eb;border-radius:8px;background:#ffffff;color:#374151;cursor:pointer;"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="reactivatePatient"
-                            wire:loading.attr="disabled"
-                            wire:target="reactivatePatient"
-                            style="padding:8px 18px;font-size:13px;font-weight:500;border:none;border-radius:8px;background:#1d4ed8;color:#ffffff;cursor:pointer;"
-                        >
-                            <span wire:loading.remove wire:target="reactivatePatient">Mark as active</span>
-                            <span wire:loading wire:target="reactivatePatient">Processing…</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </template>
-
-        {{-- P1: confirmText now lives in Alpine — no per-keystroke wire trip. --}}
-        {{-- Server still validates the field as defence-in-depth on submit.   --}}
-        {{--                                                                    --}}
-        {{-- Centering uses .tl-modal-overlay class                            --}}
-        {{-- (see Create Case modal above for full rationale).                 --}}
-        <template x-teleport="body">
-            <div
-                class="tl-modal-overlay"
-                x-data="{ confirmText: '' }"
-                x-bind:class="{ 'is-open': $wire.showDeletePatientModal }"
-                x-cloak
-                x-on:close-delete-patient-modal.window="confirmText = ''"
-                x-effect="if (! $wire.showDeletePatientModal) confirmText = ''"
-                wire:click.self="closeDeletePatientModal"
-            >
-                <div
-                    style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
-                    wire:click.stop
-                >
-                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-                        <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
-                            <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <div style="font-size:16px;font-weight:600;color:#111827;">Delete Patient</div>
-                            <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
-                        </div>
-                    </div>
-
-                    <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
-                        This will remove the patient from your records.
-                        Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
-                    </p>
-
-                    <input
-                        type="text"
-                        x-model="confirmText"
-                        wire:model="deletePatientConfirmText"
-                        placeholder="Type DELETE here"
-                        style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
-                    >
-
-                    <div style="display:flex;gap:12px;justify-content:flex-end;">
-                        <button
-                            type="button"
-                            wire:click="closeDeletePatientModal"
-                            style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="deletePatient"
-                            wire:loading.attr="disabled"
-                            wire:target="deletePatient"
-                            x-bind:disabled="confirmText !== 'DELETE'"
-                            x-bind:style="confirmText === 'DELETE'
-                                ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
-                                : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
-                        >
-                            <span wire:loading.remove wire:target="deletePatient">Delete Patient</span>
-                            <span wire:loading wire:target="deletePatient">Deleting…</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </template>
+        @include('filament.physio.patients.partials.create-case-modal')
+        @include('filament.physio.patients.partials.deactivate-patient-confirm-modal')
+        @include('filament.physio.patients.partials.reactivate-patient-confirm-modal')
+        @include('filament.physio.patients.partials.delete-patient-confirm-modal')
 
         @include('filament.physio.patients.partials.export-modal', [
             'modalTitle' => 'Export patient record',
