@@ -7,8 +7,32 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/plan-modal.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
+    <div
+        x-data="{
+            createModalOpen: false,
+            templateCreateSubmitting: false,
+            isTherapistOwner() {
+                return $wire.createData.owner_type === 'therapist';
+            },
+            closeCreateTemplateModal() {
+                if (this.templateCreateSubmitting) return;
+                this.createModalOpen = false;
+                $wire.resetCreateForm();
+            },
+            submitCreateTemplate(formEl) {
+                if (this.templateCreateSubmitting) return;
+                if (!formEl || !formEl.reportValidity()) return;
+                this.templateCreateSubmitting = true;
+                $wire
+                    .createTemplate()
+                    .finally(() => { this.templateCreateSubmitting = false; });
+            },
+        }"
+        x-on:close-create-template-modal.window="createModalOpen = false"
+        x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+    >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card templates-page">
             <header class="templates-page__header">
@@ -21,7 +45,7 @@
                 <button
                     type="button"
                     class="templates-page__primary-btn"
-                    data-at-open
+                    x-on:click="createModalOpen = true"
                 >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M12 5v14"></path>
@@ -106,9 +130,7 @@
 
         @include('filament.admin.pages.partials.create-template-modal')
     </div>
+    </div>
 
     <x-filament-actions::modals />
-
-    <script src="{{ asset('js/filament/Admin/Templates/TemplateValidationJS.js') }}?v={{ @filemtime(public_path('js/filament/Admin/Templates/TemplateValidationJS.js')) ?: time() }}"></script>
-    <script src="{{ asset('js/filament/Admin/Templates/AddTemplateJS.js') }}?v={{ @filemtime(public_path('js/filament/Admin/Templates/AddTemplateJS.js')) ?: time() }}"></script>
 </x-filament::page>

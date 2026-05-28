@@ -315,7 +315,6 @@ class Templates extends Page
             $this->validate($this->createOnlyRules(), $this->messages());
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
-            $this->dispatch('template-create-failed');
 
             throw $exception;
         }
@@ -323,7 +322,6 @@ class Templates extends Page
         $admin = auth()->user();
         if (! $admin instanceof User) {
             $this->notifyCreateFailed('You must be signed in as an administrator.');
-            $this->dispatch('template-create-failed');
 
             return;
         }
@@ -346,19 +344,31 @@ class Templates extends Page
             $this->notifyCreateFailed(
                 'An unexpected error occurred while creating the template. Please try again.',
             );
-            $this->dispatch('template-create-failed');
 
             throw $throwable;
         }
 
         $this->resetCreateForm();
 
-        $this->dispatch('close-create-template');
+        $this->dispatch('close-create-template-modal');
 
         Notification::make()
             ->title('Template created')
             ->success()
             ->send();
+    }
+
+    public function updated(string $propertyName, mixed $value = null): void
+    {
+        if (! str_starts_with($propertyName, 'createData.')) {
+            return;
+        }
+
+        if ($propertyName === 'createData.owner_type') {
+            $this->syncIsDefaultFromOwnerType();
+        }
+
+        $this->validateOnly($propertyName);
     }
 
     /**

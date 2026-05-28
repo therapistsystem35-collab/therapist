@@ -141,6 +141,12 @@ Reset on close via Alpine: `x-on:close-{entity}-modal.window="$wire.resetCreateF
 
 Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly needed).
 
+### Bug guardrail — owner toggle resets fields
+
+- **Bug:** In create modals, toggling owner (`owner_type`) can clear other fields or revert the toggle when `updated()` mutates `createData` on every property update.
+- **Solution:** In `updated()`, never rewrite the full form array or sibling keys for unrelated properties; run side-effects only for the matching property (example: run `syncIsDefaultFromOwnerType()` only when `$propertyName === 'createData.owner_type'`).
+- **Solution:** Owner radio/toggle fields MUST use `wire:model.live`; keep text/select/textarea fields on `wire:model.blur`.
+
 ---
 
 ## Submit UX (required)
@@ -511,7 +517,7 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 - [ ] Alpine `createModalOpen` / `editModalOpen` + instant open; modal always in DOM
 - [ ] `<x-form-modal alpine-show wire-reset-method>`
 - [ ] No `novalidate`; HTML5 attrs match backend
-- [ ] **Create:** `wire:model.blur` + `validateOnly` in `updated()`; `@error` + `tm-error`
+- [ ] **Create:** `wire:model.blur` + `validateOnly` in `updated()`; `@error` + `tm-error` (owner toggle/radio uses `wire:model.live`)
 - [ ] **Edit on card/list page:** Alpine draft variant checklist above (not `wire:model` on edit fields)
 - [ ] `rules()` + `messages()`; validate before Action
 - [ ] DTO → Action; notification; dispatch close event on success

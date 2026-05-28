@@ -63,12 +63,12 @@ See [01] for file examples per row.
 
 ## Pattern C — Plan-modal + defer + JS submit
 
-**Reference:** `SubscriptionPlans`, **Admin Templates create** (`create-template-modal.blade.php`, `AddTemplateJS.js`, `TemplateValidationJS.js`).
+**Reference:** legacy `EditTherapistJS.js` workflow (UI currently disabled).
 
 | Piece | Behavior |
 |-------|----------|
 | Shell | `plan-modal__*` + `plan-modal.css`, often `wire:ignore` on overlay |
-| Open/close | Vanilla JS (`data-at-open`, `closeAddTemplate()`) — **not** Alpine |
+| Open/close | Vanilla JS handlers (`open...()`, `close...()`) — **not** Alpine |
 | State | `$createData` on Page with `wire:model.defer` |
 | Submit | `onsubmit` → JS validates → `Livewire.find(...).call('createTemplate')` |
 | Busy lock | JS disables close/submit while request runs |
