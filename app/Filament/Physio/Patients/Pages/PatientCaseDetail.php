@@ -105,8 +105,6 @@ class PatientCaseDetail extends Page
 
     public bool $showDeleteCaseModal = false;
 
-    public bool $showExportModal = false;
-
     /** @var array<string, bool> */
     public array $exportSections = [
         'personal_info'    => true,
@@ -373,16 +371,11 @@ class PatientCaseDetail extends Page
         $this->dispatch('notify', message: 'Case closed.');
     }
 
-    public function openExportModal(): void
+    public function resetExportForm(): void
     {
         $this->ensurePatient();
         $this->ensureCase();
-        $this->showExportModal = true;
-    }
 
-    public function closeExportModal(): void
-    {
-        $this->showExportModal = false;
         $this->exportSections = [
             'personal_info'    => true,
             'referral'         => true,

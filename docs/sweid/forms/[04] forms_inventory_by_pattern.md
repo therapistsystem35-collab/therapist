@@ -5,7 +5,7 @@
 
 ---
 
-## Pattern A (standard & migrated) — 16
+## Pattern A (standard & migrated) — 17
 
 | Panel  | Screen            | Form / modal                       |
 |--------|-------------------|------------------------------------|
@@ -25,6 +25,7 @@
 | Physio | Patients list     | Add patient                        |
 | Physio | Patient profile   | Create case drawer                 |
 | Physio | Patient profile   | Deactivate / reactivate / delete patient (`<x-confirm-modal>`) |
+| Physio | Patient profile, Case detail | Export record |
 
 **Refs:** `Therapists.php` + `AddTherapist.blade.php`;  
 `SubscriptionPlans.php` + `add/edit-subscription-plan-modal`;  
@@ -43,11 +44,10 @@
 
 ---
 
-## Pattern B (hybrid) — Livewire bool + Alpine/CSS show — 6
+## Pattern B (hybrid) — Livewire bool + Alpine/CSS show — 5
 
 | Panel | Screen | Form / modal |
 |-------|--------|----------------|
-| Physio | Patient profile, Case detail | Export record |
 | Physio | Patient → Cases | New case |
 | Physio | Patient → Case detail | New session |
 | Physio | Patient → Case detail | Document upload panel |
@@ -99,9 +99,9 @@ No active surfaces.
 
 | Pattern | Surfaces | Action |
 |---------|----------|--------|
-| A | 16 | Keep |
+| A | 17 | Keep |
 | B | 5 | Migrate to A |
-| B hybrid | 6 | Migrate to A |
+| B hybrid | 5 | Migrate to A |
 | C | 0 | Keep at zero |
 | D | 0 | Keep at zero |
 | E | 5 | Optional `tm-*`; not modal rewrites |

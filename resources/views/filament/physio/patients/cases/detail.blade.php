@@ -9,6 +9,7 @@
   href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 <link
   rel="stylesheet"
   href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
@@ -16,7 +17,20 @@
 
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
-    x-data="{ toast: false, toastMsg: '', toastError: false }"
+    x-data="{
+        toast: false,
+        toastMsg: '',
+        toastError: false,
+        exportModalOpen: false,
+        exportSubmitting: false,
+        openExportModal() {
+            if (this.exportSubmitting) return;
+            this.exportModalOpen = true;
+            $wire.resetExportForm();
+        },
+    }"
+    x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
+    x-effect="document.body.style.overflow = exportModalOpen ? 'hidden' : ''"
     @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
       clearTimeout(window.__docToast);
       window.__docToast = setTimeout(() => toast = false, 3000)"
@@ -93,7 +107,7 @@
 
                 <button
                     type="button"
-                    wire:click="openExportModal"
+                    x-on:click="openExportModal()"
                     class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                     style="border:1px solid #e5e7eb; color:#374151; background:#ffffff;
                            border-radius:8px; padding:6px 14px; font-size:13px; font-weight:500;

@@ -41,6 +41,13 @@
             deletePatientModalOpen: false,
             deletePatientSubmitting: false,
             deletePatientConfirmText: '',
+            exportModalOpen: false,
+            exportSubmitting: false,
+            openExportModal() {
+                if (this.exportSubmitting) return;
+                this.exportModalOpen = true;
+                $wire.resetExportForm();
+            },
             togglePatientActiveStatus() {
                 if (this.deactivateSubmitting || this.reactivateSubmitting) return;
                 if (this.patientIsActive) {
@@ -107,7 +114,8 @@
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
         x-on:close-deactivate-patient-modal.window="deactivateModalOpen = false; deactivateSubmitting = false; patientIsActive = false"
         x-on:close-reactivate-patient-modal.window="reactivateModalOpen = false; reactivateSubmitting = false; patientIsActive = true"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || deactivateModalOpen || reactivateModalOpen || deletePatientModalOpen) ? 'hidden' : ''"
+        x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || deactivateModalOpen || reactivateModalOpen || deletePatientModalOpen || exportModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -169,23 +177,45 @@
                 <span class="physio-pp-breadcrumb__sep">›</span>
                 <span class="physio-pp-breadcrumb__current">{{ $patient->fullName() }}</span>
             </p>
-            <p class="text-xl! md:text-2xl!" style="font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span>{{ $patient->fullName() }}</span>
-                <span
-                    x-show="patientIsActive"
-                    x-cloak
-                    style="background:#dcfce7; color:#166534; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;"
-                >
-                    Active
-                </span>
-                <span
-                    x-show="! patientIsActive"
-                    x-cloak
-                    style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:600; padding:2px 10px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase;"
-                >
-                    Inactive
-                </span>
-            </p>
+            <div class="physio-pp-page-title-row">
+                <p class="physio-pp-page-title-row__heading text-xl! md:text-2xl!">
+                    <span>{{ $patient->fullName() }}</span>
+                    <span
+                        x-show="patientIsActive"
+                        x-cloak
+                        class="physio-pp-page-title-row__badge physio-pp-page-title-row__badge--active"
+                    >
+                        Active
+                    </span>
+                    <span
+                        x-show="! patientIsActive"
+                        x-cloak
+                        class="physio-pp-page-title-row__badge physio-pp-page-title-row__badge--inactive"
+                    >
+                        Inactive
+                    </span>
+                </p>
+
+                <div class="physio-patient-status-toggle-wrap physio-pp-page-title-row__toggle">
+                    <button
+                        type="button"
+                        role="switch"
+                        class="physio-patient-status-toggle"
+                        x-bind:class="patientIsActive ? 'is-on' : 'is-off'"
+                        x-bind:aria-checked="patientIsActive ? 'true' : 'false'"
+                        x-bind:disabled="deactivateSubmitting || reactivateSubmitting"
+                        x-on:click="togglePatientActiveStatus()"
+                    >
+                        <span class="physio-patient-status-toggle__track" aria-hidden="true">
+                            <span class="physio-patient-status-toggle__thumb"></span>
+                        </span>
+                        <span
+                            class="physio-patient-status-toggle__text"
+                            x-text="patientIsActive ? 'Active' : 'Inactive'"
+                        ></span>
+                    </button>
+                </div>
+            </div>
 
             {{-- 2. Header card --}}
             <div class="p-4! md:p-6!" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
@@ -193,56 +223,34 @@
                     <p style="font-size: 10px; font-weight: 600; color: #185fa5; text-transform: uppercase; letter-spacing: 0.06em; margin: 0;">
                         Patient profile
                     </p>
-                    <div class="flex! flex-col md:flex-row md:flex-wrap md:justify-end! gap-2 w-full md:w-auto" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
+                    <div class="physio-pp-header-actions w-full! md:w-auto!">
                         <button
                             type="button"
                             x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
-                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            style="background: #185fa5; color: #fff; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                            class="physio-pp-header-btn physio-pp-header-btn--primary w-full! md:w-auto!"
                         >
                             + New Case
                         </button>
+
                         <button
                             type="button"
                             wire:click="openPatientInfoSection"
-                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                            class="physio-pp-header-btn physio-pp-header-btn--edit w-full! md:w-auto!"
                         >
                             Edit Patient
                         </button>
                         <button
                             type="button"
-                            wire:click="openExportModal"
-                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            style="border: 1px solid rgb(229 231 235); color: rgb(75 85 99); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;"
+                            x-on:click="openExportModal()"
+                            class="physio-pp-header-btn physio-pp-header-btn--export w-full! md:w-auto!"
                         >
                             <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
                             Export record
                         </button>
-                        <div class="physio-patient-status-toggle-wrap w-full! md:w-auto!">
-                            <button
-                                type="button"
-                                role="switch"
-                                class="physio-patient-status-toggle"
-                                x-bind:class="patientIsActive ? 'is-on' : 'is-off'"
-                                x-bind:aria-checked="patientIsActive ? 'true' : 'false'"
-                                x-bind:disabled="deactivateSubmitting || reactivateSubmitting"
-                                x-on:click="togglePatientActiveStatus()"
-                            >
-                                <span class="physio-patient-status-toggle__track" aria-hidden="true">
-                                    <span class="physio-patient-status-toggle__thumb"></span>
-                                </span>
-                                <span
-                                    class="physio-patient-status-toggle__text"
-                                    x-text="patientIsActive ? 'Active' : 'Inactive'"
-                                ></span>
-                            </button>
-                        </div>
                         <button
                             type="button"
                             x-on:click="openDeletePatientModal()"
-                            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            style="border: 1px solid rgb(254 202 202); color: rgb(220 38 38); background: transparent; border-radius: 0.5rem; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 500; cursor: pointer;"
+                            class="physio-pp-header-btn physio-pp-header-btn--danger w-full! md:w-auto!"
                         >
                             Delete Patient
                         </button>

@@ -171,8 +171,6 @@ class PatientProfile extends Page
     public string $bookingNotes        = '';
     public bool   $bookingConflictWarn = false;
 
-    public bool $showExportModal = false;
-
     /** @var array<string, bool> */
     public array $exportSections = [
         'personal_info'    => true,
@@ -446,7 +444,7 @@ class PatientProfile extends Page
         $this->redirect(PatientsList::getUrl(panel: 'physio'));
     }
 
-    public function openExportModal(): void
+    public function resetExportForm(): void
     {
         $patient = $this->patient;
         if ($patient === null) {
@@ -455,12 +453,6 @@ class PatientProfile extends Page
 
         $this->authorize('view', $patient);
 
-        $this->showExportModal = true;
-    }
-
-    public function closeExportModal(): void
-    {
-        $this->showExportModal = false;
         $this->exportSections = [
             'personal_info'    => true,
             'referral'         => true,

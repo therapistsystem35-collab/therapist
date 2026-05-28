@@ -17,6 +17,64 @@
 .physio-pp-breadcrumb__current {
     color: var(--color-text-secondary);
 }
+
+/* Page title row — name + badge left, status toggle right */
+.physio-pp-page-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.physio-pp-page-title-row__heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.physio-pp-page-title-row__badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 99px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.physio-pp-page-title-row__badge--active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.physio-pp-page-title-row__badge--inactive {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.physio-pp-page-title-row__toggle {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+@media (max-width: 640px) {
+    .physio-pp-page-title-row__toggle {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .physio-pp-page-title-row__toggle .physio-patient-status-toggle-wrap {
+        width: 100%;
+    }
+}
 .physio-pp-header-pills-row {
     display: flex;
     flex-wrap: wrap;
@@ -102,6 +160,90 @@
     .physio-pp-patient-info-read-grid {
         grid-template-columns: 1fr !important;
     }
+}
+
+/* Patient profile — header action buttons */
+.physio-pp-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+}
+
+@media (min-width: 768px) {
+    .physio-pp-header-actions {
+        width: auto;
+    }
+}
+
+.physio-pp-header-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0.375rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (min-width: 768px) {
+    .physio-pp-header-btn {
+        min-height: 0;
+    }
+}
+
+.physio-pp-header-btn--primary {
+    border: none;
+    background: #185fa5;
+    color: #ffffff;
+}
+
+.physio-pp-header-btn--primary:hover {
+    background: #144f8a;
+}
+
+.physio-pp-header-btn--edit {
+    border: 1px solid #3e6ab3;
+    background: #ffffff;
+    color: #185fa5;
+}
+
+.physio-pp-header-btn--edit:hover {
+    background: #e6f1fb;
+    border-color: #2f55a0;
+    color: #144f8a;
+}
+
+.physio-pp-header-btn--export {
+    border: 1px solid #7eb3e8;
+    background: #e6f1fb;
+    color: #185fa5;
+}
+
+.physio-pp-header-btn--export:hover {
+    background: #d4e8f8;
+    border-color: #3e6ab3;
+    color: #144f8a;
+}
+
+.physio-pp-header-btn--danger {
+    border: 1px solid #fecaca;
+    background: #ffffff;
+    color: #dc2626;
+}
+
+.physio-pp-header-btn--danger:hover {
+    background: #fef2f2;
+    border-color: #f87171;
 }
 
 /* Patient profile — active/inactive status toggle (header actions) */

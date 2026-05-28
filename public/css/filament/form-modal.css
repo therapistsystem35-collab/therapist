@@ -323,3 +323,117 @@ textarea.tm-input,
     margin-top: 0.15rem;
     display: block;
 }
+
+/* Export record modal */
+.tm-export-hint {
+    margin: 0 0 1rem;
+    padding: 0 1.5rem;
+    font-size: 0.78rem;
+    color: #6b7280;
+    line-height: 1.5;
+}
+
+.tm-export-scope-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+    margin: 0 1.5rem 1.1rem;
+}
+
+.tm-export-scope-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.85rem 0.9rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: #fafafa;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tm-export-scope-card.is-selected {
+    border-color: #3e6ab3;
+    background: linear-gradient(135deg, #eaf2fb 0%, #f0f7ff 100%);
+    box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.14);
+}
+
+.tm-export-scope-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 0.5rem;
+    background: #e5e7eb;
+    color: #6b7280;
+    font-size: 0.95rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tm-export-scope-card.is-selected .tm-export-scope-card__icon {
+    background: #3e6ab3;
+    color: #ffffff;
+}
+
+.tm-export-scope-card__title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #374151;
+    line-height: 1.2;
+}
+
+.tm-export-scope-card.is-selected .tm-export-scope-card__title {
+    color: #2f55a0;
+}
+
+.tm-export-scope-card__desc {
+    font-size: 0.68rem;
+    color: #9ca3af;
+    line-height: 1.35;
+}
+
+.tm-export-scope-card__check {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: #3e6ab3;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+}
+
+.tm-export-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0 1.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.65rem;
+    background: #ffffff;
+}
+
+.tm-export-check {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.84rem;
+    color: #111827;
+    cursor: pointer;
+}
+
+.tm-export-check input[type='checkbox'] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #3e6ab3;
+    flex-shrink: 0;
+}
