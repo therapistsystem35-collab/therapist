@@ -1472,3 +1472,332 @@ it('returns an empty case list when not in edit mode', function (): void {
     $component = Livewire::test(Appointments::class);
     expect($component->instance()->getEditingCases())->toBe([]);
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Status filter — all three calendar views
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('status filter', function () {
+
+    it('day view shows only scheduled when status filter is scheduled', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '11:00:00', 'status' => AppointmentStatus::Cancelled->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'scheduled');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('day view shows only completed when status filter is completed', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'completed');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->status)->toBe(AppointmentStatus::Completed);
+    });
+
+    it('day view shows only cancelled when status filter is cancelled', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Cancelled->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'cancelled');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->status)->toBe(AppointmentStatus::Cancelled);
+    });
+
+    it('day view shows only missed when status filter is missed', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Missed->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'missed');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->status)->toBe(AppointmentStatus::Missed);
+    });
+
+    it('day view shows all appointments when status filter is all', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '11:00:00', 'status' => AppointmentStatus::Cancelled->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'all');
+
+        expect($component->instance()->getDayAppointments())->toHaveCount(3);
+    });
+
+    it('status filter applies to week columns', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'scheduled');
+
+        $cols = $component->instance()->getWeekColumns();
+        $may27 = collect($cols)->firstWhere('date', '2026-05-27');
+
+        expect($may27['appointments'])->toHaveCount(1);
+        expect($may27['appointments']->first()->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('status filter applies to month grid dot counts', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-10', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-10', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('statusFilter', 'scheduled');
+
+        $grid  = $component->instance()->getMonthGrid();
+        $may10 = collect($grid)->firstWhere('date', '2026-05-10');
+
+        expect((int) collect($may10['appointments'])->sum('total'))->toBe(1);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Toolbar patient filter
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('toolbar patient filter', function () {
+
+    it('selecting a toolbar patient filters day view to that patient only', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $p1 = apptPageMakePatient($therapist);
+        $p2 = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '09:00:00']);
+        apptPageMakeAppt($therapist, $p2, ['date' => '2026-05-27', 'time' => '10:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('toolbarSelectedPatientId', $p1->id);
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->patient_id)->toBe($p1->id);
+    });
+
+    it('clearing toolbar patient filter shows all patients again', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $p1 = apptPageMakePatient($therapist);
+        $p2 = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '09:00:00']);
+        apptPageMakeAppt($therapist, $p2, ['date' => '2026-05-27', 'time' => '10:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('toolbarSelectedPatientId', $p1->id);
+
+        expect($component->instance()->getDayAppointments())->toHaveCount(1);
+
+        $component->call('clearToolbarPatient');
+
+        expect($component->instance()->getDayAppointments())->toHaveCount(2);
+        expect($component->get('toolbarSelectedPatientId'))->toBe(0);
+        expect($component->get('toolbarPatientSearch'))->toBe('');
+    });
+
+    it('patient filter combined with status filter works correctly', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $p1 = apptPageMakePatient($therapist);
+        $p2 = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+        apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
+        apptPageMakeAppt($therapist, $p2, ['date' => '2026-05-27', 'time' => '11:00:00', 'status' => AppointmentStatus::Scheduled->value]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('toolbarSelectedPatientId', $p1->id)
+            ->set('statusFilter', 'scheduled');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->patient_id)->toBe($p1->id);
+        expect($appts[0]->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('updatedToolbarPatientSearch returns matching patients with phone', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+
+        $match = apptPageMakePatient($therapist);
+        $match->user->update([
+            'first_name' => 'Toolbar',
+            'last_name'  => 'Search',
+            'phone'      => '+1-555-7777',
+        ]);
+
+        $noise = apptPageMakePatient($therapist);
+        $noise->user->update(['first_name' => 'Other', 'last_name' => 'Person']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('toolbarPatientSearch', 'toolbar');
+
+        $results = $component->get('toolbarPatientResults');
+
+        expect($results)->toHaveCount(1)
+            ->and($results[0]['id'])->toBe($match->id)
+            ->and($results[0]['name'])->toBe('Toolbar Search')
+            ->and($results[0]['phone'])->toBe('+1-555-7777');
+    });
+
+    it('updatedToolbarPatientSearch returns empty for terms shorter than 2 chars', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $patient->user->update(['first_name' => 'Toolbar', 'last_name' => 'Search']);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->set('toolbarPatientSearch', 't')
+            ->assertSet('toolbarPatientResults', [])
+            ->assertSet('toolbarSelectedPatientId', 0);
+    });
+
+    it('selectToolbarPatient sets id, mirrors name, clears results', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $patient->user->update(['first_name' => 'Toolbar', 'last_name' => 'Search']);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->set('toolbarPatientSearch', 'toolbar')
+            ->call('selectToolbarPatient', $patient->id, 'Toolbar Search')
+            ->assertSet('toolbarSelectedPatientId', $patient->id)
+            ->assertSet('toolbarPatientSearch', 'Toolbar Search')
+            ->assertSet('toolbarPatientResults', []);
+    });
+
+    it('toolbar search by phone finds the correct patient', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+
+        $match = apptPageMakePatient($therapist);
+        $match->user->update([
+            'first_name' => 'PhoneMatch',
+            'last_name'  => 'Test',
+            'phone'      => '+1-555-9876',
+        ]);
+
+        $noise = apptPageMakePatient($therapist);
+        $noise->user->update([
+            'first_name' => 'Other',
+            'last_name'  => 'Patient',
+            'phone'      => '+1-555-0001',
+        ]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('toolbarPatientSearch', '9876');
+
+        $ids = collect($component->get('toolbarPatientResults'))->pluck('id')->all();
+
+        expect($ids)->toContain($match->id);
+        expect($ids)->not->toContain($noise->id);
+    });
+
+    it('toolbar search never returns another therapist patients', function (): void {
+        [$user1, $therapist1] = apptPageMakeTherapist();
+        [, $therapist2]       = apptPageMakeTherapist();
+
+        $mine = apptPageMakePatient($therapist1);
+        $mine->user->update(['first_name' => 'SharedToolbar', 'last_name' => 'Name']);
+
+        $foreign = apptPageMakePatient($therapist2);
+        $foreign->user->update(['first_name' => 'SharedToolbar', 'last_name' => 'Name']);
+
+        actingAs($user1);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('toolbarPatientSearch', 'sharedtoolbar');
+
+        $ids = collect($component->get('toolbarPatientResults'))->pluck('id')->all();
+
+        expect($ids)->toContain($mine->id);
+        expect($ids)->not->toContain($foreign->id);
+    });
+});

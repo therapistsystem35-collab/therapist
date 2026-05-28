@@ -20,8 +20,13 @@ class AppointmentRepository implements IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForMonth(int $therapistId, int $year, int $month): Collection
-    {
+    public function getForMonth(
+        int     $therapistId,
+        int     $year,
+        int     $month,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection {
         $start = sprintf('%04d-%02d-01', $year, $month);
         $end   = Carbon::parse($start)->endOfMonth()->toDateString();
 
@@ -29,6 +34,8 @@ class AppointmentRepository implements IAppointmentRepository
             ->select('date', 'status', DB::raw('count(*) as total'))
             ->where('therapist_id', $therapistId)
             ->whereBetween('date', [$start, $end])
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->when($patientId !== null, fn ($q) => $q->where('patient_id', $patientId))
             ->groupBy('date', 'status')
             ->get();
     }
@@ -39,8 +46,13 @@ class AppointmentRepository implements IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForRange(int $therapistId, string $start, string $end): Collection
-    {
+    public function getForRange(
+        int     $therapistId,
+        string  $start,
+        string  $end,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
@@ -49,6 +61,8 @@ class AppointmentRepository implements IAppointmentRepository
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereBetween('appointment_schedules.date', [$start, $end])
+            ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
+            ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
             ->orderBy('appointment_schedules.date')
             ->orderBy('appointment_schedules.time')
             ->get();
@@ -60,8 +74,12 @@ class AppointmentRepository implements IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForDate(int $therapistId, string $date): Collection
-    {
+    public function getForDate(
+        int     $therapistId,
+        string  $date,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
@@ -70,6 +88,8 @@ class AppointmentRepository implements IAppointmentRepository
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereDate('appointment_schedules.date', $date)
+            ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
+            ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
             ->orderBy('appointment_schedules.time')
             ->get();
     }

@@ -557,6 +557,143 @@ describe('countUniquePatientsForWeek', function () {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
+// Status + patient filter on getForDate
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('getForDate with filters', function () {
+
+    it('returns only the matching status when status filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'cancelled']);
+
+        $result = $this->repo->getForDate($t->id, '2026-06-01', status: 'scheduled');
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('returns only the matching patient when patientId filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p1  = repoMakePatient($t);
+        $p2  = repoMakePatient($t);
+
+        repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
+        repoMakeAppt($t, $p2, ['date' => '2026-06-01', 'time' => '10:00:00']);
+
+        $result = $this->repo->getForDate($t->id, '2026-06-01', patientId: $p1->id);
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->patient_id)->toBe($p1->id);
+    });
+
+    it('applies both status and patient filters simultaneously', function () {
+        [$t] = repoMakeTherapist();
+        $p1  = repoMakePatient($t);
+        $p2  = repoMakePatient($t);
+
+        repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p2, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'scheduled']);
+
+        $result = $this->repo->getForDate($t->id, '2026-06-01', status: 'scheduled', patientId: $p1->id);
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->patient_id)->toBe($p1->id);
+        expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('returns all appointments when no filters are passed', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'cancelled']);
+
+        $result = $this->repo->getForDate($t->id, '2026-06-01');
+
+        expect($result)->toHaveCount(3);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Status + patient filter on getForRange
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('getForRange with filters', function () {
+
+    it('returns only the matching status when status filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-03', 'time' => '09:00:00', 'status' => 'cancelled']);
+
+        $result = $this->repo->getForRange($t->id, '2026-06-01', '2026-06-07', status: 'scheduled');
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('returns only the matching patient when patientId filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p1  = repoMakePatient($t);
+        $p2  = repoMakePatient($t);
+
+        repoMakeAppt($t, $p1, ['date' => '2026-06-01']);
+        repoMakeAppt($t, $p2, ['date' => '2026-06-02', 'time' => '11:00:00']);
+
+        $result = $this->repo->getForRange($t->id, '2026-06-01', '2026-06-07', patientId: $p1->id);
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->patient_id)->toBe($p1->id);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Status + patient filter on getForMonth
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('getForMonth with filters', function () {
+
+    it('returns only the matching status groups when status filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '10:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-10', 'time' => '09:00:00', 'status' => 'scheduled']);
+
+        $result = $this->repo->getForMonth($t->id, 2026, 6, status: 'scheduled');
+
+        expect($result)->toHaveCount(2);
+        foreach ($result as $row) {
+            expect($row->status)->toBe(AppointmentStatus::Scheduled);
+        }
+    });
+
+    it('returns only the matching patient when patientId filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p1  = repoMakePatient($t);
+        $p2  = repoMakePatient($t);
+
+        repoMakeAppt($t, $p1, ['date' => '2026-06-05', 'time' => '09:00:00']);
+        repoMakeAppt($t, $p2, ['date' => '2026-06-05', 'time' => '10:00:00']);
+        repoMakeAppt($t, $p2, ['date' => '2026-06-10', 'time' => '09:00:00']);
+
+        $result = $this->repo->getForMonth($t->id, 2026, 6, patientId: $p1->id);
+
+        expect($result)->toHaveCount(1);
+        expect((int) $result->sum('total'))->toBe(1);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
 // No unique-slot constraint
 // ═════════════════════════════════════════════════════════════════════════════
 

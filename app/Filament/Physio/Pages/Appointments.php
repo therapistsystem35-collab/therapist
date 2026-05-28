@@ -64,8 +64,12 @@ class Appointments extends Page
     public int $currentDay   = 26;
 
     // ─── Search / filter ──────────────────────────────────────────────────────
-    public string $search       = '';
     public string $statusFilter = 'all';
+
+    // Toolbar patient filter — separate from the slide-over patient search.
+    public string $toolbarPatientSearch        = '';
+    public int    $toolbarSelectedPatientId    = 0;
+    public array  $toolbarPatientResults       = [];
 
     // ─── Slide-over state ─────────────────────────────────────────────────────
     public bool   $showSlideover    = false;
@@ -262,6 +266,51 @@ class Appointments extends Page
         $this->patientSearchResults = [];
     }
 
+    // ─── Toolbar patient filter ──────────────────────────────────────────────
+
+    public function updatedToolbarPatientSearch(): void
+    {
+        $this->toolbarSelectedPatientId = 0;
+
+        if (blank($this->toolbarPatientSearch) || strlen($this->toolbarPatientSearch) < 2) {
+            $this->toolbarPatientResults = [];
+
+            return;
+        }
+
+        $results = app(IPatientRepository::class)
+            ->searchForTherapist(
+                therapistId: $this->therapistId(),
+                term:        trim($this->toolbarPatientSearch),
+                limit:       8,
+            );
+
+        $this->toolbarPatientResults = $results
+            ->map(fn ($p): array => [
+                'id'    => (int) $p->id,
+                'name'  => trim(($p->user?->first_name ?? '').' '.($p->user?->last_name ?? '')),
+                'phone' => $p->user?->phone !== null && $p->user->phone !== ''
+                    ? (string) $p->user->phone
+                    : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function selectToolbarPatient(int $patientId, string $patientName): void
+    {
+        $this->toolbarSelectedPatientId = $patientId;
+        $this->toolbarPatientSearch     = $patientName;
+        $this->toolbarPatientResults    = [];
+    }
+
+    public function clearToolbarPatient(): void
+    {
+        $this->toolbarSelectedPatientId = 0;
+        $this->toolbarPatientSearch     = '';
+        $this->toolbarPatientResults    = [];
+    }
+
     // ─── Calendar data ───────────────────────────────────────────────────────
 
     /**
@@ -276,9 +325,11 @@ class Appointments extends Page
         $today       = Carbon::now()->toDateString();
 
         $dotData = $this->repository->getForMonth(
-            $this->therapistId(),
-            $this->currentYear,
-            $this->currentMonth,
+            therapistId: $this->therapistId(),
+            year:        $this->currentYear,
+            month:       $this->currentMonth,
+            status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
+            patientId:   $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
         );
 
         $byDate = $dotData->groupBy(
@@ -319,9 +370,11 @@ class Appointments extends Page
         $today     = Carbon::now()->toDateString();
 
         $appointments = $this->repository->getForRange(
-            $this->therapistId(),
-            $sunday->toDateString(),
-            $saturday->toDateString(),
+            therapistId: $this->therapistId(),
+            start:       $sunday->toDateString(),
+            end:         $saturday->toDateString(),
+            status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
+            patientId:   $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
         );
 
         $byDate = $appointments->groupBy(
@@ -394,7 +447,12 @@ class Appointments extends Page
         );
 
         return $this->repository
-            ->getForDate($this->therapistId(), $date)
+            ->getForDate(
+                therapistId: $this->therapistId(),
+                date:        $date,
+                status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
+                patientId:   $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+            )
             ->all();
     }
 

@@ -534,16 +534,80 @@
                 <i class="ti ti-plus" style="font-size:14px;line-height:1;" aria-hidden="true"></i>Add Appointment
             </button>
 
-            {{-- Patient search --}}
-            <div class="search-wrap">
+            {{-- Patient search (toolbar filter — separate from slide-over search) --}}
+            <div
+                class="search-wrap"
+                x-data="{ open: false }"
+                style="position:relative;"
+            >
                 <i class="ti ti-search" aria-hidden="true"></i>
                 <input
                     type="text"
                     class="search-input"
                     placeholder="Search patient..."
-                    wire:model.live.debounce.300ms="search"
-                    aria-label="Search patient"
+                    wire:model.live.debounce.300ms="toolbarPatientSearch"
+                    x-on:focus="open = true"
+                    x-on:click.outside="open = false"
+                    autocomplete="off"
+                    aria-label="Filter calendar by patient"
+                    @if($toolbarSelectedPatientId > 0)
+                        style="border-color:#1a7abf;background:#eff8ff;"
+                    @endif
                 >
+
+                @if($toolbarSelectedPatientId > 0)
+                    <button
+                        wire:click="clearToolbarPatient"
+                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
+                               background:none;border:none;cursor:pointer;
+                               font-size:14px;color:#9ca3af;padding:2px;"
+                        title="Clear patient filter"
+                        aria-label="Clear patient filter"
+                    >
+                        <i class="ti ti-x" aria-hidden="true"></i>
+                    </button>
+                @endif
+
+                @if(count($toolbarPatientResults) > 0)
+                    <div
+                        x-show="open"
+                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                               background:#ffffff;border:1px solid #e5e7eb;
+                               border-radius:8px;
+                               box-shadow:0 4px 16px rgba(0,0,0,0.08);
+                               z-index:200;max-height:220px;overflow-y:auto;"
+                    >
+                        @foreach($toolbarPatientResults as $result)
+                            <div
+                                wire:click="selectToolbarPatient({{ $result['id'] }}, '{{ addslashes($result['name']) }}')"
+                                x-on:click="open = false"
+                                style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f9fafb;"
+                                onmouseover="this.style.background='#f9fafb'"
+                                onmouseout="this.style.background='#ffffff'"
+                            >
+                                <div style="font-size:13px;font-weight:500;color:#111827;">
+                                    {{ $result['name'] }}
+                                </div>
+                                @if($result['phone'])
+                                    <div style="font-size:11px;color:#6b7280;margin-top:2px;">
+                                        {{ $result['phone'] }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if(strlen($toolbarPatientSearch) >= 2 && count($toolbarPatientResults) === 0 && $toolbarSelectedPatientId === 0)
+                    <div
+                        x-show="open"
+                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                               background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;
+                               padding:12px 14px;font-size:12px;color:#9ca3af;z-index:200;"
+                    >
+                        No patients found.
+                    </div>
+                @endif
             </div>
 
             {{-- Status filter --}}
@@ -805,11 +869,11 @@
                 </div>
             </div>
 
-            @if($totalCnt === 0 && !blank($search))
+            @if($totalCnt === 0 && ($toolbarSelectedPatientId > 0 || $statusFilter !== 'all'))
                 <div class="empty-state">
                     <i class="ti ti-search" aria-hidden="true"></i>
-                    <p>No appointments match "{{ $search }}".</p>
-                    <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Try a different name or clear the search.</p>
+                    <p>No appointments match the active filter.</p>
+                    <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Try a different filter or clear the search.</p>
                 </div>
             @elseif($totalCnt === 0)
                 <div class="empty-state">

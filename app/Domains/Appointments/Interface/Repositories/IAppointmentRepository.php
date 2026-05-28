@@ -14,13 +14,24 @@ interface IAppointmentRepository
     /**
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForMonth(int $therapistId, int $year, int $month): Collection;
+    public function getForMonth(
+        int     $therapistId,
+        int     $year,
+        int     $month,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection;
 
     /**
-     *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForRange(int $therapistId, string $start, string $end): Collection;
+    public function getForRange(
+        int     $therapistId,
+        string  $start,
+        string  $end,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection;
 
     /**
      * Full appointments for a single date, eager-loaded with patient +
@@ -28,7 +39,12 @@ interface IAppointmentRepository
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function getForDate(int $therapistId, string $date): Collection;
+    public function getForDate(
+        int     $therapistId,
+        string  $date,
+        ?string $status    = null,
+        ?int    $patientId = null,
+    ): Collection;
 
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule;
 
