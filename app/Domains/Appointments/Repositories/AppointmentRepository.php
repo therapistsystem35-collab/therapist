@@ -102,6 +102,7 @@ class AppointmentRepository implements IAppointmentRepository
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule
     {
         return AppointmentSchedule::query()
+            ->with(['patient.user', 'injury'])
             ->whereKey($id)
             ->where('therapist_id', $therapistId)
             ->first();
@@ -224,5 +225,41 @@ class AppointmentRepository implements IAppointmentRepository
             ])
             ->distinct('patient_id')
             ->count('patient_id');
+    }
+
+    /**
+     * Stat-card count: every non-cancelled appointment that lands on
+     * $date for $therapistId. Cancelled rows are excluded — they
+     * shouldn't inflate the therapist's "today" tile even though the
+     * row is still on the books for audit purposes.
+     */
+    public function countForDate(int $therapistId, string $date): int
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereDate('date', $date)
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+            ])
+            ->count();
+    }
+
+    /**
+     * Stat-card count: appointments inside the inclusive [$start, $end]
+     * window, optionally narrowed to a single status. Used by the
+     * "remaining this week" tile (today → Saturday, status 'scheduled')
+     * — passing null for $status drops the status filter entirely.
+     */
+    public function countForRange(
+        int     $therapistId,
+        string  $start,
+        string  $end,
+        ?string $status = null,
+    ): int {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$start, $end])
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->count();
     }
 }

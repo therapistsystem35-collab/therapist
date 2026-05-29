@@ -47,14 +47,14 @@ final class AppointmentService implements IAppointmentService
         }
 
         $appointment = $this->repository->create([
-            'therapist_id' => $data->therapistId,
-            'patient_id'   => $data->patientId,
-            'injury_id'    => $data->injuryId,
-            'date'         => $data->date,
-            'time'         => $data->time,
-            'duration'     => $data->duration,
-            'type'         => $data->type->value,
-            'notes'        => $data->notes,
+            'therapist_id'   => $data->therapistId,
+            'patient_id'     => $data->patientId,
+            'injury_id'      => $data->injuryId,
+            'date'           => $data->date,
+            'time'           => $data->time,
+            'duration'       => $data->duration,
+            'type'           => $data->type->value,
+            'notes'          => $data->notes,
         ]);
 
         $this->scheduleAutoClose($appointment);
@@ -92,12 +92,12 @@ final class AppointmentService implements IAppointmentService
         }
 
         $updated = $this->repository->update($data->appointmentId, [
-            'injury_id' => $data->injuryId,
-            'date'      => $data->date,
-            'time'      => $data->time,
-            'duration'  => $data->duration,
-            'type'      => $data->type->value,
-            'notes'     => $data->notes,
+            'injury_id'      => $data->injuryId,
+            'date'           => $data->date,
+            'time'           => $data->time,
+            'duration'       => $data->duration,
+            'type'           => $data->type->value,
+            'notes'          => $data->notes,
         ]);
 
         // Only re-arm the auto-close job when the appointment is still in
