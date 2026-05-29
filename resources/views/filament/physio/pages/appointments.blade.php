@@ -479,6 +479,138 @@
     .so-panel { max-width: 340px; }
     .m-cell   { min-height: 72px; }
 }
+
+/* ── SECTION 4 – Month: mobile day-list vs grid ──────────────── */
+.appt-month-grid { display: block; }
+.appt-month-list {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+.appt-month-list-day {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+.appt-month-list-day-header {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+}
+@media (max-width: 767px) {
+    .appt-month-grid  { display: none; }
+    .appt-month-list  { display: flex; }
+    .appt-month-cell  { min-height: 60px; }
+}
+@media (min-width: 768px) {
+    .appt-month-cell  { min-height: 60px; }
+}
+@media (min-width: 1280px) {
+    .appt-month-cell  { min-height: 90px; }
+}
+
+/* ── SECTION 5 – Week: mobile day-pill strip ─────────────────── */
+.appt-week-day-pills {
+    display: none;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 12px;
+    margin-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+}
+.appt-week-day-pill {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid #d1d5db;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    background: none;
+    color: #374151;
+}
+.appt-week-day-pill.active {
+    background: #378add;
+    color: #fff;
+    border-color: #378add;
+}
+@media (max-width: 767px) {
+    .appt-week-day-pills { display: flex; }
+}
+
+/* ── SECTION 6 – Day view: mobile overrides ──────────────────── */
+@media (max-width: 767px) {
+    .appt-day-header-badges {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .appt-day-hour-label {
+        width: 32px !important;
+        font-size: 10px;
+    }
+    .appt-day-block {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 11px !important;
+        padding: 3px 6px !important;
+        width: 100% !important;
+        left: 0 !important;
+    }
+    .appt-block-duration { display: none; }
+}
+
+/* ── SECTION 7 – Slide-over: date+time stacking ──────────────── */
+.appt-slideover-panel {
+    width: 100%;
+    max-width: 100%;
+}
+@media (min-width: 768px) {
+    .appt-slideover-panel { max-width: 28rem; }
+}
+.appt-form-date-time {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+@media (min-width: 480px) {
+    .appt-form-date-time {
+        flex-direction: row;
+    }
+    .appt-form-date-time > * { flex: 1; }
+}
+.appt-type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+@media (min-width: 480px) {
+    .appt-type-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ── SECTION 8 – Detail modal: action stacking ───────────────── */
+@media (max-width: 480px) {
+    .appt-detail-primary-actions {
+        flex-direction: column;
+    }
+    .appt-detail-primary-actions > button { width: 100%; }
+    .appt-detail-secondary-actions {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+}
+
+/* ── SECTION 9 – Nav header: short date on mobile ────────────── */
+@media (max-width: 480px) {
+    .appt-nav-date-full  { display: none; }
+    .appt-nav-date-short { display: inline; }
+}
+@media (min-width: 481px) {
+    .appt-nav-date-full  { display: inline; }
+    .appt-nav-date-short { display: none; }
+}
 </style>
 
 {{-- ═══════════════════════════════════════════════════════════════
@@ -501,7 +633,7 @@
          week, and the misses that need follow-up. Full-week totals
          (Mon-Sun completed/cancelled) were previous-page chrome — the
          number kept growing all week and didn't surface anything actionable. --}}
-    <div class="stat-grid">
+    <div class="stat-grid appt-stat-grid">
         {{-- Stat card 1: Today --}}
         <div class="stat-card">
             <div class="stat-icon blue">
@@ -537,8 +669,8 @@
     </div>
 
     {{-- ── TOOLBAR ─────────────────────────────────────────────────── --}}
-    <div class="cal-toolbar">
-        <div class="cal-toolbar-left">
+    <div class="cal-toolbar appt-toolbar">
+        <div class="cal-toolbar-left appt-toolbar-top">
             {{-- Add appointment --}}
             <button class="btn-add" x-on:click="showSlideover = true" wire:click="openSlideover">
                 <i class="ti ti-plus" style="font-size:14px;line-height:1;" aria-hidden="true"></i>Add Appointment
@@ -546,7 +678,7 @@
 
             {{-- Patient search (toolbar filter — separate from slide-over search) --}}
             <div
-                class="search-wrap"
+                class="search-wrap appt-search"
                 x-data="{ open: false }"
                 style="position:relative;"
             >
@@ -648,7 +780,10 @@
                 {{-- Today --}}
                 <button class="today-btn" wire:click="goToday">Today</button>
                 {{-- Title --}}
-                <span class="cal-title">{{ $this->getCalendarTitle() }}</span>
+                <span class="cal-title">
+                    <span class="appt-nav-date-full">{{ $this->getCalendarTitle() }}</span>
+                    <span class="appt-nav-date-short">{{ \Carbon\Carbon::create($currentYear, $currentMonth, $currentDay)->format('D, M j') }}</span>
+                </span>
             </div>
 
             {{-- View tabs + week-only export. Wrapping the tabs and the export
@@ -757,6 +892,7 @@
 
         {{-- ── MONTHLY VIEW ───────────────────────────────────────────── --}}
         <div x-show="calView === 'month'" x-cloak>
+            <div class="appt-month-grid">
             {{-- Day-of-week headers --}}
             <div class="month-dow" aria-hidden="true">
                 @foreach(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as $dow)
@@ -777,7 +913,7 @@
                          positioned "+" button anchors inside the cell — without
                          it the button would float relative to the page. --}}
                     <div
-                        class="m-cell {{ $cell['isToday'] ? 'today' : '' }} {{ !$cell['currentMonth'] ? 'other-month' : '' }}"
+                        class="m-cell appt-month-cell {{ $cell['isToday'] ? 'today' : '' }} {{ !$cell['currentMonth'] ? 'other-month' : '' }}"
                         style="position:relative;"
                         wire:click="switchToDay({{ (int)$cy }}, {{ (int)$cm }}, {{ (int)$cd }})"
                         role="gridcell"
@@ -843,10 +979,44 @@
                     </div>
                 @endforeach
             </div>
+            </div>{{-- /appt-month-grid --}}
+
+            {{-- Mobile month list — only days with appointments --}}
+            <div class="appt-month-list">
+                @foreach($this->getMonthGrid() as $cell)
+                    @if($cell['currentMonth'] && $cell['appointments']->sum('total') > 0)
+                        <div
+                            class="appt-month-list-day"
+                            wire:click="switchToDay({{ (int) explode('-', $cell['date'])[0] }}, {{ (int) explode('-', $cell['date'])[1] }}, {{ (int) explode('-', $cell['date'])[2] }})"
+                            style="cursor:pointer;"
+                        >
+                            <div class="appt-month-list-day-header">
+                                {{ \Carbon\Carbon::parse($cell['date'])->format('D, M j') }}
+                            </div>
+                            @foreach($cell['appointments'] as $evtGroup)
+                                <div style="font-size:12px;padding:2px 0;color:#374151;">
+                                    {{ (int) $evtGroup->total }} {{ $evtGroup->status->label() }}
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                @endforeach
+            </div>
         </div>
 
         {{-- ── WEEKLY VIEW ────────────────────────────────────────────── --}}
         <div x-show="calView === 'week'" x-cloak>
+            {{-- Mobile day-pill strip — Alpine-only, no Livewire round-trip --}}
+            <div class="appt-week-day-pills" x-data="{ activeDay: 0 }">
+                @foreach($this->getWeekColumnsWithPositions() as $i => $col)
+                    <button
+                        type="button"
+                        class="appt-week-day-pill"
+                        :class="{ active: activeDay === {{ $i }} }"
+                        x-on:click="activeDay = {{ $i }}"
+                    >{{ \Carbon\Carbon::parse($col['date'])->format('D j') }}</button>
+                @endforeach
+            </div>
             <div class="week-wrap">
                 <div class="week-table">
                     {{-- Column headers --}}
@@ -1003,7 +1173,7 @@
                 <div>
                     <div class="day-date">{{ $dayLabel }}</div>
                 </div>
-                <div class="day-badges">
+                <div class="day-badges appt-day-header-badges">
                     <div class="day-badge total">
                         {{ $totalCnt }} appointment{{ $totalCnt !== 1 ? 's' : '' }}
                     </div>
@@ -1076,7 +1246,7 @@
                 >
                     <div class="d-time-col">
                         @foreach($this->getHourSlots() as $hour)
-                            <div class="d-time-cell">{{ $hour }}</div>
+                            <div class="d-time-cell appt-day-hour-label">{{ $hour }}</div>
                         @endforeach
                     </div>
                     <div class="d-slots-col">
@@ -1152,7 +1322,7 @@
                                  and the detail modal already exposes Edit
                                  (a single click on the block opens it). --}}
                             <div
-                                class="d-appt {{ $appt->status->value }}"
+                                class="d-appt appt-day-block {{ $appt->status->value }}"
                                 style="top:{{ $pos['top'] }}px;
                                        height:{{ $pos['height'] }}px;
                                        left:calc({{ $leftPct }}% + {{ $leftOffset }}px);
@@ -1175,7 +1345,7 @@
                                 </div>
                                 <div class="d-appt-row">
                                     <div class="d-appt-meta">
-                                        {{ $apptHHMM }} · {{ (int) $appt->duration }} min
+                                        {{ $apptHHMM }} · <span class="appt-block-duration">{{ (int) $appt->duration }} min</span>
                                         @if($caseTitle)
                                             · <span style="opacity:0.8;">{{ $caseTitle }}</span>
                                         @endif
@@ -1242,7 +1412,7 @@
 
             {{-- Panel --}}
             <div
-                class="so-panel"
+                class="so-panel appt-slideover-panel"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="transform translate-x-full"
                 x-transition:enter-end="transform translate-x-0"
@@ -1349,7 +1519,7 @@
                     @endif
 
                     {{-- Date + Time --}}
-                    <div class="so-row">
+                    <div class="so-row appt-form-date-time">
                         <div class="so-field">
                             <label class="so-label" for="so-date">DATE</label>
                             <input id="so-date" class="so-input" type="date" wire:model="newDate">
@@ -1388,7 +1558,7 @@
                     {{-- Type --}}
                     <div class="so-field">
                         <div class="so-label">TYPE</div>
-                        <div class="so-type-grid" role="radiogroup" aria-label="Appointment type">
+                        <div class="so-type-grid appt-type-grid" role="radiogroup" aria-label="Appointment type">
                             @foreach(\App\Domains\Appointments\Enums\AppointmentType::cases() as $typeCase)
                                 <button
                                     type="button"
@@ -1464,9 +1634,9 @@
                     $patientName  = trim($patientFirst . ' ' . $patientLast);
                     $statusValue  = $detail->status->value;
                 @endphp
-                <div class="detail-overlay">
+                <div class="detail-overlay appt-detail-backdrop">
                     <div style="position:absolute;inset:0;" x-on:click="showDetail=false;$wire.closeDetail()"></div>
-                    <div class="detail-card">
+                    <div class="detail-card appt-detail-modal">
                         <div class="dc-header">
                             <div>
                                 <div class="dc-name">{{ $patientName !== '' ? $patientName : '—' }}</div>
@@ -1616,7 +1786,7 @@
                         <div class="dc-actions">
 
                             {{-- PRIMARY ACTIONS — large, colored, immediate clinical decisions --}}
-                            <div style="display:flex;gap:8px;width:100%;margin-bottom:8px;">
+                            <div class="appt-detail-primary-actions" style="display:flex;gap:8px;width:100%;margin-bottom:8px;">
 
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Completed)
                                     <button
@@ -1665,7 +1835,7 @@
                             <div style="width:100%;height:1px;background:#f3f4f6;margin-bottom:8px;"></div>
 
                             {{-- SECONDARY ACTIONS — small, gray, less frequent --}}
-                            <div style="display:flex;gap:6px;width:100%;flex-wrap:wrap;">
+                            <div class="appt-detail-secondary-actions" style="display:flex;gap:6px;width:100%;flex-wrap:wrap;">
 
                                 {{-- View Patient — full-context jump to the
                                      patient's profile. First item so the
