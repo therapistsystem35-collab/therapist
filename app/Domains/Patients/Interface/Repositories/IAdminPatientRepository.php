@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Interface\Repositories;
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface IAdminPatientRepository
@@ -14,7 +14,11 @@ interface IAdminPatientRepository
 
     public function countByStatus(): array;
 
-    public function findWithIdentity(int $patientId): ?Patient;
+    public function findWithIdentity(int $patientId): ?User;
 
     public function updateActiveStatus(int $patientId, bool $active): void;
+
+    public function deletePatient(int $patientId): void;
+
+    public function updateUserIdentity(int $userId, array $data): void;
 }

@@ -109,9 +109,9 @@
                                         <span x-show="enableSubmitting" x-cloak>Enabling…</span>
                                     </button>
                                 @endif
-                                @if (! empty($therapist['encrypted_id']))
+                                @if ($contextPatient?->therapist !== null)
                                     <a
-                                        href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $therapist['encrypted_id']]) }}"
+                                        href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->id)]) }}"
                                         target="_blank"
                                         rel="noopener"
                                         class="patient-detail__btn patient-detail__btn--secondary"
@@ -127,95 +127,173 @@
                             </div>
                         </article>
 
-                        {{-- Identity & contact --}}
                         <article class="patient-detail__card">
-                            <header class="patient-detail__card-head">
-                                <h2 class="patient-detail__card-title">Identity &amp; contact</h2>
-                                <p class="patient-detail__card-hint">Read-only — admin cannot edit clinical data.</p>
-                            </header>
-                            <dl class="patient-detail__kv-grid">
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Full name</dt>
-                                    <dd class="patient-detail__kv-value">{{ $patient['name'] ?? '—' }}</dd>
+                            <header class="patient-detail__card-head patient-detail__card-head--split">
+                                <div>
+                                    <h2 class="patient-detail__card-title">Identity &amp; contact</h2>
+                                    <p class="patient-detail__card-hint">Identity fields are editable. Clinical data belongs to the therapist record.</p>
                                 </div>
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Date of birth</dt>
-                                    <dd class="patient-detail__kv-value">{{ $patient['date_of_birth'] ?? '—' }}</dd>
-                                </div>
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Age</dt>
-                                    <dd class="patient-detail__kv-value">
-                                        @if ($patient['age'] !== null)
-                                            {{ $patient['age'] }} years
-                                        @else
-                                            —
-                                        @endif
-                                    </dd>
-                                </div>
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Gender</dt>
-                                    <dd class="patient-detail__kv-value">{{ $patient['gender'] ?? '—' }}</dd>
-                                </div>
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Phone</dt>
-                                    <dd class="patient-detail__kv-value">{{ $patient['phone'] ?? '—' }}</dd>
-                                </div>
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Email</dt>
-                                    <dd class="patient-detail__kv-value">{{ $patient['email'] ?? '—' }}</dd>
-                                </div>
-                                <div class="patient-detail__kv">
-                                    <dt class="patient-detail__kv-label">Nationality</dt>
-                                    <dd class="patient-detail__kv-value">{{ $patient['nationality'] ?? '—' }}</dd>
-                                </div>
-                            </dl>
-                        </article>
-
-                        {{-- Assigned therapist --}}
-                        <article class="patient-detail__card">
-                            <header class="patient-detail__card-head">
-                                <h2 class="patient-detail__card-title">Assigned therapist</h2>
+                                @if (! $this->editingIdentity)
+                                    <button type="button" class="patient-detail__edit-btn" wire:click="startEditIdentity">Edit</button>
+                                @endif
                             </header>
 
-                            @if (! empty($therapist['name']))
-                                <div class="patient-detail__therapist">
-                                    <span class="patient-detail__therapist-avatar" aria-hidden="true">
-                                        {{ strtoupper(substr($therapist['name'] ?? '?', 0, 1)) }}
-                                    </span>
-                                    <div class="patient-detail__therapist-meta">
-                                        <div class="patient-detail__therapist-row">
-                                            <p class="patient-detail__therapist-name">
-                                                {{ $therapist['name'] }}
-                                            </p>
-                                            @if (! empty($therapist['encrypted_id']))
-                                                <a
-                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $therapist['encrypted_id']]) }}"
-                                                    class="patient-detail__link"
-                                                >
-                                                    View therapist →
-                                                </a>
-                                            @endif
-                                        </div>
-                                        <p class="patient-detail__therapist-sub">
-                                            {{ $therapist['discipline'] ?? '—' }}
-                                            @if (! empty($therapist['plan']))
-                                                <span class="patient-detail__divider" aria-hidden="true">·</span>
-                                                {{ $therapist['plan'] }}
-                                            @endif
-                                        </p>
+                            @if ($this->editingIdentity)
+                                <div class="patient-detail__edit-grid">
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-first-name" class="patient-detail__kv-label">First name</label>
+                                        <input id="edit-first-name" type="text" wire:model="editFirstName" class="patient-detail__input @error('editFirstName') is-invalid @enderror" />
+                                        @error('editFirstName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-last-name" class="patient-detail__kv-label">Last name</label>
+                                        <input id="edit-last-name" type="text" wire:model="editLastName" class="patient-detail__input @error('editLastName') is-invalid @enderror" />
+                                        @error('editLastName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                                        <label for="edit-middle-name" class="patient-detail__kv-label">Middle name</label>
+                                        <input id="edit-middle-name" type="text" wire:model="editMiddleName" class="patient-detail__input @error('editMiddleName') is-invalid @enderror" />
+                                        @error('editMiddleName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-dob" class="patient-detail__kv-label">Date of birth</label>
+                                        <input id="edit-dob" type="date" wire:model="editDob" class="patient-detail__input @error('editDob') is-invalid @enderror" />
+                                        @error('editDob')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-gender" class="patient-detail__kv-label">Gender</label>
+                                        <select id="edit-gender" wire:model="editGender" class="patient-detail__input @error('editGender') is-invalid @enderror">
+                                            <option value="">— Select —</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                        </select>
+                                        @error('editGender')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                                        <label for="edit-email" class="patient-detail__kv-label">Email</label>
+                                        <input id="edit-email" type="email" wire:model="editEmail" class="patient-detail__input @error('editEmail') is-invalid @enderror" />
+                                        @error('editEmail')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                                        <label class="patient-detail__kv-label">Phone</label>
+                                        <p class="patient-detail__kv-value">{{ $patient['phone'] ?? '—' }}</p>
+                                        <p class="patient-detail__field-note">Phone can only be changed by the patient.</p>
                                     </div>
                                 </div>
-
-                                <dl class="patient-detail__therapist-kv">
+                                <div class="patient-detail__edit-actions">
+                                    <button type="button" class="patient-detail__btn patient-detail__btn--secondary" wire:click="cancelEditIdentity">Cancel</button>
+                                    <button type="button" class="patient-detail__btn patient-detail__btn--primary" wire:click="saveIdentity" wire:loading.attr="disabled">Save</button>
+                                </div>
+                            @else
+                                <dl class="patient-detail__kv-grid">
                                     <div class="patient-detail__kv">
-                                        <dt class="patient-detail__kv-label">File no in this therapist</dt>
-                                        <dd class="patient-detail__kv-value">{{ $therapist['file_no'] ?? '—' }}</dd>
+                                        <dt class="patient-detail__kv-label">Full name</dt>
+                                        <dd class="patient-detail__kv-value">
+                                            @if ($user !== null)
+                                                {{ trim(collect([$user->first_name, $user->middle_name, $user->last_name])->filter()->implode(' ')) ?: '—' }}
+                                            @else
+                                                —
+                                            @endif
+                                        </dd>
                                     </div>
                                     <div class="patient-detail__kv">
-                                        <dt class="patient-detail__kv-label">First visit date</dt>
-                                        <dd class="patient-detail__kv-value">{{ $therapist['first_visit_date'] ?? '—' }}</dd>
+                                        <dt class="patient-detail__kv-label">Date of birth</dt>
+                                        <dd class="patient-detail__kv-value">{{ $patient['date_of_birth'] ?? '—' }}</dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Age</dt>
+                                        <dd class="patient-detail__kv-value">
+                                            @if ($patient['age'] !== null)
+                                                {{ $patient['age'] }} years
+                                            @else
+                                                —
+                                            @endif
+                                        </dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Gender</dt>
+                                        <dd class="patient-detail__kv-value">{{ $patient['gender'] ?? '—' }}</dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Phone</dt>
+                                        <dd class="patient-detail__kv-value">
+                                            {{ $patient['phone'] ?? '—' }}
+                                            <span class="patient-detail__field-note">Phone can only be changed by the patient.</span>
+                                        </dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Email</dt>
+                                        <dd class="patient-detail__kv-value">{{ $patient['email'] ?? '—' }}</dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Nationality</dt>
+                                        <dd class="patient-detail__kv-value">{{ $patient['nationality'] ?? '—' }}</dd>
                                     </div>
                                 </dl>
+                            @endif
+                        </article>
+
+                        <article class="patient-detail__card">
+                            <header class="patient-detail__card-head">
+                                <h2 class="patient-detail__card-title">Assigned therapists</h2>
+                            </header>
+
+                            @if ($user !== null && $user->patients->isNotEmpty())
+                                @foreach ($user->patients as $patientRecord)
+                                    @php
+                                        $therapistProfile = $patientRecord->therapist;
+                                        $therapistUser = $therapistProfile?->user;
+                                        $therapistName = $therapistUser !== null
+                                            ? trim(($therapistUser->first_name ?? '').' '.($therapistUser->last_name ?? ''))
+                                            : '';
+                                        $subscription = $therapistUser?->subscriptions?->first();
+                                        $planName = $subscription?->plan?->name;
+                                        $therapistInitial = $therapistName !== ''
+                                            ? mb_strtoupper(mb_substr($therapistName, 0, 1))
+                                            : '?';
+                                    @endphp
+                                    <div class="patient-detail__therapist">
+                                        <span class="patient-detail__therapist-avatar" aria-hidden="true">{{ $therapistInitial }}</span>
+                                        <div class="patient-detail__therapist-meta">
+                                            <div class="patient-detail__therapist-row">
+                                                <p class="patient-detail__therapist-name">
+                                                    @if ($therapistName !== '')
+                                                        Dr. {{ $therapistName }}
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </p>
+                                                @if ($therapistProfile !== null)
+                                                    <a
+                                                        href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $therapistProfile->id)]) }}"
+                                                        class="patient-detail__link"
+                                                        target="_blank"
+                                                        rel="noopener"
+                                                    >
+                                                        View therapist →
+                                                    </a>
+                                                @endif
+                                            </div>
+                                            <p class="patient-detail__therapist-sub">
+                                                {{ $therapistProfile?->type?->value ?? '—' }}
+                                                @if (! empty($planName))
+                                                    <span class="patient-detail__divider" aria-hidden="true">·</span>
+                                                    {{ $planName }}
+                                                @endif
+                                            </p>
+                                            <p class="patient-detail__therapist-file">
+                                                File no: {{ $patientRecord->file_no ?? '—' }}
+                                            </p>
+                                            <p class="patient-detail__therapist-file">
+                                                First visit:
+                                                {{ $patientRecord->first_visit_date !== null ? $patientRecord->first_visit_date->format('M d, Y') : '—' }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    @if (! $loop->last)
+                                        <hr class="patient-detail__therapist-sep">
+                                    @endif
+                                @endforeach
                             @else
                                 <div class="patient-detail__empty">
                                     <p class="patient-detail__empty-title">No therapist assigned yet.</p>

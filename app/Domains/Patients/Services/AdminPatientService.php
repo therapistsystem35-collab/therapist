@@ -4,18 +4,28 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use RuntimeException;
 
 class AdminPatientService implements IAdminPatientService
 {
+    private const MAX_SEARCH_RESULTS = 20;
+
     public function __construct(
         private readonly IAdminPatientRepository $repository,
+        private readonly IPatientSearchService $patientSearchService,
     ) {}
 
     public function list(AdminPatientFilterData $filters, int $perPage = 20): LengthAwarePaginator
@@ -28,15 +38,15 @@ class AdminPatientService implements IAdminPatientService
         return $this->repository->countByStatus();
     }
 
-    public function find(int $patientId): Patient
+    public function find(int $patientId): User
     {
-        $patient = $this->repository->findWithIdentity($patientId);
+        $user = $this->repository->findWithIdentity($patientId);
 
-        if ($patient === null) {
-            throw (new ModelNotFoundException())->setModel(Patient::class, [$patientId]);
+        if ($user === null) {
+            throw (new ModelNotFoundException())->setModel(User::class, [$patientId]);
         }
 
-        return $patient;
+        return $user;
     }
 
     public function setActiveStatus(int $patientId, bool $active): void
@@ -49,5 +59,287 @@ class AdminPatientService implements IAdminPatientService
             'entity_type' => Patient::class,
             'entity_id' => $patientId,
         ]);
+    }
+
+    public function deletePatient(int $patientId): void
+    {
+        $this->repository->deletePatient($patientId);
+
+        AuditLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'patient.deleted',
+            'entity_type' => Patient::class,
+            'entity_id' => $patientId,
+        ]);
+    }
+
+    public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data): void
+    {
+        $email = $data->email !== null ? trim($data->email) : null;
+        $email = $email === '' ? null : $email;
+
+        if ($email !== null) {
+            $conflict = User::query()
+                ->where('email', $email)
+                ->where('id', '!=', $userId)
+                ->exists();
+
+            if ($conflict) {
+                throw new RuntimeException('Email already in use by another account.');
+            }
+        }
+
+        $gender = strtolower(trim($data->gender));
+
+        $this->repository->updateUserIdentity($userId, [
+            'first_name' => $data->firstName,
+            'last_name' => $data->lastName,
+            'middle_name' => $data->middleName,
+            'date_of_birth' => $data->dateOfBirth,
+            'gender' => $gender,
+            'email' => $email,
+        ]);
+
+        AuditLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'patient.identity_updated',
+            'entity_type' => User::class,
+            'entity_id' => $userId,
+        ]);
+    }
+
+    public function searchUsersForCreate(array $criteria): array
+    {
+        $searchPhone = $this->normalizePhone((string) ($criteria['phone'] ?? ''));
+        $searchFirst = trim(mb_strtolower((string) ($criteria['firstName'] ?? '')));
+        $searchLast = trim(mb_strtolower((string) ($criteria['lastName'] ?? '')));
+        $searchDob = trim((string) ($criteria['dob'] ?? ''));
+        $searchEmail = trim(mb_strtolower((string) ($criteria['email'] ?? '')));
+
+        $hasPhone = strlen($searchPhone) >= 4;
+        $hasName = $searchFirst !== '' && $searchLast !== '';
+
+        $candidates = User::query()
+            ->where('role', UserRole::Patient)
+            ->get();
+
+        $matches = $candidates->filter(function (User $user) use (
+            $searchPhone,
+            $searchFirst,
+            $searchLast,
+            $searchDob,
+            $searchEmail,
+            $hasPhone,
+            $hasName,
+        ): bool {
+            return $this->userMatches(
+                $user,
+                $searchPhone,
+                $searchFirst,
+                $searchLast,
+                $searchDob,
+                $searchEmail,
+                $hasPhone,
+                $hasName,
+            );
+        });
+
+        $matches = $matches->sortByDesc(function (User $user) use (
+            $searchPhone,
+            $searchFirst,
+            $searchLast,
+            $searchDob,
+            $searchEmail,
+            $hasPhone,
+            $hasName,
+        ): int {
+            return $this->userScore(
+                $user,
+                $searchPhone,
+                $searchFirst,
+                $searchLast,
+                $searchDob,
+                $searchEmail,
+                $hasPhone,
+                $hasName,
+            );
+        })->values();
+
+        $totalFound = $matches->count();
+
+        if ($totalFound === 0) {
+            if ($hasPhone) {
+                $phoneMatch = $this->patientSearchService->userByNormalizedPhone((string) ($criteria['phone'] ?? ''));
+
+                if ($phoneMatch !== null) {
+                    return [
+                        'state' => 'results',
+                        'results' => [$this->buildSearchResult($phoneMatch)],
+                    ];
+                }
+            }
+
+            return [
+                'state' => 'notfound',
+                'results' => [],
+            ];
+        }
+
+        return [
+            'state' => 'results',
+            'results' => $matches
+                ->take(self::MAX_SEARCH_RESULTS)
+                ->map(fn (User $user): array => $this->buildSearchResult($user))
+                ->all(),
+        ];
+    }
+
+    private function userMatches(
+        User $user,
+        string $searchPhone,
+        string $searchFirst,
+        string $searchLast,
+        string $searchDob,
+        string $searchEmail,
+        bool $hasPhone,
+        bool $hasName,
+    ): bool {
+        $matchCount = 0;
+
+        if ($hasPhone) {
+            $stored = $this->normalizePhone((string) ($user->phone ?? ''));
+
+            if ($stored !== ''
+                && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
+            ) {
+                $matchCount++;
+            }
+        }
+
+        if ($hasName) {
+            $firstOk = str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst);
+            $lastOk = str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast);
+
+            if ($firstOk && $lastOk) {
+                $matchCount++;
+            }
+        } elseif ($searchFirst !== '') {
+            if (str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst)) {
+                $matchCount++;
+            }
+        } elseif ($searchLast !== '') {
+            if (str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast)) {
+                $matchCount++;
+            }
+        }
+
+        if ($searchDob !== '' && $user->date_of_birth !== null) {
+            if ($user->date_of_birth->format('Y-m-d') === $searchDob) {
+                $matchCount++;
+            }
+        }
+
+        if ($searchEmail !== '' && $user->email !== null && $user->email !== '') {
+            if (str_contains(mb_strtolower((string) $user->email), $searchEmail)) {
+                $matchCount++;
+            }
+        }
+
+        return $matchCount >= 1;
+    }
+
+    private function userScore(
+        User $user,
+        string $searchPhone,
+        string $searchFirst,
+        string $searchLast,
+        string $searchDob,
+        string $searchEmail,
+        bool $hasPhone,
+        bool $hasName,
+    ): int {
+        $score = 0;
+
+        if ($hasPhone) {
+            $stored = $this->normalizePhone((string) ($user->phone ?? ''));
+
+            if ($stored !== '' && $stored === $searchPhone) {
+                $score += 3;
+            } elseif ($stored !== ''
+                && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
+            ) {
+                $score += 2;
+            }
+        }
+
+        if ($hasName) {
+            $firstOk = str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst);
+            $lastOk = str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast);
+
+            if ($firstOk && $lastOk) {
+                $score += 2;
+            } elseif ($firstOk || $lastOk) {
+                $score += 1;
+            }
+        }
+
+        if ($searchDob !== '' && $user->date_of_birth !== null) {
+            if ($user->date_of_birth->format('Y-m-d') === $searchDob) {
+                $score += 2;
+            }
+        }
+
+        if ($searchEmail !== '' && $user->email !== null && $user->email !== '') {
+            $email = mb_strtolower((string) $user->email);
+
+            if ($email === $searchEmail) {
+                $score += 2;
+            } elseif (str_contains($email, $searchEmail)) {
+                $score += 1;
+            }
+        }
+
+        return $score;
+    }
+
+    private function buildSearchResult(User $user): array
+    {
+        $firstName = (string) ($user->first_name ?? '');
+        $middleName = (string) ($user->middle_name ?? '');
+        $lastName = (string) ($user->last_name ?? '');
+
+        $fullName = trim(implode(' ', array_filter([
+            $firstName !== '' ? $firstName : null,
+            $middleName !== '' ? $middleName : null,
+            $lastName !== '' ? $lastName : null,
+        ])));
+
+        $firstInitial = $firstName !== '' ? mb_substr($firstName, 0, 1) : 'P';
+        $lastInitial = $lastName !== '' ? mb_substr($lastName, 0, 1) : 'T';
+
+        $rawEmail = $user->email !== null ? (string) $user->email : '';
+        $email = ($rawEmail !== '' && ! str_ends_with($rawEmail, '@patients.internal'))
+            ? $rawEmail
+            : null;
+
+        return [
+            'user_id' => (int) $user->id,
+            'encrypted_user_id' => EncryptedId::encode((int) $user->id),
+            'full_name' => $fullName,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'initials' => mb_strtoupper($firstInitial.$lastInitial),
+            'phone' => $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null,
+            'email' => $email,
+            'dob' => $user->date_of_birth?->format('M d, Y'),
+            'dob_raw' => $user->date_of_birth?->format('Y-m-d'),
+            'gender' => $user->gender,
+            'middle_name' => $user->middle_name,
+        ];
+    }
+
+    private function normalizePhone(string $phone): string
+    {
+        return (string) preg_replace('/\D+/', '', $phone);
     }
 }

@@ -4,18 +4,17 @@
     // the giant-SVG layout the first time this page was opened).
     $patientsCssVer = @filemtime(public_path('css/filament/Admin/Pages/patients.css')) ?: time();
     $adminDashCssVer = @filemtime(public_path('css/filament/Admin/Pages/admin-dashboard.css')) ?: time();
+    $formModalCssVer = @filemtime(public_path('css/filament/form-modal.css')) ?: time();
 @endphp
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ $adminDashCssVer }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/patients.css') }}?v={{ $patientsCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
 
     <div
         class="admin-page-shell"
         x-data="{
-            // Keeps the row-checkbox state in sync with the Livewire array
-            // (Alpine + Livewire share one source of truth here; we read
-            // through $wire to avoid double-bookkeeping).
             isSelected(id) { return ($wire.selectedIds || []).includes(id) },
             toggleSelected(id, checked) {
                 const ids = Array.from($wire.selectedIds || []);
@@ -24,9 +23,34 @@
                 if (! checked && idx !== -1) ids.splice(idx, 1);
                 $wire.set('selectedIds', ids);
             },
+            deleteModalOpen: @entangle('showDeleteModal'),
+            deleteConfirmText: @entangle('deleteConfirmText'),
+            addPanelOpen: @entangle('showAddPatient'),
+            closeDeleteModal() {
+                this.deleteModalOpen = false;
+                $wire.closeDeleteModal();
+            },
         }"
+        x-effect="document.body.style.overflow = (deleteModalOpen || addPanelOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell__card patients-page">
+
+            <header class="patients-page__header">
+                <div class="patients-page__header-text">
+                    <h1 class="patients-page__heading">Patients</h1>
+                    <p class="patients-page__subheading">Manage patient accounts across the platform.</p>
+                </div>
+                <button
+                    type="button"
+                    class="patients-page__primary-btn"
+                    x-on:click="addPanelOpen = true; $wire.openAddPatient()"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Add patient
+                </button>
+            </header>
 
             {{-- ─── Stat cards ─────────────────────────────────────────── --}}
             <section class="patients-page__stats" aria-label="Patient statistics">
@@ -98,15 +122,6 @@
                         placeholder="Search therapist by name, phone or email..."
                         wire:model.live.debounce.300ms="therapistSearch"
                     />
-                </div>
-
-                <div class="patients-page__filter patients-page__filter--narrow">
-                    <label class="patients-page__label" for="filter-status">Status</label>
-                    <select id="filter-status" class="patients-page__select" wire:model.live="status">
-                        <option value="">All statuses</option>
-                        <option value="active">Active</option>
-                        <option value="disabled">Disabled</option>
-                    </select>
                 </div>
             </section>
 
@@ -201,6 +216,8 @@
                                             <a
                                                 href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $patient['therapist_encrypted_id']]) }}"
                                                 class="patients-page__link"
+                                                target="_blank"
+                                                rel="noopener"
                                             >
                                                 {{ $patient['therapist_name'] }}
                                             </a>
@@ -247,64 +264,20 @@
                                                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
                                                 </svg>
                                             </button>
-                                            <details class="patients-page__menu">
-                                                <summary class="patients-page__action-btn" aria-label="More actions">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <circle cx="5" cy="12" r="1.4"/>
-                                                        <circle cx="12" cy="12" r="1.4"/>
-                                                        <circle cx="19" cy="12" r="1.4"/>
-                                                    </svg>
-                                                </summary>
-                                                <div class="patients-page__menu-panel" role="menu">
-                                                    <a
-                                                        class="patients-page__menu-item"
-                                                        href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $patient['encrypted_id']]) }}"
-                                                    >
-                                                        View profile
-                                                    </a>
-                                                    @if (! empty($patient['therapist_encrypted_id']))
-                                                        <a
-                                                            class="patients-page__menu-item"
-                                                            href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => $patient['therapist_encrypted_id']]) }}"
-                                                        >
-                                                            View therapist
-                                                        </a>
-                                                    @endif
-                                                    <button
-                                                        type="button"
-                                                        class="patients-page__menu-item"
-                                                        wire:click="viewActivityLogComingSoon(@js($patient['encrypted_id']))"
-                                                    >
-                                                        Activity log
-                                                    </button>
-                                                    <hr class="patients-page__menu-sep" />
-                                                    @if ($statusKey === 'active')
-                                                        <button
-                                                            type="button"
-                                                            class="patients-page__menu-item"
-                                                            wire:click="disableAccountComingSoon(@js($patient['encrypted_id']))"
-                                                        >
-                                                            Disable account
-                                                        </button>
-                                                    @else
-                                                        <button
-                                                            type="button"
-                                                            class="patients-page__menu-item"
-                                                            wire:click="enableAccountComingSoon(@js($patient['encrypted_id']))"
-                                                        >
-                                                            Enable account
-                                                        </button>
-                                                    @endif
-                                                    <hr class="patients-page__menu-sep" />
-                                                    <button
-                                                        type="button"
-                                                        class="patients-page__menu-item patients-page__menu-item--danger"
-                                                        wire:click="removePatientComingSoon(@js($patient['encrypted_id']))"
-                                                    >
-                                                        Remove patient
-                                                    </button>
-                                                </div>
-                                            </details>
+                                            <button
+                                                type="button"
+                                                class="patients-page__action-btn patients-page__action-btn--trash"
+                                                wire:click="openDeleteModal(@js($patient['encrypted_id']), @js($patient['name']))"
+                                                aria-label="Delete patient"
+                                            >
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M3 6h18"/>
+                                                    <path d="M8 6V4h8v2"/>
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                                                    <path d="M10 11v6"/>
+                                                    <path d="M14 11v6"/>
+                                                </svg>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -406,5 +379,217 @@
                 </div>
             </section>
         </div>
+
+        <template x-teleport="body">
+            <div
+                class="tm-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="delete-patient-admin-title"
+                x-bind:class="{ 'is-open': deleteModalOpen }"
+                x-on:click.self="closeDeleteModal()"
+                x-on:keydown.escape.window="deleteModalOpen && closeDeleteModal()"
+                x-cloak
+            >
+                <div class="tm-modal tm-modal--confirm" x-on:click.stop>
+                    <div class="tm-modal__header">
+                        <div>
+                            <h2 id="delete-patient-admin-title" class="tm-modal__title">Delete patient</h2>
+                            <p class="tm-modal__subtitle">
+                                You are about to remove
+                                <strong>{{ $deletingPatientName !== '' ? $deletingPatientName : 'this patient' }}</strong>
+                                from the system.
+                            </p>
+                        </div>
+                        <button type="button" class="tm-modal__close" x-on:click="closeDeleteModal()" aria-label="Close">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="tm-confirm-body">
+                        <p class="tm-confirm-text">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
+                        <div class="tm-field" style="margin-top: 0.75rem;">
+                            <label for="admin-delete-patient-confirm" class="tm-label">Confirmation</label>
+                            <input
+                                id="admin-delete-patient-confirm"
+                                type="text"
+                                wire:model="deleteConfirmText"
+                                class="tm-input"
+                                placeholder="Type DELETE here"
+                                autocomplete="off"
+                                style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
+                            >
+                        </div>
+                    </div>
+                    <div class="tm-footer tm-footer--confirm">
+                        <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeDeleteModal()">Cancel</button>
+                        <button
+                            type="button"
+                            class="tm-btn tm-btn--danger"
+                            wire:click="confirmDelete"
+                            x-bind:disabled="deleteConfirmText !== 'DELETE'"
+                        >
+                            Delete patient
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template x-teleport="body">
+            <div x-show="addPanelOpen" x-cloak class="patients-add-panel">
+                <div class="patients-add-panel__overlay" x-on:click="$wire.closeAddPatient(); addPanelOpen = false"></div>
+                <div
+                    class="patients-add-panel__sheet"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="transform translate-x-full"
+                    x-transition:enter-end="transform translate-x-0"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="transform translate-x-0"
+                    x-transition:leave-end="transform translate-x-full"
+                >
+                    <div class="patients-add-panel__header">
+                        <div>
+                            <h2 class="patients-add-panel__title">Add patient</h2>
+                            <p class="patients-add-panel__subtitle">Fill in at least 2 fields to search. Assign a therapist optionally.</p>
+                        </div>
+                        <button type="button" class="patients-add-panel__close" x-on:click="$wire.closeAddPatient(); addPanelOpen = false" aria-label="Close">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="patients-add-panel__body">
+                        <div class="tm-section">
+                            <p class="tm-section__title">Patient information</p>
+                            <div class="tm-grid">
+                                <div class="tm-field tm-field--full">
+                                    <label for="admin-ap-phone" class="tm-label">Phone number <span class="tm-hint">(optional)</span></label>
+                                    <input
+                                        id="admin-ap-phone"
+                                        type="tel"
+                                        wire:model="addPhone"
+                                        placeholder="+961... or leave blank to search by name"
+                                        class="tm-input @error('addPhone') is-invalid @enderror"
+                                        @disabled($addExistingSelected)
+                                    />
+                                    @error('addPhone')<span class="tm-error">{{ $message }}</span>@enderror
+                                </div>
+                                <div class="tm-field">
+                                    <label for="admin-ap-first" class="tm-label">First name</label>
+                                    <input id="admin-ap-first" type="text" wire:model="addFirstName" class="tm-input @error('addFirstName') is-invalid @enderror" @disabled($addExistingSelected) />
+                                    @error('addFirstName')<span class="tm-error">{{ $message }}</span>@enderror
+                                </div>
+                                <div class="tm-field">
+                                    <label for="admin-ap-last" class="tm-label">Last name</label>
+                                    <input id="admin-ap-last" type="text" wire:model="addLastName" class="tm-input @error('addLastName') is-invalid @enderror" @disabled($addExistingSelected) />
+                                    @error('addLastName')<span class="tm-error">{{ $message }}</span>@enderror
+                                </div>
+                                <div class="tm-field tm-field--full">
+                                    <label for="admin-ap-middle" class="tm-label">Middle name <span class="tm-hint">(optional)</span></label>
+                                    <input id="admin-ap-middle" type="text" wire:model="addMiddleName" class="tm-input" @disabled($addExistingSelected) />
+                                </div>
+                                <div class="tm-field">
+                                    <label for="admin-ap-dob" class="tm-label">Date of birth</label>
+                                    <input id="admin-ap-dob" type="date" wire:model="addDob" max="{{ now()->subDay()->toDateString() }}" class="tm-input @error('addDob') is-invalid @enderror" @disabled($addExistingSelected) />
+                                    @error('addDob')<span class="tm-error">{{ $message }}</span>@enderror
+                                </div>
+                                <div class="tm-field">
+                                    <label for="admin-ap-gender" class="tm-label">Gender</label>
+                                    <select id="admin-ap-gender" wire:model="addGender" class="tm-input @error('addGender') is-invalid @enderror" @disabled($addExistingSelected)>
+                                        <option value="">— Select —</option>
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                    </select>
+                                    @error('addGender')<span class="tm-error">{{ $message }}</span>@enderror
+                                </div>
+                                <div class="tm-field tm-field--full">
+                                    <label for="admin-ap-email" class="tm-label">Email <span class="tm-hint">(optional)</span></label>
+                                    <input id="admin-ap-email" type="email" wire:model="addEmail" class="tm-input @error('addEmail') is-invalid @enderror" @disabled($addExistingSelected) />
+                                    @error('addEmail')<span class="tm-error">{{ $message }}</span>@enderror
+                                </div>
+                            </div>
+                        </div>
+
+                        @if ($addSearchState === 'idle')
+                            <div class="patients-add-panel__actions">
+                                <button type="button" class="tm-btn tm-btn--primary" wire:click="searchForPatient">Search</button>
+                            </div>
+                        @endif
+
+                        @if ($addSearchState === 'results' && count($addSearchResults) > 0)
+                            <div class="tm-divider"></div>
+                            <div class="tm-section">
+                                <p class="tm-section__title">{{ count($addSearchResults) }} found — select the correct one</p>
+                                <div class="patients-add-panel__results">
+                                    @foreach ($addSearchResults as $result)
+                                        <div class="patients-add-panel__result" wire:key="admin-add-result-{{ $result['user_id'] }}">
+                                            <div class="patients-add-panel__result-meta">
+                                                <span class="patients-add-panel__result-avatar">{{ $result['initials'] }}</span>
+                                                <div>
+                                                    <p class="patients-add-panel__result-name">{{ $result['full_name'] ?: '—' }}</p>
+                                                    <p class="patients-add-panel__result-sub">
+                                                        {{ $result['phone'] ?? '' }}
+                                                        @if (! empty($result['dob']))
+                                                            · {{ $result['dob'] }}
+                                                        @endif
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="tm-btn tm-btn--secondary" wire:click="selectExistingUser({{ $result['user_id'] }})">Select</button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <button type="button" class="patients-add-panel__link-btn" wire:click="forceCreateFromSearch">No match found — create new patient</button>
+                            </div>
+                        @endif
+
+                        @if ($addSearchState === 'notfound')
+                            <div class="tm-divider"></div>
+                            <p class="patients-add-panel__notfound">No match found — complete the form below to create a new patient.</p>
+                        @endif
+
+                        @if ($addSearchState !== 'idle')
+                            <div class="tm-divider"></div>
+                            <div class="tm-section">
+                                <p class="tm-section__title">Assign to therapist <span class="tm-hint">(optional)</span></p>
+                                <div class="patients-add-panel__therapist-search">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="addTherapistSearch"
+                                        placeholder="Search therapist by name, phone or email..."
+                                        class="tm-input"
+                                    />
+                                    @if (count($addTherapistSuggestions) > 0)
+                                        <ul class="patients-add-panel__suggestions">
+                                            @foreach ($addTherapistSuggestions as $suggestion)
+                                                <li>
+                                                    <button
+                                                        type="button"
+                                                        wire:click="selectAddTherapist({{ $suggestion['profile_id'] }}, @js($suggestion['name']))"
+                                                    >
+                                                        {{ $suggestion['name'] }}
+                                                        @if (! empty($suggestion['type']))
+                                                            <span>{{ $suggestion['type'] }}</span>
+                                                        @endif
+                                                    </button>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="patients-add-panel__footer">
+                                <button type="button" class="tm-btn tm-btn--cancel" x-on:click="$wire.closeAddPatient(); addPanelOpen = false">Cancel</button>
+                                <button type="button" class="tm-btn tm-btn--primary" wire:click="createPatient" wire:loading.attr="disabled">Create patient</button>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </template>
     </div>
 </x-filament::page>

@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Repositories;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -23,14 +24,6 @@ class AdminPatientRepository implements IAdminPatientRepository
             ->when(
                 ! blank($filters->therapistSearch),
                 fn (Builder $q) => $this->applyTherapistSearch($q, (string) $filters->therapistSearch),
-            )
-            ->when(
-                $this->normalizedStatus($filters->status) === 'active',
-                fn (Builder $q) => $q->where('patients.is_active', true),
-            )
-            ->when(
-                $this->normalizedStatus($filters->status) === 'disabled',
-                fn (Builder $q) => $q->where('patients.is_active', false),
             )
             ->orderBy('patients.id', 'desc')
             ->paginate($perPage);
@@ -54,16 +47,20 @@ class AdminPatientRepository implements IAdminPatientRepository
         ];
     }
 
-    public function findWithIdentity(int $patientId): ?Patient
+    public function findWithIdentity(int $patientId): ?User
     {
-        return Patient::withoutGlobalScopes()
+        return User::query()
             ->with([
-                'user',
-                'therapist.user',
-                'therapist.user.subscriptions' => fn ($q) => $q->orderByDesc('id'),
-                'therapist.user.subscriptions.plan',
+                'patients' => fn ($q) => $q->withoutGlobalScopes(),
+                'patients.therapist.user',
+                'patients.therapist.user.subscriptions' => fn ($q) => $q->orderByDesc('id'),
+                'patients.therapist.user.subscriptions.plan',
             ])
-            ->find($patientId);
+            ->whereHas(
+                'patients',
+                fn (Builder $q) => $q->withoutGlobalScopes()->where('patients.id', $patientId),
+            )
+            ->first();
     }
 
     public function updateActiveStatus(int $patientId, bool $active): void
@@ -71,6 +68,20 @@ class AdminPatientRepository implements IAdminPatientRepository
         Patient::withoutGlobalScopes()
             ->where('id', $patientId)
             ->update(['is_active' => $active]);
+    }
+
+    public function deletePatient(int $patientId): void
+    {
+        Patient::withoutGlobalScopes()
+            ->where('id', $patientId)
+            ->delete();
+    }
+
+    public function updateUserIdentity(int $userId, array $data): void
+    {
+        User::query()
+            ->where('id', $userId)
+            ->update($data);
     }
 
     private function baseQuery(): Builder
@@ -115,16 +126,5 @@ class AdminPatientRepository implements IAdminPatientRepository
                 ->orWhereRaw("LOWER(COALESCE(therapist_users.email, '')) LIKE LOWER(?)", [$term])
                 ->orWhere('therapist_users.phone', 'like', $term);
         });
-    }
-
-    private function normalizedStatus(?string $status): ?string
-    {
-        if ($status === null) {
-            return null;
-        }
-
-        $normalized = strtolower(trim($status));
-
-        return $normalized === '' ? null : $normalized;
     }
 }

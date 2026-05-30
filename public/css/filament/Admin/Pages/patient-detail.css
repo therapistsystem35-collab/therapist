@@ -467,3 +467,90 @@
     font-size: 0.78rem;
     color: #6b7280;
 }
+
+.patient-detail__card-head--split {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.patient-detail__edit-btn {
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #374151;
+    border-radius: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.patient-detail__edit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+}
+
+.patient-detail__edit-field--full {
+    grid-column: 1 / -1;
+}
+
+.patient-detail__input {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.45rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.8125rem;
+    color: #111827;
+    background: #ffffff;
+}
+
+.patient-detail__input.is-invalid {
+    border-color: #fca5a5;
+}
+
+.patient-detail__field-error {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    color: #dc2626;
+}
+
+.patient-detail__field-note {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    color: #9ca3af;
+}
+
+.patient-detail__edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.patient-detail__btn--primary {
+    background: #185fa5;
+    color: #ffffff;
+    border-color: #185fa5;
+}
+
+.patient-detail__therapist-sep {
+    border: none;
+    border-top: 1px solid #f3f4f6;
+    margin: 0.85rem 0;
+}
+
+.patient-detail__therapist-file {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+@media (max-width: 640px) {
+    .patient-detail__edit-grid {
+        grid-template-columns: 1fr;
+    }
+}
