@@ -111,6 +111,7 @@
             </header>
 
             <section class="settings-page__grid" aria-label="Settings sections">
+                <div class="settings-page__column">
                 {{-- ─────────────────────── General Settings ─────────────────────── --}}
                 <article class="settings-page__card">
                     <header class="settings-page__card-head">
@@ -204,73 +205,6 @@
                     </div>
                 </article>
 
-                {{-- ─────────────────────── Branding ─────────────────────── --}}
-                <article class="settings-page__card">
-                    <header class="settings-page__card-head">
-                        <h2 class="settings-page__card-title">Branding</h2>
-                    </header>
-
-                    <div class="settings-page__card-body">
-                        <div class="settings-page__fields">
-                            <div class="settings-page__field settings-page__field--full">
-                                <label class="settings-page__label">Logo placeholder</label>
-                                <div class="settings-page__logo-placeholder" aria-label="Logo placeholder">
-                                    <span class="settings-page__logo-placeholder-text">Upload logo (coming soon)</span>
-                                </div>
-                            </div>
-
-                            <div class="settings-page__field">
-                                <label class="settings-page__label" for="brand-primary">Primary color</label>
-                                <input
-                                    id="brand-primary"
-                                    class="settings-page__input"
-                                    :class="{ 'settings-page__input--invalid': primaryColorError() }"
-                                    type="text"
-                                    placeholder="#3e6ab3"
-                                    maxlength="7"
-                                    autocomplete="off"
-                                    wire:model.live.debounce.400ms="formBranding.primary_color"
-                                    :aria-invalid="primaryColorError() ? 'true' : 'false'"
-                                />
-                                <p class="settings-page__hint">Format #RRGGBB (hashtag + 6 hex digits)</p>
-                                @error('formBranding.primary_color')
-                                    <p class="settings-page__error">{{ $message }}</p>
-                                @enderror
-                            </div>
-
-                            <div class="settings-page__field settings-page__field--full">
-                                <label class="settings-page__label" for="signature-email">Email signature</label>
-                                <textarea
-                                    id="signature-email"
-                                    class="settings-page__textarea"
-                                    :class="{ 'settings-page__textarea--invalid': emailSigError() }"
-                                    rows="3"
-                                    maxlength="{{ $emailSignatureMaxLength }}"
-                                    wire:model.live.debounce.400ms="formBranding.email_signature"
-                                    :aria-invalid="emailSigError() ? 'true' : 'false'"
-                                ></textarea>
-                                <p class="settings-page__hint">Required · max {{ $emailSignatureMaxLength }} characters</p>
-                                @error('formBranding.email_signature')
-                                    <p class="settings-page__error">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="settings-page__card-actions">
-                            <button
-                                type="button"
-                                class="settings-page__save-btn"
-                                :disabled="!brandingValid"
-                                :aria-disabled="!brandingValid ? 'true' : 'false'"
-                                :title="!brandingValid ? 'Fix the highlighted fields first.' : null"
-                                @click="request('saveBranding', 'Branding')"
-                            >
-                                Save
-                            </button>
-                        </div>
-                    </div>
-                </article>
-
                 {{-- ─────────────────────── File Upload Limits ─────────────────────── --}}
                 <article class="settings-page__card">
                     <header class="settings-page__card-head">
@@ -339,6 +273,75 @@
                         </div>
                     </div>
                 </article>
+                </div>
+
+                <div class="settings-page__column">
+                {{-- ─────────────────────── Branding ─────────────────────── --}}
+                <article class="settings-page__card">
+                    <header class="settings-page__card-head">
+                        <h2 class="settings-page__card-title">Branding</h2>
+                    </header>
+
+                    <div class="settings-page__card-body">
+                        <div class="settings-page__fields">
+                            <div class="settings-page__field settings-page__field--full">
+                                <label class="settings-page__label">Logo placeholder</label>
+                                <div class="settings-page__logo-placeholder" aria-label="Logo placeholder">
+                                    <span class="settings-page__logo-placeholder-text">Upload logo (coming soon)</span>
+                                </div>
+                            </div>
+
+                            <div class="settings-page__field">
+                                <label class="settings-page__label" for="brand-primary">Primary color</label>
+                                <input
+                                    id="brand-primary"
+                                    class="settings-page__input"
+                                    :class="{ 'settings-page__input--invalid': primaryColorError() }"
+                                    type="text"
+                                    placeholder="#3e6ab3"
+                                    maxlength="7"
+                                    autocomplete="off"
+                                    wire:model.live.debounce.400ms="formBranding.primary_color"
+                                    :aria-invalid="primaryColorError() ? 'true' : 'false'"
+                                />
+                                <p class="settings-page__hint">Format #RRGGBB (hashtag + 6 hex digits)</p>
+                                @error('formBranding.primary_color')
+                                    <p class="settings-page__error">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="settings-page__field settings-page__field--full">
+                                <label class="settings-page__label" for="signature-email">Email signature</label>
+                                <textarea
+                                    id="signature-email"
+                                    class="settings-page__textarea"
+                                    :class="{ 'settings-page__textarea--invalid': emailSigError() }"
+                                    rows="3"
+                                    maxlength="{{ $emailSignatureMaxLength }}"
+                                    wire:model.live.debounce.400ms="formBranding.email_signature"
+                                    :aria-invalid="emailSigError() ? 'true' : 'false'"
+                                ></textarea>
+                                <p class="settings-page__hint">Required · max {{ $emailSignatureMaxLength }} characters</p>
+                                @error('formBranding.email_signature')
+                                    <p class="settings-page__error">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div class="settings-page__card-actions">
+                            <button
+                                type="button"
+                                class="settings-page__save-btn"
+                                :disabled="!brandingValid"
+                                :aria-disabled="!brandingValid ? 'true' : 'false'"
+                                :title="!brandingValid ? 'Fix the highlighted fields first.' : null"
+                                @click="request('saveBranding', 'Branding')"
+                            >
+                                Save
+                            </button>
+                        </div>
+                    </div>
+                </article>
 
                 {{-- ─────────────────────── Notifications ─────────────────────── --}}
                 <article class="settings-page__card">
@@ -397,6 +400,7 @@
                         </div>
                     </div>
                 </article>
+                </div>
             </section>
         </div>
 

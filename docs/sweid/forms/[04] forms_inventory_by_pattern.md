@@ -75,7 +75,7 @@ No active surfaces.
 | Physio | Patient folder | Medical history add/edit |
 | Physio | Patient folder | Surgical history add/edit |
 | Physio | Patient folder | Rehabilitation add/edit |
-| Physio | Patient profile | Info, referral, medications, notes |
+| Physio | Patient profile| Info, referral, medications, notes |
 | Physio | Session detail | Add exercise inline |
 
 ---
