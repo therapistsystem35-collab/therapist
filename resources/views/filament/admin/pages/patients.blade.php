@@ -21,6 +21,11 @@
             patientSearchSubmitting: false,
             patientCreateSubmitting: false,
             patientStateSubmitting: false,
+            forceCreateStateSubmitting: false,
+            createPatientDirectlySubmitting: false,
+            runWire(flag, callback) {
+                return window.tlRunWire(this, flag, callback);
+            },
             submitPatientSearch() {
                 if (this.patientSearchSubmitting) return;
                 this.patientSearchSubmitting = true;
@@ -40,6 +45,8 @@
                 this.patientSearchSubmitting = false;
                 this.patientCreateSubmitting = false;
                 this.patientStateSubmitting = false;
+                this.forceCreateStateSubmitting = false;
+                this.createPatientDirectlySubmitting = false;
             },
             closeDeleteModal() {
                 this.deleteModalOpen = false;

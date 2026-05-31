@@ -624,6 +624,13 @@
         calView: @entangle('calendarView'),
         showSlideover: @entangle('showSlideover'),
         showDetail: @entangle('showDetail'),
+        saveAppointmentSubmitting: false,
+        exportDayPdfSubmitting: false,
+        exportWeekScheduleSubmitting: false,
+        appointmentActionSubmitting: false,
+        runWire(flag, callback) {
+            return window.tlRunWire(this, flag, callback);
+        },
     }"
 >
 
@@ -826,9 +833,8 @@
                      server round-trip. --}}
                 <button
                     type="button"
-                    wire:click="exportDayPdf"
-                    wire:loading.attr="disabled"
-                    wire:target="exportDayPdf"
+                    x-bind:disabled="exportDayPdfSubmitting"
+                    x-on:click="runWire('exportDayPdfSubmitting', () => $wire.exportDayPdf())"
                     x-show="calView === 'day'"
                     x-cloak
                     style="padding:5px 12px;font-size:12px;
@@ -839,15 +845,13 @@
                     aria-label="Print today's schedule as PDF"
                 >
                     <i class="ti ti-printer" aria-hidden="true" style="font-size:13px;"></i>
-                    <span wire:loading.remove wire:target="exportDayPdf">Print Day</span>
-                    <span wire:loading wire:target="exportDayPdf">Generating…</span>
+                    <x-loading.busy-button alpine-busy="exportDayPdfSubmitting" idle-label="Print Day" busy-label="Generating…" />
                 </button>
 
                 <button
                     type="button"
-                    wire:click="exportWeekSchedule"
-                    wire:loading.attr="disabled"
-                    wire:target="exportWeekSchedule"
+                    x-bind:disabled="exportWeekScheduleSubmitting"
+                    x-on:click="runWire('exportWeekScheduleSubmitting', () => $wire.exportWeekSchedule())"
                     x-show="calView === 'week'"
                     x-cloak
                     style="padding:5px 12px;font-size:12px;
@@ -858,8 +862,7 @@
                     aria-label="Export this week's schedule as PDF"
                 >
                     <i class="ti ti-download" aria-hidden="true" style="font-size:13px;"></i>
-                    <span wire:loading.remove wire:target="exportWeekSchedule">Export week</span>
-                    <span wire:loading wire:target="exportWeekSchedule">Generating…</span>
+                    <x-loading.busy-button alpine-busy="exportWeekScheduleSubmitting" idle-label="Export week" busy-label="Generating…" />
                 </button>
             </div>
         </div>
@@ -1595,15 +1598,16 @@
                         x-on:click="showSlideover = false; $wire.closeSlideover()"
                     >Cancel</button>
                     <button
+                        type="button"
                         class="so-btn-save"
-                        wire:click="saveAppointment"
-                        wire:loading.attr="disabled"
-                        wire:target="saveAppointment"
+                        x-bind:disabled="saveAppointmentSubmitting"
+                        x-on:click="runWire('saveAppointmentSubmitting', () => $wire.saveAppointment())"
                     >
-                        <span wire:loading.remove wire:target="saveAppointment">
-                            {{ $isEditing ? 'Save changes' : 'Save appointment' }}
-                        </span>
-                        <span wire:loading wire:target="saveAppointment">Saving…</span>
+                        @if ($isEditing)
+                            <x-loading.busy-button alpine-busy="saveAppointmentSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                        @else
+                            <x-loading.busy-button alpine-busy="saveAppointmentSubmitting" idle-label="Save appointment" busy-label="Saving…" />
+                        @endif
                     </button>
                 </div>
             </div>
@@ -1790,42 +1794,39 @@
 
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Completed)
                                     <button
+                                        type="button"
                                         class="dc-act complete"
-                                        wire:click="completeAppointment({{ $detail->id }})"
-                                        wire:loading.attr="disabled"
-                                        wire:target="completeAppointment"
-                                        x-on:click="showDetail=false"
+                                        x-bind:disabled="appointmentActionSubmitting"
+                                        x-on:click="runWire('appointmentActionSubmitting', () => $wire.completeAppointment({{ $detail->id }})).then(() => { showDetail = false; })"
                                         style="flex:1;padding:10px;font-size:13px;font-weight:600;
                                                background:#d1fae5;border-color:#34d399;color:#065f46;"
                                     >
-                                        ✓ Complete
+                                        <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="✓ Complete" busy-label="Completing…" />
                                     </button>
                                 @endif
 
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Missed)
                                     <button
+                                        type="button"
                                         class="dc-act cancel"
-                                        wire:click="markNoShow({{ $detail->id }})"
-                                        wire:loading.attr="disabled"
-                                        wire:target="markNoShow"
-                                        x-on:click="showDetail=false"
+                                        x-bind:disabled="appointmentActionSubmitting"
+                                        x-on:click="runWire('appointmentActionSubmitting', () => $wire.markNoShow({{ $detail->id }})).then(() => { showDetail = false; })"
                                         style="flex:1;padding:10px;font-size:13px;font-weight:600;
                                                background:#fee2e2;border-color:#fca5a5;color:#991b1b;"
                                     >
-                                        Missed
+                                        <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Missed" busy-label="Updating…" />
                                     </button>
                                 @endif
 
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled)
                                     <button
+                                        type="button"
                                         class="dc-act"
-                                        wire:click="cancelAppointment({{ $detail->id }})"
-                                        wire:loading.attr="disabled"
-                                        wire:target="cancelAppointment"
-                                        x-on:click="showDetail=false"
+                                        x-bind:disabled="appointmentActionSubmitting"
+                                        x-on:click="runWire('appointmentActionSubmitting', () => $wire.cancelAppointment({{ $detail->id }})).then(() => { showDetail = false; })"
                                         style="flex:1;padding:10px;font-size:13px;"
                                     >
-                                        Cancel
+                                        <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Cancel" busy-label="Cancelling…" />
                                     </button>
                                 @endif
 
@@ -1856,26 +1857,24 @@
 
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled)
                                     <button
+                                        type="button"
                                         class="dc-act"
-                                        wire:click="rescheduleToActive({{ $detail->id }})"
-                                        wire:loading.attr="disabled"
-                                        wire:target="rescheduleToActive"
-                                        x-on:click="showDetail=false"
+                                        x-bind:disabled="appointmentActionSubmitting"
+                                        x-on:click="runWire('appointmentActionSubmitting', () => $wire.rescheduleToActive({{ $detail->id }})).then(() => { showDetail = false; })"
                                         style="font-size:11px;padding:5px 10px;color:#6b7280;"
                                     >
-                                        ↩ Mark scheduled
+                                        <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="↩ Mark scheduled" busy-label="Updating…" />
                                     </button>
                                 @endif
 
                                 <button
+                                    type="button"
                                     class="dc-act"
-                                    wire:click="openEdit('{{ \App\Core\Support\EncryptedId::encode($detail->id) }}')"
-                                    wire:loading.attr="disabled"
-                                    wire:target="openEdit"
-                                    x-on:click="showDetail=false; showSlideover=true"
+                                    x-bind:disabled="appointmentActionSubmitting"
+                                    x-on:click="runWire('appointmentActionSubmitting', () => $wire.openEdit('{{ \App\Core\Support\EncryptedId::encode($detail->id) }}')).then(() => { showDetail = false; showSlideover = true; })"
                                     style="font-size:11px;padding:5px 10px;color:#6b7280;"
                                 >
-                                    Edit
+                                    <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Edit" busy-label="Opening…" />
                                 </button>
 
                                 <button

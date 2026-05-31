@@ -37,16 +37,24 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Admin | Exercise details — edit / delete confirm modals |
 | Admin | Subscription plans — create / edit / delete confirm modals |
 | Admin | Templates — create / edit modals |
-| Admin | Patients — add-patient modal (search / create / reset primary flow) |
-| Admin | Patient detail — disable / enable account |
+| Admin | Patients — add-patient modal (search / create / reset / force create) |
+| Admin | Patient detail — disable / enable account, save identity |
 | Admin | System settings — save confirm modal |
 | Admin | Errors — single + bulk delete confirm (`deleting` + spinner) |
 | Admin | Logs — single + bulk delete confirm (`deleting` + spinner) |
 | Physio | Exercises — create / edit / delete confirm modals |
 | Physio | Exercise details — edit modal |
-| Physio | Patients — add-patient modal (primary flow) |
+| Physio | Exercise form modal (legacy Pattern B) — Alpine `saving` + `tl-loading-busy-label` |
+| Physio | Patients — add-patient modal (primary flow + add existing, force create) |
 | Physio | Patient profile — deactivate / reactivate / delete confirm modals |
+| Physio | Patient profile — info, referral, meds, notes, booking panel saves |
 | Physio | Patient → Cases — create case modal |
+| Physio | Patient → Case detail — save, close/reopen, session, delete case/doc |
+| Physio | Patient → Session detail — save, exercise CRUD, delete session |
+| Physio | Appointments — save appointment, status actions |
+| Physio | Patient → Files → Documents — save document edit |
+| Physio | Patient → Medical / surgical / rehab history — inline save / delete |
+| Physio | Patient templates — save template, delete confirm |
 | Physio | Settings — save confirm modal |
 
 ### Case 3 — Table refresh
@@ -84,6 +92,7 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Panel | Screen |
 |-------|--------|
 | Physio | Patient profile / case — export record modal (`exportSubmitting` + Generating PDF…) |
+| Physio | Appointments — print day / export week (`exportDayPdfSubmitting`, `exportWeekScheduleSubmitting`) |
 
 ### Case 7 — Toggle
 
@@ -118,17 +127,7 @@ Mechanism matches the case and uses shared loading components where applicable.
 
 | Panel | Screen / action | Using now | Should use |
 |-------|-----------------|-----------|------------|
-| Physio | Case detail — save, close/reopen, session, delete case/doc | `wire:loading` + label swap | Alpine `*Submitting` + `<x-loading.busy-button>` |
-| Physio | Session detail — save, exercise CRUD, delete session | `wire:loading` | Alpine + `<x-loading.busy-button>` |
-| Physio | Appointments — save appointment, status actions | `wire:loading` (disable + some labels) | Alpine + `<x-loading.busy-button>` |
-| Physio | Patient profile — info, referral, meds, notes saves | `wire:loading.attr` only — **no label change** | Alpine + `<x-loading.busy-button>` |
-| Physio | Patient profile — booking panel save | `wire:loading` + `Saving...` | Alpine + `<x-loading.busy-button>` |
-| Physio | Documents — save document edit | `wire:loading` | Alpine + `<x-loading.busy-button>` |
-| Admin | Patient detail — save identity | `wire:loading.attr` only | Alpine + `<x-loading.busy-button>` |
-| Admin / Physio | Add-patient — “Add existing”, `forceCreateState` | `wire:loading` on secondary buttons | Alpine flags + `<x-loading.busy-button>` |
-| Physio | Exercise form modal (legacy Pattern B) | Alpine `saving` — OK mechanism | Migrate to Pattern A modal + `<x-loading.busy-button>` |
-| Physio | Medical / surgical / rehab history inline saves | **None** | Alpine + `<x-loading.busy-button>` |
-| Physio | Patient templates — template actions | **None** / minimal | Alpine + `<x-loading.busy-button>` |
+| Physio | Exercise form modal (legacy Pattern B) | Alpine `saving` + busy labels ✅ | Optional: full Pattern A modal shell |
 
 ### Case 3 — Table refresh (N/A)
 
@@ -153,7 +152,7 @@ Mechanism matches the case and uses shared loading components where applicable.
 
 | Panel | Screen | Using now | Should use |
 |-------|--------|-----------|------------|
-| Physio | Appointments — Print day / Export week | `wire:loading` + `Generating…` | Alpine + `<x-loading.busy-button>` |
+| — | *(none wrong)* | Appointments export migrated | — |
 
 ### Case 7 — Toggle
 
@@ -186,11 +185,12 @@ Mechanism matches the case and uses shared loading components where applicable.
 
 | Status | Case 1 | Case 2 | Case 3 | Case 4 | Case 5 | Case 6 | Case 7 | Case 8 | Case 9 | Case 10 |
 |--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|---------|
-| ✅ Correct | ~16 screen groups | 1 | 5 | 2 | 2 | 1 | 1 | 1 | 1 | 2 |
-| ❌ Wrong / partial | ~11 | — | 0 | 0 | 0* | 1 | other toggles | 2 | — | extract only |
-| ❌ Missing / N/A | ~3 | — | 2‡ | 1 | — | — | — | — | — | — |
+| ✅ Correct | ~27 screen groups | 1 | 5 | 2 | 2 | 2 | 1 | 1 | 1 | 2 |
+| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0* | 0 | other toggles | 2 | — | extract only |
+| ❌ Missing / N/A | — | — | 2‡ | 1 | — | — | — | — | — | — |
 
 \*Case 5: pattern correct; migrate to `<x-loading.upload-progress>`.  
+†Case 1: exercise form modal — busy labels done; Pattern A shell optional.  
 ‡Case 3 N/A: Admin exercises + subscription plans/templates — client-side filters only.
 
 ---
@@ -198,10 +198,11 @@ Mechanism matches the case and uses shared loading components where applicable.
 ## Migration priority
 
 1. ~~**Case 3** — table overlay on patients, errors, logs~~ ✅ Done (Livewire lists)
-2. **Case 1** — case detail, session detail, profile inline (high traffic)
+2. ~~**Case 1** — case detail, session detail, profile inline, appointments, documents, history, templates~~ ✅ Done
 3. ~~**Case 2** — nav progress in panel layout~~ ✅ Done
 4. ~~**Case 4** — exercises library + session usage section overlay~~ ✅ Done
-5. **Case 6 / 8** — appointments export, plan-details edit (small fixes)
+5. ~~**Case 6** — appointments export~~ ✅ Done
+6. **Case 8** — plan-details edit, subscription plans / templates row Edit (small fixes)
 
 ---
 

@@ -254,15 +254,14 @@
 
                             <button
                                 type="button"
-                                wire:click="addExistingPatient('{{ $result['encrypted_user_id'] }}')"
-                                wire:loading.attr="disabled"
-                                wire:target="addExistingPatient"
+                                x-bind:disabled="addExistingPatientSubmitting"
+                                x-on:click="runWire('addExistingPatientSubmitting', () => $wire.addExistingPatient('{{ $result['encrypted_user_id'] }}'))"
                                 style="font-size:11px; font-weight:500; padding:5px 12px;
                                        border:none; border-radius:6px; background:#1d4ed8;
                                        color:#ffffff; cursor:pointer; white-space:nowrap;
                                        flex-shrink:0;"
                             >
-                                Add
+                                <x-loading.busy-button alpine-busy="addExistingPatientSubmitting" idle-label="Add" busy-label="Adding…" />
                             </button>
                         </div>
                     @endif
@@ -277,9 +276,8 @@
                 --}}
                 <button
                     type="button"
-                    wire:click="forceCreateState"
-                    wire:loading.attr="disabled"
-                    wire:target="forceCreateState"
+                    x-bind:disabled="forceCreateStateSubmitting"
+                    x-on:click="runWire('forceCreateStateSubmitting', () => $wire.forceCreateState())"
                     style="width:100%; padding:10px 12px;
                            font-size:12px; font-weight:500;
                            border:1px dashed #93c5fd;
@@ -289,8 +287,7 @@
                            justify-content:center; gap:6px;"
                 >
                     <i class="ti ti-plus" aria-hidden="true"></i>
-                    <span wire:loading.remove wire:target="forceCreateState">None of these — create new patient</span>
-                    <span wire:loading wire:target="forceCreateState">Switching…</span>
+                    <x-loading.busy-button alpine-busy="forceCreateStateSubmitting" idle-label="None of these — create new patient" busy-label="Switching…" />
                 </button>
             </div>
         </div>
@@ -405,23 +402,19 @@
             <button
                 type="button"
                 class="tm-btn"
-                wire:click="createPatientDirectly"
-                wire:loading.attr="disabled"
-                wire:target="createPatientDirectly,searchPatient"
+                x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
+                x-on:click="runWire('createPatientDirectlySubmitting', () => $wire.createPatientDirectly())"
                 style="background:#ffffff;color:#3e6ab3;border:1px solid #3e6ab3;padding:0 1.25rem;"
             >
-                + Create patient
+                <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="patientSearchSubmitting"
-                wire:loading.attr="disabled"
-                wire:target="createPatientDirectly,searchPatient"
                 x-on:click="submitPatientSearch()"
             >
-                <span x-show="!patientSearchSubmitting">Search</span>
-                <span x-show="patientSearchSubmitting" x-cloak>Searching…</span>
+                <x-loading.busy-button alpine-busy="patientSearchSubmitting" idle-label="Search" busy-label="Searching…" />
             </button>
         @elseif ($searchState === 'results' || $searchState === 'toomany')
             <button

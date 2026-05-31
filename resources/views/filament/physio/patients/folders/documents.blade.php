@@ -1,7 +1,15 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
-     x-data="{ toast: false, toastMsg: '', toastError: false }"
+     x-data="{
+         toast: false,
+         toastMsg: '',
+         toastError: false,
+         saveDocumentEditSubmitting: false,
+         runWire(flag, callback) {
+             return window.tlRunWire(this, flag, callback);
+         },
+     }"
      @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
        clearTimeout(window.__docToast);
        window.__docToast = setTimeout(() => toast = false, 3000)">
@@ -259,14 +267,12 @@
             <td style="padding:14px 24px;">
               <div style="display:flex; gap:8px; align-items:center;">
                 <button type="button"
-                        wire:click="saveDocumentEdit"
-                        wire:loading.attr="disabled"
-                        wire:target="saveDocumentEdit"
+                        x-bind:disabled="saveDocumentEditSubmitting"
+                        x-on:click="runWire('saveDocumentEditSubmitting', () => $wire.saveDocumentEdit())"
                   style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
                          padding:4px 10px; background:#185FA5; color:#ffffff;
                          cursor:pointer;">
-                  <span wire:loading.remove wire:target="saveDocumentEdit">Save</span>
-                  <span wire:loading wire:target="saveDocumentEdit">Saving…</span>
+                  <x-loading.busy-button alpine-busy="saveDocumentEditSubmitting" idle-label="Save" busy-label="Saving…" />
                 </button>
                 <button type="button" wire:click="cancelEditDocument"
                   style="font-size:11px; color:#6b7280; background:none;
@@ -368,10 +374,11 @@
               <option value="Other">Other</option>
             </select>
             <div class="flex gap-2">
-              <button type="button" wire:click="saveDocumentEdit" wire:loading.attr="disabled" wire:target="saveDocumentEdit"
+              <button type="button"
+                      x-bind:disabled="saveDocumentEditSubmitting"
+                      x-on:click="runWire('saveDocumentEditSubmitting', () => $wire.saveDocumentEdit())"
                 class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#185FA5;">
-                <span wire:loading.remove wire:target="saveDocumentEdit">Save</span>
-                <span wire:loading wire:target="saveDocumentEdit">Saving…</span>
+                <x-loading.busy-button alpine-busy="saveDocumentEditSubmitting" idle-label="Save" busy-label="Saving…" />
               </button>
               <button type="button" wire:click="cancelEditDocument"
                 class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>

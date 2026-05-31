@@ -1,7 +1,15 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
-     x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
+     x-data="{
+         patientInfoToast: false,
+         patientInfoToastMsg: '',
+         saveTemplateSubmitting: false,
+         deleteTemplateSubmitting: false,
+         runWire(flag, callback) {
+             return window.tlRunWire(this, flag, callback);
+         },
+     }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
 
     <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
@@ -56,9 +64,11 @@
                             <td style="padding:14px 24px; text-align:right; white-space:nowrap;">
                                 @if ($deletingTemplateId === $template->id)
                                     <span style="font-size:12px; color:#6b7280; margin-right:8px;">Delete?</span>
-                                    <button type="button" wire:click="deleteTemplate"
+                                    <button type="button"
+                                            x-bind:disabled="deleteTemplateSubmitting"
+                                            x-on:click="runWire('deleteTemplateSubmitting', () => $wire.deleteTemplate())"
                                         style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer; margin-right:4px;">
-                                        Yes
+                                        <x-loading.busy-button alpine-busy="deleteTemplateSubmitting" idle-label="Yes" busy-label="Deleting…" />
                                     </button>
                                     <button type="button" wire:click="cancelDelete"
                                         style="font-size:11px; color:#6b7280; background:none; border:1px solid #e5e7eb; border-radius:6px; padding:4px 10px; cursor:pointer;">
@@ -220,10 +230,12 @@
                     style="font-size:13px; color:#6b7280; background:none; border:none; cursor:pointer; padding:8px 16px;">
                     Cancel
                 </button>
-                <button type="button" wire:click="saveTemplate"
+                <button type="button"
+                        x-bind:disabled="saveTemplateSubmitting"
+                        x-on:click="runWire('saveTemplateSubmitting', () => $wire.saveTemplate())"
                     class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                     style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:9px 24px; cursor:pointer;">
-                    Save Template
+                    <x-loading.busy-button alpine-busy="saveTemplateSubmitting" idle-label="Save Template" busy-label="Saving…" />
                 </button>
             </div>
         </div>

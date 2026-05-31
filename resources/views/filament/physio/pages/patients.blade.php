@@ -19,6 +19,12 @@
             patientSearchSubmitting: false,
             patientCreateSubmitting: false,
             patientStateSubmitting: false,
+            addExistingPatientSubmitting: false,
+            forceCreateStateSubmitting: false,
+            createPatientDirectlySubmitting: false,
+            runWire(flag, callback) {
+                return window.tlRunWire(this, flag, callback);
+            },
             submitPatientSearch() {
                 if (this.patientSearchSubmitting) return;
                 this.patientSearchSubmitting = true;
@@ -38,6 +44,9 @@
                 this.patientSearchSubmitting = false;
                 this.patientCreateSubmitting = false;
                 this.patientStateSubmitting = false;
+                this.addExistingPatientSubmitting = false;
+                this.forceCreateStateSubmitting = false;
+                this.createPatientDirectlySubmitting = false;
             },
         }"
         x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"

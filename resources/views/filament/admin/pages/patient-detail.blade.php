@@ -25,6 +25,10 @@
             disableModalOpen: @entangle('showDisableModal'),
             disableSubmitting: false,
             enableSubmitting: false,
+            saveIdentitySubmitting: false,
+            runWire(flag, callback) {
+                return window.tlRunWire(this, flag, callback);
+            },
             openDisableModal() { this.disableModalOpen = true; },
             closeDisableModal() {
                 if (this.disableSubmitting) return;
@@ -187,7 +191,12 @@
                                 </div>
                                 <div class="patient-detail__edit-actions">
                                     <button type="button" class="patient-detail__btn patient-detail__btn--secondary" wire:click="cancelEditIdentity">Cancel</button>
-                                    <button type="button" class="patient-detail__btn patient-detail__btn--primary" wire:click="saveIdentity" wire:loading.attr="disabled">Save</button>
+                                    <button type="button"
+                                            class="patient-detail__btn patient-detail__btn--primary"
+                                            x-bind:disabled="saveIdentitySubmitting"
+                                            x-on:click="runWire('saveIdentitySubmitting', () => $wire.saveIdentity())">
+                                        <x-loading.busy-button alpine-busy="saveIdentitySubmitting" idle-label="Save" busy-label="Saving…" />
+                                    </button>
                                 </div>
                             @else
                                 <dl class="patient-detail__kv-grid">

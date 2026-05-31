@@ -4,7 +4,16 @@
   href="{{ asset('css/filament/Physio/Patient/patientMedicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientMedicalHistory.css')) }}">
 
 <div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
-     x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
+     x-data="{
+         patientInfoToast: false,
+         patientInfoToastMsg: '',
+         saveSubmitting: false,
+         updateSubmitting: false,
+         deleteSubmitting: false,
+         runWire(flag, callback) {
+             return window.tlRunWire(this, flag, callback);
+         },
+     }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
   <div
     x-show="patientInfoToast"
@@ -129,10 +138,14 @@
             </td>
             <td style="padding:8px 12px;">
               <div style="display:flex; gap:6px;">
-                <button type="button" wire:click="update"
+                <button type="button"
+                        x-bind:disabled="updateSubmitting"
+                        x-on:click="runWire('updateSubmitting', () => $wire.update())"
                   style="font-size:11px; color:#ffffff; background:#185FA5;
                          border:none; border-radius:6px;
-                         padding:4px 10px; cursor:pointer;">Save</button>
+                         padding:4px 10px; cursor:pointer;">
+                  <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
+                </button>
                 <button type="button" wire:click="cancelEdit"
                   style="font-size:11px; color:#6b7280; background:none;
                          border:none; cursor:pointer;">Cancel</button>
@@ -150,10 +163,14 @@
             </td>
             <td style="padding:12px;">
               <div style="display:flex; gap:6px;">
-                <button type="button" wire:click="delete"
+                <button type="button"
+                        x-bind:disabled="deleteSubmitting"
+                        x-on:click="runWire('deleteSubmitting', () => $wire.delete())"
                   style="font-size:11px; color:#ffffff; background:#dc2626;
                          border:none; border-radius:6px;
-                         padding:4px 10px; cursor:pointer;">Delete</button>
+                         padding:4px 10px; cursor:pointer;">
+                  <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                </button>
                 <button type="button" wire:click="cancelDelete"
                   style="font-size:11px; color:#6b7280; background:none;
                          border:none; cursor:pointer;">Cancel</button>
@@ -261,10 +278,14 @@
           </td>
           <td style="padding:8px 12px;">
             <div style="display:flex; gap:6px;">
-              <button type="button" wire:click="save"
+              <button type="button"
+                      x-bind:disabled="saveSubmitting"
+                      x-on:click="runWire('saveSubmitting', () => $wire.save())"
                 style="font-size:11px; color:#ffffff; background:#185FA5;
                        border:none; border-radius:6px;
-                       padding:4px 10px; cursor:pointer;">Save</button>
+                       padding:4px 10px; cursor:pointer;">
+                <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+              </button>
               <button type="button" wire:click="cancelAdd"
                 style="font-size:11px; color:#6b7280; background:none;
                        border:none; cursor:pointer;">Cancel</button>

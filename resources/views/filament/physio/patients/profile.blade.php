@@ -43,6 +43,16 @@
             deletePatientConfirmText: '',
             exportModalOpen: false,
             exportSubmitting: false,
+            savePatientInfoSubmitting: false,
+            saveReferralSubmitting: false,
+            updateMedicationSubmitting: false,
+            deleteMedicationSubmitting: false,
+            saveMedicationSubmitting: false,
+            saveNoteSubmitting: false,
+            saveBookingSubmitting: false,
+            runWire(flag, callback) {
+                return window.tlRunWire(this, flag, callback);
+            },
             openExportModal() {
                 if (this.exportSubmitting) return;
                 this.exportModalOpen = true;
@@ -520,11 +530,14 @@
                         @endif
                     </div>
                     <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-                        <button type="button" wire:click="cancelPatientInfo" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
+                        <button type="button" wire:click="cancelPatientInfo" x-bind:disabled="savePatientInfoSubmitting" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
                             Cancel
                         </button>
-                        <button type="button" wire:click="savePatientInfo" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; font-weight: 500; color: #ffffff; background: #185fa5; border: none; border-radius: 8px; padding: 8px 20px; cursor: pointer;">
-                            Save changes
+                        <button type="button"
+                                x-bind:disabled="savePatientInfoSubmitting"
+                                x-on:click="runWire('savePatientInfoSubmitting', () => $wire.savePatientInfo())"
+                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; font-weight: 500; color: #ffffff; background: #185fa5; border: none; border-radius: 8px; padding: 8px 20px; cursor: pointer;">
+                            <x-loading.busy-button alpine-busy="savePatientInfoSubmitting" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 @else
@@ -743,11 +756,14 @@
                     </div>
 
                     <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelReferral" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                        <button type="button" wire:click="cancelReferral" x-bind:disabled="saveReferralSubmitting" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
                             Cancel
                         </button>
-                        <button type="button" wire:click="saveReferral" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
-                            Save changes
+                        <button type="button"
+                                x-bind:disabled="saveReferralSubmitting"
+                                x-on:click="runWire('saveReferralSubmitting', () => $wire.saveReferral())"
+                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
+                            <x-loading.busy-button alpine-busy="saveReferralSubmitting" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </div>
@@ -806,8 +822,13 @@
                                     </td>
                                     <td style="padding:8px;">
                                         <div style="display:flex; gap:6px;">
-                                            <button type="button" wire:click="updateMedication" wire:loading.attr="disabled" style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Save</button>
-                                            <button type="button" wire:click="cancelEditMedication" wire:loading.attr="disabled" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                            <button type="button"
+                                                    x-bind:disabled="updateMedicationSubmitting"
+                                                    x-on:click="runWire('updateMedicationSubmitting', () => $wire.updateMedication())"
+                                                    style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                                                <x-loading.busy-button alpine-busy="updateMedicationSubmitting" idle-label="Save" busy-label="Saving…" />
+                                            </button>
+                                            <button type="button" wire:click="cancelEditMedication" x-bind:disabled="updateMedicationSubmitting" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -822,8 +843,13 @@
                                     </td>
                                     <td style="padding:8px;">
                                         <div style="display:flex; gap:6px;">
-                                            <button type="button" wire:click="deleteMedication" wire:loading.attr="disabled" style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Delete</button>
-                                            <button type="button" wire:click="cancelDeleteMedication" wire:loading.attr="disabled" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                            <button type="button"
+                                                    x-bind:disabled="deleteMedicationSubmitting"
+                                                    x-on:click="runWire('deleteMedicationSubmitting', () => $wire.deleteMedication())"
+                                                    style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                                                <x-loading.busy-button alpine-busy="deleteMedicationSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                                            </button>
+                                            <button type="button" wire:click="cancelDeleteMedication" x-bind:disabled="deleteMedicationSubmitting" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -887,8 +913,13 @@
                                 </td>
                                 <td style="padding:8px;">
                                     <div style="display:flex; gap:6px;">
-                                        <button type="button" wire:click="saveMedication" wire:loading.attr="disabled" style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">Save</button>
-                                        <button type="button" wire:click="cancelAddMedication" wire:loading.attr="disabled" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                        <button type="button"
+                                                x-bind:disabled="saveMedicationSubmitting"
+                                                x-on:click="runWire('saveMedicationSubmitting', () => $wire.saveMedication())"
+                                                style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                                            <x-loading.busy-button alpine-busy="saveMedicationSubmitting" idle-label="Save" busy-label="Saving…" />
+                                        </button>
+                                        <button type="button" wire:click="cancelAddMedication" x-bind:disabled="saveMedicationSubmitting" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
                                     </div>
                                 </td>
                             </tr>
@@ -927,11 +958,14 @@
                     @enderror
 
                     <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelNote" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                        <button type="button" wire:click="cancelNote" x-bind:disabled="saveNoteSubmitting" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
                             Cancel
                         </button>
-                        <button type="button" wire:click="saveNote" wire:loading.attr="disabled" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
-                            Save changes
+                        <button type="button"
+                                x-bind:disabled="saveNoteSubmitting"
+                                x-on:click="runWire('saveNoteSubmitting', () => $wire.saveNote())"
+                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
+                            <x-loading.busy-button alpine-busy="saveNoteSubmitting" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </div>
@@ -1219,20 +1253,15 @@
                     Cancel
                 </button>
                 <button
-                    wire:click="saveBooking"
-                    wire:loading.attr="disabled"
-                    wire:target="saveBooking"
+                    type="button"
+                    x-bind:disabled="saveBookingSubmitting"
+                    x-on:click="runWire('saveBookingSubmitting', () => $wire.saveBooking())"
                     style="flex:2;padding:9px;font-size:13px;
                            background:#1a7abf;border:none;
                            border-radius:8px;cursor:pointer;
                            color:#ffffff;font-weight:500;"
                 >
-                    <span wire:loading.remove wire:target="saveBooking">
-                        Save appointment
-                    </span>
-                    <span wire:loading wire:target="saveBooking">
-                        Saving...
-                    </span>
+                    <x-loading.busy-button alpine-busy="saveBookingSubmitting" idle-label="Save appointment" busy-label="Saving…" />
                 </button>
             </div>
 

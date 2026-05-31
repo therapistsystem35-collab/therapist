@@ -171,8 +171,8 @@
             <div class="modal-actions">
                 <button type="button" class="secondary-btn" x-bind:disabled="saving" x-on:click="!saving && closeModal()">Cancel</button>
                 <button type="submit" class="primary-btn" x-bind:disabled="saving" x-bind:aria-busy="saving">
-                    <span x-show="!saving" x-text="editingId ? 'Save Changes' : 'Create Exercise'"></span>
-                    <span x-show="saving" x-cloak>Saving…</span>
+                    <span class="tl-loading-busy-label" x-show="!saving" x-text="editingId ? 'Save Changes' : 'Create Exercise'"></span>
+                    <span class="tl-loading-busy-label" x-show="saving" x-cloak>Saving…</span>
                 </button>
             </div>
         </form>

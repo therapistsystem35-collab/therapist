@@ -13,7 +13,17 @@
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
 <div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
-     x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
+     x-data="{
+         patientInfoToast: false,
+         patientInfoToastMsg: '',
+         saveSessionSubmitting: false,
+         updateExerciseSubmitting: false,
+         removeExerciseSubmitting: false,
+         saveExerciseSubmitting: false,
+         runWire(flag, callback) {
+             return window.tlRunWire(this, flag, callback);
+         },
+     }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
   <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
        style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
@@ -252,15 +262,14 @@
                border:none; cursor:pointer; padding:6px 12px;">
         Cancel
       </button>
-      <button wire:click="saveSession"
-              wire:loading.attr="disabled"
-              wire:target="saveSession"
+      <button type="button"
+              x-bind:disabled="saveSessionSubmitting"
+              x-on:click="runWire('saveSessionSubmitting', () => $wire.saveSession())"
         class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
         style="font-size:13px; font-weight:500; color:#ffffff;
                background:#185FA5; border:none; border-radius:8px;
                padding:8px 20px; cursor:pointer;">
-        <span wire:loading.remove wire:target="saveSession">Save changes</span>
-        <span wire:loading wire:target="saveSession">Saving…</span>
+        <x-loading.busy-button alpine-busy="saveSessionSubmitting" idle-label="Save changes" busy-label="Saving…" />
       </button>
     </div>
     @endif
@@ -382,14 +391,13 @@
             </td>
             <td style="padding:8px 12px;">
               <div style="display:flex; gap:6px;">
-                <button wire:click="updateExercise"
-                        wire:loading.attr="disabled"
-                        wire:target="updateExercise"
+                <button type="button"
+                        x-bind:disabled="updateExerciseSubmitting"
+                        x-on:click="runWire('updateExerciseSubmitting', () => $wire.updateExercise())"
                   style="font-size:11px; color:#ffffff; background:#185FA5;
                          border:none; border-radius:6px;
                          padding:4px 10px; cursor:pointer;">
-                  <span wire:loading.remove wire:target="updateExercise">Save</span>
-                  <span wire:loading wire:target="updateExercise">Saving…</span>
+                  <x-loading.busy-button alpine-busy="updateExerciseSubmitting" idle-label="Save" busy-label="Saving…" />
                 </button>
                 <button wire:click="cancelEditExercise"
                   style="font-size:11px; color:#6b7280; background:none;
@@ -409,14 +417,13 @@
             </td>
             <td style="padding:12px;">
               <div style="display:flex; gap:6px;">
-                <button wire:click="removeExercise"
-                        wire:loading.attr="disabled"
-                        wire:target="removeExercise"
+                <button type="button"
+                        x-bind:disabled="removeExerciseSubmitting"
+                        x-on:click="runWire('removeExerciseSubmitting', () => $wire.removeExercise())"
                   style="font-size:11px; color:#ffffff; background:#dc2626;
                          border:none; border-radius:6px;
                          padding:4px 10px; cursor:pointer;">
-                  <span wire:loading.remove wire:target="removeExercise">Remove</span>
-                  <span wire:loading wire:target="removeExercise">Removing…</span>
+                  <x-loading.busy-button alpine-busy="removeExerciseSubmitting" idle-label="Remove" busy-label="Removing…" />
                 </button>
                 <button wire:click="cancelRemoveExercise"
                   style="font-size:11px; color:#6b7280; background:none;
@@ -538,14 +545,13 @@
           </td>
           <td style="padding:8px 12px;">
             <div style="display:flex; gap:6px;">
-              <button wire:click="saveExercise"
-                      wire:loading.attr="disabled"
-                      wire:target="saveExercise"
+              <button type="button"
+                      x-bind:disabled="saveExerciseSubmitting"
+                      x-on:click="runWire('saveExerciseSubmitting', () => $wire.saveExercise())"
                 style="font-size:11px; color:#ffffff; background:#185FA5;
                        border:none; border-radius:6px;
                        padding:4px 10px; cursor:pointer;">
-                <span wire:loading.remove wire:target="saveExercise">Save</span>
-                <span wire:loading wire:target="saveExercise">Saving…</span>
+                <x-loading.busy-button alpine-busy="saveExerciseSubmitting" idle-label="Save" busy-label="Saving…" />
               </button>
               <button wire:click="cancelAddExercise"
                 style="font-size:11px; color:#6b7280; background:none;
@@ -624,7 +630,13 @@
   <template x-teleport="body">
     <div
       class="tl-modal-overlay"
-      x-data="{ confirmText: '' }"
+      x-data="{
+          confirmText: '',
+          deleteSessionSubmitting: false,
+          runWire(flag, callback) {
+              return window.tlRunWire(this, flag, callback);
+          },
+      }"
       x-bind:class="{ 'is-open': $wire.showDeleteSessionModal }"
       x-cloak
       x-on:close-delete-session-modal.window="confirmText = ''"
@@ -672,17 +684,14 @@
           </button>
           <button
             type="button"
-            wire:click="deleteSession"
-            wire:loading.attr="disabled"
-            wire:target="deleteSession"
-            x-bind:disabled="confirmText !== 'DELETE'"
+            x-bind:disabled="confirmText !== 'DELETE' || deleteSessionSubmitting"
+            x-on:click="runWire('deleteSessionSubmitting', () => $wire.deleteSession())"
             class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             x-bind:style="confirmText === 'DELETE'
                 ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
                 : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
           >
-            <span wire:loading.remove wire:target="deleteSession">Delete Session</span>
-            <span wire:loading wire:target="deleteSession">Deleting…</span>
+            <x-loading.busy-button alpine-busy="deleteSessionSubmitting" idle-label="Delete Session" busy-label="Deleting…" />
           </button>
         </div>
       </div>
