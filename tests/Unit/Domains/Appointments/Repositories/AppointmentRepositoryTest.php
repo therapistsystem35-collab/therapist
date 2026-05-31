@@ -556,6 +556,83 @@ describe('countUniquePatientsForWeek', function () {
     });
 });
 
+describe('countForDate', function () {
+
+    it('returns every non-cancelled appointment on the date', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'missed']);
+        // Cancelled rows stay in the table but should not bloat the today tile.
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '12:00:00', 'status' => 'cancelled']);
+
+        expect($this->repo->countForDate($t->id, '2026-06-01'))->toBe(3);
+    });
+
+    it('ignores other dates and other therapists', function () {
+        [$t1] = repoMakeTherapist();
+        [$t2] = repoMakeTherapist();
+        $p1   = repoMakePatient($t1);
+        $p2   = repoMakePatient($t2);
+
+        repoMakeAppt($t1, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
+        // Wrong date.
+        repoMakeAppt($t1, $p1, ['date' => '2026-06-02', 'time' => '09:00:00']);
+        // Same date but a different therapist.
+        repoMakeAppt($t2, $p2, ['date' => '2026-06-01', 'time' => '10:00:00']);
+
+        expect($this->repo->countForDate($t1->id, '2026-06-01'))->toBe(1);
+    });
+});
+
+describe('countForRange', function () {
+
+    it('counts every row in the inclusive range when status is null', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        // Inside the range — every status counted.
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-04', 'time' => '09:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-07', 'time' => '09:00:00', 'status' => 'cancelled']);
+        // Outside the range — excluded.
+        repoMakeAppt($t, $p, ['date' => '2026-06-08', 'time' => '09:00:00', 'status' => 'scheduled']);
+
+        expect($this->repo->countForRange($t->id, '2026-06-01', '2026-06-07'))->toBe(3);
+    });
+
+    it('narrows by status when one is supplied', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'scheduled']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-03', 'time' => '09:00:00', 'status' => 'completed']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-04', 'time' => '09:00:00', 'status' => 'cancelled']);
+
+        expect($this->repo->countForRange(
+            therapistId: $t->id,
+            start:       '2026-06-01',
+            end:         '2026-06-07',
+            status:      'scheduled',
+        ))->toBe(2);
+    });
+
+    it('scopes to the therapist', function () {
+        [$t1] = repoMakeTherapist();
+        [$t2] = repoMakeTherapist();
+        $p1   = repoMakePatient($t1);
+        $p2   = repoMakePatient($t2);
+
+        repoMakeAppt($t1, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
+        repoMakeAppt($t2, $p2, ['date' => '2026-06-02', 'time' => '09:00:00']);
+
+        expect($this->repo->countForRange($t1->id, '2026-06-01', '2026-06-07'))->toBe(1);
+    });
+});
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Status + patient filter on getForDate
 // ═════════════════════════════════════════════════════════════════════════════

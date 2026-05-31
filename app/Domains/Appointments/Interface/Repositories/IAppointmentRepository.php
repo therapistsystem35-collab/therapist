@@ -67,4 +67,25 @@ interface IAppointmentRepository
         string $start,
         string $end
     ): int;
+
+    /**
+     * Stat-card count: every non-cancelled appointment that lands on
+     * $date for $therapistId. Cancelled rows stay in the table for
+     * audit purposes but never count against the "today's plan" tile —
+     * they're noise to the therapist's working day.
+     */
+    public function countForDate(int $therapistId, string $date): int;
+
+    /**
+     * Stat-card count: appointments inside the inclusive [$start, $end]
+     * date range, optionally restricted to a single status. Powers the
+     * "remaining this week" tile (today → Saturday filtered to
+     * 'scheduled') without forcing every caller to roll its own query.
+     */
+    public function countForRange(
+        int     $therapistId,
+        string  $start,
+        string  $end,
+        ?string $status = null,
+    ): int;
 }

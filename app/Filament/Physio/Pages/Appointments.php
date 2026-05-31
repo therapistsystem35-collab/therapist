@@ -19,12 +19,16 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Sessions\Models\WorkoutSession;
 use BackedEnum;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class Appointments extends Page
@@ -56,12 +60,34 @@ class Appointments extends Page
     }
 
     // ─── View state (Alpine controls these — Livewire holds for SSR) ───────────
-    public string $calendarView = 'month'; // month | week | day
+    // Default is `day` because therapists open this page asking "what's next
+    // today?" — landing on the month grid forced an extra click on every
+    // session. mount() also overrides $currentDay so the day view starts
+    // pinned to today regardless of how stale the property defaults are.
+    public string $calendarView = 'day'; // month | week | day
 
     // ─── Navigation state ────────────────────────────────────────────────────
+    // These literals exist purely as PHP-level fallbacks; mount() always
+    // rewrites them to today before the first render.
     public int $currentYear  = 2026;
     public int $currentMonth = 5;
     public int $currentDay   = 26;
+
+    /**
+     * Pin the calendar to today + day view on first render.
+     *
+     * Called once per Livewire lifecycle (Filament's full-page mount), so
+     * later navigation (`navigatePrev`, `switchToDay`, etc.) keeps the
+     * therapist's chosen day — only the initial load is forced to today.
+     */
+    public function mount(): void
+    {
+        $today              = Carbon::now();
+        $this->currentYear  = (int) $today->year;
+        $this->currentMonth = (int) $today->month;
+        $this->currentDay   = (int) $today->day;
+        $this->calendarView = 'day';
+    }
 
     // ─── Search / filter ──────────────────────────────────────────────────────
     public string $statusFilter = 'all';
@@ -138,61 +164,62 @@ class Appointments extends Page
         return (int) auth()->user()->therapistProfile->id;
     }
 
-    // ─── Stat card helpers — cached for 60s per therapist ─────────────────────
+    // ─── Stat card helpers — cached for 30s per therapist ─────────────────────
+    // Therapist UX feedback: the three "this week" tiles told the wrong
+    // story — full-week totals (Mon-Sun) didn't tell the therapist what
+    // *remained* on their plate. The new tiles are: today's plan, the
+    // scheduled rows still ahead this week (Sun-Sat to match the calendar
+    // grid), and the missed-this-week count that flags lapsed sessions
+    // needing a reschedule. 30s TTL keeps the dashboard responsive
+    // immediately after a status change while still amortizing the COUNT(*)
+    // queries across the typical render storm of a busy clinic.
 
-    public function getWeekSessionsCount(): int
+    public function getTodayCount(): int
     {
-        $tid                  = $this->therapistId();
-        [$weekStart, $weekEnd] = $this->currentWeekBounds();
+        $tid   = $this->therapistId();
+        $today = Carbon::now()->format('Y-m-d');
 
-        // cast: Redis / file cache stores scalars as strings — unwrap to int.
         return (int) cache()->remember(
-            "therapist:{$tid}:appt_week_sessions",
-            60,
-            fn (): int => $this->repository->countForWeek($tid, $weekStart, $weekEnd),
+            "therapist:{$tid}:appt_today_count",
+            Carbon::now()->addSeconds(30),
+            fn (): int => $this->repository->countForDate($tid, $today),
         );
     }
 
-    public function getPatientsThisWeekCount(): int
+    public function getRemainingWeekCount(): int
     {
-        $tid                  = $this->therapistId();
-        [$weekStart, $weekEnd] = $this->currentWeekBounds();
+        $tid     = $this->therapistId();
+        $today   = Carbon::now()->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
-            "therapist:{$tid}:appt_week_patients",
-            60,
-            fn (): int => $this->repository->countUniquePatientsForWeek($tid, $weekStart, $weekEnd),
-        );
-    }
-
-    public function getCancelledThisWeekCount(): int
-    {
-        $tid                  = $this->therapistId();
-        [$weekStart, $weekEnd] = $this->currentWeekBounds();
-
-        return (int) cache()->remember(
-            "therapist:{$tid}:appt_week_cancelled",
-            60,
-            fn (): int => $this->repository->countByStatusForWeek(
-                $tid,
-                AppointmentStatus::Cancelled,
-                $weekStart,
-                $weekEnd,
+            "therapist:{$tid}:appt_remaining_week",
+            Carbon::now()->addSeconds(30),
+            fn (): int => $this->repository->countForRange(
+                therapistId: $tid,
+                start:       $today,
+                end:         $weekEnd,
+                status:      AppointmentStatus::Scheduled->value,
             ),
         );
     }
 
-    /**
-     * @return array{0:string,1:string}  Monday and Sunday of the current week.
-     */
-    private function currentWeekBounds(): array
+    public function getMissedWeekCount(): int
     {
-        $today = Carbon::now();
+        $tid       = $this->therapistId();
+        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
+        $weekEnd   = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
-        return [
-            $today->copy()->startOfWeek(Carbon::MONDAY)->toDateString(),
-            $today->copy()->endOfWeek(Carbon::SUNDAY)->toDateString(),
-        ];
+        return (int) cache()->remember(
+            "therapist:{$tid}:appt_missed_week",
+            Carbon::now()->addSeconds(30),
+            fn (): int => $this->repository->countByStatusForWeek(
+                therapistId: $tid,
+                status:      AppointmentStatus::Missed,
+                start:       $weekStart,
+                end:         $weekEnd,
+            ),
+        );
     }
 
     // ─── Patient live search ─────────────────────────────────────────────────
@@ -359,77 +386,85 @@ class Appointments extends Page
     }
 
     /**
-     * Returns 7 day columns for the weekly view.
-     * Each column: ['date','label','dayNum','isToday','appointments'].
+     * Returns 7 day columns for the weekly view with full overlap-column layout.
+     * Every appointment gets its own block — none are hidden.
+     * Appointments at different times appear as separate positioned blocks.
+     * Appointments that genuinely overlap in time are split into side-by-side
+     * columns using the same greedy algorithm as getDayAppointmentsWithColumns().
+     *
+     * @return array<int, array{
+     *     date: string, label: string, dayNum: int, isToday: bool,
+     *     positioned: array<int, array{appointment: mixed, column: int, totalColumns: int}>
+     * }>
      */
-    public function getWeekColumns(): array
+    public function getWeekColumnsWithPositions(): array
     {
         $date      = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
-        $sunday    = $date->copy()->startOfWeek(Carbon::SUNDAY);
-        $saturday  = $sunday->copy()->addDays(6);
-        $today     = Carbon::now()->toDateString();
+        $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
 
         $appointments = $this->repository->getForRange(
             therapistId: $this->therapistId(),
-            start:       $sunday->toDateString(),
-            end:         $saturday->toDateString(),
+            start:       $weekStart->format('Y-m-d'),
+            end:         $weekStart->copy()->addDays(6)->format('Y-m-d'),
             status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
-            patientId:   $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+            patientId:   $this->toolbarSelectedPatientId > 0
+                             ? $this->toolbarSelectedPatientId : null,
         );
 
-        $byDate = $appointments->groupBy(
-            fn ($a) => $a->date->format('Y-m-d'),
-        );
+        $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
+        $today  = Carbon::now()->toDateString();
 
         $cols = [];
         for ($i = 0; $i < 7; $i++) {
-            $d  = $sunday->copy()->addDays($i);
+            $d  = $weekStart->copy()->addDays($i);
             $ds = $d->format('Y-m-d');
 
+            $dayAppts = $byDate->get($ds, collect())->sortBy('time')->values()->all();
+
+            $columns    = [];
+            $positioned = [];
+
+            foreach ($dayAppts as $appt) {
+                [$hh, $mm] = array_map('intval', explode(':', substr((string) $appt->time, 0, 5)));
+                $startMin  = $hh * 60 + $mm;
+                $endMin    = $startMin + (int) $appt->duration;
+
+                $assigned = -1;
+                foreach ($columns as $colIdx => $colEndMin) {
+                    if ($startMin >= $colEndMin) {
+                        $assigned         = $colIdx;
+                        $columns[$colIdx] = $endMin;
+                        break;
+                    }
+                }
+                if ($assigned === -1) {
+                    $assigned          = count($columns);
+                    $columns[$assigned] = $endMin;
+                }
+
+                $positioned[] = [
+                    'appointment' => $appt,
+                    'column'      => $assigned,
+                ];
+            }
+
+            $totalColumns = max(1, count($columns));
+
+            $positioned = array_map(
+                fn ($item) => array_merge($item, ['totalColumns' => $totalColumns]),
+                $positioned,
+            );
+
             $cols[] = [
-                'date'         => $ds,
-                'label'        => $d->format('D'),
-                'dayNum'       => (int) $d->day,
-                'isToday'      => $ds === $today,
-                'appointments' => $byDate->get($ds, collect())->values(),
+                'date'       => $ds,
+                'label'      => $d->format('D'),
+                'dayNum'     => (int) $d->day,
+                'isToday'    => $ds === $today,
+                'positioned' => $positioned,
             ];
         }
 
         return $cols;
-    }
-
-    /**
-     * Week view rendering helper.
-     *
-     * The week grid is narrow (one column ≈ 1/7 of the page) so we cannot
-     * physically lay out side-by-side overlapping appointments the way the
-     * day view does. Instead each column shows the first appointment and a
-     * `+N more` badge linking to the day view, where the side-by-side
-     * algorithm handles full disambiguation.
-     *
-     * Returns the same structure as getWeekColumns() with two extra keys:
-     *   - visibleAppointments: array<int, AppointmentSchedule>  (max 1)
-     *   - overflowCount: int                                    (>= 0)
-     *
-     * @return array<int, array{
-     *     date:string, label:string, dayNum:int, isToday:bool,
-     *     appointments: \Illuminate\Support\Collection,
-     *     visibleAppointments: array,
-     *     overflowCount: int,
-     * }>
-     */
-    public function getWeekColumnsGrouped(): array
-    {
-        return array_map(static function (array $col): array {
-            $appts    = $col['appointments']->all();
-            $visible  = array_slice($appts, 0, 1);
-            $overflow = max(0, count($appts) - count($visible));
-
-            return $col + [
-                'visibleAppointments' => $visible,
-                'overflowCount'       => $overflow,
-            ];
-        }, $this->getWeekColumns());
     }
 
     /**
@@ -544,6 +579,51 @@ class Appointments extends Page
     }
 
     /**
+     * Open the slide-over with the date pre-filled to a specific day.
+     *
+     * Surfaces from the month grid: each `.m-cell` exposes a "+" affordance
+     * that fires this method with the cell's `Y-m-d` key, so the therapist
+     * can book any visible day without first navigating into the day view.
+     *
+     * The date is parsed defensively — Livewire payloads are client-side
+     * editable, and `Carbon::createFromFormat` guarantees we never persist
+     * a free-form string into `$newDate` (which is later DTO-validated as
+     * `date_format:Y-m-d` on save). Bad input is silently ignored: the
+     * slide-over simply doesn't open, matching the no-op behavior of an
+     * untrusted client poke.
+     */
+    public function openSlideoverForDate(string $date): void
+    {
+        try {
+            $parsed = Carbon::createFromFormat('Y-m-d', $date);
+        } catch (Throwable) {
+            return;
+        }
+
+        if ($parsed === false) {
+            return;
+        }
+
+        $this->reset(
+            'newPatient',
+            'selectedPatientId',
+            'newCaseId',
+            'newNotes',
+            'editingPatientName',
+            'patientSearchResults',
+        );
+
+        $this->isEditing     = false;
+        $this->editingApptId = '';
+
+        $this->newDate       = $parsed->format('Y-m-d');
+        $this->newTime       = '09:00';
+        $this->newDuration   = '45';
+        $this->newType       = AppointmentType::FollowUp->value;
+        $this->showSlideover = true;
+    }
+
+    /**
      * Open the slide-over in edit mode for an existing appointment.
      *
      * Accepts an EncryptedId-encoded string so the raw integer id never
@@ -582,12 +662,12 @@ class Appointments extends Page
         // Pre-fill the form with the existing values. Patient is intentionally
         // NOT bound to selectedPatientId — the edit form keeps patient
         // read-only because patient_id is immutable on an appointment.
-        $this->newDate     = $appt->date->format('Y-m-d');
-        $this->newTime     = substr((string) $appt->time, 0, 5);
-        $this->newDuration = (string) $appt->duration;
-        $this->newType     = $appt->type->value;
-        $this->newCaseId   = (int) ($appt->injury_id ?? 0);
-        $this->newNotes    = (string) ($appt->notes ?? '');
+        $this->newDate       = $appt->date->format('Y-m-d');
+        $this->newTime       = substr((string) $appt->time, 0, 5);
+        $this->newDuration   = (string) $appt->duration;
+        $this->newType       = $appt->type->value;
+        $this->newCaseId     = (int) ($appt->injury_id ?? 0);
+        $this->newNotes      = (string) ($appt->notes ?? '');
 
         $this->editingPatientName = trim(
             ($appt->patient?->user?->first_name ?? '')
@@ -665,14 +745,14 @@ class Appointments extends Page
             );
 
             $data = new CreateAppointmentData(
-                therapistId: $this->therapistId(),
-                patientId:   $this->selectedPatientId,
-                date:        $this->newDate,
-                time:        $this->newTime . ':00',
-                duration:    (int) $this->newDuration,
-                type:        AppointmentType::from($this->newType),
-                injuryId:    $this->newCaseId > 0 ? $this->newCaseId : null,
-                notes:       blank($this->newNotes) ? null : trim($this->newNotes),
+                therapistId:   $this->therapistId(),
+                patientId:     $this->selectedPatientId,
+                date:          $this->newDate,
+                time:          $this->newTime . ':00',
+                duration:      (int) $this->newDuration,
+                type:          AppointmentType::from($this->newType),
+                injuryId:      $this->newCaseId > 0 ? $this->newCaseId : null,
+                notes:         blank($this->newNotes) ? null : trim($this->newNotes),
             );
 
             app(CreateAppointmentAction::class)->execute($data);
@@ -757,13 +837,153 @@ class Appointments extends Page
             return null;
         }
 
+        // Phone is opt-in on the user table (nullable) and is NOT in the
+        // repository's default `getForRange`/`getForDate` projection — we
+        // pull it here, on the detail modal load only, so the rest of the
+        // calendar grid keeps the leaner select. The detail modal's tap-to-
+        // call link reads `$detail->patient->user->phone` directly.
         return $this->repository->findForTherapist(
             $this->detailApptId,
             $this->therapistId(),
         )?->loadMissing([
-            'patient.user:id,first_name,last_name',
-            'injury:id,title',
+            'patient.user:id,first_name,last_name,phone',
+            'injury:id,user_id,title,status',
         ]);
+    }
+
+    // ─── Clinical context for the detail modal ───────────────────────────────
+    // The therapist asked for a "where did we leave off" surface inside the
+    // detail modal so they don't have to context-switch to the patient profile
+    // before a session. Both helpers below run direct Eloquent queries from
+    // the page on purpose: this is a UI presentation lookup, not a domain
+    // operation, and threading it through a repository would force two new
+    // cross-domain interfaces (Sessions, Appointments) for read-only
+    // metadata that has no business-rule weight.
+
+    /**
+     * Most recent recorded session for the appointment's patient.
+     *
+     * Sessions live under Injury (FK `injury_id` → injuries.id) and Injury
+     * is linked to a patient by the patient's `user_id` (NOT by patient_id —
+     * that column does not exist on the injuries table in this codebase).
+     * So we walk session → injury → user_id rather than chasing patient_id
+     * through a join that would never resolve.
+     *
+     * Ordered by session_date DESC then id DESC so two sessions logged on
+     * the same day still resolve to the actually-most-recent one.
+     */
+    private function getLastSessionForPatient(int $patientUserId): ?WorkoutSession
+    {
+        return WorkoutSession::query()
+            ->whereHas('injury', fn ($q) => $q->where('user_id', $patientUserId))
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * Returns clinical context for the currently-open detail modal:
+     * - lastSession  : the most recent WorkoutSession (pain levels, date)
+     * - visitNumber  : 1-indexed count of non-cancelled appointments this
+     *                  patient has had with this therapist up to and
+     *                  including the open one (a "First visit" pulse).
+     *
+     * Returns sentinel zeros when no detail is open so the blade can render
+     * defensively without an extra null-check.
+     *
+     * @return array{lastSession: ?WorkoutSession, visitNumber: int}
+     */
+    public function getDetailContext(): array
+    {
+        if ($this->detailApptId === 0) {
+            return ['lastSession' => null, 'visitNumber' => 0];
+        }
+
+        $detail = $this->getDetailAppointment();
+        if ($detail === null) {
+            return ['lastSession' => null, 'visitNumber' => 0];
+        }
+
+        $patientUserId = (int) ($detail->patient?->user_id ?? 0);
+
+        $lastSession = $patientUserId > 0
+            ? $this->getLastSessionForPatient($patientUserId)
+            : null;
+
+        // Visit number is computed by id ordinal, not date ordinal, because
+        // appointments are typically created in chronological order and the
+        // therapist's mental model is "this is the Nth booking I've made
+        // for this patient". `id <= $detail->id` is the simplest stable
+        // ordinal — a future-dated appointment created earlier still slots
+        // ahead of a past-dated one created later, which matches how the
+        // therapist remembers their own scheduling timeline.
+        $visitNumber = AppointmentSchedule::query()
+            ->where('therapist_id', $this->therapistId())
+            ->where('patient_id', (int) $detail->patient_id)
+            ->where('id', '<=', (int) $detail->id)
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+            ])
+            ->count();
+
+        return [
+            'lastSession' => $lastSession,
+            'visitNumber' => $visitNumber,
+        ];
+    }
+
+    /**
+     * Visit number for any appointment row (not just the open detail).
+     * Powers the day-view "First visit" / "Visit #N" inline badges so a
+     * therapist scanning the day grid can see history depth at a glance.
+     *
+     * Same ordinal rule as getDetailContext()'s visitNumber: count of
+     * non-cancelled appointments for the same (therapist, patient) pair
+     * up to and including the given appointment's id.
+     */
+    public function getVisitNumber(AppointmentSchedule $appt): int
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $this->therapistId())
+            ->where('patient_id', (int) $appt->patient_id)
+            ->where('id', '<=', (int) $appt->id)
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+            ])
+            ->count();
+    }
+
+    /**
+     * Total contact hours booked for the day currently rendered in the
+     * day view, formatted as "5h 30m" / "45m" / "5h" / "0m".
+     *
+     * Cancelled appointments are excluded — the badge represents *committed*
+     * therapist-chair time, and a cancelled slot is no longer committed.
+     * Reuses getDayAppointments() so the calculation honors any active
+     * status / patient filter the therapist has applied.
+     */
+    public function getDayTotalHours(): string
+    {
+        $totalMinutes = (int) collect($this->getDayAppointments())
+            ->reject(static fn ($a): bool => $a->status === AppointmentStatus::Cancelled)
+            ->sum(static fn ($a): int => (int) $a->duration);
+
+        if ($totalMinutes === 0) {
+            return '0m';
+        }
+
+        $hours   = intdiv($totalMinutes, 60);
+        $minutes = $totalMinutes % 60;
+
+        if ($hours === 0) {
+            return "{$minutes}m";
+        }
+
+        if ($minutes === 0) {
+            return "{$hours}h";
+        }
+
+        return "{$hours}h {$minutes}m";
     }
 
     public function completeAppointment(int $id): void
@@ -849,6 +1069,15 @@ class Appointments extends Page
     private function invalidateCache(): void
     {
         $tid = $this->therapistId();
+
+        // Active stat-card keys.
+        cache()->forget("therapist:{$tid}:appt_today_count");
+        cache()->forget("therapist:{$tid}:appt_remaining_week");
+        cache()->forget("therapist:{$tid}:appt_missed_week");
+
+        // Legacy keys from the previous "this-week" tile design — forget
+        // them too so a deploy mid-window can't strand a stale row in
+        // shared cache (Redis/Memcached) under the old name.
         cache()->forget("therapist:{$tid}:appt_week_sessions");
         cache()->forget("therapist:{$tid}:appt_week_patients");
         cache()->forget("therapist:{$tid}:appt_week_cancelled");
@@ -898,12 +1127,21 @@ class Appointments extends Page
         }
     }
 
+    /**
+     * Snap the calendar back to today AND drop the therapist into the day
+     * view in one click. Returning to month/week on top of "Today" never
+     * matched the therapist mental model — they want to see today's
+     * timeline, not just the month containing it. The Alpine view tabs
+     * are entangled to $calendarView, so flipping the property here
+     * propagates to the UI without an extra round-trip.
+     */
     public function goToday(): void
     {
         $today              = Carbon::now();
         $this->currentYear  = (int) $today->year;
         $this->currentMonth = (int) $today->month;
         $this->currentDay   = (int) $today->day;
+        $this->calendarView = 'day';
     }
 
     public function switchToDay(int $year, int $month, int $day): void
@@ -912,6 +1150,173 @@ class Appointments extends Page
         $this->currentMonth = $month;
         $this->currentDay   = $day;
         $this->calendarView = 'day';
+    }
+
+    // ─── PDF export ──────────────────────────────────────────────────────────
+    // Therapists asked for a printable handoff to the receptionist (and a paper
+    // backup for offline scenarios). The export renders the *current* week —
+    // the same Sun–Sat window the week view shows — so the surface they're
+    // looking at is the surface they print.
+    //
+    // Auth + ownership are checked twice: the abort_unless below short-circuits
+    // a missing therapist profile (defense-in-depth on top of the panel's own
+    // auth gate), and the repository call goes through `therapistId()` so
+    // another therapist's appointments can never leak into the PDF.
+    //
+    // Status filter is intentionally NOT applied — the printout is a complete
+    // schedule, including cancelled rows, because the receptionist needs to
+    // know which slots opened up just as much as which are booked.
+
+    public function exportWeekSchedule(): StreamedResponse
+    {
+        abort_unless(
+            auth()->check() && auth()->user()?->therapistProfile !== null,
+            403,
+        );
+
+        $date      = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
+        $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
+        $weekEnd   = $weekStart->copy()->addDays(6);
+
+        $appointments = $this->repository->getForRange(
+            therapistId: $this->therapistId(),
+            start:       $weekStart->format('Y-m-d'),
+            end:         $weekEnd->format('Y-m-d'),
+        );
+
+        $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
+
+        $days = [];
+        for ($i = 0; $i < 7; $i++) {
+            $d  = $weekStart->copy()->addDays($i);
+            $ds = $d->format('Y-m-d');
+
+            $days[] = [
+                'label'        => $d->format('l, M d Y'),
+                'date'         => $ds,
+                'appointments' => $byDate->get($ds, collect())
+                    ->sortBy('time')
+                    ->values()
+                    ->all(),
+            ];
+        }
+
+        $weekLabel = $weekStart->format('M d') . ' – ' . $weekEnd->format('M d, Y');
+        $header    = $this->buildPdfHeader($weekLabel);
+
+        $pdf = Pdf::loadView(
+            'filament.physio.appointments.week-print',
+            [
+                'days'          => $days,
+                'therapistName' => $header['therapistName'],
+                'weekLabel'     => $weekLabel,
+                'header'        => $header,
+            ],
+        )->setPaper('A4', 'portrait');
+
+        $filename = 'schedule-' . $weekStart->format('Y-m-d') . '.pdf';
+
+        return response()->streamDownload(
+            static fn () => print $pdf->output(),
+            $filename,
+            ['Content-Type' => 'application/pdf'],
+        );
+    }
+
+    /**
+     * Daily PDF export — same Sun–Sat layout language as the week export
+     * but condensed to a single day's table. Status filter is intentionally
+     * NOT applied (printout is the *complete* day, cancelled rows included
+     * so the receptionist sees which slots opened up).
+     */
+    public function exportDayPdf(): StreamedResponse
+    {
+        abort_unless(
+            auth()->check() && auth()->user()?->therapistProfile !== null,
+            403,
+        );
+
+        $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
+
+        // Phone is not in the default getForDate projection — load it for the
+        // printed handoff so the receptionist has a callable number per row.
+        $appointments = $this->repository
+            ->getForDate(
+                therapistId: $this->therapistId(),
+                date:        $date->format('Y-m-d'),
+            )
+            ->loadMissing('patient.user:id,first_name,last_name,phone')
+            ->sortBy('time')
+            ->values();
+
+        $totalMinutes = (int) $appointments
+            ->reject(fn ($a): bool => $a->status === AppointmentStatus::Cancelled)
+            ->sum(fn ($a): int => (int) $a->duration);
+
+        $hours      = intdiv($totalMinutes, 60);
+        $minutes    = $totalMinutes % 60;
+        $hoursLabel = match (true) {
+            $totalMinutes === 0     => '0m booked',
+            $hours === 0            => "{$minutes}m booked",
+            $minutes === 0          => "{$hours}h booked",
+            default                 => "{$hours}h {$minutes}m booked",
+        };
+
+        $dayLabel = $date->format('l, F j, Y');
+        $header   = $this->buildPdfHeader($dayLabel);
+
+        $pdf = Pdf::loadView(
+            'filament.physio.appointments.day-print',
+            [
+                'appointments'    => $appointments,
+                'dayLabel'        => $dayLabel,
+                'apptCount'       => $appointments->count(),
+                'hoursLabel'      => $hoursLabel,
+                'therapistName'   => $header['therapistName'],
+                'header'          => $header,
+            ],
+        )->setPaper('A4', 'portrait');
+
+        $filename = 'theralink-day-' . $date->format('Y-m-d') . '.pdf';
+
+        return response()->streamDownload(
+            static fn () => print $pdf->output(),
+            $filename,
+            ['Content-Type' => 'application/pdf'],
+        );
+    }
+
+    /**
+     * Resolve the shared header payload used by every PDF export.
+     *
+     * Returns therapist name (trimmed), the per-PDF subtitle, and either a
+     * base64-encoded logo data URI or an empty string when the logo file is
+     * missing. The data URI keeps dompdf self-contained — it never has to
+     * resolve a public URL during rendering, which matters for queue jobs.
+     *
+     * @return array{therapistName: string, subtitle: string, logoDataUri: string}
+     */
+    private function buildPdfHeader(string $subtitle): array
+    {
+        $therapistName = auth()->user()?->fullName() ?? '';
+
+        // Logo lives at public/Images/Logo.png (case-sensitive: capital I).
+        // Embed it base64 so dompdf never has to resolve a public URL during
+        // rendering — keeps the export self-contained for queue jobs.
+        $logoPath    = public_path('Images/Logo.png');
+        $logoDataUri = '';
+        if (is_string($logoPath) && file_exists($logoPath)) {
+            $contents = @file_get_contents($logoPath);
+            if ($contents !== false) {
+                $logoDataUri = 'data:image/png;base64,' . base64_encode($contents);
+            }
+        }
+
+        return [
+            'therapistName' => $therapistName !== '' ? $therapistName : '—',
+            'subtitle'      => $subtitle,
+            'logoDataUri'   => $logoDataUri,
+        ];
     }
 
     // ─── Blade helpers ───────────────────────────────────────────────────────

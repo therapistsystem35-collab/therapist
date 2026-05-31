@@ -34,10 +34,10 @@ class AppointmentSchedule extends Model
     protected function casts(): array
     {
         return [
-            'status'   => AppointmentStatus::class,
-            'type'     => AppointmentType::class,
-            'date'     => 'date',
-            'duration' => 'integer',
+            'status'         => AppointmentStatus::class,
+            'type'           => AppointmentType::class,
+            'date'           => 'date',
+            'duration'       => 'integer',
         ];
     }
 

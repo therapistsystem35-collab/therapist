@@ -404,8 +404,20 @@
             </button>
             <button
                 type="button"
+                class="tm-btn"
+                wire:click="createPatientDirectly"
+                wire:loading.attr="disabled"
+                wire:target="createPatientDirectly,searchPatient"
+                style="background:#ffffff;color:#3e6ab3;border:1px solid #3e6ab3;padding:0 1.25rem;"
+            >
+                + Create patient
+            </button>
+            <button
+                type="button"
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="patientSearchSubmitting"
+                wire:loading.attr="disabled"
+                wire:target="createPatientDirectly,searchPatient"
                 x-on:click="submitPatientSearch()"
             >
                 <span x-show="!patientSearchSubmitting">Search</span>

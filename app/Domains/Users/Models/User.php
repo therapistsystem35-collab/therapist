@@ -182,6 +182,11 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->hasOne(Patient::class);
     }
 
+    public function patients(): HasMany
+    {
+        return $this->hasMany(Patient::class);
+    }
+
     public function sentNotifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'from_user_id');

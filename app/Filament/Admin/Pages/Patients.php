@@ -1,13 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Admin\Pages;
 
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
+use App\Domains\Patients\DTO\AdminCreatePatientData;
+use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Interface\Services\IPatientSearchService;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Cache;
+use Livewire\Attributes\Locked;
+use Livewire\WithPagination;
 use UnitEnum;
 
 class Patients extends Page
 {
+    use WithPagination;
+
+    public const PER_PAGE = 20;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
     protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
@@ -16,7 +36,500 @@ class Patients extends Page
 
     protected static ?string $title = 'Patients';
 
-    protected ?string $subheading = 'View and organize patient records linked to the platform.';
-
     protected static ?int $navigationSort = 11;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public string $search = '';
+
+    public string $therapistSearch = '';
+
+    public string $statusFilter = '';
+
+    /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
+    public array $therapistSuggestions = [];
+
+    public bool $showDeleteModal = false;
+
+    #[Locked]
+    public string $deletingEncryptedId = '';
+
+    public string $deleteConfirmText = '';
+
+    public string $deletingPatientName = '';
+
+    public string $addForm_phone = '';
+
+    public string $addForm_firstName = '';
+
+    public string $addForm_lastName = '';
+
+    public string $addForm_middleName = '';
+
+    public string $addForm_dob = '';
+
+    public string $addForm_gender = '';
+
+    public string $addForm_email = '';
+
+    public string $addTherapistSearch = '';
+
+    #[Locked]
+    public int $addTherapistProfileId = 0;
+
+    #[Locked]
+    public int $addExistingUserId = 0;
+
+    /** @var list<array<string, mixed>> */
+    public array $searchResults = [];
+
+    public string $searchState = 'idle';
+
+    public bool $addExistingSelected = false;
+
+    /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
+    public array $addTherapistSuggestions = [];
+
+    protected IAdminPatientService $service;
+
+    public function boot(IAdminPatientService $service): void
+    {
+        $this->service = $service;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedTherapistSearch(): void
+    {
+        $this->resetPage();
+        $this->refreshTherapistSuggestions();
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedAddTherapistSearch(): void
+    {
+        $this->refreshAddTherapistSuggestions();
+    }
+
+    public function disableAccountComingSoon(string $encryptedId): void
+    {
+        $this->setAccountActive($encryptedId, false);
+    }
+
+    public function enableAccountComingSoon(string $encryptedId): void
+    {
+        $this->setAccountActive($encryptedId, true);
+    }
+
+    public function openDeleteModal(string $encryptedUserId, string $patientName): void
+    {
+        $this->deletingEncryptedId = $encryptedUserId;
+        $this->deletingPatientName = $patientName;
+        $this->deleteConfirmText = '';
+        $this->showDeleteModal = true;
+    }
+
+    public function confirmDelete(): void
+    {
+        if ($this->deleteConfirmText !== 'DELETE' || $this->deletingEncryptedId === '') {
+            return;
+        }
+
+        $userId = EncryptedId::decode($this->deletingEncryptedId);
+
+        $this->service->deletePatient($userId);
+
+        $this->showDeleteModal = false;
+        $this->deletingEncryptedId = '';
+        $this->deleteConfirmText = '';
+        $this->deletingPatientName = '';
+
+        Notification::make()
+            ->title('Patient removed')
+            ->success()
+            ->duration(3000)
+            ->send();
+    }
+
+    public function closeDeleteModal(): void
+    {
+        $this->showDeleteModal = false;
+        $this->deletingEncryptedId = '';
+        $this->deleteConfirmText = '';
+        $this->deletingPatientName = '';
+    }
+
+    public function resetAddModal(): void
+    {
+        $this->addForm_phone = '';
+        $this->addForm_firstName = '';
+        $this->addForm_lastName = '';
+        $this->addForm_middleName = '';
+        $this->addForm_dob = '';
+        $this->addForm_gender = '';
+        $this->addForm_email = '';
+        $this->addTherapistSearch = '';
+        $this->addTherapistProfileId = 0;
+        $this->addExistingUserId = 0;
+        $this->searchResults = [];
+        $this->searchState = 'idle';
+        $this->addExistingSelected = false;
+        $this->addTherapistSuggestions = [];
+        $this->resetErrorBag();
+        $this->resetValidation();
+    }
+
+    public function closeAddModal(): void
+    {
+        $this->resetAddModal();
+        $this->dispatch('close-admin-add-patient-modal');
+    }
+
+    public function searchPatient(): void
+    {
+        $this->validate([
+            'addForm_phone' => ['nullable', 'string', 'min:4'],
+            'addForm_firstName' => ['nullable', 'string', 'max:100'],
+            'addForm_lastName' => ['nullable', 'string', 'max:100'],
+        ], [
+            'addForm_phone.min' => 'Enter at least 4 digits of phone number to search.',
+        ]);
+
+        $filledFields = collect([
+            'phone' => ! blank($this->addForm_phone)
+                && strlen((string) preg_replace('/\D+/', '', $this->addForm_phone)) >= 4,
+            'firstName' => ! blank($this->addForm_firstName),
+            'lastName' => ! blank($this->addForm_lastName),
+            'dob' => ! blank($this->addForm_dob),
+            'email' => ! blank($this->addForm_email),
+        ])->filter()->count();
+
+        if ($filledFields < 2) {
+            $this->addError(
+                'addForm_phone',
+                'Fill in at least 2 fields (phone, name, date of birth, or email) to search.',
+            );
+
+            return;
+        }
+
+        $result = $this->service->searchUsersForCreate([
+            'phone' => $this->addForm_phone,
+            'firstName' => $this->addForm_firstName,
+            'lastName' => $this->addForm_lastName,
+            'dob' => $this->addForm_dob,
+            'email' => $this->addForm_email,
+        ]);
+
+        $this->searchState = $result['state'];
+        $this->searchResults = $result['results'];
+        $this->addExistingSelected = false;
+        $this->addExistingUserId = 0;
+    }
+
+    public function selectExistingUser(int $userId): void
+    {
+        $match = collect($this->searchResults)->firstWhere('user_id', $userId);
+
+        if ($match === null) {
+            return;
+        }
+
+        $this->addExistingUserId = $userId;
+        $this->addExistingSelected = true;
+        $this->addForm_firstName = (string) ($match['first_name'] ?? '');
+        $this->addForm_lastName = (string) ($match['last_name'] ?? '');
+        $this->addForm_middleName = (string) ($match['middle_name'] ?? '');
+        $this->addForm_phone = (string) ($match['phone'] ?? '');
+        $this->addForm_dob = (string) ($match['dob_raw'] ?? '');
+        $this->addForm_gender = (string) ($match['gender'] ?? '');
+        $this->addForm_email = (string) ($match['email'] ?? '');
+    }
+
+    public function forceCreateState(): void
+    {
+        $this->searchState = 'notfound';
+        $this->searchResults = [];
+        $this->addExistingSelected = false;
+        $this->addExistingUserId = 0;
+    }
+
+    public function resetSearchState(): void
+    {
+        $this->searchState = 'idle';
+        $this->searchResults = [];
+        $this->addExistingUserId = 0;
+        $this->addExistingSelected = false;
+    }
+
+    public function selectAddTherapist(int $profileId, string $name): void
+    {
+        $this->addTherapistProfileId = $profileId;
+        $this->addTherapistSearch = $name;
+        $this->addTherapistSuggestions = [];
+    }
+
+    public function createNewPatient(): void
+    {
+        if ($this->searchState === 'idle') {
+            return;
+        }
+
+        if ($this->searchState === 'results' && $this->addExistingUserId === 0) {
+            $this->addError('addForm_firstName', 'Select an existing patient or choose to create a new one.');
+
+            return;
+        }
+
+        $isExisting = $this->addExistingUserId > 0;
+
+        if (! $isExisting) {
+            if ($this->checkPhoneDuplicate(forDirectCreate: false)) {
+                return;
+            }
+
+            $this->validate([
+                'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+                'addForm_firstName' => ['required', 'string', 'max:100'],
+                'addForm_lastName' => ['required', 'string', 'max:100'],
+                'addForm_middleName' => ['nullable', 'string', 'max:100'],
+                'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+                'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
+                'addForm_email' => ['nullable', 'email', 'max:255'],
+            ], [
+                'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+                'addForm_firstName.required' => 'First name is required.',
+                'addForm_lastName.required' => 'Last name is required.',
+                'addForm_dob.required' => 'Date of birth is required.',
+                'addForm_dob.before' => 'Date of birth must be in the past.',
+                'addForm_gender.required' => 'Gender is required.',
+                'addForm_gender.in' => 'Gender must be either Male or Female.',
+            ]);
+        }
+
+        $email = trim($this->addForm_email);
+        $middleName = trim($this->addForm_middleName);
+        $phone = trim($this->addForm_phone);
+        $dob = trim($this->addForm_dob);
+        $gender = trim($this->addForm_gender);
+
+        app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
+            phone: $phone !== '' ? $phone : null,
+            firstName: $this->addForm_firstName,
+            lastName: $this->addForm_lastName,
+            middleName: $middleName !== '' ? $middleName : null,
+            dateOfBirth: $dob !== '' ? $dob : '1990-01-01',
+            gender: $gender !== '' ? $gender : 'male',
+            email: $email !== '' ? $email : null,
+            therapistProfileId: $this->addTherapistProfileId > 0 ? $this->addTherapistProfileId : null,
+            existingUserId: $isExisting ? $this->addExistingUserId : null,
+        ));
+
+        $this->closeAddModal();
+        $this->resetPage();
+
+        Notification::make()
+            ->title('Patient created')
+            ->success()
+            ->duration(3000)
+            ->send();
+    }
+
+    public function createPatientDirectly(): void
+    {
+        $this->validate([
+            'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'addForm_firstName' => ['required', 'string', 'max:100'],
+            'addForm_lastName' => ['required', 'string', 'max:100'],
+            'addForm_middleName' => ['nullable', 'string', 'max:100'],
+            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
+            'addForm_email' => ['nullable', 'email', 'max:255'],
+        ], [
+            'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_firstName.required' => 'First name is required.',
+            'addForm_lastName.required' => 'Last name is required.',
+            'addForm_dob.required' => 'Date of birth is required.',
+            'addForm_dob.before' => 'Date of birth must be in the past.',
+            'addForm_gender.required' => 'Gender is required.',
+            'addForm_gender.in' => 'Gender must be either Male or Female.',
+        ]);
+
+        if ($this->checkPhoneDuplicate(forDirectCreate: true)) {
+            return;
+        }
+
+        $email = trim($this->addForm_email);
+        $middleName = trim($this->addForm_middleName);
+        $phone = trim($this->addForm_phone);
+        $dob = trim($this->addForm_dob);
+        $gender = trim($this->addForm_gender);
+
+        app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
+            phone: $phone !== '' ? $phone : null,
+            firstName: $this->addForm_firstName,
+            lastName: $this->addForm_lastName,
+            middleName: $middleName !== '' ? $middleName : null,
+            dateOfBirth: $dob,
+            gender: $gender !== '' ? $gender : 'male',
+            email: $email !== '' ? $email : null,
+            therapistProfileId: $this->addTherapistProfileId > 0 ? $this->addTherapistProfileId : null,
+            existingUserId: null,
+        ));
+
+        $this->closeAddModal();
+        $this->resetPage();
+
+        Notification::make()
+            ->title('Patient created')
+            ->success()
+            ->duration(3000)
+            ->send();
+    }
+
+    private function checkPhoneDuplicate(bool $forDirectCreate): bool
+    {
+        if (blank($this->addForm_phone)) {
+            return false;
+        }
+
+        $existingUser = app(IPatientSearchService::class)
+            ->userByNormalizedPhone($this->addForm_phone);
+
+        if ($existingUser === null) {
+            return false;
+        }
+
+        if ($forDirectCreate) {
+            if ($this->addTherapistProfileId <= 0) {
+                return false;
+            }
+
+            $alreadyLinked = Patient::withoutGlobalScopes()
+                ->where('user_id', (int) $existingUser->id)
+                ->where('therapist_id', $this->addTherapistProfileId)
+                ->exists();
+
+            if (! $alreadyLinked) {
+                return false;
+            }
+
+            $this->addError(
+                'addForm_phone',
+                'A patient with this phone number is already assigned to the selected therapist.',
+            );
+
+            return true;
+        }
+
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+        $this->addError(
+            'addForm_phone',
+            'A patient with this phone number already exists. Search again and select them from the results.',
+        );
+        $this->searchState = 'idle';
+        $this->searchResults = [];
+
+        return true;
+    }
+
+    protected function getViewData(): array
+    {
+        $paginator = $this->service->list(
+            new AdminPatientFilterData(
+                search: $this->search !== '' ? $this->search : null,
+                therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
+                statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
+            ),
+            self::PER_PAGE,
+        );
+
+        return [
+            'patients' => $paginator,
+            'stats' => $this->service->stats(),
+            'paginator' => $paginator,
+        ];
+    }
+
+    private function setAccountActive(string $encryptedId, bool $active): void
+    {
+        $patientId = EncryptedId::decode($encryptedId);
+
+        $this->service->setActiveStatus($patientId, $active);
+
+        Notification::make()
+            ->title($active ? 'Patient account enabled' : 'Patient account disabled')
+            ->success()
+            ->duration(3000)
+            ->send();
+    }
+
+    private function refreshTherapistSuggestions(): void
+    {
+        $this->therapistSuggestions = $this->buildTherapistSuggestions(trim($this->therapistSearch));
+    }
+
+    private function refreshAddTherapistSuggestions(): void
+    {
+        $this->addTherapistSuggestions = $this->buildTherapistSuggestions(trim($this->addTherapistSearch));
+    }
+
+    /**
+     * @return list<array{encrypted_id: string, name: string, type: ?string, profile_id: int}>
+     */
+    private function buildTherapistSuggestions(string $term): array
+    {
+        if ($term === '') {
+            return [];
+        }
+
+        $like = '%'.strtolower($term).'%';
+        $phoneLike = '%'.$term.'%';
+
+        $rows = TherapistProfile::withoutGlobalScopes()
+            ->with('user')
+            ->join('users', 'users.id', '=', 'therapist_profiles.user_id')
+            ->where(function ($q) use ($like, $phoneLike): void {
+                $q->whereRaw('LOWER(users.first_name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$like])
+                    ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE ?", [$like])
+                    ->orWhere('users.phone', 'like', $phoneLike);
+            })
+            ->orderBy('users.first_name')
+            ->select('therapist_profiles.*')
+            ->limit(8)
+            ->get();
+
+        return $rows
+            ->map(static function (TherapistProfile $profile): array {
+                $user = $profile->user;
+                $name = trim(($user?->first_name ?? '').' '.($user?->last_name ?? ''));
+
+                return [
+                    'profile_id' => (int) $profile->id,
+                    'encrypted_id' => encrypt((int) $profile->id),
+                    'name' => $name !== '' ? $name : '—',
+                    'type' => $profile->type?->value,
+                ];
+            })
+            ->values()
+            ->all();
+    }
 }

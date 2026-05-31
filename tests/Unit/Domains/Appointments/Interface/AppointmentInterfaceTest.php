@@ -47,6 +47,8 @@ describe('IAppointmentRepository', function () {
             'countForWeek',
             'countByStatusForWeek',
             'countUniquePatientsForWeek',
+            'countForDate',
+            'countForRange',
         ];
 
         $r = new ReflectionClass(IAppointmentRepository::class);
@@ -119,6 +121,29 @@ describe('IAppointmentRepository', function () {
     it('countUniquePatientsForWeek returns int', function () {
         $m = new ReflectionMethod(IAppointmentRepository::class, 'countUniquePatientsForWeek');
         expect((string) $m->getReturnType())->toBe('int');
+    });
+
+    it('countForDate returns int', function () {
+        $m = new ReflectionMethod(IAppointmentRepository::class, 'countForDate');
+        expect((string) $m->getReturnType())->toBe('int');
+    });
+
+    it('countForRange returns int', function () {
+        $m = new ReflectionMethod(IAppointmentRepository::class, 'countForRange');
+        expect((string) $m->getReturnType())->toBe('int');
+    });
+
+    it('countForRange status param is nullable string', function () {
+        $m = new ReflectionMethod(IAppointmentRepository::class, 'countForRange');
+        $params = $m->getParameters();
+
+        $statusParam = collect($params)->first(
+            fn (ReflectionParameter $p) => $p->getName() === 'status'
+        );
+
+        expect($statusParam)->not->toBeNull();
+        expect($statusParam->allowsNull())->toBeTrue();
+        expect((string) $statusParam->getType())->toBe('?string');
     });
 
     // ── Parameter contracts ───────────────────────────────────────────────────
