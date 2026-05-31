@@ -4,11 +4,17 @@
             return;
         }
 
-        var loadingEl = document.getElementById('chartLoading');
+        function setAnalysisLoading(loading) {
+            window.dispatchEvent(new CustomEvent('analysis-loading', {
+                detail: { loading: !!loading },
+            }));
+        }
 
-        if (!loadingEl) {
+        if (!document.querySelector('.analytics-page')) {
             return;
         }
+
+        setAnalysisLoading(true);
 
         var filterButtons = document.querySelectorAll('.filter-btn');
         var exportButtons = document.querySelectorAll('.export-btn');
@@ -36,12 +42,10 @@
                 var to = document.getElementById('dateTo').value;
 
                 if (from && to) {
-                    loadingEl.style.display = 'block';
-                    loadingEl.textContent = 'Applying filter...';
+                    setAnalysisLoading(true);
 
                     setTimeout(function () {
-                        loadingEl.style.display = 'none';
-                        loadingEl.textContent = 'Loading analytics...';
+                        setAnalysisLoading(false);
                     }, 800);
                 }
             });
@@ -349,7 +353,7 @@
             });
         })();
 
-        loadingEl.style.display = 'none';
+        setAnalysisLoading(false);
     }
 
     if (document.readyState === 'loading') {

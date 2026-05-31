@@ -577,12 +577,7 @@
         <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr;
                     gap:12px; margin-bottom:12px;">
           <div>
-            <div x-data="{ progress: 0, uploading: false }"
-                 x-on:livewire-upload-start="uploading = true; progress = 0"
-                 x-on:livewire-upload-finish="uploading = false; progress = 100"
-                 x-on:livewire-upload-error="uploading = false; progress = 0"
-                 x-on:livewire-upload-progress="progress = $event.detail.progress">
-
+            <x-loading.upload-progress>
               <label style="display:block; font-size:13px; font-weight:500;
                             color:#374151; margin-bottom:6px;">
                 File <span style="color:#dc2626;">*</span>
@@ -598,31 +593,7 @@
               @error('caseUploadFile')
                 <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
               @enderror
-
-              <div x-show="uploading" style="margin-top:8px;">
-                <div style="display:flex; justify-content:space-between;
-                            align-items:center; margin-bottom:4px;">
-                  <p style="font-size:12px; color:#185FA5; margin:0;">
-                    Uploading...
-                  </p>
-                  <p style="font-size:12px; color:#185FA5; margin:0;"
-                     x-text="progress + '%'">
-                  </p>
-                </div>
-                <div style="width:100%; background:#e5e7eb; border-radius:999px; height:6px;">
-                  <div style="background:#185FA5; border-radius:999px; height:6px;
-                              transition: width 0.3s ease;"
-                       :style="'width:' + progress + '%'">
-                  </div>
-                </div>
-              </div>
-
-              <div x-show="!uploading && progress === 100"
-                   style="margin-top:6px; font-size:12px; color:#16a34a;">
-                ✓ File ready to upload
-              </div>
-
-            </div>
+            </x-loading.upload-progress>
           </div>
           <div>
             <label style="display:block; font-size:13px; font-weight:500;

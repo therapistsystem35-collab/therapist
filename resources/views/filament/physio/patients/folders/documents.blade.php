@@ -6,6 +6,7 @@
          toastMsg: '',
          toastError: false,
          saveDocumentEditSubmitting: false,
+         uploadDocumentSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
@@ -72,12 +73,7 @@
       </p>
       <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
         <div>
-          <div x-data="{ progress: 0, uploading: false }"
-               x-on:livewire-upload-start="uploading = true; progress = 0"
-               x-on:livewire-upload-finish="uploading = false; progress = 100"
-               x-on:livewire-upload-error="uploading = false; progress = 0"
-               x-on:livewire-upload-progress="progress = $event.detail.progress">
-
+          <x-loading.upload-progress>
             <label style="display:block; font-size:13px; font-weight:500;
                           color:#374151; margin-bottom:6px;">
               File <span style="color:#dc2626;">*</span>
@@ -97,28 +93,7 @@
             <p style="font-size:11px; color:#9ca3af; margin-top:4px;">
               PDF, JPG, PNG — max 10MB
             </p>
-
-            <div x-show="uploading" style="margin-top:8px;">
-              <div style="display:flex; justify-content:space-between;
-                          align-items:center; margin-bottom:4px;">
-                <p style="font-size:12px; color:#185FA5; margin:0;">Uploading...</p>
-                <p style="font-size:12px; color:#185FA5; margin:0;"
-                   x-text="progress + '%'"></p>
-              </div>
-              <div style="width:100%; background:#e5e7eb; border-radius:999px; height:6px;">
-                <div style="background:#185FA5; border-radius:999px; height:6px;
-                            transition: width 0.3s ease;"
-                     :style="'width:' + progress + '%'">
-                </div>
-              </div>
-            </div>
-
-            <div x-show="!uploading && progress === 100"
-                 style="margin-top:6px; font-size:12px; color:#16a34a;">
-              ✓ File ready to upload
-            </div>
-
-          </div>
+          </x-loading.upload-progress>
         </div>
         <div>
           <label style="display:block; font-size:13px; font-weight:500;
@@ -150,15 +125,14 @@
                  border:none; cursor:pointer; padding:6px 12px;">
           Cancel
         </button>
-        <button type="button" wire:click="uploadDocument"
-                wire:loading.attr="disabled"
-                wire:target="uploadFile, uploadDocument"
+        <button type="button"
+                x-bind:disabled="uploadDocumentSubmitting"
+                x-on:click="runWire('uploadDocumentSubmitting', () => $wire.uploadDocument())"
           class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; font-weight:500; color:#ffffff;
                  background:#185FA5; border:none; border-radius:8px;
                  padding:8px 20px; cursor:pointer;">
-          <span wire:loading.remove wire:target="uploadFile, uploadDocument">Upload</span>
-          <span wire:loading wire:target="uploadFile, uploadDocument">Uploading...</span>
+          <x-loading.busy-button alpine-busy="uploadDocumentSubmitting" idle-label="Upload" busy-label="Uploading…" />
         </button>
       </div>
     </div>

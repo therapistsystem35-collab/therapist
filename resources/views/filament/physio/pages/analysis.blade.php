@@ -1,7 +1,11 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Physio/Pages/analytics.css') }}" rel="stylesheet">
 
-    <div class="analytics-page">
+    <div
+        class="analytics-page"
+        x-data="{ loadingAnalytics: true }"
+        x-on:analysis-loading.window="loadingAnalytics = $event.detail.loading"
+    >
         <div class="analytics-header">
             <p>Track your sessions, patient activity, and performance over time.</p>
         </div>
@@ -86,7 +90,12 @@
             <p>12 new patients joined this week, cancellations remain below target, and <strong>2pm</strong> is your busiest appointment window.</p>
         </div>
 
-        <div class="chart-loading card-surface" id="chartLoading">Loading analytics...</div>
+        <div class="tl-loading-section-anchor tl-loading-section-anchor--min">
+            <x-loading.section-overlay
+                alpine-show="loadingAnalytics"
+                variant="spinner"
+                message="Loading analytics…"
+            />
 
         <div class="chart-card card-surface">
             <div class="card-heading">
@@ -127,6 +136,7 @@
             <div class="chart-wrap">
                 <canvas id="hoursChart"></canvas>
             </div>
+        </div>
         </div>
     </div>
 

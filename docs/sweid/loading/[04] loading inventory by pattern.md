@@ -79,13 +79,14 @@ Mechanism matches the case and uses shared loading components where applicable.
 |-------|--------|------------------|
 | Physio | Exercises library (JSON fetch) | `loadingList` |
 | Admin | Exercise details → session usage table | `sessionUsage.loading` |
+| Physio | Analysis page (chart init + filter apply) | `loadingAnalytics` |
 
 ### Case 5 — File upload
 
 | Panel | Screen |
 |-------|--------|
-| Physio | Patient → Case detail — document upload panel |
-| Physio | Patient → Files → Documents — upload panel |
+| Physio | Patient → Case detail — document upload panel (`<x-loading.upload-progress>`) |
+| Physio | Patient → Files → Documents — upload panel (`<x-loading.upload-progress>`) |
 
 ### Case 6 — Export / PDF
 
@@ -141,35 +142,16 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Admin | Exercises list | Client-side Alpine filters — not Case 3 |
 | Admin | Subscription plans / templates grids | Client-side JS filters (`wire:ignore`) — not Case 3 |
 
-### Case 4 — Section async fetch
-
-| Panel | Screen | Status | Note |
-|-------|--------|--------|------|
-| Physio | Analysis page | **Pending** | Static mock — add `<x-loading.section-overlay>` when wired to async data |
-
-### Case 5 — File upload
-
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| — | *(none wrong)* | Case detail + Documents OK inline | Extract to `<x-loading.upload-progress>` |
-
-### Case 6 — Export / PDF
-
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| — | *(none wrong)* | Appointments export migrated | — |
-
 ---
 
 ## Counts
 
 | Status | Case 1 | Case 2 | Case 3 | Case 4 | Case 5 | Case 6 | Case 7 | Case 8 | Case 9 | Case 10 |
 |--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|---------|
-| ✅ Correct | ~27 screen groups | 1 | 5 | 2 | 2 | 2 | 3 | 4 | 1 | 2 |
-| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0* | 0 | — | — | — | — |
-| ❌ Missing / N/A | — | — | 2‡ | 1 | — | — | — | — | — | — |
+| ✅ Correct | ~27 screen groups | 1 | 5 | 3 | 2 | 2 | 3 | 4 | 1 | 2 |
+| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0 | 0 | — | — | — | — |
+| ❌ Missing / N/A | — | — | 2‡ | — | — | — | — | — | — | — |
 
-\*Case 5: pattern correct; migrate to `<x-loading.upload-progress>`.  
 †Case 1: exercise form modal — busy labels done; Pattern A shell optional.  
 ‡Case 3 N/A: Admin exercises + subscription plans/templates — client-side filters only.
 
@@ -183,7 +165,7 @@ Mechanism matches the case and uses shared loading components where applicable.
 4. ~~**Case 4** — exercises library + session usage section overlay~~ ✅ Done
 5. ~~**Case 6** — appointments export~~ ✅ Done
 6. ~~**Case 8** — plan-details edit, subscription plans / templates row Edit~~ ✅ Done
-7. **Case 5 extract** — optional `<x-loading.upload-progress>` on document uploads
+7. ~~**Case 4 / 5** — analysis section overlay + upload-progress on document uploads~~ ✅ Done
 
 ---
 
