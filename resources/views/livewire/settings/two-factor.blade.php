@@ -178,6 +178,15 @@ new class extends Component {
 } ?>
 
 <section class="w-full">
+    @php
+        $loadingCssPath = public_path('css/filament/loading.css');
+        $loadingCssVer = is_file($loadingCssPath) ? (string) filemtime($loadingCssPath) : (string) time();
+        $loadingJsPath = public_path('js/filament/loading-actions.js');
+        $loadingJsVer = is_file($loadingJsPath) ? (string) filemtime($loadingJsPath) : (string) time();
+    @endphp
+    <link href="{{ asset('css/filament/loading.css') }}?v={{ $loadingCssVer }}" rel="stylesheet">
+    <script src="{{ asset('js/filament/loading-actions.js') }}?v={{ $loadingJsVer }}"></script>
+
     @include('partials.settings-heading')
 
     <flux:heading class="sr-only">{{ __('Two-Factor Authentication Settings') }}</flux:heading>
@@ -303,11 +312,13 @@ new class extends Component {
                 @enderror
 
                 <div class="flex justify-center">
-                    <div class="relative w-64 overflow-hidden border rounded-lg border-stone-200 dark:border-stone-700 aspect-square">
+                    <div class="relative w-64 overflow-hidden border rounded-lg border-stone-200 dark:border-stone-700 aspect-square tl-loading-section-anchor">
                         @empty($qrCodeSvg)
-                            <div class="absolute inset-0 flex items-center justify-center bg-white dark:bg-stone-700 animate-pulse">
-                                <flux:icon.loading/>
-                            </div>
+                            <x-loading.section-overlay
+                                alpine-show="true"
+                                variant="pulse"
+                                :message="__('Loading QR code…')"
+                            />
                         @else
                             <div x-data class="flex items-center justify-center h-full p-4">
                                 <div
@@ -355,11 +366,13 @@ new class extends Component {
                             }
                         }"
                     >
-                        <div class="flex items-stretch w-full border rounded-xl dark:border-stone-700">
+                        <div class="flex items-stretch w-full border rounded-xl dark:border-stone-700 tl-loading-section-anchor min-h-[3rem]">
                             @empty($manualSetupKey)
-                                <div class="flex items-center justify-center w-full p-3 bg-stone-100 dark:bg-stone-700">
-                                    <flux:icon.loading variant="mini"/>
-                                </div>
+                                <x-loading.section-overlay
+                                    alpine-show="true"
+                                    variant="pulse"
+                                    :message="__('Loading setup key…')"
+                                />
                             @else
                                 <input
                                     type="text"

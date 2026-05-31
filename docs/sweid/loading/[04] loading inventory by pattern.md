@@ -110,14 +110,14 @@ Mechanism matches the case and uses shared loading components where applicable.
 
 | Screen |
 |--------|
-| Auth login — `.is-loading` + button spinner |
+| Auth login — isolated `.is-loading` + button spinner (`login.css` / `login.js`; not reused in app) |
 
 ### Case 10 — Setup panel
 
 | Screen |
 |--------|
-| Settings → two-factor setup — pulse overlay |
-| Settings → recovery codes regenerate — pulse on control |
+| Settings → two-factor setup — `<x-loading.section-overlay variant="pulse">` (QR + setup key) |
+| Settings → recovery codes regenerate — `<x-loading.section-overlay variant="pulse">` + Alpine `regenerating` |
 
 ---
 
@@ -167,18 +167,6 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Admin | Plan details — Edit button | `wire:loading` + `Loading…` | Alpine on trigger + `<x-loading.busy-button>` |
 | Admin | Subscription plans / Templates — row Edit | Disable row only while submitting | Add `Loading…` on trigger + `<x-loading.busy-button>` |
 
-### Case 9 — Login POST
-
-| Screen | Using now | Should use |
-|--------|-----------|------------|
-| — | Login correct | Keep isolated — do not reuse in app |
-
-### Case 10 — Setup panel
-
-| Screen | Using now | Should use |
-|--------|-----------|------------|
-| — | 2FA correct (inline pulse) | Extract to `<x-loading.section-overlay variant="pulse">` when component exists |
-
 ---
 
 ## Counts
@@ -186,7 +174,7 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Status | Case 1 | Case 2 | Case 3 | Case 4 | Case 5 | Case 6 | Case 7 | Case 8 | Case 9 | Case 10 |
 |--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|---------|
 | ✅ Correct | ~27 screen groups | 1 | 5 | 2 | 2 | 2 | 1 | 1 | 1 | 2 |
-| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0* | 0 | other toggles | 2 | — | extract only |
+| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0* | 0 | other toggles | 2 | — | — |
 | ❌ Missing / N/A | — | — | 2‡ | 1 | — | — | — | — | — | — |
 
 \*Case 5: pattern correct; migrate to `<x-loading.upload-progress>`.  

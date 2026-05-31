@@ -48,7 +48,13 @@ new class extends Component {
 <div
     class="py-6 space-y-6 border shadow-sm rounded-xl border-zinc-200 dark:border-white/10"
     wire:cloak
-    x-data="{ showRecoveryCodes: false }"
+    x-data="{
+        showRecoveryCodes: false,
+        regenerating: false,
+        runWire(flag, callback) {
+            return window.tlRunWire(this, flag, callback);
+        },
+    }"
 >
     <div class="px-6 space-y-2">
         <div class="flex items-center gap-2">
@@ -91,9 +97,11 @@ new class extends Component {
                     x-show="showRecoveryCodes"
                     icon="arrow-path"
                     variant="filled"
-                    wire:click="regenerateRecoveryCodes"
+                    x-bind:disabled="regenerating"
+                    x-on:click="runWire('regenerating', () => $wire.regenerateRecoveryCodes())"
                 >
-                    {{ __('Regenerate Codes') }}
+                    <span x-show="!regenerating">{{ __('Regenerate Codes') }}</span>
+                    <span x-show="regenerating" x-cloak>{{ __('Regenerating…') }}</span>
                 </flux:button>
             @endif
         </div>
@@ -111,20 +119,19 @@ new class extends Component {
                 @enderror
 
                 @if (filled($recoveryCodes))
-                    <div
-                        class="grid gap-1 p-4 font-mono text-sm rounded-lg bg-zinc-100 dark:bg-white/5"
-                        role="list"
-                        aria-label="{{ __('Recovery codes') }}"
-                    >
-                        @foreach($recoveryCodes as $code)
-                            <div
-                                role="listitem"
-                                class="select-text"
-                                wire:loading.class="opacity-50 animate-pulse"
-                            >
-                                {{ $code }}
-                            </div>
-                        @endforeach
+                    <div class="relative tl-loading-section-anchor">
+                        <x-loading.section-overlay alpine-show="regenerating" variant="pulse" />
+                        <div
+                            class="grid gap-1 p-4 font-mono text-sm rounded-lg bg-zinc-100 dark:bg-white/5"
+                            role="list"
+                            aria-label="{{ __('Recovery codes') }}"
+                        >
+                            @foreach($recoveryCodes as $code)
+                                <div role="listitem" class="select-text">
+                                    {{ $code }}
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                     <flux:text variant="subtle" class="text-xs">
                         {{ __('Each recovery code can be used once to access your account and will be removed after use. If you need more, click Regenerate Codes above.') }}
