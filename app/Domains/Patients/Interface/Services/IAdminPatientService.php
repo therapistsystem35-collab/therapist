@@ -22,6 +22,8 @@ interface IAdminPatientService
 
     public function deletePatient(int $userId): void;
 
+    public function hasClinicalData(int $userId): bool;
+
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void;
 
     public function searchUsersForCreate(array $criteria): array;

@@ -1,12 +1,28 @@
+@php
+    $patientName = $patient?->fullName() ?? 'This patient';
+@endphp
+
 <x-confirm-modal
-    title="Delete patient"
-    subtitle="This action cannot be undone."
+    title="Remove patient"
+    :subtitle="$patientName.' will be removed from your patient list. This cannot be undone from this panel.'"
     alpine-show="deletePatientModalOpen"
     lock-when="deletePatientSubmitting"
     dialog-id="delete-patient-modal"
 >
+    @if ($patientHasClinicalData)
+        <div style="background:#fef9c3;border:1px solid #fde047;border-radius:8px;padding:12px 14px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:500;color:#854d0e;margin-bottom:4px">
+                ⚠ This patient has clinical records
+            </div>
+            <div style="font-size:12px;color:#92400e;line-height:1.6">
+                This patient has cases and/or sessions linked to your account.
+                Removing them will not delete these records from the database,
+                but you will lose access to them from your panel.
+            </div>
+        </div>
+    @endif
+
     <p class="tm-confirm-text">
-        This will remove the patient from your records.
         Type <strong class="tm-required">DELETE</strong> to confirm.
     </p>
 
@@ -39,8 +55,8 @@
             x-bind:disabled="deletePatientSubmitting || deletePatientConfirmText !== 'DELETE'"
             x-on:click="confirmDeletePatient()"
         >
-            <span x-show="! deletePatientSubmitting">Delete patient</span>
-            <span x-show="deletePatientSubmitting" x-cloak>Deleting…</span>
+            <span x-show="! deletePatientSubmitting">Remove patient</span>
+            <span x-show="deletePatientSubmitting" x-cloak>Removing…</span>
         </button>
     </x-slot>
 </x-confirm-modal>

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -447,6 +449,35 @@ class PatientRepository implements IPatientRepository
             })
             ->limit($limit)
             ->get();
+    }
+
+    public function hasClinicalData(int $patientId): bool
+    {
+        $patient = Patient::query()->find($patientId);
+
+        if ($patient === null) {
+            return false;
+        }
+
+        $therapistUserId = (int) TherapistProfile::query()
+            ->where('id', $patient->therapist_id)
+            ->value('user_id');
+
+        if ($therapistUserId === 0) {
+            return false;
+        }
+
+        $injuryQuery = Injury::query()
+            ->where('user_id', $patient->user_id)
+            ->where('therapist_id', $therapistUserId);
+
+        $hasCases = (clone $injuryQuery)->exists();
+
+        $hasSessions = WorkoutSession::query()
+            ->whereIn('injury_id', (clone $injuryQuery)->select('id'))
+            ->exists();
+
+        return $hasCases || $hasSessions;
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

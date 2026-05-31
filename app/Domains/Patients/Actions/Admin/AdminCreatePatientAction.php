@@ -8,6 +8,7 @@ use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -88,6 +89,7 @@ class AdminCreatePatientAction
             Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
             Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
             Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+            cache()->forget(AdminPatientService::STATS_CACHE_KEY);
 
             return $patientUser;
         });

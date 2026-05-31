@@ -244,7 +244,7 @@
                             @endif
                         </article>
 
-                        <article class="patient-detail__card">
+                        <article class="patient-detail__card" id="assigned-therapists">
                             <header class="patient-detail__card-head">
                                 <h2 class="patient-detail__card-title">Assigned therapists</h2>
                             </header>

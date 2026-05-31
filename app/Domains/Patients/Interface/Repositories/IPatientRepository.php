@@ -121,4 +121,6 @@ interface IPatientRepository
      * `$term` before binding so callers do not need to pre-normalize.
      */
     public function searchForTherapist(int $therapistId, string $term, int $limit = 10): SupportCollection;
+
+    public function hasClinicalData(int $patientId): bool;
 }

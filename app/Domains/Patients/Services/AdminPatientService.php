@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
@@ -23,6 +24,8 @@ class AdminPatientService implements IAdminPatientService
 {
     private const MAX_SEARCH_RESULTS = 20;
 
+    public const STATS_CACHE_KEY = 'admin:patients:stats';
+
     public function __construct(
         private readonly IAdminPatientRepository $repository,
         private readonly IPatientSearchService $patientSearchService,
@@ -35,7 +38,9 @@ class AdminPatientService implements IAdminPatientService
 
     public function stats(): array
     {
-        return $this->repository->countByStatus();
+        return cache()->remember(self::STATS_CACHE_KEY, 60, function (): array {
+            return $this->repository->countByStatus();
+        });
     }
 
     public function find(int $patientId): User
@@ -53,6 +58,8 @@ class AdminPatientService implements IAdminPatientService
     {
         $this->repository->updateActiveStatus($patientId, $active);
 
+        cache()->forget(self::STATS_CACHE_KEY);
+
         AuditLog::create([
             'user_id' => auth()->id(),
             'action' => $active ? 'patient.enabled' : 'patient.disabled',
@@ -63,7 +70,13 @@ class AdminPatientService implements IAdminPatientService
 
     public function deletePatient(int $userId): void
     {
+        if ($this->hasClinicalData($userId)) {
+            throw new PatientHasClinicalDataException();
+        }
+
         $this->repository->deletePatient($userId);
+
+        cache()->forget(self::STATS_CACHE_KEY);
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -71,6 +84,11 @@ class AdminPatientService implements IAdminPatientService
             'entity_type' => User::class,
             'entity_id' => $userId,
         ]);
+    }
+
+    public function hasClinicalData(int $userId): bool
+    {
+        return $this->repository->hasClinicalData($userId);
     }
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void

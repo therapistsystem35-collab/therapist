@@ -138,7 +138,7 @@
 
 @media (min-width: 900px) {
     .patients-page__toolbar {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem 7rem;
         align-items: end;
     }
 }
@@ -153,6 +153,26 @@
     flex-direction: column;
     gap: 0.35rem;
     min-width: 0;
+}
+
+.patients-page__filter--inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.patients-page__show-label {
+    font-size: 0.75rem;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.dark .patients-page__show-label {
+    color: #94a3b8;
+}
+
+.patients-page__select--compact {
+    min-width: 4.5rem;
 }
 
 .patients-page__label {
@@ -369,6 +389,36 @@
     color: #9ca3af;
 }
 
+.patients-page__more-therapists {
+    display: inline-block;
+    margin-top: 0.15rem;
+    padding: 0.06rem 0.4rem;
+    border-radius: 999px;
+    background: #f3f4f6;
+    color: #6b7280;
+    font-size: 0.69rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.patients-page__more-therapists:hover {
+    background: #e5e7eb;
+    color: #3e6ab3;
+    text-decoration: none;
+}
+
+.dark .patients-page__more-therapists {
+    background: rgba(255, 255, 255, 0.08);
+    color: #9ca3af;
+}
+
+.dark .patients-page__more-therapists:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #93c5fd;
+}
+
 .patients-page__muted {
     color: #9ca3af;
 }
@@ -568,6 +618,51 @@
     color: #6b7280;
 }
 
+.patients-page__empty--standalone {
+    padding: 3rem 1rem;
+}
+
+.patients-page__empty--standalone .patients-page__empty-title {
+    font-size: 0.875rem;
+}
+
+.patients-page__empty--standalone .patients-page__empty-text {
+    font-size: 0.875rem;
+}
+
+.patients-page__empty-icon--lg {
+    width: 3.25rem;
+    height: 3.25rem;
+}
+
+.patients-page__empty-icon--lg svg {
+    width: 2rem;
+    height: 2rem;
+}
+
+.patients-page__pagination {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.dark .patients-page__pagination {
+    border-top-color: rgba(148, 163, 184, 0.2);
+}
+
+.patients-page__pagination-summary {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #6b7280;
+}
+
+.dark .patients-page__pagination-summary {
+    color: #94a3b8;
+}
+
 /* ── Responsive ─────────────────────────────────────────────────── */
 /* Hide Contact column on narrow tablets */
 @media (max-width: 900px) {
@@ -646,6 +741,79 @@
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
+}
+
+.patients-page__header-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.patients-page__export-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+}
+
+.patients-page__export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.55rem;
+    background: #ffffff;
+    color: #374151;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.patients-page__export-btn:hover:not(:disabled) {
+    background: #f9fafb;
+    border-color: #d1d5db;
+}
+
+.patients-page__export-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.patients-page__export-btn svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.patients-page__export-spinner {
+    animation: patients-page-spin 0.8s linear infinite;
+}
+
+@keyframes patients-page-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.patients-page__export-note {
+    font-size: 0.6875rem;
+    color: #9ca3af;
+}
+
+.dark .patients-page__export-btn {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
+}
+
+.dark .patients-page__export-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .patients-page__export-note {
+    color: #64748b;
 }
 
 .patients-page__heading {

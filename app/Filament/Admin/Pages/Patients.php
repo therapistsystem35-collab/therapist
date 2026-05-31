@@ -8,7 +8,11 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\Exports\AdminPatientsExport;
+use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
@@ -20,13 +24,12 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use UnitEnum;
 
 class Patients extends Page
 {
     use WithPagination;
-
-    public const PER_PAGE = 20;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
@@ -54,10 +57,14 @@ class Patients extends Page
 
     public string $statusFilter = '';
 
+    public int $perPage = 25;
+
     /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
     public array $therapistSuggestions = [];
 
     public bool $showDeleteModal = false;
+
+    public bool $showBlockedModal = false;
 
     #[Locked]
     public string $deletingEncryptedId = '';
@@ -100,9 +107,17 @@ class Patients extends Page
 
     protected IAdminPatientService $service;
 
-    public function boot(IAdminPatientService $service): void
+    protected IAdminPatientRepository $repository;
+
+    public function boot(IAdminPatientService $service, IAdminPatientRepository $repository): void
     {
         $this->service = $service;
+        $this->repository = $repository;
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
@@ -150,20 +165,31 @@ class Patients extends Page
             return;
         }
 
-        $userId = EncryptedId::decode($this->deletingEncryptedId);
+        try {
+            $userId = EncryptedId::decode($this->deletingEncryptedId);
+            $this->service->deletePatient($userId);
 
-        $this->service->deletePatient($userId);
+            $this->showDeleteModal = false;
+            $this->deletingEncryptedId = '';
+            $this->deleteConfirmText = '';
+            $this->deletingPatientName = '';
 
-        $this->showDeleteModal = false;
-        $this->deletingEncryptedId = '';
-        $this->deleteConfirmText = '';
-        $this->deletingPatientName = '';
+            cache()->forget(AdminPatientService::STATS_CACHE_KEY);
+            $this->resetPage();
+            $this->dispatch('$refresh');
 
-        Notification::make()
-            ->title('Patient removed')
-            ->success()
-            ->duration(3000)
-            ->send();
+            Notification::make()
+                ->title('Patient removed')
+                ->success()
+                ->duration(3000)
+                ->send();
+        } catch (PatientHasClinicalDataException) {
+            $this->showDeleteModal = false;
+            $this->deleteConfirmText = '';
+            $this->deletingEncryptedId = '';
+            $this->deletingPatientName = '';
+            $this->showBlockedModal = true;
+        }
     }
 
     public function closeDeleteModal(): void
@@ -449,6 +475,17 @@ class Patients extends Page
         return true;
     }
 
+    public function exportExcel(): BinaryFileResponse
+    {
+        $filters = new AdminPatientFilterData(
+            search: $this->search !== '' ? $this->search : null,
+            therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
+            statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
+        );
+
+        return (new AdminPatientsExport($filters, $this->repository))->download();
+    }
+
     protected function getViewData(): array
     {
         $paginator = $this->service->list(
@@ -457,13 +494,12 @@ class Patients extends Page
                 therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
                 statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
             ),
-            self::PER_PAGE,
+            $this->perPage,
         );
 
         return [
             'patients' => $paginator,
             'stats' => $this->service->stats(),
-            'paginator' => $paginator,
         ];
     }
 

@@ -43,16 +43,6 @@
             deletePatientConfirmText: '',
             exportModalOpen: false,
             exportSubmitting: false,
-            savePatientInfoSubmitting: false,
-            saveReferralSubmitting: false,
-            updateMedicationSubmitting: false,
-            deleteMedicationSubmitting: false,
-            saveMedicationSubmitting: false,
-            saveNoteSubmitting: false,
-            saveBookingSubmitting: false,
-            runWire(flag, callback) {
-                return window.tlRunWire(this, flag, callback);
-            },
             openExportModal() {
                 if (this.exportSubmitting) return;
                 this.exportModalOpen = true;
@@ -103,7 +93,9 @@
             openDeletePatientModal() {
                 if (this.deletePatientSubmitting) return;
                 this.deletePatientConfirmText = '';
-                this.deletePatientModalOpen = true;
+                $wire.prepareDeletePatientModal().then(() => {
+                    this.deletePatientModalOpen = true;
+                });
             },
             closeDeletePatientModal() {
                 if (this.deletePatientSubmitting) return;
@@ -405,17 +397,17 @@
                     <div class="grid! grid-cols-1! md:grid-cols-2!" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                         <div>
                             <label for="pi-first" style="{{ $piLbl }}">First name <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-first" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_first_name">
+                            <input id="pi-first" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_first_name">
                             @error('profileForm.first_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-last" style="{{ $piLbl }}">Last name <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-last" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_last_name">
+                            <input id="pi-last" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_last_name">
                             @error('profileForm.last_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div style="grid-column: 1 / -1;">
                             <label for="pi-middle" style="{{ $piLbl }}">Middle name</label>
-                            <input id="pi-middle" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_middle_name">
+                            <input id="pi-middle" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_middle_name">
                             @error('profileForm.middle_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
@@ -431,7 +423,7 @@
                         </div>
                         <div>
                             <label for="pi-gender" style="{{ $piLbl }}">Gender <span style="color: #dc2626;">*</span></label>
-                            <select id="pi-gender" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_gender">
+                            <select id="pi-gender" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_gender">
                                 <option value="">— Select —</option>
                                 <option value="male">Male</option>
                                 <option value="female">Female</option>
@@ -440,7 +432,7 @@
                         </div>
                         <div>
                             <label for="pi-blood-type" style="{{ $piLbl }}">Blood type</label>
-                            <select id="pi-blood-type" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="form_blood_type">
+                            <select id="pi-blood-type" class="physio-pi-inp" style="{{ $piInp }}" wire:model="form_blood_type">
                                 <option value="">— Select —</option>
                                 @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'] as $bt)
                                     <option value="{{ $bt }}">{{ $bt }}</option>
@@ -451,44 +443,44 @@
                         @if ($this->profileForm_nationality === 'Other')
                             <div style="grid-column: 1 / -1;">
                                 <label for="pi-nationality-other" style="{{ $piLbl }}">Specify nationality</label>
-                                <input id="pi-nationality-other" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_nationality_other">
+                                <input id="pi-nationality-other" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_nationality_other">
                                 @error('profileForm.nationality_other')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                             </div>
                         @endif
                         <div>
                             <label for="pi-date-of-birth" style="{{ $piLbl }}">DOB <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-date-of-birth" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_date_of_birth">
+                            <input id="pi-date-of-birth" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_date_of_birth">
                             @error('profileForm.date_of_birth')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-phone" style="{{ $piLbl }}">Tel. <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-phone" type="tel" placeholder="+961…" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_phone">
+                            <input id="pi-phone" type="tel" placeholder="+961…" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_phone">
                             @error('profileForm.phone')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-family-tel" style="{{ $piLbl }}">Family tel.</label>
-                            <input id="pi-family-tel" type="tel" placeholder="+…" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_family_tel">
+                            <input id="pi-family-tel" type="tel" placeholder="+…" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_family_tel">
                             @error('profileForm.family_tel')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div></div>
                         <div style="grid-column: 1 / -1;">
                             <label for="pi-address" style="{{ $piLbl }}">Address</label>
-                            <input id="pi-address" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_address">
+                            <input id="pi-address" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_address">
                             @error('profileForm.address')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-prof" style="{{ $piLbl }}">Profession</label>
-                            <input id="pi-prof" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_profession">
+                            <input id="pi-prof" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_profession">
                             @error('profileForm.profession')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-edu" style="{{ $piLbl }}">Educational level</label>
-                            <input id="pi-edu" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_educational_level">
+                            <input id="pi-edu" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_educational_level">
                             @error('profileForm.educational_level')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-marital" style="{{ $piLbl }}">Social status</label>
-                            <select id="pi-marital" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_marital_status">
+                            <select id="pi-marital" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_marital_status">
                                 <option value="">— Select —</option>
                                 <option value="single">Single</option>
                                 <option value="married">Married</option>
@@ -499,22 +491,22 @@
                         </div>
                         <div>
                             <label for="pi-children" style="{{ $piLbl }}">Nb of children</label>
-                            <input id="pi-children" type="number" min="0" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_nb_children">
+                            <input id="pi-children" type="number" min="0" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_nb_children">
                             @error('profileForm.nb_children')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-mother" style="{{ $piLbl }}">Mother name</label>
-                            <input id="pi-mother" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_mother_name">
+                            <input id="pi-mother" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_mother_name">
                             @error('profileForm.mother_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-father" style="{{ $piLbl }}">Father name</label>
-                            <input id="pi-father" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_father_name">
+                            <input id="pi-father" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_father_name">
                             @error('profileForm.father_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="pi-first-visit" style="{{ $piLbl }}">Date of 1st visit</label>
-                            <input id="pi-first-visit" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model.blur="profileForm_first_visit_date">
+                            <input id="pi-first-visit" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_first_visit_date">
                             @error('profileForm.first_visit_date')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         @if ($this->canEditEmail)
@@ -529,7 +521,7 @@
                                     type="email"
                                     class="physio-pi-inp"
                                     style="{{ $piInp }}"
-                                    wire:model.blur="profileForm_email"
+                                    wire:model="profileForm_email"
                                     placeholder="Add email address"
                                     autocomplete="off"
                                 >
@@ -551,14 +543,15 @@
                         @endif
                     </div>
                     <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-                        <button type="button" wire:click="cancelPatientInfo" x-bind:disabled="savePatientInfoSubmitting" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
+                        <button type="button" wire:click="cancelPatientInfo" wire:loading.attr="disabled" wire:target="savePatientInfo" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
                             Cancel
                         </button>
                         <button type="button"
-                                x-bind:disabled="savePatientInfoSubmitting"
-                                x-on:click="runWire('savePatientInfoSubmitting', () => $wire.savePatientInfo())"
+                                wire:click="savePatientInfo"
+                                wire:loading.attr="disabled"
+                                wire:target="savePatientInfo"
                                 class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; font-weight: 500; color: #ffffff; background: #185fa5; border: none; border-radius: 8px; padding: 8px 20px; cursor: pointer;">
-                            <x-loading.busy-button alpine-busy="savePatientInfoSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                            <x-loading.busy-button wire-target="savePatientInfo" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 @else
@@ -751,7 +744,7 @@
                                 Referred by Dr.
                             </label>
                             <input id="rf-referred" type="text" wire:model="profileForm_reffered_by" placeholder="Dr. name" style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; box-sizing:border-box;">
-                            @error('profileForm_reffered_by')
+                            @error('profileForm.reffered_by')
                                 <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
                             @enderror
                         </div>
@@ -760,7 +753,7 @@
                                 Date Ref.
                             </label>
                             <input id="rf-date" type="date" wire:model="profileForm_referred_date" style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; box-sizing:border-box;">
-                            @error('profileForm_referred_date')
+                            @error('profileForm.referred_date')
                                 <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
                             @enderror
                         </div>
@@ -771,20 +764,21 @@
                             Diagnosis
                         </label>
                         <textarea id="rf-dx" wire:model="profileForm_diagnosis" rows="4" placeholder="Enter diagnosis details..." style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; resize:vertical; box-sizing:border-box;"></textarea>
-                        @error('profileForm_diagnosis')
+                        @error('profileForm.diagnosis')
                             <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelReferral" x-bind:disabled="saveReferralSubmitting" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                        <button type="button" wire:click="cancelReferral" wire:loading.attr="disabled" wire:target="saveReferral" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
                             Cancel
                         </button>
                         <button type="button"
-                                x-bind:disabled="saveReferralSubmitting"
-                                x-on:click="runWire('saveReferralSubmitting', () => $wire.saveReferral())"
+                                wire:click="saveReferral"
+                                wire:loading.attr="disabled"
+                                wire:target="saveReferral"
                                 class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
-                            <x-loading.busy-button alpine-busy="saveReferralSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                            <x-loading.busy-button wire-target="saveReferral" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </div>
@@ -844,12 +838,13 @@
                                     <td style="padding:8px;">
                                         <div style="display:flex; gap:6px;">
                                             <button type="button"
-                                                    x-bind:disabled="updateMedicationSubmitting"
-                                                    x-on:click="runWire('updateMedicationSubmitting', () => $wire.updateMedication())"
+                                                    wire:click="updateMedication"
+                                                    wire:loading.attr="disabled"
+                                                    wire:target="updateMedication"
                                                     style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
-                                                <x-loading.busy-button alpine-busy="updateMedicationSubmitting" idle-label="Save" busy-label="Saving…" />
+                                                <x-loading.busy-button wire-target="updateMedication" idle-label="Save" busy-label="Saving…" />
                                             </button>
-                                            <button type="button" wire:click="cancelEditMedication" x-bind:disabled="updateMedicationSubmitting" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                            <button type="button" wire:click="cancelEditMedication" wire:loading.attr="disabled" wire:target="updateMedication" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -865,12 +860,13 @@
                                     <td style="padding:8px;">
                                         <div style="display:flex; gap:6px;">
                                             <button type="button"
-                                                    x-bind:disabled="deleteMedicationSubmitting"
-                                                    x-on:click="runWire('deleteMedicationSubmitting', () => $wire.deleteMedication())"
+                                                    wire:click="deleteMedication"
+                                                    wire:loading.attr="disabled"
+                                                    wire:target="deleteMedication"
                                                     style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
-                                                <x-loading.busy-button alpine-busy="deleteMedicationSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                                                <x-loading.busy-button wire-target="deleteMedication" idle-label="Delete" busy-label="Deleting…" />
                                             </button>
-                                            <button type="button" wire:click="cancelDeleteMedication" x-bind:disabled="deleteMedicationSubmitting" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                            <button type="button" wire:click="cancelDeleteMedication" wire:loading.attr="disabled" wire:target="deleteMedication" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -935,12 +931,13 @@
                                 <td style="padding:8px;">
                                     <div style="display:flex; gap:6px;">
                                         <button type="button"
-                                                x-bind:disabled="saveMedicationSubmitting"
-                                                x-on:click="runWire('saveMedicationSubmitting', () => $wire.saveMedication())"
+                                                wire:click="saveMedication"
+                                                wire:loading.attr="disabled"
+                                                wire:target="saveMedication"
                                                 style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
-                                            <x-loading.busy-button alpine-busy="saveMedicationSubmitting" idle-label="Save" busy-label="Saving…" />
+                                            <x-loading.busy-button wire-target="saveMedication" idle-label="Save" busy-label="Saving…" />
                                         </button>
-                                        <button type="button" wire:click="cancelAddMedication" x-bind:disabled="saveMedicationSubmitting" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
+                                        <button type="button" wire:click="cancelAddMedication" wire:loading.attr="disabled" wire:target="saveMedication" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
                                     </div>
                                 </td>
                             </tr>
@@ -974,19 +971,20 @@
                     </p>
 
                     <textarea wire:model="profileForm_note" rows="5" placeholder="Add a general note about this patient..." style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; resize:vertical; margin-bottom:16px; box-sizing:border-box;"></textarea>
-                    @error('profileForm_note')
+                    @error('profileForm.note')
                         <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
                     @enderror
 
                     <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelNote" x-bind:disabled="saveNoteSubmitting" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
+                        <button type="button" wire:click="cancelNote" wire:loading.attr="disabled" wire:target="saveNote" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
                             Cancel
                         </button>
                         <button type="button"
-                                x-bind:disabled="saveNoteSubmitting"
-                                x-on:click="runWire('saveNoteSubmitting', () => $wire.saveNote())"
+                                wire:click="saveNote"
+                                wire:loading.attr="disabled"
+                                wire:target="saveNote"
                                 class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
-                            <x-loading.busy-button alpine-busy="saveNoteSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                            <x-loading.busy-button wire-target="saveNote" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </div>
@@ -1275,14 +1273,15 @@
                 </button>
                 <button
                     type="button"
-                    x-bind:disabled="saveBookingSubmitting"
-                    x-on:click="runWire('saveBookingSubmitting', () => $wire.saveBooking())"
+                    wire:click="saveBooking"
+                    wire:loading.attr="disabled"
+                    wire:target="saveBooking"
                     style="flex:2;padding:9px;font-size:13px;
                            background:#1a7abf;border:none;
                            border-radius:8px;cursor:pointer;
                            color:#ffffff;font-weight:500;"
                 >
-                    <x-loading.busy-button alpine-busy="saveBookingSubmitting" idle-label="Save appointment" busy-label="Saving…" />
+                    <x-loading.busy-button wire-target="saveBooking" idle-label="Save appointment" busy-label="Saving…" />
                 </button>
             </div>
 

@@ -242,6 +242,11 @@ class PatientService implements IPatientService
         Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
     }
 
+    public function hasClinicalData(int $patientId): bool
+    {
+        return $this->patientRepository->hasClinicalData($patientId);
+    }
+
     private function resolveTherapistProfileId(int $therapistUserId): int
     {
         return (int) TherapistProfile::query()

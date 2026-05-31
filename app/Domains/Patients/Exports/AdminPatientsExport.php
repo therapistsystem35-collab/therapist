@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\Exports;
+
+use App\Core\Export\SimpleXlsxWriter;
+use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Users\Models\User;
+use Carbon\Carbon;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class AdminPatientsExport
+{
+    public function __construct(
+        private readonly AdminPatientFilterData $filters,
+        private readonly IAdminPatientRepository $repository,
+    ) {}
+
+    public function download(): BinaryFileResponse
+    {
+        $filename = 'theralink-patients-'.now()->format('Y-m-d').'.xlsx';
+        $tempPath = tempnam(sys_get_temp_dir(), 'theralink-xlsx-');
+
+        if ($tempPath === false) {
+            throw new RuntimeException('Unable to create temporary export file.');
+        }
+
+        $xlsxPath = $tempPath.'.xlsx';
+
+        if (! rename($tempPath, $xlsxPath)) {
+            throw new RuntimeException('Unable to prepare temporary export file.');
+        }
+
+        SimpleXlsxWriter::toFile($xlsxPath, $this->headings(), $this->rows());
+
+        return response()->download(
+            $xlsxPath,
+            $filename,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        )->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function headings(): array
+    {
+        return [
+            'Patient Name',
+            'File No',
+            'Email',
+            'Phone',
+            'Date of Birth',
+            'Age',
+            'Gender',
+            'Assigned Therapist(s)',
+            'Discipline(s)',
+            'Status',
+            'Registered On',
+        ];
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    private function rows(): array
+    {
+        return $this->repository->listAllWithFilters($this->filters)
+            ->map(function (User $user): array {
+                $dob = $user->date_of_birth;
+                $firstPatient = $user->patients->first();
+
+                $therapists = $user->patients
+                    ->map(function ($patient): string {
+                        $therapistUser = $patient->therapist?->user;
+
+                        return trim(($therapistUser?->first_name ?? '').' '.($therapistUser?->last_name ?? ''));
+                    })
+                    ->filter()
+                    ->unique()
+                    ->implode(', ');
+
+                $disciplines = $user->patients
+                    ->map(fn ($patient) => $patient->therapist?->type?->value ?? '')
+                    ->filter()
+                    ->unique()
+                    ->implode(', ');
+
+                return [
+                    trim(implode(' ', array_filter([
+                        $user->first_name,
+                        $user->middle_name,
+                        $user->last_name,
+                    ]))),
+                    $firstPatient?->file_no ?? '—',
+                    $user->email ?? '—',
+                    $user->phone ?? '—',
+                    $dob !== null ? Carbon::parse($dob)->format('M d, Y') : '—',
+                    $dob !== null ? Carbon::parse($dob)->age : '—',
+                    $user->gender ?? '—',
+                    $therapists !== '' ? $therapists : '—',
+                    $disciplines !== '' ? $disciplines : '—',
+                    $user->patients->contains('is_active', true) ? 'Active' : 'Disabled',
+                    $user->created_at !== null ? $user->created_at->format('M d, Y') : '—',
+                ];
+            })
+            ->values()
+            ->all();
+    }
+}

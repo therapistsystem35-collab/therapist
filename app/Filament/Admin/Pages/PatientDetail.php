@@ -71,6 +71,10 @@ class PatientDetail extends Page
         EncryptedId::decode($encrypted);
 
         $this->encryptedPatientId = $encrypted;
+
+        if (request()->query('edit') === 'identity') {
+            $this->startEditIdentity();
+        }
     }
 
     public function getTitle(): string

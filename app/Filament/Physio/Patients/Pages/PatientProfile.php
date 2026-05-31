@@ -62,6 +62,8 @@ class PatientProfile extends Page
 
     public bool $editingPatientInfo = false;
 
+    public bool $patientHasClinicalData = false;
+
     public string $profileForm_first_name = '';
 
     public string $profileForm_middle_name = '';
@@ -263,7 +265,8 @@ class PatientProfile extends Page
         $this->profileForm_middle_name = $patient->user?->middle_name ?? '';
         $this->profileForm_last_name = $patient->user?->last_name ?? '';
         $this->profileForm_date_of_birth = $patient->user?->date_of_birth?->format('Y-m-d');
-        $this->profileForm_gender = $patient->user?->gender;
+        $gender = strtolower((string) ($patient->user?->gender ?? ''));
+        $this->profileForm_gender = in_array($gender, ['male', 'female'], true) ? $gender : null;
         $this->profileForm_phone = $patient->phone;
         $this->profileForm_family_tel = $patient->family_tel;
         $this->profileForm_address = $patient->address;
@@ -302,7 +305,7 @@ class PatientProfile extends Page
             'last_name' => $this->profileForm_last_name,
             'file_no' => $patient->file_no,
             'date_of_birth' => $this->profileForm_date_of_birth ?? '',
-            'gender' => $this->profileForm_gender ?? '',
+            'gender' => strtolower((string) ($this->profileForm_gender ?? '')),
             'phone' => $this->profileForm_phone ?? '',
             'family_tel' => $this->profileForm_family_tel,
             'mother_name' => $this->profileForm_mother_name ?? '',
@@ -442,6 +445,15 @@ class PatientProfile extends Page
         session()->flash('success', 'Patient removed successfully.');
 
         $this->redirect(PatientsList::getUrl(panel: 'physio'));
+    }
+
+    public function prepareDeletePatientModal(): void
+    {
+        $patientId = $this->resolvePatientId();
+        $this->authorizePatientOwnership($patientId);
+
+        $this->patientHasClinicalData = app(IPatientService::class)
+            ->hasClinicalData($patientId);
     }
 
     public function resetExportForm(): void
@@ -631,6 +643,7 @@ class PatientProfile extends Page
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->normalizeNbChildrenForForm();
+        $this->normalizeOptionalInternationalPhone('phone');
         $this->normalizeOptionalInternationalPhone('family_tel');
         $this->normalizeNationalityPresetForForm();
 
@@ -641,7 +654,7 @@ class PatientProfile extends Page
         $emailUserId = $this->canEditEmail ? (int) $patient->user_id : null;
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::rules($patient->id, $emailUserId),
+            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id, $emailUserId),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -668,11 +681,7 @@ class PatientProfile extends Page
         $this->profileForm_reffered_by = $patient->reffered_by;
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
-        $this->resetErrorBag([
-            'profileForm_reffered_by',
-            'profileForm_referred_date',
-            'profileForm_diagnosis',
-        ]);
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::referralRules()));
     }
 
     public function saveReferral(): void
@@ -684,13 +693,12 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'profileForm_reffered_by' => ['nullable', 'string', 'max:255'],
-            'profileForm_referred_date' => ['nullable', 'date'],
-            'profileForm_diagnosis' => ['nullable', 'string', 'max:5000'],
-        ]);
-
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::referralRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
 
         $this->persistProfileDetails($patient);
         $this->editingReferral = false;
@@ -712,7 +720,7 @@ class PatientProfile extends Page
 
         $this->editingNote = false;
         $this->profileForm_note = $patient->note;
-        $this->resetErrorBag(['profileForm_note']);
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::noteRules()));
     }
 
     public function saveNote(): void
@@ -724,11 +732,12 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'profileForm_note' => ['nullable', 'string', 'max:5000'],
-        ]);
-
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::noteRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
 
         $this->persistProfileDetails($patient);
         $this->editingNote = false;
