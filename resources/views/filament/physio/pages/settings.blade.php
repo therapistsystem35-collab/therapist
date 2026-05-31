@@ -1,185 +1,461 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
-    <div class="settings-page">
-        <div class="settings-header">
-            <p>Manage your account, scheduling preferences, and system settings.</p>
-        </div>
+    @php
+        $tabs = [
+            'profile' => 'Profile',
+            'clinic' => 'Clinic',
+            'appointments' => 'Appointments',
+            'hours' => 'Working Hours',
+            'notifications' => 'Notifications',
+            'security' => 'Security',
+        ];
+        $dayLabels = [
+            'monday' => 'Monday',
+            'tuesday' => 'Tuesday',
+            'wednesday' => 'Wednesday',
+            'thursday' => 'Thursday',
+            'friday' => 'Friday',
+            'saturday' => 'Saturday',
+            'sunday' => 'Sunday',
+        ];
+    @endphp
 
-        <div class="settings-tabs">
-            <button type="button" class="tab active" data-tab="profile">Profile</button>
-            <button type="button" class="tab" data-tab="clinic">Clinic</button>
-            <button type="button" class="tab" data-tab="appointments">Appointments</button>
-            <button type="button" class="tab" data-tab="hours">Working Hours</button>
-            <button type="button" class="tab" data-tab="notifications">Notifications</button>
-            <button type="button" class="tab" data-tab="security">Security</button>
-        </div>
+    <div
+        class="tm-settings-page"
+        x-data="{
+            activeTab: 'profile',
+            confirmModalOpen: false,
+            settingsSaveSubmitting: false,
+            pendingSaveAction: null,
+            pendingSectionLabel: '',
 
-        <div class="settings-content">
-            <div class="settings-card settings-section" data-tab-section="profile">
-                <h2>Profile</h2>
-                <div class="settings-grid">
-                    <div class="form-group">
-                        <label>Full Name</label>
-                        <input type="text" placeholder="Dr. Jane Smith">
+            setTab(tab) {
+                this.activeTab = tab;
+            },
+            requestSettingsSave(action, label, formEl = null) {
+                if (formEl && ! formEl.reportValidity()) {
+                    return;
+                }
+                this.pendingSaveAction = action;
+                this.pendingSectionLabel = label;
+                this.confirmModalOpen = true;
+            },
+            cancelSettingsSave() {
+                if (this.settingsSaveSubmitting) {
+                    return;
+                }
+                this.confirmModalOpen = false;
+                this.pendingSaveAction = null;
+                this.pendingSectionLabel = '';
+            },
+            confirmSettingsSave() {
+                if (this.settingsSaveSubmitting || ! this.pendingSaveAction) {
+                    return;
+                }
+                this.settingsSaveSubmitting = true;
+                $wire[this.pendingSaveAction]()
+                    .catch(() => {})
+                    .finally(() => {
+                        this.settingsSaveSubmitting = false;
+                        this.confirmModalOpen = false;
+                        this.pendingSaveAction = null;
+                        this.pendingSectionLabel = '';
+                    });
+            },
+        }"
+        x-effect="document.body.style.overflow = confirmModalOpen ? 'hidden' : ''"
+    >
+        <header class="tm-settings-page__header">
+            <div>
+                <h1 class="tm-settings-page__title">Settings</h1>
+                <p class="tm-settings-page__subtitle">
+                    Manage your account, scheduling preferences, and system settings.
+                </p>
+            </div>
+        </header>
+
+        <nav class="tm-settings-tabs" aria-label="Settings sections">
+            @foreach ($tabs as $key => $label)
+                <button
+                    type="button"
+                    class="tm-settings-tab"
+                    x-bind:class="{ 'is-active': activeTab === @js($key) }"
+                    x-on:click="setTab(@js($key))"
+                >
+                    {{ $label }}
+                </button>
+            @endforeach
+        </nav>
+
+        <div class="tm-settings-card" x-show="activeTab === 'profile'" x-cloak>
+            <header class="tm-settings-card__head">
+                <h2 class="tm-settings-card__title">Profile</h2>
+            </header>
+            <form
+                class="tm-settings-card__body"
+                x-on:submit.prevent="requestSettingsSave('saveProfile', 'Profile', $el)"
+            >
+                <div class="tm-grid">
+                    <div class="tm-field">
+                        <label for="profile-full-name" class="tm-label">
+                            Full name <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="profile-full-name"
+                            type="text"
+                            class="tm-input @error('formProfile.full_name') is-invalid @enderror"
+                            required
+                            maxlength="120"
+                            wire:model.blur="formProfile.full_name"
+                        />
+                        @error('formProfile.full_name')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" placeholder="jane@example.com">
+                    <div class="tm-field">
+                        <label for="profile-email" class="tm-label">
+                            Email <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="profile-email"
+                            type="email"
+                            class="tm-input @error('formProfile.email') is-invalid @enderror"
+                            required
+                            maxlength="255"
+                            wire:model.blur="formProfile.email"
+                        />
+                        @error('formProfile.email')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Phone</label>
-                        <input type="text" placeholder="+1 (555) 123-4567">
+                    <div class="tm-field">
+                        <label for="profile-phone" class="tm-label">Phone</label>
+                        <input
+                            id="profile-phone"
+                            type="tel"
+                            class="tm-input @error('formProfile.phone') is-invalid @enderror"
+                            maxlength="30"
+                            wire:model.blur="formProfile.phone"
+                        />
+                        @error('formProfile.phone')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Profile Photo</label>
-                        <input type="file">
+                    <div class="tm-field">
+                        <span class="tm-label">Profile photo</span>
+                        <input type="file" class="tm-input" disabled />
+                        <p class="tm-field-hint">Upload coming soon</p>
                     </div>
                 </div>
-                <button type="button" class="save-btn">Save Changes</button>
-            </div>
+                <div class="tm-settings-card__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
+                </div>
+            </form>
+        </div>
 
-            <div class="settings-card settings-section" data-tab-section="clinic" style="display:none;">
-                <h2>Clinic Information</h2>
-                <div class="settings-grid">
-                    <div class="form-group">
-                        <label>Clinic Name</label>
-                        <input type="text" placeholder="TheraCare Clinic">
+        <div class="tm-settings-card" x-show="activeTab === 'clinic'" x-cloak>
+            <header class="tm-settings-card__head">
+                <h2 class="tm-settings-card__title">Clinic information</h2>
+            </header>
+            <form
+                class="tm-settings-card__body"
+                x-on:submit.prevent="requestSettingsSave('saveClinic', 'Clinic information', $el)"
+            >
+                <div class="tm-grid">
+                    <div class="tm-field">
+                        <label for="clinic-name" class="tm-label">
+                            Clinic name <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="clinic-name"
+                            type="text"
+                            class="tm-input @error('formClinic.clinic_name') is-invalid @enderror"
+                            required
+                            maxlength="120"
+                            wire:model.blur="formClinic.clinic_name"
+                        />
+                        @error('formClinic.clinic_name')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Clinic Address</label>
-                        <input type="text" placeholder="123 Wellness Street, City">
+                    <div class="tm-field">
+                        <label for="clinic-address" class="tm-label">Clinic address</label>
+                        <input
+                            id="clinic-address"
+                            type="text"
+                            class="tm-input @error('formClinic.clinic_address') is-invalid @enderror"
+                            maxlength="255"
+                            wire:model.blur="formClinic.clinic_address"
+                        />
+                        @error('formClinic.clinic_address')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Clinic Phone</label>
-                        <input type="text" placeholder="+1 (555) 987-6543">
+                    <div class="tm-field">
+                        <label for="clinic-phone" class="tm-label">Clinic phone</label>
+                        <input
+                            id="clinic-phone"
+                            type="tel"
+                            class="tm-input @error('formClinic.clinic_phone') is-invalid @enderror"
+                            maxlength="30"
+                            wire:model.blur="formClinic.clinic_phone"
+                        />
+                        @error('formClinic.clinic_phone')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Clinic Email</label>
-                        <input type="email" placeholder="contact@clinic.com">
+                    <div class="tm-field">
+                        <label for="clinic-email" class="tm-label">Clinic email</label>
+                        <input
+                            id="clinic-email"
+                            type="email"
+                            class="tm-input @error('formClinic.clinic_email') is-invalid @enderror"
+                            maxlength="255"
+                            wire:model.blur="formClinic.clinic_email"
+                        />
+                        @error('formClinic.clinic_email')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Clinic Logo</label>
-                        <input type="file">
+                    <div class="tm-field tm-field--full">
+                        <span class="tm-label">Clinic logo</span>
+                        <input type="file" class="tm-input" disabled />
+                        <p class="tm-field-hint">Upload coming soon</p>
                     </div>
                 </div>
-                <button type="button" class="save-btn">Save Changes</button>
-            </div>
+                <div class="tm-settings-card__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
+                </div>
+            </form>
+        </div>
 
-            <div class="settings-card settings-section" data-tab-section="appointments" style="display:none;">
-                <h2>Appointment Settings</h2>
-                <div class="settings-grid small-cols">
-                    <div class="form-group">
-                        <label>Default Session Duration</label>
-                        <select>
-                            <option>30 minutes</option>
-                            <option>45 minutes</option>
-                            <option>60 minutes</option>
+        <div class="tm-settings-card" x-show="activeTab === 'appointments'" x-cloak>
+            <header class="tm-settings-card__head">
+                <h2 class="tm-settings-card__title">Appointment settings</h2>
+            </header>
+            <form
+                class="tm-settings-card__body"
+                x-on:submit.prevent="requestSettingsSave('saveAppointments', 'Appointment settings', $el)"
+            >
+                <div class="tm-grid">
+                    <div class="tm-field">
+                        <label for="session-duration" class="tm-label">
+                            Default session duration <span class="tm-required">*</span>
+                        </label>
+                        <select
+                            id="session-duration"
+                            class="tm-input @error('formAppointments.session_duration') is-invalid @enderror"
+                            required
+                            wire:model.blur="formAppointments.session_duration"
+                        >
+                            <option value="30">30 minutes</option>
+                            <option value="45">45 minutes</option>
+                            <option value="60">60 minutes</option>
                         </select>
+                        @error('formAppointments.session_duration')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group">
-                        <label>Buffer Between Sessions</label>
-                        <select>
-                            <option>5 minutes</option>
-                            <option>10 minutes</option>
-                            <option>15 minutes</option>
+                    <div class="tm-field">
+                        <label for="session-buffer" class="tm-label">
+                            Buffer between sessions <span class="tm-required">*</span>
+                        </label>
+                        <select
+                            id="session-buffer"
+                            class="tm-input @error('formAppointments.session_buffer') is-invalid @enderror"
+                            required
+                            wire:model.blur="formAppointments.session_buffer"
+                        >
+                            <option value="5">5 minutes</option>
+                            <option value="10">10 minutes</option>
+                            <option value="15">15 minutes</option>
                         </select>
+                        @error('formAppointments.session_buffer')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div class="form-group toggle-group">
-                        <div>
-                            <label>Allow Overlapping Sessions</label>
-                            <p class="field-help">Control whether multiple sessions can be scheduled at the same time.</p>
-                        </div>
-                        <label class="switch">
-                            <input type="checkbox">
-                            <span class="slider"></span>
+                    <div class="tm-field tm-field--full">
+                        <span class="tm-label">Allow overlapping sessions</span>
+                        <p class="tm-field-hint tm-field-hint--tight">
+                            Control whether multiple sessions can be scheduled at the same time.
+                        </p>
+                        <label class="tm-toggle" for="allow-overlap">
+                            <input
+                                id="allow-overlap"
+                                type="checkbox"
+                                wire:model.live="formAppointments.allow_overlap"
+                            />
+                            <span class="tm-toggle__track" aria-hidden="true"></span>
+                            <span class="tm-toggle__text">Enable</span>
                         </label>
                     </div>
                 </div>
-                <button type="button" class="save-btn">Save Changes</button>
-            </div>
+                <div class="tm-settings-card__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
+                </div>
+            </form>
+        </div>
 
-            <div class="settings-card settings-section" data-tab-section="hours" style="display:none;">
-                <h2>Working Hours</h2>
-                <div class="working-hours-table">
-                    @php
-                        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-                    @endphp
-                    @foreach ($days as $day)
-                        <div class="working-row">
-                            <div class="day-label">{{ $day }}</div>
-                            <div class="day-controls">
-                                <label class="switch small">
-                                    <input type="checkbox" checked>
-                                    <span class="slider"></span>
+        <div class="tm-settings-card" x-show="activeTab === 'hours'" x-cloak>
+            <header class="tm-settings-card__head">
+                <h2 class="tm-settings-card__title">Working hours</h2>
+            </header>
+            <form
+                class="tm-settings-card__body"
+                x-on:submit.prevent="requestSettingsSave('saveWorkingHours', 'Working hours', $el)"
+            >
+                <div class="tm-settings-hours">
+                    @foreach ($dayLabels as $dayKey => $dayLabel)
+                        <div class="tm-settings-hours__row">
+                            <div class="tm-settings-hours__day">{{ $dayLabel }}</div>
+                            <div class="tm-settings-hours__controls">
+                                <label class="tm-toggle" for="hours-enabled-{{ $dayKey }}">
+                                    <input
+                                        id="hours-enabled-{{ $dayKey }}"
+                                        type="checkbox"
+                                        wire:model.live="formWorkingHours.{{ $dayKey }}.enabled"
+                                    />
+                                    <span class="tm-toggle__track" aria-hidden="true"></span>
+                                    <span class="tm-toggle__text">Open</span>
                                 </label>
-                                <input type="time" value="09:00">
-                                <span class="dash">to</span>
-                                <input type="time" value="17:00">
+                                <input
+                                    type="time"
+                                    class="tm-input"
+                                    wire:model.blur="formWorkingHours.{{ $dayKey }}.start"
+                                />
+                                <span class="tm-settings-hours__dash">to</span>
+                                <input
+                                    type="time"
+                                    class="tm-input"
+                                    wire:model.blur="formWorkingHours.{{ $dayKey }}.end"
+                                />
                             </div>
                         </div>
                     @endforeach
                 </div>
-                <button type="button" class="save-btn">Save Changes</button>
-            </div>
-
-            <div class="settings-card settings-section" data-tab-section="notifications" style="display:none;">
-                <h2>Notification Settings</h2>
-                <div class="toggle-list">
-                    <div class="toggle-row">
-                        <div>
-                            <p class="toggle-title">Notify when appointment added</p>
-                            <p class="field-help">Receive an alert when a new appointment is scheduled.</p>
-                        </div>
-                        <label class="switch">
-                            <input type="checkbox" checked>
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-                    <div class="toggle-row">
-                        <div>
-                            <p class="toggle-title">Notify when appointment cancelled</p>
-                            <p class="field-help">Stay informed when patients cancel sessions.</p>
-                        </div>
-                        <label class="switch">
-                            <input type="checkbox" checked>
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-                    <div class="toggle-row">
-                        <div>
-                            <p class="toggle-title">Notify for upcoming sessions</p>
-                            <p class="field-help">Send reminders ahead of scheduled sessions.</p>
-                        </div>
-                        <label class="switch">
-                            <input type="checkbox" checked>
-                            <span class="slider"></span>
-                        </label>
-                    </div>
+                <div class="tm-settings-card__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
                 </div>
-                <button type="button" class="save-btn">Save Changes</button>
-            </div>
-
-            <div class="settings-card settings-section" data-tab-section="security" style="display:none;">
-                <h2>Security</h2>
-                <div class="settings-grid">
-                    <div class="form-group">
-                        <label>Current Password</label>
-                        <input type="password" placeholder="Enter current password">
-                    </div>
-                    <div class="form-group">
-                        <label>New Password</label>
-                        <input type="password" placeholder="Enter new password">
-                    </div>
-                    <div class="form-group">
-                        <label>Confirm Password</label>
-                        <input type="password" placeholder="Re-enter new password">
-                    </div>
-                </div>
-                <button type="button" class="save-btn">Change Password</button>
-            </div>
+            </form>
         </div>
-    </div>
 
-    <script src="{{ asset('js/filament/filament/settings.js') }}"></script>
+        <div class="tm-settings-card" x-show="activeTab === 'notifications'" x-cloak>
+            <header class="tm-settings-card__head">
+                <h2 class="tm-settings-card__title">Notification settings</h2>
+            </header>
+            <form
+                class="tm-settings-card__body"
+                x-on:submit.prevent="requestSettingsSave('saveNotifications', 'Notification settings', $el)"
+            >
+                <div class="tm-settings-toggle-list">
+                    <div class="tm-settings-toggle-row">
+                        <div>
+                            <p class="tm-settings-toggle-row__title">Notify when appointment added</p>
+                            <p class="tm-field-hint">Receive an alert when a new appointment is scheduled.</p>
+                        </div>
+                        <label class="tm-toggle" for="notif-added">
+                            <input id="notif-added" type="checkbox" wire:model.live="formNotifications.appointment_added" />
+                            <span class="tm-toggle__track" aria-hidden="true"></span>
+                            <span class="tm-toggle__text">On</span>
+                        </label>
+                    </div>
+                    <div class="tm-settings-toggle-row">
+                        <div>
+                            <p class="tm-settings-toggle-row__title">Notify when appointment cancelled</p>
+                            <p class="tm-field-hint">Stay informed when patients cancel sessions.</p>
+                        </div>
+                        <label class="tm-toggle" for="notif-cancelled">
+                            <input id="notif-cancelled" type="checkbox" wire:model.live="formNotifications.appointment_cancelled" />
+                            <span class="tm-toggle__track" aria-hidden="true"></span>
+                            <span class="tm-toggle__text">On</span>
+                        </label>
+                    </div>
+                    <div class="tm-settings-toggle-row">
+                        <div>
+                            <p class="tm-settings-toggle-row__title">Notify for upcoming sessions</p>
+                            <p class="tm-field-hint">Send reminders ahead of scheduled sessions.</p>
+                        </div>
+                        <label class="tm-toggle" for="notif-upcoming">
+                            <input id="notif-upcoming" type="checkbox" wire:model.live="formNotifications.upcoming_sessions" />
+                            <span class="tm-toggle__track" aria-hidden="true"></span>
+                            <span class="tm-toggle__text">On</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="tm-settings-card__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="tm-settings-card" x-show="activeTab === 'security'" x-cloak>
+            <header class="tm-settings-card__head">
+                <h2 class="tm-settings-card__title">Security</h2>
+            </header>
+            <form
+                class="tm-settings-card__body"
+                x-on:submit.prevent="requestSettingsSave('saveSecurity', 'Security', $el)"
+            >
+                <div class="tm-grid">
+                    <div class="tm-field">
+                        <label for="current-password" class="tm-label">
+                            Current password <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="current-password"
+                            type="password"
+                            class="tm-input @error('formSecurity.current_password') is-invalid @enderror"
+                            required
+                            minlength="8"
+                            autocomplete="current-password"
+                            wire:model.blur="formSecurity.current_password"
+                        />
+                        @error('formSecurity.current_password')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <div class="tm-field">
+                        <label for="new-password" class="tm-label">
+                            New password <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="new-password"
+                            type="password"
+                            class="tm-input @error('formSecurity.new_password') is-invalid @enderror"
+                            required
+                            minlength="8"
+                            autocomplete="new-password"
+                            wire:model.blur="formSecurity.new_password"
+                        />
+                        @error('formSecurity.new_password')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <div class="tm-field">
+                        <label for="confirm-password" class="tm-label">
+                            Confirm password <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="confirm-password"
+                            type="password"
+                            class="tm-input @error('formSecurity.confirm_password') is-invalid @enderror"
+                            required
+                            minlength="8"
+                            autocomplete="new-password"
+                            wire:model.blur="formSecurity.confirm_password"
+                        />
+                        @error('formSecurity.confirm_password')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+                <div class="tm-settings-card__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary">Change password</button>
+                </div>
+            </form>
+        </div>
+
+        <x-settings-save-confirm-modal dialog-id="physio-settings-save-confirm" />
+    </div>
 </x-filament::page>

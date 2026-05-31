@@ -13,6 +13,7 @@ use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -35,8 +36,6 @@ class PatientCases extends Page
      */
     #[Locked]
     public int $patientId = 0;
-
-    public bool $showCaseModal = false;
 
     /**
      * Shape mirrors PatientProfile::$caseForm so we can reuse
@@ -132,19 +131,10 @@ class PatientCases extends Page
             ->values();
     }
 
-    public function openCaseModal(): void
+    public function resetCreateCaseForm(): void
     {
-        $patient = $this->ensurePatient();
-        $this->authorize('update', $patient);
-
-        $this->showCaseModal = true;
         $this->resetCaseForm();
-    }
-
-    public function closeCaseModal(): void
-    {
-        $this->showCaseModal = false;
-        $this->resetCaseForm();
+        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
     }
 
     public function resetCaseForm(): void
@@ -171,31 +161,40 @@ class PatientCases extends Page
             $this->caseForm['severity'] = null;
         }
 
-        // Single source of truth for case validation. Mirrors
-        // PatientProfile::createCase(); both use the same
-        // StoreCaseRequest::rules() so a rule tweak in one place
-        // propagates everywhere automatically.
         $this->validate(StoreCaseRequest::rules());
 
-        $data = new CreateCaseData(
+        app(CreateCaseAction::class)->execute(new CreateCaseData(
             patientUserId: (int) $patient->user_id,
             therapistUserId: (int) auth()->id(),
-            title: (string) ($this->caseForm['title'] ?? ''),
-            diagnose: $this->caseForm['diagnose'] ?? null,
-            injuryType: $this->caseForm['injury_type'] ?? null,
-            bodyArea: (string) ($this->caseForm['body_area'] ?? ''),
-            severity: $this->caseForm['severity'] ?? null,
-            cause: $this->caseForm['cause'] ?? null,
-            injuryDate: $this->caseForm['injury_date'] ?? null,
-            notes: $this->caseForm['notes'] ?? null,
+            title: trim((string) $this->caseForm['title']),
+            diagnose: $this->emptyToNullString($this->caseForm['diagnose'] ?? null),
+            injuryType: $this->emptyToNullString($this->caseForm['injury_type'] ?? null),
+            bodyArea: $this->emptyToNullString($this->caseForm['body_area'] ?? null),
+            severity: $this->emptyToNullString($this->caseForm['severity'] ?? null),
+            cause: $this->emptyToNullString($this->caseForm['cause'] ?? null),
+            injuryDate: $this->emptyToNullString($this->caseForm['injury_date'] ?? null),
+            notes: $this->emptyToNullString($this->caseForm['notes'] ?? null),
             status: 'active',
-        );
+        ));
 
-        app(CreateCaseAction::class)->execute($data);
+        $this->resetCreateCaseForm();
+        $this->dispatch('close-create-case-modal');
 
-        $this->showCaseModal = false;
-        $this->resetCaseForm();
-        $this->dispatch('notify', message: 'Case created successfully.');
+        Notification::make()
+            ->title('Case created')
+            ->success()
+            ->send();
+    }
+
+    private function emptyToNullString(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim((string) $value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     private function ensurePatient(): Patient
