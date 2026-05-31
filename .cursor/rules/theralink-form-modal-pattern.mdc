@@ -136,7 +136,7 @@ Reset on close via Alpine: `x-on:close-{entity}-modal.window="$wire.resetCreateF
 - Inputs: `tm-input`, invalid state `@error('formData.x') is-invalid @enderror`
 - Errors: `@error('formData.x')<span class="tm-error">{{ $message }}</span>@enderror`
 - Footer: `tm-footer`, `tm-btn tm-btn--cancel`, `tm-btn tm-btn--primary`
-- Submit: **instant Alpine busy state** (required) — see [Submit UX (required)](#submit-ux-required) below
+- Submit: **Case 1** — `<x-loading.busy-button>` + page `*Submitting` — see [Submit UX (required)](#submit-ux-required--loading-case-1) below
 - **Do not** use `wire:loading` / `wire:loading.remove` on modal primary buttons (delayed + morph flash)
 
 Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly needed).
@@ -149,9 +149,18 @@ Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly neede
 
 ---
 
-## Submit UX (required)
+## Submit UX (required) — Loading **Case 1**
 
-`wire:loading` waits for the Livewire round-trip before showing busy UI and causes the modal to **flash** when the DOM morphs. Pattern A modals must use **Alpine `*Submitting` flags on the page wrapper** (same scope as `createModalOpen`).
+Modal save / create / delete / confirm = **Case 1** (see `.cursor/rules/theralink-loading-pattern.mdc`).
+
+`wire:loading` waits for the Livewire round-trip before showing busy UI and causes the modal to **flash** when the DOM morphs. Pattern A modals must use:
+
+1. **Alpine `*Submitting` flags** on the page wrapper (same scope as `createModalOpen`) — set `true` **synchronously** before `$wire.*`
+2. **`<x-loading.busy-button alpine-busy="…">`** inside the primary `<button>` — not manual `x-show` label spans
+3. **`lock-when="*Submitting"`** on `<x-form-modal>` / `<x-confirm-modal>`
+4. **`x-bind:disabled="*Submitting"`** on Cancel + submit; **`fieldset x-bind:disabled`** on form body
+
+Busy-button is **label markup only** — it does not replace lock/disabled fieldset. Styles: `public/css/filament/loading.css` (panel layout).
 
 ### Page wrapper (example)
 
@@ -200,16 +209,16 @@ Use `wire:model.blur="formData.field"` on inputs (not `.live` unless truly neede
     <div class="tm-footer">
         <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="entityCreateSubmitting" …>Cancel</button>
         <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="entityCreateSubmitting">
-            <span x-show="! entityCreateSubmitting">Save</span>
-            <span x-show="entityCreateSubmitting" x-cloak>Saving…</span>
+            <x-loading.busy-button alpine-busy="entityCreateSubmitting" idle-label="Save" busy-label="Saving…" />
         </button>
     </div>
 </form>
 ```
 
-- `entityCreateSubmitting = true` runs **synchronously** on click — button shows “Saving…” immediately.
+- `entityCreateSubmitting = true` runs **synchronously** on click — busy-button shows “Saving…” immediately.
 - `fieldset` + `lock-when` block close and second submits while the request runs.
-- Use `x-show` + `x-cloak` for labels — never `wire:loading` on modal actions.
+- Use `<x-loading.busy-button>` — never `wire:loading` or manual `x-show` label spans on modal primary buttons.
+- **Case 6 (export/PDF)** in modals: same pattern, `busy-label="Generating…"`.
 
 ### With `TheraLinkFormValidator` (therapist create)
 
@@ -333,6 +342,8 @@ First line of save methods that use Livewire submit directly: `$this->validate()
 
 **Edit on a card grid:** never use unscoped `wire:target="openEditPlan"` — Livewire shows loading on **every** Edit button. Prefer Alpine draft open (no open-time Livewire call).
 
+**Loading Case 8 vs Case 1:** Case 8 (`busy-label="Loading…"` on the **trigger** before modal opens) applies only when server prefill is required on open (e.g. plan-details Edit). Card/list grids use **Alpine draft** — modal opens instantly (no Case 8); Case 1 busy state applies on **submit** only.
+
 Use Pattern A for **both** create and edit on the same entity when possible — avoid mixing plan-modal (C) or Filament Action (G) on the same screen without a migration plan.
 
 ---
@@ -449,7 +460,12 @@ No `$wire`, no `$wire.$set`, no `prefillEdit*` on open.
         <fieldset x-bind:disabled="entityEditSubmitting">
             @include('…{entity}-edit-form-fields-alpine')
         </fieldset>
-        {{-- tm-footer + Alpine submitting labels --}}
+        <div class="tm-footer">
+            <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="entityEditSubmitting" x-on:click="closeEditModal()">Cancel</button>
+            <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="entityEditSubmitting">
+                <x-loading.busy-button alpine-busy="entityEditSubmitting" idle-label="Save changes" busy-label="Saving…" />
+            </button>
+        </div>
     </form>
 </x-form-modal>
 ```
@@ -499,13 +515,16 @@ On **validation failure**: toast; modal stays open; do **not** dispatch close.
 
 ---
 
-## Confirm / delete dialogs
+## Confirm / delete dialogs — Loading **Case 1**
 
-Use `<x-confirm-modal>` (same Alpine `x-show` pattern — **never** `wire:click` to open).
+Use `<x-confirm-modal>` (same Alpine open pattern — **never** `wire:click` to open).
 
 - Open instantly: pass row data from Blade into Alpine (`openDeleteModal(id, @js($name))`).
-- Confirm: `await $wire.confirmDeleteEntity(id)` — server runs only on confirm.
-- Close on response: PHP dispatches `close-{entity}-modal`; Alpine clears state.
+- Page `x-data`: `entityDeleteSubmitting` (or `deleting`) on same scope as modal open flag.
+- `<x-confirm-modal lock-when="entityDeleteSubmitting">` + disabled fieldset while confirming.
+- Confirm button: `<x-loading.busy-button alpine-busy="entityDeleteSubmitting" idle-label="Delete" busy-label="Deleting…" />`.
+- Confirm via Alpine: set flag → `$wire.confirmDeleteEntity(id).finally(() => { entityDeleteSubmitting = false })`.
+- Close on success: PHP dispatches `close-{entity}-modal`; Alpine clears state.
 
 Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resources only.
 
@@ -522,7 +541,8 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 - [ ] `rules()` + `messages()`; validate before Action
 - [ ] DTO → Action; notification; dispatch close event on success
 - [ ] Page `x-data`: `*Submitting` flags; `lock-when` on `<x-form-modal>`
-- [ ] Submit via Alpine + `$wire.method().finally()` — no `wire:submit`, no `wire:loading` on modal buttons
+- [ ] Primary buttons: `<x-loading.busy-button alpine-busy="…">` (Case 1) — no `wire:loading`, no manual label spans
+- [ ] Submit via Alpine + `$wire.method().finally()` — no `wire:submit`
 - [ ] Success close: `close*FromServer()` (no submitting guard); cancel: `close*()` + `$wire.resetEditForm()`
 - [ ] Optional JS only if `TheraLinkFormValidator` gate is needed — not for open/close
 - [ ] No new Pattern B/C modals; no `plan-modal__` / vanilla open for greenfield
@@ -533,4 +553,6 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 
 - `docs/sweid/forms/[01] overview_of_current_forms_types.md` — inventory
 - `docs/sweid/forms/[02] overview_and_difference_ways_of_forms_used_to_decide.md` — patterns B–G and when not to use them
+- `.cursor/rules/theralink-loading-pattern.mdc` — Case 1–10 decision table + `<x-loading.*>` components
+- `docs/sweid/loading/[02] cases and ther loading.md` — case definitions
 - `.cursor/rules/theralink-ddd-laravel-architecture.mdc` — Actions, DTOs, layers

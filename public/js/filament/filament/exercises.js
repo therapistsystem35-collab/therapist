@@ -353,6 +353,19 @@ window.physioExercisesPage = function (options) {
         return true;
     }
 
+    function emptyEditDraft() {
+        return {
+            name: '',
+            desc: '',
+            instructions: '',
+            target_munscle: 'Not specified',
+            body_area: 'Not specified',
+            difficulety_klevel: 'Not specified',
+            equipment_needed: '',
+            is_active: true,
+        };
+    }
+
     return {
         search: '',
         selectedBodyArea: '',
@@ -365,6 +378,10 @@ window.physioExercisesPage = function (options) {
         instructionsFilter: 'all',
         contentFilter: '',
         showModal: false,
+        editModalOpen: false,
+        editSubmitting: false,
+        editingExerciseIdLocal: null,
+        editDraft: emptyEditDraft(),
         showDeleteModal: false,
         editingId: null,
         saving: false,
@@ -915,19 +932,104 @@ window.physioExercisesPage = function (options) {
 
                 return;
             }
-            this.fieldErrors = emptyFieldErrors();
-            this.form = {
-                name: exercise.name,
-                desc: exercise.desc,
-                instructions: exercise.instructions,
+            this.editingExerciseIdLocal = exercise.id;
+            this.editDraft = {
+                name: exercise.name || '',
+                desc: exercise.desc || '',
+                instructions: exercise.instructions || '',
                 target_munscle: selectValueOrNotSpecified(exercise.target_munscle),
                 body_area: selectValueOrNotSpecified(exercise.body_area),
                 difficulety_klevel: selectValueOrNotSpecified(exercise.difficulety_klevel),
-                equipment_needed: exercise.equipment_needed,
+                equipment_needed: exercise.equipment_needed || '',
                 is_active: exercise.is_active !== false,
             };
-            this.editingId = exercise.id;
-            this.showModal = true;
+            this.editModalOpen = true;
+        },
+        closeEditModal() {
+            if (this.editSubmitting) {
+                return;
+            }
+            this.closeEditModalFromServer();
+        },
+        closeEditModalFromServer() {
+            this.editModalOpen = false;
+            this.editingExerciseIdLocal = null;
+            this.editDraft = emptyEditDraft();
+        },
+        editDraftPayload() {
+            function optionalTrim(value) {
+                if (value === null || value === undefined) {
+                    return null;
+                }
+                var t = String(value).trim();
+
+                return t === '' ? null : t;
+            }
+
+            return {
+                name: String(this.editDraft.name || '').trim(),
+                desc: optionalTrim(this.editDraft.desc),
+                instructions: optionalTrim(this.editDraft.instructions),
+                target_munscle: this.editDraft.target_munscle,
+                body_area: this.editDraft.body_area,
+                difficulety_klevel: this.editDraft.difficulety_klevel,
+                equipment_needed: optionalTrim(this.editDraft.equipment_needed),
+                is_active: !!this.editDraft.is_active,
+            };
+        },
+        async submitEditExercise(formEl) {
+            if (this.editSubmitting) {
+                return;
+            }
+
+            if (formEl && !formEl.reportValidity()) {
+                return;
+            }
+
+            if (!this.editingExerciseIdLocal) {
+                this.showToast('Could not identify exercise to update.');
+
+                return;
+            }
+
+            var editingRow = this.exercises.find(function (e) {
+                return e.id === this.editingExerciseIdLocal;
+            }, this);
+            if (editingRow && !editingRow.can_edit) {
+                this.showToast('Default library exercises cannot be edited.');
+
+                return;
+            }
+
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.updateExercise !== 'function') {
+                this.showToast('Could not connect to the page. Please refresh.');
+
+                return;
+            }
+
+            var payload = this.editDraftPayload();
+            var editMsg = '';
+            this.editSubmitting = true;
+            try {
+                var updateResult = await wire.updateExercise(this.editingExerciseIdLocal, payload);
+                if (updateResult && updateResult.ok) {
+                    if (updateResult.exercise) {
+                        this.upsertExerciseRow(updateResult.exercise);
+                    }
+                    editMsg = 'Exercise updated successfully.';
+                    this.showToast(editMsg);
+                    this.closeEditModalFromServer();
+                } else {
+                    editMsg = updateResult && updateResult.error ? updateResult.error : 'Could not update exercise.';
+                    this.showToast(editMsg);
+                }
+            } catch (e) {
+                editMsg = formatWireError(e);
+                this.showToast(editMsg);
+            } finally {
+                this.editSubmitting = false;
+            }
         },
         closeModal() {
             if (this.saving || this.showDeleteModal) {

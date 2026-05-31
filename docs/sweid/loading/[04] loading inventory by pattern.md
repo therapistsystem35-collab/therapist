@@ -42,9 +42,8 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Admin | System settings — save confirm modal |
 | Admin | Errors — single + bulk delete confirm (`deleting` + spinner) |
 | Admin | Logs — single + bulk delete confirm (`deleting` + spinner) |
-| Physio | Exercises — create / edit / delete confirm modals |
+| Physio | Exercises — create / edit / delete confirm modals (Pattern A `<x-form-modal>` + `<x-loading.busy-button>`) |
 | Physio | Exercise details — edit modal |
-| Physio | Exercise form modal (legacy Pattern B) — Alpine `saving` + `tl-loading-busy-label` |
 | Physio | Patients — add-patient modal (primary flow + add existing, force create) |
 | Physio | Patient profile — deactivate / reactivate / delete confirm modals |
 | Physio | Patient profile — info, referral, meds, notes, booking panel saves |
@@ -127,20 +126,15 @@ Mechanism matches the case and uses shared loading components where applicable.
 
 ---
 
-## ❌ Wrong, partial, or missing — now vs should
+## Case 3 — not applicable (client-side filters)
 
-### Case 1 — Button action
+These list screens filter in Alpine/JS only — no Livewire table refresh, so `<x-loading.table-overlay>` does not apply:
 
-| Panel | Screen / action | Using now | Should use |
-|-------|-----------------|-----------|------------|
-| Physio | Exercise form modal (legacy Pattern B) | Alpine `saving` + busy labels ✅ | Optional: full Pattern A modal shell |
-
-### Case 3 — Table refresh (N/A)
-
-| Panel | Screen | Note |
-|-------|--------|------|
-| Admin | Exercises list | Client-side Alpine filters — not Case 3 |
-| Admin | Subscription plans / templates grids | Client-side JS filters (`wire:ignore`) — not Case 3 |
+| Panel | Screen |
+|-------|--------|
+| Admin | Exercises list |
+| Admin | Subscription plans grid |
+| Admin | Templates grid |
 
 ---
 
@@ -149,11 +143,10 @@ Mechanism matches the case and uses shared loading components where applicable.
 | Status | Case 1 | Case 2 | Case 3 | Case 4 | Case 5 | Case 6 | Case 7 | Case 8 | Case 9 | Case 10 |
 |--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|---------|
 | ✅ Correct | ~27 screen groups | 1 | 5 | 3 | 2 | 2 | 3 | 4 | 1 | 2 |
-| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0 | 0 | — | — | — | — |
-| ❌ Missing / N/A | — | — | 2‡ | — | — | — | — | — | — | — |
+| ❌ Wrong / partial | — | — | — | — | — | — | — | — | — | — |
+| ❌ Missing / N/A | — | — | — | — | — | — | — | — | — | — |
 
-†Case 1: exercise form modal — busy labels done; Pattern A shell optional.  
-‡Case 3 N/A: Admin exercises + subscription plans/templates — client-side filters only.
+All inventoried surfaces match their case. Case 3 N/A screens are documented above (client-side filters only).
 
 ---
 
@@ -166,6 +159,7 @@ Mechanism matches the case and uses shared loading components where applicable.
 5. ~~**Case 6** — appointments export~~ ✅ Done
 6. ~~**Case 8** — plan-details edit, subscription plans / templates row Edit~~ ✅ Done
 7. ~~**Case 4 / 5** — analysis section overlay + upload-progress on document uploads~~ ✅ Done
+8. ~~**Case 1** — physio exercises library edit modal → Pattern A + busy-button~~ ✅ Done
 
 ---
 

@@ -13,10 +13,13 @@
             }), {
                 createModalOpen: false,
                 createSubmitting: false,
+                editModalOpen: false,
+                editSubmitting: false,
             })"
         x-on:close-create-exercise-modal.window="createModalOpen = false"
+        x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="if ($event.detail && $event.detail.exercise) { upsertExerciseRow($event.detail.exercise); }"
-        x-effect="document.body.style.overflow = (createModalOpen || showModal || showDeleteModal) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen || showDeleteModal) ? 'hidden' : ''"
     >
         <div class="exercises-header">
             <div class="exercises-actions">
@@ -112,7 +115,9 @@
         </div>
 
         @include('filament.physio.pages.partials.create-exercise-modal')
-        @include('filament.physio.pages.partials.exercise-form-modal')
+        <div wire:ignore>
+            @include('filament.physio.pages.partials.exercise-form-modal')
+        </div>
     </div>
     <script src="{{ asset('js/filament/filament/exercises.js') }}"></script>
 </x-filament::page>

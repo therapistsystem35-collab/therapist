@@ -142,8 +142,7 @@
                 Cancel
             </button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="createSubmitting">
-                <span x-show="! createSubmitting">Create exercise</span>
-                <span x-show="createSubmitting" x-cloak>Saving…</span>
+                <x-loading.busy-button alpine-busy="createSubmitting" idle-label="Create exercise" busy-label="Saving…" />
             </button>
         </div>
     </form>
