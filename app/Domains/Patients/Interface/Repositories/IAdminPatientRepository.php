@@ -18,7 +18,9 @@ interface IAdminPatientRepository
 
     public function updateActiveStatus(int $patientId, bool $active): void;
 
-    public function deletePatient(int $patientId): void;
+    public function deletePatient(int $userId): void;
 
     public function updateUserIdentity(int $userId, array $data): void;
+
+    public function updatePatientNationality(int $patientId, ?string $nationality): void;
 }

@@ -10,40 +10,88 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 class AdminPatientRepository implements IAdminPatientRepository
 {
     public function listWithFilters(AdminPatientFilterData $filters, int $perPage = 20): LengthAwarePaginator
     {
-        return $this->baseQuery()
-            ->when(
-                ! blank($filters->search),
-                fn (Builder $q) => $this->applyPatientSearch($q, (string) $filters->search),
-            )
-            ->when(
-                ! blank($filters->therapistSearch),
-                fn (Builder $q) => $this->applyTherapistSearch($q, (string) $filters->therapistSearch),
-            )
-            ->orderBy('patients.id', 'desc')
+        $query = User::query()
+            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
+            ->with([
+                'patients' => fn ($q) => $q->withoutGlobalScopes()
+                    ->with(['therapist.user']),
+            ]);
+
+        if (! blank($filters->search)) {
+            $term = '%'.$filters->search.'%';
+
+            $query->where(function (Builder $q) use ($term): void {
+                $q->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
+                    ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
+                    ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])
+                    ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term])
+                    ->orWhere('users.phone', 'LIKE', $term);
+            });
+        }
+
+        if (! blank($filters->therapistSearch)) {
+            $term = '%'.$filters->therapistSearch.'%';
+
+            $query->whereHas('patients', function (Builder $pq) use ($term): void {
+                $pq->withoutGlobalScopes()
+                    ->whereHas('therapist.user', function (Builder $tq) use ($term): void {
+                        $tq->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
+                            ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
+                            ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])
+                            ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term])
+                            ->orWhere('users.phone', 'LIKE', $term);
+                    });
+            });
+        }
+
+        if ($filters->statusFilter === 'active') {
+            $query->whereHas(
+                'patients',
+                fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
+            );
+        } elseif ($filters->statusFilter === 'disabled') {
+            $query->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
+                ->whereDoesntHave(
+                    'patients',
+                    fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
+                );
+        }
+
+        return $query
+            ->orderBy('users.id', 'desc')
             ->paginate($perPage);
     }
 
     public function countByStatus(): array
     {
-        $row = DB::table('patients')
-            ->whereNull('deleted_at')
-            ->selectRaw(
-                'COUNT(*) as total,
-                 SUM(CASE WHEN is_active = true THEN 1 ELSE 0 END) as active,
-                 SUM(CASE WHEN is_active = false THEN 1 ELSE 0 END) as disabled'
+        $total = User::query()
+            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
+            ->count();
+
+        $active = User::query()
+            ->whereHas(
+                'patients',
+                fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
             )
-            ->first();
+            ->count();
+
+        $disabled = User::query()
+            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
+            ->whereDoesntHave(
+                'patients',
+                fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
+            )
+            ->count();
 
         return [
-            'total' => (int) ($row->total ?? 0),
-            'active' => (int) ($row->active ?? 0),
-            'disabled' => (int) ($row->disabled ?? 0),
+            'total' => $total,
+            'active' => $active,
+            'disabled' => $disabled,
         ];
     }
 
@@ -70,10 +118,10 @@ class AdminPatientRepository implements IAdminPatientRepository
             ->update(['is_active' => $active]);
     }
 
-    public function deletePatient(int $patientId): void
+    public function deletePatient(int $userId): void
     {
         Patient::withoutGlobalScopes()
-            ->where('id', $patientId)
+            ->where('user_id', $userId)
             ->delete();
     }
 
@@ -84,47 +132,10 @@ class AdminPatientRepository implements IAdminPatientRepository
             ->update($data);
     }
 
-    private function baseQuery(): Builder
+    public function updatePatientNationality(int $patientId, ?string $nationality): void
     {
-        return Patient::withoutGlobalScopes()
-            ->with(['user', 'therapist.user'])
-            ->join('users', 'users.id', '=', 'patients.user_id')
-            ->join('therapist_profiles', 'therapist_profiles.id', '=', 'patients.therapist_id')
-            ->join('users as therapist_users', 'therapist_users.id', '=', 'therapist_profiles.user_id')
-            ->select('patients.*');
-    }
-
-    private function applyPatientSearch(Builder $query, string $search): Builder
-    {
-        $term = '%'.$search.'%';
-
-        return $query->where(function (Builder $inner) use ($term): void {
-            $inner
-                ->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
-                ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
-                ->orWhereRaw(
-                    "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)",
-                    [$term],
-                )
-                ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$term])
-                ->orWhereRaw('LOWER(patients.file_no) LIKE LOWER(?)', [$term]);
-        });
-    }
-
-    private function applyTherapistSearch(Builder $query, string $search): Builder
-    {
-        $term = '%'.$search.'%';
-
-        return $query->where(function (Builder $inner) use ($term): void {
-            $inner
-                ->whereRaw('LOWER(therapist_users.first_name) LIKE LOWER(?)', [$term])
-                ->orWhereRaw('LOWER(therapist_users.last_name) LIKE LOWER(?)', [$term])
-                ->orWhereRaw(
-                    "LOWER(CONCAT(therapist_users.first_name, ' ', therapist_users.last_name)) LIKE LOWER(?)",
-                    [$term],
-                )
-                ->orWhereRaw("LOWER(COALESCE(therapist_users.email, '')) LIKE LOWER(?)", [$term])
-                ->orWhere('therapist_users.phone', 'like', $term);
-        });
+        Patient::withoutGlobalScopes()
+            ->where('id', $patientId)
+            ->update(['nationality' => $nationality]);
     }
 }

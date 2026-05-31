@@ -193,78 +193,6 @@
     color: #f8fafc;
 }
 
-/* ── Bulk action bar ────────────────────────────────────────────── */
-.patients-page__bulk {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    background: #eaf0f8;
-    border: 1px solid #c7d6ec;
-    border-radius: 12px;
-    padding: 0.65rem 0.9rem;
-}
-
-.dark .patients-page__bulk {
-    background: rgba(62, 106, 179, 0.18);
-    border-color: rgba(147, 180, 232, 0.3);
-}
-
-.patients-page__bulk-left {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
-.patients-page__bulk-count {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #1f3a66;
-    padding-right: 0.4rem;
-}
-
-.dark .patients-page__bulk-count {
-    color: #cfe0fa;
-}
-
-.patients-page__bulk-btn,
-.patients-page__bulk-clear {
-    border: 1px solid #c7d6ec;
-    background: #ffffff;
-    color: #1f3a66;
-    border-radius: 0.55rem;
-    padding: 0.4rem 0.75rem;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.patients-page__bulk-btn:hover,
-.patients-page__bulk-clear:hover {
-    background: #f4f8fd;
-    border-color: #a8c0e4;
-}
-
-.patients-page__bulk-btn--danger {
-    color: #b91c1c;
-    border-color: #fecaca;
-}
-
-.patients-page__bulk-btn--danger:hover {
-    background: #fef2f2;
-    border-color: #fca5a5;
-}
-
-.dark .patients-page__bulk-btn,
-.dark .patients-page__bulk-clear {
-    background: rgba(15, 23, 42, 0.5);
-    color: #cfe0fa;
-    border-color: rgba(147, 180, 232, 0.35);
-}
-
 /* ── Table ──────────────────────────────────────────────────────── */
 .patients-page__table-section {
     background: #ffffff;
@@ -338,10 +266,6 @@
     background: rgba(148, 163, 184, 0.06);
 }
 
-.patients-page__col-check {
-    width: 2.5rem;
-}
-
 .patients-page__col-actions {
     width: 8rem;
     text-align: right;
@@ -350,13 +274,6 @@
 
 .patients-page__col-status {
     width: 6rem;
-}
-
-.patients-page__checkbox {
-    width: 1rem;
-    height: 1rem;
-    accent-color: #3e6ab3;
-    cursor: pointer;
 }
 
 /* Patient cell */

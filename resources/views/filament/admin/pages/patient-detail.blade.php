@@ -175,9 +175,14 @@
                                         @error('editEmail')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">
-                                        <label class="patient-detail__kv-label">Phone</label>
-                                        <p class="patient-detail__kv-value">{{ $patient['phone'] ?? '—' }}</p>
-                                        <p class="patient-detail__field-note">Phone can only be changed by the patient.</p>
+                                        <label for="edit-phone" class="patient-detail__kv-label">Phone</label>
+                                        <input id="edit-phone" type="tel" wire:model="editPhone" placeholder="+961..." class="patient-detail__input @error('editPhone') is-invalid @enderror" />
+                                        @error('editPhone')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                                        <label for="edit-nationality" class="patient-detail__kv-label">Nationality</label>
+                                        <input id="edit-nationality" type="text" wire:model="editNationality" class="patient-detail__input @error('editNationality') is-invalid @enderror" />
+                                        @error('editNationality')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                 </div>
                                 <div class="patient-detail__edit-actions">
@@ -216,10 +221,7 @@
                                     </div>
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Phone</dt>
-                                        <dd class="patient-detail__kv-value">
-                                            {{ $patient['phone'] ?? '—' }}
-                                            <span class="patient-detail__field-note">Phone can only be changed by the patient.</span>
-                                        </dd>
+                                        <dd class="patient-detail__kv-value">{{ $patient['phone'] ?? '—' }}</dd>
                                     </div>
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Email</dt>

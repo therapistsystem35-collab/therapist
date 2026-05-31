@@ -20,9 +20,9 @@ interface IAdminPatientService
 
     public function setActiveStatus(int $patientId, bool $active): void;
 
-    public function deletePatient(int $patientId): void;
+    public function deletePatient(int $userId): void;
 
-    public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data): void;
+    public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void;
 
     public function searchUsersForCreate(array $criteria): array;
 }

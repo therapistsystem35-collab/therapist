@@ -49,6 +49,10 @@ class PatientDetail extends Page
 
     public string $editEmail = '';
 
+    public string $editPhone = '';
+
+    public string $editNationality = '';
+
     protected IAdminPatientService $service;
 
     public function boot(IAdminPatientService $service): void
@@ -111,6 +115,10 @@ class PatientDetail extends Page
         $this->editDob = $user->date_of_birth?->format('Y-m-d') ?? '';
         $this->editGender = $this->formatGenderForEdit($user->gender);
         $this->editEmail = (string) ($user->email ?? '');
+        $this->editPhone = (string) ($user->phone ?? '');
+
+        $contextPatient = $this->resolveContextPatient($user, EncryptedId::decode($this->encryptedPatientId));
+        $this->editNationality = (string) ($contextPatient?->nationality ?? '');
         $this->editingIdentity = true;
     }
 
@@ -129,7 +137,13 @@ class PatientDetail extends Page
             'editDob' => ['required', 'date', 'before:today'],
             'editGender' => ['required', 'in:Male,Female'],
             'editEmail' => ['nullable', 'email', 'max:255'],
+            'editPhone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'editNationality' => ['nullable', 'string', 'max:100'],
+        ], [
+            'editPhone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
         ]);
+
+        $patientRecordId = EncryptedId::decode($this->encryptedPatientId);
 
         try {
             $this->service->updateIdentity((int) $user->id, new AdminUpdatePatientIdentityData(
@@ -139,10 +153,18 @@ class PatientDetail extends Page
                 dateOfBirth: $this->editDob,
                 gender: $this->editGender,
                 email: $this->editEmail !== '' ? $this->editEmail : null,
-            ));
+                phone: $this->editPhone !== '' ? $this->editPhone : null,
+                nationality: $this->editNationality !== '' ? $this->editNationality : null,
+            ), $patientRecordId);
         } catch (RuntimeException $exception) {
             if ($exception->getMessage() === 'Email already in use by another account.') {
                 $this->addError('editEmail', $exception->getMessage());
+
+                return;
+            }
+
+            if ($exception->getMessage() === 'Phone already in use by another account.') {
+                $this->addError('editPhone', $exception->getMessage());
 
                 return;
             }
@@ -271,6 +293,8 @@ class PatientDetail extends Page
         $this->editDob = '';
         $this->editGender = '';
         $this->editEmail = '';
+        $this->editPhone = '';
+        $this->editNationality = '';
     }
 
     private function formatGenderForEdit(?string $gender): string

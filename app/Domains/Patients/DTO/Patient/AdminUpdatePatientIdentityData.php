@@ -13,5 +13,7 @@ final readonly class AdminUpdatePatientIdentityData
         public string $dateOfBirth,
         public string $gender,
         public ?string $email,
+        public ?string $phone = null,
+        public ?string $nationality = null,
     ) {}
 }

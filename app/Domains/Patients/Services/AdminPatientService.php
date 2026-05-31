@@ -61,19 +61,19 @@ class AdminPatientService implements IAdminPatientService
         ]);
     }
 
-    public function deletePatient(int $patientId): void
+    public function deletePatient(int $userId): void
     {
-        $this->repository->deletePatient($patientId);
+        $this->repository->deletePatient($userId);
 
         AuditLog::create([
             'user_id' => auth()->id(),
             'action' => 'patient.deleted',
-            'entity_type' => Patient::class,
-            'entity_id' => $patientId,
+            'entity_type' => User::class,
+            'entity_id' => $userId,
         ]);
     }
 
-    public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data): void
+    public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void
     {
         $email = $data->email !== null ? trim($data->email) : null;
         $email = $email === '' ? null : $email;
@@ -89,6 +89,20 @@ class AdminPatientService implements IAdminPatientService
             }
         }
 
+        $phone = $data->phone !== null ? trim($data->phone) : null;
+        $phone = $phone === '' ? null : $phone;
+
+        if ($phone !== null) {
+            $conflict = User::query()
+                ->where('phone', $phone)
+                ->where('id', '!=', $userId)
+                ->exists();
+
+            if ($conflict) {
+                throw new RuntimeException('Phone already in use by another account.');
+            }
+        }
+
         $gender = strtolower(trim($data->gender));
 
         $this->repository->updateUserIdentity($userId, [
@@ -98,7 +112,15 @@ class AdminPatientService implements IAdminPatientService
             'date_of_birth' => $data->dateOfBirth,
             'gender' => $gender,
             'email' => $email,
+            'phone' => $phone,
         ]);
+
+        if ($patientRecordId !== null && $patientRecordId > 0) {
+            $nationality = $data->nationality !== null ? trim($data->nationality) : null;
+            $nationality = $nationality === '' ? null : $nationality;
+
+            $this->repository->updatePatientNationality($patientRecordId, $nationality);
+        }
 
         AuditLog::create([
             'user_id' => auth()->id(),
