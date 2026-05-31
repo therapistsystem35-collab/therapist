@@ -98,13 +98,18 @@ Mechanism matches the case and uses shared loading components where applicable.
 
 | Panel | Screen |
 |-------|--------|
-| Admin | Therapists list — active/inactive toggle (`therapist-active-toggle`) |
+| Admin | Therapists list — active/inactive toggle (`<x-therapist-active-toggle>`) |
+| Admin | Therapist details — account active toggle (`<x-therapist-active-toggle>`) |
+| Physio | Patient profile — active/inactive status toggle (Alpine busy + track loader on confirm) |
 
 ### Case 8 — Open modal after fetch
 
 | Panel | Screen |
 |-------|--------|
 | Admin | Exercises list — row Edit → `Loading…` (`editingCardId`) |
+| Admin | Plan details — Edit → `openEditPlanSubmitting` + `<x-loading.busy-button>` |
+| Admin | Subscription plans — row Edit → `Loading…` while plan save in flight |
+| Admin | Templates — row Edit → `Loading…` while template save in flight |
 
 ### Case 9 — Login POST
 
@@ -154,27 +159,14 @@ Mechanism matches the case and uses shared loading components where applicable.
 |-------|--------|-----------|------------|
 | — | *(none wrong)* | Appointments export migrated | — |
 
-### Case 7 — Toggle
-
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| Admin / Physio | Any other inline toggle/switch | **None** | Reuse `therapist-active-toggle` pattern |
-
-### Case 8 — Open modal after fetch
-
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| Admin | Plan details — Edit button | `wire:loading` + `Loading…` | Alpine on trigger + `<x-loading.busy-button>` |
-| Admin | Subscription plans / Templates — row Edit | Disable row only while submitting | Add `Loading…` on trigger + `<x-loading.busy-button>` |
-
 ---
 
 ## Counts
 
 | Status | Case 1 | Case 2 | Case 3 | Case 4 | Case 5 | Case 6 | Case 7 | Case 8 | Case 9 | Case 10 |
 |--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|---------|
-| ✅ Correct | ~27 screen groups | 1 | 5 | 2 | 2 | 2 | 1 | 1 | 1 | 2 |
-| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0* | 0 | other toggles | 2 | — | — |
+| ✅ Correct | ~27 screen groups | 1 | 5 | 2 | 2 | 2 | 3 | 4 | 1 | 2 |
+| ❌ Wrong / partial | ~1† | — | 0 | 0 | 0* | 0 | — | — | — | — |
 | ❌ Missing / N/A | — | — | 2‡ | 1 | — | — | — | — | — | — |
 
 \*Case 5: pattern correct; migrate to `<x-loading.upload-progress>`.  
@@ -190,7 +182,8 @@ Mechanism matches the case and uses shared loading components where applicable.
 3. ~~**Case 2** — nav progress in panel layout~~ ✅ Done
 4. ~~**Case 4** — exercises library + session usage section overlay~~ ✅ Done
 5. ~~**Case 6** — appointments export~~ ✅ Done
-6. **Case 8** — plan-details edit, subscription plans / templates row Edit (small fixes)
+6. ~~**Case 8** — plan-details edit, subscription plans / templates row Edit~~ ✅ Done
+7. **Case 5 extract** — optional `<x-loading.upload-progress>` on document uploads
 
 ---
 

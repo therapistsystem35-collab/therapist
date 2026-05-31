@@ -211,18 +211,39 @@
                         type="button"
                         role="switch"
                         class="physio-patient-status-toggle"
-                        x-bind:class="patientIsActive ? 'is-on' : 'is-off'"
+                        x-bind:class="{
+                            'is-on': patientIsActive,
+                            'is-off': !patientIsActive,
+                            'physio-patient-status-toggle--loading': deactivateSubmitting || reactivateSubmitting,
+                        }"
                         x-bind:aria-checked="patientIsActive ? 'true' : 'false'"
                         x-bind:disabled="deactivateSubmitting || reactivateSubmitting"
                         x-on:click="togglePatientActiveStatus()"
                     >
-                        <span class="physio-patient-status-toggle__track" aria-hidden="true">
-                            <span class="physio-patient-status-toggle__thumb"></span>
+                        <span class="physio-patient-status-toggle__track-wrap">
+                            <span class="physio-patient-status-toggle__track" aria-hidden="true">
+                                <span class="physio-patient-status-toggle__thumb"></span>
+                            </span>
+                            <span
+                                class="physio-patient-status-toggle__loading"
+                                x-show="deactivateSubmitting || reactivateSubmitting"
+                                x-cloak
+                                aria-hidden="true"
+                            >
+                                <span class="physio-patient-status-toggle__loading-bar"></span>
+                            </span>
                         </span>
                         <span
                             class="physio-patient-status-toggle__text"
+                            x-show="!deactivateSubmitting && !reactivateSubmitting"
                             x-text="patientIsActive ? 'Active' : 'Inactive'"
                         ></span>
+                        <span
+                            class="physio-patient-status-toggle__text physio-patient-status-toggle__text--busy"
+                            x-show="deactivateSubmitting || reactivateSubmitting"
+                            x-cloak
+                            aria-hidden="true"
+                        >···</span>
                     </button>
                 </div>
             </div>

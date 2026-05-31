@@ -335,6 +335,48 @@
     color: #334155;
 }
 
+.physio-patient-status-toggle__track-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.physio-patient-status-toggle--loading .physio-patient-status-toggle__track {
+    opacity: 0.45;
+}
+
+.physio-patient-status-toggle__loading {
+    position: absolute;
+    inset: 2px 4px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.35);
+    pointer-events: none;
+}
+
+.physio-patient-status-toggle__loading-bar {
+    display: block;
+    height: 100%;
+    width: 40%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    animation: physio-patient-toggle-slide 1s ease-in-out infinite;
+}
+
+.physio-patient-status-toggle.is-on .physio-patient-status-toggle__loading-bar {
+    background: rgba(255, 255, 255, 0.9);
+}
+
+@keyframes physio-patient-toggle-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+}
+
+.physio-patient-status-toggle__text--busy {
+    color: #64748b;
+    letter-spacing: 0.12em;
+}
+
 .physio-patient-status-toggle:focus-visible .physio-patient-status-toggle__track {
     outline: none;
     box-shadow:

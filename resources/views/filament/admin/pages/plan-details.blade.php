@@ -61,8 +61,12 @@
         x-data="{
             editModalOpen: false,
             planEditSubmitting: false,
+            openEditPlanSubmitting: false,
             deleteModalOpen: false,
             deleteConfirming: false,
+            runWire(flag, callback) {
+                return window.tlRunWire(this, flag, callback);
+            },
             async confirmDeletePlan() {
                 if (this.deleteConfirming) {
                     return;
@@ -85,12 +89,10 @@
                 <button
                     type="button"
                     class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $plan->is_active ? 'active' : 'inactive' }}"
-                    wire:loading.attr="disabled"
-                    wire:target="openEditPlan,updatePlan"
-                    x-on:click="$wire.openEditPlan().then(() => editModalOpen = true)"
+                    x-bind:disabled="openEditPlanSubmitting"
+                    x-on:click="runWire('openEditPlanSubmitting', () => $wire.openEditPlan().then(() => { editModalOpen = true; }))"
                 >
-                    <span wire:loading.remove wire:target="openEditPlan">Edit</span>
-                    <span wire:loading wire:target="openEditPlan">Loading…</span>
+                    <x-loading.busy-button alpine-busy="openEditPlanSubmitting" idle-label="Edit" busy-label="Loading…" />
                 </button>
                 @if ($plan->subscriptions->isEmpty())
                     <button

@@ -381,7 +381,8 @@
                                         x-bind:disabled="planEditSubmitting && editingPlanIdLocal === {{ (int) $plan->id }}"
                                         x-on:click="openEditPlanModalById({{ (int) $plan->id }})"
                                     >
-                                        <span>Edit</span>
+                                        <span class="tl-loading-busy-label" x-show="!(planEditSubmitting && editingPlanIdLocal === {{ (int) $plan->id }})">Edit</span>
+                                        <span class="tl-loading-busy-label" x-show="planEditSubmitting && editingPlanIdLocal === {{ (int) $plan->id }}" x-cloak>Loading…</span>
                                     </button>
                                 </div>
                             </article>
