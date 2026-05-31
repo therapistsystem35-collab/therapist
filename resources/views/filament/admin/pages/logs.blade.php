@@ -365,7 +365,9 @@
                     </p>
                 @endif
 
-                <div class="logs-page__table-wrap">
+                <div class="logs-page__table-wrap tl-loading-table-anchor">
+                    <x-loading.table-overlay target="gotoPage" />
+
                     <table class="logs-page__table">
                         <thead>
                             <tr>

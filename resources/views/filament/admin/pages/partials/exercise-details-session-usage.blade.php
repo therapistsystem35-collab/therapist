@@ -86,11 +86,15 @@
     </div>
 </div>
 
-<div class="admin-exercise-details__usage-table-area" x-bind:aria-busy="sessionUsage.loading ? 'true' : 'false'">
-    <div class="admin-exercise-details__usage-loading" x-show="sessionUsage.loading" x-cloak>
-        <span class="exercises-page__modal-loading-spinner" aria-hidden="true"></span>
-        <span>Loading session usage…</span>
-    </div>
+<div
+    class="admin-exercise-details__usage-table-area tl-loading-section-anchor tl-loading-section-anchor--min"
+    x-bind:aria-busy="sessionUsage.loading ? 'true' : 'false'"
+>
+    <x-loading.section-overlay
+        alpine-show="sessionUsage.loading"
+        variant="spinner"
+        message="Loading session usage…"
+    />
 
     <p class="admin-exercise-details__sessions-empty" x-show="!sessionUsage.loading && sessionUsage.loaded && sessionUsage.rows.length === 0" x-cloak>
         <span x-show="sessionUsageHasActiveFilters()">No rows match the current filters.</span>

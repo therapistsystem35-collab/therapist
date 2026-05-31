@@ -250,7 +250,9 @@
                     </p>
                 @endif
 
-                <div class="errors-page__table-wrap">
+                <div class="errors-page__table-wrap tl-loading-table-anchor">
+                    <x-loading.table-overlay target="gotoPage" />
+
                     <table class="errors-page__table">
                         <thead>
                             <tr>

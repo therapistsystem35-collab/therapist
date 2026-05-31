@@ -99,6 +99,10 @@
     position: relative;
 }
 
+.tl-loading-section-anchor--min {
+    min-height: 10rem;
+}
+
 .tl-loading-section {
     position: absolute;
     inset: 0;

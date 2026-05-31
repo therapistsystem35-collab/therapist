@@ -28,9 +28,14 @@
 
         @include('filament.physio.pages.partials.exercises-stats-filters')
 
-        <p class="exercises-loading" x-show="loadingList" x-cloak role="status">Loading exercises…</p>
+        <div class="tl-loading-section-anchor tl-loading-section-anchor--min">
+            <x-loading.section-overlay
+                alpine-show="loadingList"
+                variant="spinner"
+                message="Loading exercises…"
+            />
 
-        <div class="exercise-cards-container" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
+            <div class="exercise-cards-container" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
             <div class="exercise-grid">
             <template x-for="exercise in visibleFilteredExercises" :key="exercise.id">
                 <div
@@ -99,6 +104,7 @@
             <p
                 x-text="exercises.length > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
             ></p>
+        </div>
         </div>
 
         <div class="toast" x-show="toastVisible" x-transition.opacity.duration.200ms x-cloak>

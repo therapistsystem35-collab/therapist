@@ -196,7 +196,9 @@
             </button>
         </div>
 
-        <div class="physio-patients-table-card">
+        <div class="physio-patients-table-card tl-loading-table-anchor">
+            <x-loading.table-overlay target="search,statusFilter,previousPage,nextPage" />
+
             {{-- Desktop / tablet table — hidden on mobile.
                  The toggle lives on the <table> itself (per the patients-section
                  responsive contract): putting `hidden md:block` on the wrapper

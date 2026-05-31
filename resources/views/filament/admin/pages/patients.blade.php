@@ -155,7 +155,9 @@
             </section>
 
             {{-- ─── Table (desktop / tablet) ───────────────────────────── --}}
-            <section class="patients-page__table-section" aria-label="Patients table">
+            <section class="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
+                <x-loading.table-overlay target="search,therapistSearch,statusFilter" />
+
                 <div class="patients-table-wrap">
                     <table class="patients-page__table">
                         <thead>

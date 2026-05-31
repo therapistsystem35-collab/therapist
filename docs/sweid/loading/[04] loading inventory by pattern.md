@@ -3,7 +3,7 @@
 **Updated:** 2026-05-31 (repo scan)  
 **Target components:** `docs/sweid/loading/[03] strategy of implementing the loading components.md`
 
-> Components (`<x-loading.*>`) are **not built yet**. “Correct” = right **case + mechanism**. “Should use” = target component once implemented.
+> Components live in `resources/views/components/loading/`. “Correct” = right case + `<x-loading.*>` (or isolated auth login).
 
 ---
 
@@ -26,7 +26,7 @@
 
 ## ✅ Using correct loading
 
-Mechanism matches the case. May still be inline markup (not yet extracted to `<x-loading.*>`).
+Mechanism matches the case and uses shared loading components where applicable.
 
 ### Case 1 — Button action (Alpine busy + lock)
 
@@ -51,15 +51,26 @@ Mechanism matches the case. May still be inline markup (not yet extracted to `<x
 
 ### Case 3 — Table refresh
 
+| Panel | Screen | Targets |
+|-------|--------|---------|
+| Admin | Therapists list | `gotoPage`, `search`, `status`, `planId`, `setTherapistActive` |
+| Admin | Patients list | `search`, `therapistSearch`, `statusFilter` |
+| Admin | Errors list | `gotoPage` |
+| Admin | Logs list | `gotoPage` |
+| Physio | Patients list | `search`, `statusFilter`, `previousPage`, `nextPage` |
+
+### Case 2 — Page navigation
+
 | Panel | Screen |
 |-------|--------|
-| Admin | Therapists list — top bar + dim (`table-loading`) |
+| Admin + Physio | Panel layout — `<x-loading.nav-progress>` on `livewire:navigate` |
 
 ### Case 4 — Section async fetch
 
-| Panel | Screen | Note |
-|-------|--------|------|
-| Admin | Exercise details → session usage table | Spinner overlay — correct case, inline CSS |
+| Panel | Screen | Alpine / JS flag |
+|-------|--------|------------------|
+| Physio | Exercises library (JSON fetch) | `loadingList` |
+| Admin | Exercise details → session usage table | `sessionUsage.loading` |
 
 ### Case 5 — File upload
 
@@ -119,29 +130,18 @@ Mechanism matches the case. May still be inline markup (not yet extracted to `<x
 | Physio | Medical / surgical / rehab history inline saves | **None** | Alpine + `<x-loading.busy-button>` |
 | Physio | Patient templates — template actions | **None** / minimal | Alpine + `<x-loading.busy-button>` |
 
-### Case 2 — Page navigation
+### Case 3 — Table refresh (N/A)
 
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| Admin + Physio | All panel pages (sidebar, links, `wire:navigate`) | **None** — blank wait | `<x-loading.nav-progress>` in panel layout |
-
-### Case 3 — Table refresh
-
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| Admin | Patients list | **None** | `<x-loading.table-overlay>` |
-| Admin | Errors list | **None** | `<x-loading.table-overlay>` |
-| Admin | Logs list | **None** | `<x-loading.table-overlay>` |
-| Admin | Exercises list | **None** | `<x-loading.table-overlay>` |
-| Admin | Subscription plans / templates grids | Row disable only while edit opens | `<x-loading.table-overlay>` on filter/pagination if added |
-| Physio | Patients list — pills + pagination | `wire:loading.attr` disable only | `<x-loading.table-overlay>` |
+| Panel | Screen | Note |
+|-------|--------|------|
+| Admin | Exercises list | Client-side Alpine filters — not Case 3 |
+| Admin | Subscription plans / templates grids | Client-side JS filters (`wire:ignore`) — not Case 3 |
 
 ### Case 4 — Section async fetch
 
-| Panel | Screen | Using now | Should use |
-|-------|--------|-----------|------------|
-| Physio | Exercises library (JSON fetch) | Text: “Loading exercises…” | `<x-loading.section-overlay variant="spinner">` |
-| Physio | Analysis page | **None** (static mock) | `<x-loading.section-overlay>` when wired to data |
+| Panel | Screen | Status | Note |
+|-------|--------|--------|------|
+| Physio | Analysis page | **Pending** | Static mock — add `<x-loading.section-overlay>` when wired to async data |
 
 ### Case 5 — File upload
 
@@ -186,20 +186,21 @@ Mechanism matches the case. May still be inline markup (not yet extracted to `<x
 
 | Status | Case 1 | Case 2 | Case 3 | Case 4 | Case 5 | Case 6 | Case 7 | Case 8 | Case 9 | Case 10 |
 |--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|---------|
-| ✅ Correct | ~16 screen groups | 0 | 1 | 1 | 2 | 1 | 1 | 1 | 1 | 2 |
-| ❌ Wrong / partial | ~11 | all panels | ~6 | 1 | 0* | 1 | other toggles | 2 | — | extract only |
-| ❌ Missing | ~3 | all panels | — | 1 | — | — | — | — | — | — |
+| ✅ Correct | ~16 screen groups | 1 | 5 | 2 | 2 | 1 | 1 | 1 | 1 | 2 |
+| ❌ Wrong / partial | ~11 | — | 0 | 0 | 0* | 1 | other toggles | 2 | — | extract only |
+| ❌ Missing / N/A | ~3 | — | 2‡ | 1 | — | — | — | — | — | — |
 
-\*Case 5: pattern correct; only needs extraction to shared component.
+\*Case 5: pattern correct; migrate to `<x-loading.upload-progress>`.  
+‡Case 3 N/A: Admin exercises + subscription plans/templates — client-side filters only.
 
 ---
 
 ## Migration priority
 
-1. **Case 3** — table overlay on patients, errors, logs (high visibility, one component)
+1. ~~**Case 3** — table overlay on patients, errors, logs~~ ✅ Done (Livewire lists)
 2. **Case 1** — case detail, session detail, profile inline (high traffic)
-3. **Case 2** — nav progress in panel layout (once)
-4. **Case 4** — exercises library spinner (unify with session usage)
+3. ~~**Case 2** — nav progress in panel layout~~ ✅ Done
+4. ~~**Case 4** — exercises library + session usage section overlay~~ ✅ Done
 5. **Case 6 / 8** — appointments export, plan-details edit (small fixes)
 
 ---
