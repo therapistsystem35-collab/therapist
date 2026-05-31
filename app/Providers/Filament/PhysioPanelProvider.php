@@ -83,6 +83,7 @@ class PhysioPanelProvider extends PanelProvider
                 EnsureUserIsPhysioTherapist::class,
             ])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render(), 'physio')
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-assets')->render(), 'physio')
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): string => view('filament.physio.sidebar-footer')->render(), 'physio');
     }
 }

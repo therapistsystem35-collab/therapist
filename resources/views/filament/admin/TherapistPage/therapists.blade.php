@@ -95,23 +95,9 @@
                 class="therapists-page__table-section"
                 aria-label="Therapists table"
             >
-                <div class="therapists-page__table-container">
+                <div class="therapists-page__table-container tl-loading-table-anchor">
 
-                    {{-- Loading overlay --}}
-                    <div
-                        wire:loading
-                        wire:target="gotoPage,search,status,planId,setTherapistActive"
-                        class="therapists-page__table-loading"
-                    >
-                        <div class="therapists-page__table-loading-bar"></div>
-                    </div>
-
-                    {{-- Dim the table while loading --}}
-                    <div
-                        wire:loading
-                        wire:target="gotoPage,search,status,planId,setTherapistActive"
-                        class="therapists-page__table-loading-dim"
-                    ></div>
+                    <x-loading.table-overlay target="gotoPage,search,status,planId,setTherapistActive" />
 
                     {{-- Only this wrapper scrolls horizontally — table is direct child --}}
                     <div class="therapists-page__table-scroller">

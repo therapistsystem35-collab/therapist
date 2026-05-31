@@ -1,0 +1,41 @@
+@props([
+    'alpineShow' => 'false',
+    'variant' => 'spinner',
+    'message' => null,
+    'role' => 'status',
+])
+
+@php
+    $variantClass = match ($variant) {
+        'pulse' => 'tl-loading-section tl-loading-section--pulse',
+        'skeleton' => 'tl-loading-section',
+        'text' => 'tl-loading-section tl-loading-section--text',
+        default => 'tl-loading-section',
+    };
+@endphp
+
+<div
+    {{ $attributes->class([$variantClass]) }}
+    x-show="{{ $alpineShow }}"
+    x-cloak
+    role="{{ $role }}"
+    aria-live="polite"
+>
+    @if ($variant === 'spinner')
+        <span class="tl-loading-spinner" aria-hidden="true"></span>
+        @if ($message)
+            <span>{{ $message }}</span>
+        @endif
+    @elseif ($variant === 'skeleton')
+        <div class="tl-loading-skeleton" aria-hidden="true">
+            <div class="tl-loading-skeleton__line"></div>
+            <div class="tl-loading-skeleton__line tl-loading-skeleton__line--medium"></div>
+            <div class="tl-loading-skeleton__line tl-loading-skeleton__line--short"></div>
+        </div>
+        @if ($message)
+            <span class="sr-only">{{ $message }}</span>
+        @endif
+    @elseif ($message)
+        <span>{{ $message }}</span>
+    @endif
+</div>
