@@ -430,7 +430,8 @@ it('renders advanced library stats and filters on the exercises page', function 
         ->assertSee('Default library')
         ->assertSee('Library source')
         ->assertSee('Clear filters')
-        ->assertSee('exercise-is-active');
+        ->assertSee('exercise-card--default-library')
+        ->assertSee('exercise-tag--default-library');
 });
 
 it('forbids non-physio panel users from opening the Exercises page', function (): void {

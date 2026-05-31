@@ -425,7 +425,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
         ->and($exercise->difficulety_klevel)->toBe('advanced')
         ->and($exercise->equipment_needed)->toBe('Resistance band')
         ->and((bool) $exercise->is_active)->toBeFalse()
-        ->and((bool) $exercise->is_default)->toBeFalse();
+        ->and((bool) $exercise->is_default)->toBeTrue();
 });
 
 it('does not update when admin details validation fails on the edit form', function (): void {

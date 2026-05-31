@@ -94,7 +94,7 @@ it('shows edit control on template cards', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    Template::query()->create([
+    $template = Template::query()->create([
         'user_id' => $admin->id,
         'name' => 'Editable intake',
         'desc' => 'Can be changed from the card.',
@@ -106,10 +106,10 @@ it('shows edit control on template cards', function () {
     Livewire::test(Templates::class)
         ->assertSee('Editable intake')
         ->assertSee('Edit template')
-        ->assertSeeHtml('mountAction(\'editTemplate\'');
+        ->assertSeeHtml('openEditTemplateModalById('.$template->id.')');
 });
 
-it('mounts the filament edit template action with record context', function () {
+it('updates a template through submitEditTemplateFromClient', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
@@ -123,9 +123,21 @@ it('mounts the filament edit template action with record context', function () {
     ]);
 
     Livewire::test(Templates::class)
-        ->call('mountAction', 'editTemplate', ['templateId' => $template->id])
-        ->assertSet('mountedActions.0.name', 'editTemplate')
-        ->assertSet('mountedActions.0.arguments.templateId', $template->id);
+        ->call('submitEditTemplateFromClient', $template->id, [
+            'owner_type' => 'admin',
+            'therapist_user_id' => '',
+            'name' => 'After edit',
+            'desc' => 'Updated description.',
+            'type' => 'system',
+            'level' => 'patient',
+            'is_default' => '1',
+        ])
+        ->assertNotified();
+
+    $template->refresh();
+
+    expect($template->name)->toBe('After edit')
+        ->and($template->desc)->toBe('Updated description.');
 });
 
 it('updates a template through the domain action', function () {

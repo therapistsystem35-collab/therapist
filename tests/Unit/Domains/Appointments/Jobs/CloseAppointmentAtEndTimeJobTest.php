@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 function jobMakeTherapist(): array
 {
     $user      = User::factory()->therapist()->create();
-    $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
+    $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     return [$therapist, $user];
 }

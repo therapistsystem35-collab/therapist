@@ -72,6 +72,25 @@ function apptPageMakeAppt(
     ], $overrides));
 }
 
+/**
+ * Week view now returns positioned blocks via getWeekColumnsWithPositions().
+ *
+ * @return list<AppointmentSchedule>
+ */
+function apptPageWeekDayAppointments(Appointments $page, string $date): array
+{
+    $col = collect($page->getWeekColumnsWithPositions())->firstWhere('date', $date);
+
+    if ($col === null) {
+        return [];
+    }
+
+    return array_map(
+        static fn (array $item): AppointmentSchedule => $item['appointment'],
+        $col['positioned'] ?? [],
+    );
+}
+
 beforeEach(function (): void {
     // Freeze "today" so stat cards and `goToday` resolve to a known date.
     Carbon::setTestNow(Carbon::create(2026, 5, 27, 12, 0, 0)); // Wed May 27, 2026
@@ -287,7 +306,7 @@ describe('week columns', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols = $component->instance()->getWeekColumns();
+        $cols = $component->instance()->getWeekColumnsWithPositions();
         expect($cols)->toHaveCount(7);
     });
 
@@ -305,31 +324,22 @@ describe('week columns', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols  = $component->instance()->getWeekColumns();
-        $may26 = collect($cols)->firstWhere('date', '2026-05-26');
+        $may26Appts = apptPageWeekDayAppointments($component->instance(), '2026-05-26');
 
-        expect($may26)->not->toBeNull();
-        expect($may26['appointments'])->toHaveCount(2);
-        expect($may26['appointments']->first()->patient->user->first_name)->not->toBeEmpty();
+        expect($may26Appts)->toHaveCount(2);
+        expect($may26Appts[0]->patient->user->first_name)->not->toBeEmpty();
     });
 
-    // ── getWeekColumnsGrouped — Round 2 +N overflow shape ──────────────────
-    // The week view cannot physically lay out side-by-side overlaps the way
-    // the day view does (each column is ~1/7 of the page). Instead the
-    // grouped helper exposes at most one visibleAppointment per column and
-    // an overflowCount the blade renders as a "+N more" badge. The test
-    // covers all three relevant shapes: zero appointments, exactly one
-    // (no overflow), and many (overflow > 0).
+    // Week view now renders every overlapping appointment (positioned side-by-side)
+    // instead of hiding extras behind a +N overflow badge.
 
-    it('getWeekColumnsGrouped exposes visible + overflow per column', function (): void {
+    it('getWeekColumnsWithPositions exposes every appointment per column', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
 
-        // 3 appointments on the same day → 1 visible + 2 overflow
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '09:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '10:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '11:00:00']);
-        // 1 appointment on the next day → 1 visible + 0 overflow
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00']);
 
         actingAs($user);
@@ -339,23 +349,12 @@ describe('week columns', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols = $component->instance()->getWeekColumnsGrouped();
+        $cols = $component->instance()->getWeekColumnsWithPositions();
         expect($cols)->toHaveCount(7);
 
-        $may26 = collect($cols)->firstWhere('date', '2026-05-26');
-        $may27 = collect($cols)->firstWhere('date', '2026-05-27');
-        $may28 = collect($cols)->firstWhere('date', '2026-05-28');
-
-        expect($may26['visibleAppointments'])->toHaveCount(1)
-            ->and($may26['overflowCount'])->toBe(2);
-
-        expect($may27['visibleAppointments'])->toHaveCount(1)
-            ->and($may27['overflowCount'])->toBe(0);
-
-        // Empty day: both keys still present, both zero — the blade can
-        // iterate the same shape without worrying about missing keys.
-        expect($may28['visibleAppointments'])->toHaveCount(0)
-            ->and($may28['overflowCount'])->toBe(0);
+        expect(apptPageWeekDayAppointments($component->instance(), '2026-05-26'))->toHaveCount(3);
+        expect(apptPageWeekDayAppointments($component->instance(), '2026-05-27'))->toHaveCount(1);
+        expect(apptPageWeekDayAppointments($component->instance(), '2026-05-28'))->toHaveCount(0);
     });
 });
 
@@ -421,9 +420,7 @@ it('hides another therapist appointments from the month grid, week columns, and 
     expect((int) collect($may27['appointments'])->sum('total'))->toBe(1);
 
     // Week columns — therapist1 only
-    $cols    = $component->instance()->getWeekColumns();
-    $colMay27 = collect($cols)->firstWhere('date', '2026-05-27');
-    expect($colMay27['appointments'])->toHaveCount(1);
+    expect(apptPageWeekDayAppointments($component->instance(), '2026-05-27'))->toHaveCount(1);
 
     // Day view — therapist1 only
     $day = $component->instance()->getDayAppointments();
@@ -1647,11 +1644,10 @@ describe('status filter', function () {
             ->set('currentDay', 27)
             ->set('statusFilter', 'scheduled');
 
-        $cols = $component->instance()->getWeekColumns();
-        $may27 = collect($cols)->firstWhere('date', '2026-05-27');
+        $may27Appts = apptPageWeekDayAppointments($component->instance(), '2026-05-27');
 
-        expect($may27['appointments'])->toHaveCount(1);
-        expect($may27['appointments']->first()->status)->toBe(AppointmentStatus::Scheduled);
+        expect($may27Appts)->toHaveCount(1);
+        expect($may27Appts[0]->status)->toBe(AppointmentStatus::Scheduled);
     });
 
     it('status filter applies to month grid dot counts', function (): void {
@@ -1881,12 +1877,10 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols   = $component->instance()->getWeekColumns();
-        $tueCol = collect($cols)->firstWhere('date', '2026-05-26');
+        $tueAppts = apptPageWeekDayAppointments($component->instance(), '2026-05-26');
 
-        expect($tueCol)->not->toBeNull();
-        expect($tueCol['appointments'])->toHaveCount(1);
-        expect((string) $tueCol['appointments']->first()->time)->toStartWith('10:');
+        expect($tueAppts)->toHaveCount(1);
+        expect((string) $tueAppts[0]->time)->toStartWith('10:');
     });
 
     it('appointment booked via CreateAppointmentAction appears in week view', function (): void {
@@ -1915,14 +1909,12 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols   = $component->instance()->getWeekColumns();
-        $thuCol = collect($cols)->firstWhere('date', '2026-05-28');
+        $thuAppts = apptPageWeekDayAppointments($component->instance(), '2026-05-28');
 
-        expect($thuCol)->not->toBeNull();
-        expect($thuCol['appointments'])->toHaveCount(1);
+        expect($thuAppts)->toHaveCount(1);
     });
 
-    it('getWeekColumns uses Sunday–Saturday boundaries', function (): void {
+    it('getWeekColumnsWithPositions uses Sunday–Saturday boundaries', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
 
@@ -1942,7 +1934,7 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols  = $component->instance()->getWeekColumns();
+        $cols  = $component->instance()->getWeekColumnsWithPositions();
         $dates = collect($cols)->pluck('date')->all();
 
         expect($dates)->toBe([
@@ -1950,9 +1942,8 @@ describe('week view appointments', function () {
             '2026-05-28', '2026-05-29', '2026-05-30',
         ]);
 
-        // Both Sunday and Saturday boundaries are included.
-        expect(collect($cols)->firstWhere('date', '2026-05-24')['appointments'])->toHaveCount(1);
-        expect(collect($cols)->firstWhere('date', '2026-05-30')['appointments'])->toHaveCount(1);
+        expect(apptPageWeekDayAppointments($component->instance(), '2026-05-24'))->toHaveCount(1);
+        expect(apptPageWeekDayAppointments($component->instance(), '2026-05-30'))->toHaveCount(1);
     });
 
     it('week column date keys match getForRange query boundaries', function (): void {
@@ -1974,15 +1965,10 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols = $component->instance()->getWeekColumns();
+        $cols = $component->instance()->getWeekColumnsWithPositions();
 
-        // Every day must surface its appointment — proves the Y-m-d key used
-        // to group the repository result lines up with the Y-m-d key used to
-        // build the column array. A mismatch (e.g. one side using format('d-m-Y'))
-        // would land the appointments on the empty-collection fallback and
-        // the column would silently be 0.
         foreach ($cols as $col) {
-            expect($col['appointments'])
+            expect(apptPageWeekDayAppointments($component->instance(), $col['date']))
                 ->toHaveCount(1, "Column {$col['date']} should have its appointment");
         }
     });
@@ -2011,11 +1997,10 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols = $component->instance()->getWeekColumns();
-        $col  = collect($cols)->firstWhere('date', '2026-05-26');
+        $appts = apptPageWeekDayAppointments($component->instance(), '2026-05-26');
 
-        expect($col['appointments'])->toHaveCount(1);
-        expect((string) $col['appointments']->first()->time)->toStartWith('10:30');
+        expect($appts)->toHaveCount(1);
+        expect((string) $appts[0]->time)->toStartWith('10:30');
     });
 });
 

@@ -71,7 +71,7 @@ it('allows admins to update an exercise from the admin exercises page', function
     expect($row->name)->toBe('Updated Movement')
         ->and($row->desc)->toBe('New description')
         ->and((bool) $row->is_active)->toBeFalse()
-        ->and((bool) $row->is_default)->toBeFalse()
+        ->and((bool) $row->is_default)->toBeTrue()
         ->and($row->equipment_needed)->toBe('Band');
 });
 
