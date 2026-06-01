@@ -1,6 +1,27 @@
+@php
+    $docFileIcon = static function (?string $type, ?string $name = null): array {
+        $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
+        if ($ext === 'pdf') {
+            return ['ti-file-type-pdf', '#dc2626'];
+        }
+        if (in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
+            return ['ti-photo', '#2563eb'];
+        }
+        return ['ti-file', '#9ca3af'];
+    };
+@endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
+<style>
+.doc-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
+.doc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.doc-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.doc-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; vertical-align: middle; }
+.doc-table tr:hover td { background: #f9fafb; }
+@media (max-width: 768px) { .doc-page { padding: 16px; } }
+</style>
+<div class="doc-page p-4! md:px-8! md:py-4!"
      x-data="{
          toast: false,
          toastMsg: '',
@@ -46,8 +67,7 @@
     Documents
   </p>
 
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; overflow:hidden;">
+  <div class="doc-card">
 
     <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-3 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center;
                 padding:16px 24px; border-bottom:1px solid #f3f4f6;">
@@ -105,13 +125,13 @@
                    padding:9px 12px; font-size:13px; background:#ffffff;
                    outline:none; box-sizing:border-box;">
             <option value="">— Select category —</option>
-            <option value="MRI">MRI</option>
-            <option value="X-Ray">X-Ray</option>
-            <option value="Scan">Scan</option>
-            <option value="Referral Letter">Referral Letter</option>
-            <option value="Insurance">Insurance</option>
-            <option value="Lab Results">Lab Results</option>
-            <option value="Report">Report</option>
+            <option value="X-ray">X-ray</option>
+            <option value="MRI / CT scan">MRI / CT scan</option>
+            <option value="Lab result">Lab result</option>
+            <option value="Referral letter">Referral letter</option>
+            <option value="Insurance document">Insurance document</option>
+            <option value="Consent form">Consent form</option>
+            <option value="Progress report">Progress report</option>
             <option value="Other">Other</option>
           </select>
         </div>
@@ -139,13 +159,10 @@
     @endif
 
     @if($documents->count() > 0)
-    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
+    <table class="doc-table hidden md:table" style="width:100%; border-collapse:collapse;">
       <thead>
-        <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 24px; text-align:left;">
-            File name
-          </th>
+        <tr>
+          <th style="padding-left:24px;">File name</th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Category
@@ -216,13 +233,13 @@
                        padding:6px 10px; font-size:13px; background:#ffffff;
                        outline:none; box-sizing:border-box;">
                 <option value="">— No category —</option>
-                <option value="MRI">MRI</option>
-                <option value="X-Ray">X-Ray</option>
-                <option value="Scan">Scan</option>
-                <option value="Referral Letter">Referral Letter</option>
-                <option value="Insurance">Insurance</option>
-                <option value="Lab Results">Lab Results</option>
-                <option value="Report">Report</option>
+                <option value="X-ray">X-ray</option>
+                <option value="MRI / CT scan">MRI / CT scan</option>
+                <option value="Lab result">Lab result</option>
+                <option value="Referral letter">Referral letter</option>
+                <option value="Insurance document">Insurance document</option>
+                <option value="Consent form">Consent form</option>
+                <option value="Progress report">Progress report</option>
                 <option value="Other">Other</option>
               </select>
               @error('editCategory')
@@ -261,12 +278,9 @@
               onmouseover="this.style.background='#f9fafb'"
               onmouseout="this.style.background='transparent'">
             <td style="padding:14px 24px;">
+              @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
               <div style="display:flex; align-items:center; gap:10px;">
-                @if(in_array(strtolower($document->file_type), ['jpg','jpeg','png']))
-                  <span style="font-size:18px;">🖼️</span>
-                @else
-                  <span style="font-size:18px;">📄</span>
-                @endif
+                <i class="ti {{ $docIcon }}" style="font-size:20px; color:{{ $docIconColor }}; flex-shrink:0;" aria-hidden="true"></i>
                 <p style="font-size:13px; font-weight:500; color:#111827; margin:0;">
                   {{ $document->file_name ?? 'Unknown' }}
                 </p>
@@ -338,13 +352,13 @@
             @error('editFileName')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
             <select wire:model="editCategory" style="border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:13px; background:#ffffff; outline:none;">
               <option value="">— No category —</option>
-              <option value="MRI">MRI</option>
-              <option value="X-Ray">X-Ray</option>
-              <option value="Scan">Scan</option>
-              <option value="Referral Letter">Referral Letter</option>
-              <option value="Insurance">Insurance</option>
-              <option value="Lab Results">Lab Results</option>
-              <option value="Report">Report</option>
+              <option value="X-ray">X-ray</option>
+              <option value="MRI / CT scan">MRI / CT scan</option>
+              <option value="Lab result">Lab result</option>
+              <option value="Referral letter">Referral letter</option>
+              <option value="Insurance document">Insurance document</option>
+              <option value="Consent form">Consent form</option>
+              <option value="Progress report">Progress report</option>
               <option value="Other">Other</option>
             </select>
             <div class="flex gap-2">
@@ -396,11 +410,10 @@
     @else
       @if(!$showUploadForm)
       <div style="padding:48px 24px; text-align:center;">
-        <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">
-          No documents uploaded yet.
-        </p>
-        <p style="font-size:12px; color:#9ca3af;">
-          Click + Upload Document to add the first file.
+        <i class="ti ti-files" style="font-size:40px;color:#d1d5db;display:block;margin-bottom:12px;" aria-hidden="true"></i>
+        <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No documents uploaded yet.</p>
+        <p style="font-size:12px; color:#9ca3af; max-width:360px; margin:0 auto;">
+          Upload X-rays, referral letters, scan results, or any relevant files.
         </p>
       </div>
       @endif

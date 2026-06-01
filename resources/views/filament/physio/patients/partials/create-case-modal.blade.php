@@ -97,28 +97,15 @@
                         @error('caseForm.cause') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>
 
-                    <div class="tm-field tm-field--full">
-                        <label for="case-diagnose" class="tm-label">Diagnosis</label>
-                        <textarea
-                            id="case-diagnose"
-                            rows="3"
-                            wire:model.blur="caseForm.diagnose"
-                            class="tm-input @error('caseForm.diagnose') is-invalid @enderror"
-                            placeholder="Clinical diagnosis"
-                        ></textarea>
-                        @error('caseForm.diagnose') <span class="tm-error">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="tm-field tm-field--full">
-                        <label for="case-notes" class="tm-label">Notes</label>
-                        <textarea
-                            id="case-notes"
-                            rows="3"
-                            wire:model.blur="caseForm.notes"
-                            class="tm-input @error('caseForm.notes') is-invalid @enderror"
-                            placeholder="Additional notes"
-                        ></textarea>
-                        @error('caseForm.notes') <span class="tm-error">{{ $message }}</span> @enderror
+                    <div class="tm-field tm-field--full" style="margin-bottom:0;">
+                        <style>
+                            .nc-intake-note { display:flex; align-items:flex-start; gap:8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 14px; font-size:13px; color:#1d4ed8; margin-top:8px; }
+                            .nc-intake-note i { font-size:15px; flex-shrink:0; margin-top:1px; }
+                        </style>
+                        <div class="nc-intake-note">
+                            <i class="ti ti-info-circle"></i>
+                            <span>Diagnosis and clinical notes can be added after completing the physical assessment.</span>
+                        </div>
                     </div>
                 </div>
             </div>

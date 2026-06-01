@@ -25,9 +25,79 @@
         href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
     >
 
+    <style>
+        /* ── page shell ── */
+        .pp-page { background: #f9fafb; min-height: 100vh; padding: 24px 32px; }
+        /* ── top header ── */
+        .pp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+        /* ── cards ── */
+        .pp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
+        .pp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+        /* ── section typography ── */
+        .pp-section-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9CA3AF; margin: 0; }
+        .pp-section-sub { font-size: 12px; color: #b0b7c3; margin: 3px 0 0; }
+        /* ── field display ── */
+        .pp-field-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #b0b7c3; margin-bottom: 3px; }
+        .pp-field-value { font-size: 14px; color: #111827; font-weight: 400; line-height: 1.45; }
+        .pp-field-empty { font-size: 14px; color: #d1d5db; }
+        /* ── badges ── */
+        .pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #dbeafe; color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
+        .pp-meta-tag { font-size: 12px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 99px; padding: 3px 11px; color: #374151; white-space: nowrap; }
+        .pp-badge-active { font-size: 11px; font-weight: 600; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
+        .pp-badge-inactive { font-size: 11px; font-weight: 600; background: #f3f4f6; color: #6b7280; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
+        /* ── buttons ── */
+        .pp-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+        .pp-btn-primary:hover { background: #1e40af; }
+        .pp-btn-secondary { font-size: 13px; color: #374151; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+        .pp-btn-secondary:hover { background: #f9fafb; }
+        .pp-btn-link { font-size: 13px; color: #6b7280; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+        .pp-btn-link:hover { color: #374151; }
+        .pp-btn-edit { font-size: 12px; font-weight: 500; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s; }
+        .pp-btn-edit:hover { background: #f3f4f6; }
+        .pp-btn-cancel { font-size: 13px; color: #6b7280; background: none; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+        .pp-btn-cancel:hover { background: #f9fafb; }
+        /* ── grids ── */
+        .pp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }
+        .pp-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 24px; }
+        /* ── stat strip ── */
+        .pp-stat-tile { background: #f9fafb; border-radius: 10px; padding: 14px 18px; border: 1px solid #f3f4f6; }
+        .pp-stat-label { font-size: 10px; font-weight: 700; color: #b0b7c3; text-transform: uppercase; letter-spacing: .07em; margin: 0 0 6px; }
+        .pp-stat-value { font-size: 15px; font-weight: 600; color: #111827; margin: 0; }
+        /* ── misc ── */
+        .pp-divider { border: none; border-top: 1px solid #f3f4f6; margin: 18px 0; }
+        .pp-more-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        /* ── folder cards ── */
+        .pp-folder-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .pp-folder { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; cursor: pointer; transition: box-shadow .12s, background .1s; text-decoration: none; color: inherit; display: block; width: 100%; text-align: left; }
+        .pp-folder:hover { background: #f9fafb; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+        .pp-folder-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; font-size: 20px; }
+        /* ── form inputs ── */
+        .pp-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #111827; background: #fff; outline: none; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
+        .pp-inp:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.1); }
+        .pp-inp-label { display: block; font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+        /* ── table ── */
+        .pp-table { width: 100%; border-collapse: collapse; }
+        .pp-table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #b0b7c3; padding: 8px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #fafafa; }
+        .pp-table td { font-size: 13px; padding: 11px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+        .pp-table tr:last-child td { border-bottom: none; }
+        .pp-table tr:hover td { background: #f9fafb; }
+        /* ── form action row ── */
+        .pp-form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f3f4f6; }
+        /* ── notice banner ── */
+        .pp-notice { font-size: 11px; color: #9ca3af; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
+        /* ── responsive ── */
+        @media (max-width: 768px) {
+            .pp-page { padding: 14px 16px; }
+            .pp-grid-2, .pp-grid-3 { grid-template-columns: 1fr; }
+            .pp-folder-grid { grid-template-columns: 1fr 1fr; }
+            .pp-header { flex-direction: column; align-items: stretch; gap: 12px; }
+            .pp-stat-tile { padding: 12px 14px; }
+        }
+        @media (max-width: 480px) { .pp-folder-grid { grid-template-columns: 1fr; } }
+    </style>
+
     <div
-        class="patients-page page-container p-4! md:px-8! md:py-6!"
-        style="background-color: #f9fafb; min-height: 100vh; padding: 24px 32px;"
+        class="patients-page page-container pp-page p-4! md:px-8! md:py-6!"
         x-data="{
             patientInfoToast: false,
             patientInfoToastMsg: '',
@@ -104,10 +174,12 @@
                     ->orderBy('time')
                     ->first();
 
-                $medicalFilled = $patient->medicalHistory()->exists();
+                $medicalCount = $patient->medicalHistory()->count();
                 $surgicalCount = $patient->surgicalHistory()->count();
                 $rehabCount = $patient->previousRehabilation()->count();
                 $documentsCount = $patient->documents()->count();
+                $clinicalNotesUrl = \Filament\Facades\Filament::getUrl().'/patients/assessments?patient_id='.rawurlencode($this->encryptedPatientId);
+                $ageYrs = $patient->user?->date_of_birth && $patient->age > 0 ? $patient->age.' yrs' : null;
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $surgicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientSurgicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
@@ -124,604 +196,643 @@
                 x-text="patientInfoToastMsg"
             ></div>
 
-            {{-- 1. Breadcrumb + page title --}}
-            <p class="physio-pp-breadcrumb truncate max-w-xs md:max-w-none">
-                <a class="physio-pp-breadcrumb__link" href="{{ $patientsListUrl }}">Patients</a>
-                <span class="physio-pp-breadcrumb__sep">›</span>
-                <span class="physio-pp-breadcrumb__current">{{ $patient->fullName() }}</span>
-            </p>
-            <div class="physio-pp-page-title-row">
-                <p class="physio-pp-page-title-row__heading text-xl! md:text-2xl!">
-                    <span>{{ $patient->fullName() }}</span>
-                    @if ($patient->is_active)
-                        <span style="
-                            display: inline-flex; align-items: center; gap: 6px;
-                            padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500;
-                            background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7;
-                        ">
-                            <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
-                            ACTIVE
-                        </span>
-                    @else
-                        <span style="
-                            display: inline-flex; align-items: center; gap: 6px;
-                            padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500;
-                            background: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db;
-                        ">
-                            <span style="width:7px;height:7px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
-                            INACTIVE
-                        </span>
-                    @endif
-                </p>
+            {{-- breadcrumb --}}
+            <nav style="font-size:12px;color:#9ca3af;margin-bottom:16px;">
+                <a href="{{ $patientsListUrl }}" style="color:#9ca3af;text-decoration:none;" onmouseover="this.style.color='#374151'" onmouseout="this.style.color='#9ca3af'">Patients</a>
+                <span style="margin:0 6px;color:#d1d5db;">›</span>
+                <span style="color:#374151;">{{ $patient->fullName() }}</span>
+            </nav>
+
+            {{-- header row --}}
+            <div class="pp-header" style="margin-bottom:6px;">
+                <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+                    <div class="pp-avatar" aria-hidden="true">{{ strtoupper($patient->initials()) }}</div>
+                    <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span style="font-size:21px;font-weight:700;color:#111827;line-height:1.2;">{{ $patient->fullName() }}</span>
+                            @if ($patient->is_active)
+                                <span class="pp-badge-active">
+                                    <span style="width:6px;height:6px;background:#059669;border-radius:50%;display:inline-block;"></span>
+                                    Active
+                                </span>
+                            @else
+                                <span class="pp-badge-inactive">
+                                    <span style="width:6px;height:6px;background:#9ca3af;border-radius:50%;display:inline-block;"></span>
+                                    Inactive
+                                </span>
+                            @endif
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
+                            <span class="pp-meta-tag" style="font-weight:600;">{{ $patient->file_no }}</span>
+                            @if ($ageYrs)<span class="pp-meta-tag">{{ $ageYrs }}</span>@endif
+                            @if ($genderFull)<span class="pp-meta-tag">{{ $genderFull }}</span>@endif
+                            @if ($patient->phone)<span class="pp-meta-tag">{{ $patient->phone }}</span>@endif
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="pp-btn-secondary" wire:click="openBookingPanel" wire:loading.attr="disabled" wire:target="openBookingPanel">
+                        <i class="ti ti-calendar-event" style="font-size:14px;" aria-hidden="true"></i> Schedule
+                    </button>
+                    <button type="button" class="pp-btn-primary" x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
+                        <i class="ti ti-plus" style="font-size:14px;" aria-hidden="true"></i> New case
+                    </button>
+                </div>
             </div>
 
-            {{-- 2. Header card --}}
-            <div class="p-4! md:p-6!" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
-                <div class="flex! flex-col md:flex-row items-stretch! md:items-start! md:justify-between! gap-3" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
-                    <p style="font-size: 10px; font-weight: 600; color: #185fa5; text-transform: uppercase; letter-spacing: 0.06em; margin: 0;">
-                        Patient profile
-                    </p>
-                    <div class="physio-pp-header-actions w-full! md:w-auto!">
-                        <button
-                            type="button"
-                            x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
-                            class="physio-pp-header-btn physio-pp-header-btn--primary w-full! md:w-auto!"
-                        >
-                            + New Case
-                        </button>
+            {{-- secondary actions --}}
+            <div class="pp-more-actions">
+                <button type="button" class="pp-btn-link" x-on:click="openExportModal()">
+                    <i class="ti ti-download" style="font-size:14px;" aria-hidden="true"></i> Export record
+                </button>
+                <button type="button" class="pp-btn-link" style="color:#dc2626;" x-on:click="openDeletePatientModal()">
+                    <i class="ti ti-trash" style="font-size:14px;" aria-hidden="true"></i> Delete patient
+                </button>
+            </div>
 
-                        <button
-                            type="button"
-                            wire:click="openPatientInfoSection"
-                            class="physio-pp-header-btn physio-pp-header-btn--edit w-full! md:w-auto!"
-                        >
-                            Edit Patient
-                        </button>
-                        <button
-                            type="button"
-                            x-on:click="openExportModal()"
-                            class="physio-pp-header-btn physio-pp-header-btn--export w-full! md:w-auto!"
-                        >
-                            <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
-                            Export record
-                        </button>
-                        <button
-                            type="button"
-                            x-on:click="openDeletePatientModal()"
-                            class="physio-pp-header-btn physio-pp-header-btn--danger w-full! md:w-auto!"
-                        >
-                            Delete Patient
-                        </button>
-                    </div>
+            {{-- stat strip --}}
+            <div class="pp-grid-3" style="margin-bottom:16px;">
+                <div class="pp-stat-tile">
+                    <p class="pp-stat-label">Last session</p>
+                    <p class="pp-stat-value">{{ $lastSession?->session_date?->format('M d, Y') ?? '—' }}</p>
                 </div>
-
-                <div style="display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px;">
-                    <div
-                        style="width: 48px; height: 48px; border-radius: 9999px; background: #e6f1fb; color: #185fa5; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; flex-shrink: 0;"
-                        aria-hidden="true"
-                    >
-                        {{ strtoupper($patient->initials()) }}
-                    </div>
-                    <div style="min-width: 0;">
-                        <p style="font-size: 18px; font-weight: 500; color: #111827; margin: 0 0 8px;">
-                            {{ $patient->fullName() }}
-                        </p>
-                        <div class="physio-pp-header-pills-row">
-                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
-                                <span>File No</span>
-                                <span style="font-weight: 600; color: #111827;">{{ $patient->file_no }}</span>
-                            </span>
-                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
-                                <span>Age</span>
-                                <span style="font-weight: 600; color: #111827;">{{ $ageDisplay ?? '—' }}</span>
-                            </span>
-                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
-                                <span>Gender</span>
-                                <span style="font-weight: 600; color: #111827;">{{ $genderFull ?? '—' }}</span>
-                            </span>
-                            <span style="font-size: 11px; padding: 3px 10px; border-radius: 20px; background-color: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; margin-bottom: 4px;">
-                                <span>Phone</span>
-                                <span style="font-weight: 600; color: {{ $patient->phone ? '#111827' : '#9ca3af' }};">{{ $patient->phone ?: '—' }}</span>
-                            </span>
-                        </div>
-                    </div>
+                <div class="pp-stat-tile">
+                    <p class="pp-stat-label">Next appointment</p>
+                    <p class="pp-stat-value">{{ $nextAppointment?->date?->format('M d, Y') ?? '—' }}</p>
                 </div>
-
-                <div style="border-top: 1px solid #e5e7eb; margin: 0 0 16px;"></div>
-
-                <div class="physio-pp-stat-grid grid! grid-cols-1! md:grid-cols-3! gap-3!" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px;">
-                    <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
-                        <p class="physio-pp-stat-label">Last session</p>
-                        <p class="physio-pp-stat-value">
-                            @if ($lastSession?->session_date)
-                                {{ $lastSession->session_date->format('M d, Y') }}
-                            @else
-                                <span class="physio-pp-mk-dash">No sessions yet</span>
-                            @endif
-                        </p>
-                    </div>
-                    <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
-                        <p class="physio-pp-stat-label">Next appointment</p>
-                        <p class="physio-pp-stat-value">
-                            @if ($nextAppointment?->date)
-                                {{ $nextAppointment->date->format('M d, Y') }}
-                            @else
-                                <span class="physio-pp-mk-dash">Schedule from appointments</span>
-                            @endif
-                        </p>
-                    </div>
-                    <div style="background-color: #f9fafb; border-radius: 8px; padding: 12px 16px;">
-                        <p class="physio-pp-stat-label">Quick actions</p>
-                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                            <button
-                                type="button"
-                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer; display: inline-block;"
-                                x-on:click="$wire.editNote().then(() => document.getElementById('section-note')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
-                            >
-                                Add note
-                            </button>
-                            <a
-                                href="{{ $patientFilesUrl }}"
-                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; text-decoration: none; display: inline-block;"
-                            >
-                                Upload file
-                            </a>
-                            <button
-                                type="button"
-                                wire:click="openBookingPanel"
-                                wire:loading.attr="disabled"
-                                wire:target="openBookingPanel"
-                                style="font-size: 11px; padding: 4px 8px; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #ffffff; color: #6b7280; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
-                            >
-                                <i class="ti ti-calendar-plus" aria-hidden="true" style="font-size: 12px;"></i>
-                                Schedule
-                            </button>
-                        </div>
+                <div class="pp-stat-tile">
+                    <p class="pp-stat-label">Quick actions</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
+                        <a href="{{ $clinicalNotesUrl }}" class="pp-btn-secondary" style="font-size:11px;padding:4px 10px;text-decoration:none;">
+                            <i class="ti ti-notes" style="font-size:12px;" aria-hidden="true"></i> Add note
+                        </a>
+                        <a href="{{ $patientFilesUrl }}" class="pp-btn-secondary" style="font-size:11px;padding:4px 10px;text-decoration:none;">
+                            <i class="ti ti-upload" style="font-size:12px;" aria-hidden="true"></i> Upload file
+                        </a>
+                        <button type="button" class="pp-btn-secondary" style="font-size:11px;padding:4px 10px;" wire:click="openBookingPanel">
+                            <i class="ti ti-calendar-plus" style="font-size:12px;" aria-hidden="true"></i> Schedule
+                        </button>
                     </div>
                 </div>
             </div>
 
-            {{-- 3. Patient Info --}}
-            @php
-                $piInp = 'width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #111827; background: #ffffff; outline: none; box-sizing: border-box;';
-                $piLbl = 'display: block; font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;';
-                $piErr = 'font-size: 11px; color: #dc2626; margin-top: 3px;';
-            @endphp
-            <style>
-                .physio-pi-inp:focus {
-                    border-color: #185fa5 !important;
-                    box-shadow: 0 0 0 2px #e6f1fb !important;
-                }
-            </style>
-            <div id="section-patient-info" class="p-4! md:p-6!" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                    <p style="font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0;">
-                        Patient info
-                    </p>
-                    @if (! $this->editingPatientInfo)
-                        <button type="button" wire:click="editPatientInfo" class="physio-pp-edit-btn" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 13px;">
-                            <svg class="physio-pp-icon-pencil" style="width: 16px; height: 16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                            </svg>
-                            Edit
-                        </button>
-                    @endif
+            {{-- ═══ A. Identity & Contact ═══ --}}
+            <div id="section-patient-info" class="pp-card"
+                 x-data="{ editing: false, emerName: '', emerRelation: '' }"
+                 x-on:notify.window="if ($event.detail.message === 'Patient info saved successfully.') editing = false">
+
+                <div class="pp-card-head">
+                    <p class="pp-section-label">Identity &amp; Contact</p>
+                    <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
+                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                    </button>
                 </div>
 
-                @if ($this->editingPatientInfo)
-                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                {{-- ── VIEW MODE ── --}}
+                <div x-show="!editing">
+                    <div class="pp-grid-2">
                         <div>
-                            <label for="pi-first" style="{{ $piLbl }}">First name <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-first" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_first_name">
-                            @error('profileForm.first_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <p class="pp-field-label">First name</p>
+                            <p class="{{ $patient->user?->first_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->first_name ?: '—' }}</p>
                         </div>
                         <div>
-                            <label for="pi-last" style="{{ $piLbl }}">Last name <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-last" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_last_name">
-                            @error('profileForm.last_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
-                        </div>
-                        <div style="grid-column: 1 / -1;">
-                            <label for="pi-middle" style="{{ $piLbl }}">Middle name</label>
-                            <input id="pi-middle" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_middle_name">
-                            @error('profileForm.middle_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <p class="pp-field-label">Last name</p>
+                            <p class="{{ $patient->user?->last_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->last_name ?: '—' }}</p>
                         </div>
                         <div>
-                            <label for="pi-nationality" style="{{ $piLbl }}">Nationality</label>
-                            <select id="pi-nationality" class="physio-pi-inp" style="{{ $piInp }}" wire:model.live="profileForm_nationality">
+                            <p class="pp-field-label">Middle name</p>
+                            <p class="{{ $patient->user?->middle_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->middle_name ?: '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Nationality</p>
+                            <p class="{{ ($natDisplay ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Gender</p>
+                            <p class="{{ $genderFull ? 'pp-field-value' : 'pp-field-empty' }}">{{ $genderFull ?? '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Blood type</p>
+                            <p class="{{ $patient->blood_type ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->blood_type ?: '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Date of birth</p>
+                            <p class="{{ $patient->user?->date_of_birth ? 'pp-field-value' : 'pp-field-empty' }}">
+                                @if ($patient->user?->date_of_birth)
+                                    {{ $patient->user->date_of_birth->format('M d, Y') }}@if($ageYrs) &middot; {{ $ageYrs }}@endif
+                                @else
+                                    —
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Tel.</p>
+                            <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <p class="pp-field-label">Address <span style="font-size:10px;font-weight:400;color:#d1d5db;">(Town · District / Caza · Street · Building · Floor)</span></p>
+                            <p class="{{ $patient->address ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $patient->address ?: '—' }}</p>
+                        </div>
+                    </div>
+                    <hr class="pp-divider" style="margin:18px 0 14px;">
+                    <p class="pp-section-label" style="margin-bottom:12px;">Emergency contact</p>
+                    <div class="pp-grid-3">
+                        <div>
+                            <p class="pp-field-label">Contact name</p>
+                            <p class="pp-field-value" x-show="emerName" x-text="emerName" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!emerName">—</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Relationship</p>
+                            <p class="pp-field-value" x-show="emerRelation" x-text="emerRelation" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!emerRelation">—</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Family tel.</p>
+                            <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->family_tel ?: '—' }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── EDIT MODE ── --}}
+                <div x-show="editing" x-cloak>
+                    <div class="pp-grid-2">
+                        <div>
+                            <label class="pp-inp-label" for="pi-first">First name <span style="color:#dc2626;">*</span></label>
+                            <input id="pi-first" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name">
+                            @error('profileForm.first_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="pi-last">Last name <span style="color:#dc2626;">*</span></label>
+                            <input id="pi-last" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name">
+                            @error('profileForm.last_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <label class="pp-inp-label" for="pi-middle">Middle name</label>
+                            <input id="pi-middle" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name (optional)">
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="pi-nationality">Nationality</label>
+                            <select id="pi-nationality" class="pp-inp" wire:model.live="profileForm_nationality">
                                 <option value="">— Select —</option>
                                 <option value="L">L</option>
                                 <option value="Syr">Syr.</option>
                                 <option value="Pal">Pal.</option>
                                 <option value="Other">Other</option>
                             </select>
-                            @error('profileForm.nationality')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="pi-gender" style="{{ $piLbl }}">Gender <span style="color: #dc2626;">*</span></label>
-                            <select id="pi-gender" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_gender">
+                            <label class="pp-inp-label" for="pi-gender">Gender <span style="color:#dc2626;">*</span></label>
+                            <select id="pi-gender" class="pp-inp" wire:model="profileForm_gender">
                                 <option value="">— Select —</option>
                                 <option value="male">Male</option>
                                 <option value="female">Female</option>
+                                <option value="other">Other</option>
                             </select>
-                            @error('profileForm.gender')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            @error('profileForm.gender')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="pi-blood-type" style="{{ $piLbl }}">Blood type</label>
-                            <select id="pi-blood-type" class="physio-pi-inp" style="{{ $piInp }}" wire:model="form_blood_type">
+                            <label class="pp-inp-label" for="pi-blood-type">Blood type</label>
+                            <select id="pi-blood-type" class="pp-inp" wire:model="form_blood_type">
                                 <option value="">— Select —</option>
                                 @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'] as $bt)
                                     <option value="{{ $bt }}">{{ $bt }}</option>
                                 @endforeach
                             </select>
-                            @error('form_blood_type')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         @if ($this->profileForm_nationality === 'Other')
-                            <div style="grid-column: 1 / -1;">
-                                <label for="pi-nationality-other" style="{{ $piLbl }}">Specify nationality</label>
-                                <input id="pi-nationality-other" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_nationality_other">
-                                @error('profileForm.nationality_other')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <div style="grid-column:1/-1;">
+                                <label class="pp-inp-label" for="pi-nationality-other">Specify nationality</label>
+                                <input id="pi-nationality-other" type="text" class="pp-inp" wire:model="profileForm_nationality_other" placeholder="e.g. French">
                             </div>
                         @endif
                         <div>
-                            <label for="pi-date-of-birth" style="{{ $piLbl }}">DOB <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-date-of-birth" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_date_of_birth">
-                            @error('profileForm.date_of_birth')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="pi-dob">Date of birth <span style="color:#dc2626;">*</span></label>
+                            <input id="pi-dob" type="date" class="pp-inp" wire:model="profileForm_date_of_birth">
+                            @error('profileForm.date_of_birth')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="pi-phone" style="{{ $piLbl }}">Tel. <span style="color: #dc2626;">*</span></label>
-                            <input id="pi-phone" type="tel" placeholder="+961…" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_phone">
-                            @error('profileForm.phone')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="pi-phone">Tel. <span style="color:#dc2626;">*</span></label>
+                            <input id="pi-phone" type="tel" class="pp-inp" wire:model="profileForm_phone" placeholder="+961…">
+                            @error('profileForm.phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <label class="pp-inp-label" for="pi-address">
+                                Address
+                                <span style="font-size:10px;font-weight:400;color:#9ca3af;text-transform:none;letter-spacing:0;">— Town, District / Caza, Street, Building, Floor</span>
+                            </label>
+                            <textarea id="pi-address" rows="3" class="pp-inp" wire:model="profileForm_address" placeholder="e.g. Tripoli, Mina District, Corniche St, Building Nour, Floor 2"></textarea>
+                        </div>
+                    </div>
+
+                    {{-- Emergency contact sub-section --}}
+                    <p class="pp-section-label" style="margin:20px 0 12px;">Emergency contact</p>
+                    <div class="pp-grid-3">
+                        <div>
+                            <label class="pp-inp-label">Contact name</label>
+                            <input type="text" class="pp-inp" x-model="emerName" placeholder="Full name">
                         </div>
                         <div>
-                            <label for="pi-family-tel" style="{{ $piLbl }}">Family tel.</label>
-                            <input id="pi-family-tel" type="tel" placeholder="+…" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_family_tel">
-                            @error('profileForm.family_tel')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
-                        </div>
-                        <div></div>
-                        <div style="grid-column: 1 / -1;">
-                            <label for="pi-address" style="{{ $piLbl }}">Address</label>
-                            <input id="pi-address" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_address">
-                            @error('profileForm.address')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label">Relationship</label>
+                            <input type="text" class="pp-inp" x-model="emerRelation" placeholder="e.g. Father, Sibling">
                         </div>
                         <div>
-                            <label for="pi-prof" style="{{ $piLbl }}">Profession</label>
-                            <input id="pi-prof" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_profession">
-                            @error('profileForm.profession')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
+                            <input id="pi-fam-tel" type="tel" class="pp-inp" wire:model="profileForm_family_tel" placeholder="+961…">
+                        </div>
+                    </div>
+
+                    <div class="pp-form-actions">
+                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false; $wire.cancelPatientInfo()">Cancel</button>
+                        <button type="button" class="pp-btn-primary" wire:click="savePatientInfo" wire:loading.attr="disabled" wire:target="savePatientInfo">
+                            <x-loading.busy-button wire-target="savePatientInfo" idle-label="Save changes" busy-label="Saving…" />
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- ═══ B. Social & Background ═══ --}}
+            <div class="pp-card" id="section-social"
+                 x-data="{ editing: false, workPhone: '', workplace: '' }"
+                 x-on:notify.window="if ($event.detail.message === 'Patient info saved successfully.') editing = false">
+
+                <div class="pp-card-head">
+                    <div>
+                        <p class="pp-section-label">Social &amp; Background</p>
+                        <p class="pp-section-sub">Fill when clinically relevant</p>
+                    </div>
+                    <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
+                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                    </button>
+                </div>
+
+                {{-- ── VIEW MODE ── --}}
+                <div x-show="!editing">
+                    <div class="pp-grid-2">
+                        <div>
+                            <p class="pp-field-label">Profession</p>
+                            <p class="{{ $patient->profession ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->profession ?: '—' }}</p>
                         </div>
                         <div>
-                            <label for="pi-edu" style="{{ $piLbl }}">Educational level</label>
-                            <input id="pi-edu" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_educational_level">
-                            @error('profileForm.educational_level')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <p class="pp-field-label">Social status</p>
+                            <p class="{{ $patient->marital_status ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->marital_status ? ucfirst((string) $patient->marital_status) : '—' }}</p>
                         </div>
                         <div>
-                            <label for="pi-marital" style="{{ $piLbl }}">Social status</label>
-                            <select id="pi-marital" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_marital_status">
+                            <p class="pp-field-label">Education level</p>
+                            <p class="{{ $patient->educational_level ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->educational_level ?: '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">No. of children</p>
+                            <p class="{{ $patient->nb_children !== null ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->nb_children !== null ? $patient->nb_children : '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Mother name</p>
+                            <p class="{{ $patient->mother_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->mother_name ?: '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Father name</p>
+                            <p class="{{ $patient->father_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->father_name ?: '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Date of 1st visit</p>
+                            <p class="{{ $patient->first_visit_date ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->first_visit_date?->format('M d, Y') ?? '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Workplace / Employer</p>
+                            <p class="pp-field-value" x-show="workplace" x-text="workplace" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!workplace">—</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Work phone</p>
+                            <p class="pp-field-value" x-show="workPhone" x-text="workPhone" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!workPhone">—</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Patient email</p>
+                            @if ($patient->user?->email)
+                                <p class="pp-field-value">{{ $patient->user->email }}</p>
+                            @else
+                                <p class="pp-field-empty">—</p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── EDIT MODE ── --}}
+                <div x-show="editing" x-cloak>
+                    <div class="pp-grid-2">
+                        <div>
+                            <label class="pp-inp-label" for="so-prof">Profession</label>
+                            <input id="so-prof" type="text" class="pp-inp" wire:model="profileForm_profession" placeholder="e.g. Engineer">
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="so-edu">Education level</label>
+                            <select id="so-edu" class="pp-inp" wire:model="profileForm_educational_level">
+                                <option value="">— Select —</option>
+                                <option value="Primary">Primary</option>
+                                <option value="Secondary">Secondary</option>
+                                <option value="University">University</option>
+                                <option value="Postgraduate">Postgraduate</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="so-marital">Social status</label>
+                            <select id="so-marital" class="pp-inp" wire:model="profileForm_marital_status">
                                 <option value="">— Select —</option>
                                 <option value="single">Single</option>
                                 <option value="married">Married</option>
                                 <option value="divorced">Divorced</option>
                                 <option value="widowed">Widowed</option>
                             </select>
-                            @error('profileForm.marital_status')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="pi-children" style="{{ $piLbl }}">Nb of children</label>
-                            <input id="pi-children" type="number" min="0" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_nb_children">
-                            @error('profileForm.nb_children')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="so-children">No. of children</label>
+                            <input id="so-children" type="number" min="0" class="pp-inp" wire:model="profileForm_nb_children" placeholder="0">
                         </div>
                         <div>
-                            <label for="pi-mother" style="{{ $piLbl }}">Mother name</label>
-                            <input id="pi-mother" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_mother_name">
-                            @error('profileForm.mother_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="so-mother">Mother name</label>
+                            <input id="so-mother" type="text" class="pp-inp" wire:model="profileForm_mother_name" placeholder="Mother's full name">
                         </div>
                         <div>
-                            <label for="pi-father" style="{{ $piLbl }}">Father name</label>
-                            <input id="pi-father" type="text" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_father_name">
-                            @error('profileForm.father_name')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="so-father">Father name</label>
+                            <input id="so-father" type="text" class="pp-inp" wire:model="profileForm_father_name" placeholder="Father's full name">
                         </div>
                         <div>
-                            <label for="pi-first-visit" style="{{ $piLbl }}">Date of 1st visit</label>
-                            <input id="pi-first-visit" type="date" class="physio-pi-inp" style="{{ $piInp }}" wire:model="profileForm_first_visit_date">
-                            @error('profileForm.first_visit_date')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                            <label class="pp-inp-label" for="so-first-visit">Date of 1st visit</label>
+                            <input id="so-first-visit" type="date" class="pp-inp" wire:model="profileForm_first_visit_date">
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="so-workplace">Workplace / Employer</label>
+                            <input id="so-workplace" type="text" class="pp-inp" x-model="workplace" placeholder="Company or employer name">
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="so-work-phone">Work phone</label>
+                            <input id="so-work-phone" type="tel" class="pp-inp" x-model="workPhone" placeholder="+961…">
                         </div>
                         @if ($this->canEditEmail)
-                            {{-- users.email is currently null — the therapist is allowed
-                                 to add an email. The Service still re-verifies (and the
-                                 Livewire validation enforces uniqueness via Rule::unique)
-                                 before any write hits the database. --}}
                             <div>
-                                <label for="pi-email" style="{{ $piLbl }}">Patient email</label>
-                                <input
-                                    id="pi-email"
-                                    type="email"
-                                    class="physio-pi-inp"
-                                    style="{{ $piInp }}"
-                                    wire:model="profileForm_email"
-                                    placeholder="Add email address"
-                                    autocomplete="off"
-                                >
-                                @error('profileForm.email')<p style="{{ $piErr }}">{{ $message }}</p>@enderror
+                                <label class="pp-inp-label" for="so-email">Patient email</label>
+                                <input id="so-email" type="email" class="pp-inp" wire:model="profileForm_email" placeholder="patient@example.com" autocomplete="off">
+                                @error('profileForm.email')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                             </div>
                         @else
-                            {{-- users.email is already set. The therapist may not change
-                                 it — only an admin can (patient portal not yet available).
-                                 Render plainly, without any input. --}}
                             <div>
-                                <label style="{{ $piLbl }}">Patient email</label>
-                                <p style="font-size: 13px; color: #374151; margin: 0; padding: 8px 0 2px 0;">
-                                    {{ $patient->user->email }}
-                                </p>
-                                <p style="font-size: 11px; color: #9ca3af; margin: 0;">
-                                    Email can only be changed by an admin.
-                                </p>
+                                <label class="pp-inp-label">Patient email</label>
+                                <p class="pp-field-value" style="padding:9px 0 2px;">{{ $patient->user->email }}</p>
+                                <p class="pp-notice">Email can only be changed by the patient or admin.</p>
                             </div>
                         @endif
                     </div>
-                    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-                        <button type="button" wire:click="cancelPatientInfo" wire:loading.attr="disabled" wire:target="savePatientInfo" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; color: #6b7280; cursor: pointer; background: none; border: none; padding: 6px 12px;">
-                            Cancel
-                        </button>
-                        <button type="button"
-                                wire:click="savePatientInfo"
-                                wire:loading.attr="disabled"
-                                wire:target="savePatientInfo"
-                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size: 13px; font-weight: 500; color: #ffffff; background: #185fa5; border: none; border-radius: 8px; padding: 8px 20px; cursor: pointer;">
+
+                    <div class="pp-form-actions">
+                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false; $wire.cancelPatientInfo()">Cancel</button>
+                        <button type="button" class="pp-btn-primary" wire:click="savePatientInfo" wire:loading.attr="disabled" wire:target="savePatientInfo">
                             <x-loading.busy-button wire-target="savePatientInfo" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
+                </div>
+            </div>
+
+            {{-- ═══ C. Insurance ═══ --}}
+            <div class="pp-card"
+                 x-data="{ editing: false, provider: '', holderName: '', insPhone: '' }">
+
+                <div class="pp-card-head">
+                    <p class="pp-section-label">Insurance</p>
+                    <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
+                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                    </button>
+                </div>
+
+                {{-- VIEW --}}
+                <div x-show="!editing">
+                    <div class="pp-grid-3">
+                        <div>
+                            <p class="pp-field-label">Insurance provider</p>
+                            <p class="pp-field-value" x-show="provider" x-text="provider" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!provider">—</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Holder name</p>
+                            <p class="pp-field-value" x-show="holderName" x-text="holderName" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!holderName">—</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Insurance tel.</p>
+                            <p class="pp-field-value" x-show="insPhone" x-text="insPhone" style="margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!insPhone">—</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- EDIT --}}
+                <div x-show="editing" x-cloak>
+                    <div class="pp-grid-3">
+                        <div>
+                            <label class="pp-inp-label" for="ins-provider">Insurance provider</label>
+                            <input id="ins-provider" type="text" class="pp-inp" x-model="provider" placeholder="e.g. NSSF, Allianz, AXA">
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="ins-holder">Holder name</label>
+                            <input id="ins-holder" type="text" class="pp-inp" x-model="holderName" placeholder="Full name on policy">
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
+                            <input id="ins-phone" type="tel" class="pp-inp" x-model="insPhone" placeholder="+961…">
+                        </div>
+                    </div>
+                    <div class="pp-form-actions">
+                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false">Done</button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- ═══ D. Referral & Clinical Intake ═══ --}}
+            {{-- x-data persists Alpine state (PMH / FH / GHS) across Livewire re-renders --}}
+            <div class="pp-card" x-data="{ pmh: '', fh: '', ghs: '' }">
+                <div class="pp-card-head">
+                    <p class="pp-section-label">Referral &amp; Clinical Intake</p>
+                    @if (! $this->editingReferral)
+                        <button type="button" class="pp-btn-edit" wire:click="editReferral">
+                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                        </button>
+                    @endif
+                </div>
+
+                @if (! $this->editingReferral)
+                    {{-- ── VIEW ── --}}
+                    <div class="pp-grid-2" style="margin-bottom:16px;">
+                        <div>
+                            <p class="pp-field-label">Referred by Dr.</p>
+                            <p class="{{ $patient->reffered_by ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->reffered_by ?? '—' }}</p>
+                        </div>
+                        <div>
+                            <p class="pp-field-label">Date of referral</p>
+                            <p class="{{ $patient->referred_date ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->referred_date?->format('M d, Y') ?? '—' }}</p>
+                        </div>
+                    </div>
+
+                    <hr class="pp-divider">
+                    <p class="pp-section-label" style="margin-bottom:14px;">Reason for referral</p>
+
+                    <div style="margin-bottom:14px;">
+                        <p class="pp-field-label">CC — Chief complaint (current condition)</p>
+                        <p class="{{ $patient->note ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.6;">{{ $patient->note ?: '—' }}</p>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <p class="pp-field-label">PMH — Past medical history</p>
+                        <p class="pp-field-value" x-show="pmh" x-text="pmh" style="white-space:pre-wrap;line-height:1.6;margin:0;"></p>
+                        <p class="pp-field-empty" x-show="!pmh">—</p>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <p class="pp-field-label">FH — Family history</p>
+                        <p class="pp-field-value" x-show="fh" x-text="fh" style="white-space:pre-wrap;line-height:1.6;margin:0;"></p>
+                        <p class="pp-field-empty" x-show="!fh">—</p>
+                    </div>
+
+                    <div style="margin-bottom:16px;">
+                        <p class="pp-field-label">GHS — General health status</p>
+                        <p class="pp-field-value" x-show="ghs" x-text="ghs" style="white-space:pre-wrap;line-height:1.6;margin:0;"></p>
+                        <p class="pp-field-empty" x-show="!ghs">—</p>
+                    </div>
+
+                    <hr class="pp-divider">
+                    <div>
+                        <p class="pp-field-label">Diagnosis</p>
+                        <p class="{{ $patient->diagnosis ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.6;">{{ $patient->diagnosis ?? '—' }}</p>
+                    </div>
+
                 @else
-                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px;">
+                    {{-- ── EDIT ── --}}
+                    <div class="pp-grid-2" style="margin-bottom:16px;">
                         <div>
-                            <p class="physio-pp-mk-label">First name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->user?->first_name ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Last name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->user?->last_name ?: '—' }}</p>
-                        </div>
-                        <div style="grid-column: 1 / -1;">
-                            <p class="physio-pp-mk-label">Middle name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->user?->middle_name ? $patient->user->middle_name : '—' }}</p>
+                            <label class="pp-inp-label" for="rf-referred">Referred by Dr.</label>
+                            <input id="rf-referred" type="text" class="pp-inp" wire:model="profileForm_reffered_by" placeholder="Dr. name">
+                            @error('profileForm.reffered_by')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <p class="physio-pp-mk-label">Nationality</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($natDisplay !== null && $natDisplay !== '')
-                                    {{ $natDisplay }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
+                            <label class="pp-inp-label" for="rf-date">Date of referral</label>
+                            <input id="rf-date" type="date" class="pp-inp" wire:model="profileForm_referred_date">
+                            @error('profileForm.referred_date')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Gender</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($genderFull)
-                                    {{ $genderFull }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Blood type</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->blood_type)
-                                    {{ $patient->blood_type }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">DOB</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->user?->date_of_birth)
-                                    {{ $patient->user->date_of_birth->format('M d, Y') }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Tel.</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->phone)
-                                    {{ $patient->phone }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Family tel.</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->family_tel)
-                                    {{ $patient->family_tel }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div></div>
-                        <div style="grid-column: 1 / -1;">
-                            <p class="physio-pp-mk-label">Address</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->address)
-                                    {{ $patient->address }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Profession</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->profession)
-                                    {{ $patient->profession }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Educational level</p>
-                            <p class="physio-pp-mk-value">{{ $patient->educational_level ? $patient->educational_level : '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Social status</p>
-                            <p class="physio-pp-mk-value">{{ $patient->marital_status ? ucfirst((string) $patient->marital_status) : '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Nb of children</p>
-                            <p class="physio-pp-mk-value">{{ $patient->nb_children !== null ? $patient->nb_children : '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Mother name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->mother_name ? $patient->mother_name : '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Father name</p>
-                            <p class="physio-pp-mk-value">{{ $patient->father_name ? $patient->father_name : '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Date of 1st visit</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->first_visit_date)
-                                    {{ $patient->first_visit_date->format('M d, Y') }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div>
-                            <p class="physio-pp-mk-label">Patient email</p>
-                            <p class="physio-pp-mk-value">
-                                @if ($patient->user?->email)
-                                    {{ $patient->user->email }}
-                                @else
-                                    <span class="physio-pp-mk-dash">—</span>
-                                @endif
-                            </p>
-                            @if ($patient->user?->email)
-                                <p style="font-size: 11px; color: #9ca3af; margin: 4px 0 0 0;">
-                                    Email can only be changed by an admin.
-                                </p>
-                            @endif
-                        </div>
+                    </div>
+
+                    <p class="pp-section-label" style="margin-bottom:14px;">Reason for referral</p>
+
+                    <div style="margin-bottom:14px;">
+                        <label class="pp-inp-label" for="rf-cc">CC — Chief complaint (current condition)</label>
+                        <textarea id="rf-cc" rows="3" class="pp-inp" wire:model="profileForm_note" placeholder="Describe the patient's main complaint…"></textarea>
+                        @error('profileForm.note')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <label class="pp-inp-label" for="rf-pmh">PMH — Past medical history</label>
+                        <textarea id="rf-pmh" rows="3" class="pp-inp" x-model="pmh" placeholder="Previous conditions, illnesses, hospitalizations…"></textarea>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <label class="pp-inp-label" for="rf-fh">FH — Family history</label>
+                        <textarea id="rf-fh" rows="2" class="pp-inp" x-model="fh" placeholder="Relevant family medical history…"></textarea>
+                    </div>
+
+                    <div style="margin-bottom:16px;">
+                        <label class="pp-inp-label" for="rf-ghs">GHS — General health status</label>
+                        <textarea id="rf-ghs" rows="2" class="pp-inp" x-model="ghs" placeholder="Smoking, alcohol use, chronic conditions summary…"></textarea>
+                    </div>
+
+                    <hr class="pp-divider">
+
+                    <div style="margin-bottom:14px;">
+                        <label class="pp-inp-label" for="rf-dx">Diagnosis</label>
+                        <textarea id="rf-dx" rows="3" class="pp-inp" wire:model="profileForm_diagnosis" placeholder="Clinical diagnosis…"></textarea>
+                        @error('profileForm.diagnosis')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="pp-form-actions">
+                        <button type="button" class="pp-btn-cancel" wire:click="cancelReferral">Cancel</button>
+                        <button type="button" class="pp-btn-primary" wire:click="saveReferral" wire:loading.attr="disabled" wire:target="saveReferral">
+                            <x-loading.busy-button wire-target="saveReferral" idle-label="Save changes" busy-label="Saving…" />
+                        </button>
                     </div>
                 @endif
             </div>
 
-            {{-- 4. Referral & Diagnosis --}}
-            @if (! $this->editingReferral)
-                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                        <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
-                            Referral &amp; diagnosis
-                        </p>
-                        <button type="button" wire:click="editReferral" style="font-size:12px; color:#9ca3af; background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:4px;">
-                            ✎ Edit
-                        </button>
-                    </div>
+            {{-- ═══ D2. Activities ═══ --}}
+            <div class="pp-card"
+                 x-data="{ editing: false, actPersonal: '', actWork: '', actDevices: '' }">
+                <div class="pp-card-head">
+                    <p class="pp-section-label">Activities</p>
+                    <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
+                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                    </button>
+                </div>
 
-                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                {{-- VIEW --}}
+                <div x-show="!editing">
+                    <div class="pp-grid-3">
                         <div>
-                            <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Referred by Dr.</p>
-                            <p style="font-size:13px; font-weight:500; color:#111827;">
-                                {{ $patient->reffered_by ?? '—' }}
-                            </p>
+                            <p class="pp-field-label">Personal activities</p>
+                            <p class="pp-field-value" x-show="actPersonal" x-text="actPersonal" style="white-space:pre-wrap;line-height:1.55;margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!actPersonal">—</p>
                         </div>
                         <div>
-                            <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Date Ref.</p>
-                            <p style="font-size:13px; font-weight:500; color:#111827;">
-                                {{ $patient->referred_date?->format('M d, Y') ?? '—' }}
-                            </p>
+                            <p class="pp-field-label">Occupational / Work activities</p>
+                            <p class="pp-field-value" x-show="actWork" x-text="actWork" style="white-space:pre-wrap;line-height:1.55;margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!actWork">—</p>
                         </div>
-                    </div>
-
-                    <div>
-                        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">Diagnosis</p>
-                        <p style="font-size:13px; font-weight:500; color:#111827; white-space:pre-wrap;">
-                            {{ $patient->diagnosis ?? '—' }}
-                        </p>
+                        <div>
+                            <p class="pp-field-label">Assistive / Adaptive devices</p>
+                            <p class="pp-field-value" x-show="actDevices" x-text="actDevices" style="white-space:pre-wrap;line-height:1.55;margin:0;"></p>
+                            <p class="pp-field-empty" x-show="!actDevices">—</p>
+                        </div>
                     </div>
                 </div>
-            @else
-                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-                    <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0 0 16px 0;">
-                        Referral &amp; diagnosis
-                    </p>
 
-                    <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                {{-- EDIT --}}
+                <div x-show="editing" x-cloak>
+                    <div class="pp-grid-3">
                         <div>
-                            <label for="rf-referred" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
-                                Referred by Dr.
-                            </label>
-                            <input id="rf-referred" type="text" wire:model="profileForm_reffered_by" placeholder="Dr. name" style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; box-sizing:border-box;">
-                            @error('profileForm.reffered_by')
-                                <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
-                            @enderror
+                            <label class="pp-inp-label" for="act-personal">Personal activities</label>
+                            <textarea id="act-personal" rows="3" class="pp-inp" x-model="actPersonal" placeholder="Daily living activities, hobbies, sports…"></textarea>
                         </div>
                         <div>
-                            <label for="rf-date" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
-                                Date Ref.
-                            </label>
-                            <input id="rf-date" type="date" wire:model="profileForm_referred_date" style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; box-sizing:border-box;">
-                            @error('profileForm.referred_date')
-                                <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
-                            @enderror
+                            <label class="pp-inp-label" for="act-work">Occupational / Work activities</label>
+                            <textarea id="act-work" rows="3" class="pp-inp" x-model="actWork" placeholder="Job tasks, physical demands, posture…"></textarea>
+                        </div>
+                        <div>
+                            <label class="pp-inp-label" for="act-devices">Assistive / Adaptive devices</label>
+                            <textarea id="act-devices" rows="3" class="pp-inp" x-model="actDevices" placeholder="Cane, wheelchair, orthotics, hearing aid…"></textarea>
                         </div>
                     </div>
-
-                    <div style="margin-bottom:16px;">
-                        <label for="rf-dx" style="display:block; font-size:11px; font-weight:500; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
-                            Diagnosis
-                        </label>
-                        <textarea id="rf-dx" wire:model="profileForm_diagnosis" rows="4" placeholder="Enter diagnosis details..." style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; resize:vertical; box-sizing:border-box;"></textarea>
-                        @error('profileForm.diagnosis')
-                            <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelReferral" wire:loading.attr="disabled" wire:target="saveReferral" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
-                            Cancel
-                        </button>
-                        <button type="button"
-                                wire:click="saveReferral"
-                                wire:loading.attr="disabled"
-                                wire:target="saveReferral"
-                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
-                            <x-loading.busy-button wire-target="saveReferral" idle-label="Save changes" busy-label="Saving…" />
-                        </button>
+                    <div class="pp-form-actions">
+                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false">Done</button>
                     </div>
                 </div>
-            @endif
+            </div>
 
-            {{-- 5. Medication / Antecedents --}}
-            <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                    <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">
-                        Medication / Antecedents
-                    </p>
+            {{-- ═══ E. Medication / Antecedents ═══ --}}
+            <div class="pp-card">
+                <div class="pp-card-head">
+                    <p class="pp-section-label">Medication / Antecedents</p>
                     @if (! $this->showAddMedication)
-                        <button type="button" wire:click="showAddMedicationForm" style="font-size:11px; padding:4px 12px; color:#185FA5; border:1px solid #B5D4F4; border-radius:8px; background:transparent; cursor:pointer;">
-                            + Add
+                        <button type="button" class="pp-btn-edit" wire:click="showAddMedicationForm">
+                            <i class="ti ti-plus" style="font-size:13px;" aria-hidden="true"></i> Add
                         </button>
                     @endif
                 </div>
 
                 <div class="overflow-x-auto -mx-4 md:mx-0">
-                <table style="width:100%; border-collapse:collapse;">
+                <table class="pp-table">
                     <thead>
-                        <tr style="border-bottom:1px solid #f3f4f6;">
-                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px 8px 8px 0; text-align:left; width:28px;">#</th>
-                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Medicine</th>
-                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Start date</th>
-                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">End date</th>
-                            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Dose / Freq.</th>
-                            <th class="hidden md:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:8px; text-align:left;">Comments</th>
+                        <tr>
+                            <th style="width:28px;padding-left:0;">#</th>
+                            <th>Medicine</th>
+                            <th>Start date</th>
+                            <th>End date</th>
+                            <th>Dose / freq.</th>
+                            <th>Comments</th>
                             <th style="width:100px;"></th>
                         </tr>
                     </thead>
@@ -862,125 +973,52 @@
                 </div>
             </div>
 
-            {{-- 6. Note --}}
-            <div id="section-note">
-            @if (! $this->editingNote)
-                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0;">Note</p>
-                        <button type="button" wire:click="editNote" style="font-size:12px; color:#9ca3af; background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:4px;">
-                            ✎ Edit
-                        </button>
-                    </div>
+            {{-- ═══ F. Patient Records / Folders ═══ --}}
+            <div style="margin-top:4px;">
+                <p class="pp-section-label" style="margin-bottom:4px;">Patient records</p>
+                <p style="font-size:12px;color:#b0b7c3;margin:0 0 14px;">Click a folder to view and manage records.</p>
 
-                    @if ($patient->note)
-                        <p style="font-size:13px; color:#111827; white-space:pre-wrap;">{{ $patient->note }}</p>
-                    @else
-                        <p style="font-size:13px; color:#9ca3af; font-style:italic;">No general notes added yet.</p>
-                    @endif
-                </div>
-            @else
-                <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-                    <p style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.07em; margin:0 0 16px 0;">
-                        Note
-                    </p>
-
-                    <textarea wire:model="profileForm_note" rows="5" placeholder="Add a general note about this patient..." style="width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; background:#ffffff; outline:none; resize:vertical; margin-bottom:16px; box-sizing:border-box;"></textarea>
-                    @error('profileForm.note')
-                        <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
-                    @enderror
-
-                    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-                        <button type="button" wire:click="cancelNote" wire:loading.attr="disabled" wire:target="saveNote" class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; color:#6b7280; cursor:pointer; background:none; border:none; padding:6px 12px;">
-                            Cancel
-                        </button>
-                        <button type="button"
-                                wire:click="saveNote"
-                                wire:loading.attr="disabled"
-                                wire:target="saveNote"
-                                class="w-full! md:w-auto! min-h-[44px] md:min-h-0" style="font-size:13px; font-weight:500; color:#ffffff; background:#185FA5; border:none; border-radius:8px; padding:8px 20px; cursor:pointer;">
-                            <x-loading.busy-button wire-target="saveNote" idle-label="Save changes" busy-label="Saving…" />
-                        </button>
-                    </div>
-                </div>
-            @endif
-            </div>
-
-            {{-- 7. Patient Records / Folders --}}
-            <div class="physio-pp-patient-records">
-                <p style="font-size: 10px; font-weight: 500; color: #185fa5; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px;">
-                    Patient records
-                </p>
-                <p style="font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px;">
-                    Folders
-                </p>
-                <p style="font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 16px;">
-                    Click a folder to view and manage records.
-                </p>
-
-                <div class="physio-pp-folder-grid">
-                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
-                        <div class="physio-pp-folder-icon" style="background: #e6f1fb;">
-                            <i class="ti ti-folder" style="color: #185fa5;" aria-hidden="true"></i>
-                        </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Cases</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; color: #185fa5;">{{ $cases->count() }} {{ $cases->count() === 1 ? 'case' : 'cases' }}</p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Injury &amp; rehab episodes</p>
+                <div class="pp-folder-grid">
+                    <button type="button" class="pp-folder" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
+                        <div class="pp-folder-icon" style="background:#dbeafe;"><i class="ti ti-folder" style="color:#2563eb;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Cases</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $cases->count() > 0 ? '#2563eb' : '#9ca3af' }};">{{ $cases->count() > 0 ? $cases->count().' '.($cases->count() === 1 ? 'case' : 'cases') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Injury &amp; rehab episodes</p>
                     </button>
 
-                    <a href="{{ $medicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
-                        <div class="physio-pp-folder-icon" style="background: #faeeda;">
-                            <i class="ti ti-heart-rate-monitor" style="color: #854f0b;" aria-hidden="true"></i>
-                        </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Medical History</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $medicalFilled ? 'color: #854F0B;' : 'color: var(--color-text-tertiary);' }}">
-                            {{ $medicalFilled ? 'Filled' : 'Not filled' }}
-                        </p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Chronic diseases, allergies</p>
+                    <a href="{{ $medicalHistoryUrl }}" class="pp-folder">
+                        <div class="pp-folder-icon" style="background:#fef3c7;"><i class="ti ti-heart-rate-monitor" style="color:#d97706;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Medical History</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $medicalCount > 0 ? '#d97706' : '#9ca3af' }};">{{ $medicalCount > 0 ? $medicalCount.' '.($medicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Chronic diseases, allergies</p>
                     </a>
 
-                    <a href="{{ $surgicalHistoryUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
-                        <div class="physio-pp-folder-icon" style="background: #fbeaf0;">
-                            <i class="ti ti-scissors" style="color: #993556;" aria-hidden="true"></i>
-                        </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Surgical History</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $surgicalCount > 0 ? 'color: #993556;' : 'color: var(--color-text-tertiary);' }}">
-                            {{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}
-                        </p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Past surgeries &amp; dates</p>
+                    <a href="{{ $surgicalHistoryUrl }}" class="pp-folder">
+                        <div class="pp-folder-icon" style="background:#fce7f3;"><i class="ti ti-cut" style="color:#db2777;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Surgical History</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $surgicalCount > 0 ? '#db2777' : '#9ca3af' }};">{{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Past surgeries &amp; dates</p>
                     </a>
 
-                    <a href="{{ $rehabilitationUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
-                        <div class="physio-pp-folder-icon" style="background: #e1f5ee;">
-                            <i class="ti ti-activity" style="color: #0f6e56;" aria-hidden="true"></i>
-                        </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Rehabilitation</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $rehabCount > 0 ? 'color: #0F6E56;' : 'color: var(--color-text-tertiary);' }}">
-                            {{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}
-                        </p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Previous rehab records</p>
+                    <a href="{{ $rehabilitationUrl }}" class="pp-folder">
+                        <div class="pp-folder-icon" style="background:#d1fae5;"><i class="ti ti-activity" style="color:#059669;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Rehabilitation</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $rehabCount > 0 ? '#059669' : '#9ca3af' }};">{{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Previous rehab records</p>
                     </a>
 
-                    <button type="button" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/assessments?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
-                        <div class="physio-pp-folder-icon" style="background: #e1f5ee;">
-                            <i class="ti ti-clipboard-list" style="color: #0f6e56;" aria-hidden="true"></i>
-                        </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Assessments</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $this->assessmentsCount > 0 ? 'color: #0F6E56;' : 'color: var(--color-text-tertiary);' }}">
-                            {{ $this->assessmentsCount }} {{ $this->assessmentsCount === 1 ? 'assessment' : 'assessments' }}
-                        </p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Clinical assessments &amp; evaluations</p>
+                    <button type="button" class="pp-folder" onclick="window.location.href='{{ $clinicalNotesUrl }}'">
+                        <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-notes" style="color:#6b7280;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Clinical Notes</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:#9ca3af;">0 notes</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Flagged &amp; general notes</p>
                     </button>
 
-                    <a href="{{ $patientFilesUrl }}" class="physio-pp-folder-card" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; cursor: pointer;">
-                        <div class="physio-pp-folder-icon" style="background: #f1efe8;">
-                            <i class="ti ti-files" style="color: #5f5e5a;" aria-hidden="true"></i>
-                        </div>
-                        <p style="font-size: 13px; font-weight: 500; margin: 0 0 3px; color: var(--color-text-primary);">Documents</p>
-                        <p style="font-size: 11px; font-weight: 500; margin: 0 0 4px; {{ $documentsCount > 0 ? 'color: #5F5E5A;' : 'color: var(--color-text-tertiary);' }}">
-                            {{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}
-                        </p>
-                        <p style="font-size: 11px; color: var(--color-text-tertiary); margin: 0;">Scans, reports, uploads</p>
+                    <a href="{{ $patientFilesUrl }}" class="pp-folder">
+                        <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-files" style="color:#6b7280;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Documents</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $documentsCount > 0 ? '#374151' : '#9ca3af' }};">{{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Scans, reports, uploads</p>
                     </a>
                 </div>
             </div>

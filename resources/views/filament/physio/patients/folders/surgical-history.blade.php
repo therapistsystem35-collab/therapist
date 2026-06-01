@@ -1,9 +1,19 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/patientSurgicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSurgicalHistory.css')) }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
 
-<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<style>
+.sh-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
+.sh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.sh-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+.sh-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.sh-table td { font-size: 13px; padding: 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.sh-table tr:hover td { background: #f9fafb; }
+.sh-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+@media (max-width: 768px) { .sh-page { padding: 16px; } }
+</style>
+
+<div class="sh-page p-4! md:px-8! md:py-4!"
      x-data="{
          patientInfoToast: false,
          patientInfoToastMsg: '',
@@ -37,33 +47,30 @@
     Surgical History
   </p>
 
-  <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
+  <div class="sh-card">
     <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-3 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center;
                 padding:16px 24px; border-bottom:1px solid #f3f4f6;">
       <p style="font-size:13px; color:#6b7280;">
         {{ $records->count() }} {{ \Illuminate\Support\Str::plural('record', $records->count()) }}
       </p>
       @if(!$showAddForm)
-      <button type="button" wire:click="showAdd"
-        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-        style="font-size:13px; font-weight:500; color:#ffffff;
-               background:#185FA5; border:none; border-radius:8px;
-               padding:8px 16px; cursor:pointer;">
+      <button type="button" wire:click="showAdd" class="sh-btn-primary w-full! md:w-auto! min-h-[44px] md:min-h-0">
         + Add Record
       </button>
       @endif
     </div>
 
     <div class="overflow-x-auto">
-    <table style="width:100%; border-collapse:collapse; min-width:720px;">
+    <table class="sh-table">
       <thead>
-        <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 24px; text-align:left; width:40px;">#</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Surgery Name</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Date</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Hospital</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Surgeon</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:0.05em; padding:10px 12px; text-align:left;">Notes</th>
+        <tr>
+          <th style="padding-left:24px;width:40px;">#</th>
+          <th>Surgery name</th>
+          <th>Date</th>
+          <th>Hospital</th>
+          <th>Surgeon</th>
+          <th>Outcome</th>
+          <th>Notes</th>
           <th style="width:120px;"></th>
         </tr>
       </thead>
@@ -90,6 +97,7 @@
               <input type="text" wire:model="editForm_surgeon" placeholder="Surgeon"
                 style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
             </td>
+            <td style="padding:8px 12px; color:#9ca3af;">—</td>
             <td style="padding:8px 12px;">
               <input type="text" wire:model="editForm_notes" placeholder="Notes"
                 style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
@@ -108,7 +116,7 @@
           </tr>
           @elseif($deletingId === $record->id)
           <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
-            <td colspan="6" style="padding:12px 24px;">
+            <td colspan="7" style="padding:12px 24px;">
               <p style="font-size:13px; color:#dc2626;">Are you sure you want to delete this record? This cannot be undone.</p>
             </td>
             <td style="padding:12px;">
@@ -130,6 +138,7 @@
             <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->surgery_date?->format('M d, Y') ?? '—' }}</td>
             <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->hospital ?? '—' }}</td>
             <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->surgeon ?? '—' }}</td>
+            <td style="padding:12px; font-size:13px; color:#9ca3af;">—</td>
             <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}</td>
             <td style="padding:12px;">
               <div style="display:flex; gap:8px;">
@@ -142,7 +151,8 @@
         @empty
           @if(!$showAddForm)
           <tr>
-            <td colspan="7" style="padding:48px 24px; text-align:center;">
+            <td colspan="8" style="padding:48px 24px; text-align:center;">
+              <i class="ti ti-cut" style="font-size:40px;color:#d1d5db;display:block;margin-bottom:12px;" aria-hidden="true"></i>
               <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No surgical history records yet.</p>
               <p style="font-size:12px; color:#9ca3af;">Click + Add Record to add the first entry.</p>
             </td>
@@ -171,6 +181,7 @@
             <input type="text" wire:model="form_surgeon" placeholder="Surgeon"
               style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
           </td>
+          <td style="padding:8px 12px; color:#9ca3af;">—</td>
           <td style="padding:8px 12px;">
             <input type="text" wire:model="form_notes" placeholder="Notes"
               style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">

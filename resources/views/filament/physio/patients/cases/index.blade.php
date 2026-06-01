@@ -3,13 +3,42 @@
 @php
     $patient = $this->patient;
     $cases = $this->cases;
+
+    $clBodyAreaStyle = static function (?string $area): string {
+        $a = strtolower(trim((string) $area));
+        if ($a === '') {
+            return '';
+        }
+        if (str_contains($a, 'spine') || str_contains($a, 'neck') || str_contains($a, 'back')) {
+            return 'background:#f3e8ff;color:#7c3aed;';
+        }
+        if (preg_match('/shoulder|elbow|wrist/', $a)) {
+            return 'background:#dbeafe;color:#1d4ed8;';
+        }
+        if (preg_match('/hip|knee|ankle/', $a)) {
+            return 'background:#d1fae5;color:#065f46;';
+        }
+        return 'background:#f3f4f6;color:#6b7280;';
+    };
 @endphp
+
+<style>
+.cl-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
+.cl-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.cl-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.cl-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; }
+.cl-table tr:hover td { background: #f9fafb; }
+.cl-badge-done { font-size: 11px; font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
+.cl-badge-pending { font-size: 11px; font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
+.cl-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 768px) { .cl-page { padding: 16px; } }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}">
 <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
-<div class="cases-page p-4! md:px-8! md:py-4!"
-     style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<div class="cases-page cl-page p-4! md:px-8! md:py-4!"
      x-data="{
          patientInfoToast: false,
          patientInfoToastMsg: '',
@@ -45,8 +74,7 @@
   </p>
 
   {{-- Cases card --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; overflow:hidden;">
+  <div class="cl-card">
 
     {{-- Card header --}}
     <div style="display:flex; justify-content:space-between; align-items:center;
@@ -54,43 +82,23 @@
       <p style="font-size:13px; color:#6b7280;">
         {{ $cases->count() }} {{ Str::plural('case', $cases->count()) }} found
       </p>
-      <button type="button"
-              x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
-        style="font-size:13px; font-weight:500; color:#ffffff;
-               background:#185FA5; border:none; border-radius:8px;
-               padding:8px 16px; cursor:pointer; display:flex;
-               align-items:center; gap:6px;">
+      <button type="button" class="cl-btn-primary"
+              x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
         + New Case
       </button>
     </div>
 
     {{-- Table (desktop / tablet) --}}
-    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
+    <table class="cl-table hidden md:table" style="width:100%; border-collapse:collapse;">
       <thead>
-        <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 24px; text-align:left;
-                     width:40px;">#</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Case Title
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Body Area
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Severity
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Status
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Start Date
-          </th>
+        <tr>
+          <th style="padding-left:24px;width:40px;">#</th>
+          <th>Case title</th>
+          <th>Body area</th>
+          <th>Severity</th>
+          <th>Assessment</th>
+          <th>Status</th>
+          <th>Start date</th>
           <th style="width:120px;"></th>
         </tr>
       </thead>
@@ -111,9 +119,9 @@
             <p style="font-size:13px; font-weight:500; color:#111827;">
               {{ $case->title ?? '—' }}
             </p>
-            @if($case->injury_type)
-              <p style="font-size:11px; color:#9ca3af; margin-top:2px;">
-                {{ $case->injury_type }}
+            @if($case->cause)
+              <p style="font-size:12px; color:#9ca3af; margin-top:2px;">
+                {{ $case->cause }}
               </p>
             @endif
           </td>
@@ -121,12 +129,11 @@
           {{-- Body Area --}}
           <td style="padding:14px 12px;">
             @if($case->body_area)
-              <span style="font-size:11px; font-weight:500; padding:3px 10px;
-                           border-radius:20px; background:#E6F1FB; color:#185FA5;">
+              <span style="font-size:11px; font-weight:500; padding:3px 10px; border-radius:20px; {{ $clBodyAreaStyle($case->body_area) }}">
                 {{ $case->body_area }}
               </span>
             @else
-              <span style="color:#d1d5db;">—</span>
+              <span style="color:#9ca3af;">—</span>
             @endif
           </td>
 
@@ -148,7 +155,18 @@
                 Mild
               </span>
             @else
-              <span style="color:#d1d5db;">—</span>
+              <span style="color:#9ca3af;">—</span>
+            @endif
+          </td>
+
+          {{-- Assessment --}}
+          <td style="padding:14px 12px;">
+            @if($case->physicalAssessments->isNotEmpty() &&
+                (!blank($case->physicalAssessments->first()?->notes) ||
+                 !blank($case->physicalAssessments->first()?->observation)))
+              <span class="cl-badge-done">&#10003; Done</span>
+            @else
+              <span class="cl-badge-pending">Pending</span>
             @endif
           </td>
 
@@ -200,15 +218,10 @@
         </tr>
         @empty
         <tr>
-          <td colspan="7"
-            style="padding:48px 24px; text-align:center;">
-            <p style="font-size:14px; font-weight:500; color:#6b7280;
-                      margin-bottom:4px;">
-              No cases yet.
-            </p>
-            <p style="font-size:12px; color:#9ca3af;">
-              Click + New Case to create the first case for this patient.
-            </p>
+          <td colspan="8" style="padding:48px 24px; text-align:center;">
+            <i class="ti ti-folder" style="font-size:40px;color:#d1d5db;display:block;margin-bottom:12px;margin-left:auto;margin-right:auto;" aria-hidden="true"></i>
+            <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases yet.</p>
+            <p style="font-size:12px; color:#9ca3af;">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
           </td>
         </tr>
         @endforelse
@@ -222,8 +235,8 @@
           <div class="flex items-start justify-between gap-3">
             <div class="flex-1 min-w-0">
               <p class="text-sm font-medium text-gray-900 truncate">{{ $case->title ?? '—' }}</p>
-              @if($case->injury_type)
-                <p class="text-xs text-gray-400 mt-0.5 truncate">{{ $case->injury_type }}</p>
+              @if($case->cause)
+                <p class="text-xs text-gray-400 mt-0.5 truncate">{{ $case->cause }}</p>
               @endif
             </div>
             @if($case->status === 'active')
@@ -246,7 +259,7 @@
 
           <div class="flex flex-wrap gap-2 items-center">
             @if($case->body_area)
-              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#E6F1FB; color:#185FA5;">{{ $case->body_area }}</span>
+              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="{{ $clBodyAreaStyle($case->body_area) }}">{{ $case->body_area }}</span>
             @endif
             @if($case->severity === 'severe')
               <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#FCEBEB; color:#A32D2D;">Severe</span>

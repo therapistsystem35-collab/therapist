@@ -60,9 +60,24 @@
         @endif
 
         @if (count($templateTemplates['system']) === 0 && count($templateTemplates['custom']) === 0)
-            <p style="font-size:13px; color:#9ca3af; text-align:center; padding:24px 0; font-style:italic; margin:0;">
-                No assessment templates available for this level.
-            </p>
+            <style>
+                .cd-no-templates { display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 16px; gap:10px; }
+                .cd-no-templates-icon { width:44px; height:44px; border-radius:10px; background:#f3f4f6; display:flex; align-items:center; justify-content:center; font-size:22px; color:#9ca3af; margin-bottom:4px; }
+                .cd-no-templates-title { font-size:14px; font-weight:600; color:#374151; }
+                .cd-no-templates-text { font-size:13px; color:#6b7280; line-height:1.6; max-width:320px; }
+                .cd-no-templates-text strong { color:#374151; font-weight:500; }
+            </style>
+            <div class="cd-no-templates">
+                <div class="cd-no-templates-icon">
+                    <i class="ti ti-template" aria-hidden="true"></i>
+                </div>
+                <div class="cd-no-templates-title">No templates created yet</div>
+                <div class="cd-no-templates-text">
+                    Custom assessment forms are created by your admin in the Admin panel.
+                    In the meantime, use the <strong>Physical Examination</strong> card above
+                    to record your clinical findings.
+                </div>
+            </div>
         @endif
 
     </div>

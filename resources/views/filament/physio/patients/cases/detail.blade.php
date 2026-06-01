@@ -89,7 +89,13 @@
                     @endif
 
                     @if ($case->body_area)
-                        <span class="pcd-badge pcd-badge--body">{{ $case->body_area }}</span>
+                        @php
+                            $ba = strtolower((string) $case->body_area);
+                            $baStyle = str_contains($ba, 'spine') || str_contains($ba, 'neck') || str_contains($ba, 'back')
+                                ? 'background:#f3e8ff;color:#7c3aed;'
+                                : (preg_match('/shoulder|elbow|wrist/', $ba) ? 'background:#dbeafe;color:#1d4ed8;' : (preg_match('/hip|knee|ankle/', $ba) ? 'background:#d1fae5;color:#065f46;' : 'background:#f3f4f6;color:#6b7280;'));
+                        @endphp
+                        <span class="pcd-badge" style="{{ $baStyle }}padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;">{{ $case->body_area }}</span>
                     @endif
 
                     @if ($case->severity === 'severe')
@@ -161,6 +167,8 @@
             </div>
         </div>
     </div>
+
+    <div class="cd-page-stack">
 
     <div class="pcd-card pcd-card--table" x-data="{ sessionsView: 'table' }">
         <div class="pcd-card__toolbar">
@@ -235,17 +243,26 @@
                         <td class="pcd-table__td pcd-table__td--strong">{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                         <td class="pcd-table__td hidden xl:table-cell">{{ $session->duration_minutes ? $session->duration_minutes . ' min' : '—' }}</td>
                         <td class="pcd-table__td">
-                            @if ($session->pain_level_before !== null && $session->pain_level_after !== null)
-                                <span class="pcd-pain-values">
-                                    {{ $session->pain_level_before }}
-                                    <span class="pcd-pain-values__arrow">→</span>
-                                    {{ $session->pain_level_after }}
+                            @if ($session->pain_level_before !== null || $session->pain_level_after !== null)
+                                @php
+                                    $pre = $session->pain_level_before;
+                                    $post = $session->pain_level_after;
+                                    $painColor = static fn (?int $v): string => $v === null ? '#9ca3af' : ($v <= 3 ? '#16a34a' : ($v <= 6 ? '#d97706' : '#dc2626'));
+                                @endphp
+                                <span style="display:inline-flex;align-items:center;gap:4px;font-size:13px;">
+                                    <span style="color:{{ $painColor($pre) }};font-weight:500;">{{ $pre ?? '—' }}</span>
+                                    <span style="color:#9ca3af;">→</span>
+                                    <span style="color:{{ $painColor($post) }};font-weight:500;">{{ $post ?? '—' }}</span>
+                                    @if ($pre !== null && $post !== null)
+                                        @if ($post < $pre)
+                                            <span style="color:#16a34a;font-weight:600;">↓</span>
+                                        @elseif ($post > $pre)
+                                            <span style="color:#dc2626;font-weight:600;">↑</span>
+                                        @else
+                                            <span style="color:#9ca3af;">→</span>
+                                        @endif
+                                    @endif
                                 </span>
-                                @if ($session->pain_level_after < $session->pain_level_before)
-                                    <span class="pcd-pain-trend pcd-pain-trend--down">↓</span>
-                                @elseif ($session->pain_level_after > $session->pain_level_before)
-                                    <span class="pcd-pain-trend pcd-pain-trend--up">↑</span>
-                                @endif
                             @else
                                 <span class="pcd-dash">—</span>
                             @endif
@@ -266,8 +283,8 @@
                 @empty
                     <tr>
                         <td class="pcd-empty-cell" colspan="7">
-                            <p class="pcd-empty-title">No sessions recorded yet.</p>
-                            <p class="pcd-empty-sub">Click + New Session to log the first session.</p>
+                            <p class="pcd-empty-title">No sessions yet.</p>
+                            <p class="pcd-empty-sub">Add the first session to start tracking progress.</p>
                         </td>
                     </tr>
                 @endforelse
@@ -489,6 +506,368 @@
         </div>
     </div>
 
+    @php
+    $caseHasAssessment = $case->physicalAssessments->isNotEmpty() &&
+        !blank($case->physicalAssessments->first()?->notes);
+    @endphp
+
+    {{-- ═══ PHYSICAL EXAMINATION ═══ --}}
+    @php
+        $examJoints  = ['neck'=>'Neck','shoulder'=>'Shoulder','elbow'=>'Elbow','wrist'=>'Wrist','hip'=>'Hip','knee'=>'Knee','ankle'=>'Ankle'];
+        $examMuscles = ['deltoid'=>'Deltoid','bicep'=>'Bicep','tricep'=>'Tricep','hamstring'=>'Hamstring','quadricep'=>'Quadricep','gastroc'=>'Gastroc.','abd'=>'ABD'];
+        $examImpairments = [
+            'aerobic'=>'Aerobic capacity','circulation'=>'Circulation (art./venous/lymph.)','cranial_nerve'=>'Cranial & periph. nerve integrity',
+            'ergonomics'=>'Ergonomics & body mechanics','gait_balance'=>'Gait & balance','integumentary'=>'Integumentary integrity',
+            'wound'=>'Wound','joint_mobility'=>'Joint mobility','motor_function'=>'Motor function',
+            'neuromotor'=>'Neuromotor dev. & sensory integration','pain'=>'Pain assessment','posture'=>'Posture',
+            'range_of_motion'=>'Range of motion','reflex'=>'Reflex integrity','sensory'=>'Sensory integration','ventilation'=>'Ventilation & respiration',
+        ];
+    @endphp
+    <style>
+        .pex-card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; margin-bottom:12px; overflow:hidden; }
+        /* tab bar */
+        .pex-tabs { display:flex; border-bottom:1px solid #f3f4f6; overflow-x:auto; scrollbar-width:none; }
+        .pex-tabs::-webkit-scrollbar { display:none; }
+        .pex-tab { flex-shrink:0; padding:10px 16px; font-size:12px; font-weight:500; color:#9ca3af; background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap; transition:color .12s, border-color .12s; display:flex; align-items:center; gap:6px; }
+        .pex-tab:hover { color:#374151; }
+        .pex-tab.active { color:#1d4ed8; border-bottom-color:#1d4ed8; }
+        .pex-tab-dot { width:6px; height:6px; border-radius:50%; background:#d1fae5; display:none; }
+        .pex-tab.filled .pex-tab-dot { display:block; }
+        /* panel */
+        .pex-panel { padding:20px 24px; }
+        /* shared input */
+        .pex-inp { width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; outline:none; box-sizing:border-box; background:#fff; }
+        .pex-inp:focus { border-color:#1d4ed8; box-shadow:0 0 0 3px rgba(29,78,216,.08); }
+        .pex-textarea { resize:vertical; min-height:90px; }
+        /* field pair */
+        .pex-field-label { font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#b0b7c3; margin:0 0 5px; }
+        .pex-field-value { font-size:13px; color:#111827; line-height:1.55; white-space:pre-wrap; margin:0; }
+        .pex-field-empty { font-size:13px; color:#d1d5db; margin:0; }
+        .pex-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px 28px; }
+        /* impairment chips */
+        .pex-chip-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+        .pex-chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; border-radius:99px; padding:4px 11px; cursor:pointer; border:1px solid #e5e7eb; background:#f9fafb; color:#6b7280; transition:background .1s, border-color .1s; }
+        .pex-chip input { display:none; }
+        .pex-chip.checked { background:#eff6ff; border-color:#93c5fd; color:#1d4ed8; }
+        .pex-chip-dot { width:6px; height:6px; border-radius:50%; background:#93c5fd; flex-shrink:0; }
+        /* ROM / Muscle tables */
+        .pex-tbl { width:100%; border-collapse:collapse; }
+        .pex-tbl th { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#b0b7c3; padding:7px 10px; text-align:center; border-bottom:1px solid #f3f4f6; background:#fafafa; }
+        .pex-tbl th:first-child { text-align:left; }
+        .pex-tbl td { font-size:13px; padding:8px 10px; border-bottom:1px solid #f9f9f9; vertical-align:middle; text-align:center; }
+        .pex-tbl td:first-child { text-align:left; font-weight:500; color:#111827; font-size:13px; }
+        .pex-tbl tr:last-child td { border-bottom:none; }
+        .pex-tbl-inp { width:58px; border:1px solid #e5e7eb; border-radius:6px; padding:5px 6px; font-size:12px; text-align:center; outline:none; }
+        .pex-tbl-inp:focus { border-color:#1d4ed8; }
+        .pex-tbl-val { font-size:12px; color:#374151; }
+        .pex-tbl-nil { font-size:12px; color:#d1d5db; }
+        /* pain scale */
+        .pex-scale { display:flex; gap:3px; align-items:flex-end; }
+        .pex-scale-cell { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; }
+        .pex-scale-num { font-size:11px; font-weight:600; border-radius:6px; width:100%; padding:5px 0; text-align:center; transition:opacity .15s; }
+        .pex-scale-lbl { font-size:9px; color:#9ca3af; }
+        /* edit toggle */
+        .pex-edit-btn { font-size:12px; font-weight:500; color:#4b5563; background:#f9fafb; border:1px solid #e5e7eb; border-radius:7px; padding:5px 14px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+        .pex-edit-btn:hover { background:#f3f4f6; }
+        .pex-done-btn { font-size:12px; color:#1d4ed8; background:none; border:1px solid #93c5fd; border-radius:7px; padding:5px 14px; cursor:pointer; }
+        @media (max-width:640px) { .pex-grid-2 { grid-template-columns:1fr; } .pex-panel { padding:16px; } }
+        /* assessment prompt banner */
+        .cd-assessment-prompt { display:flex; align-items:flex-start; gap:14px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+        .cd-assessment-prompt-icon { width:36px; height:36px; border-radius:8px; background:#fef3c7; display:flex; align-items:center; justify-content:center; font-size:18px; color:#d97706; flex-shrink:0; }
+        .cd-assessment-prompt-content { flex:1; }
+        .cd-assessment-prompt-title { font-size:14px; font-weight:600; color:#92400e; margin-bottom:3px; }
+        .cd-assessment-prompt-text { font-size:13px; color:#b45309; line-height:1.5; }
+        .cd-assessment-prompt-btn { font-size:13px; font-weight:500; color:#d97706; background:#ffffff; border:1px solid #fcd34d; border-radius:8px; padding:7px 14px; cursor:pointer; white-space:nowrap; align-self:center; flex-shrink:0; }
+        .cd-assessment-prompt-btn:hover { background:#fffbeb; }
+        /* diagnosis hint */
+        .cd-diagnosis-hint { display:flex; align-items:center; gap:5px; font-size:12px; color:#9CA3AF; font-style:italic; margin-top:4px; }
+        /* exam step label */
+        .cd-exam-step-label { display:flex; align-items:center; gap:7px; font-size:12px; color:#6b7280; font-style:italic; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #f3f4f6; }
+        .cd-exam-step-label i { font-size:14px; color:#9ca3af; flex-shrink:0; }
+        /* pain ref note */
+        .cd-pain-ref-note { display:flex; align-items:center; gap:6px; font-size:12px; color:#9ca3af; font-style:italic; padding:10px 0; border-bottom:1px solid #f3f4f6; margin-bottom:14px; }
+        .cd-pain-ref-note i { font-size:14px; flex-shrink:0; }
+        /* single-column page stack */
+        .cd-page-stack { display:flex; flex-direction:column; gap:12px; }
+        @media (max-width:640px) { .cd-assessment-prompt { flex-wrap:wrap; } .cd-assessment-prompt-btn { width:100%; text-align:center; } }
+    </style>
+
+    <div class="pex-card"
+         x-data="{
+             tab: 'imp',
+             editing: false,
+             imp: { aerobic:false, circulation:false, cranial_nerve:false, ergonomics:false, gait_balance:false,
+                    integumentary:false, wound:false, joint_mobility:false, motor_function:false,
+                    neuromotor:false, pain:false, posture:false, range_of_motion:false,
+                    reflex:false, sensory:false, ventilation:false },
+             inspection:'', palpation:'',
+             rom:{ neck:{l:'',r:''}, shoulder:{l:'',r:''}, elbow:{l:'',r:''}, wrist:{l:'',r:''},
+                   hip:{l:'',r:''}, knee:{l:'',r:''}, ankle:{l:'',r:''} },
+             ms:{ deltoid:{l:'',r:''}, bicep:{l:'',r:''}, tricep:{l:'',r:''}, hamstring:{l:'',r:''},
+                  quadricep:{l:'',r:''}, gastroc:{l:'',r:''}, abd:{l:'',r:''} },
+             pain_cause:'', pain_onset:'', pain_scale:null,
+             pain_meds:'', pain_limitations:'', pain_reflexes:'', pain_ergo_gait:'',
+             get impCount() { return Object.values(this.imp).filter(Boolean).length; },
+             get inspFilled() { return !!(this.inspection || this.palpation); },
+             get romFilled() {
+                 return Object.values(this.rom).some(j => j.l || j.r) ||
+                        Object.values(this.ms).some(m => m.l || m.r);
+             },
+             get painFilled() { return !!(this.pain_cause || this.pain_onset || this.pain_scale !== null); },
+         }">
+
+        {{-- Card header --}}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap;gap:8px;">
+            <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin:0;">Physical Examination</p>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="pex-edit-btn" x-show="!editing" x-on:click="editing = true">
+                    <i class="ti ti-pencil" style="font-size:12px;"></i> Edit
+                </button>
+                <button type="button" class="pex-done-btn" x-show="editing" x-on:click="editing = false">Done</button>
+            </div>
+        </div>
+
+        {{-- Step label + amber prompt banner (inside card, before tabs) --}}
+        <div style="padding:14px 24px 0;">
+            <div class="cd-exam-step-label">
+                <i class="ti ti-circle-1-filled" aria-hidden="true"></i>
+                Complete this examination first — then write the diagnosis in Case Info below.
+            </div>
+            @if (! $caseHasAssessment)
+            <div class="cd-assessment-prompt" style="margin-bottom:14px;">
+                <div class="cd-assessment-prompt-icon">
+                    <i class="ti ti-clipboard-list"></i>
+                </div>
+                <div class="cd-assessment-prompt-content">
+                    <div class="cd-assessment-prompt-title">Physical assessment not filled yet</div>
+                    <div class="cd-assessment-prompt-text">
+                        Complete the physical assessment to record inspection, palpation, ROM,
+                        muscle strength, and pain findings. The diagnosis should be filled after
+                        this assessment.
+                    </div>
+                </div>
+                <button wire:click="openTemplatePicker" class="cd-assessment-prompt-btn">
+                    Fill now →
+                </button>
+            </div>
+            @endif
+        </div>
+
+        {{-- Tabs --}}
+        <div class="pex-tabs">
+            <button type="button" class="pex-tab" :class="{ active: tab==='imp', filled: impCount>0 }" x-on:click="tab='imp'">
+                <span class="pex-tab-dot"></span>
+                Impairments
+                <span x-show="impCount>0" x-text="'('+impCount+')'"
+                      style="font-size:10px;background:#eff6ff;color:#1d4ed8;border-radius:99px;padding:1px 6px;"></span>
+            </button>
+            <button type="button" class="pex-tab" :class="{ active: tab==='insp', filled: inspFilled }" x-on:click="tab='insp'">
+                <span class="pex-tab-dot"></span>
+                Inspection &amp; Palpation
+            </button>
+            <button type="button" class="pex-tab" :class="{ active: tab==='rom', filled: romFilled }" x-on:click="tab='rom'">
+                <span class="pex-tab-dot"></span>
+                ROM &amp; Strength
+            </button>
+            <button type="button" class="pex-tab" :class="{ active: tab==='pain', filled: painFilled }" x-on:click="tab='pain'">
+                <span class="pex-tab-dot"></span>
+                Pain Assessment
+            </button>
+        </div>
+
+        {{-- ── TAB 1: Impairments ── --}}
+        <div class="pex-panel" x-show="tab==='imp'">
+            <p style="font-size:12px;color:#6b7280;margin:0 0 14px;line-height:1.5;">
+                Check all areas being examined in this case.
+            </p>
+            <div class="pex-chip-wrap">
+                @foreach ($examImpairments as $key => $label)
+                    <label class="pex-chip" :class="{ checked: imp.{{ $key }} }">
+                        <input type="checkbox" x-model="imp.{{ $key }}">
+                        <span class="pex-chip-dot" x-show="imp.{{ $key }}"></span>
+                        {{ $label }}
+                    </label>
+                @endforeach
+            </div>
+            <p x-show="impCount===0" style="font-size:12px;color:#d1d5db;margin:14px 0 0;">No areas selected yet.</p>
+        </div>
+
+        {{-- ── TAB 2: Inspection & Palpation ── --}}
+        <div class="pex-panel" x-show="tab==='insp'" x-cloak>
+            <div class="pex-grid-2">
+                <div>
+                    <p class="pex-field-label">Inspection</p>
+                    <div x-show="!editing">
+                        <p x-show="inspection" class="pex-field-value" x-text="inspection"></p>
+                        <p x-show="!inspection" class="pex-field-empty">—</p>
+                    </div>
+                    <textarea x-show="editing" x-cloak class="pex-inp pex-textarea"
+                              x-model="inspection" rows="5"
+                              placeholder="Visual observations — posture, swelling, deformity, skin colour…"></textarea>
+                </div>
+                <div>
+                    <p class="pex-field-label">Palpation</p>
+                    <div x-show="!editing">
+                        <p x-show="palpation" class="pex-field-value" x-text="palpation"></p>
+                        <p x-show="!palpation" class="pex-field-empty">—</p>
+                    </div>
+                    <textarea x-show="editing" x-cloak class="pex-inp pex-textarea"
+                              x-model="palpation" rows="5"
+                              placeholder="Tenderness, temperature, muscle tone, crepitus…"></textarea>
+                </div>
+            </div>
+        </div>
+
+        {{-- ── TAB 3: ROM & Muscle Strength ── --}}
+        <div class="pex-panel" x-show="tab==='rom'" x-cloak>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;" class="pex-grid-2">
+                {{-- ROM table --}}
+                <div>
+                    <p class="pex-field-label" style="margin-bottom:10px;">R.O.M. — Range of Motion</p>
+                    <table class="pex-tbl">
+                        <thead>
+                            <tr>
+                                <th>Joint</th>
+                                <th>Left</th>
+                                <th>Right</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($examJoints as $jKey => $jLabel)
+                                <tr>
+                                    <td>{{ $jLabel }}</td>
+                                    <td>
+                                        <span x-show="!editing" class="pex-tbl-val" x-text="rom.{{ $jKey }}.l || '—'"
+                                              :class="!rom.{{ $jKey }}.l ? 'pex-tbl-nil' : 'pex-tbl-val'"></span>
+                                        <input x-show="editing" x-cloak type="text" class="pex-tbl-inp"
+                                               x-model="rom.{{ $jKey }}.l" placeholder="°">
+                                    </td>
+                                    <td>
+                                        <span x-show="!editing" class="pex-tbl-val" x-text="rom.{{ $jKey }}.r || '—'"
+                                              :class="!rom.{{ $jKey }}.r ? 'pex-tbl-nil' : 'pex-tbl-val'"></span>
+                                        <input x-show="editing" x-cloak type="text" class="pex-tbl-inp"
+                                               x-model="rom.{{ $jKey }}.r" placeholder="°">
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                {{-- Muscle Strength table --}}
+                <div>
+                    <p class="pex-field-label" style="margin-bottom:10px;">Muscle Strength — / 5</p>
+                    <table class="pex-tbl">
+                        <thead>
+                            <tr>
+                                <th>Muscle</th>
+                                <th>Left</th>
+                                <th>Right</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($examMuscles as $mKey => $mLabel)
+                                <tr>
+                                    <td>{{ $mLabel }}</td>
+                                    <td>
+                                        <span x-show="!editing"
+                                              :class="ms.{{ $mKey }}.l !== '' ? 'pex-tbl-val' : 'pex-tbl-nil'"
+                                              x-text="ms.{{ $mKey }}.l !== '' ? ms.{{ $mKey }}.l + '/5' : '—'"></span>
+                                        <input x-show="editing" x-cloak type="number" min="0" max="5" class="pex-tbl-inp"
+                                               x-model="ms.{{ $mKey }}.l" placeholder="/5">
+                                    </td>
+                                    <td>
+                                        <span x-show="!editing"
+                                              :class="ms.{{ $mKey }}.r !== '' ? 'pex-tbl-val' : 'pex-tbl-nil'"
+                                              x-text="ms.{{ $mKey }}.r !== '' ? ms.{{ $mKey }}.r + '/5' : '—'"></span>
+                                        <input x-show="editing" x-cloak type="number" min="0" max="5" class="pex-tbl-inp"
+                                               x-model="ms.{{ $mKey }}.r" placeholder="/5">
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {{-- ── TAB 4: Pain Assessment ── --}}
+        <div class="pex-panel" x-show="tab==='pain'" x-cloak>
+
+            {{-- Pain scale --}}
+            <div style="margin-bottom:22px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+                    <p class="pex-field-label" style="margin:0;">Worst pain level — past couple of days</p>
+                    <span x-show="pain_scale !== null && pain_scale !== ''"
+                          style="font-size:15px;font-weight:700;color:#111827;"
+                          x-text="pain_scale + ' / 10'"></span>
+                    <span x-show="pain_scale === null || pain_scale === ''"
+                          style="font-size:13px;color:#d1d5db;">Not rated</span>
+                </div>
+                {{-- Colour tiles --}}
+                <div class="pex-scale">
+                    @for ($i = 0; $i <= 10; $i++)
+                        <div class="pex-scale-cell">
+                            <div class="pex-scale-num"
+                                 style="background:{{ $i <= 3 ? '#d1fae5' : ($i <= 6 ? '#fef3c7' : '#fee2e2') }};
+                                        color:{{ $i <= 3 ? '#065f46' : ($i <= 6 ? '#92400e' : '#991b1b') }};"
+                                 :style="(pain_scale == {{ $i }}) ? '' : 'opacity:0.3;'">
+                                {{ $i }}
+                            </div>
+                            @if ($i === 0) <span class="pex-scale-lbl">None</span>
+                            @elseif ($i === 5) <span class="pex-scale-lbl">Moderate</span>
+                            @elseif ($i === 10) <span class="pex-scale-lbl">Worst</span>
+                            @else <span class="pex-scale-lbl" style="opacity:0;">&nbsp;</span>
+                            @endif
+                        </div>
+                    @endfor
+                </div>
+                {{-- Slider edit --}}
+                <div x-show="editing" x-cloak style="margin-top:10px;">
+                    <input type="range" x-model="pain_scale" min="0" max="10" step="1"
+                           style="width:100%;accent-color:#1d4ed8;cursor:pointer;">
+                </div>
+            </div>
+
+            <div class="cd-pain-ref-note">
+                <i class="ti ti-info-circle" aria-hidden="true"></i>
+                Cause and onset date are recorded in Case Info below.
+            </div>
+
+            <div class="pex-grid-2">
+                <div>
+                    <p class="pex-field-label">Medications for this problem?</p>
+                    <p x-show="!editing" x-text="pain_meds || '—'"
+                       :class="!pain_meds ? 'pex-field-empty' : 'pex-field-value'"></p>
+                    <input x-show="editing" x-cloak type="text" class="pex-inp" x-model="pain_meds"
+                           placeholder="List medications or 'None'">
+                </div>
+                <div>
+                    <p class="pex-field-label">Unable to perform any function?</p>
+                    <p x-show="!editing" x-text="pain_limitations || '—'"
+                       :class="!pain_limitations ? 'pex-field-empty' : 'pex-field-value'"></p>
+                    <input x-show="editing" x-cloak type="text" class="pex-inp" x-model="pain_limitations"
+                           placeholder="Describe functional limitations…">
+                </div>
+                <div>
+                    <p class="pex-field-label">Sensory &amp; motor reflexes</p>
+                    <p x-show="!editing" x-text="pain_reflexes || '—'"
+                       :class="!pain_reflexes ? 'pex-field-empty' : 'pex-field-value'"></p>
+                    <input x-show="editing" x-cloak type="text" class="pex-inp" x-model="pain_reflexes"
+                           placeholder="e.g. Normal, Diminished L bicep…">
+                </div>
+                <div>
+                    <p class="pex-field-label">Ergo &amp; gait</p>
+                    <p x-show="!editing" x-text="pain_ergo_gait || '—'"
+                       :class="!pain_ergo_gait ? 'pex-field-empty' : 'pex-field-value'"></p>
+                    <input x-show="editing" x-cloak type="text" class="pex-inp" x-model="pain_ergo_gait"
+                           placeholder="e.g. Antalgic gait, forward head posture…">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {{-- ═══ CASE INFO (after physical examination) ═══ --}}
     <div class="pcd-card pcd-case-info p-4! md:p-6!">
         <div class="pcd-case-info__head">
             <p class="pcd-section-label">Case Info</p>
@@ -498,6 +877,7 @@
         </div>
 
         @if (! $editingCaseInfo)
+            {{-- Top 2-col grid: case metadata filled at creation --}}
             <div class="pcd-info-grid grid-cols-1! md:grid-cols-2!">
                 <div>
                     <p class="pcd-info-k">Case type</p>
@@ -507,16 +887,37 @@
                     <p class="pcd-info-k">Cause</p>
                     <p class="pcd-info-v">{{ $case->cause ?? '—' }}</p>
                 </div>
-                <div class="pcd-info-grid__full">
-                    <p class="pcd-info-k">Diagnosis</p>
-                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose ?? '—' }}</p>
-                </div>
-                <div class="pcd-info-grid__full">
-                    <p class="pcd-info-k">Notes</p>
-                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
-                </div>
+            </div>
+
+            {{-- Divider --}}
+            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
+
+            {{-- Diagnosis — full width, clinical conclusion --}}
+            <div style="margin-bottom:14px;">
+                <p class="pcd-info-k">Diagnosis</p>
+                @if (blank($case->diagnose))
+                    <p class="pcd-info-v" style="color:#9ca3af;">—</p>
+                    @if (! $caseHasAssessment)
+                        <div class="cd-diagnosis-hint">
+                            <i class="ti ti-arrow-right" style="font-size:11px;"></i>
+                            Complete the Physical Examination above first, then write the diagnosis here.
+                        </div>
+                    @endif
+                @else
+                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose }}</p>
+                @endif
+            </div>
+
+            {{-- Divider --}}
+            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
+
+            {{-- Notes — full width --}}
+            <div>
+                <p class="pcd-info-k">Notes</p>
+                <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
             </div>
         @else
+            {{-- Edit mode: metadata grid --}}
             <div class="pcd-form-grid grid-cols-1! md:grid-cols-2!">
                 <div>
                     <label class="pcd-label" for="pcd-case-injury-type">Case type</label>
@@ -526,14 +927,22 @@
                     <label class="pcd-label" for="pcd-case-cause">Cause</label>
                     <input id="pcd-case-cause" class="pcd-input" type="text" wire:model="caseEdit_cause" placeholder="e.g. Fall, accident...">
                 </div>
-                <div class="pcd-form-grid__full">
-                    <label class="pcd-label" for="pcd-case-diagnose">Diagnosis</label>
-                    <textarea id="pcd-case-diagnose" class="pcd-textarea" wire:model="caseEdit_diagnose" rows="3"></textarea>
-                </div>
-                <div class="pcd-form-grid__full">
-                    <label class="pcd-label" for="pcd-case-notes">Notes</label>
-                    <textarea id="pcd-case-notes" class="pcd-textarea" wire:model="caseEdit_notes" rows="3"></textarea>
-                </div>
+            </div>
+
+            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
+
+            {{-- Diagnosis full-width --}}
+            <div style="margin-bottom:14px;">
+                <label class="pcd-label" for="pcd-case-diagnose">Diagnosis</label>
+                <textarea id="pcd-case-diagnose" class="pcd-textarea" wire:model="caseEdit_diagnose" rows="3" placeholder="Write the diagnosis after completing the physical assessment…"></textarea>
+            </div>
+
+            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
+
+            {{-- Notes full-width --}}
+            <div style="margin-bottom:4px;">
+                <label class="pcd-label" for="pcd-case-notes">Notes</label>
+                <textarea id="pcd-case-notes" class="pcd-textarea" wire:model="caseEdit_notes" rows="3"></textarea>
             </div>
 
             <div class="pcd-form-actions flex-col-reverse! md:flex-row!">
@@ -548,8 +957,6 @@
             </div>
         @endif
     </div>
-
-    @include('filament.physio.partials.assessments.section')
 
     <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
             border-radius:12px; padding:20px 24px; margin-bottom:12px;">
@@ -605,11 +1012,13 @@
                      padding:9px 12px; font-size:13px; background:#ffffff;
                      outline:none; box-sizing:border-box;">
               <option value="">— Select —</option>
-              <option value="MRI">MRI</option>
-              <option value="X-Ray">X-Ray</option>
-              <option value="Scan">Scan</option>
-              <option value="Report">Report</option>
-              <option value="Referral Letter">Referral Letter</option>
+              <option value="X-ray">X-ray</option>
+              <option value="MRI / CT scan">MRI / CT scan</option>
+              <option value="Lab result">Lab result</option>
+              <option value="Referral letter">Referral letter</option>
+              <option value="Insurance document">Insurance document</option>
+              <option value="Consent form">Consent form</option>
+              <option value="Progress report">Progress report</option>
               <option value="Other">Other</option>
             </select>
           </div>
@@ -777,6 +1186,8 @@
       @endif
 
     </div>
+
+    </div>{{-- end .cd-page-stack --}}
 
     {{-- Mount only while open so Livewire binds wire:click / wire:model on  --}}
     {{-- the teleported tree (always-on + x-teleport leaves actions dead).  --}}
