@@ -10,18 +10,27 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AdminPatientRepository implements IAdminPatientRepository
 {
-    public function listWithFilters(AdminPatientFilterData $filters, int $perPage = 20): LengthAwarePaginator
-    {
+    public function listWithFilters(
+        AdminPatientFilterData $filters,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator {
         return $this->filteredUsersQuery($filters)
-            ->orderBy('users.id', 'desc')
-            ->paginate($perPage);
+            ->orderBy('users.id')
+            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+    }
+
+    public function countAllWithFilters(AdminPatientFilterData $filters): int
+    {
+        return $this->filteredUsersQuery($filters)->count();
     }
 
     public function listAllWithFilters(AdminPatientFilterData $filters): Collection

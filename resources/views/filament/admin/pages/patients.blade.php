@@ -362,9 +362,9 @@
 
             {{-- ─── Table (desktop / tablet) ───────────────────────────── --}}
             <section class="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
-                <x-loading.table-overlay target="search,therapistSearch,statusFilter,perPage,gotoPage,previousPage,nextPage" />
+                <x-loading.table-overlay target="search,therapistSearch,statusFilter,perPage,nextPage,prevPage" />
 
-                @if ($patients->total() > 0)
+                @if ($totalCount > 0)
                 <div class="patients-table-wrap admin-patients-table">
                     <table class="patients-page__table">
                         <thead>
@@ -572,12 +572,6 @@
                     @endforeach
                 </div>
 
-                <div class="patients-page__pagination admin-patients-pagination">
-                    <p class="patients-page__pagination-summary">
-                        Showing {{ $patients->firstItem() }}–{{ $patients->lastItem() }} of {{ $patients->total() }} patients
-                    </p>
-                    {{ $patients->links() }}
-                </div>
                 @else
                 <div class="patients-page__empty patients-page__empty--standalone">
                     <div class="patients-page__empty-icon patients-page__empty-icon--lg" aria-hidden="true">
@@ -592,6 +586,19 @@
                     <p class="patients-page__empty-text">Try adjusting your search or filters.</p>
                 </div>
                 @endif
+
+                <x-ui.pagination-footer
+                    :total="$totalCount"
+                    :per-page="$perPage"
+                    :current-page="$currentPage"
+                    :has-more="$patients->hasMorePages()"
+                    :has-prev="$patients->previousCursor() !== null"
+                    :next-cursor="$patients->nextCursor()?->encode() ?? ''"
+                    :prev-cursor="$patients->previousCursor()?->encode() ?? ''"
+                    on-next="nextPage"
+                    on-prev="prevPage"
+                    label="patients"
+                />
             </section>
         </div>
 

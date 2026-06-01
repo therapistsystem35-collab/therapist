@@ -21,16 +21,14 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Locked;
-use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use UnitEnum;
 
 class Patients extends Page
 {
-    use WithPagination;
-
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
     protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
@@ -58,6 +56,10 @@ class Patients extends Page
     public string $statusFilter = '';
 
     public int $perPage = 25;
+
+    public string $cursor = '';
+
+    public int $currentPage = 1;
 
     /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
     public array $therapistSuggestions = [];
@@ -117,23 +119,41 @@ class Patients extends Page
 
     public function updatedPerPage(): void
     {
-        $this->resetPage();
+        $this->resetCursor();
     }
 
     public function updatedSearch(): void
     {
-        $this->resetPage();
+        $this->resetCursor();
     }
 
     public function updatedTherapistSearch(): void
     {
-        $this->resetPage();
+        $this->resetCursor();
         $this->refreshTherapistSuggestions();
     }
 
     public function updatedStatusFilter(): void
     {
-        $this->resetPage();
+        $this->resetCursor();
+    }
+
+    public function nextPage(string $encodedCursor): void
+    {
+        $this->cursor = $encodedCursor;
+        $this->currentPage++;
+    }
+
+    public function prevPage(string $encodedCursor): void
+    {
+        $this->cursor = $encodedCursor;
+        $this->currentPage = max(1, $this->currentPage - 1);
+    }
+
+    private function resetCursor(): void
+    {
+        $this->cursor = '';
+        $this->currentPage = 1;
     }
 
     public function updatedAddTherapistSearch(): void
@@ -174,8 +194,7 @@ class Patients extends Page
             $this->deleteConfirmText = '';
             $this->deletingPatientName = '';
 
-            cache()->forget(AdminPatientService::STATS_CACHE_KEY);
-            $this->resetPage();
+            $this->resetCursor();
             $this->dispatch('$refresh');
 
             Notification::make()
@@ -367,7 +386,7 @@ class Patients extends Page
         ));
 
         $this->closeAddModal();
-        $this->resetPage();
+        $this->resetCursor();
 
         Notification::make()
             ->title('Patient created')
@@ -419,7 +438,7 @@ class Patients extends Page
         ));
 
         $this->closeAddModal();
-        $this->resetPage();
+        $this->resetCursor();
 
         Notification::make()
             ->title('Patient created')
@@ -488,18 +507,22 @@ class Patients extends Page
 
     protected function getViewData(): array
     {
-        $paginator = $this->service->list(
-            new AdminPatientFilterData(
-                search: $this->search !== '' ? $this->search : null,
-                therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
-                statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
-            ),
-            $this->perPage,
+        $filters = new AdminPatientFilterData(
+            search: $this->search !== '' ? $this->search : null,
+            therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
+            statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
         );
 
+        $cursorObject = $this->cursor !== ''
+            ? Cursor::fromEncoded($this->cursor)
+            : null;
+
         return [
-            'patients' => $paginator,
+            'patients' => $this->service->list($filters, $this->perPage, $cursorObject),
+            'totalCount' => $this->service->count($filters),
             'stats' => $this->service->stats(),
+            'currentPage' => $this->currentPage,
+            'perPage' => $this->perPage,
         ];
     }
 

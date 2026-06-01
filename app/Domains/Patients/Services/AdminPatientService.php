@@ -16,8 +16,9 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use RuntimeException;
 
 class AdminPatientService implements IAdminPatientService
@@ -26,14 +27,36 @@ class AdminPatientService implements IAdminPatientService
 
     public const STATS_CACHE_KEY = 'admin:patients:stats';
 
+    public const TOTAL_COUNT_CACHE_KEY = 'admin:patients:total_count';
+
     public function __construct(
         private readonly IAdminPatientRepository $repository,
         private readonly IPatientSearchService $patientSearchService,
     ) {}
 
-    public function list(AdminPatientFilterData $filters, int $perPage = 20): LengthAwarePaginator
+    public function list(
+        AdminPatientFilterData $filters,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator {
+        return $this->repository->listWithFilters($filters, $perPage, $cursor);
+    }
+
+    public function count(AdminPatientFilterData $filters): int
     {
-        return $this->repository->listWithFilters($filters, $perPage);
+        $isUnfiltered = blank($filters->search)
+            && blank($filters->therapistSearch)
+            && blank($filters->statusFilter);
+
+        if ($isUnfiltered) {
+            return (int) cache()->remember(
+                self::TOTAL_COUNT_CACHE_KEY,
+                60,
+                fn (): int => $this->repository->countAllWithFilters($filters),
+            );
+        }
+
+        return $this->repository->countAllWithFilters($filters);
     }
 
     public function stats(): array
@@ -58,7 +81,7 @@ class AdminPatientService implements IAdminPatientService
     {
         $this->repository->updateActiveStatus($patientId, $active);
 
-        cache()->forget(self::STATS_CACHE_KEY);
+        $this->forgetAdminPatientListCaches();
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -76,7 +99,7 @@ class AdminPatientService implements IAdminPatientService
 
         $this->repository->deletePatient($userId);
 
-        cache()->forget(self::STATS_CACHE_KEY);
+        $this->forgetAdminPatientListCaches();
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -381,5 +404,11 @@ class AdminPatientService implements IAdminPatientService
     private function normalizePhone(string $phone): string
     {
         return (string) preg_replace('/\D+/', '', $phone);
+    }
+
+    private function forgetAdminPatientListCaches(): void
+    {
+        cache()->forget(self::STATS_CACHE_KEY);
+        cache()->forget(self::TOTAL_COUNT_CACHE_KEY);
     }
 }

@@ -18,6 +18,10 @@ interface ITherapistRepository
 
     public function getAll(): Collection;
 
+    /**
+     * paginate() is intentional — therapist count is bounded (50–200 max).
+     * Admin needs total count + page jumping. cursorPaginate() would remove that.
+     */
     public function filterTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator;
 
     public function create(User $user, array $profileData): TherapistProfile;
@@ -25,4 +29,9 @@ interface ITherapistRepository
     public function update(TherapistProfile $profile, array $data): TherapistProfile;
 
     public function delete(TherapistProfile $profile): bool;
+
+    /**
+     * @return array{total: int, active: int, expiring_soon: int}
+     */
+    public function countByStatus(): array;
 }

@@ -6,6 +6,7 @@ namespace App\Domains\Subscriptions\Models;
 
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Users\Models\User;
+use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Subscription extends Model
 {
     use HasFactory;
+
+    protected static function newFactory(): SubscriptionFactory
+    {
+        return SubscriptionFactory::new();
+    }
 
     protected $fillable = [
         'therapist_id',

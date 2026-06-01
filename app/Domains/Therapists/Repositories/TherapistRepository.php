@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -77,5 +78,32 @@ class TherapistRepository implements ITherapistRepository
     public function delete(TherapistProfile $profile): bool
     {
         return $profile->delete();
+    }
+
+    public function countByStatus(): array
+    {
+        $total = TherapistProfile::query()->count();
+
+        $active = TherapistProfile::query()
+            ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true))
+            ->count();
+
+        $expiringSoon = TherapistProfile::query()
+            ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true))
+            ->whereHas('user.subscriptions', function ($subscriptionQuery): void {
+                $subscriptionQuery
+                    ->whereBetween('end_date', [
+                        now()->toDateString(),
+                        now()->addDays(30)->toDateString(),
+                    ])
+                    ->where('status', '!=', SubscriptionStatus::Expired->value);
+            })
+            ->count();
+
+        return [
+            'total' => $total,
+            'active' => $active,
+            'expiring_soon' => $expiringSoon,
+        ];
     }
 }

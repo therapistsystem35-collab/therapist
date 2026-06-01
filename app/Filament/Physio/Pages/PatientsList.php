@@ -339,6 +339,11 @@ class PatientsList extends Page
         $this->currentPage = max(1, $this->currentPage - 1);
     }
 
+    public function prevPage(string $encodedCursor): void
+    {
+        $this->previousPage($encodedCursor);
+    }
+
     /**
      * Jump back to page one. Used internally on every filter change
      * and exposed publicly for explicit "clear" affordances. Both the

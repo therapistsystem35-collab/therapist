@@ -26,4 +26,9 @@ interface ITherapistService
     public function getFilteredTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator;
 
     public function findById(int $id): TherapistProfile;
+
+    /**
+     * @return array{total: int, active: int, expiring_soon: int}
+     */
+    public function stats(): array;
 }

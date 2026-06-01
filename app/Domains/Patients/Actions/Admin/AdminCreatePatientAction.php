@@ -90,6 +90,7 @@ class AdminCreatePatientAction
             Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
             Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
             cache()->forget(AdminPatientService::STATS_CACHE_KEY);
+            cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
 
             return $patientUser;
         });
