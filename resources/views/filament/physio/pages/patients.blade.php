@@ -291,11 +291,21 @@
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--status">
                                     @if ($patient->is_active)
-                                        <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:500; padding:2px 10px; border-radius:99px; letter-spacing:.04em; white-space:nowrap;">
+                                        <span style="
+                                            display:inline-flex;align-items:center;gap:5px;
+                                            padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                            background:#d1fae5;color:#065f46;
+                                        ">
+                                            <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
                                             Active
                                         </span>
                                     @else
-                                        <span style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:500; padding:2px 10px; border-radius:99px; letter-spacing:.04em; white-space:nowrap;">
+                                        <span style="
+                                            display:inline-flex;align-items:center;gap:5px;
+                                            padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                            background:#f3f4f6;color:#6b7280;
+                                        ">
+                                            <span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
                                             Inactive
                                         </span>
                                     @endif
@@ -365,9 +375,23 @@
                                 <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $patient->phone }}</p>
                             </div>
                             @if ($patient->is_active)
-                                <span class="flex-shrink-0 inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 uppercase tracking-wider">Active</span>
+                                <span style="
+                                    display:inline-flex;align-items:center;gap:5px;
+                                    padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                    background:#d1fae5;color:#065f46;
+                                " class="flex-shrink-0">
+                                    <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+                                    Active
+                                </span>
                             @else
-                                <span class="flex-shrink-0 inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 uppercase tracking-wider">Inactive</span>
+                                <span style="
+                                    display:inline-flex;align-items:center;gap:5px;
+                                    padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                    background:#f3f4f6;color:#6b7280;
+                                " class="flex-shrink-0">
+                                    <span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
+                                    Inactive
+                                </span>
                             @endif
                         </div>
                         <a href="{{ $profileUrlM }}" class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium text-blue-700 border border-blue-200 rounded-lg bg-white hover:bg-blue-50 transition-colors">

@@ -7,9 +7,9 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Domains\Patients\Interface\Services\IPatientService;
 
 /**
- * Clear a manual deactivation. The patient's effective status (the
- * UI badge) is still derived from open cases — reactivating only
- * removes the override flag.
+ * Admin-only. Not called from therapist panel.
+ *
+ * Clear a manual deactivation on the `patients.is_active` column.
  */
 final class ReactivatePatientAction
 {

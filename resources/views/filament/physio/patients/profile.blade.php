@@ -31,13 +31,8 @@
         x-data="{
             patientInfoToast: false,
             patientInfoToastMsg: '',
-            patientIsActive: @js((bool) $patient?->is_active),
             createCaseModalOpen: false,
             createCaseSubmitting: false,
-            deactivateModalOpen: false,
-            deactivateSubmitting: false,
-            reactivateModalOpen: false,
-            reactivateSubmitting: false,
             deletePatientModalOpen: false,
             deletePatientSubmitting: false,
             deletePatientConfirmText: '',
@@ -47,48 +42,6 @@
                 if (this.exportSubmitting) return;
                 this.exportModalOpen = true;
                 $wire.resetExportForm();
-            },
-            togglePatientActiveStatus() {
-                if (this.deactivateSubmitting || this.reactivateSubmitting) return;
-                if (this.patientIsActive) {
-                    this.openDeactivatePatientModal();
-                } else {
-                    this.openReactivatePatientModal();
-                }
-            },
-            openDeactivatePatientModal() {
-                if (this.deactivateSubmitting) return;
-                this.deactivateModalOpen = true;
-            },
-            closeDeactivatePatientModal() {
-                if (this.deactivateSubmitting) return;
-                this.deactivateModalOpen = false;
-            },
-            async confirmDeactivatePatient() {
-                if (this.deactivateSubmitting) return;
-                this.deactivateSubmitting = true;
-                try {
-                    await $wire.deactivatePatient();
-                } finally {
-                    this.deactivateSubmitting = false;
-                }
-            },
-            openReactivatePatientModal() {
-                if (this.reactivateSubmitting) return;
-                this.reactivateModalOpen = true;
-            },
-            closeReactivatePatientModal() {
-                if (this.reactivateSubmitting) return;
-                this.reactivateModalOpen = false;
-            },
-            async confirmReactivatePatient() {
-                if (this.reactivateSubmitting) return;
-                this.reactivateSubmitting = true;
-                try {
-                    await $wire.reactivatePatient();
-                } finally {
-                    this.reactivateSubmitting = false;
-                }
             },
             openDeletePatientModal() {
                 if (this.deletePatientSubmitting) return;
@@ -114,10 +67,8 @@
         }"
         @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
-        x-on:close-deactivate-patient-modal.window="deactivateModalOpen = false; deactivateSubmitting = false; patientIsActive = false"
-        x-on:close-reactivate-patient-modal.window="reactivateModalOpen = false; reactivateSubmitting = false; patientIsActive = true"
         x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || deactivateModalOpen || reactivateModalOpen || deletePatientModalOpen || exportModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || exportModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -182,62 +133,26 @@
             <div class="physio-pp-page-title-row">
                 <p class="physio-pp-page-title-row__heading text-xl! md:text-2xl!">
                     <span>{{ $patient->fullName() }}</span>
-                    <span
-                        x-show="patientIsActive"
-                        x-cloak
-                        class="physio-pp-page-title-row__badge physio-pp-page-title-row__badge--active"
-                    >
-                        Active
-                    </span>
-                    <span
-                        x-show="! patientIsActive"
-                        x-cloak
-                        class="physio-pp-page-title-row__badge physio-pp-page-title-row__badge--inactive"
-                    >
-                        Inactive
-                    </span>
-                </p>
-
-                <div class="physio-patient-status-toggle-wrap physio-pp-page-title-row__toggle">
-                    <button
-                        type="button"
-                        role="switch"
-                        class="physio-patient-status-toggle"
-                        x-bind:class="{
-                            'is-on': patientIsActive,
-                            'is-off': !patientIsActive,
-                            'physio-patient-status-toggle--loading': deactivateSubmitting || reactivateSubmitting,
-                        }"
-                        x-bind:aria-checked="patientIsActive ? 'true' : 'false'"
-                        x-bind:disabled="deactivateSubmitting || reactivateSubmitting"
-                        x-on:click="togglePatientActiveStatus()"
-                    >
-                        <span class="physio-patient-status-toggle__track-wrap">
-                            <span class="physio-patient-status-toggle__track" aria-hidden="true">
-                                <span class="physio-patient-status-toggle__thumb"></span>
-                            </span>
-                            <span
-                                class="physio-patient-status-toggle__loading"
-                                x-show="deactivateSubmitting || reactivateSubmitting"
-                                x-cloak
-                                aria-hidden="true"
-                            >
-                                <span class="physio-patient-status-toggle__loading-bar"></span>
-                            </span>
+                    @if ($patient->is_active)
+                        <span style="
+                            display: inline-flex; align-items: center; gap: 6px;
+                            padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500;
+                            background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7;
+                        ">
+                            <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+                            ACTIVE
                         </span>
-                        <span
-                            class="physio-patient-status-toggle__text"
-                            x-show="!deactivateSubmitting && !reactivateSubmitting"
-                            x-text="patientIsActive ? 'Active' : 'Inactive'"
-                        ></span>
-                        <span
-                            class="physio-patient-status-toggle__text physio-patient-status-toggle__text--busy"
-                            x-show="deactivateSubmitting || reactivateSubmitting"
-                            x-cloak
-                            aria-hidden="true"
-                        >···</span>
-                    </button>
-                </div>
+                    @else
+                        <span style="
+                            display: inline-flex; align-items: center; gap: 6px;
+                            padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500;
+                            background: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db;
+                        ">
+                            <span style="width:7px;height:7px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
+                            INACTIVE
+                        </span>
+                    @endif
+                </p>
             </div>
 
             {{-- 2. Header card --}}
@@ -1073,8 +988,6 @@
         @endif
 
         @include('filament.physio.patients.partials.create-case-modal')
-        @include('filament.physio.patients.partials.deactivate-patient-confirm-modal')
-        @include('filament.physio.patients.partials.reactivate-patient-confirm-modal')
         @include('filament.physio.patients.partials.delete-patient-confirm-modal')
 
         @include('filament.physio.patients.partials.export-modal', [

@@ -217,14 +217,9 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
         abort_unless($patient !== null, 403);
 
-        $patient->update(['is_active' => false]);
-
-        // Active- and inactive-count caches are now stale for this
-        // therapist — a deactivate moves a row from one bucket to the
-        // other, so both stat cards on the patients list page need to
-        // be re-read on the next request.
-        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
+        // Admin-only column — not mass-assignable on the model; therapist
+        // UI derives status from open cases via Patient::getIsActiveAttribute.
+        $patient->forceFill(['is_active' => false])->save();
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -232,14 +227,7 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
         abort_unless($patient !== null, 403);
 
-        $patient->update(['is_active' => true]);
-
-        // Active- and inactive-count caches are now stale for this
-        // therapist — a reactivate moves a row from one bucket to the
-        // other, so both stat cards on the patients list page need to
-        // be re-read on the next request.
-        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
+        $patient->forceFill(['is_active' => true])->save();
     }
 
     public function hasClinicalData(int $patientId): bool

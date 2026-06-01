@@ -165,8 +165,14 @@ class PatientRepository implements IPatientRepository
                         ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$term]);
                 });
             })
-            ->when($status === 'active', fn ($q) => $q->where('patients.is_active', true))
-            ->when($status === 'inactive', fn ($q) => $q->where('patients.is_active', false));
+            ->when(
+                $status === 'active',
+                fn ($q) => $q->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
+            )
+            ->when(
+                $status === 'inactive',
+                fn ($q) => $q->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
+            );
     }
 
     /**
@@ -208,7 +214,7 @@ class PatientRepository implements IPatientRepository
             self::ACTIVE_COUNT_TTL_SECONDS,
             fn (): int => Patient::query()
                 ->where('therapist_id', $therapistProfileId)
-                ->where('is_active', true)
+                ->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
                 ->count(),
         );
     }
@@ -226,7 +232,7 @@ class PatientRepository implements IPatientRepository
             self::ACTIVE_COUNT_TTL_SECONDS,
             fn (): int => Patient::query()
                 ->where('therapist_id', $therapistProfileId)
-                ->where('is_active', false)
+                ->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
                 ->count(),
         );
     }

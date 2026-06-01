@@ -88,9 +88,9 @@ interface IPatientRepository
     public function findByOwningTherapistProfile(int $patientId, int $therapistProfileId): ?Patient;
 
     /**
-     * Fast indexed count of `is_active = true` patients owned by the
-     * given therapist profile. Powers the dashboard "Active patients"
-     * card and the inactivity background job.
+     * Count of patients with at least one open case (`injuries.status = active`)
+     * owned by the given therapist profile. Powers the physio patients list
+     * "Active Patients" stat card (Redis-cached, 60s TTL).
      */
     public function countActiveForTherapist(int $therapistProfileId): int;
 

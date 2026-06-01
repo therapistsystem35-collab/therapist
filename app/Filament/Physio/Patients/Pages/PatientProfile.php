@@ -16,8 +16,6 @@ use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
-use App\Domains\Patients\Actions\Patient\DeactivatePatientAction;
-use App\Domains\Patients\Actions\Patient\ReactivatePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
@@ -386,42 +384,6 @@ class PatientProfile extends Page
                 return ((int) $b->id) <=> ((int) $a->id);
             })
             ->values();
-    }
-
-    public function deactivatePatient(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('update', $patient);
-
-        app(DeactivatePatientAction::class)->execute(
-            (int) $patient->id,
-            (int) $patient->therapist_id,
-        );
-
-        $this->dispatch('close-deactivate-patient-modal');
-        $this->dispatch('notify', message: 'Patient marked as inactive.');
-    }
-
-    public function reactivatePatient(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('update', $patient);
-
-        app(ReactivatePatientAction::class)->execute(
-            (int) $patient->id,
-            (int) $patient->therapist_id,
-        );
-
-        $this->dispatch('close-reactivate-patient-modal');
-        $this->dispatch('notify', message: 'Patient marked as active.');
     }
 
     public function deletePatient(string $confirmText = ''): void

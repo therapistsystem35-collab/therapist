@@ -7,6 +7,8 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Domains\Patients\Interface\Services\IPatientService;
 
 /**
+ * Admin-only. Not called from therapist panel.
+ *
  * Force-deactivate a patient. The patient row is left fully intact —
  * `is_active = false` is a soft flag only; no rows are deleted.
  */

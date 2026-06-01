@@ -9,7 +9,10 @@ use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class InjuryService implements IInjuryService
 {
@@ -35,7 +38,11 @@ class InjuryService implements IInjuryService
             status: $data->status,
         );
 
-        return $this->injuryRepository->createForPatient($caseData);
+        $injury = $this->injuryRepository->createForPatient($caseData);
+
+        $this->forgetPatientStatusCountCache($injury);
+
+        return $injury;
     }
 
     public function listForPatient(int $patientUserId, int $therapistUserId): Collection
@@ -58,7 +65,7 @@ class InjuryService implements IInjuryService
 
     public function updateCase(Injury $injury, UpdateCaseData $data): Injury
     {
-        return $this->injuryRepository->updateCase($injury, [
+        $updated = $this->injuryRepository->updateCase($injury, [
             'title' => $data->title,
             'diagnose' => $data->diagnose,
             'injury_type' => $data->injuryType,
@@ -70,10 +77,36 @@ class InjuryService implements IInjuryService
             'status' => $data->status,
             'end_date' => $data->endDate,
         ]);
+
+        $this->forgetPatientStatusCountCache($updated);
+
+        return $updated;
     }
 
     public function closeCase(Injury $injury): Injury
     {
-        return $this->injuryRepository->closeCase($injury);
+        $closed = $this->injuryRepository->closeCase($injury);
+
+        $this->forgetPatientStatusCountCache($closed);
+
+        return $closed;
+    }
+
+    private function forgetPatientStatusCountCache(Injury $injury): void
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            $therapistProfileId = (int) Patient::query()
+                ->where('user_id', $injury->user_id)
+                ->value('therapist_id');
+        }
+
+        if ($therapistProfileId === 0) {
+            return;
+        }
+
+        Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
+        Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
     }
 }

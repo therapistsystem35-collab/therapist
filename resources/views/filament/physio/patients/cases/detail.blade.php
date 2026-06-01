@@ -23,16 +23,6 @@
         toastError: false,
         exportModalOpen: false,
         exportSubmitting: false,
-        closeCaseSubmitting: false,
-        reopenCaseSubmitting: false,
-        saveCaseInfoSubmitting: false,
-        uploadCaseDocumentSubmitting: false,
-        deleteCaseDocumentSubmitting: false,
-        createSessionSubmitting: false,
-        deleteCaseSubmitting: false,
-        runWire(flag, callback) {
-            return window.tlRunWire(this, flag, callback);
-        },
         openExportModal() {
             if (this.exportSubmitting) return;
             this.exportModalOpen = true;
@@ -45,14 +35,23 @@
       clearTimeout(window.__docToast);
       window.__docToast = setTimeout(() => toast = false, 3000)"
 >
-    <div x-show="toast" x-cloak
-         style="position:fixed; top:20px; right:20px; z-index:100;
-                color:#fff; font-size:13px;
-                padding:10px 16px; border-radius:8px;
-                box-shadow:0 4px 12px rgba(0,0,0,0.15);"
-         :style="toastError ? 'background:#dc2626;' : 'background:#16a34a;'"
-         x-text="toastMsg">
-    </div>
+    <template x-teleport="body">
+        <div
+            x-show="toast"
+            x-cloak
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-1"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0"
+            x-transition:leave-end="opacity-0 translate-y-1"
+            class="pcd-toast"
+            x-bind:class="{ 'pcd-toast--error': toastError }"
+            role="status"
+            aria-live="polite"
+            x-text="toastMsg"
+        ></div>
+    </template>
 
     <p class="pcd-breadcrumb truncate max-w-xs md:max-w-none">
         <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
@@ -132,9 +131,10 @@
                         <span class="pcd-close-confirm-label">Are you sure?</span>
                         <button type="button"
                                 class="pcd-btn pcd-btn--danger-solid w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                                x-bind:disabled="closeCaseSubmitting"
-                                x-on:click="runWire('closeCaseSubmitting', () => $wire.closeCase())">
-                            <x-loading.busy-button alpine-busy="closeCaseSubmitting" idle-label="Yes, close" busy-label="Closing…" />
+                                wire:click="closeCase"
+                                wire:loading.attr="disabled"
+                                wire:target="closeCase">
+                            <x-loading.busy-button wire-target="closeCase" idle-label="Yes, close" busy-label="Closing…" />
                         </button>
                         <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCloseCase">Cancel</button>
                     @else
@@ -143,9 +143,10 @@
                 @else
                     <button type="button"
                             class="pcd-btn pcd-btn--success-outline w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            x-bind:disabled="reopenCaseSubmitting"
-                            x-on:click="runWire('reopenCaseSubmitting', () => $wire.reopenCase())">
-                        <x-loading.busy-button alpine-busy="reopenCaseSubmitting" idle-label="Reopen Case" busy-label="Reopening…" />
+                            wire:click="reopenCase"
+                            wire:loading.attr="disabled"
+                            wire:target="reopenCase">
+                        <x-loading.busy-button wire-target="reopenCase" idle-label="Reopen Case" busy-label="Reopening…" />
                     </button>
                 @endif
 
@@ -539,9 +540,10 @@
                 <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCaseInfo">Cancel</button>
                 <button type="button"
                         class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                        x-bind:disabled="saveCaseInfoSubmitting"
-                        x-on:click="runWire('saveCaseInfoSubmitting', () => $wire.saveCaseInfo())">
-                    <x-loading.busy-button alpine-busy="saveCaseInfoSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                        wire:click="saveCaseInfo"
+                        wire:loading.attr="disabled"
+                        wire:target="saveCaseInfo">
+                    <x-loading.busy-button wire-target="saveCaseInfo" idle-label="Save changes" busy-label="Saving…" />
                 </button>
             </div>
         @endif
@@ -620,13 +622,14 @@
             Cancel
           </button>
           <button type="button"
-                  x-bind:disabled="uploadCaseDocumentSubmitting"
-                  x-on:click="runWire('uploadCaseDocumentSubmitting', () => $wire.uploadCaseDocument())"
+                  wire:click="uploadCaseDocument"
+                  wire:loading.attr="disabled"
+                  wire:target="uploadCaseDocument"
             class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
             style="font-size:13px; font-weight:500; color:#ffffff;
                    background:#185FA5; border:none; border-radius:8px;
                    padding:8px 20px; cursor:pointer;">
-            <x-loading.busy-button alpine-busy="uploadCaseDocumentSubmitting" idle-label="Upload" busy-label="Uploading…" />
+            <x-loading.busy-button wire-target="uploadCaseDocument" idle-label="Upload" busy-label="Uploading…" />
           </button>
         </div>
       </div>
@@ -663,12 +666,13 @@
               <td style="padding:12px 0;">
                 <div style="display:flex; gap:6px;">
                   <button type="button"
-                          x-bind:disabled="deleteCaseDocumentSubmitting"
-                          x-on:click="runWire('deleteCaseDocumentSubmitting', () => $wire.deleteCaseDocument())"
+                          wire:click="deleteCaseDocument"
+                          wire:loading.attr="disabled"
+                          wire:target="deleteCaseDocument"
                     style="font-size:11px; color:#ffffff; background:#dc2626;
                            border:none; border-radius:6px;
                            padding:4px 10px; cursor:pointer;">
-                    <x-loading.busy-button alpine-busy="deleteCaseDocumentSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                    <x-loading.busy-button wire-target="deleteCaseDocument" idle-label="Delete" busy-label="Deleting…" />
                   </button>
                   <button wire:click="cancelDeleteDocument"
                     style="font-size:11px; color:#6b7280; background:none;
@@ -727,10 +731,11 @@
               <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name ?? $document->file_url }}</strong>?</p>
               <div class="flex gap-2">
                 <button type="button"
-                        x-bind:disabled="deleteCaseDocumentSubmitting"
-                        x-on:click="runWire('deleteCaseDocumentSubmitting', () => $wire.deleteCaseDocument())"
+                        wire:click="deleteCaseDocument"
+                        wire:loading.attr="disabled"
+                        wire:target="deleteCaseDocument"
                   class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626; border:none;">
-                  <x-loading.busy-button alpine-busy="deleteCaseDocumentSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                  <x-loading.busy-button wire-target="deleteCaseDocument" idle-label="Delete" busy-label="Deleting…" />
                 </button>
                 <button wire:click="cancelDeleteDocument" class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
               </div>
@@ -773,22 +778,12 @@
 
     </div>
 
-    {{-- U3: Alpine-driven visibility; Livewire keeps the property.       --}}
-    {{--                                                                    --}}
-    {{-- Centering uses .tl-modal-overlay class (display:flex !important    --}}
-    {{-- when .is-open) instead of inline style + x-show, because Livewire  --}}
-    {{-- morphdom can strip inline display:flex during re-renders, leaving  --}}
-    {{-- the backdrop at default display:block and collapsing the flex      --}}
-    {{-- centering. Toggling a class via x-bind:class never touches inline  --}}
-    {{-- style and survives every morph cycle.                              --}}
-    {{--                                                                    --}}
-    {{-- Teleported to body so position:fixed escapes any Filament parent   --}}
-    {{-- with `transform` / `filter` (those break fixed positioning).       --}}
+    {{-- Mount only while open so Livewire binds wire:click / wire:model on  --}}
+    {{-- the teleported tree (always-on + x-teleport leaves actions dead).  --}}
+    @if ($showSessionModal)
     <template x-teleport="body">
         <div
-            class="tl-modal-overlay"
-            x-bind:class="{ 'is-open': $wire.showSessionModal }"
-            x-cloak
+            class="tl-modal-overlay is-open"
             wire:click.self="closeSessionModal"
         >
             <div class="pcd-modal-dialog mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000;" wire:click.stop>
@@ -839,35 +834,28 @@
                     <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="closeSessionModal">Cancel</button>
                     <button type="button"
                             class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            x-bind:disabled="createSessionSubmitting"
-                            x-on:click="runWire('createSessionSubmitting', () => $wire.createSession())">
-                        <x-loading.busy-button alpine-busy="createSessionSubmitting" idle-label="Save Session" busy-label="Saving…" />
+                            wire:click="createSession"
+                            wire:loading.attr="disabled"
+                            wire:target="createSession">
+                        <x-loading.busy-button wire-target="createSession" idle-label="Save Session" busy-label="Saving…" />
                     </button>
                 </div>
             </div>
         </div>
     </template>
+    @endif
 
     {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
     {{-- The Livewire deleteCase() guard still runs server-side as defence- --}}
     {{-- in-depth, but the per-keystroke wire trip is gone.                 --}}
     {{--                                                                    --}}
-    {{-- See New Session modal above for the rationale behind using         --}}
-    {{-- .tl-modal-overlay + x-bind:class instead of inline styles+x-show.  --}}
+    {{-- See New Session modal above — @if mount so wire:click binds.       --}}
+    @if ($showDeleteCaseModal)
     <template x-teleport="body">
         <div
-            class="tl-modal-overlay"
-            x-data="{
-                confirmText: '',
-                deleteCaseSubmitting: false,
-                runWire(flag, callback) {
-                    return window.tlRunWire(this, flag, callback);
-                },
-            }"
-            x-bind:class="{ 'is-open': $wire.showDeleteCaseModal }"
-            x-cloak
+            class="tl-modal-overlay is-open"
+            x-data="{ confirmText: '' }"
             x-on:close-delete-case-modal.window="confirmText = ''"
-            x-effect="if (! $wire.showDeleteCaseModal) confirmText = ''"
             wire:click.self="closeDeleteCaseModal"
         >
             <div
@@ -910,18 +898,21 @@
                     </button>
                     <button
                         type="button"
-                        x-bind:disabled="confirmText !== 'DELETE' || deleteCaseSubmitting"
-                        x-on:click="runWire('deleteCaseSubmitting', () => $wire.deleteCase())"
+                        wire:click="deleteCase"
+                        wire:loading.attr="disabled"
+                        wire:target="deleteCase"
+                        x-bind:disabled="confirmText !== 'DELETE'"
                         x-bind:style="confirmText === 'DELETE'
                             ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
                             : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
                     >
-                        <x-loading.busy-button alpine-busy="deleteCaseSubmitting" idle-label="Delete Case" busy-label="Deleting…" />
+                        <x-loading.busy-button wire-target="deleteCase" idle-label="Delete Case" busy-label="Deleting…" />
                     </button>
                 </div>
             </div>
         </div>
     </template>
+    @endif
 
     @include('filament.physio.patients.partials.export-modal', [
         'modalTitle' => 'Export case report',
