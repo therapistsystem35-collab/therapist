@@ -130,6 +130,8 @@ class PatientProfile extends Page
 
     public ?string $profileForm_note = null;
 
+    public ?string $profileForm_clinical_note = null;
+
     public ?string $form_blood_type = null;
 
     /**
@@ -267,6 +269,7 @@ class PatientProfile extends Page
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
         $this->profileForm_note = $patient->note;
+        $this->profileForm_clinical_note = $patient->clinical_note;
         $this->profileForm_pmh = $patient->pmh;
         $this->profileForm_family_history = $patient->family_history;
         $this->profileForm_general_health_status = $patient->general_health_status;
@@ -368,6 +371,7 @@ class PatientProfile extends Page
             'activities_personal' => $this->profileForm_activities_personal,
             'activities_work' => $this->profileForm_activities_work,
             'activities_devices' => $this->profileForm_activities_devices,
+            'clinical_note' => $this->profileForm_clinical_note ?? '',
         ]);
     }
 
@@ -706,6 +710,7 @@ class PatientProfile extends Page
         $this->profileForm_reffered_by = $patient->reffered_by;
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
+        $this->profileForm_note = $patient->note;
         $this->profileForm_pmh = $patient->pmh;
         $this->profileForm_family_history = $patient->family_history;
         $this->profileForm_general_health_status = $patient->general_health_status;
@@ -789,8 +794,8 @@ class PatientProfile extends Page
         }
 
         $this->editingNote = false;
-        $this->profileForm_note = $patient->note;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::noteRules()));
+        $this->profileForm_clinical_note = $patient->clinical_note;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::clinicalNoteRules()));
     }
 
     public function saveNote(): void
@@ -805,14 +810,14 @@ class PatientProfile extends Page
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::noteRules(),
+            UpdatePhysioPatientProfileRequest::clinicalNoteRules(),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
         $this->persistProfileDetails($patient);
         $this->editingNote = false;
 
-        $this->dispatch('notify', message: 'Note saved.');
+        $this->dispatch('notify', message: 'Clinical note saved.');
     }
 
     public function refreshMedications(): void
@@ -1075,6 +1080,7 @@ class PatientProfile extends Page
             activitiesPersonal: $this->emptyToNullString($f['activities_personal'] ?? null),
             activitiesWork: $this->emptyToNullString($f['activities_work'] ?? null),
             activitiesDevices: $this->emptyToNullString($f['activities_devices'] ?? null),
+            clinicalNote: $this->emptyToNullString($f['clinical_note'] ?? null),
         );
     }
 

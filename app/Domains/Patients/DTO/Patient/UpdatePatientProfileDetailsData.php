@@ -43,5 +43,6 @@ final readonly class UpdatePatientProfileDetailsData
         public ?string $activitiesPersonal = null,
         public ?string $activitiesWork = null,
         public ?string $activitiesDevices = null,
+        public ?string $clinicalNote = null,
     ) {}
 }

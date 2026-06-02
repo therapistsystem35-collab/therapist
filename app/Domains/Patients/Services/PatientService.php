@@ -134,6 +134,7 @@ class PatientService implements IPatientService
             'reffered_by' => $data->refferedBy,
             'first_visit_date' => $data->firstVisitDate,
             'note' => $data->note,
+            'clinical_note' => $data->clinicalNote,
             'family_tel' => $data->familyTel,
             'father_name' => $data->fatherName,
             'diagnosis' => $data->diagnosis,

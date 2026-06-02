@@ -91,6 +91,7 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.pmh' => ['nullable', 'string', 'max:5000'],
             'profileForm.family_history' => ['nullable', 'string', 'max:5000'],
             'profileForm.general_health_status' => ['nullable', 'string', 'max:5000'],
+            'profileForm.note' => ['nullable', 'string', 'max:5000'],
         ];
     }
 
@@ -121,10 +122,10 @@ final class UpdatePhysioPatientProfileRequest
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function noteRules(): array
+    public static function clinicalNoteRules(): array
     {
         return [
-            'profileForm.note' => ['nullable', 'string', 'max:5000'],
+            'profileForm.clinical_note' => ['nullable', 'string', 'max:5000'],
         ];
     }
 
@@ -150,7 +151,7 @@ final class UpdatePhysioPatientProfileRequest
         return array_merge(
             self::patientInfoRules($patientId, $emailEditableForUserId),
             self::referralRules(),
-            self::noteRules(),
+            self::clinicalNoteRules(),
         );
     }
 }

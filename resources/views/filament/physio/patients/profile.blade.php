@@ -120,7 +120,6 @@
                 $surgicalCount = $patient->surgicalHistory()->count();
                 $rehabCount = $patient->previousRehabilation()->count();
                 $documentsCount = $patient->documents()->count();
-                $clinicalNotesUrl = \Filament\Facades\Filament::getUrl().'/patients/assessments?patient_id='.rawurlencode($this->encryptedPatientId);
                 $ageYrs = $patient->user?->date_of_birth && $patient->age > 0 ? $patient->age.' yrs' : null;
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
@@ -966,6 +965,44 @@
                     </tbody>
                 </table>
                 </div>
+            </div>
+
+            {{-- ═══ E2. Clinical note ═══ --}}
+            <div class="pp-card">
+                <div class="pp-card-head">
+                    <p class="pp-section-label">Note</p>
+                    @if (! $this->editingNote)
+                        <button type="button" class="pp-btn-edit" wire:click="editNote">
+                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                        </button>
+                    @endif
+                </div>
+
+                @if (! $this->editingNote)
+                    <p class="{{ $patient->clinical_note ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.6;margin:0;">
+                        {{ $patient->clinical_note ?: 'No clinical note yet.' }}
+                    </p>
+                @else
+                    <div>
+                        <label class="pp-inp-label" for="clinical-note">Clinical note</label>
+                        <textarea
+                            id="clinical-note"
+                            rows="5"
+                            class="pp-inp"
+                            wire:model="profileForm_clinical_note"
+                            placeholder="General clinical observations, reminders, or context for this patient…"
+                        ></textarea>
+                        @error('profileForm.clinical_note')
+                            <p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="pp-form-actions">
+                        <button type="button" class="pp-btn-cancel" wire:click="cancelNote">Cancel</button>
+                        <button type="button" class="pp-btn-primary" wire:click="saveNote" wire:loading.attr="disabled" wire:target="saveNote">
+                            <x-loading.busy-button wire-target="saveNote" idle-label="Save changes" busy-label="Saving…" />
+                        </button>
+                    </div>
+                @endif
             </div>
 
             {{-- ═══ F. Patient Records / Folders ═══ --}}

@@ -43,6 +43,7 @@ class Patient extends Model
         'diagnosis',
         'first_visit_date',
         'note',
+        'clinical_note',
         'blood_type',
         'emergency_contact_name',
         'emergency_contact_relation',
