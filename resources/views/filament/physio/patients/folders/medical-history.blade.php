@@ -45,7 +45,6 @@
          saveSubmitting: false,
          updateSubmitting: false,
          deleteSubmitting: false,
-         addSection: 'chronic',
          runWire(flag, callback) { return window.tlRunWire(this, flag, callback); },
      }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
@@ -68,7 +67,7 @@
     <div class="mh-card-head">
       <p class="mh-section-label">Chronic Conditions</p>
       @if (! $showAddForm && ! $editingId)
-        <button type="button" class="mh-btn-primary" x-on:click="addSection = 'chronic'; $wire.showAdd('chronic')">+ Add condition</button>
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('chronic')">+ Add condition</button>
       @endif
     </div>
 
@@ -136,18 +135,23 @@
             @endif
           @endforelse
 
-          @if ($showAddForm)
-            <tr style="background:#f0f9ff;" x-show="addSection === 'chronic'" x-cloak>
+          @if ($showAddForm && $activeSection === 'chronic')
+            <tr style="background:#f0f9ff;" wire:key="add-chronic-row">
               <td style="color:#9ca3af;">{{ $chronicRecords->count() + 1 }}</td>
-              <td><input type="text" class="mh-inp" wire:model="form_chronic_disease" placeholder="Condition name"></td>
-              <td><input type="date" class="mh-inp" wire:model="form_since"></td>
-              <td><textarea rows="2" class="mh-inp mh-notes" wire:model="form_notes" placeholder="Notes"></textarea></td>
+              <td>
+                <input type="text" class="mh-inp" wire:model.blur="form_chronic_disease" placeholder="Condition name">
+                @error('form_chronic_disease')<p style="font-size:11px;color:#dc2626;margin-top:4px;">{{ $message }}</p>@enderror
+              </td>
+              <td><input type="date" class="mh-inp" wire:model.blur="form_since"></td>
+              <td><textarea rows="2" class="mh-inp mh-notes" wire:model.blur="form_notes" placeholder="Notes"></textarea></td>
               <td>
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="mh-btn-primary" style="font-size:11px;padding:4px 10px;"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.save())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                          wire:loading.attr="disabled"
+                          wire:target="saveChronicCondition"
+                          wire:click="saveChronicCondition">
+                    <span wire:loading.remove wire:target="saveChronicCondition">Save</span>
+                    <span wire:loading wire:target="saveChronicCondition">Saving…</span>
                   </button>
                   <button type="button" class="mh-btn-ghost" style="font-size:11px;" wire:click="cancelAdd">Cancel</button>
                 </div>
@@ -164,7 +168,7 @@
     <div class="mh-card-head">
       <p class="mh-section-label">Allergies</p>
       @if (! $showAddForm && ! $editingId)
-        <button type="button" class="mh-btn-primary" x-on:click="addSection = 'allergy'; $wire.showAdd('allergy')">+ Add allergy</button>
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('allergy')">+ Add allergy</button>
       @endif
     </div>
 
@@ -232,18 +236,23 @@
             @endif
           @endforelse
 
-          @if ($showAddForm)
-            <tr style="background:#fff7ed;" x-show="addSection === 'allergy'" x-cloak>
+          @if ($showAddForm && $activeSection === 'allergy')
+            <tr style="background:#fff7ed;" wire:key="add-allergy-row">
               <td style="color:#9ca3af;">{{ $allergyRecords->count() + 1 }}</td>
-              <td><input type="text" class="mh-inp" wire:model="form_allergies" placeholder="Allergy name"></td>
-              <td><input type="date" class="mh-inp" wire:model="form_since"></td>
-              <td><textarea rows="2" class="mh-inp mh-notes" wire:model="form_notes" placeholder="Notes (reaction, severity…)"></textarea></td>
+              <td>
+                <input type="text" class="mh-inp" wire:model.blur="form_allergies" placeholder="Allergy name">
+                @error('form_allergies')<p style="font-size:11px;color:#dc2626;margin-top:4px;">{{ $message }}</p>@enderror
+              </td>
+              <td><input type="date" class="mh-inp" wire:model.blur="form_since"></td>
+              <td><textarea rows="2" class="mh-inp mh-notes" wire:model.blur="form_notes" placeholder="Notes (reaction, severity…)"></textarea></td>
               <td>
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="mh-btn-primary" style="font-size:11px;padding:4px 10px;"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.save())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                          wire:loading.attr="disabled"
+                          wire:target="saveAllergy"
+                          wire:click="saveAllergy">
+                    <span wire:loading.remove wire:target="saveAllergy">Save</span>
+                    <span wire:loading wire:target="saveAllergy">Saving…</span>
                   </button>
                   <button type="button" class="mh-btn-ghost" style="font-size:11px;" wire:click="cancelAdd">Cancel</button>
                 </div>
