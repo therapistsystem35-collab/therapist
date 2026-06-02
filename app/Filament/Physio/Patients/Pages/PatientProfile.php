@@ -188,8 +188,7 @@ class PatientProfile extends Page
     #[Locked]
     public ?int $deletingMedicationId = null;
 
-    // ─── Appointment booking slide-over ──────────────────────────────────────────
-    public bool   $showBookingPanel    = false;
+    // ─── Appointment booking modal (Pattern A — Alpine open state) ─────────────
     public string $bookingDate         = '';
     public string $bookingTime         = '09:00';
     public string $bookingDuration     = '45';
@@ -531,21 +530,31 @@ class PatientProfile extends Page
 
     public function openBookingPanel(): void
     {
-        $this->bookingDate         = now()->format('Y-m-d');
-        $this->bookingTime         = '09:00';
-        $this->bookingDuration     = '45';
-        $this->bookingType         = AppointmentType::FollowUp->value;
-        $this->bookingNotes        = '';
-        $this->bookingConflictWarn = false;
-        $this->showBookingPanel    = true;
-    }
-
-    public function closeBookingPanel(): void
-    {
-        $this->showBookingPanel    = false;
         $this->bookingConflictWarn = false;
         $this->resetValidation();
         $this->resetErrorBag();
+        $this->bookingDate     = now()->format('Y-m-d');
+        $this->bookingTime     = '09:00';
+        $this->bookingDuration = '45';
+        $this->bookingType     = AppointmentType::FollowUp->value;
+        $this->bookingNotes    = '';
+    }
+
+    public function resetBookingForm(): void
+    {
+        $this->bookingConflictWarn = false;
+        $this->resetValidation();
+        $this->resetErrorBag();
+        $this->reset(
+            'bookingDate',
+            'bookingTime',
+            'bookingDuration',
+            'bookingType',
+            'bookingNotes',
+        );
+        $this->bookingTime     = '09:00';
+        $this->bookingDuration = '45';
+        $this->bookingType     = AppointmentType::FollowUp->value;
     }
 
     public function saveBooking(): void
@@ -571,7 +580,8 @@ class PatientProfile extends Page
 
             app(CreateAppointmentAction::class)->execute($data);
 
-            $this->closeBookingPanel();
+            $this->resetBookingForm();
+            $this->dispatch('close-booking-modal');
             $this->dispatch('notify', type: 'success', message: 'Appointment booked successfully.');
         } catch (\Exception $e) {
             $this->dispatch('notify', type: 'error', message: 'Could not book appointment: ' . $e->getMessage());

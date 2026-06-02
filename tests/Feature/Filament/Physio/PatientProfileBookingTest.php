@@ -44,14 +44,13 @@ afterEach(function (): void {
 // Panel open / close
 // ═════════════════════════════════════════════════════════════════════════════
 
-it('openBookingPanel shows the panel and sets defaults', function (): void {
+it('openBookingPanel sets booking form defaults', function (): void {
     $user    = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
     bookingMakeComponent($user, $patient->id)
         ->call('openBookingPanel')
-        ->assertSet('showBookingPanel', true)
         ->assertSet('bookingType', AppointmentType::FollowUp->value)
         ->assertSet('bookingTime', '09:00')
         ->assertSet('bookingDuration', '45')
@@ -68,16 +67,17 @@ it('opening booking panel defaults bookingDate to today', function (): void {
         ->assertSet('bookingDate', '2026-06-01');
 });
 
-it('closeBookingPanel hides the panel and clears conflict flag', function (): void {
+it('resetBookingForm clears validation and conflict flag', function (): void {
     $user    = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
     bookingMakeComponent($user, $patient->id)
         ->call('openBookingPanel')
-        ->call('closeBookingPanel')
-        ->assertSet('showBookingPanel', false)
-        ->assertSet('bookingConflictWarn', false);
+        ->set('bookingNotes', 'test note')
+        ->call('resetBookingForm')
+        ->assertSet('bookingConflictWarn', false)
+        ->assertSet('bookingNotes', '');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -150,7 +150,7 @@ it('saveBooking closes the panel and dispatches a success notify', function (): 
         ->set('bookingDuration', '45')
         ->set('bookingType', AppointmentType::FollowUp->value)
         ->call('saveBooking')
-        ->assertSet('showBookingPanel', false)
+        ->assertDispatched('close-booking-modal')
         ->assertDispatched('notify', type: 'success', message: 'Appointment booked successfully.');
 });
 
@@ -167,7 +167,7 @@ it('stays on the patient profile page after booking — no redirect', function (
         ->set('bookingType', AppointmentType::FollowUp->value)
         ->call('saveBooking');
 
-    $component->assertSet('showBookingPanel', false);
+    $component->assertDispatched('close-booking-modal');
     $component->assertNoRedirect();
 });
 
@@ -251,7 +251,7 @@ it('requires bookingType to be a valid enum value', function (): void {
         ->assertHasErrors(['bookingType']);
 });
 
-it('keeps the panel open when validation fails', function (): void {
+it('does not dispatch close-booking-modal when validation fails', function (): void {
     $user    = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
@@ -260,7 +260,8 @@ it('keeps the panel open when validation fails', function (): void {
         ->call('openBookingPanel')
         ->set('bookingDate', '')
         ->call('saveBooking')
-        ->assertSet('showBookingPanel', true);
+        ->assertHasErrors(['bookingDate'])
+        ->assertNotDispatched('close-booking-modal');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
