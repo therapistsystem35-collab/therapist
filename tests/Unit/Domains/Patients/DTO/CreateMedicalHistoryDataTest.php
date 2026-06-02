@@ -8,16 +8,14 @@ it('holds correct medical history values after construction', function () {
     $data = new CreateMedicalHistoryData(
         patientUserId: 3,
         chronicDisease: 'Diabetes',
-        allergies: 'Penicillin',
-        familyHistory: 'Hypertension',
-        smokingStatus: 'Never',
-        alchoholUse: 'Occasional',
+        allergies: null,
+        since: '2020-01-15',
         notes: 'Patient is compliant',
     );
 
     expect($data->patientUserId)->toBe(3)
         ->and($data->chronicDisease)->toBe('Diabetes')
-        ->and($data->alchoholUse)->toBe('Occasional')
+        ->and($data->since)->toBe('2020-01-15')
         ->and($data->notes)->toBe('Patient is compliant');
 });
 
@@ -26,12 +24,9 @@ it('allows all optional fields to be null', function () {
         patientUserId: 1,
         chronicDisease: null,
         allergies: null,
-        familyHistory: null,
-        smokingStatus: null,
-        alchoholUse: null,
+        since: null,
         notes: null,
     );
 
-    expect($data->alchoholUse)->toBeNull()
-        ->and($data->notes)->toBeNull();
+    expect($data->notes)->toBeNull();
 });

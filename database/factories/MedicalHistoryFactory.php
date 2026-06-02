@@ -24,10 +24,24 @@ class MedicalHistoryFactory extends Factory
             'user_id' => User::factory()->patient(),
             'chronic_disease' => fake()->optional()->sentence(),
             'allergies' => fake()->optional()->words(3, true),
-            'family_history' => fake()->optional()->sentence(),
-            'smoking_status' => fake()->optional()->randomElement(['Never', 'Former', 'Current']),
-            'alchohol_use' => fake()->optional()->randomElement(['None', 'Occasional', 'Regular']),
+            'since' => fake()->optional()->date(),
             'notes' => fake()->optional()->paragraph(),
         ];
+    }
+
+    public function chronic(): static
+    {
+        return $this->state(fn (): array => [
+            'chronic_disease' => fake()->words(2, true),
+            'allergies' => null,
+        ]);
+    }
+
+    public function allergy(): static
+    {
+        return $this->state(fn (): array => [
+            'chronic_disease' => null,
+            'allergies' => fake()->words(2, true),
+        ]);
     }
 }

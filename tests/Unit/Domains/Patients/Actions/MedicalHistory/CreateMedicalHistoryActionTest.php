@@ -13,10 +13,8 @@ it('creates a medical history record with correct fields', function () {
     $data = new CreateMedicalHistoryData(
         patientUserId: (int) $patient->user_id,
         chronicDisease: 'Asthma',
-        allergies: 'Dust',
-        familyHistory: null,
-        smokingStatus: 'Never',
-        alchoholUse: 'None',
+        allergies: null,
+        since: '2019-06-01',
         notes: 'Mild symptoms',
     );
 
@@ -24,7 +22,7 @@ it('creates a medical history record with correct fields', function () {
 
     expect($record)->toBeInstanceOf(MedicalHistory::class)
         ->and($record->chronic_disease)->toBe('Asthma')
-        ->and($record->alchohol_use)->toBe('None');
+        ->and($record->since?->format('Y-m-d'))->toBe('2019-06-01');
 });
 
 it('persists medical history in the database', function () {
@@ -34,9 +32,7 @@ it('persists medical history in the database', function () {
         patientUserId: (int) $patient->user_id,
         chronicDisease: 'Hypertension',
         allergies: null,
-        familyHistory: null,
-        smokingStatus: null,
-        alchoholUse: null,
+        since: null,
         notes: null,
     );
 
@@ -51,14 +47,13 @@ it('returns a MedicalHistory model instance', function () {
     $data = new CreateMedicalHistoryData(
         patientUserId: (int) $patient->user_id,
         chronicDisease: null,
-        allergies: null,
-        familyHistory: null,
-        smokingStatus: null,
-        alchoholUse: null,
+        allergies: 'Penicillin',
+        since: null,
         notes: 'Note',
     );
 
     $result = app(CreateMedicalHistoryAction::class)->execute($data);
 
-    expect($result)->toBeInstanceOf(MedicalHistory::class);
+    expect($result)->toBeInstanceOf(MedicalHistory::class)
+        ->and($result->allergies)->toBe('Penicillin');
 });

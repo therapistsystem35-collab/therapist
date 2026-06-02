@@ -4,6 +4,11 @@
 
 @php
     $chronicRecords = $records->filter(fn ($r) => filled($r->chronic_disease));
+    $allergyRecords = $records->filter(fn ($r) => filled($r->allergies));
+
+    $formatSince = static function ($record): string {
+        return $record->since?->format('d M Y') ?? '—';
+    };
 @endphp
 
 <style>
@@ -23,15 +28,13 @@
 .mh-table tr:last-child td { border-bottom: none; }
 .mh-table tr:hover td { background: #f9fafb; }
 .mh-field-label { font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: #9CA3AF; margin-bottom: 3px; }
-.mh-tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.mh-tag { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 99px; padding: 4px 12px; font-size: 13px; color: #92400e; display: inline-flex; align-items: center; gap: 8px; }
-.mh-tag-delete { background: none; border: none; color: #b45309; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; }
 .mh-empty { padding: 32px 16px; text-align: center; font-size: 13px; color: #9ca3af; }
 .mh-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; box-sizing: border-box; }
+.mh-notes { min-width: 140px; resize: vertical; }
 @media (max-width: 768px) {
   .mh-page { padding: 16px; }
   .mh-table-wrap { overflow-x: auto; }
-  .mh-table { min-width: 560px; }
+  .mh-table { min-width: 640px; }
 }
 </style>
 
@@ -65,7 +68,7 @@
     <div class="mh-card-head">
       <p class="mh-section-label">Chronic Conditions</p>
       @if (! $showAddForm && ! $editingId)
-        <button type="button" class="mh-btn-primary" x-on:click="addSection = 'chronic'; $wire.showAdd()">+ Add condition</button>
+        <button type="button" class="mh-btn-primary" x-on:click="addSection = 'chronic'; $wire.showAdd('chronic')">+ Add condition</button>
       @endif
     </div>
 
@@ -75,7 +78,7 @@
           <tr>
             <th style="width:40px;">#</th>
             <th>Condition name</th>
-            <th>Since</th>
+            <th style="width:140px;">Since</th>
             <th>Notes</th>
             <th style="width:120px;"></th>
           </tr>
@@ -86,8 +89,8 @@
               <tr style="background:#f9fafb;">
                 <td style="color:#9ca3af;">{{ $index + 1 }}</td>
                 <td><input type="text" class="mh-inp" wire:model="editForm_chronic_disease" placeholder="Condition name"></td>
-                <td style="color:#9ca3af;">{{ $record->created_at?->format('Y') ?? '—' }}</td>
-                <td><input type="text" class="mh-inp" wire:model="editForm_notes" placeholder="Notes"></td>
+                <td><input type="date" class="mh-inp" wire:model="editForm_since"></td>
+                <td><textarea rows="2" class="mh-inp mh-notes" wire:model="editForm_notes" placeholder="Notes"></textarea></td>
                 <td>
                   <div style="display:flex;gap:6px;">
                     <button type="button" class="mh-btn-primary" style="font-size:11px;padding:4px 10px;"
@@ -117,8 +120,8 @@
               <tr>
                 <td style="color:#9ca3af;">{{ $index + 1 }}</td>
                 <td style="font-weight:500;color:#111827;">{{ $record->chronic_disease }}</td>
-                <td>{{ $record->created_at?->format('Y') ?? '—' }}</td>
-                <td>{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 48) : '—' }}</td>
+                <td>{{ $formatSince($record) }}</td>
+                <td>{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 80) : '—' }}</td>
                 <td>
                   <div style="display:flex;gap:8px;">
                     <button type="button" style="font-size:11px;color:#1d4ed8;background:none;border:none;cursor:pointer;" wire:click="edit({{ $record->id }})">Edit</button>
@@ -137,8 +140,8 @@
             <tr style="background:#f0f9ff;" x-show="addSection === 'chronic'" x-cloak>
               <td style="color:#9ca3af;">{{ $chronicRecords->count() + 1 }}</td>
               <td><input type="text" class="mh-inp" wire:model="form_chronic_disease" placeholder="Condition name"></td>
-              <td style="color:#9ca3af;">—</td>
-              <td><input type="text" class="mh-inp" wire:model="form_notes" placeholder="Notes"></td>
+              <td><input type="date" class="mh-inp" wire:model="form_since"></td>
+              <td><textarea rows="2" class="mh-inp mh-notes" wire:model="form_notes" placeholder="Notes"></textarea></td>
               <td>
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="mh-btn-primary" style="font-size:11px;padding:4px 10px;"
@@ -156,48 +159,101 @@
     </div>
   </div>
 
-  {{-- Section 2: Allergies (tag list from all records) --}}
+  {{-- Section 2: Allergies --}}
   <div class="mh-card">
     <div class="mh-card-head">
       <p class="mh-section-label">Allergies</p>
       @if (! $showAddForm && ! $editingId)
-        <button type="button" class="mh-btn-primary" x-on:click="addSection = 'allergy'; $wire.showAdd()">+ Add allergy</button>
+        <button type="button" class="mh-btn-primary" x-on:click="addSection = 'allergy'; $wire.showAdd('allergy')">+ Add allergy</button>
       @endif
     </div>
 
-    @php
-      $allergyTags = $records->filter(fn ($r) => filled($r->allergies))->map(fn ($r) => ['id' => $r->id, 'text' => $r->allergies]);
-    @endphp
+    <div class="mh-table-wrap">
+      <table class="mh-table">
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th>Allergy name</th>
+            <th style="width:140px;">Since</th>
+            <th>Notes</th>
+            <th style="width:120px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse ($allergyRecords as $index => $record)
+            @if ($editingId === $record->id)
+              <tr style="background:#f9fafb;">
+                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td><input type="text" class="mh-inp" wire:model="editForm_allergies" placeholder="Allergy name"></td>
+                <td><input type="date" class="mh-inp" wire:model="editForm_since"></td>
+                <td><textarea rows="2" class="mh-inp mh-notes" wire:model="editForm_notes" placeholder="Notes"></textarea></td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="mh-btn-primary" style="font-size:11px;padding:4px 10px;"
+                            x-bind:disabled="updateSubmitting"
+                            x-on:click="runWire('updateSubmitting', () => $wire.update())">
+                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
+                    </button>
+                    <button type="button" class="mh-btn-ghost" style="font-size:11px;" wire:click="cancelEdit">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @elseif ($deletingId === $record->id)
+              <tr style="background:#fef2f2;">
+                <td colspan="4" style="color:#dc2626;font-size:13px;">Delete this allergy? This cannot be undone.</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" style="font-size:11px;color:#fff;background:#dc2626;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;"
+                            x-bind:disabled="deleteSubmitting"
+                            x-on:click="runWire('deleteSubmitting', () => $wire.delete())">
+                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                    </button>
+                    <button type="button" class="mh-btn-ghost" style="font-size:11px;" wire:click="cancelDelete">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @else
+              <tr>
+                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="font-weight:500;color:#111827;">{{ $record->allergies }}</td>
+                <td>{{ $formatSince($record) }}</td>
+                <td>{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 80) : '—' }}</td>
+                <td>
+                  <div style="display:flex;gap:8px;">
+                    <button type="button" style="font-size:11px;color:#1d4ed8;background:none;border:none;cursor:pointer;" wire:click="edit({{ $record->id }})">Edit</button>
+                    <button type="button" style="font-size:11px;color:#dc2626;background:none;border:none;cursor:pointer;" wire:click="confirmDelete({{ $record->id }})">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            @endif
+          @empty
+            @if (! $showAddForm)
+              <tr><td colspan="5" class="mh-empty">No allergy records yet. Use + Add allergy to record sensitivities.</td></tr>
+            @endif
+          @endforelse
 
-    @if ($allergyTags->isNotEmpty())
-      <div class="mh-tag-list">
-        @foreach ($allergyTags->unique('text') as $tag)
-          <span class="mh-tag">
-            {{ $tag['text'] }}
-            <button type="button" class="mh-tag-delete" wire:click="confirmDelete({{ $tag['id'] }})" aria-label="Remove">×</button>
-          </span>
-        @endforeach
-      </div>
-    @else
-      <p class="mh-empty" style="padding:16px 0;">No allergy records yet. Use + Add allergy to record sensitivities.</p>
-    @endif
-
-    @if ($showAddForm)
-      <div x-show="addSection === 'allergy'" x-cloak style="margin-top:16px;padding:16px;background:#f0f9ff;border-radius:8px;border:1px solid #e5e7eb;">
-        <p class="mh-field-label" style="margin-bottom:8px;">New allergy</p>
-        <input type="text" class="mh-inp" wire:model="form_allergies" placeholder="Allergy name" style="margin-bottom:12px;">
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="mh-btn-primary" style="font-size:12px;"
-                  x-bind:disabled="saveSubmitting"
-                  x-on:click="runWire('saveSubmitting', () => $wire.save())">
-            <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
-          </button>
-          <button type="button" class="mh-btn-ghost" style="font-size:12px;" wire:click="cancelAdd">Cancel</button>
-        </div>
-      </div>
-    @endif
+          @if ($showAddForm)
+            <tr style="background:#fff7ed;" x-show="addSection === 'allergy'" x-cloak>
+              <td style="color:#9ca3af;">{{ $allergyRecords->count() + 1 }}</td>
+              <td><input type="text" class="mh-inp" wire:model="form_allergies" placeholder="Allergy name"></td>
+              <td><input type="date" class="mh-inp" wire:model="form_since"></td>
+              <td><textarea rows="2" class="mh-inp mh-notes" wire:model="form_notes" placeholder="Notes (reaction, severity…)"></textarea></td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="mh-btn-primary" style="font-size:11px;padding:4px 10px;"
+                          x-bind:disabled="saveSubmitting"
+                          x-on:click="runWire('saveSubmitting', () => $wire.save())">
+                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                  </button>
+                  <button type="button" class="mh-btn-ghost" style="font-size:11px;" wire:click="cancelAdd">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @endif
+        </tbody>
+      </table>
+    </div>
   </div>
-
 
 </div>
 </x-filament::page>

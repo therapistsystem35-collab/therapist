@@ -49,17 +49,15 @@ class PatientMedicalHistory extends Page
 
     public bool $showAddForm = false;
 
+    public string $activeSection = 'chronic';
+
     public ?string $form_chronic_disease = null;
 
     public ?string $form_allergies = null;
 
-    public ?string $form_family_history = null;
-
-    public ?string $form_smoking_status = null;
-
-    public ?string $form_alchohol_use = null;
-
     public ?string $form_notes = null;
+
+    public ?string $form_since = null;
 
     public ?int $editingId = null;
 
@@ -67,13 +65,9 @@ class PatientMedicalHistory extends Page
 
     public ?string $editForm_allergies = null;
 
-    public ?string $editForm_family_history = null;
-
-    public ?string $editForm_smoking_status = null;
-
-    public ?string $editForm_alchohol_use = null;
-
     public ?string $editForm_notes = null;
+
+    public ?string $editForm_since = null;
 
     public ?int $deletingId = null;
 
@@ -103,9 +97,10 @@ class PatientMedicalHistory extends Page
             ->listForPatient($this->patient->user_id);
     }
 
-    public function showAdd(): void
+    public function showAdd(string $section = 'chronic'): void
     {
         $this->authorize('update', $this->patient);
+        $this->activeSection = $section;
         $this->showAddForm = true;
         $this->editingId = null;
         $this->resetAddForm();
@@ -121,32 +116,40 @@ class PatientMedicalHistory extends Page
     {
         $this->form_chronic_disease = null;
         $this->form_allergies = null;
-        $this->form_family_history = null;
-        $this->form_smoking_status = null;
-        $this->form_alchohol_use = null;
         $this->form_notes = null;
+        $this->form_since = null;
     }
 
     public function save(): void
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
-            'form_chronic_disease' => ['nullable', 'string', 'max:500'],
-            'form_allergies' => ['nullable', 'string', 'max:500'],
-            'form_family_history' => ['nullable', 'string', 'max:500'],
-            'form_smoking_status' => ['nullable', 'string', 'max:100'],
-            'form_alchohol_use' => ['nullable', 'string', 'max:100'],
-            'form_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        if (filled($this->form_chronic_disease)) {
+            $this->validate([
+                'form_chronic_disease' => ['required', 'string', 'max:500'],
+                'form_since' => ['nullable', 'date'],
+                'form_notes' => ['nullable', 'string', 'max:2000'],
+            ]);
+        } elseif (filled($this->form_allergies)) {
+            $this->validate([
+                'form_allergies' => ['required', 'string', 'max:500'],
+                'form_since' => ['nullable', 'date'],
+                'form_notes' => ['nullable', 'string', 'max:2000'],
+            ]);
+        } else {
+            $field = $this->activeSection === 'allergy' ? 'form_allergies' : 'form_chronic_disease';
+            $this->addError($field, $this->activeSection === 'allergy'
+                ? 'Enter an allergy name.'
+                : 'Enter a condition name.');
+
+            return;
+        }
 
         $data = new CreateMedicalHistoryData(
             patientUserId: $this->patient->user_id,
             chronicDisease: $this->form_chronic_disease,
             allergies: $this->form_allergies,
-            familyHistory: $this->form_family_history,
-            smokingStatus: $this->form_smoking_status,
-            alchoholUse: $this->form_alchohol_use,
+            since: $this->form_since,
             notes: $this->form_notes,
         );
 
@@ -171,10 +174,8 @@ class PatientMedicalHistory extends Page
         $this->showAddForm = false;
         $this->editForm_chronic_disease = $record->chronic_disease;
         $this->editForm_allergies = $record->allergies;
-        $this->editForm_family_history = $record->family_history;
-        $this->editForm_smoking_status = $record->smoking_status;
-        $this->editForm_alchohol_use = $record->alchohol_use;
         $this->editForm_notes = $record->notes;
+        $this->editForm_since = $record->since?->format('Y-m-d');
     }
 
     public function cancelEdit(): void
@@ -186,27 +187,30 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
-            'editForm_chronic_disease' => ['nullable', 'string', 'max:500'],
-            'editForm_allergies' => ['nullable', 'string', 'max:500'],
-            'editForm_family_history' => ['nullable', 'string', 'max:500'],
-            'editForm_smoking_status' => ['nullable', 'string', 'max:100'],
-            'editForm_alchohol_use' => ['nullable', 'string', 'max:100'],
-            'editForm_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
-
         $record = app(IMedicalHistoryService::class)
             ->findById((int) $this->editingId);
         if (! $record instanceof MedicalHistory || $record->user_id !== $this->patient->user_id) {
             return;
         }
 
+        if (filled($record->chronic_disease)) {
+            $this->validate([
+                'editForm_chronic_disease' => ['required', 'string', 'max:500'],
+                'editForm_since' => ['nullable', 'date'],
+                'editForm_notes' => ['nullable', 'string', 'max:2000'],
+            ]);
+        } else {
+            $this->validate([
+                'editForm_allergies' => ['required', 'string', 'max:500'],
+                'editForm_since' => ['nullable', 'date'],
+                'editForm_notes' => ['nullable', 'string', 'max:2000'],
+            ]);
+        }
+
         $data = new UpdateMedicalHistoryData(
             chronicDisease: $this->editForm_chronic_disease,
             allergies: $this->editForm_allergies,
-            familyHistory: $this->editForm_family_history,
-            smokingStatus: $this->editForm_smoking_status,
-            alchoholUse: $this->editForm_alchohol_use,
+            since: $this->editForm_since,
             notes: $this->editForm_notes,
         );
 

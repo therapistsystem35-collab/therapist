@@ -274,22 +274,18 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Chronic disease</th>
-                        <th>Allergies</th>
-                        <th>Family history</th>
-                        <th>Smoking</th>
-                        <th>Alcohol</th>
+                        <th>Type</th>
+                        <th>Name</th>
+                        <th>Since</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($medicalHistory as $mh)
                         <tr>
-                            <td>{{ $mh->chronic_disease ?: '—' }}</td>
-                            <td>{{ $mh->allergies ?: '—' }}</td>
-                            <td>{{ $mh->family_history ?: '—' }}</td>
-                            <td>{{ $mh->smoking_status ?: '—' }}</td>
-                            <td>{{ $mh->alchohol_use ?: '—' }}</td>
+                            <td>{{ filled($mh->chronic_disease) ? 'Condition' : (filled($mh->allergies) ? 'Allergy' : '—') }}</td>
+                            <td>{{ $mh->chronic_disease ?: $mh->allergies ?: '—' }}</td>
+                            <td>{{ $mh->since?->format('d M Y') ?: '—' }}</td>
                             <td>{{ $mh->notes ?: '—' }}</td>
                         </tr>
                     @endforeach

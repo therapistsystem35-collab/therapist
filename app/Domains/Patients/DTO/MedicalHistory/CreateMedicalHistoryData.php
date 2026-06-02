@@ -10,9 +10,7 @@ final readonly class CreateMedicalHistoryData
         public int $patientUserId,
         public ?string $chronicDisease,
         public ?string $allergies,
-        public ?string $familyHistory,
-        public ?string $smokingStatus,
-        public ?string $alchoholUse,
+        public ?string $since,
         public ?string $notes,
     ) {}
 }
