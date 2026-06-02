@@ -30,12 +30,9 @@ class EncryptExistingPatientData extends Command
         $this->encryptModel(PreviousRehabilation::class, ['condition', 'clinic', 'notes']);
         $this->encryptModel(Injury::class, ['diagnose', 'notes', 'cause']);
         $this->encryptModel(InjuryPhysicalAssessment::class, [
-            'notes',
-            'mobility_limitation',
-            'range_of_motion',
-            'strength_level',
-            'balance',
-            'posture',
+            'inspection',
+            'palpation',
+            'functional_limitations',
         ]);
         $this->encryptModel(InjuryPsychological::class, ['notes', 'mental_barriers']);
         $this->encryptModel(InjuryLifestyle::class, ['notes']);

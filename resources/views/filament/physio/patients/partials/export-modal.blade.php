@@ -26,7 +26,7 @@
     >
         <fieldset class="tm-form-body" x-bind:disabled="exportSubmitting">
             <p class="tm-export-hint">
-                Choose what to include in the export. All sections are selected by default.
+                Choose what to include. Full record exports every section of the patient file (profile, history, cases, examinations, sessions, and forms).
             </p>
 
             @if (! empty($showScopeToggle))
@@ -73,7 +73,7 @@
 
                 <label class="tm-export-check">
                     <input type="checkbox" wire:model="exportSections.referral">
-                    <span>Referral &amp; diagnosis</span>
+                    <span>Referral, diagnosis &amp; health background</span>
                 </label>
 
                 <label class="tm-export-check" x-show="scope === 'full'">
@@ -98,12 +98,12 @@
 
                 <label class="tm-export-check">
                     <input type="checkbox" wire:model="exportSections.cases">
-                    <span>Cases &amp; sessions</span>
+                    <span>Cases, sessions, examinations &amp; documents</span>
                 </label>
 
                 <label class="tm-export-check">
                     <input type="checkbox" wire:model="exportSections.notes">
-                    <span>Clinical notes</span>
+                    <span>Clinical notes &amp; assessment forms</span>
                 </label>
             </div>
         </fieldset>

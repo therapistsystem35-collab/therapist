@@ -44,10 +44,13 @@
          patientInfoToastMsg: '',
          createCaseModalOpen: false,
          createCaseSubmitting: false,
+         editCaseModalOpen: false,
+         editCaseSubmitting: false,
      }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
      x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
-     x-effect="document.body.style.overflow = createCaseModalOpen ? 'hidden' : ''">
+     x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
+     x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen) ? 'hidden' : ''">
 
   <div
     x-show="patientInfoToast"
@@ -99,7 +102,7 @@
           <th>Assessment</th>
           <th>Status</th>
           <th>Start date</th>
-          <th style="width:120px;"></th>
+          <th style="width:180px;"></th>
         </tr>
       </thead>
       <tbody>
@@ -161,9 +164,7 @@
 
           {{-- Assessment --}}
           <td style="padding:14px 12px;">
-            @if($case->physicalAssessments->isNotEmpty() &&
-                (!blank($case->physicalAssessments->first()?->notes) ||
-                 !blank($case->physicalAssessments->first()?->observation)))
+            @if($case->physicalAssessments->first()?->isFilled())
               <span class="cl-badge-done">&#10003; Done</span>
             @else
               <span class="cl-badge-pending">Pending</span>
@@ -203,16 +204,22 @@
 
           {{-- Actions --}}
           <td style="padding:14px 24px 14px 12px;">
-            <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
-               style="font-size:12px; font-weight:500; color:#185FA5;
-                      border:1px solid #B5D4F4; border-radius:8px;
-                      padding:6px 14px; text-decoration:none;
-                      display:inline-block; background:#ffffff;
-                      transition:background 0.15s;"
-               onmouseover="this.style.background='#E6F1FB'"
-               onmouseout="this.style.background='#ffffff'">
-              View Details
-            </a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button"
+                      style="font-size:12px; font-weight:500; color:#374151;
+                             border:1px solid #e5e7eb; border-radius:8px;
+                             padding:6px 12px; background:#ffffff; cursor:pointer;"
+                      x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
+                Edit
+              </button>
+              <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
+                 style="font-size:12px; font-weight:500; color:#185FA5;
+                        border:1px solid #B5D4F4; border-radius:8px;
+                        padding:6px 12px; text-decoration:none;
+                        display:inline-block; background:#ffffff;">
+                View Details
+              </a>
+            </div>
           </td>
 
         </tr>
@@ -273,11 +280,18 @@
             </span>
           </div>
 
-          <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
-             class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white"
-             style="color:#185FA5; border-color:#B5D4F4;">
-            View Details
-          </a>
+          <div class="flex gap-2">
+            <button type="button"
+                    class="flex-1 text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white text-gray-700 border-gray-200"
+                    x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
+              Edit
+            </button>
+            <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
+               class="flex-1 text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white"
+               style="color:#185FA5; border-color:#B5D4F4;">
+              View Details
+            </a>
+          </div>
         </div>
       @empty
         <div class="p-6 text-center">
@@ -290,6 +304,7 @@
   </div>
 
   @include('filament.physio.patients.partials.create-case-modal')
+  @include('filament.physio.patients.partials.edit-case-modal')
 
 </div>
 </x-filament::page>

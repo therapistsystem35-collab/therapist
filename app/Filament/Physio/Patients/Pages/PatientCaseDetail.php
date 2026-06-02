@@ -24,9 +24,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
-use App\Domains\Templates\DTO\CreateFormEntryData;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
+use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -38,7 +36,7 @@ class PatientCaseDetail extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use DecryptsRouteIds;
-    use ManagesTemplateAssessments;
+    use ManagesPhysicalExamination;
     use WithFileUploads;
 
     public string $encryptedPatientId = '';
@@ -168,7 +166,7 @@ class PatientCaseDetail extends Page
         $this->caseId = (int) $case->id;
 
         $this->initCaseEditFields($case);
-        $this->initializeAssessments();
+        $this->initializePhysicalExamination();
     }
 
     /**
@@ -223,28 +221,6 @@ class PatientCaseDetail extends Page
         }
 
         return app(ISessionService::class)->listForCase($this->caseId);
-    }
-
-    protected function assessmentLevel(): string
-    {
-        return 'case';
-    }
-
-    protected function fetchAssessments(): EloquentCollection
-    {
-        return app(IFormEntryService::class)->listForCase($this->caseId);
-    }
-
-    protected function buildFormEntryData(): CreateFormEntryData
-    {
-        return new CreateFormEntryData(
-            templateId: (int) $this->selectedTemplateId,
-            therapistId: (int) auth()->id(),
-            patientUserId: (int) $this->patient->user_id,
-            injuryId: $this->caseId,
-            sessionId: null,
-            answers: $this->formAnswers,
-        );
     }
 
     public function initCaseEditFields(?Injury $case = null): void
