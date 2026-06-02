@@ -94,6 +94,32 @@ class PatientProfile extends Page
 
     public ?string $profileForm_father_name = null;
 
+    public ?string $profileForm_emergency_contact_name = null;
+
+    public ?string $profileForm_emergency_contact_relation = null;
+
+    public ?string $profileForm_workplace = null;
+
+    public ?string $profileForm_work_phone = null;
+
+    public ?string $profileForm_insurance_provider = null;
+
+    public ?string $profileForm_insurance_holder_name = null;
+
+    public ?string $profileForm_insurance_phone = null;
+
+    public ?string $profileForm_pmh = null;
+
+    public ?string $profileForm_family_history = null;
+
+    public ?string $profileForm_general_health_status = null;
+
+    public ?string $profileForm_activities_personal = null;
+
+    public ?string $profileForm_activities_work = null;
+
+    public ?string $profileForm_activities_devices = null;
+
     public ?string $profileForm_first_visit_date = null;
 
     public ?string $profileForm_reffered_by = null;
@@ -242,6 +268,9 @@ class PatientProfile extends Page
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
         $this->profileForm_note = $patient->note;
+        $this->profileForm_pmh = $patient->pmh;
+        $this->profileForm_family_history = $patient->family_history;
+        $this->profileForm_general_health_status = $patient->general_health_status;
     }
 
     private function fillPatientInfoPropertiesFromPatient(Patient $patient): void
@@ -276,6 +305,16 @@ class PatientProfile extends Page
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
         $this->form_blood_type = $patient->blood_type;
+        $this->profileForm_emergency_contact_name = $patient->emergency_contact_name;
+        $this->profileForm_emergency_contact_relation = $patient->emergency_contact_relation;
+        $this->profileForm_workplace = $patient->workplace;
+        $this->profileForm_work_phone = $patient->work_phone;
+        $this->profileForm_insurance_provider = $patient->insurance_provider;
+        $this->profileForm_insurance_holder_name = $patient->insurance_holder_name;
+        $this->profileForm_insurance_phone = $patient->insurance_phone;
+        $this->profileForm_activities_personal = $patient->activities_personal;
+        $this->profileForm_activities_work = $patient->activities_work;
+        $this->profileForm_activities_devices = $patient->activities_devices;
 
         // Email is editable only when `users.email` is null. When already
         // set we still leave the form property empty — the input is never
@@ -317,6 +356,19 @@ class PatientProfile extends Page
             'nb_children' => $nbChildren,
             'first_visit_date' => $this->profileForm_first_visit_date ?? '',
             'email' => $this->profileForm_email,
+            'emergency_contact_name' => $this->profileForm_emergency_contact_name,
+            'emergency_contact_relation' => $this->profileForm_emergency_contact_relation,
+            'workplace' => $this->profileForm_workplace,
+            'work_phone' => $this->profileForm_work_phone,
+            'insurance_provider' => $this->profileForm_insurance_provider,
+            'insurance_holder_name' => $this->profileForm_insurance_holder_name,
+            'insurance_phone' => $this->profileForm_insurance_phone,
+            'pmh' => $this->profileForm_pmh,
+            'family_history' => $this->profileForm_family_history,
+            'general_health_status' => $this->profileForm_general_health_status,
+            'activities_personal' => $this->profileForm_activities_personal,
+            'activities_work' => $this->profileForm_activities_work,
+            'activities_devices' => $this->profileForm_activities_devices,
         ]);
     }
 
@@ -607,6 +659,7 @@ class PatientProfile extends Page
         $this->normalizeNbChildrenForForm();
         $this->normalizeOptionalInternationalPhone('phone');
         $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeOptionalInternationalPhone('work_phone');
         $this->normalizeNationalityPresetForForm();
 
         // Email rule is conditional: only enforced when the existing
@@ -643,6 +696,9 @@ class PatientProfile extends Page
         $this->profileForm_reffered_by = $patient->reffered_by;
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
+        $this->profileForm_pmh = $patient->pmh;
+        $this->profileForm_family_history = $patient->family_history;
+        $this->profileForm_general_health_status = $patient->general_health_status;
         $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::referralRules()));
     }
 
@@ -666,6 +722,48 @@ class PatientProfile extends Page
         $this->editingReferral = false;
 
         $this->dispatch('notify', message: 'Referral & diagnosis saved.');
+    }
+
+    public function saveInsurance(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::insuranceRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileDetails($patient);
+
+        $this->dispatch('notify', message: 'Insurance saved.');
+    }
+
+    public function saveActivities(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::activitiesRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileDetails($patient);
+
+        $this->dispatch('notify', message: 'Activities saved.');
     }
 
     public function editNote(): void
@@ -954,6 +1052,19 @@ class PatientProfile extends Page
             // also enforces this — the two layers stack so neither alone
             // is a single point of failure.
             email: $this->canEditEmail ? $this->emptyToNullString($f['email'] ?? null) : null,
+            emergencyContactName: $this->emptyToNullString($f['emergency_contact_name'] ?? null),
+            emergencyContactRelation: $this->emptyToNullString($f['emergency_contact_relation'] ?? null),
+            workplace: $this->emptyToNullString($f['workplace'] ?? null),
+            workPhone: $this->emptyToNullString($f['work_phone'] ?? null),
+            insuranceProvider: $this->emptyToNullString($f['insurance_provider'] ?? null),
+            insuranceHolderName: $this->emptyToNullString($f['insurance_holder_name'] ?? null),
+            insurancePhone: $this->emptyToNullString($f['insurance_phone'] ?? null),
+            pmh: $this->emptyToNullString($f['pmh'] ?? null),
+            familyHistory: $this->emptyToNullString($f['family_history'] ?? null),
+            generalHealthStatus: $this->emptyToNullString($f['general_health_status'] ?? null),
+            activitiesPersonal: $this->emptyToNullString($f['activities_personal'] ?? null),
+            activitiesWork: $this->emptyToNullString($f['activities_work'] ?? null),
+            activitiesDevices: $this->emptyToNullString($f['activities_devices'] ?? null),
         );
     }
 

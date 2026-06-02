@@ -44,6 +44,19 @@ class Patient extends Model
         'first_visit_date',
         'note',
         'blood_type',
+        'emergency_contact_name',
+        'emergency_contact_relation',
+        'workplace',
+        'work_phone',
+        'insurance_provider',
+        'insurance_holder_name',
+        'insurance_phone',
+        'pmh',
+        'family_history',
+        'general_health_status',
+        'activities_personal',
+        'activities_work',
+        'activities_devices',
     ];
 
     protected function casts(): array

@@ -25,76 +25,6 @@
         href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
     >
 
-    <style>
-        /* ── page shell ── */
-        .pp-page { background: #f9fafb; min-height: 100vh; padding: 24px 32px; }
-        /* ── top header ── */
-        .pp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
-        /* ── cards ── */
-        .pp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
-        .pp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-        /* ── section typography ── */
-        .pp-section-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9CA3AF; margin: 0; }
-        .pp-section-sub { font-size: 12px; color: #b0b7c3; margin: 3px 0 0; }
-        /* ── field display ── */
-        .pp-field-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #b0b7c3; margin-bottom: 3px; }
-        .pp-field-value { font-size: 14px; color: #111827; font-weight: 400; line-height: 1.45; }
-        .pp-field-empty { font-size: 14px; color: #d1d5db; }
-        /* ── badges ── */
-        .pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #dbeafe; color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
-        .pp-meta-tag { font-size: 12px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 99px; padding: 3px 11px; color: #374151; white-space: nowrap; }
-        .pp-badge-active { font-size: 11px; font-weight: 600; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
-        .pp-badge-inactive { font-size: 11px; font-weight: 600; background: #f3f4f6; color: #6b7280; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
-        /* ── buttons ── */
-        .pp-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
-        .pp-btn-primary:hover { background: #1e40af; }
-        .pp-btn-secondary { font-size: 13px; color: #374151; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
-        .pp-btn-secondary:hover { background: #f9fafb; }
-        .pp-btn-link { font-size: 13px; color: #6b7280; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
-        .pp-btn-link:hover { color: #374151; }
-        .pp-btn-edit { font-size: 12px; font-weight: 500; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s; }
-        .pp-btn-edit:hover { background: #f3f4f6; }
-        .pp-btn-cancel { font-size: 13px; color: #6b7280; background: none; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-        .pp-btn-cancel:hover { background: #f9fafb; }
-        /* ── grids ── */
-        .pp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }
-        .pp-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 24px; }
-        /* ── stat strip ── */
-        .pp-stat-tile { background: #f9fafb; border-radius: 10px; padding: 14px 18px; border: 1px solid #f3f4f6; }
-        .pp-stat-label { font-size: 10px; font-weight: 700; color: #b0b7c3; text-transform: uppercase; letter-spacing: .07em; margin: 0 0 6px; }
-        .pp-stat-value { font-size: 15px; font-weight: 600; color: #111827; margin: 0; }
-        /* ── misc ── */
-        .pp-divider { border: none; border-top: 1px solid #f3f4f6; margin: 18px 0; }
-        .pp-more-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-        /* ── folder cards ── */
-        .pp-folder-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-        .pp-folder { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; cursor: pointer; transition: box-shadow .12s, background .1s; text-decoration: none; color: inherit; display: block; width: 100%; text-align: left; }
-        .pp-folder:hover { background: #f9fafb; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-        .pp-folder-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; font-size: 20px; }
-        /* ── form inputs ── */
-        .pp-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #111827; background: #fff; outline: none; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
-        .pp-inp:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.1); }
-        .pp-inp-label { display: block; font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
-        /* ── table ── */
-        .pp-table { width: 100%; border-collapse: collapse; }
-        .pp-table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #b0b7c3; padding: 8px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #fafafa; }
-        .pp-table td { font-size: 13px; padding: 11px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-        .pp-table tr:last-child td { border-bottom: none; }
-        .pp-table tr:hover td { background: #f9fafb; }
-        /* ── form action row ── */
-        .pp-form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f3f4f6; }
-        /* ── notice banner ── */
-        .pp-notice { font-size: 11px; color: #9ca3af; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
-        /* ── responsive ── */
-        @media (max-width: 768px) {
-            .pp-page { padding: 14px 16px; }
-            .pp-grid-2, .pp-grid-3 { grid-template-columns: 1fr; }
-            .pp-folder-grid { grid-template-columns: 1fr 1fr; }
-            .pp-header { flex-direction: column; align-items: stretch; gap: 12px; }
-            .pp-stat-tile { padding: 12px 14px; }
-        }
-        @media (max-width: 480px) { .pp-folder-grid { grid-template-columns: 1fr; } }
-    </style>
 
     <div
         class="patients-page page-container pp-page p-4! md:px-8! md:py-6!"
@@ -187,6 +117,10 @@
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
                 $patientsListUrl = \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio');
+                $casesUrl = \Filament\Facades\Filament::getUrl().'/patients/cases?patient_id='.rawurlencode($this->encryptedPatientId);
+                $activeCasesCount = $cases->where('status', 'active')->count();
+                $totalCasesCount  = $cases->count();
+                $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
             @endphp
 
             <div
@@ -237,48 +171,90 @@
                     <button type="button" class="pp-btn-primary" x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
                         <i class="ti ti-plus" style="font-size:14px;" aria-hidden="true"></i> New case
                     </button>
-                </div>
-            </div>
-
-            {{-- secondary actions --}}
-            <div class="pp-more-actions">
-                <button type="button" class="pp-btn-link" x-on:click="openExportModal()">
-                    <i class="ti ti-download" style="font-size:14px;" aria-hidden="true"></i> Export record
-                </button>
-                <button type="button" class="pp-btn-link" style="color:#dc2626;" x-on:click="openDeletePatientModal()">
-                    <i class="ti ti-trash" style="font-size:14px;" aria-hidden="true"></i> Delete patient
-                </button>
-            </div>
-
-            {{-- stat strip --}}
-            <div class="pp-grid-3" style="margin-bottom:16px;">
-                <div class="pp-stat-tile">
-                    <p class="pp-stat-label">Last session</p>
-                    <p class="pp-stat-value">{{ $lastSession?->session_date?->format('M d, Y') ?? '—' }}</p>
-                </div>
-                <div class="pp-stat-tile">
-                    <p class="pp-stat-label">Next appointment</p>
-                    <p class="pp-stat-value">{{ $nextAppointment?->date?->format('M d, Y') ?? '—' }}</p>
-                </div>
-                <div class="pp-stat-tile">
-                    <p class="pp-stat-label">Quick actions</p>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
-                        <a href="{{ $clinicalNotesUrl }}" class="pp-btn-secondary" style="font-size:11px;padding:4px 10px;text-decoration:none;">
-                            <i class="ti ti-notes" style="font-size:12px;" aria-hidden="true"></i> Add note
-                        </a>
-                        <a href="{{ $patientFilesUrl }}" class="pp-btn-secondary" style="font-size:11px;padding:4px 10px;text-decoration:none;">
-                            <i class="ti ti-upload" style="font-size:12px;" aria-hidden="true"></i> Upload file
-                        </a>
-                        <button type="button" class="pp-btn-secondary" style="font-size:11px;padding:4px 10px;" wire:click="openBookingPanel">
-                            <i class="ti ti-calendar-plus" style="font-size:12px;" aria-hidden="true"></i> Schedule
+                    {{-- ⋯ overflow menu --}}
+                    <div class="pp-overflow-menu" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
+                        <button
+                            type="button"
+                            class="pp-overflow-btn"
+                            x-on:click="open = !open"
+                            aria-label="More actions"
+                            :aria-expanded="open"
+                        >
+                            <i class="ti ti-dots-vertical" aria-hidden="true"></i>
                         </button>
+                        <div
+                            class="pp-dropdown"
+                            x-show="open"
+                            x-cloak
+                            x-on:click.outside="open = false"
+                            x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="opacity-0 scale-95"
+                            x-transition:enter-end="opacity-100 scale-100"
+                        >
+                            <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
+                                <i class="ti ti-download" style="font-size:14px;" aria-hidden="true"></i> Export record
+                            </button>
+                            <hr class="pp-dropdown-sep">
+                            <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
+                                <i class="ti ti-trash" style="font-size:14px;" aria-hidden="true"></i> Delete patient
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
+            {{-- stat strip --}}
+            <div class="pp-grid-3" style="margin-bottom:16px;">
+                {{-- Last session --}}
+                @if ($lastSession)
+                    <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link" style="display:block;text-decoration:none;color:inherit;">
+                        <p class="pp-stat-label">Last session</p>
+                        <p class="pp-stat-value">{{ $lastSession->session_date->format('M d, Y') }}</p>
+                    </a>
+                @else
+                    <div class="pp-stat-tile">
+                        <p class="pp-stat-label">Last session</p>
+                        <p class="pp-stat-value" style="color:#d1d5db;">No sessions yet</p>
+                    </div>
+                @endif
+
+                {{-- Next appointment --}}
+                <div class="pp-stat-tile">
+                    <p class="pp-stat-label">Next appointment</p>
+                    @if ($nextAppointment)
+                        <p class="pp-stat-value">
+                            {{ $nextAppointment->date->format('M d, Y') }}
+                            @if ($nextApptTime)
+                                <span style="font-size:12px;font-weight:400;color:#6b7280;">&nbsp;· {{ $nextApptTime }}</span>
+                            @endif
+                        </p>
+                    @else
+                        <p class="pp-stat-value" style="color:#d1d5db;">Not scheduled</p>
+                        <button type="button" class="pp-stat-cta" wire:click="openBookingPanel">
+                            <i class="ti ti-calendar-plus" style="font-size:11px;" aria-hidden="true"></i> Book now
+                        </button>
+                    @endif
+                </div>
+
+                {{-- Active cases --}}
+                <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link" style="display:block;text-decoration:none;color:inherit;">
+                    <p class="pp-stat-label">Active cases</p>
+                    @if ($totalCasesCount > 0)
+                        <p class="pp-stat-value">
+                            {{ $activeCasesCount }}
+                            @if ($totalCasesCount !== $activeCasesCount)
+                                <span style="font-size:12px;font-weight:400;color:#6b7280;">&nbsp;/ {{ $totalCasesCount }} total</span>
+                            @endif
+                        </p>
+                    @else
+                        <p class="pp-stat-value" style="color:#d1d5db;">No cases yet</p>
+                    @endif
+                </a>
+            </div>
+
             {{-- ═══ A. Identity & Contact ═══ --}}
             <div id="section-patient-info" class="pp-card"
-                 x-data="{ editing: false, emerName: '', emerRelation: '' }"
+                 x-data="{ editing: false }"
                  x-on:notify.window="if ($event.detail.message === 'Patient info saved successfully.') editing = false">
 
                 <div class="pp-card-head">
@@ -339,13 +315,11 @@
                     <div class="pp-grid-3">
                         <div>
                             <p class="pp-field-label">Contact name</p>
-                            <p class="pp-field-value" x-show="emerName" x-text="emerName" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!emerName">—</p>
+                            <p class="{{ $patient->emergency_contact_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->emergency_contact_name ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Relationship</p>
-                            <p class="pp-field-value" x-show="emerRelation" x-text="emerRelation" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!emerRelation">—</p>
+                            <p class="{{ $patient->emergency_contact_relation ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->emergency_contact_relation ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Family tel.</p>
@@ -429,12 +403,14 @@
                     <p class="pp-section-label" style="margin:20px 0 12px;">Emergency contact</p>
                     <div class="pp-grid-3">
                         <div>
-                            <label class="pp-inp-label">Contact name</label>
-                            <input type="text" class="pp-inp" x-model="emerName" placeholder="Full name">
+                            <label class="pp-inp-label" for="pi-emer-name">Contact name</label>
+                            <input id="pi-emer-name" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_name" placeholder="Full name">
+                            @error('profileForm.emergency_contact_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label class="pp-inp-label">Relationship</label>
-                            <input type="text" class="pp-inp" x-model="emerRelation" placeholder="e.g. Father, Sibling">
+                            <label class="pp-inp-label" for="pi-emer-relation">Relationship</label>
+                            <input id="pi-emer-relation" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_relation" placeholder="e.g. Father, Sibling">
+                            @error('profileForm.emergency_contact_relation')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
@@ -453,7 +429,7 @@
 
             {{-- ═══ B. Social & Background ═══ --}}
             <div class="pp-card" id="section-social"
-                 x-data="{ editing: false, workPhone: '', workplace: '' }"
+                 x-data="{ editing: false }"
                  x-on:notify.window="if ($event.detail.message === 'Patient info saved successfully.') editing = false">
 
                 <div class="pp-card-head">
@@ -499,13 +475,11 @@
                         </div>
                         <div>
                             <p class="pp-field-label">Workplace / Employer</p>
-                            <p class="pp-field-value" x-show="workplace" x-text="workplace" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!workplace">—</p>
+                            <p class="{{ $patient->workplace ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->workplace ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Work phone</p>
-                            <p class="pp-field-value" x-show="workPhone" x-text="workPhone" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!workPhone">—</p>
+                            <p class="{{ $patient->work_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->work_phone ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Patient email</p>
@@ -563,11 +537,13 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="so-workplace">Workplace / Employer</label>
-                            <input id="so-workplace" type="text" class="pp-inp" x-model="workplace" placeholder="Company or employer name">
+                            <input id="so-workplace" type="text" class="pp-inp" wire:model="profileForm_workplace" placeholder="Company or employer name">
+                            @error('profileForm.workplace')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="pp-inp-label" for="so-work-phone">Work phone</label>
-                            <input id="so-work-phone" type="tel" class="pp-inp" x-model="workPhone" placeholder="+961…">
+                            <input id="so-work-phone" type="tel" class="pp-inp" wire:model="profileForm_work_phone" placeholder="+961…">
+                            @error('profileForm.work_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         @if ($this->canEditEmail)
                             <div>
@@ -595,7 +571,8 @@
 
             {{-- ═══ C. Insurance ═══ --}}
             <div class="pp-card"
-                 x-data="{ editing: false, provider: '', holderName: '', insPhone: '' }">
+                 x-data="{ editing: false }"
+                 x-on:notify.window="if ($event.detail.message === 'Insurance saved.') editing = false">
 
                 <div class="pp-card-head">
                     <p class="pp-section-label">Insurance</p>
@@ -609,18 +586,15 @@
                     <div class="pp-grid-3">
                         <div>
                             <p class="pp-field-label">Insurance provider</p>
-                            <p class="pp-field-value" x-show="provider" x-text="provider" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!provider">—</p>
+                            <p class="{{ $patient->insurance_provider ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->insurance_provider ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Holder name</p>
-                            <p class="pp-field-value" x-show="holderName" x-text="holderName" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!holderName">—</p>
+                            <p class="{{ $patient->insurance_holder_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->insurance_holder_name ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Insurance tel.</p>
-                            <p class="pp-field-value" x-show="insPhone" x-text="insPhone" style="margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!insPhone">—</p>
+                            <p class="{{ $patient->insurance_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->insurance_phone ?: '—' }}</p>
                         </div>
                     </div>
                 </div>
@@ -630,26 +604,31 @@
                     <div class="pp-grid-3">
                         <div>
                             <label class="pp-inp-label" for="ins-provider">Insurance provider</label>
-                            <input id="ins-provider" type="text" class="pp-inp" x-model="provider" placeholder="e.g. NSSF, Allianz, AXA">
+                            <input id="ins-provider" type="text" class="pp-inp" wire:model="profileForm_insurance_provider" placeholder="e.g. NSSF, Allianz, AXA">
+                            @error('profileForm.insurance_provider')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="pp-inp-label" for="ins-holder">Holder name</label>
-                            <input id="ins-holder" type="text" class="pp-inp" x-model="holderName" placeholder="Full name on policy">
+                            <input id="ins-holder" type="text" class="pp-inp" wire:model="profileForm_insurance_holder_name" placeholder="Full name on policy">
+                            @error('profileForm.insurance_holder_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                            <input id="ins-phone" type="tel" class="pp-inp" x-model="insPhone" placeholder="+961…">
+                            <input id="ins-phone" type="tel" class="pp-inp" wire:model="profileForm_insurance_phone" placeholder="+961…">
+                            @error('profileForm.insurance_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                     </div>
                     <div class="pp-form-actions">
-                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false">Done</button>
+                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false">Cancel</button>
+                        <button type="button" class="pp-btn-primary" wire:click="saveInsurance" wire:loading.attr="disabled" wire:target="saveInsurance">
+                            <x-loading.busy-button wire-target="saveInsurance" idle-label="Save changes" busy-label="Saving…" />
+                        </button>
                     </div>
                 </div>
             </div>
 
             {{-- ═══ D. Referral & Clinical Intake ═══ --}}
-            {{-- x-data persists Alpine state (PMH / FH / GHS) across Livewire re-renders --}}
-            <div class="pp-card" x-data="{ pmh: '', fh: '', ghs: '' }">
+            <div class="pp-card">
                 <div class="pp-card-head">
                     <p class="pp-section-label">Referral &amp; Clinical Intake</p>
                     @if (! $this->editingReferral)
@@ -682,20 +661,17 @@
 
                     <div style="margin-bottom:14px;">
                         <p class="pp-field-label">PMH — Past medical history</p>
-                        <p class="pp-field-value" x-show="pmh" x-text="pmh" style="white-space:pre-wrap;line-height:1.6;margin:0;"></p>
-                        <p class="pp-field-empty" x-show="!pmh">—</p>
+                        <p class="{{ $patient->pmh ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.6;">{{ $patient->pmh ?: '—' }}</p>
                     </div>
 
                     <div style="margin-bottom:14px;">
                         <p class="pp-field-label">FH — Family history</p>
-                        <p class="pp-field-value" x-show="fh" x-text="fh" style="white-space:pre-wrap;line-height:1.6;margin:0;"></p>
-                        <p class="pp-field-empty" x-show="!fh">—</p>
+                        <p class="{{ $patient->family_history ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.6;">{{ $patient->family_history ?: '—' }}</p>
                     </div>
 
                     <div style="margin-bottom:16px;">
                         <p class="pp-field-label">GHS — General health status</p>
-                        <p class="pp-field-value" x-show="ghs" x-text="ghs" style="white-space:pre-wrap;line-height:1.6;margin:0;"></p>
-                        <p class="pp-field-empty" x-show="!ghs">—</p>
+                        <p class="{{ $patient->general_health_status ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.6;">{{ $patient->general_health_status ?: '—' }}</p>
                     </div>
 
                     <hr class="pp-divider">
@@ -729,17 +705,20 @@
 
                     <div style="margin-bottom:14px;">
                         <label class="pp-inp-label" for="rf-pmh">PMH — Past medical history</label>
-                        <textarea id="rf-pmh" rows="3" class="pp-inp" x-model="pmh" placeholder="Previous conditions, illnesses, hospitalizations…"></textarea>
+                        <textarea id="rf-pmh" rows="3" class="pp-inp" wire:model="profileForm_pmh" placeholder="Previous conditions, illnesses, hospitalizations…"></textarea>
+                        @error('profileForm.pmh')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                     </div>
 
                     <div style="margin-bottom:14px;">
                         <label class="pp-inp-label" for="rf-fh">FH — Family history</label>
-                        <textarea id="rf-fh" rows="2" class="pp-inp" x-model="fh" placeholder="Relevant family medical history…"></textarea>
+                        <textarea id="rf-fh" rows="2" class="pp-inp" wire:model="profileForm_family_history" placeholder="Relevant family medical history…"></textarea>
+                        @error('profileForm.family_history')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                     </div>
 
                     <div style="margin-bottom:16px;">
                         <label class="pp-inp-label" for="rf-ghs">GHS — General health status</label>
-                        <textarea id="rf-ghs" rows="2" class="pp-inp" x-model="ghs" placeholder="Smoking, alcohol use, chronic conditions summary…"></textarea>
+                        <textarea id="rf-ghs" rows="2" class="pp-inp" wire:model="profileForm_general_health_status" placeholder="Smoking, alcohol use, chronic conditions summary…"></textarea>
+                        @error('profileForm.general_health_status')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                     </div>
 
                     <hr class="pp-divider">
@@ -761,7 +740,8 @@
 
             {{-- ═══ D2. Activities ═══ --}}
             <div class="pp-card"
-                 x-data="{ editing: false, actPersonal: '', actWork: '', actDevices: '' }">
+                 x-data="{ editing: false }"
+                 x-on:notify.window="if ($event.detail.message === 'Activities saved.') editing = false">
                 <div class="pp-card-head">
                     <p class="pp-section-label">Activities</p>
                     <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
@@ -774,18 +754,15 @@
                     <div class="pp-grid-3">
                         <div>
                             <p class="pp-field-label">Personal activities</p>
-                            <p class="pp-field-value" x-show="actPersonal" x-text="actPersonal" style="white-space:pre-wrap;line-height:1.55;margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!actPersonal">—</p>
+                            <p class="{{ $patient->activities_personal ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $patient->activities_personal ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Occupational / Work activities</p>
-                            <p class="pp-field-value" x-show="actWork" x-text="actWork" style="white-space:pre-wrap;line-height:1.55;margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!actWork">—</p>
+                            <p class="{{ $patient->activities_work ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $patient->activities_work ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Assistive / Adaptive devices</p>
-                            <p class="pp-field-value" x-show="actDevices" x-text="actDevices" style="white-space:pre-wrap;line-height:1.55;margin:0;"></p>
-                            <p class="pp-field-empty" x-show="!actDevices">—</p>
+                            <p class="{{ $patient->activities_devices ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $patient->activities_devices ?: '—' }}</p>
                         </div>
                     </div>
                 </div>
@@ -795,19 +772,25 @@
                     <div class="pp-grid-3">
                         <div>
                             <label class="pp-inp-label" for="act-personal">Personal activities</label>
-                            <textarea id="act-personal" rows="3" class="pp-inp" x-model="actPersonal" placeholder="Daily living activities, hobbies, sports…"></textarea>
+                            <textarea id="act-personal" rows="3" class="pp-inp" wire:model="profileForm_activities_personal" placeholder="Daily living activities, hobbies, sports…"></textarea>
+                            @error('profileForm.activities_personal')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="pp-inp-label" for="act-work">Occupational / Work activities</label>
-                            <textarea id="act-work" rows="3" class="pp-inp" x-model="actWork" placeholder="Job tasks, physical demands, posture…"></textarea>
+                            <textarea id="act-work" rows="3" class="pp-inp" wire:model="profileForm_activities_work" placeholder="Job tasks, physical demands, posture…"></textarea>
+                            @error('profileForm.activities_work')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="pp-inp-label" for="act-devices">Assistive / Adaptive devices</label>
-                            <textarea id="act-devices" rows="3" class="pp-inp" x-model="actDevices" placeholder="Cane, wheelchair, orthotics, hearing aid…"></textarea>
+                            <textarea id="act-devices" rows="3" class="pp-inp" wire:model="profileForm_activities_devices" placeholder="Cane, wheelchair, orthotics, hearing aid…"></textarea>
+                            @error('profileForm.activities_devices')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                     </div>
                     <div class="pp-form-actions">
-                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false">Done</button>
+                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false">Cancel</button>
+                        <button type="button" class="pp-btn-primary" wire:click="saveActivities" wire:loading.attr="disabled" wire:target="saveActivities">
+                            <x-loading.busy-button wire-target="saveActivities" idle-label="Save changes" busy-label="Saving…" />
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1007,12 +990,6 @@
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Previous rehab records</p>
                     </a>
 
-                    <button type="button" class="pp-folder" onclick="window.location.href='{{ $clinicalNotesUrl }}'">
-                        <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-notes" style="color:#6b7280;" aria-hidden="true"></i></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Clinical Notes</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:#9ca3af;">0 notes</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Flagged &amp; general notes</p>
-                    </button>
 
                     <a href="{{ $patientFilesUrl }}" class="pp-folder">
                         <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-files" style="color:#6b7280;" aria-hidden="true"></i></div>

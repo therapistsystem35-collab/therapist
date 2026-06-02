@@ -139,6 +139,19 @@ class PatientService implements IPatientService
             'diagnosis' => $data->diagnosis,
             'referred_date' => $data->referredDate,
             'blood_type' => $data->bloodType,
+            'emergency_contact_name' => $data->emergencyContactName,
+            'emergency_contact_relation' => $data->emergencyContactRelation,
+            'workplace' => $data->workplace,
+            'work_phone' => $data->workPhone,
+            'insurance_provider' => $data->insuranceProvider,
+            'insurance_holder_name' => $data->insuranceHolderName,
+            'insurance_phone' => $data->insurancePhone,
+            'pmh' => $data->pmh,
+            'family_history' => $data->familyHistory,
+            'general_health_status' => $data->generalHealthStatus,
+            'activities_personal' => $data->activitiesPersonal,
+            'activities_work' => $data->activitiesWork,
+            'activities_devices' => $data->activitiesDevices,
         ];
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
