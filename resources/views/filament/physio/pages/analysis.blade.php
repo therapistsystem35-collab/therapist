@@ -45,19 +45,38 @@
                 x-data="{
                     exportLocked: false,
                     exportType: null,
+                    unlockTimer: null,
                     lockExports(type) {
                         if (this.exportLocked) {
                             return false;
                         }
                         this.exportLocked = true;
                         this.exportType = type;
-                        setTimeout(() => {
-                            this.exportLocked = false;
-                            this.exportType = null;
-                        }, 12000);
+                        clearTimeout(this.unlockTimer);
                         return true;
                     },
+                    unlockExports() {
+                        if (!this.exportLocked) {
+                            return;
+                        }
+                        clearTimeout(this.unlockTimer);
+                        this.unlockTimer = setTimeout(() => {
+                            this.exportLocked = false;
+                            this.exportType = null;
+                        }, 400);
+                    },
                 }"
+                x-init="
+                    if (!window.__analyticsExportUnlockHook) {
+                        window.__analyticsExportUnlockHook = true;
+                        Livewire.hook('commit', ({ succeed, fail }) => {
+                            const release = () => window.dispatchEvent(new CustomEvent('analytics-export-finished'));
+                            succeed(release);
+                            fail(release);
+                        });
+                    }
+                "
+                @analytics-export-finished.window="unlockExports()"
             >
                 <button type="button" class="analytics-btn-apply" wire:click="applyFilters">Apply</button>
                 <button
