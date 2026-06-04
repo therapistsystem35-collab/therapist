@@ -1,0 +1,572 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Analytics\Repositories;
+
+use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+class AnalyticsRepository implements IAnalyticsRepository
+{
+    private const INACTIVE_PATIENTS_TTL_SECONDS = 300;
+
+    public static function inactivePatientsCacheKey(int $therapistId): string
+    {
+        return "therapist:{$therapistId}:inactive_patients";
+    }
+
+    public function getStatCards(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+
+        $sessionsCompleted = AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->where('status', AppointmentStatus::Completed->value)
+            ->whereBetween('date', [$fromDate, $toDate])
+            ->count();
+
+        $totalPatients = Patient::query()
+            ->where('therapist_id', $therapistId)
+            ->count();
+
+        $newPatients = Patient::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->count();
+
+        $noshowRate = $this->calculateNoshowRate($therapistId, $fromDate, $toDate);
+
+        return [
+            'sessions_completed' => $sessionsCompleted,
+            'total_patients' => $totalPatients,
+            'new_patients' => $newPatients,
+            'noshow_rate' => $noshowRate,
+        ];
+    }
+
+    public function getPreviousPeriodStats(int $therapistId, Carbon $prevFrom, Carbon $prevTo): array
+    {
+        return $this->getStatCards($therapistId, $prevFrom, $prevTo);
+    }
+
+    public function getSessionsOverTime(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $groupByDay = $this->usesDailyPeriodBuckets($from, $to);
+
+        $query = AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereIn('status', [
+                AppointmentStatus::Completed->value,
+                AppointmentStatus::Cancelled->value,
+                AppointmentStatus::Missed->value,
+            ]);
+
+        if ($groupByDay) {
+            $rows = $query
+                ->select([
+                    DB::raw('date::date AS period_bucket'),
+                    'status',
+                    DB::raw('COUNT(*) AS total'),
+                ])
+                ->groupBy('period_bucket', 'status')
+                ->orderBy('period_bucket')
+                ->get();
+        } else {
+            $rows = $query
+                ->select([
+                    DB::raw("DATE_TRUNC('month', date) AS period_bucket"),
+                    'status',
+                    DB::raw('COUNT(*) AS total'),
+                ])
+                ->groupBy('period_bucket', 'status')
+                ->orderBy('period_bucket')
+                ->get();
+        }
+
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $bucket = Carbon::parse((string) $row->period_bucket);
+            $periodKey = $groupByDay ? $bucket->format('Y-m-d') : $bucket->format('Y-m');
+            $periodLabel = $groupByDay ? $bucket->format('M d') : $bucket->format('M Y');
+
+            $grouped[$periodKey] ??= [
+                'month_key' => $periodKey,
+                'month' => $periodLabel,
+                'period_label' => $periodLabel,
+                'completed' => 0,
+                'cancelled' => 0,
+                'noshow' => 0,
+            ];
+
+            $status = $row->status instanceof AppointmentStatus
+                ? $row->status->value
+                : (string) $row->status;
+
+            $count = (int) $row->total;
+
+            match ($status) {
+                AppointmentStatus::Completed->value => $grouped[$periodKey]['completed'] = $count,
+                AppointmentStatus::Cancelled->value => $grouped[$periodKey]['cancelled'] = $count,
+                AppointmentStatus::Missed->value => $grouped[$periodKey]['noshow'] = $count,
+                default => null,
+            };
+        }
+
+        return array_values($grouped);
+    }
+
+    public function getBookedVsCompleted(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+        $cancelled = AppointmentStatus::Cancelled->value;
+        $completedStatus = AppointmentStatus::Completed->value;
+        $groupByDay = $this->usesDailyPeriodBuckets($from, $to);
+
+        $base = AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$fromDate, $toDate]);
+
+        $rows = $groupByDay
+            ? (clone $base)
+                ->select([
+                    DB::raw('date::date AS period_bucket'),
+                    DB::raw("SUM(CASE WHEN status != '{$cancelled}' THEN 1 ELSE 0 END) AS booked"),
+                    DB::raw("SUM(CASE WHEN status = '{$completedStatus}' THEN 1 ELSE 0 END) AS completed"),
+                ])
+                ->groupBy('period_bucket')
+                ->orderBy('period_bucket')
+                ->get()
+            : (clone $base)
+                ->select([
+                    DB::raw("DATE_TRUNC('month', date) AS period_bucket"),
+                    DB::raw("SUM(CASE WHEN status != '{$cancelled}' THEN 1 ELSE 0 END) AS booked"),
+                    DB::raw("SUM(CASE WHEN status = '{$completedStatus}' THEN 1 ELSE 0 END) AS completed"),
+                ])
+                ->groupBy('period_bucket')
+                ->orderBy('period_bucket')
+                ->get();
+
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $periodKey = $this->periodKeyFromBucket((string) $row->period_bucket, $groupByDay);
+            $grouped[$periodKey] = [
+                'booked' => (int) $row->booked,
+                'completed' => (int) $row->completed,
+            ];
+        }
+
+        return $this->fillPeriodSeries($from, $to, $grouped, ['booked', 'completed']);
+    }
+
+    public function getAppointmentStatusBreakdown(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $rows = AppointmentSchedule::query()
+            ->select(['status', DB::raw('COUNT(*) AS total')])
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('status')
+            ->get();
+
+        $breakdown = [
+            'completed' => 0,
+            'cancelled' => 0,
+            'noshow' => 0,
+            'scheduled' => 0,
+        ];
+
+        foreach ($rows as $row) {
+            $status = $row->status instanceof AppointmentStatus
+                ? $row->status->value
+                : (string) $row->status;
+            $count = (int) $row->total;
+
+            match ($status) {
+                AppointmentStatus::Completed->value => $breakdown['completed'] = $count,
+                AppointmentStatus::Cancelled->value => $breakdown['cancelled'] = $count,
+                AppointmentStatus::Missed->value => $breakdown['noshow'] = $count,
+                AppointmentStatus::Scheduled->value => $breakdown['scheduled'] = $count,
+                default => null,
+            };
+        }
+
+        return $breakdown;
+    }
+
+    public function getCasesOpenedVsClosed(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+        $groupByDay = $this->usesDailyPeriodBuckets($from, $to);
+
+        $openedBucket = $groupByDay
+            ? 'injuries.injury_date::date'
+            : "DATE_TRUNC('month', injuries.injury_date)";
+
+        $closedBucket = $groupByDay
+            ? 'injuries.end_date::date'
+            : "DATE_TRUNC('month', injuries.end_date)";
+
+        $openedRows = $this->injuriesForTherapist($therapistId)
+            ->select([
+                DB::raw("{$openedBucket} AS period_bucket"),
+                DB::raw('COUNT(*) AS total'),
+            ])
+            ->whereNotNull('injuries.injury_date')
+            ->whereBetween('injuries.injury_date', [$fromDate, $toDate])
+            ->groupBy('period_bucket')
+            ->orderBy('period_bucket')
+            ->get();
+
+        $closedRows = $this->injuriesForTherapist($therapistId)
+            ->select([
+                DB::raw("{$closedBucket} AS period_bucket"),
+                DB::raw('COUNT(*) AS total'),
+            ])
+            ->whereNotNull('injuries.end_date')
+            ->whereBetween('injuries.end_date', [$fromDate, $toDate])
+            ->groupBy('period_bucket')
+            ->orderBy('period_bucket')
+            ->get();
+
+        $grouped = [];
+
+        foreach ($openedRows as $row) {
+            $periodKey = $this->periodKeyFromBucket((string) $row->period_bucket, $groupByDay);
+            $grouped[$periodKey] ??= ['opened' => 0, 'closed' => 0];
+            $grouped[$periodKey]['opened'] = (int) $row->total;
+        }
+
+        foreach ($closedRows as $row) {
+            $periodKey = $this->periodKeyFromBucket((string) $row->period_bucket, $groupByDay);
+            $grouped[$periodKey] ??= ['opened' => 0, 'closed' => 0];
+            $grouped[$periodKey]['closed'] = (int) $row->total;
+        }
+
+        return $this->fillPeriodSeries($from, $to, $grouped, ['opened', 'closed']);
+    }
+
+    public function getPeakHours(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $rows = AppointmentSchedule::query()
+            ->select([
+                DB::raw('EXTRACT(HOUR FROM time) AS hour_bucket'),
+                DB::raw('COUNT(*) AS total'),
+            ])
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->groupBy('hour_bucket')
+            ->orderBy('hour_bucket')
+            ->get();
+
+        return $rows->map(static fn ($row): array => [
+            'hour' => (int) $row->hour_bucket,
+            'count' => (int) $row->total,
+        ])->all();
+    }
+
+    public function getBodyAreas(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $rows = $this->injuriesForTherapist($therapistId)
+            ->select(['injuries.body_area', DB::raw('COUNT(*) AS total')])
+            ->whereNotNull('injuries.injury_date')
+            ->whereBetween('injuries.injury_date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotNull('injuries.body_area')
+            ->where('injuries.body_area', '!=', '')
+            ->groupBy('injuries.body_area')
+            ->orderByDesc('total')
+            ->limit(7)
+            ->get();
+
+        return $rows->map(static fn ($row): array => [
+            'body_area' => (string) $row->body_area,
+            'count' => (int) $row->total,
+        ])->all();
+    }
+
+    public function getCaseSeverity(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $rows = $this->injuriesForTherapist($therapistId)
+            ->select(['injuries.severity', DB::raw('COUNT(*) AS total')])
+            ->whereNotNull('injuries.injury_date')
+            ->whereBetween('injuries.injury_date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotNull('injuries.severity')
+            ->where('injuries.severity', '!=', '')
+            ->groupBy('injuries.severity')
+            ->get();
+
+        return $rows->map(static fn ($row): array => [
+            'severity' => (string) $row->severity,
+            'count' => (int) $row->total,
+        ])->all();
+    }
+
+    public function getAvgSessionsPerCase(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $baseQuery = WorkoutSession::query()
+            ->join('injuries', 'workout_sessions.injury_id', '=', 'injuries.id')
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistId)
+            ->whereBetween('workout_sessions.session_date', [$from->toDateString(), $to->toDateString()]);
+
+        $sessionCount = (int) (clone $baseQuery)->count('workout_sessions.id');
+        $caseCount = (int) (clone $baseQuery)->distinct('workout_sessions.injury_id')->count('workout_sessions.injury_id');
+
+        $average = $caseCount > 0
+            ? round($sessionCount / $caseCount, 1)
+            : 0.0;
+
+        $monthlyRows = WorkoutSession::query()
+            ->select([
+                DB::raw("DATE_TRUNC('month', workout_sessions.session_date) AS month_bucket"),
+                DB::raw('COUNT(workout_sessions.id) AS session_count'),
+                DB::raw('COUNT(DISTINCT workout_sessions.injury_id) AS case_count'),
+            ])
+            ->join('injuries', 'workout_sessions.injury_id', '=', 'injuries.id')
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistId)
+            ->whereBetween('workout_sessions.session_date', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('month_bucket')
+            ->orderBy('month_bucket')
+            ->get();
+
+        $monthly = $monthlyRows->map(static function ($row): array {
+            $caseCount = (int) $row->case_count;
+            $sessionCount = (int) $row->session_count;
+
+            return [
+                'month_key' => Carbon::parse((string) $row->month_bucket)->format('Y-m'),
+                'month' => Carbon::parse((string) $row->month_bucket)->format('M Y'),
+                'avg' => $caseCount > 0
+                    ? round($sessionCount / $caseCount, 1)
+                    : 0.0,
+            ];
+        })->all();
+
+        return [
+            'average' => $average,
+            'monthly' => $monthly,
+        ];
+    }
+
+    public function getCaseCompletionRate(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+
+        $closedThisPeriod = (int) $this->injuriesForTherapist($therapistId)
+            ->whereNotNull('injuries.end_date')
+            ->whereBetween('injuries.end_date', [$fromDate, $toDate])
+            ->count();
+
+        $totalActive = (int) $this->injuriesForTherapist($therapistId)
+            ->where('injuries.status', 'active')
+            ->count();
+
+        $caseloadInPeriod = (int) $this->injuriesForTherapist($therapistId)
+            ->where('injuries.injury_date', '<=', $toDate)
+            ->where(function ($query) use ($fromDate): void {
+                $query->whereNull('injuries.end_date')
+                    ->orWhere('injuries.end_date', '>=', $fromDate);
+            })
+            ->count();
+
+        $days = $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
+        $prevTo = $from->copy()->subDay()->endOfDay();
+        $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
+
+        $previousClosed = (int) $this->injuriesForTherapist($therapistId)
+            ->whereNotNull('injuries.end_date')
+            ->whereBetween('injuries.end_date', [$prevFrom->toDateString(), $prevTo->toDateString()])
+            ->count();
+
+        return [
+            'closed_this_period' => $closedThisPeriod,
+            'total_active' => $totalActive,
+            'caseload_in_period' => $caseloadInPeriod,
+            'previous_closed' => $previousClosed,
+        ];
+    }
+
+    public function getBusiestDays(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        $rows = AppointmentSchedule::query()
+            ->select([
+                DB::raw('EXTRACT(DOW FROM date) AS dow'),
+                DB::raw('COUNT(*) AS total'),
+            ])
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->groupBy('dow')
+            ->get();
+
+        return $rows->map(static fn ($row): array => [
+            'dow' => (int) $row->dow,
+            'count' => (int) $row->total,
+        ])->all();
+    }
+
+    public function getInactivePatients(int $therapistId): array
+    {
+        return Cache::remember(
+            self::inactivePatientsCacheKey($therapistId),
+            self::INACTIVE_PATIENTS_TTL_SECONDS,
+            fn (): array => $this->fetchInactivePatients($therapistId),
+        );
+    }
+
+    private function fetchInactivePatients(int $therapistId): array
+    {
+        $cutoff = Carbon::today()->subDays(30);
+
+        return Patient::query()
+            ->with(['user'])
+            ->withCount([
+                'injuries as open_cases_count' => static fn ($query) => $query->where('status', 'active'),
+            ])
+            ->withMax([
+                'appointments as last_session_date' => static fn ($query) => $query->where(
+                    'status',
+                    AppointmentStatus::Completed->value,
+                ),
+            ], 'date')
+            ->where('therapist_id', $therapistId)
+            ->whereHas(
+                'injuries',
+                static fn ($query) => $query->where('status', 'active'),
+            )
+            ->get()
+            ->filter(function (Patient $patient) use ($cutoff): bool {
+                $lastActivity = $patient->last_session_date !== null
+                    ? Carbon::parse((string) $patient->last_session_date)->startOfDay()
+                    : Carbon::parse((string) $patient->created_at)->startOfDay();
+
+                return $lastActivity->lt($cutoff);
+            })
+            ->sortBy(function (Patient $patient): string {
+                $lastActivity = $patient->last_session_date !== null
+                    ? Carbon::parse((string) $patient->last_session_date)->toDateString()
+                    : Carbon::parse((string) $patient->created_at)->toDateString();
+
+                return $lastActivity;
+            })
+            ->take(10)
+            ->map(function (Patient $patient): array {
+                $lastCompleted = $patient->last_session_date !== null
+                    ? Carbon::parse((string) $patient->last_session_date)->startOfDay()
+                    : null;
+
+                $lastActivity = $lastCompleted
+                    ?? Carbon::parse((string) $patient->created_at)->startOfDay();
+
+                return [
+                    'patient_id' => (int) $patient->id,
+                    'full_name' => $patient->fullName(),
+                    'initials' => $patient->initials(),
+                    'file_no' => $patient->file_no !== null ? (string) $patient->file_no : null,
+                    'last_session_date' => $lastCompleted?->format('M j, Y'),
+                    'days_inactive' => (int) $lastActivity->diffInDays(Carbon::today()),
+                    'open_cases_count' => (int) $patient->open_cases_count,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function injuriesForTherapist(int $therapistId)
+    {
+        return Injury::query()
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistId);
+    }
+
+    private function usesDailyPeriodBuckets(Carbon $from, Carbon $to): bool
+    {
+        return $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1 <= 31;
+    }
+
+    private function periodKeyFromBucket(string $bucket, bool $groupByDay): string
+    {
+        $parsed = Carbon::parse($bucket);
+
+        return $groupByDay ? $parsed->format('Y-m-d') : $parsed->format('Y-m');
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $grouped
+     * @param  list<string>  $valueKeys
+     * @return array{labels: list<string>, ...}
+     */
+    private function fillPeriodSeries(Carbon $from, Carbon $to, array $grouped, array $valueKeys): array
+    {
+        $fromDay = $from->copy()->startOfDay();
+        $toDay = $to->copy()->startOfDay();
+        $groupByDay = $this->usesDailyPeriodBuckets($from, $to);
+
+        $labels = [];
+        $series = array_fill_keys($valueKeys, []);
+
+        if ($groupByDay) {
+            $current = $fromDay->copy();
+            while ($current->lte($toDay)) {
+                $periodKey = $current->format('Y-m-d');
+                $labels[] = $current->format('M d');
+                foreach ($valueKeys as $key) {
+                    $series[$key][] = (int) ($grouped[$periodKey][$key] ?? 0);
+                }
+                $current->addDay();
+            }
+        } else {
+            $current = $fromDay->copy()->startOfMonth();
+            $end = $toDay->copy()->startOfMonth();
+            while ($current->lte($end)) {
+                $periodKey = $current->format('Y-m');
+                $labels[] = $current->format('M Y');
+                foreach ($valueKeys as $key) {
+                    $series[$key][] = (int) ($grouped[$periodKey][$key] ?? 0);
+                }
+                $current->addMonth();
+            }
+        }
+
+        return [
+            'labels' => $labels,
+            ...$series,
+        ];
+    }
+
+    private function calculateNoshowRate(int $therapistId, string $fromDate, string $toDate): float
+    {
+        $missed = AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$fromDate, $toDate])
+            ->where('status', AppointmentStatus::Missed->value)
+            ->count();
+
+        $denominator = AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereBetween('date', [$fromDate, $toDate])
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->count();
+
+        if ($denominator === 0) {
+            return 0.0;
+        }
+
+        return round(($missed / $denominator) * 100, 1);
+    }
+}

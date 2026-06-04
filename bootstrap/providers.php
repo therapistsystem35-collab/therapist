@@ -7,6 +7,7 @@ return [
     App\Providers\SessionServiceProvider::class,
     App\Providers\TemplateServiceProvider::class,
     App\Providers\AppointmentServiceProvider::class,
+    App\Providers\AnalyticsServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,
