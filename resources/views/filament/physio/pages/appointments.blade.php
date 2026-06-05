@@ -432,6 +432,40 @@
 .dc-act.confirm  { background: #d1fae5; border-color: #34d399; color: #065f46; }
 .dc-act.complete { background: #f3f4f6; border-color: #9ca3af; color: #374151; }
 .dc-act.cancel   { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.appt-detail-missed-btn {
+    background-color: #e24b4a;
+    color: #ffffff;
+    border: none;
+}
+.appt-detail-missed-btn:hover { background-color: #c73c3b; }
+
+/* ── WEEK VIEW TOOLTIP ───────────────────────────────────────── */
+.appt-week-tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 9999;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.appt-week-tooltip-name { font-weight: 600; }
+.appt-week-tooltip-meta { color: #9ca3af; }
+.appt-week-tooltip-arrow {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1f2937;
+}
 
 /* ── EMPTY STATE ─────────────────────────────────────────────── */
 .empty-state {
@@ -472,6 +506,15 @@
 
     /* Hide medium columns in week time labels */
     .week-head-cell .wh-label { display: none; }
+
+    /* Month "+" stays visible on touch — no hover state */
+    .appt-month-add-btn {
+        opacity: 1 !important;
+        display: flex !important;
+    }
+
+    /* Week tooltips suppressed on touch */
+    .appt-week-tooltip { display: none !important; }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -761,7 +804,7 @@
 
             {{-- Status filter --}}
             <select class="status-select" wire:model.live="statusFilter" aria-label="Filter by status">
-                <option value="all">All Sessions</option>
+                <option value="all">All Statuses</option>
                 <option value="scheduled">Scheduled</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
@@ -918,6 +961,9 @@
                     <div
                         class="m-cell appt-month-cell {{ $cell['isToday'] ? 'today' : '' }} {{ !$cell['currentMonth'] ? 'other-month' : '' }}"
                         style="position:relative;"
+                        x-data="{ hovered: false }"
+                        x-on:mouseenter="hovered = true"
+                        x-on:mouseleave="hovered = false"
                         wire:click="switchToDay({{ (int)$cy }}, {{ (int)$cm }}, {{ (int)$cd }})"
                         role="gridcell"
                         aria-label="{{ \Carbon\Carbon::parse($cellDate)->format('M d, Y') }}, {{ $totalEvts }} appointment(s)"
@@ -938,8 +984,16 @@
                         @if($cell['currentMonth'])
                             <button
                                 type="button"
+                                class="appt-month-add-btn"
                                 wire:click.stop="openSlideoverForDate('{{ $cell['date'] }}')"
                                 x-on:click.stop="showSlideover = true"
+                                x-show="hovered"
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0"
+                                x-transition:enter-end="opacity-100"
+                                x-transition:leave="transition ease-in duration-100"
+                                x-transition:leave-start="opacity-100"
+                                x-transition:leave-end="opacity-0"
                                 style="position:absolute;top:4px;left:4px;
                                        width:18px;height:18px;
                                        background:transparent;border:none;
@@ -1104,7 +1158,10 @@
                                                      && $appt->isPast();
                                     @endphp
                                     <div
-                                        class="w-evt {{ $appt->status->value }}"
+                                        class="w-evt appt-week-block {{ $appt->status->value }}"
+                                        x-data="{ tooltip: false }"
+                                        x-on:mouseenter="tooltip = true"
+                                        x-on:mouseleave="tooltip = false"
                                         style="top:{{ $pos['top'] }}px;
                                                height:{{ $pos['height'] }}px;
                                                left:calc({{ $leftPct }}% + {{ $colIdx > 0 ? $gapPx : 0 }}px);
@@ -1115,7 +1172,6 @@
                                                {{ $isOverdue ? 'background:#fef9c3;' : '' }}"
                                         wire:click="openDetail({{ $appt->id }})"
                                         x-on:click="showDetail = true"
-                                        title="{{ $appt->patient?->user?->first_name ?? '' }} {{ $appt->patient?->user?->last_name ?? '' }}"
                                     >
                                         <div class="w-evt-name">{{ $appt->patient?->user?->first_name ?? '—' }}</div>
                                         <div class="w-evt-meta">{{ substr((string) $appt->time, 0, 5) }} · {{ (int) $appt->duration }}m</div>
@@ -1133,6 +1189,22 @@
                                                 <i class="ti ti-note" aria-hidden="true"></i>
                                             </div>
                                         @endif
+
+                                        <div
+                                            class="appt-week-tooltip"
+                                            x-show="tooltip"
+                                            x-transition:enter="transition ease-out duration-100"
+                                            x-transition:enter-start="opacity-0 scale-95"
+                                            x-transition:enter-end="opacity-100 scale-100"
+                                            x-transition:leave="transition ease-in duration-75"
+                                            x-transition:leave-start="opacity-100 scale-100"
+                                            x-transition:leave-end="opacity-0 scale-95"
+                                        >
+                                            <div class="appt-week-tooltip-name">{{ $appt->patient?->user?->first_name ?? '' }} {{ $appt->patient?->user?->last_name ?? '' }}</div>
+                                            <div class="appt-week-tooltip-meta">{{ \Carbon\Carbon::parse($appt->time)->format('g:i A') }} · {{ (int) $appt->duration }}min</div>
+                                            <div class="appt-week-tooltip-meta">{{ $appt->type->label() }}</div>
+                                            <div class="appt-week-tooltip-arrow"></div>
+                                        </div>
                                     </div>
                                 @endforeach
                             </div>
@@ -1808,11 +1880,10 @@
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Missed)
                                     <button
                                         type="button"
-                                        class="dc-act cancel"
+                                        class="dc-act appt-detail-missed-btn"
                                         x-bind:disabled="appointmentActionSubmitting"
                                         x-on:click="runWire('appointmentActionSubmitting', () => $wire.markNoShow({{ $detail->id }})).then(() => { showDetail = false; })"
-                                        style="flex:1;padding:10px;font-size:13px;font-weight:600;
-                                               background:#fee2e2;border-color:#fca5a5;color:#991b1b;"
+                                        style="flex:1;padding:10px;font-size:13px;font-weight:600;"
                                     >
                                         <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Missed" busy-label="Updating…" />
                                     </button>
