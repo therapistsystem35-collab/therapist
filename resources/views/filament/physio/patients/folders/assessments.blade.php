@@ -1,21 +1,7 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
-
-<style>
-.cn-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
-.cn-breadcrumb { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
-.cn-breadcrumb a { color: #9ca3af; text-decoration: none; }
-.cn-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 20px; }
-.cn-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
-.cn-section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: #9CA3AF; margin-bottom: 14px; }
-.cn-empty { padding: 48px 24px; text-align: center; }
-.cn-empty i { font-size: 40px; color: #d1d5db; display: block; margin-bottom: 12px; }
-.cn-empty-title { font-size: 14px; font-weight: 500; color: #6b7280; margin: 0 0 4px; }
-.cn-empty-sub { font-size: 12px; color: #9ca3af; margin: 0; max-width: 320px; margin-left: auto; margin-right: auto; }
-@media (max-width: 768px) { .cn-page { padding: 16px; } }
-</style>
-
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientAssessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientAssessments.css')) }}">
 <div class="cn-page"
      x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
      @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">

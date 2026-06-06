@@ -1,6 +1,7 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientMedicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientMedicalHistory.css')) }}">
 
 @php
     $chronicRecords = $records->filter(fn ($r) => filled($r->chronic_disease));
@@ -10,34 +11,6 @@
         return $record->since?->format('d M Y') ?? '—';
     };
 @endphp
-
-<style>
-.mh-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
-.mh-breadcrumb { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
-.mh-breadcrumb a { color: #9ca3af; text-decoration: none; }
-.mh-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 20px; }
-.mh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
-.mh-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
-.mh-section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: #9CA3AF; margin: 0; }
-.mh-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #ffffff; border: none; border-radius: 8px; padding: 7px 16px; cursor: pointer; }
-.mh-btn-primary:hover { background: #1e40af; }
-.mh-btn-ghost { font-size: 13px; color: #6b7280; background: none; border: none; cursor: pointer; padding: 6px 12px; }
-.mh-table { width: 100%; border-collapse: collapse; }
-.mh-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 8px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; }
-.mh-table td { font-size: 13px; padding: 10px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-.mh-table tr:last-child td { border-bottom: none; }
-.mh-table tr:hover td { background: #f9fafb; }
-.mh-field-label { font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: #9CA3AF; margin-bottom: 3px; }
-.mh-empty { padding: 32px 16px; text-align: center; font-size: 13px; color: #9ca3af; }
-.mh-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; box-sizing: border-box; }
-.mh-notes { min-width: 140px; resize: vertical; }
-@media (max-width: 768px) {
-  .mh-page { padding: 16px; }
-  .mh-table-wrap { overflow-x: auto; }
-  .mh-table { min-width: 640px; }
-}
-</style>
-
 <div class="mh-page"
      x-data="{
          patientInfoToast: false,

@@ -1,18 +1,7 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
-
-<style>
-.sh-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
-.sh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.sh-table { width: 100%; border-collapse: collapse; min-width: 800px; }
-.sh-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
-.sh-table td { font-size: 13px; padding: 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-.sh-table tr:hover td { background: #f9fafb; }
-.sh-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
-@media (max-width: 768px) { .sh-page { padding: 16px; } }
-</style>
-
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientSurgicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSurgicalHistory.css')) }}">
 <div class="sh-page p-4! md:px-8! md:py-4!"
      x-data="{
          patientInfoToast: false,

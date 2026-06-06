@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Week Schedule</title>
+    <link rel="stylesheet" href="{{ asset('css/filament/Physio/appointments-week-print.css') }}?v={{ filemtime(public_path('css/filament/Physio/appointments-week-print.css')) }}">
     {{--
         Styling notes for dompdf:
         - DejaVu Sans is the only font dompdf bundles with reliable UTF-8
@@ -15,67 +16,6 @@
         - All sizes are in px; dompdf supports them and they survive A4
           portrait rendering at 96dpi without surprises.
     --}}
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: DejaVu Sans, sans-serif;
-            font-size: 12px;
-            color: #111827;
-            padding: 32px;
-        }
-        .day-block {
-            margin-bottom: 20px;
-            page-break-inside: avoid;
-        }
-        .day-label {
-            font-size: 13px;
-            font-weight: bold;
-            color: #374151;
-            background: #f3f4f6;
-            padding: 6px 10px;
-            border-radius: 4px;
-            margin-bottom: 8px;
-        }
-        .no-appts {
-            font-size: 11px;
-            color: #9ca3af;
-            padding: 4px 10px;
-            font-style: italic;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            text-align: left;
-            font-size: 10px;
-            font-weight: bold;
-            color: #9ca3af;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 4px 8px;
-            border-bottom: 1px solid #e5e7eb;
-        }
-        td {
-            padding: 7px 8px;
-            border-bottom: 1px solid #f3f4f6;
-            font-size: 12px;
-            vertical-align: top;
-        }
-        tr:last-child td { border-bottom: none; }
-        .status-scheduled  { color: #1e40af; }
-        .status-completed  { color: #374151; }
-        .status-cancelled  { color: #9ca3af; text-decoration: line-through; }
-        .status-missed     { color: #991b1b; }
-        .footer {
-            margin-top: 32px;
-            padding-top: 12px;
-            border-top: 1px solid #e5e7eb;
-            font-size: 10px;
-            color: #9ca3af;
-            text-align: center;
-        }
-    </style>
 </head>
 <body>
 

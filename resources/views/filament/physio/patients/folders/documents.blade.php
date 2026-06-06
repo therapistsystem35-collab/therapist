@@ -13,14 +13,7 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
-<style>
-.doc-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
-.doc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.doc-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
-.doc-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; vertical-align: middle; }
-.doc-table tr:hover td { background: #f9fafb; }
-@media (max-width: 768px) { .doc-page { padding: 16px; } }
-</style>
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDocuments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDocuments.css')) }}">
 <div class="doc-page p-4! md:px-8! md:py-4!"
      x-data="{
          toast: false,

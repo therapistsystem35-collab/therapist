@@ -1038,3 +1038,160 @@
     margin-left: 0.35rem;
     font-size: 0.6875rem;
 }
+
+/* Tablet: hide Contact column only (override external 900px rule above 640px) */
+        @media (min-width: 640px) and (max-width: 1023px) {
+            .col-contact,
+            .patients-page__col-contact { display: none !important; }
+        }
+
+        @media (min-width: 1024px) {
+            .col-contact,
+            .patients-page__col-contact { display: table-cell !important; }
+        }
+
+        /* Mobile: table ↔ cards */
+        .admin-patients-cards { display: none; }
+
+        @media (max-width: 639px) {
+            .admin-patients-table { display: none; }
+            .admin-patients-cards {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        @media (min-width: 640px) {
+            .admin-patients-cards { display: none; }
+            .admin-patients-table { display: block !important; }
+        }
+
+        .patient-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .patient-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .patient-card-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .patient-card-body {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 12px;
+            padding-left: 42px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .patient-card-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            padding-top: 10px;
+            border-top: 1px solid #f3f4f6;
+        }
+
+        .patient-card-null {
+            color: #9ca3af;
+        }
+
+        /* Stat cards — mobile stack */
+        @media (max-width: 639px) {
+            .admin-stat-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Toolbar — mobile stack */
+        @media (max-width: 639px) {
+            .admin-patients-toolbar {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .admin-patients-toolbar input,
+            .admin-patients-toolbar select {
+                width: 100%;
+            }
+        }
+
+        /* Pagination — mobile */
+        @media (max-width: 639px) {
+            .admin-patients-pagination {
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+                text-align: center;
+            }
+
+            .admin-patients-pagination nav > div:first-child {
+                display: flex !important;
+                justify-content: space-between;
+                width: 100%;
+            }
+
+            .admin-patients-pagination nav > div:last-child {
+                display: none !important;
+            }
+
+            .admin-patients-pagination [wire\\:key^="paginator-"] {
+                display: none !important;
+            }
+        }
+
+        @media (min-width: 640px) {
+            .admin-patients-pagination nav > div:first-child {
+                display: none !important;
+            }
+
+            .admin-patients-pagination nav > div:last-child {
+                display: flex !important;
+                flex: 1;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+            }
+        }
+
+        /* Bulk bar — mobile */
+        @media (max-width: 639px) {
+            .admin-bulk-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .admin-bulk-bar button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* Page actions — mobile */
+        @media (max-width: 639px) {
+            .admin-page-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .admin-page-actions button,
+            .admin-page-actions a {
+                width: 100%;
+                justify-content: center;
+            }
+        }

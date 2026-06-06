@@ -21,18 +21,6 @@
         return 'background:#f3f4f6;color:#6b7280;';
     };
 @endphp
-
-<style>
-.cl-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
-.cl-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.cl-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
-.cl-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; }
-.cl-table tr:hover td { background: #f9fafb; }
-.cl-badge-done { font-size: 11px; font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
-.cl-badge-pending { font-size: 11px; font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
-.cl-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-@media (max-width: 768px) { .cl-page { padding: 16px; } }
-</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}">

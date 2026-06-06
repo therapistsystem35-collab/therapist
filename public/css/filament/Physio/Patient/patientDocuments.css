@@ -1,0 +1,6 @@
+.doc-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
+.doc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.doc-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.doc-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; vertical-align: middle; }
+.doc-table tr:hover td { background: #f9fafb; }
+@media (max-width: 768px) { .doc-page { padding: 16px; } }

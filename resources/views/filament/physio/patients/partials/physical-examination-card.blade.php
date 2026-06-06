@@ -1,3 +1,6 @@
+@once
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/physical-examination-card.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/physical-examination-card.css')) }}">
+@endonce
 @php
     $examJoints = ['neck' => 'Neck', 'shoulder' => 'Shoulder', 'elbow' => 'Elbow', 'wrist' => 'Wrist', 'hip' => 'Hip', 'knee' => 'Knee', 'ankle' => 'Ankle'];
     $examMuscles = ['deltoid' => 'Deltoid', 'bicep' => 'Bicep', 'tricep' => 'Tricep', 'hamstring' => 'Hamstring', 'quadricep' => 'Quadricep', 'gastroc' => 'Gastroc.', 'abd' => 'ABD'];
@@ -13,51 +16,6 @@
         || filled($examSensoryMotorReflexes)
         || filled($examErgoGait);
 @endphp
-
-<style>
-    .pex-card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; margin-bottom:12px; overflow:hidden; }
-    .pex-tabs { display:flex; border-bottom:1px solid #f3f4f6; overflow-x:auto; scrollbar-width:none; }
-    .pex-tabs::-webkit-scrollbar { display:none; }
-    .pex-tab { flex-shrink:0; padding:10px 16px; font-size:12px; font-weight:500; color:#9ca3af; background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap; transition:color .12s, border-color .12s; display:flex; align-items:center; gap:6px; }
-    .pex-tab:hover { color:#374151; }
-    .pex-tab.active { color:#1d4ed8; border-bottom-color:#1d4ed8; }
-    .pex-tab-dot { width:6px; height:6px; border-radius:50%; background:#d1fae5; display:none; }
-    .pex-tab.filled .pex-tab-dot { display:block; }
-    .pex-panel { padding:20px 24px; }
-    .pex-inp { width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; color:#111827; outline:none; box-sizing:border-box; background:#fff; }
-    .pex-inp:focus { border-color:#1d4ed8; box-shadow:0 0 0 3px rgba(29,78,216,.08); }
-    .pex-textarea { resize:vertical; min-height:90px; }
-    .pex-field-label { font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#b0b7c3; margin:0 0 5px; }
-    .pex-field-value { font-size:13px; color:#111827; line-height:1.55; white-space:pre-wrap; margin:0; }
-    .pex-field-empty { font-size:13px; color:#9CA3AF; margin:0; }
-    .pex-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px 28px; }
-    .cd-impairment-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
-    .cd-impairment-pill { font-size:13px; padding:6px 14px; border-radius:99px; border:1px solid #d1d5db; background:#ffffff; color:#374151; cursor:pointer; transition:all 0.15s; display:inline-flex; align-items:center; }
-    .cd-impairment-pill:hover { border-color:#93c5fd; background:#eff6ff; color:#1d4ed8; }
-    .cd-impairment-pill--selected { background:#1d4ed8; border-color:#1d4ed8; color:#ffffff; font-weight:500; }
-    .cd-impairment-pill--selected:hover { background:#1e40af; border-color:#1e40af; color:#ffffff; }
-    .cd-impairment-count { font-size:12px; color:#6b7280; margin-top:4px; }
-    .pex-tbl { width:100%; border-collapse:collapse; }
-    .pex-tbl th { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#b0b7c3; padding:7px 10px; text-align:center; border-bottom:1px solid #f3f4f6; background:#fafafa; }
-    .pex-tbl th:first-child { text-align:left; }
-    .pex-tbl td { font-size:13px; padding:8px 10px; border-bottom:1px solid #f9f9f9; vertical-align:middle; text-align:center; }
-    .pex-tbl td:first-child { text-align:left; font-weight:500; color:#111827; }
-    .pex-tbl tr:last-child td { border-bottom:none; }
-    .pex-tbl-inp { width:58px; border:1px solid #e5e7eb; border-radius:6px; padding:5px 6px; font-size:12px; text-align:center; outline:none; }
-    .pex-tbl-inp:focus { border-color:#1d4ed8; }
-    .pex-scale { display:flex; gap:3px; align-items:flex-end; }
-    .pex-scale-cell { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; }
-    .pex-scale-num { font-size:11px; font-weight:600; border-radius:6px; width:100%; padding:5px 0; text-align:center; cursor:pointer; border:none; }
-    .pex-scale-lbl { font-size:9px; color:#9ca3af; }
-    .pex-edit-btn { font-size:12px; font-weight:500; color:#4b5563; background:#f9fafb; border:1px solid #e5e7eb; border-radius:7px; padding:5px 14px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
-    .pex-edit-btn:hover { background:#f3f4f6; }
-    .pex-btn-primary { font-size:12px; font-weight:500; color:#fff; background:#1d4ed8; border:none; border-radius:7px; padding:6px 14px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
-    .pex-btn-secondary { font-size:12px; font-weight:500; color:#4b5563; background:#fff; border:1px solid #e5e7eb; border-radius:7px; padding:6px 14px; cursor:pointer; }
-    .cd-exam-step-label { display:flex; align-items:center; gap:7px; font-size:12px; color:#6b7280; font-style:italic; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #f3f4f6; }
-    .cd-pain-ref-note { display:flex; align-items:center; gap:6px; font-size:12px; color:#9ca3af; font-style:italic; padding:10px 0; border-bottom:1px solid #f3f4f6; margin-bottom:14px; }
-    @media (max-width:640px) { .pex-grid-2 { grid-template-columns:1fr; } .pex-panel { padding:16px; } }
-</style>
-
 <div class="pex-card" wire:key="physical-exam-card-{{ $caseId }}">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap;gap:8px;">
         <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin:0;">Physical Examination</p>

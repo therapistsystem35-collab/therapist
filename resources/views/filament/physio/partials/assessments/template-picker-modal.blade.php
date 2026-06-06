@@ -1,3 +1,6 @@
+@once
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/assessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/assessments.css')) }}">
+@endonce
 {{-- Teleported to body so the backdrop fixes to the viewport, --}}
 {{-- escaping any Filament parent transforms/overflow. --}}
 @if ($showTemplatePickerModal)
@@ -60,14 +63,7 @@
         @endif
 
         @if (count($templateTemplates['system']) === 0 && count($templateTemplates['custom']) === 0)
-            <style>
-                .cd-no-templates { display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 16px; gap:10px; }
-                .cd-no-templates-icon { width:44px; height:44px; border-radius:10px; background:#f3f4f6; display:flex; align-items:center; justify-content:center; font-size:22px; color:#9ca3af; margin-bottom:4px; }
-                .cd-no-templates-title { font-size:14px; font-weight:600; color:#374151; }
-                .cd-no-templates-text { font-size:13px; color:#6b7280; line-height:1.6; max-width:320px; }
-                .cd-no-templates-text strong { color:#374151; font-weight:500; }
-            </style>
-            <div class="cd-no-templates">
+<div class="cd-no-templates">
                 <div class="cd-no-templates-icon">
                     <i class="ti ti-template" aria-hidden="true"></i>
                 </div>

@@ -1,15 +1,10 @@
 <x-filament::page>
-    {{-- Styles must be inline (or @import inside <style>): external <link> tags in the
-         page body are not applied reliably after Livewire / Filament panel navigation. --}}
     <link
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
     >
-    <style>
-        {!! file_get_contents(public_path('css/filament/Physio/Pages/analytics.css')) !!}
-    </style>
-
-    <div class="analytics-page">
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
+<div class="analytics-page">
         {{-- Toolbar --}}
         <div class="analytics-card analytics-toolbar">
             <div class="analytics-period-pills">

@@ -1,3 +1,6 @@
+@once
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/assessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/assessments.css')) }}">
+@endonce
 @php
     $assessmentPanels = [
         ['key' => 'physical', 'label' => 'Physical', 'match' => ['physical']],
@@ -44,10 +47,4 @@
             </div>
         @endforeach
     </div>
-
-    <style>
-        @media (max-width: 768px) {
-            .cd-assessment-panels { grid-template-columns: 1fr !important; }
-        }
-    </style>
 </div>
