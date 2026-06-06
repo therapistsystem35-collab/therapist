@@ -6,6 +6,9 @@ namespace Database\Seeders;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
@@ -25,6 +28,8 @@ class AnalyticsTestSeeder extends Seeder
     private int $sessionsCreated = 0;
 
     private int $appointmentsCreated = 0;
+
+    private int $exercisesCreated = 0;
 
     private int $patientsFailed = 0;
 
@@ -52,8 +57,9 @@ class AnalyticsTestSeeder extends Seeder
         }
 
         $this->command->info('Wiping existing data for therapist physio@example.com…');
-        $this->wipeTherapistData($therapist->id);
+        $this->wipeTherapistData($therapist->id, (int) $therapistUser->id);
 
+        $totalExercises = 100;
         $totalPatients = 1000;
 
         $maleNames = [
@@ -98,7 +104,9 @@ class AnalyticsTestSeeder extends Seeder
 
         $medications = ['Ibuprofen', 'Diclofenac', 'Paracetamol', 'Muscle relaxant', 'Naproxen', 'Voltaren'];
 
-        $exerciseIds = Exercise::query()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $this->command->info("Seeding {$totalExercises} exercises…");
+        $exerciseIds = $this->seedExercises((int) $therapistUser->id, $totalExercises);
+        $this->command->info("Created {$this->exercisesCreated} exercises.");
 
         $apptHourWeights = [
             8 => 3, 9 => 12, 10 => 14, 11 => 12, 12 => 5,
@@ -321,6 +329,7 @@ class AnalyticsTestSeeder extends Seeder
             ['Metric', 'Value'],
             [
                 ['Therapist', 'physio@example.com'],
+                ['Exercises', (string) $this->exercisesCreated],
                 ['Patients', (string) ($totalPatients - $this->patientsFailed)],
                 ['Cases', "{$this->casesCreated} (avg {$avgCases} per patient)"],
                 ['Sessions', "{$this->sessionsCreated} (avg {$avgSessions} per case)"],
@@ -331,20 +340,25 @@ class AnalyticsTestSeeder extends Seeder
         );
     }
 
-    private function wipeTherapistData(int $therapistProfileId): void
+    private function wipeTherapistData(int $therapistProfileId, int $therapistUserId): void
     {
-        DB::transaction(function () use ($therapistProfileId): void {
-            $patientIds = Patient::withTrashed()
-                ->where('therapist_id', $therapistProfileId)
-                ->pluck('id');
-
-            if ($patientIds->isEmpty()) {
-                return;
-            }
+        DB::transaction(function () use ($therapistProfileId, $therapistUserId): void {
+            Exercise::query()
+                ->where('user_id', $therapistUserId)
+                ->where('is_default', false)
+                ->delete();
 
             $userIds = Patient::withTrashed()
                 ->where('therapist_id', $therapistProfileId)
                 ->pluck('user_id');
+
+            if ($userIds->isEmpty()) {
+                DB::table('appointment_schedules')
+                    ->where('therapist_id', $therapistProfileId)
+                    ->delete();
+
+                return;
+            }
 
             $injuryIds = DB::table('injuries')
                 ->whereIn('user_id', $userIds)
@@ -408,6 +422,150 @@ class AnalyticsTestSeeder extends Seeder
         }
 
         return $values[array_key_last($values)];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function seedExercises(int $therapistUserId, int $totalExercises): array
+    {
+        $bodyAreas = ExerciseBodyAreas::values();
+        $targetMuscles = ExerciseTargetMuscles::values();
+        $difficulties = ExerciseDifficultyLevels::values();
+        $difficultyWeights = [18, 22, 28, 22, 10];
+
+        $equipmentOptions = [
+            null,
+            'Resistance band',
+            'Foam roller',
+            'Dumbbell',
+            'Stability ball',
+            'Theraband',
+            'Ankle weight',
+            'Cable machine',
+            'Bosu ball',
+            'Step bench',
+        ];
+
+        $knownNames = [
+            'Cat-Cow Stretch',
+            'Bird Dog',
+            'Dead Bug',
+            'Clamshell',
+            'Glute Bridge',
+            'Single-Leg Glute Bridge',
+            'Wall Sit',
+            'Heel Raises',
+            'Calf Stretch',
+            'Hamstring Stretch',
+            'Quadriceps Stretch',
+            'Hip Flexor Stretch',
+            'Piriformis Stretch',
+            'Child\'s Pose',
+            'Thoracic Extension',
+            'Scapular Retraction',
+            'Shoulder External Rotation',
+            'Shoulder Flexion',
+            'Pendulum Swing',
+            'Wall Angels',
+            'Prone Y Raise',
+            'Side Plank',
+            'Front Plank',
+            'Dead Bug with Band',
+            'Monster Walk',
+            'Lateral Band Walk',
+            'Step-Up',
+            'Sit to Stand',
+            'Mini Squat',
+            'Terminal Knee Extension',
+            'Straight Leg Raise',
+            'Short Arc Quad',
+            'Heel Slide',
+            'Ankle Pumps',
+            'Alphabet Ankle Mobilization',
+            'Towel Scrunches',
+            'Wrist Flexor Stretch',
+            'Wrist Extensor Stretch',
+            'Finger Extension',
+            'Grip Strengthening',
+            'Neck Isometrics',
+            'Chin Tuck',
+            'Upper Trapezius Stretch',
+            'Levator Scapulae Stretch',
+            'Pelvic Tilt',
+            'Supine Marching',
+            'Standing Hip Abduction',
+            'Standing Hip Extension',
+            'Balance on One Leg',
+            'Tandem Walk',
+        ];
+
+        $positions = ['Standing', 'Seated', 'Supine', 'Prone', 'Side-lying', 'Quadruped'];
+        $movements = [
+            'Stretch',
+            'Strengthening',
+            'Mobilization',
+            'Activation',
+            'Isometric Hold',
+            'Range of Motion',
+            'Balance Drill',
+            'Control Exercise',
+            'Endurance Set',
+        ];
+
+        $exerciseRangeStart = Carbon::parse('2026-01-01')->startOfDay();
+        $exerciseRangeEnd = Carbon::now();
+        $exerciseRangeSeconds = max(1, $exerciseRangeStart->diffInSeconds($exerciseRangeEnd));
+
+        $exerciseIds = [];
+        $usedNames = [];
+
+        for ($i = 0; $i < $totalExercises; $i++) {
+            $bodyArea = fake()->randomElement($bodyAreas);
+            $targetMuscle = fake()->randomElement($targetMuscles);
+            $difficulty = $this->weightedRandom($difficulties, $difficultyWeights);
+            $bodyAreaLabel = ExerciseBodyAreas::label($bodyArea);
+
+            if ($i < count($knownNames)) {
+                $name = $knownNames[$i];
+            } else {
+                $name = fake()->randomElement($positions).' '.$bodyAreaLabel.' '.fake()->randomElement($movements);
+            }
+
+            $suffix = 2;
+            $baseName = $name;
+            while (isset($usedNames[$name])) {
+                $name = $baseName.' '.$suffix;
+                $suffix++;
+            }
+            $usedNames[$name] = true;
+
+            $exerciseOffset = $totalExercises > 1 ? $i / ($totalExercises - 1) : 0.0;
+            $createdAt = $exerciseRangeStart
+                ->copy()
+                ->addSeconds((int) round($exerciseOffset * $exerciseRangeSeconds))
+                ->toDateTime();
+
+            $exercise = Exercise::query()->create([
+                'user_id' => $therapistUserId,
+                'name' => $name,
+                'desc' => fake()->optional(0.85)->sentence(12),
+                'instructions' => fake()->optional(0.9)->paragraph(2),
+                'target_munscle' => $targetMuscle,
+                'body_area' => $bodyArea,
+                'difficulety_klevel' => $difficulty,
+                'equipment_needed' => fake()->randomElement($equipmentOptions),
+                'is_active' => fake()->boolean(88),
+                'is_default' => false,
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+
+            $exerciseIds[] = (int) $exercise->id;
+            $this->exercisesCreated++;
+        }
+
+        return $exerciseIds;
     }
 
     private function generateFileNo(): string
