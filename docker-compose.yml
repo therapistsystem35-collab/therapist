@@ -99,8 +99,6 @@ services:
         condition: service_started
       app:
         condition: service_started
-    profiles:
-      - queue
     networks:
       - therapist
 

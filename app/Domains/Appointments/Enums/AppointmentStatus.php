@@ -66,13 +66,17 @@ enum AppointmentStatus: string
                 self::Cancelled,
                 self::Missed,
             ],
-            // Cancelled / Missed are only ever un-done — the therapist
-            // brings them back to Scheduled to redo the workflow from there.
+            // Cancelled / Missed can revert to Scheduled, or flip directly
+            // to another closed state — same flexibility as Completed.
             self::Cancelled => [
                 self::Scheduled,
+                self::Completed,
+                self::Missed,
             ],
             self::Missed    => [
                 self::Scheduled,
+                self::Completed,
+                self::Cancelled,
             ],
         };
     }

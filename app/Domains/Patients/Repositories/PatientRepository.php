@@ -430,7 +430,7 @@ class PatientRepository implements IPatientRepository
         if ($isPhoneSearch) {
             $candidates = Patient::query()
                 ->where('therapist_id', $therapistId)
-                ->with('user:id,first_name,last_name,phone')
+                ->with('user:id,first_name,middle_name,last_name,phone')
                 ->get();
 
             return $candidates
@@ -447,11 +447,19 @@ class PatientRepository implements IPatientRepository
 
         return Patient::query()
             ->where('therapist_id', $therapistId)
-            ->with('user:id,first_name,last_name,phone')
+            ->with('user:id,first_name,middle_name,last_name,phone')
             ->whereHas('user', function ($q) use ($needle): void {
-                $q->whereRaw("LOWER(CONCAT(first_name, ' ', last_name)) LIKE ?", [$needle])
-                  ->orWhereRaw('LOWER(first_name) LIKE ?', [$needle])
-                  ->orWhereRaw('LOWER(last_name) LIKE ?', [$needle]);
+                $q->whereRaw(
+                    "LOWER(CONCAT(users.first_name, ' ', COALESCE(users.middle_name, ''), ' ', users.last_name)) LIKE ?",
+                    [$needle],
+                )
+                    ->orWhereRaw(
+                        "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?",
+                        [$needle],
+                    )
+                    ->orWhereRaw('LOWER(users.first_name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(users.middle_name) LIKE ?', [$needle]);
             })
             ->limit($limit)
             ->get();
