@@ -1,5 +1,4 @@
 name: tests
-
 on:
   push:
     branches:
@@ -9,11 +8,25 @@ on:
     branches:
       - develop
       - main
-
 jobs:
   ci:
     runs-on: ubuntu-latest
     environment: Testing
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: theralink_test
+          POSTGRES_USER: theralink
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout
@@ -23,7 +36,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, bcmath, intl, gd, pdo, pdo_sqlite, zip
+          extensions: mbstring, bcmath, intl, gd, pdo, pdo_pgsql, zip
           tools: composer:v2
           coverage: xdebug
 
@@ -59,5 +72,29 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      - name: Run Migrations
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: theralink_test
+          DB_USERNAME: theralink
+          DB_PASSWORD: secret
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: php artisan migrate --force
+
       - name: Run Tests
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: theralink_test
+          DB_USERNAME: theralink
+          DB_PASSWORD: secret
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: log
         run: ./vendor/bin/pest
