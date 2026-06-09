@@ -14,31 +14,16 @@
 @include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDocuments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDocuments.css')) }}">
-<div class="doc-page p-4! md:px-8! md:py-4!"
-     x-data="{
-         toast: false,
-         toastMsg: '',
-         toastError: false,
-     }"
-     @notify.window="toastMsg = $event.detail.message; toastError = !!($event.detail.error || $event.detail.type === 'error'); toast = true;
-       clearTimeout(window.__docToast);
-       window.__docToast = setTimeout(() => toast = false, 3000)">
+<div class="doc-page p-4! md:px-8! md:py-4!">
+  @include('filament.shared.notify-toast')
+
   @if(session('error'))
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      window.dispatchEvent(new CustomEvent('notify', { detail: { message: @js(session('error')), error: true } }));
+      window.dispatchEvent(new CustomEvent('notify', { detail: { message: @js(session('error')), type: 'error' } }));
     });
   </script>
   @endif
-
-  <div x-show="toast" x-cloak
-       style="position:fixed; top:20px; right:20px; z-index:100;
-              color:#fff; font-size:13px;
-              padding:10px 16px; border-radius:8px;
-              box-shadow:0 4px 12px rgba(0,0,0,0.15);"
-       :style="toastError ? 'background:#dc2626;' : 'background:#16a34a;'"
-       x-text="toastMsg">
-  </div>
 
   <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"

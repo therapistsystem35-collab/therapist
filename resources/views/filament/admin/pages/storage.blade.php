@@ -1,185 +1,405 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/storage.css') }}" rel="stylesheet">
+    <style>
+        .strg-bar-track {
+            width: 100%; height: 8px; background: #e5e7eb;
+            border-radius: 99px; overflow: hidden; margin-top: 6px;
+        }
+        .strg-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+        .strg-bar-fill.normal  { background: #1a7abf; }
+        .strg-bar-fill.warning { background: #d97706; }
+        .strg-bar-fill.full    { background: #dc2626; }
 
-    <div class="admin-page-shell">
-        <div class="admin-page-shell__card storage-page">
-            <header class="storage-page__header">
-                <div>
-                    <h1 class="storage-page__title">Storage</h1>
-                    <p class="storage-page__subtitle">
-                        Monitor file storage usage across therapists with clear capacity indicators and alerts.
-                    </p>
-                </div>
-            </header>
+        .strg-badge {
+            display: inline-block; padding: 2px 10px; border-radius: 99px;
+            font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .strg-badge.normal  { background: #f0fdf4; color: #16a34a; }
+        .strg-badge.warning { background: #fffbeb; color: #d97706; }
+        .strg-badge.full    { background: #fef2f2; color: #dc2626; }
 
-            <section class="storage-page__summary" aria-label="Storage summary cards">
-                <article class="storage-page__summary-card">
-                    <p class="storage-page__summary-label">Total storage used</p>
-                    <p class="storage-page__summary-value">86.4 TB</p>
-                    <p class="storage-page__summary-meta">Across all therapist workspaces</p>
-                </article>
+        .strg-quota-input {
+            width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
+            border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box;
+        }
+        .strg-quota-input:focus {
+            border-color: #1a7abf; box-shadow: 0 0 0 3px rgba(26,122,191,0.12);
+        }
 
-                <article class="storage-page__summary-card">
-                    <p class="storage-page__summary-label">Total storage available</p>
-                    <p class="storage-page__summary-value">102.0 TB</p>
-                    <p class="storage-page__summary-meta">Pooled capacity remaining</p>
-                </article>
+        @media (max-width: 1024px) {
+            .strg-col-quota { display: none; }
+        }
+        @media (max-width: 640px) {
+            .strg-table-wrap { display: none; }
+            .strg-cards-wrap { display: block; }
+            .strg-stat-grid  { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (min-width: 641px) {
+            .strg-cards-wrap { display: none; }
+        }
+    </style>
 
-                <article class="storage-page__summary-card">
-                    <p class="storage-page__summary-label">Therapists near limit</p>
-                    <p class="storage-page__summary-value">9</p>
-                    <p class="storage-page__summary-meta">Utilization above 80%</p>
-                </article>
+    @include('filament.shared.notify-toast')
 
-                <article class="storage-page__summary-card">
-                    <p class="storage-page__summary-label">Heavy file usage alerts</p>
-                    <p class="storage-page__summary-value">3</p>
-                    <p class="storage-page__summary-meta">Warning + Full statuses</p>
-                </article>
-            </section>
+    @php
+        $formatBytes = static function (int $bytes): string {
+            if ($bytes >= 1024 * 1024 * 1024) {
+                return number_format($bytes / (1024 * 1024 * 1024), 1) . ' GB';
+            }
 
-            @php
-                $rows = [
-                    ['id' => 1, 'name' => 'Dr. Maya Chen', 'files' => 312, 'used' => '620 GB', 'limit' => '1 TB', 'percent' => 62, 'status' => 'Normal'],
-                    ['id' => 2, 'name' => 'Dr. Ethan Brooks', 'files' => 845, 'used' => '870 GB', 'limit' => '1 TB', 'percent' => 87, 'status' => 'Warning'],
-                    ['id' => 3, 'name' => 'Dr. Sofia Alvarez', 'files' => 1240, 'used' => '1.9 TB', 'limit' => '2 TB', 'percent' => 95, 'status' => 'Full'],
-                    ['id' => 4, 'name' => 'Dr. Noah Patel', 'files' => 510, 'used' => '3.2 TB', 'limit' => '4 TB', 'percent' => 80, 'status' => 'Warning'],
-                    ['id' => 5, 'name' => 'Dr. Grace Kim', 'files' => 201, 'used' => '440 GB', 'limit' => '500 GB', 'percent' => 88, 'status' => 'Warning'],
-                ];
+            if ($bytes >= 1024 * 1024) {
+                return number_format($bytes / (1024 * 1024), 1) . ' MB';
+            }
 
-                $badge = function (string $status): string {
-                    return match ($status) {
-                        'Normal' => 'neutral',
-                        'Warning' => 'warning',
-                        default => 'danger', // Full
-                    };
-                };
+            return number_format(max(1, (int) round($bytes / 1024)), 0) . ' KB';
+        };
 
-                $barColor = function (int $percent): string {
-                    return match (true) {
-                        $percent >= 100 => '#b91c1c',
-                        $percent >= 80 => '#b45309',
-                        default => '#3e6ab3',
-                    };
-                };
+        $formatQuotaMb = static function (int $mb): string {
+            if ($mb >= 1024) {
+                return round($mb / 1024, 1) . ' GB';
+            }
 
-                $initials = function (string $name): string {
-                    return collect(explode(' ', $name))
-                        ->map(fn($p) => mb_substr($p, 0, 1))
-                        ->join('');
-                };
-            @endphp
+            return $mb . ' MB';
+        };
 
-            <section class="storage-page__table-section" aria-label="Storage usage table">
-                <div class="storage-page__table-wrap">
-                    <table class="storage-page__table">
-                        <thead>
-                            <tr>
-                                <th>Therapist</th>
-                                <th>Files Count</th>
-                                <th>Storage Used</th>
-                                <th>Storage Limit</th>
-                                <th>Usage Progress</th>
-                                <th>Status</th>
-                                <th class="storage-page__actions-col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($rows as $r)
-                                <tr>
-                                    <td>
-                                        <div class="storage-page__therapist">
-                                            <span class="storage-page__avatar" aria-hidden="true">
-                                                {{ $initials($r['name']) }}
-                                            </span>
-                                            <div class="storage-page__therapist-meta">
-                                                <p class="storage-page__therapist-name">{{ $r['name'] }}</p>
-                                                <p class="storage-page__therapist-sub">Workspace storage health</p>
-                                            </div>
-                                        </div>
-                                    </td>
+        $totalUsedLabel = $formatBytes((int) $systemStats['total_used_bytes']);
+    @endphp
 
-                                    <td><strong>{{ $r['files'] }}</strong></td>
-                                    <td>{{ $r['used'] }}</td>
-                                    <td>{{ $r['limit'] }}</td>
+    <div class="strg-stat-grid"
+         style="display:grid; grid-template-columns:repeat(3,1fr);
+                gap:16px; margin-bottom:28px;">
 
-                                    <td>
-                                        <div class="storage-page__progress" aria-hidden="true">
-                                            <div class="storage-page__progress-top">
-                                                <span class="storage-page__progress-percent">{{ $r['percent'] }}%</span>
-                                                <span class="storage-page__progress-muted">Utilized</span>
-                                            </div>
+        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
+            <p style="font-size:11px; font-weight:600; text-transform:uppercase;
+                      letter-spacing:0.06em; color:#9ca3af; margin:0 0 8px;">
+                TOTAL USED
+            </p>
+            <p style="font-size:24px; font-weight:700; color:#111827; margin:0 0 4px;">
+                {{ $totalUsedLabel }}
+            </p>
+            <p style="font-size:12px; color:#6b7280; margin:0;">
+                Across {{ $systemStats['total_therapists'] }} therapists
+            </p>
+        </div>
 
-                                            <div class="storage-page__progress-track">
-                                                <div
-                                                    class="storage-page__progress-bar"
-                                                    style="--storage-bar-color: {{ $barColor($r['percent']) }}; --storage-progress: {{ min($r['percent'], 100) }}%;"
-                                                ></div>
-                                            </div>
-                                        </div>
-                                    </td>
+        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
+            <p style="font-size:11px; font-weight:600; text-transform:uppercase;
+                      letter-spacing:0.06em; color:#9ca3af; margin:0 0 8px;">
+                NEAR LIMIT
+            </p>
+            <p style="font-size:24px; font-weight:700; color:#d97706; margin:0 0 4px;">
+                {{ $systemStats['near_limit_count'] }}
+            </p>
+            <p style="font-size:12px; color:#6b7280; margin:0;">Utilization above 80%</p>
+        </div>
 
-                                    <td>
-                                        <span class="admin-dashboard__badge admin-dashboard__badge--{{ $badge($r['status']) }}">
-                                            {{ $r['status'] }}
-                                        </span>
-                                    </td>
-
-                                    <td class="storage-page__actions-col">
-                                        <details class="storage-page__actions">
-                                            <summary class="storage-page__actions-trigger" aria-label="Actions">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M5 12h.01"></path>
-                                                    <path d="M12 12h.01"></path>
-                                                    <path d="M19 12h.01"></path>
-                                                </svg>
-                                            </summary>
-
-                                            <div class="storage-page__actions-panel" role="menu" aria-label="Storage actions">
-                                                <a class="storage-page__action-item" href="#" onclick="return false;">View files</a>
-                                                <a class="storage-page__action-item" href="#" onclick="return false;">View therapist</a>
-                                                <a class="storage-page__action-item" href="#" onclick="return false;">Increase limit</a>
-                                            </div>
-                                        </details>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="storage-page__visuals" aria-label="Storage usage highlights">
-                <div class="storage-page__visual-head">
-                    <h2 class="storage-page__visual-title">Usage highlights</h2>
-                    <span class="admin-dashboard__badge admin-dashboard__badge--neutral">At-risk therapists</span>
-                </div>
-
-                <div class="storage-page__visual-grid">
-                    @foreach(array_slice($rows, 0, 3) as $r)
-                        <article class="storage-page__visual-card">
-                            <div class="storage-page__visual-row">
-                                <p class="storage-page__visual-name">{{ $r['name'] }}</p>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $badge($r['status']) }}">
-                                    {{ $r['status'] }}
-                                </span>
-                            </div>
-
-                            <div class="storage-page__visual-track" aria-hidden="true">
-                                <div
-                                    class="storage-page__visual-bar"
-                                    style="--storage-bar-width: {{ min($r['percent'], 100) }}%; --storage-bar-color: {{ $barColor($r['percent']) }};"
-                                ></div>
-                            </div>
-
-                            <p class="storage-page__visual-meta">
-                                {{ $r['used'] }} used · {{ $r['limit'] }} limit
-                            </p>
-                        </article>
-                    @endforeach
-                </div>
-            </section>
+        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
+            <p style="font-size:11px; font-weight:600; text-transform:uppercase;
+                      letter-spacing:0.06em; color:#9ca3af; margin:0 0 8px;">
+                AT LIMIT
+            </p>
+            <p style="font-size:24px; font-weight:700; color:#dc2626; margin:0 0 4px;">
+                {{ $systemStats['at_limit_count'] }}
+            </p>
+            <p style="font-size:12px; color:#6b7280; margin:0;">Utilization above 95%</p>
         </div>
     </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between;
+                gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+        <input
+            type="text"
+            wire:model.live.debounce.300ms="search"
+            placeholder="Search by name, email, phone..."
+            style="flex:1; min-width:200px; max-width:360px; padding:8px 12px;
+                   border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none;" />
+
+        <select wire:model.live="perPage"
+                style="padding:8px 12px; border:1px solid #d1d5db;
+                       border-radius:8px; font-size:14px; color:#374151;">
+            <option value="15">15 per page</option>
+            <option value="25">25 per page</option>
+            <option value="50">50 per page</option>
+        </select>
+    </div>
+
+    <div class="strg-table-wrap"
+         style="background:#fff; border:1px solid #e5e7eb; border-radius:12px;
+                overflow:hidden;">
+
+        @if($therapists->isEmpty())
+            <div style="padding:48px; text-align:center; color:#9ca3af;">
+                <p style="font-size:15px; font-weight:500; margin:0 0 6px;">
+                    No therapists found.
+                </p>
+                <p style="font-size:13px; margin:0;">
+                    Try adjusting your search.
+                </p>
+            </div>
+        @else
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
+                        <th style="padding:12px 16px; text-align:left; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280;">
+                            THERAPIST
+                        </th>
+                        <th style="padding:12px 16px; text-align:left; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280;">
+                            FILES
+                        </th>
+                        <th style="padding:12px 16px; text-align:left; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280;">
+                            USED
+                        </th>
+                        <th class="strg-col-quota"
+                            style="padding:12px 16px; text-align:left; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280;">
+                            QUOTA
+                        </th>
+                        <th style="padding:12px 16px; text-align:left; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280; min-width:160px;">
+                            USAGE
+                        </th>
+                        <th style="padding:12px 16px; text-align:left; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280;">
+                            STATUS
+                        </th>
+                        <th style="padding:12px 16px; text-align:right; font-size:11px;
+                                   font-weight:600; text-transform:uppercase;
+                                   letter-spacing:0.06em; color:#6b7280;">
+                            ACTIONS
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($therapists as $therapist)
+                        @php
+                            $usedPercent = (float) ($therapist->used_percent ?? 0);
+                            $status = $usedPercent >= 95 ? 'full'
+                                    : ($usedPercent >= 80 ? 'warning' : 'normal');
+                            $usedLabel = $formatBytes((int) $therapist->storage_used_bytes);
+                            $quotaLabel = $formatQuotaMb((int) $therapist->storage_quota_mb);
+                            $fileCount = $this->therapistFileCount((int) $therapist->id);
+                            $encId = \App\Core\Support\EncryptedId::encode((int) $therapist->id);
+                            $viewUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(
+                                ['therapist_id' => encrypt((int) $therapist->id)],
+                                panel: 'admin',
+                            );
+                        @endphp
+                        <tr style="border-bottom:1px solid #f3f4f6;"
+                            onmouseover="this.style.background='#f9fafb'"
+                            onmouseout="this.style.background=''">
+
+                            <td style="padding:14px 16px;">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <div style="width:36px; height:36px; border-radius:50%;
+                                                background:#dbeafe; color:#1a7abf;
+                                                display:flex; align-items:center;
+                                                justify-content:center; font-size:13px;
+                                                font-weight:600; flex-shrink:0;">
+                                        {{ strtoupper(substr((string) $therapist->full_name, 0, 1)) }}
+                                    </div>
+                                    <div>
+                                        <p style="font-size:14px; font-weight:600;
+                                                   color:#111827; margin:0;">
+                                            {{ $therapist->full_name }}
+                                        </p>
+                                        <p style="font-size:12px; color:#6b7280; margin:0;">
+                                            {{ $therapist->email ?? '—' }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td style="padding:14px 16px; font-size:14px; color:#374151;
+                                       font-weight:500;">
+                                {{ number_format($fileCount) }}
+                            </td>
+
+                            <td style="padding:14px 16px; font-size:14px;
+                                       color:#374151; font-weight:500;">
+                                {{ $usedLabel }}
+                            </td>
+
+                            <td class="strg-col-quota"
+                                style="padding:14px 16px; font-size:14px; color:#374151;">
+                                {{ $quotaLabel }}
+                            </td>
+
+                            <td style="padding:14px 16px; min-width:160px;">
+                                <div style="display:flex; align-items:center;
+                                            justify-content:space-between; margin-bottom:2px;">
+                                    <span style="font-size:12px; font-weight:600;
+                                                 color:#111827;">
+                                        {{ $usedPercent }}%
+                                    </span>
+                                    <span style="font-size:11px; color:#9ca3af;">
+                                        Utilized
+                                    </span>
+                                </div>
+                                <div class="strg-bar-track">
+                                    <div class="strg-bar-fill {{ $status }}"
+                                         style="width:{{ min(100, $usedPercent) }}%;">
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td style="padding:14px 16px;">
+                                <span class="strg-badge {{ $status }}">
+                                    {{ strtoupper($status) }}
+                                </span>
+                            </td>
+
+                            <td style="padding:14px 16px; text-align:right;">
+                                <div style="display:flex; align-items:center;
+                                            justify-content:flex-end; gap:8px;">
+                                    <button
+                                        type="button"
+                                        wire:click="openQuotaModal(
+                                            @js($encId),
+                                            @js($therapist->full_name),
+                                            {{ (int) $therapist->storage_quota_mb }}
+                                        )"
+                                        style="font-size:12px; padding:5px 12px;
+                                               border-radius:6px; border:1px solid #e5e7eb;
+                                               background:#f9fafb; color:#374151;
+                                               cursor:pointer; font-weight:500;">
+                                        Adjust quota
+                                    </button>
+                                    <a href="{{ $viewUrl }}"
+                                       style="font-size:12px; padding:5px 12px;
+                                              border-radius:6px; border:1px solid #bfdbfe;
+                                              background:#eff6ff; color:#1a7abf;
+                                              text-decoration:none; font-weight:500;">
+                                        View
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+
+            <div style="padding:16px; border-top:1px solid #f3f4f6;
+                        display:flex; align-items:center; justify-content:space-between;">
+                <p style="font-size:13px; color:#6b7280; margin:0;">
+                    Showing {{ $therapists->firstItem() }}–{{ $therapists->lastItem() }}
+                    of {{ number_format($therapists->total()) }} therapists
+                </p>
+                {{ $therapists->links() }}
+            </div>
+        @endif
+    </div>
+
+    <div class="strg-cards-wrap">
+        @forelse($therapists as $therapist)
+            @php
+                $usedPercent = (float) ($therapist->used_percent ?? 0);
+                $status = $usedPercent >= 95 ? 'full'
+                        : ($usedPercent >= 80 ? 'warning' : 'normal');
+                $usedLabel = $formatBytes((int) $therapist->storage_used_bytes);
+                $quotaLabel = $formatQuotaMb((int) $therapist->storage_quota_mb);
+                $fileCount = $this->therapistFileCount((int) $therapist->id);
+                $encId = \App\Core\Support\EncryptedId::encode((int) $therapist->id);
+                $viewUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(
+                    ['therapist_id' => encrypt((int) $therapist->id)],
+                    panel: 'admin',
+                );
+            @endphp
+            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px;
+                        padding:16px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center;
+                            justify-content:space-between; margin-bottom:12px;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="width:36px; height:36px; border-radius:50%;
+                                    background:#dbeafe; color:#1a7abf; display:flex;
+                                    align-items:center; justify-content:center;
+                                    font-size:13px; font-weight:600;">
+                            {{ strtoupper(substr((string) $therapist->full_name, 0, 1)) }}
+                        </div>
+                        <div>
+                            <p style="font-size:14px; font-weight:600;
+                                       color:#111827; margin:0;">
+                                {{ $therapist->full_name }}
+                            </p>
+                            <p style="font-size:12px; color:#6b7280; margin:0;">
+                                {{ $therapist->email ?? '—' }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="strg-badge {{ $status }}">
+                        {{ strtoupper($status) }}
+                    </span>
+                </div>
+
+                <div style="margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between;
+                                margin-bottom:4px;">
+                        <span style="font-size:13px; color:#374151;">
+                            {{ $usedLabel }} / {{ $quotaLabel }}
+                        </span>
+                        <span style="font-size:13px; font-weight:600;
+                                     color:#111827;">
+                            {{ $usedPercent }}%
+                        </span>
+                    </div>
+                    <div class="strg-bar-track">
+                        <div class="strg-bar-fill {{ $status }}"
+                             style="width:{{ min(100, $usedPercent) }}%;">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center;
+                            justify-content:space-between;">
+                    <span style="font-size:12px; color:#6b7280;">
+                        {{ number_format($fileCount) }} files
+                    </span>
+                    <div style="display:flex; gap:8px;">
+                        <button
+                            type="button"
+                            wire:click="openQuotaModal(
+                                @js($encId),
+                                @js($therapist->full_name),
+                                {{ (int) $therapist->storage_quota_mb }}
+                            )"
+                            style="font-size:12px; padding:5px 12px; border-radius:6px;
+                                   border:1px solid #e5e7eb; background:#f9fafb;
+                                   color:#374151; cursor:pointer;">
+                            Adjust quota
+                        </button>
+                        <a href="{{ $viewUrl }}"
+                           style="font-size:12px; padding:5px 12px; border-radius:6px;
+                                  border:1px solid #bfdbfe; background:#eff6ff;
+                                  color:#1a7abf; text-decoration:none;">
+                            View
+                        </a>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div style="padding:48px; text-align:center; color:#9ca3af;">
+                <p style="font-size:15px; font-weight:500; margin:0;">
+                    No therapists found.
+                </p>
+            </div>
+        @endforelse
+    </div>
+
+    @include('filament.shared.adjust-storage-quota-modal', [
+        'showProperty' => 'showQuotaModal',
+        'inputProperty' => 'quotaInput',
+        'errorProperty' => 'quotaError',
+        'closeMethod' => 'closeQuotaModal',
+        'saveMethod' => 'saveQuota',
+        'currentMb' => $quotaModalCurrentMb,
+        'therapistName' => $quotaModalTherapistName,
+    ])
 </x-filament::page>

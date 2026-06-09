@@ -47,6 +47,7 @@ final class DeleteCaseAction
 
         if ($therapistProfileId !== null && $therapistProfileId > 0) {
             cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+            cache()->forget('admin:storage:stats');
         }
 
         $injury->documents()->delete();

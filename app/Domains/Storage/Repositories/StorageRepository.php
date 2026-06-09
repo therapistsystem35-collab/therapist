@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Storage\Repositories;
 
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 final class StorageRepository implements IStorageRepository
@@ -66,5 +67,65 @@ final class StorageRepository implements IStorageRepository
         DB::table('therapist_profiles')
             ->where('id', $therapistProfileId)
             ->update(['storage_quota_mb' => $quotaMb]);
+    }
+
+    public function getSystemStats(): array
+    {
+        $row = DB::table('therapist_profiles')
+            ->selectRaw("
+                COALESCE(SUM(storage_used_bytes), 0)                          AS total_used_bytes,
+                COUNT(CASE WHEN storage_used_bytes * 100.0 /
+                    NULLIF(storage_quota_mb * 1024 * 1024, 0) >= 95
+                    THEN 1 END)                                               AS at_limit_count,
+                COUNT(CASE WHEN storage_used_bytes * 100.0 /
+                    NULLIF(storage_quota_mb * 1024 * 1024, 0) >= 80
+                    AND storage_used_bytes * 100.0 /
+                    NULLIF(storage_quota_mb * 1024 * 1024, 0) < 95
+                    THEN 1 END)                                               AS near_limit_count,
+                COUNT(*)                                                       AS total_therapists
+            ")
+            ->first();
+
+        return [
+            'total_used_bytes' => (int) $row->total_used_bytes,
+            'at_limit_count' => (int) $row->at_limit_count,
+            'near_limit_count' => (int) $row->near_limit_count,
+            'total_therapists' => (int) $row->total_therapists,
+        ];
+    }
+
+    public function listWithUsage(string $search, int $perPage): LengthAwarePaginator
+    {
+        return DB::table('therapist_profiles')
+            ->join('users', 'users.id', '=', 'therapist_profiles.user_id')
+            ->select([
+                'therapist_profiles.id',
+                'therapist_profiles.storage_used_bytes',
+                'therapist_profiles.storage_quota_mb',
+                DB::raw("CONCAT(users.first_name, ' ', users.last_name) AS full_name"),
+                'users.email',
+                'users.phone',
+                DB::raw("
+                    ROUND(
+                        therapist_profiles.storage_used_bytes * 100.0 /
+                        NULLIF(therapist_profiles.storage_quota_mb * 1024 * 1024, 0),
+                        1
+                    ) AS used_percent
+                "),
+            ])
+            ->when(! blank($search), function ($query) use ($search): void {
+                $term = '%'.mb_strtolower($search).'%';
+                $query->where(function ($q) use ($term): void {
+                    $q->whereRaw('LOWER(users.first_name) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$term])
+                        ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?", [$term])
+                        ->orWhereRaw('LOWER(users.email) LIKE ?', [$term])
+                        ->orWhereRaw('users.phone LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(CAST(therapist_profiles.id AS TEXT)) LIKE ?', [$term]);
+                });
+            })
+            ->orderByRaw('used_percent DESC NULLS LAST')
+            ->orderBy('therapist_profiles.id')
+            ->paginate($perPage);
     }
 }

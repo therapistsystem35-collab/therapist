@@ -58,5 +58,6 @@ final class DeletePatientDocumentAction
             ->decrement('storage_used_bytes', max(0, $bytes));
 
         cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+        cache()->forget('admin:storage:stats');
     }
 }

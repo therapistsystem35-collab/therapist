@@ -14,13 +14,6 @@
         ? round($storageStats['quota_mb'] / 1024, 1).' GB'
         : $storageStats['quota_mb'].' MB';
 
-    $storagePresets = [
-        1024 => '1 GB',
-        2048 => '2 GB',
-        5120 => '5 GB',
-        10240 => '10 GB',
-        20480 => '20 GB',
-    ];
 @endphp
 
 <style>
@@ -47,14 +40,6 @@
     }
     .tsd-stat-value { font-size: 14px; font-weight: 600; color: #111827; margin: 0; }
 
-    .tsd-quota-input {
-        width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
-        border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box;
-    }
-    .tsd-quota-input:focus {
-        border-color: #1a7abf; box-shadow: 0 0 0 3px rgba(26,122,191,0.12);
-    }
-
     @media (max-width: 640px) {
         .tsd-stats-row    { flex-direction: column; gap: 12px; }
         .tsd-section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -62,13 +47,28 @@
 </style>
 
 <x-filament::page>
+    @include('filament.shared.notify-toast')
+
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <div
         x-data="{
+            adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
             editModalOpen: false,
             editSubmitting: false,
+            init() {
+                if (!Alpine.store('therapistQuotaModal')) {
+                    Alpine.store('therapistQuotaModal', {
+                        open: false,
+                        show() { this.open = true; },
+                        hide() { this.open = false; },
+                    });
+                }
+                this.$watch('adjustQuotaModalOpen', (value) => {
+                    Alpine.store('therapistQuotaModal').open = value;
+                });
+            },
             submitEditTherapist(formEl) {
                 if (this.editSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
@@ -85,7 +85,7 @@
             },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-effect="document.body.style.overflow = editModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen) ? 'hidden' : ''"
     >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
@@ -216,6 +216,7 @@
                     <button
                         type="button"
                         wire:click="openAdjustQuotaModal"
+                        x-on:click="$store.therapistQuotaModal.show()"
                         style="font-size:13px; font-weight:500; color:#1a7abf; background:#ffffff;
                                border:1px solid #bfdbfe; border-radius:8px; padding:5px 14px;
                                cursor:pointer;">
@@ -270,92 +271,16 @@
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
 
-    {{-- Adjust Storage Quota Modal --}}
-    <template x-teleport="body">
-        <div
-            x-show="$wire.showAdjustQuotaModal"
-            x-transition.opacity
-            x-cloak
-            style="position:fixed; inset:0; z-index:9999; display:flex;
-                   align-items:center; justify-content:center;
-                   background:rgba(0,0,0,0.45);"
-            x-on:keydown.escape.window="$wire.closeAdjustQuotaModal()"
-        >
-            <div
-                style="position:relative; width:100%; max-width:420px;
-                        background:#ffffff; border-radius:12px; padding:28px;
-                        z-index:10000; margin:16px;"
-                x-on:click.outside="$wire.closeAdjustQuotaModal()"
-            >
-                <h3 style="font-size:16px; font-weight:700; color:#111827;
-                           margin:0 0 6px;">
-                    Adjust Storage Quota
-                </h3>
-                <p style="font-size:13px; color:#6b7280; margin:0 0 20px;">
-                    Current quota:
-                    <strong>{{ $storageQuotaLabel }}</strong>.
-                    Enter a new quota in MB.
-                </p>
+    @include('filament.shared.adjust-storage-quota-modal', [
+        'alpineStoreName' => 'therapistQuotaModal',
+        'showProperty' => 'showAdjustQuotaModal',
+        'inputProperty' => 'adjustQuotaInput',
+        'errorProperty' => 'adjustQuotaError',
+        'closeMethod' => 'closeAdjustQuotaModal',
+        'saveMethod' => 'saveStorageQuota',
+        'currentMb' => (int) $storageStats['quota_mb'],
+        'therapistName' => $therapistName,
+    ])
 
-                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-                    @foreach ($storagePresets as $presetMb => $presetLabel)
-                        <button
-                            type="button"
-                            wire:click="$set('adjustQuotaInput', '{{ $presetMb }}')"
-                            style="font-size:12px; padding:4px 12px; border-radius:6px;
-                                   cursor:pointer; font-weight:500;
-                                   border: 1px solid {{ $storageStats['quota_mb'] == $presetMb ? '#1a7abf' : '#e5e7eb' }};
-                                   background: {{ $storageStats['quota_mb'] == $presetMb ? '#eff6ff' : '#f9fafb' }};
-                                   color: {{ $storageStats['quota_mb'] == $presetMb ? '#1a7abf' : '#374151' }};">
-                            {{ $presetLabel }}
-                        </button>
-                    @endforeach
-                </div>
-
-                <div style="margin-bottom:16px;">
-                    <label style="font-size:12px; font-weight:600; color:#374151;
-                                  display:block; margin-bottom:6px;">
-                        Custom value (MB)
-                    </label>
-                    <input
-                        type="number"
-                        wire:model="adjustQuotaInput"
-                        min="1024"
-                        max="102400"
-                        step="1024"
-                        class="tsd-quota-input"
-                        placeholder="e.g. 5120"
-                    />
-                    @if ($adjustQuotaError !== '')
-                        <p style="font-size:12px; color:#dc2626; margin:6px 0 0;">
-                            {{ $adjustQuotaError }}
-                        </p>
-                    @endif
-                </div>
-
-                <div style="display:flex; gap:10px; justify-content:flex-end;">
-                    <button
-                        type="button"
-                        wire:click="closeAdjustQuotaModal"
-                        style="font-size:13px; padding:8px 18px; border-radius:8px;
-                               border:1px solid #e5e7eb; background:#ffffff;
-                               color:#374151; cursor:pointer;">
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="saveStorageQuota"
-                        wire:loading.attr="disabled"
-                        wire:target="saveStorageQuota"
-                        style="font-size:13px; padding:8px 18px; border-radius:8px;
-                               border:none; background:#1a7abf; color:#ffffff;
-                               font-weight:600; cursor:pointer;">
-                        <span wire:loading.remove wire:target="saveStorageQuota">Save quota</span>
-                        <span wire:loading wire:target="saveStorageQuota">Saving...</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </template>
     </div>
 </x-filament::page>

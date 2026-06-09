@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Storage\Interface\Services;
 
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface IStorageService
 {
@@ -29,4 +30,18 @@ interface IStorageService
     public function usedLabel(int $therapistProfileId): string;
 
     public function status(int $therapistProfileId): string;
+
+    /**
+     * @return array{
+     *     total_used_bytes: int,
+     *     at_limit_count: int,
+     *     near_limit_count: int,
+     *     total_therapists: int,
+     * }
+     */
+    public function getSystemStats(): array;
+
+    public function listTherapistsWithUsage(string $search, int $perPage): LengthAwarePaginator;
+
+    public function getFileCount(int $therapistProfileId): int;
 }

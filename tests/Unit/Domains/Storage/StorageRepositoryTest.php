@@ -7,6 +7,7 @@ use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Repositories\StorageRepository;
+use Illuminate\Support\Facades\DB;
 
 it('counts both patient_document and injury_documents in getFileCount', function (): void {
     $therapist = makeTherapistProfile();
@@ -76,4 +77,45 @@ it('calculates actual used bytes from both document tables', function (): void {
     ]);
 
     expect(app(StorageRepository::class)->calculateActualUsedBytes((int) $therapist->id))->toBe(1500);
+});
+
+it('returns aggregate system stats', function (): void {
+    $therapistA = makeTherapistProfile();
+    $therapistB = makeTherapistProfile();
+
+    DB::table('therapist_profiles')->where('id', $therapistA->id)->update([
+        'storage_used_bytes' => 5 * 1024 * 1024 * 1024,
+        'storage_quota_mb' => 5120,
+    ]);
+
+    DB::table('therapist_profiles')->where('id', $therapistB->id)->update([
+        'storage_used_bytes' => 4 * 1024 * 1024 * 1024,
+        'storage_quota_mb' => 5120,
+    ]);
+
+    $stats = app(IStorageRepository::class)->getSystemStats();
+
+    expect($stats['total_therapists'])->toBeGreaterThanOrEqual(2)
+        ->and($stats['total_used_bytes'])->toBeGreaterThanOrEqual(9 * 1024 * 1024 * 1024)
+        ->and($stats['at_limit_count'])->toBeGreaterThanOrEqual(1);
+});
+
+it('lists therapists ordered by used_percent descending', function (): void {
+    $low = makeTherapistProfile();
+    $high = makeTherapistProfile();
+
+    DB::table('therapist_profiles')->where('id', $low->id)->update([
+        'storage_used_bytes' => 100 * 1024 * 1024,
+        'storage_quota_mb' => 5120,
+    ]);
+
+    DB::table('therapist_profiles')->where('id', $high->id)->update([
+        'storage_used_bytes' => 4 * 1024 * 1024 * 1024,
+        'storage_quota_mb' => 5120,
+    ]);
+
+    $paginator = app(IStorageRepository::class)->listWithUsage('', 50);
+    $ids = $paginator->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+    expect(array_search((int) $high->id, $ids, true))->toBeLessThan(array_search((int) $low->id, $ids, true));
 });

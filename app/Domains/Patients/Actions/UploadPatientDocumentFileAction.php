@@ -95,6 +95,7 @@ final class UploadPatientDocumentFileAction
                 ->increment('storage_used_bytes', $fileSize);
 
             cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+            cache()->forget('admin:storage:stats');
         }
 
         return $document;

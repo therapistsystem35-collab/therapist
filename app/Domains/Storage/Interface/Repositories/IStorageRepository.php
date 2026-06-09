@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Interface\Repositories;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
 interface IStorageRepository
 {
     public function getUsedBytes(int $therapistProfileId): int;
@@ -15,4 +17,16 @@ interface IStorageRepository
     public function calculateActualUsedBytes(int $therapistProfileId): int;
 
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void;
+
+    /**
+     * @return array{
+     *     total_used_bytes: int,
+     *     at_limit_count: int,
+     *     near_limit_count: int,
+     *     total_therapists: int,
+     * }
+     */
+    public function getSystemStats(): array;
+
+    public function listWithUsage(string $search, int $perPage): LengthAwarePaginator;
 }

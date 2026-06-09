@@ -9,6 +9,7 @@ use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
 
 final class StorageService implements IStorageService
@@ -18,6 +19,10 @@ final class StorageService implements IStorageService
     private const int MAX_QUOTA_MB = 102400;
 
     private const int USED_BYTES_CACHE_TTL = 60;
+
+    private const string ADMIN_STATS_CACHE_KEY = 'admin:storage:stats';
+
+    private const int ADMIN_STATS_CACHE_TTL = 60;
 
     public function __construct(
         private readonly IStorageRepository $repository,
@@ -54,6 +59,7 @@ final class StorageService implements IStorageService
         $this->repository->updateQuotaMb($data->therapistProfileId, $data->quotaMb);
 
         cache()->forget("therapist:{$data->therapistProfileId}:storage_used_bytes");
+        cache()->forget(self::ADMIN_STATS_CACHE_KEY);
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -84,6 +90,25 @@ final class StorageService implements IStorageService
     public function status(int $therapistProfileId): string
     {
         return $this->resolveStatus($this->usedPercent($therapistProfileId));
+    }
+
+    public function getSystemStats(): array
+    {
+        return cache()->remember(
+            self::ADMIN_STATS_CACHE_KEY,
+            self::ADMIN_STATS_CACHE_TTL,
+            fn (): array => $this->repository->getSystemStats(),
+        );
+    }
+
+    public function listTherapistsWithUsage(string $search, int $perPage): LengthAwarePaginator
+    {
+        return $this->repository->listWithUsage($search, $perPage);
+    }
+
+    public function getFileCount(int $therapistProfileId): int
+    {
+        return $this->repository->getFileCount($therapistProfileId);
     }
 
     private function cachedUsedBytes(int $therapistProfileId): int

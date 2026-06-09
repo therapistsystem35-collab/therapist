@@ -365,6 +365,17 @@ class TherapistDetails extends Page
         $this->adjustQuotaError = '';
     }
 
+    public function addToAdjustQuota(int $mb): void
+    {
+        $current = (int) $this->adjustQuotaInput;
+
+        if ($current <= 0 && $this->therapistId !== null && $this->therapistId > 0) {
+            $current = (int) $this->storageService->getStats($this->therapistId)['quota_mb'];
+        }
+
+        $this->adjustQuotaInput = (string) ($current + $mb);
+    }
+
     public function saveStorageQuota(): void
     {
         if ($this->therapistId === null || $this->therapistId <= 0) {
@@ -385,11 +396,6 @@ class TherapistDetails extends Page
         $this->closeAdjustQuotaModal();
 
         $this->dispatch('notify', type: 'success', message: 'Storage quota updated.');
-
-        Notification::make()
-            ->title('Storage quota updated successfully')
-            ->success()
-            ->send();
     }
 
     protected function getViewData(): array
