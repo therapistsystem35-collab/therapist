@@ -12,5 +12,7 @@ interface IStorageRepository
 
     public function getFileCount(int $therapistProfileId): int;
 
+    public function calculateActualUsedBytes(int $therapistProfileId): int;
+
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void;
 }

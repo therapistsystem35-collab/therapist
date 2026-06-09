@@ -29,10 +29,36 @@ final class StorageRepository implements IStorageRepository
 
     public function getFileCount(int $therapistProfileId): int
     {
-        return (int) DB::table('patient_document')
+        $patientDocCount = (int) DB::table('patient_document')
             ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
             ->where('patients.therapist_id', $therapistProfileId)
             ->count();
+
+        $injuryDocCount = (int) DB::table('injury_documents')
+            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->count();
+
+        return $patientDocCount + $injuryDocCount;
+    }
+
+    public function calculateActualUsedBytes(int $therapistProfileId): int
+    {
+        $patientBytes = DB::table('patient_document')
+            ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->whereNotNull('patient_document.file_size')
+            ->sum('patient_document.file_size');
+
+        $injuryBytes = DB::table('injury_documents')
+            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->whereNotNull('injury_documents.file_size')
+            ->sum('injury_documents.file_size');
+
+        return (int) ($patientBytes + $injuryBytes);
     }
 
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void

@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Storage\Support;
+
+use Illuminate\Support\Str;
+
+final class R2PathBuilder
+{
+    public static function patientDocumentPath(
+        int $therapistId,
+        int $patientId,
+        string $extension,
+    ): string {
+        return sprintf(
+            'patients/%d/%d/%s.%s',
+            $therapistId,
+            $patientId,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
+    public static function caseDocumentPath(
+        int $therapistId,
+        int $patientId,
+        int $caseId,
+        string $extension,
+    ): string {
+        return sprintf(
+            'cases/%d/%d/%d/%s.%s',
+            $therapistId,
+            $patientId,
+            $caseId,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+}

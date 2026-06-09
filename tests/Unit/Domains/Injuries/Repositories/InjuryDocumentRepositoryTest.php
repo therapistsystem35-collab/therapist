@@ -12,7 +12,7 @@ it('does not list documents belonging to another case', function () {
     $document = InjuryDocument::query()->create([
         'injury_id' => $case1->id,
         'uploaded_by' => $case1->therapist_id,
-        'file_url' => '/a.pdf',
+        'file_path' => '/a.pdf',
         'file_name' => 'a.pdf',
         'file_type' => 'application/pdf',
         'category' => null,
@@ -28,7 +28,7 @@ it('returns documents for the correct case', function () {
     $document = InjuryDocument::query()->create([
         'injury_id' => $case->id,
         'uploaded_by' => $case->therapist_id,
-        'file_url' => '/b.pdf',
+        'file_path' => '/b.pdf',
         'file_name' => 'b.pdf',
         'file_type' => 'application/pdf',
         'category' => null,

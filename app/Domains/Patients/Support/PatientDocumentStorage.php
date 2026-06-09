@@ -22,12 +22,6 @@ final class PatientDocumentStorage
             return $filePath;
         }
 
-        $baseUrl = rtrim((string) env('AWS_URL'), '/');
-
-        if ($baseUrl !== '' && str_starts_with($filePath, $baseUrl)) {
-            return ltrim(substr($filePath, strlen($baseUrl)), '/');
-        }
-
         $parsed = parse_url($filePath, PHP_URL_PATH);
 
         return $parsed !== null ? ltrim($parsed, '/') : $filePath;

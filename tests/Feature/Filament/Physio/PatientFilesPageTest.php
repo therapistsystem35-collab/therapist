@@ -35,7 +35,7 @@ it('uploads a patient document and refreshes the list', function (): void {
         ->call('uploadDocument')
         ->assertHasNoErrors()
         ->assertSet('showUploadForm', false)
-        ->assertDispatched('notify', message: 'Document uploaded successfully.')
+        ->assertDispatched('notify', type: 'success', message: 'Document uploaded successfully.')
         ->assertSee('scan.pdf')
         ->assertSee('MRI / CT scan');
 

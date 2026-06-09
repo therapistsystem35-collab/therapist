@@ -20,7 +20,7 @@
          toastMsg: '',
          toastError: false,
      }"
-     @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
+     @notify.window="toastMsg = $event.detail.message; toastError = !!($event.detail.error || $event.detail.type === 'error'); toast = true;
        clearTimeout(window.__docToast);
        window.__docToast = setTimeout(() => toast = false, 3000)">
   @if(session('error'))
@@ -183,7 +183,7 @@
             </td>
             <td style="padding:12px 24px;">
               <div style="display:flex; gap:6px;">
-                <button wire:click="deleteDocument"
+                <button wire:click="deleteDocument({{ $document->id }})"
                   style="font-size:11px; color:#ffffff; background:#dc2626;
                          border:none; border-radius:6px;
                          padding:4px 10px; cursor:pointer;">
@@ -328,7 +328,7 @@
           <div class="p-4 bg-red-50 flex flex-col gap-3">
             <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.</p>
             <div class="flex gap-2">
-              <button wire:click="deleteDocument" class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626;">Delete</button>
+              <button wire:click="deleteDocument({{ $document->id }})" class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626;">Delete</button>
               <button wire:click="cancelDelete" class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
             </div>
           </div>

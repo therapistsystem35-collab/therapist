@@ -384,6 +384,8 @@ class TherapistDetails extends Page
 
         $this->closeAdjustQuotaModal();
 
+        $this->dispatch('notify', type: 'success', message: 'Storage quota updated.');
+
         Notification::make()
             ->title('Storage quota updated successfully')
             ->success()

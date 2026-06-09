@@ -31,7 +31,7 @@
     }"
     x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
     x-effect="document.body.style.overflow = exportModalOpen ? 'hidden' : ''"
-    @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
+    @notify.window="toastMsg = $event.detail.message; toastError = !!($event.detail.error || $event.detail.type === 'error'); toast = true;
       clearTimeout(window.__docToast);
       window.__docToast = setTimeout(() => toast = false, 3000)"
 >
@@ -498,7 +498,7 @@
             <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
               <td colspan="3" style="padding:12px 0;">
                 <p style="font-size:13px; color:#dc2626; margin:0;">
-                  Delete <strong>{{ $document->file_name ?? $document->file_url }}</strong>?
+                  Delete <strong>{{ $document->file_name ?? 'Document' }}</strong>?
                 </p>
               </td>
               <td style="padding:12px 0;">
@@ -533,20 +533,13 @@
               </td>
               <td style="padding:12px 0;">
                 <div style="display:flex; gap:8px;">
-                  <a href="{{ $document->file_url }}"
-                     target="_blank"
-                     download
-                     x-data="{ downloading: false }"
-                     @click="downloading = true; setTimeout(() => downloading = false, 3000)"
+                  <button type="button"
+                          wire:click="downloadCaseDocument('{{ \App\Core\Support\EncryptedId::encode($document->id) }}')"
                      style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
-                            padding:4px 10px; text-decoration:none; background:#ffffff;
-                            display:inline-block;"
-                     :style="downloading
-                       ? 'color:#9ca3af; pointer-events:none;'
-                       : 'color:#185FA5;'">
-                    <span x-show="!downloading">Download</span>
-                    <span x-show="downloading">Downloading...</span>
-                  </a>
+                            padding:4px 10px; background:#ffffff; color:#185FA5;
+                            cursor:pointer;">
+                    Download
+                  </button>
                   <button wire:click="confirmDeleteDocument({{ $document->id }})"
                     style="font-size:11px; color:#dc2626; background:none;
                            border:none; cursor:pointer;">
@@ -566,7 +559,7 @@
         @foreach($case->documents as $document)
           @if($deletingDocumentId === $document->id)
             <div class="p-4 bg-red-50 flex flex-col gap-3">
-              <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name ?? $document->file_url }}</strong>?</p>
+              <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name ?? 'Document' }}</strong>?</p>
               <div class="flex gap-2">
                 <button type="button"
                         wire:click="deleteCaseDocument"
@@ -591,10 +584,11 @@
                 <span class="text-xs text-gray-500 ml-auto">{{ $document->created_at->format('M d, Y') }}</span>
               </div>
               <div class="flex gap-2">
-                <a href="{{ $document->file_url }}" target="_blank" download
+                <button type="button"
+                        wire:click="downloadCaseDocument('{{ \App\Core\Support\EncryptedId::encode($document->id) }}')"
                    class="flex-1 text-center min-h-[44px] inline-flex items-center justify-center text-sm rounded-lg border bg-white" style="color:#185FA5; border-color:#B5D4F4;">
                   Download
-                </a>
+                </button>
                 <button wire:click="confirmDeleteDocument({{ $document->id }})"
                   class="flex-1 min-h-[44px] text-sm text-red-600 rounded-lg border border-red-200 bg-white">
                   Delete

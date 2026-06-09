@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Repositories\StorageRepository;
+
+it('counts both patient_document and injury_documents in getFileCount', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+
+    PatientDocument::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'file_path' => 'patients/1/2/a.pdf',
+        'file_name' => 'a.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 1024,
+        'formatted_file_size' => '1.00 KB',
+        'file_hash' => hash('sha256', 'a'),
+        'category' => null,
+    ]);
+
+    InjuryDocument::query()->create([
+        'injury_id' => $case->id,
+        'uploaded_by' => $therapist->user_id,
+        'file_path' => 'cases/1/2/3/b.pdf',
+        'file_name' => 'b.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 2048,
+        'formatted_file_size' => '2.00 KB',
+        'file_hash' => hash('sha256', 'b'),
+        'category' => null,
+    ]);
+
+    expect(app(IStorageRepository::class)->getFileCount((int) $therapist->id))->toBe(2);
+});
+
+it('calculates actual used bytes from both document tables', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+
+    PatientDocument::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'file_path' => 'patients/1/2/a.pdf',
+        'file_name' => 'a.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 1000,
+        'formatted_file_size' => '1000 B',
+        'file_hash' => hash('sha256', 'a'),
+        'category' => null,
+    ]);
+
+    InjuryDocument::query()->create([
+        'injury_id' => $case->id,
+        'uploaded_by' => $therapist->user_id,
+        'file_path' => 'cases/1/2/3/b.pdf',
+        'file_name' => 'b.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 500,
+        'formatted_file_size' => '500 B',
+        'file_hash' => hash('sha256', 'b'),
+        'category' => null,
+    ]);
+
+    expect(app(StorageRepository::class)->calculateActualUsedBytes((int) $therapist->id))->toBe(1500);
+});

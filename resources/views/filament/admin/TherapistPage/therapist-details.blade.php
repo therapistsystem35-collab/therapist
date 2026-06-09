@@ -10,14 +10,8 @@
         default => 'danger',
     };
 
-    $storageStatusLabel = match ($storageStats['status']) {
-        'full' => 'Full',
-        'warning' => 'Warning',
-        default => 'Normal',
-    };
-
     $storageQuotaLabel = $storageStats['quota_mb'] >= 1024
-        ? number_format($storageStats['quota_mb'] / 1024, 1).' GB'
+        ? round($storageStats['quota_mb'] / 1024, 1).' GB'
         : $storageStats['quota_mb'].' MB';
 
     $storagePresets = [
@@ -55,7 +49,7 @@
 
     .tsd-quota-input {
         width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
-        border-radius: 8px; font-size: 14px; outline: none;
+        border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box;
     }
     .tsd-quota-input:focus {
         border-color: #1a7abf; box-shadow: 0 0 0 3px rgba(26,122,191,0.12);
@@ -212,52 +206,64 @@
                 </article>
             </section>
 
-            <article class="therapist-details__section-card" style="margin-top: 1rem;">
-                <div class="tsd-section-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-                    <h2 class="therapist-details__section-title" style="margin: 0;">Storage</h2>
+            <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px;
+                        padding:24px; margin-top:24px;">
+
+                <div class="tsd-section-header"
+                     style="display:flex; align-items:center; justify-content:space-between;
+                            margin-bottom:20px;">
+                    <h3 class="therapist-details__section-title" style="margin:0;">Storage</h3>
                     <button
                         type="button"
-                        class="therapist-details__btn therapist-details__btn--neutral"
                         wire:click="openAdjustQuotaModal"
-                    >
+                        style="font-size:13px; font-weight:500; color:#1a7abf; background:#ffffff;
+                               border:1px solid #bfdbfe; border-radius:8px; padding:5px 14px;
+                               cursor:pointer;">
                         Adjust quota
                     </button>
                 </div>
 
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 200px;">
-                        <p style="margin: 0; font-size: 14px; font-weight: 600; color: #111827;">
-                            {{ $storageStats['used_label'] }}
-                            <span style="color: #6b7280; font-weight: 500;">({{ $storageStats['used_percent'] }}%)</span>
-                        </p>
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="flex:1;">
+                        <div style="display:flex; align-items:center;
+                                    justify-content:space-between; margin-bottom:4px;">
+                            <span style="font-size:13px; color:#374151; font-weight:500;">
+                                {{ $storageStats['used_label'] }}
+                            </span>
+                            <span style="font-size:13px; font-weight:700; color:#111827;">
+                                {{ $storageStats['used_percent'] }}%
+                            </span>
+                        </div>
                         <div class="tsd-bar-track">
-                            <div
-                                class="tsd-bar-fill {{ $storageStats['status'] }}"
-                                style="width: {{ $storageStats['used_percent'] }}%;"
-                            ></div>
+                            <div class="tsd-bar-fill {{ $storageStats['status'] }}"
+                                 style="width: {{ $storageStats['used_percent'] }}%;">
+                            </div>
                         </div>
                     </div>
-                    <span class="tsd-badge {{ $storageStats['status'] }}">{{ $storageStatusLabel }}</span>
+                    <div style="flex-shrink:0;">
+                        <span class="tsd-badge {{ $storageStats['status'] }}">
+                            {{ strtoupper($storageStats['status']) }}
+                        </span>
+                    </div>
                 </div>
 
-                <div
-                    class="tsd-stats-row"
-                    style="display: flex; gap: 24px; border-top: 1px solid #e5e7eb; margin-top: 20px; padding-top: 16px;"
-                >
+                <div class="tsd-stats-row"
+                     style="display:flex; gap:32px; margin-top:20px; padding-top:16px;
+                            border-top:1px solid #f3f4f6;">
                     <div>
                         <p class="tsd-stat-label">Quota</p>
                         <p class="tsd-stat-value">{{ $storageQuotaLabel }}</p>
                     </div>
                     <div>
                         <p class="tsd-stat-label">Files</p>
-                        <p class="tsd-stat-value">{{ $storageStats['file_count'] }}</p>
+                        <p class="tsd-stat-value">{{ number_format($storageStats['file_count']) }}</p>
                     </div>
                     <div>
                         <p class="tsd-stat-label">Remaining</p>
                         <p class="tsd-stat-value">{{ $storageStats['remaining_label'] }}</p>
                     </div>
                 </div>
-            </article>
+            </div>
         </div>
     </div>
 
@@ -270,64 +276,81 @@
             x-show="$wire.showAdjustQuotaModal"
             x-transition.opacity
             x-cloak
-            style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45);"
+            style="position:fixed; inset:0; z-index:9999; display:flex;
+                   align-items:center; justify-content:center;
+                   background:rgba(0,0,0,0.45);"
             x-on:keydown.escape.window="$wire.closeAdjustQuotaModal()"
         >
             <div
-                style="position: relative; max-width: 420px; width: 100%; background: #ffffff; border-radius: 12px; padding: 28px; z-index: 10000; margin: 16px;"
+                style="position:relative; width:100%; max-width:420px;
+                        background:#ffffff; border-radius:12px; padding:28px;
+                        z-index:10000; margin:16px;"
                 x-on:click.outside="$wire.closeAdjustQuotaModal()"
             >
-                <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #111827;">Adjust storage quota</h3>
-                <p style="margin: 0 0 20px; font-size: 14px; color: #6b7280;">
-                    Current quota: <strong style="color: #111827;">{{ $storageQuotaLabel }}</strong>
+                <h3 style="font-size:16px; font-weight:700; color:#111827;
+                           margin:0 0 6px;">
+                    Adjust Storage Quota
+                </h3>
+                <p style="font-size:13px; color:#6b7280; margin:0 0 20px;">
+                    Current quota:
+                    <strong>{{ $storageQuotaLabel }}</strong>.
+                    Enter a new quota in MB.
                 </p>
 
-                <p style="margin: 0 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af;">Quick presets</p>
-                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
                     @foreach ($storagePresets as $presetMb => $presetLabel)
                         <button
                             type="button"
                             wire:click="$set('adjustQuotaInput', '{{ $presetMb }}')"
-                            style="padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid {{ (int) $adjustQuotaInput === $presetMb ? '#1a7abf' : '#d1d5db' }}; background: {{ (int) $adjustQuotaInput === $presetMb ? 'rgba(26,122,191,0.08)' : '#ffffff' }}; color: {{ (int) $adjustQuotaInput === $presetMb ? '#1a7abf' : '#374151' }};"
-                        >
+                            style="font-size:12px; padding:4px 12px; border-radius:6px;
+                                   cursor:pointer; font-weight:500;
+                                   border: 1px solid {{ $storageStats['quota_mb'] == $presetMb ? '#1a7abf' : '#e5e7eb' }};
+                                   background: {{ $storageStats['quota_mb'] == $presetMb ? '#eff6ff' : '#f9fafb' }};
+                                   color: {{ $storageStats['quota_mb'] == $presetMb ? '#1a7abf' : '#374151' }};">
                             {{ $presetLabel }}
                         </button>
                     @endforeach
                 </div>
 
-                <label style="display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af;">
-                    Quota (MB)
-                </label>
-                <input
-                    type="number"
-                    wire:model="adjustQuotaInput"
-                    min="1024"
-                    max="102400"
-                    step="1024"
-                    class="tsd-quota-input"
-                    placeholder="e.g. 5120"
-                />
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px; font-weight:600; color:#374151;
+                                  display:block; margin-bottom:6px;">
+                        Custom value (MB)
+                    </label>
+                    <input
+                        type="number"
+                        wire:model="adjustQuotaInput"
+                        min="1024"
+                        max="102400"
+                        step="1024"
+                        class="tsd-quota-input"
+                        placeholder="e.g. 5120"
+                    />
+                    @if ($adjustQuotaError !== '')
+                        <p style="font-size:12px; color:#dc2626; margin:6px 0 0;">
+                            {{ $adjustQuotaError }}
+                        </p>
+                    @endif
+                </div>
 
-                @if ($adjustQuotaError !== '')
-                    <p style="margin: 8px 0 0; font-size: 13px; color: #dc2626;">{{ $adjustQuotaError }}</p>
-                @endif
-
-                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
                     <button
                         type="button"
-                        class="therapist-details__btn therapist-details__btn--neutral"
                         wire:click="closeAdjustQuotaModal"
-                    >
+                        style="font-size:13px; padding:8px 18px; border-radius:8px;
+                               border:1px solid #e5e7eb; background:#ffffff;
+                               color:#374151; cursor:pointer;">
                         Cancel
                     </button>
                     <button
                         type="button"
-                        class="therapist-details__btn therapist-details__btn--primary"
                         wire:click="saveStorageQuota"
                         wire:loading.attr="disabled"
                         wire:target="saveStorageQuota"
-                    >
-                        <span wire:loading.remove wire:target="saveStorageQuota">Save</span>
+                        style="font-size:13px; padding:8px 18px; border-radius:8px;
+                               border:none; background:#1a7abf; color:#ffffff;
+                               font-weight:600; cursor:pointer;">
+                        <span wire:loading.remove wire:target="saveStorageQuota">Save quota</span>
                         <span wire:loading wire:target="saveStorageQuota">Saving...</span>
                     </button>
                 </div>

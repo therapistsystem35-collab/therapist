@@ -23,6 +23,7 @@ class PatientDocument extends Model
         'file_type',
         'file_size',
         'formatted_file_size',
+        'file_hash',
         'category',
         'uploaded_by',
     ];

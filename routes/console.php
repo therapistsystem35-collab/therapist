@@ -2,7 +2,24 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
+
+Schedule::call(function (): void {
+    $disk = (string) config('livewire.temporary_file_upload.disk', 'local');
+    $files = Storage::disk($disk)->allFiles('livewire-tmp');
+
+    foreach ($files as $file) {
+        $lastModified = Storage::disk($disk)->lastModified($file);
+
+        if ($lastModified < now()->subHours(24)->timestamp) {
+            Storage::disk($disk)->delete($file);
+        }
+    }
+})->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();

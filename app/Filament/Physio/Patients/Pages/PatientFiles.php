@@ -4,24 +4,23 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
-use App\Core\Support\ByteFormatter;
-use App\Domains\Patients\Actions\DeletePatientDocumentAction;
-use App\Domains\Patients\Actions\Patient\DownloadPatientDocumentAction;
-use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
-use App\Domains\Patients\Actions\UploadPatientDocumentAction;
-use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
-use App\Domains\Patients\Support\PatientDocumentStorage;
-use App\Domains\Patients\DTO\UploadPatientDocumentData;
-use App\Domains\Patients\Interface\Services\IPatientDocumentService;
-use App\Domains\Patients\Interface\Services\IPatientService;
-use App\Domains\Patients\Models\Patient;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Patients\Actions\DeletePatientDocumentAction;
+use App\Domains\Patients\Actions\Patient\DownloadPatientDocumentAction;
+use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
+use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
+use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
+use App\Domains\Patients\Interface\Services\IPatientDocumentService;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
+use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
@@ -122,56 +121,41 @@ class PatientFiles extends Page
         $this->authorize('update', $this->patient);
 
         $this->validate([
-            'uploadFile' => [
-                'required',
-                'file',
-                'mimes:pdf,jpg,jpeg,png',
-                'max:10240',
-            ],
+            'uploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
             'uploadCategory' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $file = $this->uploadFile;
-        if (! $file instanceof TemporaryUploadedFile) {
+        if (! $this->uploadFile instanceof TemporaryUploadedFile) {
             $this->addError('uploadFile', 'Please wait for the file to finish processing, then try again.');
 
             return;
         }
 
-        $fileName = $file->getClientOriginalName();
-        $fileType = strtolower($file->getClientOriginalExtension());
-        $extension = $file->getClientOriginalExtension();
-        $storagePath = 'patient-documents/'.Str::random(40).'.'.$extension;
-
-        PatientDocumentStorage::disk()->put(
-            $storagePath,
-            $file->get(),
-            'private',
-        );
-
-        $fileSize = (int) $file->getSize();
-        if ($fileSize <= 0) {
-            $fileSize = (int) PatientDocumentStorage::disk()->size($storagePath);
+        $therapistProfile = auth()->user()?->therapistProfile;
+        if ($therapistProfile === null) {
+            abort(403);
         }
 
-        $data = new UploadPatientDocumentData(
-            patientUserId: (int) $this->patient->user_id,
-            uploadedBy: (int) auth()->id(),
-            filePath: $storagePath,
-            fileName: $fileName,
-            fileType: $fileType,
-            category: $this->uploadCategory ?: null,
-            fileSize: $fileSize,
-            formattedFileSize: ByteFormatter::format($fileSize),
-        );
+        try {
+            app(UploadPatientDocumentFileAction::class)->execute(
+                file: $this->uploadFile,
+                therapistProfileId: (int) $therapistProfile->id,
+                patientId: (int) $this->patient->id,
+                category: $this->uploadCategory ?? '',
+                uploadedBy: (int) auth()->id(),
+            );
 
-        app(UploadPatientDocumentAction::class)->execute($data);
-
-        $this->showUploadForm = false;
-        $this->uploadFile = null;
-        $this->uploadCategory = null;
-        $this->loadDocuments();
-        $this->dispatch('notify', message: 'Document uploaded successfully.');
+            $this->reset('uploadFile', 'uploadCategory');
+            $this->showUploadForm = false;
+            $this->loadDocuments();
+            $this->dispatch('notify', type: 'success', message: 'Document uploaded successfully.');
+        } catch (StorageQuotaExceededException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        } catch (UploadRateLimitException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        } catch (\InvalidArgumentException $e) {
+            $this->addError('uploadFile', $e->getMessage());
+        }
     }
 
     public function downloadDocument(int $documentId): mixed
@@ -283,36 +267,30 @@ class PatientFiles extends Page
         $this->deletingDocumentId = null;
     }
 
-    public function deleteDocument(): void
+    public function deleteDocument(int $documentId): void
     {
         $this->authorize('update', $this->patient);
 
-        $document = app(IPatientDocumentService::class)
-            ->findById((int) $this->deletingDocumentId);
+        $document = app(IPatientDocumentService::class)->findById($documentId);
+        abort_unless($document instanceof PatientDocument, 404);
+        abort_unless($document->user_id === $this->patient->user_id, 403);
 
-        if (! $document instanceof PatientDocument) {
-            return;
+        $therapistProfile = auth()->user()?->therapistProfile;
+        if ($therapistProfile === null) {
+            abort(403);
         }
 
-        if ($document->user_id !== $this->patient->user_id) {
-            return;
-        }
+        try {
+            app(DeletePatientDocumentAction::class)->execute(
+                documentId: $documentId,
+                therapistProfileId: (int) $therapistProfile->id,
+            );
 
-        $this->deleteStoredFile($document->file_path);
-
-        app(DeletePatientDocumentAction::class)->execute($document);
-
-        $this->deletingDocumentId = null;
-        $this->loadDocuments();
-        $this->dispatch('notify', message: 'Document deleted.');
-    }
-
-    private function deleteStoredFile(string $filePath): void
-    {
-        $filePath = PatientDocumentStorage::normalizePath($filePath);
-
-        if ($filePath !== '') {
-            PatientDocumentStorage::disk()->delete($filePath);
+            $this->deletingDocumentId = null;
+            $this->loadDocuments();
+            $this->dispatch('notify', type: 'success', message: 'Document deleted.');
+        } catch (ModelNotFoundException) {
+            $this->dispatch('notify', type: 'error', message: 'Document not found.');
         }
     }
 }

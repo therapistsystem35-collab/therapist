@@ -13,6 +13,7 @@ use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
+use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
@@ -513,6 +514,33 @@ class PatientCaseDetail extends Page
         $this->dispatch('notify', message: 'Document uploaded successfully.');
     }
 
+    public function downloadCaseDocument(string $encryptedDocId): mixed
+    {
+        $docId = EncryptedId::decode($encryptedDocId);
+        $document = InjuryDocument::query()
+            ->with(['injury.patient'])
+            ->findOrFail($docId);
+
+        $patient = $document->injury?->patient;
+        abort_unless(
+            $patient !== null
+                && (int) $patient->therapist_id === (int) auth()->user()?->therapistProfile?->id,
+            403,
+        );
+
+        abort_unless((int) $document->injury_id === $this->caseId, 403);
+
+        try {
+            $url = app(IInjuryDocumentService::class)->temporaryDownloadUrl($docId);
+
+            return redirect()->away($url);
+        } catch (InjuryDocumentFileNotFoundException) {
+            $this->dispatch('notify', type: 'error', message: 'File not found.');
+
+            return null;
+        }
+    }
+
     /**
      * Belongs-to-case guard for the inline delete-confirm row. The
      * #[Locked] attribute on $deletingDocumentId is the defence in
@@ -560,9 +588,13 @@ class PatientCaseDetail extends Page
         );
 
         // File I/O delegated to DeleteInjuryDocumentAction. The action
-        // is responsible for both the DB row and the underlying R2 /
-        // public-disk file — neither concern leaks into this page.
-        app(DeleteInjuryDocumentAction::class)->execute($document);
+        // is responsible for both the DB row and the underlying R2 file.
+        $patient = $this->ensurePatient();
+
+        app(DeleteInjuryDocumentAction::class)->execute(
+            documentId: (int) $this->deletingDocumentId,
+            therapistProfileId: (int) $patient->therapist_id,
+        );
 
         $this->deletingDocumentId = null;
 

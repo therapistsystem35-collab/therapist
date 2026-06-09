@@ -39,6 +39,7 @@ class PatientDocumentService implements IPatientDocumentService
             'file_type' => $data->fileType,
             'file_size' => $data->fileSize,
             'formatted_file_size' => $data->formattedFileSize,
+            'file_hash' => $data->fileHash,
             'category' => $data->category,
         ]);
     }

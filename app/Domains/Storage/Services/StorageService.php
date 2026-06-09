@@ -17,17 +17,19 @@ final class StorageService implements IStorageService
 
     private const int MAX_QUOTA_MB = 102400;
 
+    private const int USED_BYTES_CACHE_TTL = 60;
+
     public function __construct(
         private readonly IStorageRepository $repository,
     ) {}
 
     public function getStats(int $therapistProfileId): array
     {
-        $usedBytes = $this->repository->getUsedBytes($therapistProfileId);
+        $usedBytes = $this->cachedUsedBytes($therapistProfileId);
         $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
         $quotaBytes = $quotaMb * 1024 * 1024;
         $fileCount = $this->repository->getFileCount($therapistProfileId);
-        $usedPercent = $this->usedPercent($therapistProfileId);
+        $usedPercent = $this->calculateUsedPercent($usedBytes, $quotaBytes);
 
         return [
             'used_bytes' => $usedBytes,
@@ -35,8 +37,8 @@ final class StorageService implements IStorageService
             'quota_bytes' => $quotaBytes,
             'file_count' => $fileCount,
             'used_percent' => $usedPercent,
-            'used_label' => $this->usedLabel($therapistProfileId),
-            'status' => $this->status($therapistProfileId),
+            'used_label' => $this->formatBytes($usedBytes).' / '.$this->formatBytes($quotaBytes),
+            'status' => $this->resolveStatus($usedPercent),
             'remaining_label' => $this->formatBytes(max(0, $quotaBytes - $usedBytes)),
         ];
     }
@@ -63,20 +65,16 @@ final class StorageService implements IStorageService
 
     public function usedPercent(int $therapistProfileId): float
     {
-        $usedBytes = $this->repository->getUsedBytes($therapistProfileId);
+        $usedBytes = $this->cachedUsedBytes($therapistProfileId);
         $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
         $quotaBytes = $quotaMb * 1024 * 1024;
 
-        if ($quotaBytes === 0) {
-            return 0.0;
-        }
-
-        return min(100.0, round(($usedBytes / $quotaBytes) * 100, 1));
+        return $this->calculateUsedPercent($usedBytes, $quotaBytes);
     }
 
     public function usedLabel(int $therapistProfileId): string
     {
-        $usedBytes = $this->repository->getUsedBytes($therapistProfileId);
+        $usedBytes = $this->cachedUsedBytes($therapistProfileId);
         $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
         $quotaBytes = $quotaMb * 1024 * 1024;
 
@@ -85,13 +83,34 @@ final class StorageService implements IStorageService
 
     public function status(int $therapistProfileId): string
     {
-        $percent = $this->usedPercent($therapistProfileId);
+        return $this->resolveStatus($this->usedPercent($therapistProfileId));
+    }
 
-        if ($percent >= 95) {
+    private function cachedUsedBytes(int $therapistProfileId): int
+    {
+        return (int) cache()->remember(
+            "therapist:{$therapistProfileId}:storage_used_bytes",
+            self::USED_BYTES_CACHE_TTL,
+            fn (): int => $this->repository->getUsedBytes($therapistProfileId),
+        );
+    }
+
+    private function calculateUsedPercent(int $usedBytes, int $quotaBytes): float
+    {
+        if ($quotaBytes === 0) {
+            return 0.0;
+        }
+
+        return min(100.0, round(($usedBytes / $quotaBytes) * 100, 1));
+    }
+
+    private function resolveStatus(float $usedPercent): string
+    {
+        if ($usedPercent >= 95) {
             return 'full';
         }
 
-        if ($percent >= 80) {
+        if ($usedPercent >= 80) {
             return 'warning';
         }
 
