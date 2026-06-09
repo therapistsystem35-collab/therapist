@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Storage\Interface\Services\IStorageService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -59,6 +60,13 @@ class Settings extends Page
         'new_password' => '',
         'confirm_password' => '',
     ];
+
+    protected IStorageService $storageService;
+
+    public function boot(IStorageService $storageService): void
+    {
+        $this->storageService = $storageService;
+    }
 
     public function mount(): void
     {
@@ -228,5 +236,21 @@ class Settings extends Page
             ->body('Backend persistence for therapist settings is coming soon.')
             ->success()
             ->send();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $therapistProfileId = auth()->user()->therapistProfile?->id;
+
+        $storageStats = $therapistProfileId !== null
+            ? $this->storageService->getStats($therapistProfileId)
+            : null;
+
+        return array_merge(parent::getViewData(), [
+            'storageStats' => $storageStats,
+        ]);
     }
 }
