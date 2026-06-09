@@ -84,7 +84,7 @@
             @enderror
 
             <p style="font-size:11px; color:#9ca3af; margin-top:4px;">
-              PDF, JPG, PNG — max 10MB
+              PDF, JPG, PNG — max 25MB
             </p>
           </x-loading.upload-progress>
         </div>

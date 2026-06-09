@@ -431,6 +431,10 @@
               @error('caseUploadFile')
                 <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
               @enderror
+
+              <p style="font-size:11px; color:#9ca3af; margin-top:4px;">
+                PDF, JPG, PNG — max 25MB
+              </p>
             </x-loading.upload-progress>
           </div>
           <div>

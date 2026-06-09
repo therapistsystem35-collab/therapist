@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 final class DocumentUploadValidator
 {
-    private const int MAX_FILE_SIZE = 26214400;
+    private const int MAX_FILE_SIZE_BYTES = 26_214_400; // 25 MB
 
     /** @var list<string> */
     private const array ALLOWED_MIMES = [
@@ -23,7 +23,7 @@ final class DocumentUploadValidator
     {
         $size = (int) $file->getSize();
 
-        if ($size <= 0 || $size > self::MAX_FILE_SIZE) {
+        if ($size <= 0 || $size > self::MAX_FILE_SIZE_BYTES) {
             throw new InvalidArgumentException(
                 'File exceeds the maximum allowed size of 25 MB.',
             );
@@ -40,6 +40,6 @@ final class DocumentUploadValidator
 
     public static function maxFileSize(): int
     {
-        return self::MAX_FILE_SIZE;
+        return self::MAX_FILE_SIZE_BYTES;
     }
 }

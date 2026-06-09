@@ -475,7 +475,7 @@ class PatientCaseDetail extends Page
                 'required',
                 'file',
                 'mimes:pdf,jpg,jpeg,png',
-                'max:10240',
+                'max:25600',
             ],
             'caseUploadCategory' => ['nullable', 'string', 'max:100'],
         ]);
