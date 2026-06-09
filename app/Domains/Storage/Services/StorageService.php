@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Storage\Services;
+
+use App\Domains\Storage\DTO\UpdateStorageQuotaData;
+use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Models\TherapistProfile;
+use InvalidArgumentException;
+
+final class StorageService implements IStorageService
+{
+    private const int MIN_QUOTA_MB = 1024;
+
+    private const int MAX_QUOTA_MB = 102400;
+
+    public function __construct(
+        private readonly IStorageRepository $repository,
+    ) {}
+
+    public function getStats(int $therapistProfileId): array
+    {
+        $usedBytes = $this->repository->getUsedBytes($therapistProfileId);
+        $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+        $quotaBytes = $quotaMb * 1024 * 1024;
+        $fileCount = $this->repository->getFileCount($therapistProfileId);
+        $usedPercent = $this->usedPercent($therapistProfileId);
+
+        return [
+            'used_bytes' => $usedBytes,
+            'quota_mb' => $quotaMb,
+            'quota_bytes' => $quotaBytes,
+            'file_count' => $fileCount,
+            'used_percent' => $usedPercent,
+            'used_label' => $this->usedLabel($therapistProfileId),
+            'status' => $this->status($therapistProfileId),
+            'remaining_label' => $this->formatBytes(max(0, $quotaBytes - $usedBytes)),
+        ];
+    }
+
+    public function updateQuota(UpdateStorageQuotaData $data): void
+    {
+        if ($data->quotaMb < self::MIN_QUOTA_MB || $data->quotaMb > self::MAX_QUOTA_MB) {
+            throw new InvalidArgumentException(
+                'Storage quota must be between 1 GB (1024 MB) and 100 GB (102400 MB).',
+            );
+        }
+
+        $this->repository->updateQuotaMb($data->therapistProfileId, $data->quotaMb);
+
+        cache()->forget("therapist:{$data->therapistProfileId}:storage_used_bytes");
+
+        AuditLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'therapist.storage_quota_updated',
+            'entity_type' => TherapistProfile::class,
+            'entity_id' => $data->therapistProfileId,
+        ]);
+    }
+
+    public function usedPercent(int $therapistProfileId): float
+    {
+        $usedBytes = $this->repository->getUsedBytes($therapistProfileId);
+        $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+        $quotaBytes = $quotaMb * 1024 * 1024;
+
+        if ($quotaBytes === 0) {
+            return 0.0;
+        }
+
+        return min(100.0, round(($usedBytes / $quotaBytes) * 100, 1));
+    }
+
+    public function usedLabel(int $therapistProfileId): string
+    {
+        $usedBytes = $this->repository->getUsedBytes($therapistProfileId);
+        $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+        $quotaBytes = $quotaMb * 1024 * 1024;
+
+        return $this->formatBytes($usedBytes).' / '.$this->formatBytes($quotaBytes);
+    }
+
+    public function status(int $therapistProfileId): string
+    {
+        $percent = $this->usedPercent($therapistProfileId);
+
+        if ($percent >= 95) {
+            return 'full';
+        }
+
+        if ($percent >= 80) {
+            return 'warning';
+        }
+
+        return 'normal';
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1024 * 1024 * 1024) {
+            return number_format($bytes / (1024 * 1024 * 1024), 1).' GB';
+        }
+
+        if ($bytes >= 1024 * 1024) {
+            return number_format($bytes / (1024 * 1024), 1).' MB';
+        }
+
+        return number_format(max(1, (int) round($bytes / 1024)), 0).' KB';
+    }
+}

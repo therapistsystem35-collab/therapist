@@ -3,6 +3,7 @@
 return [
     App\Providers\AppServiceProvider::class,
     App\Providers\PatientServiceProvider::class,
+    App\Providers\StorageServiceProvider::class,
     App\Providers\InjuryServiceProvider::class,
     App\Providers\SessionServiceProvider::class,
     App\Providers\TemplateServiceProvider::class,

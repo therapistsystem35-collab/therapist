@@ -9,7 +9,63 @@
         'Active' => 'success',
         default => 'danger',
     };
+
+    $storageStatusLabel = match ($storageStats['status']) {
+        'full' => 'Full',
+        'warning' => 'Warning',
+        default => 'Normal',
+    };
+
+    $storageQuotaLabel = $storageStats['quota_mb'] >= 1024
+        ? number_format($storageStats['quota_mb'] / 1024, 1).' GB'
+        : $storageStats['quota_mb'].' MB';
+
+    $storagePresets = [
+        1024 => '1 GB',
+        2048 => '2 GB',
+        5120 => '5 GB',
+        10240 => '10 GB',
+        20480 => '20 GB',
+    ];
 @endphp
+
+<style>
+    .tsd-bar-track {
+        width: 100%; height: 8px; background: #e5e7eb;
+        border-radius: 99px; overflow: hidden; margin-top: 8px;
+    }
+    .tsd-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .tsd-bar-fill.normal  { background: #1a7abf; }
+    .tsd-bar-fill.warning { background: #d97706; }
+    .tsd-bar-fill.full    { background: #dc2626; }
+
+    .tsd-badge {
+        display: inline-block; padding: 2px 10px; border-radius: 99px;
+        font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .tsd-badge.normal  { background: #f0fdf4; color: #16a34a; }
+    .tsd-badge.warning { background: #fffbeb; color: #d97706; }
+    .tsd-badge.full    { background: #fef2f2; color: #dc2626; }
+
+    .tsd-stat-label {
+        font-size: 11px; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.06em; color: #9ca3af; margin: 0 0 4px;
+    }
+    .tsd-stat-value { font-size: 14px; font-weight: 600; color: #111827; margin: 0; }
+
+    .tsd-quota-input {
+        width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
+        border-radius: 8px; font-size: 14px; outline: none;
+    }
+    .tsd-quota-input:focus {
+        border-color: #1a7abf; box-shadow: 0 0 0 3px rgba(26,122,191,0.12);
+    }
+
+    @media (max-width: 640px) {
+        .tsd-stats-row    { flex-direction: column; gap: 12px; }
+        .tsd-section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+    }
+</style>
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
@@ -155,10 +211,128 @@
                     </div>
                 </article>
             </section>
+
+            <article class="therapist-details__section-card" style="margin-top: 1rem;">
+                <div class="tsd-section-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                    <h2 class="therapist-details__section-title" style="margin: 0;">Storage</h2>
+                    <button
+                        type="button"
+                        class="therapist-details__btn therapist-details__btn--neutral"
+                        wire:click="openAdjustQuotaModal"
+                    >
+                        Adjust quota
+                    </button>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <p style="margin: 0; font-size: 14px; font-weight: 600; color: #111827;">
+                            {{ $storageStats['used_label'] }}
+                            <span style="color: #6b7280; font-weight: 500;">({{ $storageStats['used_percent'] }}%)</span>
+                        </p>
+                        <div class="tsd-bar-track">
+                            <div
+                                class="tsd-bar-fill {{ $storageStats['status'] }}"
+                                style="width: {{ $storageStats['used_percent'] }}%;"
+                            ></div>
+                        </div>
+                    </div>
+                    <span class="tsd-badge {{ $storageStats['status'] }}">{{ $storageStatusLabel }}</span>
+                </div>
+
+                <div
+                    class="tsd-stats-row"
+                    style="display: flex; gap: 24px; border-top: 1px solid #e5e7eb; margin-top: 20px; padding-top: 16px;"
+                >
+                    <div>
+                        <p class="tsd-stat-label">Quota</p>
+                        <p class="tsd-stat-value">{{ $storageQuotaLabel }}</p>
+                    </div>
+                    <div>
+                        <p class="tsd-stat-label">Files</p>
+                        <p class="tsd-stat-value">{{ $storageStats['file_count'] }}</p>
+                    </div>
+                    <div>
+                        <p class="tsd-stat-label">Remaining</p>
+                        <p class="tsd-stat-value">{{ $storageStats['remaining_label'] }}</p>
+                    </div>
+                </div>
+            </article>
         </div>
     </div>
 
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
+
+    {{-- Adjust Storage Quota Modal --}}
+    <template x-teleport="body">
+        <div
+            x-show="$wire.showAdjustQuotaModal"
+            x-transition.opacity
+            x-cloak
+            style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45);"
+            x-on:keydown.escape.window="$wire.closeAdjustQuotaModal()"
+        >
+            <div
+                style="position: relative; max-width: 420px; width: 100%; background: #ffffff; border-radius: 12px; padding: 28px; z-index: 10000; margin: 16px;"
+                x-on:click.outside="$wire.closeAdjustQuotaModal()"
+            >
+                <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #111827;">Adjust storage quota</h3>
+                <p style="margin: 0 0 20px; font-size: 14px; color: #6b7280;">
+                    Current quota: <strong style="color: #111827;">{{ $storageQuotaLabel }}</strong>
+                </p>
+
+                <p style="margin: 0 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af;">Quick presets</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+                    @foreach ($storagePresets as $presetMb => $presetLabel)
+                        <button
+                            type="button"
+                            wire:click="$set('adjustQuotaInput', '{{ $presetMb }}')"
+                            style="padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid {{ (int) $adjustQuotaInput === $presetMb ? '#1a7abf' : '#d1d5db' }}; background: {{ (int) $adjustQuotaInput === $presetMb ? 'rgba(26,122,191,0.08)' : '#ffffff' }}; color: {{ (int) $adjustQuotaInput === $presetMb ? '#1a7abf' : '#374151' }};"
+                        >
+                            {{ $presetLabel }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <label style="display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af;">
+                    Quota (MB)
+                </label>
+                <input
+                    type="number"
+                    wire:model="adjustQuotaInput"
+                    min="1024"
+                    max="102400"
+                    step="1024"
+                    class="tsd-quota-input"
+                    placeholder="e.g. 5120"
+                />
+
+                @if ($adjustQuotaError !== '')
+                    <p style="margin: 8px 0 0; font-size: 13px; color: #dc2626;">{{ $adjustQuotaError }}</p>
+                @endif
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                    <button
+                        type="button"
+                        class="therapist-details__btn therapist-details__btn--neutral"
+                        wire:click="closeAdjustQuotaModal"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        class="therapist-details__btn therapist-details__btn--primary"
+                        wire:click="saveStorageQuota"
+                        wire:loading.attr="disabled"
+                        wire:target="saveStorageQuota"
+                    >
+                        <span wire:loading.remove wire:target="saveStorageQuota">Save</span>
+                        <span wire:loading wire:target="saveStorageQuota">Saving...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
     </div>
 </x-filament::page>
