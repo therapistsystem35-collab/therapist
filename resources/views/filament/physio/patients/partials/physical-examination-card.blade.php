@@ -4,9 +4,7 @@
 @php
     $examJoints = ['neck' => 'Neck', 'shoulder' => 'Shoulder', 'elbow' => 'Elbow', 'wrist' => 'Wrist', 'hip' => 'Hip', 'knee' => 'Knee', 'ankle' => 'Ankle'];
     $examMuscles = ['deltoid' => 'Deltoid', 'bicep' => 'Bicep', 'tricep' => 'Tricep', 'hamstring' => 'Hamstring', 'quadricep' => 'Quadricep', 'gastroc' => 'Gastroc.', 'abd' => 'ABD'];
-    $allImpairments = \App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination::physicalExamImpairmentOptions();
 
-    $impCount = count($selectedImpairments);
     $inspFilled = filled($examInspection) || filled($examPalpation);
     $romFilled = collect($romData)->contains(fn ($sides) => filled($sides['left'] ?? '') || filled($sides['right'] ?? ''))
         || collect($strengthData)->contains(fn ($sides) => filled($sides['left'] ?? '') || filled($sides['right'] ?? ''));
@@ -42,13 +40,6 @@
     </div>
 
     <div class="pex-tabs">
-        <button type="button" class="pex-tab {{ $activeExamTab === 'impairments' ? 'active' : '' }} {{ $impCount > 0 ? 'filled' : '' }}" wire:click="switchExamTab('impairments')">
-            <span class="pex-tab-dot"></span>
-            Impairments
-            @if ($impCount > 0)
-                <span style="font-size:10px;background:#eff6ff;color:#1d4ed8;border-radius:99px;padding:1px 6px;">({{ $impCount }})</span>
-            @endif
-        </button>
         <button type="button" class="pex-tab {{ $activeExamTab === 'inspection' ? 'active' : '' }} {{ $inspFilled ? 'filled' : '' }}" wire:click="switchExamTab('inspection')">
             <span class="pex-tab-dot"></span>
             Inspection &amp; Palpation
@@ -62,31 +53,6 @@
             Pain Assessment
         </button>
     </div>
-
-    @if ($activeExamTab === 'impairments')
-        <div class="pex-panel">
-            <p style="font-size:12px;color:#6b7280;margin:0 0 14px;line-height:1.5;">Check all areas being examined in this case.</p>
-            <div class="cd-impairment-pills">
-                @foreach ($allImpairments as $item)
-                    @php $isSelected = in_array($item, $selectedImpairments, true); @endphp
-                    <button
-                        type="button"
-                        wire:click="toggleImpairment(@js($item))"
-                        class="cd-impairment-pill {{ $isSelected ? 'cd-impairment-pill--selected' : '' }}"
-                        @disabled($editingExamTab !== 'impairments')
-                    >
-                        @if ($isSelected)
-                            <i class="ti ti-check" style="font-size:11px;margin-right:3px;"></i>
-                        @endif
-                        {{ $item }}
-                    </button>
-                @endforeach
-            </div>
-            <p class="cd-impairment-count">
-                {{ $impCount }} area{{ $impCount !== 1 ? 's' : '' }} selected
-            </p>
-        </div>
-    @endif
 
     @if ($activeExamTab === 'inspection')
         <div class="pex-panel">

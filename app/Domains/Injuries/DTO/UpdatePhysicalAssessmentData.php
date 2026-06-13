@@ -8,7 +8,6 @@ final readonly class UpdatePhysicalAssessmentData
 {
     public function __construct(
         public int $injuryId,
-        public ?array $impairments,
         public ?string $inspection,
         public ?string $palpation,
         public ?array $romData,

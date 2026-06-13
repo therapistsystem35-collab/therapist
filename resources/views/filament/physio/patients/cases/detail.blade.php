@@ -34,6 +34,7 @@
     @notify.window="toastMsg = $event.detail.message; toastError = !!($event.detail.error || $event.detail.type === 'error'); toast = true;
       clearTimeout(window.__docToast);
       window.__docToast = setTimeout(() => toast = false, 3000)"
+    @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
     <template x-teleport="body">
         <div
@@ -297,7 +298,7 @@
     @include('filament.physio.patients.partials.physical-examination-card')
 
     {{-- ═══ CASE INFO (after physical examination) ═══ --}}
-    <div class="pcd-card pcd-case-info p-4! md:p-6!">
+    <div id="case-info-section" class="pcd-card pcd-case-info p-4! md:p-6!">
         <div class="pcd-case-info__head">
             <p class="pcd-section-label">Case Info</p>
             @if (! $editingCaseInfo)

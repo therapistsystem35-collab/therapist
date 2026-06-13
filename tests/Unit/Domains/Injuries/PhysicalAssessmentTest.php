@@ -6,40 +6,14 @@ use App\Domains\Injuries\DTO\UpdatePhysicalAssessmentData;
 use App\Domains\Injuries\Interface\Repositories\IPhysicalAssessmentRepository;
 use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
-
-it('saves impairments as json array', function () {
-    $assessment = InjuryPhysicalAssessment::factory()->create();
-
-    $data = new UpdatePhysicalAssessmentData(
-        injuryId: $assessment->injury_id,
-        impairments: ['Gait & balance', 'Joint mobility'],
-        inspection: null,
-        palpation: null,
-        romData: null,
-        strengthData: null,
-        painLevel: null,
-        medicationsForProblem: null,
-        functionalLimitations: null,
-        sensoryMotorReflexes: null,
-        ergoGait: null,
-    );
-
-    $result = app(IPhysicalAssessmentRepository::class)->upsert($data);
-
-    expect($result->impairments)->toBe(['Gait & balance', 'Joint mobility']);
-    $raw = DB::table('injury_physical_assessments')->where('id', $result->id)->value('impairments');
-    expect($raw)->toBeString();
-});
 
 it('saves inspection and palpation encrypted', function () {
     $assessment = InjuryPhysicalAssessment::factory()->create();
 
     $data = new UpdatePhysicalAssessmentData(
         injuryId: $assessment->injury_id,
-        impairments: null,
         inspection: 'Swelling noted on left knee',
         palpation: 'Tenderness at medial joint line',
         romData: null,
@@ -72,7 +46,6 @@ it('saves rom and strength data as json', function () {
 
     $data = new UpdatePhysicalAssessmentData(
         injuryId: $assessment->injury_id,
-        impairments: null,
         inspection: null,
         palpation: null,
         romData: $romData,
@@ -95,7 +68,6 @@ it('saves pain level between 0 and 10', function () {
 
     $data = new UpdatePhysicalAssessmentData(
         injuryId: $assessment->injury_id,
-        impairments: null,
         inspection: null,
         palpation: null,
         romData: null,
@@ -114,7 +86,6 @@ it('saves pain level between 0 and 10', function () {
 
 it('isFilled returns false when all fields are null', function () {
     $assessment = InjuryPhysicalAssessment::factory()->create([
-        'impairments' => null,
         'inspection' => null,
         'palpation' => null,
         'rom_data' => null,
@@ -138,8 +109,7 @@ it('upserts instead of creating duplicate for same injury', function () {
 
     $data1 = new UpdatePhysicalAssessmentData(
         injuryId: $assessment->injury_id,
-        impairments: ['Wound'],
-        inspection: null,
+        inspection: 'Initial swelling',
         palpation: null,
         romData: null,
         strengthData: null,
@@ -152,9 +122,8 @@ it('upserts instead of creating duplicate for same injury', function () {
 
     $data2 = new UpdatePhysicalAssessmentData(
         injuryId: $assessment->injury_id,
-        impairments: ['Wound', 'Posture'],
-        inspection: null,
-        palpation: null,
+        inspection: 'Updated swelling and bruising',
+        palpation: 'Tenderness at lateral joint line',
         romData: null,
         strengthData: null,
         painLevel: null,
@@ -171,5 +140,6 @@ it('upserts instead of creating duplicate for same injury', function () {
     expect($count)->toBe(1);
 
     $final = InjuryPhysicalAssessment::query()->where('injury_id', $assessment->injury_id)->first();
-    expect($final?->impairments)->toBe(['Wound', 'Posture']);
+    expect($final?->inspection)->toBe('Updated swelling and bruising')
+        ->and($final?->palpation)->toBe('Tenderness at lateral joint line');
 });

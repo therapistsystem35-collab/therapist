@@ -24,7 +24,6 @@ class PhysicalAssessmentRepository implements IPhysicalAssessmentRepository
         );
 
         $assessment->fill([
-            'impairments' => $data->impairments,
             'inspection' => $data->inspection,
             'palpation' => $data->palpation,
             'rom_data' => $data->romData,

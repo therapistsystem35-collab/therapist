@@ -12,8 +12,6 @@ final class SavePhysicalAssessmentRequest
     public static function rules(): array
     {
         return [
-            'selectedImpairments' => ['nullable', 'array'],
-            'selectedImpairments.*' => ['string', 'max:255'],
             'examInspection' => ['nullable', 'string', 'max:3000'],
             'examPalpation' => ['nullable', 'string', 'max:3000'],
             'romData' => ['nullable', 'array'],

@@ -285,7 +285,6 @@
                 <thead>
                     <tr>
                         <th>Pain (0–10)</th>
-                        <th>Impairments</th>
                         <th>Inspection</th>
                         <th>Palpation</th>
                         <th>ROM / strength</th>
@@ -297,7 +296,6 @@
                     @foreach ($physical as $row)
                         <tr>
                             <td>{{ $row->pain_level !== null ? $row->pain_level : '—' }}</td>
-                            <td>{{ $row->impairments ? implode(', ', $row->impairments) : '—' }}</td>
                             <td>{{ $row->inspection ?: '—' }}</td>
                             <td>{{ $row->palpation ?: '—' }}</td>
                             <td>

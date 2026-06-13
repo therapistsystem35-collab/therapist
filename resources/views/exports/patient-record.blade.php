@@ -567,10 +567,6 @@
                                         <td>{{ $row->pain_level !== null ? $row->pain_level : '—' }}</td>
                                     </tr>
                                     <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Impairments</td>
-                                        <td>{{ $row->impairments ? implode(', ', $row->impairments) : '—' }}</td>
-                                    </tr>
-                                    <tr>
                                         <td style="font-size:11px;color:#9ca3af;">Inspection</td>
                                         <td>{{ $row->inspection ?: '—' }}</td>
                                     </tr>

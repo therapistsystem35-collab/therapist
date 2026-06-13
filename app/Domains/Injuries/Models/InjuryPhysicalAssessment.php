@@ -21,7 +21,6 @@ class InjuryPhysicalAssessment extends Model
     protected $fillable = [
         'injury_id',
         'pain_level',
-        'impairments',
         'inspection',
         'palpation',
         'rom_data',
@@ -36,7 +35,6 @@ class InjuryPhysicalAssessment extends Model
     {
         return [
             'pain_level' => 'integer',
-            'impairments' => 'array',
             'inspection' => 'encrypted',
             'palpation' => 'encrypted',
             'rom_data' => 'array',
@@ -57,7 +55,6 @@ class InjuryPhysicalAssessment extends Model
             || ! blank($this->rom_data)
             || ! blank($this->strength_data)
             || $this->pain_level !== null
-            || ! blank($this->impairments)
             || ! blank($this->medications_for_problem)
             || ! blank($this->functional_limitations)
             || ! blank($this->sensory_motor_reflexes)

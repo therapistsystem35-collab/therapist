@@ -12,10 +12,7 @@ use Livewire\Attributes\Locked;
 
 trait ManagesPhysicalExamination
 {
-    public string $activeExamTab = 'impairments';
-
-    /** @var array<int, string> */
-    public array $selectedImpairments = [];
+    public string $activeExamTab = 'inspection';
 
     public string $examInspection = '';
 
@@ -53,57 +50,12 @@ trait ManagesPhysicalExamination
 
     public string $examErgoGait = '';
 
-    /** @var 'impairments'|'inspection'|'rom'|'pain'|null */
+    /** @var 'inspection'|'rom'|'pain'|null */
     public ?string $editingExamTab = null;
-
-    /**
-     * @return array<int, string>
-     */
-    public static function physicalExamImpairmentOptions(): array
-    {
-        return [
-            'Aerobic capacity',
-            'Circulation (art./venous/lymph.)',
-            'Cranial & periph. nerve integrity',
-            'Ergonomics & body mechanics',
-            'Gait & balance',
-            'Integumentary integrity',
-            'Wound',
-            'Joint mobility',
-            'Motor function',
-            'Neuromotor dev. & sensory integration',
-            'Pain assessment',
-            'Posture',
-            'Range of motion',
-            'Reflex integrity',
-            'Sensory integration',
-            'Ventilation & respiration',
-        ];
-    }
 
     protected function initializePhysicalExamination(): void
     {
         $this->loadPhysicalExaminationFromDatabase();
-    }
-
-    public function toggleImpairment(string $impairment): void
-    {
-        $this->authorize('update', $this->ensurePatient());
-
-        if (in_array($impairment, $this->selectedImpairments, true)) {
-            $this->selectedImpairments = array_values(
-                array_filter(
-                    $this->selectedImpairments,
-                    static fn (string $item): bool => $item !== $impairment,
-                ),
-            );
-        } else {
-            $this->selectedImpairments[] = $impairment;
-        }
-
-        if ($this->editingExamTab === 'impairments') {
-            $this->autoSaveExam();
-        }
     }
 
     public function switchExamTab(string $tab): void
@@ -142,7 +94,6 @@ trait ManagesPhysicalExamination
 
         $data = new UpdatePhysicalAssessmentData(
             injuryId: $this->caseId,
-            impairments: $this->selectedImpairments === [] ? null : $this->selectedImpairments,
             inspection: blank($this->examInspection) ? null : $this->examInspection,
             palpation: blank($this->examPalpation) ? null : $this->examPalpation,
             romData: $this->cleanNumericArray($this->romData),
@@ -199,7 +150,6 @@ trait ManagesPhysicalExamination
             return;
         }
 
-        $this->selectedImpairments = $assessment->impairments ?? [];
         $this->examInspection = $assessment->inspection ?? '';
         $this->examPalpation = $assessment->palpation ?? '';
         $this->romData = $this->mergeRomData($assessment->rom_data ?? []);
@@ -213,8 +163,7 @@ trait ManagesPhysicalExamination
 
     protected function resetPhysicalExamForm(): void
     {
-        $this->activeExamTab = 'impairments';
-        $this->selectedImpairments = [];
+        $this->activeExamTab = 'inspection';
         $this->examInspection = '';
         $this->examPalpation = '';
         $this->romData = $this->defaultRomData();

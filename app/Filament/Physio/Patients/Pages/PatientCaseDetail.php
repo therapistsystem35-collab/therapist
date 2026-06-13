@@ -290,6 +290,7 @@ class PatientCaseDetail extends Page
     public function editCaseInfo(): void
     {
         $this->editingCaseInfo = true;
+        $this->dispatch('scroll-to-case-info');
     }
 
     public function cancelCaseInfo(): void

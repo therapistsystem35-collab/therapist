@@ -463,6 +463,10 @@
 }
 
 /* —— Case info —— */
+#case-info-section {
+    scroll-margin-top: 88px;
+}
+
 .pcd-case-info__head {
     display: flex;
     justify-content: space-between;

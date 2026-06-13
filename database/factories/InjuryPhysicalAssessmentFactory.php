@@ -23,7 +23,6 @@ class InjuryPhysicalAssessmentFactory extends Factory
         return [
             'injury_id' => Injury::factory(),
             'pain_level' => null,
-            'impairments' => null,
             'inspection' => null,
             'palpation' => null,
             'rom_data' => null,
