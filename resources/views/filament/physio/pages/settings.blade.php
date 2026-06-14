@@ -292,12 +292,6 @@
                                 <span class="tm-error">{{ $message }}</span>
                             @enderror
                         </div>
-
-                        <div class="tm-field">
-                            <span class="tm-label">Profile photo</span>
-                            <input type="file" class="tm-input" disabled />
-                            <p class="tm-field-hint">Upload coming soon</p>
-                        </div>
                     </div>
                     <div class="tm-settings-card__actions">
                         <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
