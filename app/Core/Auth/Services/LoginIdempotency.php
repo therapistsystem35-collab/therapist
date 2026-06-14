@@ -15,10 +15,11 @@ class LoginIdempotency
     public static function isDuplicate(Request $request): bool
     {
         $email = mb_strtolower((string) $request->input('email'));
+        $password = (string) $request->input('password');
         $ip = (string) $request->ip();
         $csrfToken = (string) $request->input('_token');
 
-        $fingerprint = md5($email.'|'.$ip.'|'.$csrfToken);
+        $fingerprint = hash('sha256', $email.'|'.$password.'|'.$ip.'|'.$csrfToken);
         $cacheKey = 'login_idempotency:'.$fingerprint;
 
         if (Cache::store('database')->has($cacheKey)) {
