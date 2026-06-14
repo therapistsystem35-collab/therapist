@@ -100,3 +100,37 @@ it('changes the logged-in admin password and clears the form', function () {
 
     expect(Hash::check('new-secure-password', $admin->password))->toBeTrue();
 });
+
+it('rate limits admin password change attempts to two per hour', function () {
+    $admin = User::factory()->admin()->create([
+        'password' => Hash::make('old-password'),
+    ]);
+    $this->actingAs($admin);
+
+    $component = Livewire::test(SystemSettings::class);
+
+    $component
+        ->set('formPassword.password', 'first-new-password')
+        ->set('formPassword.confirm_password', 'first-new-password')
+        ->call('savePassword')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $component
+        ->set('formPassword.password', 'second-new-password')
+        ->set('formPassword.confirm_password', 'second-new-password')
+        ->call('savePassword')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $component
+        ->set('formPassword.password', 'third-new-password')
+        ->set('formPassword.confirm_password', 'third-new-password')
+        ->call('savePassword')
+        ->assertNotified();
+
+    $admin->refresh();
+
+    expect(Hash::check('second-new-password', $admin->password))->toBeTrue();
+    expect(Hash::check('third-new-password', $admin->password))->toBeFalse();
+});

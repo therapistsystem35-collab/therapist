@@ -5,9 +5,22 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\Actions\UpdateAuthenticatedUserProfileAction;
+use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
+use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
+use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
+use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PasswordChangeGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use UnitEnum;
 
 class Settings extends Page
@@ -22,36 +35,19 @@ class Settings extends Page
 
     protected string $view = 'filament.physio.pages.settings';
 
-    /** @var array{full_name: string, email: string, phone: string} */
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isPhysioTherapist() ?? false;
+    }
+
+    /** @var array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string} */
     public array $formProfile = [
-        'full_name' => '',
+        'first_name' => '',
+        'middle_name' => '',
+        'last_name' => '',
         'email' => '',
         'phone' => '',
-    ];
-
-    /** @var array{clinic_name: string, clinic_address: string, clinic_phone: string, clinic_email: string} */
-    public array $formClinic = [
-        'clinic_name' => '',
-        'clinic_address' => '',
-        'clinic_phone' => '',
-        'clinic_email' => '',
-    ];
-
-    /** @var array{session_duration: string, session_buffer: string, allow_overlap: bool} */
-    public array $formAppointments = [
-        'session_duration' => '45',
-        'session_buffer' => '10',
-        'allow_overlap' => false,
-    ];
-
-    /** @var array<string, array{enabled: bool, start: string, end: string}> */
-    public array $formWorkingHours = [];
-
-    /** @var array{appointment_added: bool, appointment_cancelled: bool, upcoming_sessions: bool} */
-    public array $formNotifications = [
-        'appointment_added' => true,
-        'appointment_cancelled' => true,
-        'upcoming_sessions' => true,
+        'gender' => '',
     ];
 
     /** @var array{current_password: string, new_password: string, confirm_password: string} */
@@ -70,7 +66,9 @@ class Settings extends Page
 
     public function mount(): void
     {
-        $this->formWorkingHours = $this->defaultWorkingHours();
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $this->formProfile = $this->profileFormFromUser(Auth::user());
     }
 
     public function getTitle(): string
@@ -85,18 +83,18 @@ class Settings extends Page
 
     public function updated(string $propertyName): void
     {
-        $prefixes = ['formProfile.', 'formClinic.', 'formAppointments.', 'formWorkingHours.', 'formNotifications.', 'formSecurity.'];
-
-        foreach ($prefixes as $prefix) {
-            if (str_starts_with($propertyName, $prefix)) {
-                try {
-                    $this->validateOnly($propertyName);
-                } catch (\Illuminate\Validation\ValidationException) {
-                    // Field-level errors only.
-                }
-
-                return;
+        foreach (['formProfile.', 'formSecurity.'] as $prefix) {
+            if (! str_starts_with($propertyName, $prefix)) {
+                continue;
             }
+
+            try {
+                $this->validateOnly($propertyName, $this->rules(), $this->messages(), $this->validationAttributes());
+            } catch (ValidationException) {
+                // Field-level errors only.
+            }
+
+            return;
         }
     }
 
@@ -107,46 +105,114 @@ class Settings extends Page
     {
         return [
             ...$this->profileRules(),
-            ...$this->clinicRules(),
-            ...$this->appointmentsRules(),
-            ...$this->notificationsRules(),
             ...$this->securityRules(),
         ];
     }
 
-    public function saveProfile(): void
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
     {
-        $this->validate($this->profileRules());
-        $this->notifySectionSaved('Profile');
+        return [
+            'formProfile.email.unique' => 'This email is already registered.',
+            'formProfile.phone.unique' => 'This phone number is already registered.',
+            'formProfile.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+        ];
     }
 
-    public function saveClinic(): void
+    /**
+     * @return array<string, string>
+     */
+    private function validationAttributes(): array
     {
-        $this->validate($this->clinicRules());
-        $this->notifySectionSaved('Clinic information');
+        return [
+            'formProfile.first_name' => 'first name',
+            'formProfile.middle_name' => 'middle name',
+            'formProfile.last_name' => 'last name',
+            'formProfile.email' => 'email',
+            'formProfile.phone' => 'phone',
+            'formProfile.gender' => 'gender',
+            'formSecurity.current_password' => 'current password',
+            'formSecurity.new_password' => 'new password',
+            'formSecurity.confirm_password' => 'password confirmation',
+        ];
     }
 
-    public function saveAppointments(): void
+    public function saveProfile(UpdateAuthenticatedUserProfileAction $action): void
     {
-        $this->validate($this->appointmentsRules());
-        $this->notifySectionSaved('Appointment settings');
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->authorize('updateProfile', $user);
+
+        try {
+            $this->validate($this->profileRules(), $this->messages(), $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $updated = $action->execute(
+                $user,
+                UpdateAuthenticatedUserProfileDTO::fromArray($this->formProfile),
+            );
+
+            $this->formProfile = $this->profileFormFromUser($updated);
+            $this->notifyProfileSaved();
+        } catch (Throwable $e) {
+            $this->notifyProfileSaveFailed($e);
+        }
     }
 
-    public function saveWorkingHours(): void
+    public function saveSecurity(UpdateAuthenticatedUserPasswordAction $action): void
     {
-        $this->notifySectionSaved('Working hours');
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->authorize('updatePassword', $user);
+
+        try {
+            PasswordChangeGuard::check($user->id);
+        } catch (PasswordChangeRateLimitException $e) {
+            $this->notifyPasswordChangeRateLimited($e);
+
+            return;
+        }
+
+        try {
+            $this->validate($this->securityRules(), $this->messages(), $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $action->execute(
+                $user,
+                UpdateAuthenticatedUserPasswordDTO::fromArray([
+                    'password' => $this->formSecurity['new_password'],
+                    'confirm_password' => $this->formSecurity['confirm_password'],
+                ]),
+            );
+
+            $this->resetFormSecurity();
+            $this->notifyPasswordChanged();
+            $this->dispatch('close-physio-password-confirm-modal');
+        } catch (Throwable $e) {
+            $this->notifySaveFailed($e);
+        }
     }
 
-    public function saveNotifications(): void
+    public function resetFormSecurity(): void
     {
-        $this->validate($this->notificationsRules());
-        $this->notifySectionSaved('Notification settings');
-    }
-
-    public function saveSecurity(): void
-    {
-        $this->validate($this->securityRules());
-        $this->notifySectionSaved('Security');
+        $this->resetValidation();
+        $this->formSecurity = [
+            'current_password' => '',
+            'new_password' => '',
+            'confirm_password' => '',
+        ];
     }
 
     /**
@@ -154,47 +220,27 @@ class Settings extends Page
      */
     private function profileRules(): array
     {
-        return [
-            'formProfile.full_name' => ['required', 'string', 'min:1', 'max:120'],
-            'formProfile.email' => ['required', 'email:rfc,dns', 'max:255'],
-            'formProfile.phone' => ['nullable', 'string', 'max:30'],
-        ];
-    }
+        /** @var User $user */
+        $user = Auth::user();
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function clinicRules(): array
-    {
         return [
-            'formClinic.clinic_name' => ['required', 'string', 'min:1', 'max:120'],
-            'formClinic.clinic_address' => ['nullable', 'string', 'max:255'],
-            'formClinic.clinic_phone' => ['nullable', 'string', 'max:30'],
-            'formClinic.clinic_email' => ['nullable', 'email:rfc,dns', 'max:255'],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function appointmentsRules(): array
-    {
-        return [
-            'formAppointments.session_duration' => ['required', 'string', 'in:30,45,60'],
-            'formAppointments.session_buffer' => ['required', 'string', 'in:5,10,15'],
-            'formAppointments.allow_overlap' => ['boolean'],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function notificationsRules(): array
-    {
-        return [
-            'formNotifications.appointment_added' => ['boolean'],
-            'formNotifications.appointment_cancelled' => ['boolean'],
-            'formNotifications.upcoming_sessions' => ['boolean'],
+            'formProfile.first_name' => ['required', 'string', 'min:1', 'max:100'],
+            'formProfile.middle_name' => ['nullable', 'string', 'max:100'],
+            'formProfile.last_name' => ['required', 'string', 'min:1', 'max:100'],
+            'formProfile.email' => [
+                'required',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'formProfile.phone' => [
+                'required',
+                'string',
+                'max:20',
+                'regex:/^\+[1-9]\d{6,14}$/',
+                Rule::unique('users', 'phone')->ignore($user->id),
+            ],
+            'formProfile.gender' => ['required', 'string', Rule::in(['male', 'female'])],
         ];
     }
 
@@ -204,37 +250,88 @@ class Settings extends Page
     private function securityRules(): array
     {
         return [
-            'formSecurity.current_password' => ['required', 'string', 'min:8'],
-            'formSecurity.new_password' => ['required', 'string', 'min:8'],
+            'formSecurity.current_password' => ['required', 'string', 'current_password'],
+            'formSecurity.new_password' => ['required', 'string', Password::default()],
             'formSecurity.confirm_password' => ['required', 'string', 'same:formSecurity.new_password'],
         ];
     }
 
     /**
-     * @return array<string, array{enabled: bool, start: string, end: string}>
+     * @return array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string}
      */
-    private function defaultWorkingHours(): array
+    private function profileFormFromUser(User $user): array
     {
-        $days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        $gender = strtolower((string) ($user->gender ?? ''));
 
-        $hours = [];
-        foreach ($days as $day) {
-            $hours[$day] = [
-                'enabled' => ! in_array($day, ['saturday', 'sunday'], true),
-                'start' => '09:00',
-                'end' => '17:00',
-            ];
-        }
-
-        return $hours;
+        return [
+            'first_name' => (string) $user->first_name,
+            'middle_name' => (string) ($user->middle_name ?? ''),
+            'last_name' => (string) $user->last_name,
+            'email' => (string) $user->email,
+            'phone' => (string) ($user->phone ?? ''),
+            'gender' => in_array($gender, ['male', 'female'], true) ? $gender : '',
+        ];
     }
 
-    private function notifySectionSaved(string $section): void
+    private function notifyProfileSaved(): void
     {
         Notification::make()
-            ->title($section.' saved')
-            ->body('Backend persistence for therapist settings is coming soon.')
+            ->title('Profile saved successfully')
             ->success()
+            ->send();
+    }
+
+    private function notifyPasswordChanged(): void
+    {
+        Notification::make()
+            ->title('Password changed successfully')
+            ->body('Use your new password the next time you sign in.')
+            ->success()
+            ->send();
+    }
+
+    private function notifyPasswordChangeRateLimited(PasswordChangeRateLimitException $e): void
+    {
+        Notification::make()
+            ->title('Too many password change attempts')
+            ->body($e->getMessage())
+            ->danger()
+            ->send();
+    }
+
+    private function notifyValidationFailure(ValidationException $e): void
+    {
+        $messages = collect($e->errors())
+            ->flatten()
+            ->take(4)
+            ->implode("\n");
+
+        Notification::make()
+            ->title('Please fix the invalid fields')
+            ->body($messages !== '' ? $messages : null)
+            ->danger()
+            ->send();
+    }
+
+    private function notifyProfileSaveFailed(Throwable $e): void
+    {
+        Log::error('Physio settings profile save failed', ['exception' => $e]);
+
+        Notification::make()
+            ->title('Profile save failed')
+            ->body('Something went wrong while saving your profile. Please try again.')
+            ->danger()
+            ->send();
+    }
+
+    private function notifySaveFailed(Throwable $e): void
+    {
+        Log::error('Physio settings password change failed', ['exception' => $e]);
+
+        Notification::make()
+            ->title('Password change failed')
+            ->body('Something went wrong while updating your password. Please try again.')
+            ->danger()
             ->send();
     }
 

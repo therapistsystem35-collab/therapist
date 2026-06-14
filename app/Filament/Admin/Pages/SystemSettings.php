@@ -11,7 +11,9 @@ use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
+use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PasswordChangeGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -147,6 +149,14 @@ class SystemSettings extends Page
         $this->authorize('updatePassword', $user);
 
         try {
+            PasswordChangeGuard::check($user->id);
+        } catch (PasswordChangeRateLimitException $e) {
+            $this->notifyPasswordChangeRateLimited($e);
+
+            return;
+        }
+
+        try {
             $this->validate($this->passwordValidationRules(), [], $this->passwordValidationAttributes());
         } catch (ValidationException $e) {
             $this->notifyValidationFailure($e);
@@ -244,6 +254,15 @@ class SystemSettings extends Page
             ->title('Password changed successfully')
             ->body('Use your new password the next time you sign in.')
             ->success()
+            ->send();
+    }
+
+    private function notifyPasswordChangeRateLimited(PasswordChangeRateLimitException $e): void
+    {
+        Notification::make()
+            ->title('Too many password change attempts')
+            ->body($e->getMessage())
+            ->danger()
             ->send();
     }
 

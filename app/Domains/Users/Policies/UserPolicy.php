@@ -10,6 +10,19 @@ class UserPolicy
 {
     public function updatePassword(User $actor, User $target): bool
     {
-        return $actor->isAdmin() && $actor->id === $target->id;
+        if ($actor->id !== $target->id) {
+            return false;
+        }
+
+        return $actor->isAdmin() || $actor->isPhysioTherapist();
+    }
+
+    public function updateProfile(User $actor, User $target): bool
+    {
+        if ($actor->id !== $target->id) {
+            return false;
+        }
+
+        return $actor->isAdmin() || $actor->isPhysioTherapist();
     }
 }

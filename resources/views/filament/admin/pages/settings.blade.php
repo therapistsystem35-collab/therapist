@@ -62,7 +62,10 @@
                 this.passwordSaveSubmitting = true;
                 $wire.savePassword()
                     .catch(() => {})
-                    .finally(() => { this.passwordSaveSubmitting = false; });
+                    .finally(() => {
+                        this.passwordSaveSubmitting = false;
+                        this.passwordConfirmModalOpen = false;
+                    });
             },
         }"
         x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
