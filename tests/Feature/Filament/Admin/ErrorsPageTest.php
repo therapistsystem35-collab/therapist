@@ -34,7 +34,10 @@ it('lists persisted system errors in the table', function () {
         ->assertSuccessful()
         ->assertSee('Something failed in billing')
         ->assertSee((string) $admin->email)
-        ->assertSee('billing');
+        ->assertSee('billing')
+        ->assertSee('View error details', false)
+        ->assertSee('Error details', false)
+        ->assertSee('#0 /fake/stack', false);
 });
 
 it('returns Errors content over HTTP at admin-dashboard/errors', function () {

@@ -184,9 +184,16 @@ class SystemErrors extends Page
             ->values()
             ->all();
 
+        /** @var array<string, array<string, mixed>> $errorsById */
+        $errorsById = [];
+        foreach ($errorRows as $errorRow) {
+            $errorsById[(string) $errorRow['id']] = $errorRow;
+        }
+
         return array_merge(parent::getViewData(), [
             'errorsPaginator' => $paginator,
             'errorRows' => $errorRows,
+            'errorsById' => $errorsById,
             'insights' => $this->insightsCards(),
         ]);
     }
@@ -261,6 +268,7 @@ class SystemErrors extends Page
             'user' => $userEmail,
             'has_user' => $userEmail !== null,
             'message_preview' => $messagePreview,
+            'message_stack_trace' => $trace,
             'search_haystack' => $searchHaystack,
         ];
     }
