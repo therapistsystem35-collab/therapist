@@ -15,5 +15,6 @@ final class UploadPatientDocumentData
         public readonly ?string $category,
         public readonly int $fileSize,
         public readonly string $formattedFileSize,
+        public readonly string $fileHash,
     ) {}
 }

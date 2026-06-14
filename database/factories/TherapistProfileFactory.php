@@ -41,4 +41,22 @@ class TherapistProfileFactory extends Factory
             'type' => 'Physical Therapist',
         ]);
     }
+
+    public function active(): static
+    {
+        return $this->afterCreating(function (TherapistProfile $profile): void {
+            $profile->user->update(['is_active' => true]);
+        });
+    }
+
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'user_id' => User::factory()->therapist()->state(fn (): array => [
+                'is_active' => false,
+                'phone' => fake()->unique()->e164PhoneNumber(),
+                'date_of_birth' => now()->subYears(30)->toDateString(),
+            ]),
+        ]);
+    }
 }

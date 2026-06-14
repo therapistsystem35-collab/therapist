@@ -323,26 +323,28 @@ describe('complete', function () {
             ->toThrow(InvalidStatusTransitionException::class);
     });
 
-    it('throws InvalidStatusTransitionException when cancelled', function () {
+    it('allows transitioning cancelled → completed', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        expect(fn () => $this->service->complete($appt->id, $therapist->id))
-            ->toThrow(InvalidStatusTransitionException::class);
+        $this->service->complete($appt->id, $therapist->id);
+
+        expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
 
-    it('throws InvalidStatusTransitionException when missed', function () {
+    it('allows transitioning missed → completed', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        expect(fn () => $this->service->complete($appt->id, $therapist->id))
-            ->toThrow(InvalidStatusTransitionException::class);
+        $this->service->complete($appt->id, $therapist->id);
+
+        expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
 });
 
@@ -362,16 +364,23 @@ describe('cancel', function () {
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
     });
 
-    // ── Round 2: Completed → Cancelled is now a legal switch ────────────────
-    // Therapists asked for the ability to retroactively flip a Completed
-    // appointment to Cancelled (e.g. realised after the fact that the
-    // session never actually happened). The enum now allows it; the
-    // service inherits the new rule.
     it('allows transitioning completed → cancelled (Round 2 reversibility)', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        $this->service->cancel($appt->id, $therapist->id);
+
+        expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+    });
+
+    it('allows transitioning missed → cancelled', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'status' => AppointmentStatus::Missed->value,
         ]);
 
         $this->service->cancel($appt->id, $therapist->id);

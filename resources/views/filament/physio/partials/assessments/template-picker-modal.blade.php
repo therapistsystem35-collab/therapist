@@ -1,3 +1,6 @@
+@once
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/assessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/assessments.css')) }}">
+@endonce
 {{-- Teleported to body so the backdrop fixes to the viewport, --}}
 {{-- escaping any Filament parent transforms/overflow. --}}
 @if ($showTemplatePickerModal)
@@ -60,9 +63,17 @@
         @endif
 
         @if (count($templateTemplates['system']) === 0 && count($templateTemplates['custom']) === 0)
-            <p style="font-size:13px; color:#9ca3af; text-align:center; padding:24px 0; font-style:italic; margin:0;">
-                No assessment templates available for this level.
-            </p>
+<div class="cd-no-templates">
+                <div class="cd-no-templates-icon">
+                    <i class="ti ti-template" aria-hidden="true"></i>
+                </div>
+                <div class="cd-no-templates-title">No templates created yet</div>
+                <div class="cd-no-templates-text">
+                    Custom assessment forms are created by your admin in the Admin panel.
+                    In the meantime, use the <strong>Physical Examination</strong> card above
+                    to record your clinical findings.
+                </div>
+            </div>
         @endif
 
     </div>

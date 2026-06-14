@@ -17,4 +17,6 @@ interface IInjuryDocumentService
     public function upload(UploadInjuryDocumentData $data): InjuryDocument;
 
     public function delete(InjuryDocument $document): void;
+
+    public function temporaryDownloadUrl(int $documentId): string;
 }

@@ -20,7 +20,6 @@ use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use BackedEnum;
@@ -105,7 +104,6 @@ class Appointments extends Page
     public string $newTime          = '09:00';
     public string $newDuration      = '45';
     public string $newType          = 'followup';
-    public int    $newCaseId        = 0;
     public string $newNotes         = '';
 
     /**
@@ -126,8 +124,9 @@ class Appointments extends Page
     // — never a raw int. The encrypted token round-trips through the JS
     // snapshot, but the raw id is only ever derived server-side via
     // EncryptedId::decode() inside openEdit() / saveAppointment().
-    #[Locked] public bool   $isEditing     = false;
-    #[Locked] public string $editingApptId = '';
+    #[Locked] public bool   $isEditing       = false;
+    #[Locked] public string $editingApptId   = '';
+    #[Locked] public int    $editingInjuryId = 0;
 
     // Display-only patient name in edit mode — read-only label, no security
     // surface, so #[Locked] is not required.
@@ -162,6 +161,24 @@ class Appointments extends Page
     private function therapistId(): int
     {
         return (int) auth()->user()->therapistProfile->id;
+    }
+
+    /**
+     * Full patient display name including optional middle name.
+     *
+     * @param object{first_name?:string|null,middle_name?:string|null,last_name?:string|null}|null $user
+     */
+    private function patientUserDisplayName(?object $user): string
+    {
+        if ($user === null) {
+            return '';
+        }
+
+        return trim(collect([
+            $user->first_name ?? null,
+            $user->middle_name ?? null,
+            $user->last_name ?? null,
+        ])->filter(fn (mixed $part): bool => filled($part))->implode(' '));
     }
 
     // ─── Stat card helpers — cached for 30s per therapist ─────────────────────
@@ -229,18 +246,6 @@ class Appointments extends Page
     // inside the component — that boundary is the DDD seam this page enforces.
 
     /**
-     * Reset newCaseId when the patient selection changes — the previously
-     * chosen case may not belong to the new patient. Kept even after the
-     * case dropdown was removed from the slide-over: newCaseId still exists
-     * on the component, and any future re-introduction of the case picker
-     * inherits the correct reset behavior for free.
-     */
-    public function updatedSelectedPatientId(): void
-    {
-        $this->newCaseId = 0;
-    }
-
-    /**
      * Fires every time the user types into the patient search input.
      *
      * Sub-2-character terms are intentionally rejected — a single-letter
@@ -272,7 +277,7 @@ class Appointments extends Page
         $this->patientSearchResults = $results
             ->map(fn ($p): array => [
                 'id'    => (int) $p->id,
-                'name'  => trim(($p->user?->first_name ?? '').' '.($p->user?->last_name ?? '')),
+                'name'  => $this->patientUserDisplayName($p->user),
                 'phone' => $p->user?->phone !== null && $p->user->phone !== ''
                     ? (string) $p->user->phone
                     : null,
@@ -315,7 +320,7 @@ class Appointments extends Page
         $this->toolbarPatientResults = $results
             ->map(fn ($p): array => [
                 'id'    => (int) $p->id,
-                'name'  => trim(($p->user?->first_name ?? '').' '.($p->user?->last_name ?? '')),
+                'name'  => $this->patientUserDisplayName($p->user),
                 'phone' => $p->user?->phone !== null && $p->user->phone !== ''
                     ? (string) $p->user->phone
                     : null,
@@ -557,14 +562,14 @@ class Appointments extends Page
         $this->reset(
             'newPatient',
             'selectedPatientId',
-            'newCaseId',
             'newNotes',
             'editingPatientName',
             'patientSearchResults',
         );
 
-        $this->isEditing     = false;
-        $this->editingApptId = '';
+        $this->isEditing       = false;
+        $this->editingApptId   = '';
+        $this->editingInjuryId = 0;
 
         $this->newDate       = sprintf(
             '%04d-%02d-%02d',
@@ -607,14 +612,14 @@ class Appointments extends Page
         $this->reset(
             'newPatient',
             'selectedPatientId',
-            'newCaseId',
             'newNotes',
             'editingPatientName',
             'patientSearchResults',
         );
 
-        $this->isEditing     = false;
-        $this->editingApptId = '';
+        $this->isEditing       = false;
+        $this->editingApptId   = '';
+        $this->editingInjuryId = 0;
 
         $this->newDate       = $parsed->format('Y-m-d');
         $this->newTime       = '09:00';
@@ -657,7 +662,7 @@ class Appointments extends Page
         // UpdateAppointmentData payload, so this path cannot reopen a closed
         // status by accident.
 
-        $appt->loadMissing('patient.user:id,first_name,last_name');
+        $appt->loadMissing('patient.user:id,first_name,middle_name,last_name');
 
         // Pre-fill the form with the existing values. Patient is intentionally
         // NOT bound to selectedPatientId — the edit form keeps patient
@@ -666,14 +671,10 @@ class Appointments extends Page
         $this->newTime       = substr((string) $appt->time, 0, 5);
         $this->newDuration   = (string) $appt->duration;
         $this->newType       = $appt->type->value;
-        $this->newCaseId     = (int) ($appt->injury_id ?? 0);
         $this->newNotes      = (string) ($appt->notes ?? '');
 
-        $this->editingPatientName = trim(
-            ($appt->patient?->user?->first_name ?? '')
-            . ' '
-            . ($appt->patient?->user?->last_name ?? '')
-        );
+        $this->editingPatientName = $this->patientUserDisplayName($appt->patient?->user);
+        $this->editingInjuryId    = (int) ($appt->injury_id ?? 0);
 
         $this->isEditing     = true;
         $this->editingApptId = $encryptedId;
@@ -685,10 +686,17 @@ class Appointments extends Page
         $this->showSlideover        = false;
         $this->isEditing            = false;
         $this->editingApptId        = '';
+        $this->editingInjuryId      = 0;
         $this->editingPatientName   = '';
         $this->newPatient           = '';
         $this->selectedPatientId    = 0;
         $this->patientSearchResults = [];
+    }
+
+    public function resetAppointmentForm(): void
+    {
+        $this->resetValidation();
+        $this->closeSlideover();
     }
 
     public function saveAppointment(): void
@@ -719,16 +727,17 @@ class Appointments extends Page
                     time:          $this->newTime . ':00',
                     duration:      (int) $this->newDuration,
                     type:          AppointmentType::from($this->newType),
-                    injuryId:      $this->newCaseId > 0 ? $this->newCaseId : null,
+                    injuryId:      $this->editingInjuryId > 0 ? $this->editingInjuryId : null,
                     notes:         blank($this->newNotes) ? null : trim($this->newNotes),
                 );
 
                 app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
 
-                $this->closeSlideover();
+                $this->resetAppointmentForm();
                 $this->invalidateCache();
 
                 $this->dispatch('notify', type: 'success', message: 'Appointment updated.');
+                $this->dispatch('close-appointment-modal');
 
                 return;
             }
@@ -751,16 +760,17 @@ class Appointments extends Page
                 time:          $this->newTime . ':00',
                 duration:      (int) $this->newDuration,
                 type:          AppointmentType::from($this->newType),
-                injuryId:      $this->newCaseId > 0 ? $this->newCaseId : null,
+                injuryId:      null,
                 notes:         blank($this->newNotes) ? null : trim($this->newNotes),
             );
 
             app(CreateAppointmentAction::class)->execute($data);
 
-            $this->closeSlideover();
+            $this->resetAppointmentForm();
             $this->invalidateCache();
 
             $this->dispatch('notify', type: 'success', message: 'Appointment saved.');
+            $this->dispatch('close-appointment-modal');
         } catch (AppointmentNotEditableException) {
             $this->dispatch('notify', type: 'error', message: 'Cannot edit a closed appointment.');
         } catch (InvalidStatusTransitionException $e) {
@@ -768,53 +778,6 @@ class Appointments extends Page
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
-    }
-
-    /**
-     * Cases (injuries) for the patient of the appointment being edited.
-     * Returns an [id => title] map ordered by title. Empty when not in
-     * edit mode or when the appointment cannot be loaded.
-     *
-     * The query goes through `injuries.user_id` (the canonical link from
-     * patient → cases in this codebase) — there is no `injuries.patient_id`
-     * column.
-     *
-     * @return array<int, string>
-     */
-    public function getEditingCases(): array
-    {
-        if (! $this->isEditing || $this->editingApptId === '') {
-            return [];
-        }
-
-        try {
-            $apptId = EncryptedId::decode($this->editingApptId);
-        } catch (Throwable) {
-            return [];
-        }
-
-        $appt = $this->repository->findForTherapist($apptId, $this->therapistId());
-
-        if ($appt === null) {
-            return [];
-        }
-
-        // Patient is fetched through the repository — no Eloquent calls from
-        // the component. We already verified appointment ownership above, so
-        // resolving the same patient via the therapist-scoped finder is the
-        // tightest path: it returns null if the row ever drifts out of scope.
-        $patient = app(IPatientRepository::class)
-            ->findByOwningTherapistProfile((int) $appt->patient_id, $this->therapistId());
-
-        if ($patient === null) {
-            return [];
-        }
-
-        return Injury::where('user_id', (int) $patient->user_id)
-            ->whereIn('status', ['active', 'on_hold'])
-            ->orderBy('title')
-            ->pluck('title', 'id')
-            ->toArray();
     }
 
     // ─── Detail-panel actions ────────────────────────────────────────────────

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -163,8 +165,14 @@ class PatientRepository implements IPatientRepository
                         ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$term]);
                 });
             })
-            ->when($status === 'active', fn ($q) => $q->where('patients.is_active', true))
-            ->when($status === 'inactive', fn ($q) => $q->where('patients.is_active', false));
+            ->when(
+                $status === 'active',
+                fn ($q) => $q->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
+            )
+            ->when(
+                $status === 'inactive',
+                fn ($q) => $q->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
+            );
     }
 
     /**
@@ -206,7 +214,7 @@ class PatientRepository implements IPatientRepository
             self::ACTIVE_COUNT_TTL_SECONDS,
             fn (): int => Patient::query()
                 ->where('therapist_id', $therapistProfileId)
-                ->where('is_active', true)
+                ->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
                 ->count(),
         );
     }
@@ -224,7 +232,7 @@ class PatientRepository implements IPatientRepository
             self::ACTIVE_COUNT_TTL_SECONDS,
             fn (): int => Patient::query()
                 ->where('therapist_id', $therapistProfileId)
-                ->where('is_active', false)
+                ->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
                 ->count(),
         );
     }
@@ -422,7 +430,7 @@ class PatientRepository implements IPatientRepository
         if ($isPhoneSearch) {
             $candidates = Patient::query()
                 ->where('therapist_id', $therapistId)
-                ->with('user:id,first_name,last_name,phone')
+                ->with('user:id,first_name,middle_name,last_name,phone')
                 ->get();
 
             return $candidates
@@ -439,14 +447,51 @@ class PatientRepository implements IPatientRepository
 
         return Patient::query()
             ->where('therapist_id', $therapistId)
-            ->with('user:id,first_name,last_name,phone')
+            ->with('user:id,first_name,middle_name,last_name,phone')
             ->whereHas('user', function ($q) use ($needle): void {
-                $q->whereRaw("LOWER(CONCAT(first_name, ' ', last_name)) LIKE ?", [$needle])
-                  ->orWhereRaw('LOWER(first_name) LIKE ?', [$needle])
-                  ->orWhereRaw('LOWER(last_name) LIKE ?', [$needle]);
+                $q->whereRaw(
+                    "LOWER(CONCAT(users.first_name, ' ', COALESCE(users.middle_name, ''), ' ', users.last_name)) LIKE ?",
+                    [$needle],
+                )
+                    ->orWhereRaw(
+                        "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?",
+                        [$needle],
+                    )
+                    ->orWhereRaw('LOWER(users.first_name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(users.middle_name) LIKE ?', [$needle]);
             })
             ->limit($limit)
             ->get();
+    }
+
+    public function hasClinicalData(int $patientId): bool
+    {
+        $patient = Patient::query()->find($patientId);
+
+        if ($patient === null) {
+            return false;
+        }
+
+        $therapistUserId = (int) TherapistProfile::query()
+            ->where('id', $patient->therapist_id)
+            ->value('user_id');
+
+        if ($therapistUserId === 0) {
+            return false;
+        }
+
+        $injuryQuery = Injury::query()
+            ->where('user_id', $patient->user_id)
+            ->where('therapist_id', $therapistUserId);
+
+        $hasCases = (clone $injuryQuery)->exists();
+
+        $hasSessions = WorkoutSession::query()
+            ->whereIn('injury_id', (clone $injuryQuery)->select('id'))
+            ->exists();
+
+        return $hasCases || $hasSessions;
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

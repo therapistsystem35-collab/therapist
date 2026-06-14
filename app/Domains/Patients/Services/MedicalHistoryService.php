@@ -33,9 +33,7 @@ class MedicalHistoryService implements IMedicalHistoryService
             'user_id' => $data->patientUserId,
             'chronic_disease' => $data->chronicDisease,
             'allergies' => $data->allergies,
-            'family_history' => $data->familyHistory,
-            'smoking_status' => $data->smokingStatus,
-            'alchohol_use' => $data->alchoholUse,
+            'since' => $data->since,
             'notes' => $data->notes,
         ]);
     }
@@ -45,9 +43,7 @@ class MedicalHistoryService implements IMedicalHistoryService
         return $this->medicalHistoryRepository->update($medicalHistory, [
             'chronic_disease' => $data->chronicDisease,
             'allergies' => $data->allergies,
-            'family_history' => $data->familyHistory,
-            'smoking_status' => $data->smokingStatus,
-            'alchohol_use' => $data->alchoholUse,
+            'since' => $data->since,
             'notes' => $data->notes,
         ]);
     }

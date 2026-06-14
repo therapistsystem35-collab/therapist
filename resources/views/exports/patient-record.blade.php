@@ -100,6 +100,9 @@
     .footer td { padding: 0; border: none; font-size: 11px; color: #9ca3af; }
 
     .muted { color: #9ca3af; }
+    .empty { font-size: 12px; color: #9ca3af; font-style: italic; margin-top: 4px; }
+    .sub-title { font-size: 11px; font-weight: bold; color: #6b7280; text-transform: uppercase;
+                 letter-spacing: 0.05em; margin: 12px 0 6px; }
 
     /* Personal-info grid — explicit rows so dompdf wraps correctly */
     .info-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
@@ -205,7 +208,66 @@
                         <div class="val">{{ $patient->address ?: '—' }}</div>
                     </td>
                 </tr>
+                <tr>
+                    <td>
+                        <div class="lbl">Emergency contact</div>
+                        <div class="val">{{ $patient->emergency_contact_name ?: '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="lbl">Relation</div>
+                        <div class="val">{{ $patient->emergency_contact_relation ?: '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="lbl">Workplace</div>
+                        <div class="val">{{ $patient->workplace ?: '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="lbl">Work phone</div>
+                        <div class="val">{{ $patient->work_phone ?: '—' }}</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="lbl">Insurance provider</div>
+                        <div class="val">{{ $patient->insurance_provider ?: '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="lbl">Policy holder</div>
+                        <div class="val">{{ $patient->insurance_holder_name ?: '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="lbl">Insurance phone</div>
+                        <div class="val">{{ $patient->insurance_phone ?: '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="lbl">Blood type</div>
+                        <div class="val">{{ $patient->blood_type ?: '—' }}</div>
+                    </td>
+                </tr>
             </table>
+            @if ($patient->activities_personal || $patient->activities_work || $patient->activities_devices)
+                <div class="field-block" style="margin-top:10px;">
+                    <div class="field-label">Activities &amp; lifestyle (profile)</div>
+                    @if ($patient->activities_personal)
+                        <div class="field-block">
+                            <div class="field-label">Personal</div>
+                            <div class="field-value">{{ $patient->activities_personal }}</div>
+                        </div>
+                    @endif
+                    @if ($patient->activities_work)
+                        <div class="field-block">
+                            <div class="field-label">Work</div>
+                            <div class="field-value">{{ $patient->activities_work }}</div>
+                        </div>
+                    @endif
+                    @if ($patient->activities_devices)
+                        <div class="field-block">
+                            <div class="field-label">Devices / aids</div>
+                            <div class="field-value">{{ $patient->activities_devices }}</div>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     @endif
 
@@ -229,19 +291,32 @@
                     <div class="field-value">{{ $patient->diagnosis }}</div>
                 </div>
             @endif
-            @if ($patient->note)
+            @if ($patient->pmh)
                 <div class="field-block">
-                    <div class="field-label">Clinical note</div>
-                    <div class="field-value">{{ $patient->note }}</div>
+                    <div class="field-label">Past medical history (PMH)</div>
+                    <div class="field-value">{{ $patient->pmh }}</div>
+                </div>
+            @endif
+            @if ($patient->family_history)
+                <div class="field-block">
+                    <div class="field-label">Family history</div>
+                    <div class="field-value">{{ $patient->family_history }}</div>
+                </div>
+            @endif
+            @if ($patient->general_health_status)
+                <div class="field-block">
+                    <div class="field-label">General health status</div>
+                    <div class="field-value">{{ $patient->general_health_status }}</div>
                 </div>
             @endif
         </div>
     @endif
 
     {{-- Medications --}}
-    @if (in_array('medications', $sections, true) && $medications->count() > 0)
+    @if (in_array('medications', $sections, true))
         <div class="section">
             <div class="section-title">Medications</div>
+            @if ($medications->count() > 0)
             <table>
                 <thead>
                     <tr>
@@ -264,44 +339,48 @@
                     @endforeach
                 </tbody>
             </table>
+        @else
+            <div class="empty">No medications recorded.</div>
+        @endif
         </div>
     @endif
 
     {{-- Medical history --}}
-    @if (in_array('medical_history', $sections, true) && $medicalHistory->count() > 0)
+    @if (in_array('medical_history', $sections, true))
         <div class="section">
             <div class="section-title">Medical history</div>
+            @if ($medicalHistory->count() > 0)
             <table>
                 <thead>
                     <tr>
-                        <th>Chronic disease</th>
-                        <th>Allergies</th>
-                        <th>Family history</th>
-                        <th>Smoking</th>
-                        <th>Alcohol</th>
+                        <th>Type</th>
+                        <th>Name</th>
+                        <th>Since</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($medicalHistory as $mh)
                         <tr>
-                            <td>{{ $mh->chronic_disease ?: '—' }}</td>
-                            <td>{{ $mh->allergies ?: '—' }}</td>
-                            <td>{{ $mh->family_history ?: '—' }}</td>
-                            <td>{{ $mh->smoking_status ?: '—' }}</td>
-                            <td>{{ $mh->alchohol_use ?: '—' }}</td>
+                            <td>{{ filled($mh->chronic_disease) ? 'Condition' : (filled($mh->allergies) ? 'Allergy' : '—') }}</td>
+                            <td>{{ $mh->chronic_disease ?: $mh->allergies ?: '—' }}</td>
+                            <td>{{ $mh->since?->format('d M Y') ?: '—' }}</td>
                             <td>{{ $mh->notes ?: '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+        @else
+            <div class="empty">No chronic conditions or allergies recorded.</div>
+        @endif
         </div>
     @endif
 
     {{-- Surgical history --}}
-    @if (in_array('surgical_history', $sections, true) && $surgicalHistory->count() > 0)
+    @if (in_array('surgical_history', $sections, true))
         <div class="section">
             <div class="section-title">Surgical history</div>
+            @if ($surgicalHistory->count() > 0)
             <table>
                 <thead>
                     <tr>
@@ -324,13 +403,17 @@
                     @endforeach
                 </tbody>
             </table>
+        @else
+            <div class="empty">No surgical history recorded.</div>
+        @endif
         </div>
     @endif
 
     {{-- Rehabilitation history --}}
-    @if (in_array('rehabilitation', $sections, true) && $rehabilitation->count() > 0)
+    @if (in_array('rehabilitation', $sections, true))
         <div class="section">
             <div class="section-title">Previous rehabilitation</div>
+            @if ($rehabilitation->count() > 0)
             <table>
                 <thead>
                     <tr>
@@ -353,13 +436,17 @@
                     @endforeach
                 </tbody>
             </table>
+        @else
+            <div class="empty">No previous rehabilitation recorded.</div>
+        @endif
         </div>
     @endif
 
-    {{-- Cases & sessions --}}
-    @if (in_array('cases', $sections, true) && $cases->count() > 0)
+    {{-- Cases, sessions, examinations & documents --}}
+    @if (in_array('cases', $sections, true))
         <div class="section">
-            <div class="section-title">Cases &amp; sessions</div>
+            <div class="section-title">Cases, sessions, examinations &amp; documents</div>
+            @if ($cases->count() > 0)
             @foreach ($cases as $case)
                 @php
                     $badgeClass = match ($case->status) {
@@ -368,6 +455,9 @@
                         default => 'badge-gray',
                     };
                     $statusLabel = ucfirst(str_replace('_', ' ', (string) $case->status));
+                    $physical = $case->physicalAssessments;
+                    $lifestyle = $case->lifestyles;
+                    $psychological = $case->psychologicalRecords;
                 @endphp
                 <div class="case-card">
                     <table class="case-card__head">
@@ -387,6 +477,30 @@
                             &middot; Closed: {{ Carbon::parse($case->end_date)->format('M d, Y') }}
                         @endif
                     </div>
+                    <div class="grid-2" style="margin-top: 8px">
+                        <div class="cell">
+                            <div class="field-label">Injury type</div>
+                            <div class="field-value">{{ $case->injury_type ?: '—' }}</div>
+                        </div>
+                        <div class="cell">
+                            <div class="field-label">Cause</div>
+                            <div class="field-value">{{ $case->cause ?: '—' }}</div>
+                        </div>
+                    </div>
+                    @if ($case->diagnose)
+                        <div class="field-block">
+                            <div class="field-label">Diagnosis</div>
+                            <div class="field-value">{{ $case->diagnose }}</div>
+                        </div>
+                    @endif
+                    @if ($case->notes)
+                        <div class="field-block">
+                            <div class="field-label">Case notes</div>
+                            <div class="field-value">{{ $case->notes }}</div>
+                        </div>
+                    @endif
+
+                    <div class="sub-title">Sessions</div>
                     @if ($case->workoutSessions->count() > 0)
                         <table>
                             <thead>
@@ -397,6 +511,7 @@
                                     <th>Pain before</th>
                                     <th>Pain after</th>
                                     <th>Progression</th>
+                                    <th>Notes</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -408,26 +523,207 @@
                                         <td>{{ $session->pain_level_before !== null ? $session->pain_level_before : '—' }}</td>
                                         <td>{{ $session->pain_level_after !== null ? $session->pain_level_after : '—' }}</td>
                                         <td>{{ $session->progression_evaluation ?: '—' }}</td>
+                                        <td>{{ $session->notes ? \Illuminate\Support\Str::limit($session->notes, 120) : '—' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
+                        @foreach ($case->workoutSessions->sortBy('session_date')->values() as $i => $session)
+                            @if ($session->sessionExercises->count() > 0)
+                                <div class="sub-title">Session {{ $i + 1 }} exercises ({{ $session->session_date?->format('M d, Y') ?? '—' }})</div>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Exercise</th>
+                                            <th>Sets</th>
+                                            <th>Reps</th>
+                                            <th>Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($session->sessionExercises as $se)
+                                            <tr>
+                                                <td>{{ $se->exercise?->name ?? '—' }}</td>
+                                                <td>{{ $se->sets ?? '—' }}</td>
+                                                <td>{{ $se->reps ?? '—' }}</td>
+                                                <td>{{ $se->notes ?: '—' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            @endif
+                        @endforeach
                     @else
                         <div class="case-card__empty">No sessions recorded.</div>
                     @endif
+
+                    @if ($physical->count() > 0)
+                        <div class="sub-title">Physical examination</div>
+                        @foreach ($physical as $row)
+                            <table style="margin-bottom:8px;">
+                                <tbody>
+                                    <tr>
+                                        <td style="width:28%;font-size:11px;color:#9ca3af;">Pain (0–10)</td>
+                                        <td>{{ $row->pain_level !== null ? $row->pain_level : '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:11px;color:#9ca3af;">Inspection</td>
+                                        <td>{{ $row->inspection ?: '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:11px;color:#9ca3af;">Palpation</td>
+                                        <td>{{ $row->palpation ?: '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:11px;color:#9ca3af;">Medications (problem)</td>
+                                        <td>{{ $row->medications_for_problem ?: '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:11px;color:#9ca3af;">Functional limits</td>
+                                        <td>{{ $row->functional_limitations ?: '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:11px;color:#9ca3af;">Sensory / motor / reflexes</td>
+                                        <td>{{ $row->sensory_motor_reflexes ?: '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:11px;color:#9ca3af;">Ergo &amp; gait</td>
+                                        <td>{{ $row->ergo_gait ?: '—' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        @endforeach
+                    @endif
+
+                    @if ($lifestyle->count() > 0)
+                        <div class="sub-title">Lifestyle assessment</div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Activity</th>
+                                    <th>Work</th>
+                                    <th>Sleep</th>
+                                    <th>Diet</th>
+                                    <th>Smoking</th>
+                                    <th>Alcohol</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($lifestyle as $row)
+                                    <tr>
+                                        <td>{{ $row->physical_activities_level ?: '—' }}</td>
+                                        <td>{{ $row->work_type ?: '—' }}</td>
+                                        <td>{{ $row->sleep_quality ?: '—' }}</td>
+                                        <td>{{ $row->diet_quality ?: '—' }}</td>
+                                        <td>{{ $row->smoking ?: '—' }}</td>
+                                        <td>{{ $row->alcohol ?: '—' }}</td>
+                                        <td>{{ $row->notes ?: '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+
+                    @if ($psychological->count() > 0)
+                        <div class="sub-title">Psychological assessment</div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Stress</th>
+                                    <th>Motivation</th>
+                                    <th>Mental barriers</th>
+                                    <th>Compliance</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($psychological as $row)
+                                    <tr>
+                                        <td>{{ $row->stress_level !== null ? $row->stress_level : '—' }}</td>
+                                        <td>{{ $row->motivation_level !== null ? $row->motivation_level : '—' }}</td>
+                                        <td>{{ $row->mental_barriers ?: '—' }}</td>
+                                        <td>{{ $row->compliance_level ?: '—' }}</td>
+                                        <td>{{ $row->notes ?: '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+
+                    @if ($case->documents->count() > 0)
+                        <div class="sub-title">Documents</div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>File name</th>
+                                    <th>Category</th>
+                                    <th>Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($case->documents as $doc)
+                                    <tr>
+                                        <td>{{ $doc->file_name ?: '—' }}</td>
+                                        <td>{{ $doc->category ?: '—' }}</td>
+                                        <td>{{ $doc->file_type ?: '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
                 </div>
             @endforeach
+            @else
+                <div class="empty">No cases recorded.</div>
+            @endif
         </div>
     @endif
 
-    {{-- Clinical note (single patient-level note) --}}
-    @if (in_array('notes', $sections, true) && $patient->note)
+    {{-- Clinical notes & assessment forms --}}
+    @if (in_array('notes', $sections, true))
         <div class="section">
-            <div class="section-title">Clinical notes</div>
-            <div class="note-row">
-                <div class="note-row__meta">{{ $patient->updated_at ? Carbon::parse($patient->updated_at)->format('M d, Y') : '' }}</div>
-                <div class="note-row__body">{{ $patient->note }}</div>
-            </div>
+            <div class="section-title">Clinical notes &amp; assessment forms</div>
+            @if ($patient->note)
+                <div class="note-row">
+                    <div class="note-row__meta">Profile note · {{ $patient->updated_at ? Carbon::parse($patient->updated_at)->format('M d, Y') : '' }}</div>
+                    <div class="note-row__body">{{ $patient->note }}</div>
+                </div>
+            @endif
+            @if (($formEntries ?? collect())->count() > 0)
+                @foreach ($formEntries as $entry)
+                    <div class="note-row">
+                        <div class="note-row__meta">
+                            {{ $entry->template?->name ?? 'Assessment form' }}
+                            · {{ $entry->filled_at ? Carbon::parse($entry->filled_at)->format('M d, Y') : '—' }}
+                            @if ($entry->injury)
+                                · Case: {{ $entry->injury->title ?? 'Case #'.$entry->injury_id }}
+                            @endif
+                            @if ($entry->session)
+                                · Session {{ $entry->session->session_date?->format('M d, Y') ?? '' }}
+                            @endif
+                        </div>
+                        @if ($entry->answers->count() > 0)
+                            <table style="margin-top:6px;">
+                                <tbody>
+                                    @foreach ($entry->answers as $answer)
+                                        <tr>
+                                            <td style="width:35%;font-size:11px;color:#9ca3af;padding:4px 8px 4px 0;vertical-align:top;">
+                                                {{ $answer->templateField?->label ?? 'Field' }}
+                                            </td>
+                                            <td style="font-size:12px;padding:4px 0;">{{ $answer->value ?: '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @else
+                            <div class="note-row__body muted">No answers recorded.</div>
+                        @endif
+                    </div>
+                @endforeach
+            @elseif (! $patient->note)
+                <div class="empty">No clinical notes or assessment forms recorded.</div>
+            @endif
         </div>
     @endif
 

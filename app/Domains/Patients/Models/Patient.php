@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Patient extends Model
 {
@@ -43,8 +44,21 @@ class Patient extends Model
         'diagnosis',
         'first_visit_date',
         'note',
+        'clinical_note',
         'blood_type',
-        'is_active',
+        'emergency_contact_name',
+        'emergency_contact_relation',
+        'workplace',
+        'work_phone',
+        'insurance_provider',
+        'insurance_holder_name',
+        'insurance_phone',
+        'pmh',
+        'family_history',
+        'general_health_status',
+        'activities_personal',
+        'activities_work',
+        'activities_devices',
     ];
 
     protected function casts(): array
@@ -55,7 +69,6 @@ class Patient extends Model
             'nb_children' => 'integer',
             'family_tel' => 'encrypted',
             'address' => 'encrypted',
-            'is_active' => 'boolean',
         ];
     }
 
@@ -101,7 +114,22 @@ class Patient extends Model
 
     public function injuries(): HasMany
     {
-        return $this->hasMany(Injury::class, 'user_id', 'user_id');
+        $relation = $this->hasMany(Injury::class, 'user_id', 'user_id');
+
+        if ($this->exists && $this->therapist_id !== null) {
+            $therapistUserId = (int) TherapistProfile::query()
+                ->where('id', $this->therapist_id)
+                ->value('user_id');
+
+            if ($therapistUserId > 0) {
+                return $relation->where('injuries.therapist_id', $therapistUserId);
+            }
+        }
+
+        return $relation->whereColumn(
+            'injuries.therapist_id',
+            DB::raw('(SELECT user_id FROM therapist_profiles WHERE therapist_profiles.id = patients.therapist_id LIMIT 1)'),
+        );
     }
 
     public function fullName(): string
@@ -138,25 +166,14 @@ class Patient extends Model
     }
 
     /**
-     * A patient is considered active if the therapist has not manually
-     * deactivated them AND they have at least one case with
-     * `injuries.status = 'active'`. Manual deactivation always wins.
+     * Computed status — derived from open cases.
+     * Active  = at least one injury with status 'active'
+     * Inactive = no injuries, or all injuries closed / on_hold
      *
-     * The injuries relationship is scoped through `user_id` (not
-     * `patient_id`) — the `injuries` table never carries `patient_id`.
-     *
-     * This is a computed attribute. It is never persisted. The dashboard
-     * counter and the inactivity background job MUST query the raw
-     * `is_active` column instead (single indexed scan, fast at scale).
+     * Never stored. Never manually set by therapist.
      */
-    public function getIsEffectivelyActiveAttribute(): bool
+    public function getIsActiveAttribute(): bool
     {
-        if (! $this->is_active) {
-            return false;
-        }
-
-        return $this->injuries()
-            ->where('status', 'active')
-            ->exists();
+        return $this->injuries()->where('status', 'active')->exists();
     }
 }

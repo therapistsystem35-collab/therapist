@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
+use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
 use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Patients\Support\PatientDocumentStorage;
 use Illuminate\Database\Eloquent\Collection;
 
 class InjuryDocumentService implements IInjuryDocumentService
@@ -31,9 +33,12 @@ class InjuryDocumentService implements IInjuryDocumentService
         return $this->injuryDocumentRepository->create([
             'injury_id' => $data->injuryId,
             'uploaded_by' => $data->uploadedBy,
-            'file_url' => $data->fileUrl,
+            'file_path' => $data->filePath,
             'file_name' => $data->fileName,
             'file_type' => $data->fileType,
+            'file_size' => $data->fileSize,
+            'formatted_file_size' => $data->formattedFileSize,
+            'file_hash' => $data->fileHash,
             'category' => $data->category,
         ]);
     }
@@ -41,5 +46,28 @@ class InjuryDocumentService implements IInjuryDocumentService
     public function delete(InjuryDocument $document): void
     {
         $this->injuryDocumentRepository->delete($document);
+    }
+
+    public function temporaryDownloadUrl(int $documentId): string
+    {
+        $document = $this->injuryDocumentRepository->findById($documentId);
+
+        if ($document === null) {
+            throw new InjuryDocumentFileNotFoundException('Document not found.');
+        }
+
+        $path = PatientDocumentStorage::normalizePath((string) $document->file_path);
+
+        if ($path === '' || ! PatientDocumentStorage::disk()->exists($path)) {
+            throw new InjuryDocumentFileNotFoundException('File not found in storage.');
+        }
+
+        return PatientDocumentStorage::disk()->temporaryUrl(
+            $path,
+            now()->addMinutes(5),
+            [
+                'ResponseContentDisposition' => 'attachment; filename="'.$document->file_name.'"',
+            ],
+        );
     }
 }

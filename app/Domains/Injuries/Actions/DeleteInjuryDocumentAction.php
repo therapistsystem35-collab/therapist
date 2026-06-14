@@ -6,54 +6,59 @@ namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Models\InjuryDocument;
-use Illuminate\Support\Facades\Storage;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 
-class DeleteInjuryDocumentAction
+final class DeleteInjuryDocumentAction
 {
     public function __construct(
-        private readonly IInjuryDocumentService $service,
+        private readonly IInjuryDocumentService $injuryDocumentService,
     ) {}
 
-    public function execute(InjuryDocument $document): void
+    public function execute(int $documentId, int $therapistProfileId): void
     {
-        $this->deleteStoredFile((string) $document->file_url);
+        $document = InjuryDocument::query()->find($documentId);
 
-        $this->service->delete($document);
+        if ($document === null) {
+            throw new ModelNotFoundException;
+        }
+
+        $filePath = PatientDocumentStorage::normalizePath((string) $document->file_path);
+
+        if ($filePath !== '') {
+            $referenceCount = $this->countPathReferences($therapistProfileId, $filePath);
+
+            if ($referenceCount <= 1) {
+                PatientDocumentStorage::disk()->delete($filePath);
+                $this->decrementStorageUsed($therapistProfileId, (int) ($document->file_size ?? 0));
+            }
+        }
+
+        $this->injuryDocumentService->delete($document);
     }
 
-    /**
-     * Remove the underlying file alongside the DB row.
-     *
-     * Three branches:
-     *  1. R2-hosted URLs (start with AWS_URL) → delete from r2 disk.
-     *  2. Local "public" disk URLs (contain /storage/) → delete from
-     *     public disk.
-     *  3. Anything else (legacy paths, test fixtures with synthetic
-     *     URLs) → no-op. The DB row is still removed by the caller;
-     *     a missing file is not a failure case here.
-     */
-    private function deleteStoredFile(string $fileUrl): void
+    private function countPathReferences(int $therapistProfileId, string $filePath): int
     {
-        if ($fileUrl === '') {
+        return (int) DB::table('injury_documents')
+            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('injury_documents.file_path', $filePath)
+            ->count();
+    }
+
+    private function decrementStorageUsed(int $therapistProfileId, int $bytes): void
+    {
+        if ($bytes <= 0) {
             return;
         }
 
-        $baseUrl = rtrim((string) env('AWS_URL'), '/');
+        DB::table('therapist_profiles')
+            ->where('id', $therapistProfileId)
+            ->decrement('storage_used_bytes', max(0, $bytes));
 
-        if ($baseUrl !== '' && str_starts_with($fileUrl, $baseUrl)) {
-            $path = ltrim(substr($fileUrl, strlen($baseUrl)), '/');
-            Storage::disk('r2')->delete($path);
-
-            return;
-        }
-
-        if (str_contains($fileUrl, '/storage/')) {
-            $path = str_replace(
-                '/storage/',
-                '',
-                parse_url($fileUrl, PHP_URL_PATH) ?? $fileUrl,
-            );
-            Storage::disk('public')->delete($path);
-        }
+        cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+        cache()->forget('admin:storage:stats');
     }
 }

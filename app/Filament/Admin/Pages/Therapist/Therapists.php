@@ -349,4 +349,11 @@ class Therapists extends Page
             ->orderBy('id')
             ->get();
     }
+
+    protected function getViewData(): array
+    {
+        return [
+            'stats' => $this->therapistService->stats(),
+        ];
+    }
 }

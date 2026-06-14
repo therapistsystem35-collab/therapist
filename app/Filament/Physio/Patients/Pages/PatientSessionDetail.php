@@ -23,9 +23,6 @@ use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\DTO\CreateFormEntryData;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Filament\Physio\Patients\Concerns\ManagesTemplateAssessments;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
@@ -34,7 +31,6 @@ class PatientSessionDetail extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use DecryptsRouteIds;
-    use ManagesTemplateAssessments;
 
     public string $encryptedPatientId = '';
 
@@ -187,7 +183,6 @@ class PatientSessionDetail extends Page
         $this->sessionId = (int) $session->id;
 
         $this->initSessionEditFields($session);
-        $this->initializeAssessments();
     }
 
     /**
@@ -254,33 +249,6 @@ class PatientSessionDetail extends Page
     public function getAvailableExercisesProperty(): Collection
     {
         return app(IExerciseRepository::class)->allOrderedByName();
-    }
-
-    protected function assessmentLevel(): string
-    {
-        return 'session';
-    }
-
-    protected function fetchAssessments(): Collection
-    {
-        return app(IFormEntryService::class)->listForSession($this->sessionId);
-    }
-
-    protected function buildFormEntryData(): CreateFormEntryData
-    {
-        $session = $this->session;
-        if ($session === null) {
-            abort(404);
-        }
-
-        return new CreateFormEntryData(
-            templateId: (int) $this->selectedTemplateId,
-            therapistId: (int) auth()->id(),
-            patientUserId: (int) $this->patient->user_id,
-            injuryId: $session->injury_id,
-            sessionId: $session->id,
-            answers: $this->formAnswers,
-        );
     }
 
     public function initSessionEditFields(?WorkoutSession $session = null): void

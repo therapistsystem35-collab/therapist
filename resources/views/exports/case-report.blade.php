@@ -284,25 +284,29 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Pain</th>
-                        <th>Mobility</th>
-                        <th>Range of motion</th>
-                        <th>Strength</th>
-                        <th>Balance</th>
-                        <th>Posture</th>
-                        <th>Notes</th>
+                        <th>Pain (0–10)</th>
+                        <th>Inspection</th>
+                        <th>Palpation</th>
+                        <th>ROM / strength</th>
+                        <th>Medications</th>
+                        <th>Functional limits</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($physical as $row)
                         <tr>
                             <td>{{ $row->pain_level !== null ? $row->pain_level : '—' }}</td>
-                            <td>{{ $row->mobility_limitation ?: '—' }}</td>
-                            <td>{{ $row->range_of_motion ?: '—' }}</td>
-                            <td>{{ $row->strength_level ?: '—' }}</td>
-                            <td>{{ $row->balance ?: '—' }}</td>
-                            <td>{{ $row->posture ?: '—' }}</td>
-                            <td>{{ $row->notes ?: '—' }}</td>
+                            <td>{{ $row->inspection ?: '—' }}</td>
+                            <td>{{ $row->palpation ?: '—' }}</td>
+                            <td>
+                                @if ($row->rom_data || $row->strength_data)
+                                    ROM &amp; strength recorded
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td>{{ $row->medications_for_problem ?: '—' }}</td>
+                            <td>{{ $row->functional_limitations ?: '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

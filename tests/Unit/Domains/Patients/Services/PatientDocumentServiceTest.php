@@ -18,6 +18,7 @@ it('persists file_path as a storage key not a full url', function (): void {
         category: 'MRI',
         fileSize: 106086,
         formattedFileSize: '103.60 KB',
+        fileHash: hash('sha256', 'scan-content'),
     ));
 
     expect($document->file_path)->toBe('patient-documents/abc123.pdf')

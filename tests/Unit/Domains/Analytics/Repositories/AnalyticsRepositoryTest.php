@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use Carbon\Carbon;
+
+/**
+ * @return array{TherapistProfile, User}
+ */
+function analyticsMakeTherapist(): array
+{
+    $user = User::factory()->create();
+    $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
+
+    return [$therapist, $user];
+}
+
+function analyticsMakePatient(TherapistProfile $therapist, array $overrides = []): Patient
+{
+    $patientUser = User::factory()->create();
+
+    return Patient::factory()->create(array_merge([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapist->id,
+    ], $overrides));
+}
+
+function analyticsMakeAppointment(
+    TherapistProfile $therapist,
+    Patient $patient,
+    array $overrides = [],
+): AppointmentSchedule {
+    return AppointmentSchedule::create(array_merge([
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'date' => '2026-06-01',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => AppointmentStatus::Scheduled->value,
+    ], $overrides));
+}
+
+function analyticsMakeActiveInjury(
+    TherapistProfile $therapist,
+    Patient $patient,
+    array $overrides = [],
+): Injury {
+    return Injury::factory()->create(array_merge([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+        'status' => 'active',
+        'injury_date' => Carbon::today()->subDays(60)->toDateString(),
+    ], $overrides));
+}
+
+beforeEach(function () {
+    $this->repo = app(IAnalyticsRepository::class);
+});
+
+describe('getStatCards', function () {
+    it('returns correct session count scoped to therapist', function () {
+        [$t1] = analyticsMakeTherapist();
+        [$t2] = analyticsMakeTherapist();
+        $p1 = analyticsMakePatient($t1);
+        $p2 = analyticsMakePatient($t2);
+
+        analyticsMakeAppointment($t1, $p1, [
+            'date' => '2026-06-10',
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+        analyticsMakeAppointment($t1, $p1, [
+            'date' => '2026-06-12',
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+        analyticsMakeAppointment($t2, $p2, [
+            'date' => '2026-06-11',
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        $from = Carbon::parse('2026-06-01');
+        $to = Carbon::parse('2026-06-30');
+
+        $stats = $this->repo->getStatCards($t1->id, $from, $to);
+
+        expect($stats['sessions_completed'])->toBe(2);
+    });
+});
+
+describe('getInactivePatients', function () {
+    it('returns only patients inactive more than 30 days with open cases', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        analyticsMakeActiveInjury($therapist, $patient);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => Carbon::today()->subDays(40)->toDateString(),
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        $inactive = $this->repo->getInactivePatients($therapist->id);
+
+        expect($inactive)->toHaveCount(1)
+            ->and($inactive[0]['patient_id'])->toBe($patient->id)
+            ->and($inactive[0]['days_inactive'])->toBeGreaterThan(30)
+            ->and($inactive[0]['open_cases_count'])->toBeGreaterThan(0);
+    });
+
+    it('uses created_at for days inactive when patient has no completed session', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        analyticsMakeActiveInjury($therapist, $patient);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => Carbon::today()->subDays(5)->toDateString(),
+            'status' => AppointmentStatus::Scheduled->value,
+        ]);
+
+        $patient->forceFill(['created_at' => Carbon::today()->subDays(40)])->save();
+
+        $inactive = $this->repo->getInactivePatients($therapist->id);
+
+        expect($inactive)->toHaveCount(1)
+            ->and($inactive[0]['last_session_date'])->toBeNull()
+            ->and($inactive[0]['days_inactive'])->toBeGreaterThanOrEqual(40)
+            ->and($inactive[0]['open_cases_count'])->toBeGreaterThan(0);
+    });
+
+    it('does not return a patient with a completed appointment within the last 30 days', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        analyticsMakeActiveInjury($therapist, $patient);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => Carbon::today()->subDays(10)->toDateString(),
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        $inactive = $this->repo->getInactivePatients($therapist->id);
+
+        expect($inactive)->toBeEmpty();
+    });
+
+    it('excludes inactive patients with no open cases', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => Carbon::today()->subDays(40)->toDateString(),
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        $inactive = $this->repo->getInactivePatients($therapist->id);
+
+        expect($inactive)->toBeEmpty();
+    });
+});
+
+describe('getCasesOpenedVsClosed', function () {
+    it('groups correctly by month for ranges longer than 31 days', function () {
+        [$therapist, $therapistUser] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        Injury::factory()->create([
+            'user_id' => $patient->user_id,
+            'therapist_id' => $therapistUser->id,
+            'injury_date' => '2026-01-15',
+            'end_date' => null,
+            'status' => 'active',
+        ]);
+        Injury::factory()->create([
+            'user_id' => $patient->user_id,
+            'therapist_id' => $therapistUser->id,
+            'injury_date' => '2026-02-10',
+            'end_date' => '2026-02-28',
+            'status' => 'closed',
+        ]);
+
+        $result = $this->repo->getCasesOpenedVsClosed(
+            $therapist->id,
+            Carbon::parse('2026-01-01'),
+            Carbon::parse('2026-02-28'),
+        );
+
+        expect($result['labels'])->toBe(['Jan 2026', 'Feb 2026'])
+            ->and($result['opened'])->toBe([1, 1])
+            ->and($result['closed'])->toBe([0, 1]);
+    });
+
+    it('groups correctly by day for ranges of 31 days or fewer', function () {
+        [$therapist, $therapistUser] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        Injury::factory()->create([
+            'user_id' => $patient->user_id,
+            'therapist_id' => $therapistUser->id,
+            'injury_date' => '2026-06-02',
+            'end_date' => null,
+            'status' => 'active',
+        ]);
+        Injury::factory()->create([
+            'user_id' => $patient->user_id,
+            'therapist_id' => $therapistUser->id,
+            'injury_date' => '2026-06-04',
+            'end_date' => '2026-06-04',
+            'status' => 'closed',
+        ]);
+
+        $result = $this->repo->getCasesOpenedVsClosed(
+            $therapist->id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-07'),
+        );
+
+        expect($result['labels'])->toHaveCount(7)
+            ->and($result['opened'])->toBe([0, 1, 0, 1, 0, 0, 0])
+            ->and($result['closed'])->toBe([0, 0, 0, 1, 0, 0, 0]);
+    });
+});

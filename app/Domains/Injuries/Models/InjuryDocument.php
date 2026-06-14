@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Injuries\Models;
 
 use App\Domains\Users\Models\User;
@@ -13,12 +15,45 @@ class InjuryDocument extends Model
 
     protected $fillable = [
         'injury_id',
-        'file_url',
+        'file_path',
         'file_name',
         'file_type',
+        'file_size',
+        'formatted_file_size',
+        'file_hash',
         'category',
         'uploaded_by',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'file_size' => 'integer',
+        ];
+    }
+
+    public function displayFileSize(): string
+    {
+        if (blank($this->file_size)) {
+            return '—';
+        }
+
+        $bytes = $this->file_size;
+
+        if ($bytes >= 1073741824) {
+            return round($bytes / 1073741824, 1).' GB';
+        }
+
+        if ($bytes >= 1048576) {
+            return round($bytes / 1048576, 1).' MB';
+        }
+
+        if ($bytes >= 1024) {
+            return round($bytes / 1024, 1).' KB';
+        }
+
+        return $bytes.' B';
+    }
 
     public function injury(): BelongsTo
     {

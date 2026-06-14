@@ -9,16 +9,66 @@
         'Active' => 'success',
         default => 'danger',
     };
+
+    $storageQuotaLabel = $storageStats['quota_mb'] >= 1024
+        ? round($storageStats['quota_mb'] / 1024, 1).' GB'
+        : $storageStats['quota_mb'].' MB';
+
 @endphp
 
+<style>
+    .tsd-bar-track {
+        width: 100%; height: 8px; background: #e5e7eb;
+        border-radius: 99px; overflow: hidden; margin-top: 8px;
+    }
+    .tsd-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .tsd-bar-fill.normal  { background: #1a7abf; }
+    .tsd-bar-fill.warning { background: #d97706; }
+    .tsd-bar-fill.full    { background: #dc2626; }
+
+    .tsd-badge {
+        display: inline-block; padding: 2px 10px; border-radius: 99px;
+        font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .tsd-badge.normal  { background: #f0fdf4; color: #16a34a; }
+    .tsd-badge.warning { background: #fffbeb; color: #d97706; }
+    .tsd-badge.full    { background: #fef2f2; color: #dc2626; }
+
+    .tsd-stat-label {
+        font-size: 11px; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.06em; color: #9ca3af; margin: 0 0 4px;
+    }
+    .tsd-stat-value { font-size: 14px; font-weight: 600; color: #111827; margin: 0; }
+
+    @media (max-width: 640px) {
+        .tsd-stats-row    { flex-direction: column; gap: 12px; }
+        .tsd-section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+    }
+</style>
+
 <x-filament::page>
+    @include('filament.shared.notify-toast')
+
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <div
         x-data="{
+            adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
             editModalOpen: false,
             editSubmitting: false,
+            init() {
+                if (!Alpine.store('therapistQuotaModal')) {
+                    Alpine.store('therapistQuotaModal', {
+                        open: false,
+                        show() { this.open = true; },
+                        hide() { this.open = false; },
+                    });
+                }
+                this.$watch('adjustQuotaModalOpen', (value) => {
+                    Alpine.store('therapistQuotaModal').open = value;
+                });
+            },
             submitEditTherapist(formEl) {
                 if (this.editSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
@@ -35,7 +85,7 @@
             },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-effect="document.body.style.overflow = editModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen) ? 'hidden' : ''"
     >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
@@ -155,10 +205,82 @@
                     </div>
                 </article>
             </section>
+
+            <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px;
+                        padding:24px; margin-top:24px;">
+
+                <div class="tsd-section-header"
+                     style="display:flex; align-items:center; justify-content:space-between;
+                            margin-bottom:20px;">
+                    <h3 class="therapist-details__section-title" style="margin:0;">Storage</h3>
+                    <button
+                        type="button"
+                        wire:click="openAdjustQuotaModal"
+                        x-on:click="$store.therapistQuotaModal.show()"
+                        style="font-size:13px; font-weight:500; color:#1a7abf; background:#ffffff;
+                               border:1px solid #bfdbfe; border-radius:8px; padding:5px 14px;
+                               cursor:pointer;">
+                        Adjust quota
+                    </button>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="flex:1;">
+                        <div style="display:flex; align-items:center;
+                                    justify-content:space-between; margin-bottom:4px;">
+                            <span style="font-size:13px; color:#374151; font-weight:500;">
+                                {{ $storageStats['used_label'] }}
+                            </span>
+                            <span style="font-size:13px; font-weight:700; color:#111827;">
+                                {{ $storageStats['used_percent'] }}%
+                            </span>
+                        </div>
+                        <div class="tsd-bar-track">
+                            <div class="tsd-bar-fill {{ $storageStats['status'] }}"
+                                 style="width: {{ $storageStats['used_percent'] }}%;">
+                            </div>
+                        </div>
+                    </div>
+                    <div style="flex-shrink:0;">
+                        <span class="tsd-badge {{ $storageStats['status'] }}">
+                            {{ strtoupper($storageStats['status']) }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="tsd-stats-row"
+                     style="display:flex; gap:32px; margin-top:20px; padding-top:16px;
+                            border-top:1px solid #f3f4f6;">
+                    <div>
+                        <p class="tsd-stat-label">Quota</p>
+                        <p class="tsd-stat-value">{{ $storageQuotaLabel }}</p>
+                    </div>
+                    <div>
+                        <p class="tsd-stat-label">Files</p>
+                        <p class="tsd-stat-value">{{ number_format($storageStats['file_count']) }}</p>
+                    </div>
+                    <div>
+                        <p class="tsd-stat-label">Remaining</p>
+                        <p class="tsd-stat-value">{{ $storageStats['remaining_label'] }}</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
+
+    @include('filament.shared.adjust-storage-quota-modal', [
+        'alpineStoreName' => 'therapistQuotaModal',
+        'showProperty' => 'showAdjustQuotaModal',
+        'inputProperty' => 'adjustQuotaInput',
+        'errorProperty' => 'adjustQuotaError',
+        'closeMethod' => 'closeAdjustQuotaModal',
+        'saveMethod' => 'saveStorageQuota',
+        'currentMb' => (int) $storageStats['quota_mb'],
+        'therapistName' => $therapistName,
+    ])
+
     </div>
 </x-filament::page>

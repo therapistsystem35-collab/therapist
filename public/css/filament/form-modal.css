@@ -633,8 +633,13 @@ textarea.tm-input,
     gap: 0.55rem 0.65rem;
 }
 
+/* Four-option grids (e.g. appointment type) — always 2×2, never 3+1 */
+.tm-type-grid.tm-type-grid--quad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (min-width: 640px) {
-    .tm-type-grid {
+    .tm-type-grid:not(.tm-type-grid--quad) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
@@ -698,6 +703,82 @@ textarea.tm-input,
     border-radius: 0.75rem;
     box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
     padding: 0.4rem;
+}
+
+/* Scoped under .tm-modal so Filament/Tailwind button resets do not strip chip styling */
+.tm-modal .tm-type-grid .tm-choice-btn {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.55rem 0.4rem;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #6b7280;
+    box-sizing: border-box;
+    appearance: none;
+    -webkit-appearance: none;
+    box-shadow: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.tm-modal .tm-type-grid .tm-choice-btn:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.tm-modal .tm-type-grid .tm-choice-btn.is-selected {
+    border-color: #3e6ab3;
+    background: #eaf2fb;
+    color: #2f55a0;
+    font-weight: 700;
+}
+
+.tm-modal .tm-type-grid .tm-choice-btn:focus-visible {
+    outline: 2px solid #3e6ab3;
+    outline-offset: 2px;
+}
+
+.tm-prefill-card {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.75rem;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.6rem;
+}
+
+.tm-prefill-card__avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e40af;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.tm-prefill-card__name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.tm-prefill-card__meta {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    margin-top: 0.1rem;
 }
 
 .tm-logo-placeholder {

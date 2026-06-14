@@ -4,45 +4,123 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Core\Support\ByteFormatter;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
-use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Support\DocumentUploadValidator;
+use App\Domains\Storage\Support\R2PathBuilder;
+use App\Domains\Storage\Support\UploadGuard;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Owns the full "therapist uploads a case document" workflow:
- *  1. Stream the file onto the R2 bucket via the Storage facade.
- *  2. Compose the public URL from AWS_URL + stored path.
- *  3. Hand off to IInjuryDocumentService to persist the DB row.
- *
- * Sits beside UploadInjuryDocumentAction (which takes an already-
- * built URL). PatientCaseDetail uses THIS action so the Storage
- * facade never leaks into the Filament presentation layer.
+ * Owns the full "therapist uploads a case document" workflow.
+ * PatientCaseDetail delegates here so Storage I/O never leaks into Filament.
  */
-class UploadInjuryDocumentFileAction
+final class UploadInjuryDocumentFileAction
 {
     public function __construct(
-        private readonly IInjuryDocumentService $service,
+        private readonly IStorageService $storageService,
+        private readonly UploadInjuryDocumentAction $uploadInjuryDocumentAction,
     ) {}
 
     public function execute(UploadInjuryDocumentFileData $data): InjuryDocument
     {
+        DocumentUploadValidator::validate($data->file);
+
+        $injury = Injury::query()
+            ->with('patient')
+            ->findOrFail($data->injuryId);
+
+        $patient = $injury->patient;
+        if ($patient === null) {
+            throw new \InvalidArgumentException('Case is not linked to a patient.');
+        }
+
+        $therapistProfileId = (int) $patient->therapist_id;
+        $patientId = (int) $patient->id;
+        $caseId = (int) $injury->id;
+
         $file = $data->file;
+        $fileSize = (int) $file->getSize();
+        $contents = (string) file_get_contents($file->getRealPath());
+        $fileHash = hash('sha256', $contents);
+
+        if ($fileSize <= 0) {
+            $fileSize = strlen($contents);
+        }
+
+        $stats = $this->storageService->getStats($therapistProfileId);
+
+        UploadGuard::check(
+            $therapistProfileId,
+            $fileSize,
+            $stats['used_bytes'],
+            $stats['quota_bytes'],
+        );
+
+        $existingPath = $this->findDuplicatePath($therapistProfileId, $fileHash);
+        $isDuplicate = $existingPath !== null;
+
+        if ($isDuplicate) {
+            $storagePath = $existingPath;
+        } else {
+            $extension = strtolower($file->getClientOriginalExtension());
+            $storagePath = R2PathBuilder::caseDocumentPath(
+                $therapistProfileId,
+                $patientId,
+                $caseId,
+                $extension,
+            );
+
+            PatientDocumentStorage::disk()->put(
+                $storagePath,
+                $contents,
+                'private',
+            );
+        }
+
         $fileName = $file->getClientOriginalName();
-        $fileExt = strtolower($file->getClientOriginalExtension());
+        $fileType = strtolower($file->getClientOriginalExtension());
 
-        $path = $file->store('case-documents', 'r2');
-        $fileUrl = rtrim((string) env('AWS_URL'), '/').'/'.ltrim((string) $path, '/');
-
-        return $this->service->upload(
+        $document = $this->uploadInjuryDocumentAction->execute(
             new UploadInjuryDocumentData(
                 injuryId: $data->injuryId,
                 uploadedBy: $data->uploadedBy,
-                fileUrl: $fileUrl,
+                filePath: $storagePath,
                 fileName: $fileName,
-                fileType: $fileExt,
+                fileType: $fileType,
                 category: $data->category,
+                fileSize: $fileSize,
+                formattedFileSize: ByteFormatter::format($fileSize),
+                fileHash: $fileHash,
             ),
         );
+
+        if (! $isDuplicate) {
+            DB::table('therapist_profiles')
+                ->where('id', $therapistProfileId)
+                ->increment('storage_used_bytes', $fileSize);
+
+            cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+            cache()->forget('admin:storage:stats');
+        }
+
+        return $document;
+    }
+
+    private function findDuplicatePath(int $therapistProfileId, string $fileHash): ?string
+    {
+        $path = DB::table('injury_documents')
+            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
+            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('injury_documents.file_hash', $fileHash)
+            ->value('injury_documents.file_path');
+
+        return is_string($path) && $path !== '' ? $path : null;
     }
 }

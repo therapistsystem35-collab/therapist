@@ -16,8 +16,6 @@ use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
-use App\Domains\Patients\Actions\Patient\DeactivatePatientAction;
-use App\Domains\Patients\Actions\Patient\ReactivatePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
@@ -62,6 +60,8 @@ class PatientProfile extends Page
 
     public bool $editingPatientInfo = false;
 
+    public bool $patientHasClinicalData = false;
+
     public string $profileForm_first_name = '';
 
     public string $profileForm_middle_name = '';
@@ -94,6 +94,32 @@ class PatientProfile extends Page
 
     public ?string $profileForm_father_name = null;
 
+    public ?string $profileForm_emergency_contact_name = null;
+
+    public ?string $profileForm_emergency_contact_relation = null;
+
+    public ?string $profileForm_workplace = null;
+
+    public ?string $profileForm_work_phone = null;
+
+    public ?string $profileForm_insurance_provider = null;
+
+    public ?string $profileForm_insurance_holder_name = null;
+
+    public ?string $profileForm_insurance_phone = null;
+
+    public ?string $profileForm_pmh = null;
+
+    public ?string $profileForm_family_history = null;
+
+    public ?string $profileForm_general_health_status = null;
+
+    public ?string $profileForm_activities_personal = null;
+
+    public ?string $profileForm_activities_work = null;
+
+    public ?string $profileForm_activities_devices = null;
+
     public ?string $profileForm_first_visit_date = null;
 
     public ?string $profileForm_reffered_by = null;
@@ -103,6 +129,8 @@ class PatientProfile extends Page
     public ?string $profileForm_diagnosis = null;
 
     public ?string $profileForm_note = null;
+
+    public ?string $profileForm_clinical_note = null;
 
     public ?string $form_blood_type = null;
 
@@ -162,8 +190,7 @@ class PatientProfile extends Page
     #[Locked]
     public ?int $deletingMedicationId = null;
 
-    // ─── Appointment booking slide-over ──────────────────────────────────────────
-    public bool   $showBookingPanel    = false;
+    // ─── Appointment booking modal (Pattern A — Alpine open state) ─────────────
     public string $bookingDate         = '';
     public string $bookingTime         = '09:00';
     public string $bookingDuration     = '45';
@@ -242,6 +269,10 @@ class PatientProfile extends Page
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
         $this->profileForm_note = $patient->note;
+        $this->profileForm_clinical_note = $patient->clinical_note;
+        $this->profileForm_pmh = $patient->pmh;
+        $this->profileForm_family_history = $patient->family_history;
+        $this->profileForm_general_health_status = $patient->general_health_status;
     }
 
     private function fillPatientInfoPropertiesFromPatient(Patient $patient): void
@@ -263,7 +294,8 @@ class PatientProfile extends Page
         $this->profileForm_middle_name = $patient->user?->middle_name ?? '';
         $this->profileForm_last_name = $patient->user?->last_name ?? '';
         $this->profileForm_date_of_birth = $patient->user?->date_of_birth?->format('Y-m-d');
-        $this->profileForm_gender = $patient->user?->gender;
+        $gender = strtolower((string) ($patient->user?->gender ?? ''));
+        $this->profileForm_gender = in_array($gender, ['male', 'female'], true) ? $gender : null;
         $this->profileForm_phone = $patient->phone;
         $this->profileForm_family_tel = $patient->family_tel;
         $this->profileForm_address = $patient->address;
@@ -275,6 +307,16 @@ class PatientProfile extends Page
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
         $this->form_blood_type = $patient->blood_type;
+        $this->profileForm_emergency_contact_name = $patient->emergency_contact_name;
+        $this->profileForm_emergency_contact_relation = $patient->emergency_contact_relation;
+        $this->profileForm_workplace = $patient->workplace;
+        $this->profileForm_work_phone = $patient->work_phone;
+        $this->profileForm_insurance_provider = $patient->insurance_provider;
+        $this->profileForm_insurance_holder_name = $patient->insurance_holder_name;
+        $this->profileForm_insurance_phone = $patient->insurance_phone;
+        $this->profileForm_activities_personal = $patient->activities_personal;
+        $this->profileForm_activities_work = $patient->activities_work;
+        $this->profileForm_activities_devices = $patient->activities_devices;
 
         // Email is editable only when `users.email` is null. When already
         // set we still leave the form property empty — the input is never
@@ -302,7 +344,7 @@ class PatientProfile extends Page
             'last_name' => $this->profileForm_last_name,
             'file_no' => $patient->file_no,
             'date_of_birth' => $this->profileForm_date_of_birth ?? '',
-            'gender' => $this->profileForm_gender ?? '',
+            'gender' => strtolower((string) ($this->profileForm_gender ?? '')),
             'phone' => $this->profileForm_phone ?? '',
             'family_tel' => $this->profileForm_family_tel,
             'mother_name' => $this->profileForm_mother_name ?? '',
@@ -316,6 +358,20 @@ class PatientProfile extends Page
             'nb_children' => $nbChildren,
             'first_visit_date' => $this->profileForm_first_visit_date ?? '',
             'email' => $this->profileForm_email,
+            'emergency_contact_name' => $this->profileForm_emergency_contact_name,
+            'emergency_contact_relation' => $this->profileForm_emergency_contact_relation,
+            'workplace' => $this->profileForm_workplace,
+            'work_phone' => $this->profileForm_work_phone,
+            'insurance_provider' => $this->profileForm_insurance_provider,
+            'insurance_holder_name' => $this->profileForm_insurance_holder_name,
+            'insurance_phone' => $this->profileForm_insurance_phone,
+            'pmh' => $this->profileForm_pmh,
+            'family_history' => $this->profileForm_family_history,
+            'general_health_status' => $this->profileForm_general_health_status,
+            'activities_personal' => $this->profileForm_activities_personal,
+            'activities_work' => $this->profileForm_activities_work,
+            'activities_devices' => $this->profileForm_activities_devices,
+            'clinical_note' => $this->profileForm_clinical_note ?? '',
         ]);
     }
 
@@ -385,42 +441,6 @@ class PatientProfile extends Page
             ->values();
     }
 
-    public function deactivatePatient(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('update', $patient);
-
-        app(DeactivatePatientAction::class)->execute(
-            (int) $patient->id,
-            (int) $patient->therapist_id,
-        );
-
-        $this->dispatch('close-deactivate-patient-modal');
-        $this->dispatch('notify', message: 'Patient marked as inactive.');
-    }
-
-    public function reactivatePatient(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('update', $patient);
-
-        app(ReactivatePatientAction::class)->execute(
-            (int) $patient->id,
-            (int) $patient->therapist_id,
-        );
-
-        $this->dispatch('close-reactivate-patient-modal');
-        $this->dispatch('notify', message: 'Patient marked as active.');
-    }
-
     public function deletePatient(string $confirmText = ''): void
     {
         if ($confirmText !== 'DELETE') {
@@ -442,6 +462,15 @@ class PatientProfile extends Page
         session()->flash('success', 'Patient removed successfully.');
 
         $this->redirect(PatientsList::getUrl(panel: 'physio'));
+    }
+
+    public function prepareDeletePatientModal(): void
+    {
+        $patientId = $this->resolvePatientId();
+        $this->authorizePatientOwnership($patientId);
+
+        $this->patientHasClinicalData = app(IPatientService::class)
+            ->hasClinicalData($patientId);
     }
 
     public function resetExportForm(): void
@@ -505,21 +534,31 @@ class PatientProfile extends Page
 
     public function openBookingPanel(): void
     {
-        $this->bookingDate         = now()->format('Y-m-d');
-        $this->bookingTime         = '09:00';
-        $this->bookingDuration     = '45';
-        $this->bookingType         = AppointmentType::FollowUp->value;
-        $this->bookingNotes        = '';
-        $this->bookingConflictWarn = false;
-        $this->showBookingPanel    = true;
-    }
-
-    public function closeBookingPanel(): void
-    {
-        $this->showBookingPanel    = false;
         $this->bookingConflictWarn = false;
         $this->resetValidation();
         $this->resetErrorBag();
+        $this->bookingDate     = now()->format('Y-m-d');
+        $this->bookingTime     = '09:00';
+        $this->bookingDuration = '45';
+        $this->bookingType     = AppointmentType::FollowUp->value;
+        $this->bookingNotes    = '';
+    }
+
+    public function resetBookingForm(): void
+    {
+        $this->bookingConflictWarn = false;
+        $this->resetValidation();
+        $this->resetErrorBag();
+        $this->reset(
+            'bookingDate',
+            'bookingTime',
+            'bookingDuration',
+            'bookingType',
+            'bookingNotes',
+        );
+        $this->bookingTime     = '09:00';
+        $this->bookingDuration = '45';
+        $this->bookingType     = AppointmentType::FollowUp->value;
     }
 
     public function saveBooking(): void
@@ -545,7 +584,8 @@ class PatientProfile extends Page
 
             app(CreateAppointmentAction::class)->execute($data);
 
-            $this->closeBookingPanel();
+            $this->resetBookingForm();
+            $this->dispatch('close-booking-modal');
             $this->dispatch('notify', type: 'success', message: 'Appointment booked successfully.');
         } catch (\Exception $e) {
             $this->dispatch('notify', type: 'error', message: 'Could not book appointment: ' . $e->getMessage());
@@ -631,7 +671,9 @@ class PatientProfile extends Page
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->normalizeNbChildrenForForm();
+        $this->normalizeOptionalInternationalPhone('phone');
         $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeOptionalInternationalPhone('work_phone');
         $this->normalizeNationalityPresetForForm();
 
         // Email rule is conditional: only enforced when the existing
@@ -641,7 +683,7 @@ class PatientProfile extends Page
         $emailUserId = $this->canEditEmail ? (int) $patient->user_id : null;
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::rules($patient->id, $emailUserId),
+            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id, $emailUserId),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -668,11 +710,11 @@ class PatientProfile extends Page
         $this->profileForm_reffered_by = $patient->reffered_by;
         $this->profileForm_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->profileForm_diagnosis = $patient->diagnosis;
-        $this->resetErrorBag([
-            'profileForm_reffered_by',
-            'profileForm_referred_date',
-            'profileForm_diagnosis',
-        ]);
+        $this->profileForm_note = $patient->note;
+        $this->profileForm_pmh = $patient->pmh;
+        $this->profileForm_family_history = $patient->family_history;
+        $this->profileForm_general_health_status = $patient->general_health_status;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::referralRules()));
     }
 
     public function saveReferral(): void
@@ -684,18 +726,59 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'profileForm_reffered_by' => ['nullable', 'string', 'max:255'],
-            'profileForm_referred_date' => ['nullable', 'date'],
-            'profileForm_diagnosis' => ['nullable', 'string', 'max:5000'],
-        ]);
-
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::referralRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
 
         $this->persistProfileDetails($patient);
         $this->editingReferral = false;
 
         $this->dispatch('notify', message: 'Referral & diagnosis saved.');
+    }
+
+    public function saveInsurance(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::insuranceRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileDetails($patient);
+
+        $this->dispatch('notify', message: 'Insurance saved.');
+    }
+
+    public function saveActivities(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::activitiesRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileDetails($patient);
+
+        $this->dispatch('notify', message: 'Activities saved.');
     }
 
     public function editNote(): void
@@ -711,8 +794,8 @@ class PatientProfile extends Page
         }
 
         $this->editingNote = false;
-        $this->profileForm_note = $patient->note;
-        $this->resetErrorBag(['profileForm_note']);
+        $this->profileForm_clinical_note = $patient->clinical_note;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::clinicalNoteRules()));
     }
 
     public function saveNote(): void
@@ -724,16 +807,17 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'profileForm_note' => ['nullable', 'string', 'max:5000'],
-        ]);
-
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::clinicalNoteRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
 
         $this->persistProfileDetails($patient);
         $this->editingNote = false;
 
-        $this->dispatch('notify', message: 'Note saved.');
+        $this->dispatch('notify', message: 'Clinical note saved.');
     }
 
     public function refreshMedications(): void
@@ -983,6 +1067,20 @@ class PatientProfile extends Page
             // also enforces this — the two layers stack so neither alone
             // is a single point of failure.
             email: $this->canEditEmail ? $this->emptyToNullString($f['email'] ?? null) : null,
+            emergencyContactName: $this->emptyToNullString($f['emergency_contact_name'] ?? null),
+            emergencyContactRelation: $this->emptyToNullString($f['emergency_contact_relation'] ?? null),
+            workplace: $this->emptyToNullString($f['workplace'] ?? null),
+            workPhone: $this->emptyToNullString($f['work_phone'] ?? null),
+            insuranceProvider: $this->emptyToNullString($f['insurance_provider'] ?? null),
+            insuranceHolderName: $this->emptyToNullString($f['insurance_holder_name'] ?? null),
+            insurancePhone: $this->emptyToNullString($f['insurance_phone'] ?? null),
+            pmh: $this->emptyToNullString($f['pmh'] ?? null),
+            familyHistory: $this->emptyToNullString($f['family_history'] ?? null),
+            generalHealthStatus: $this->emptyToNullString($f['general_health_status'] ?? null),
+            activitiesPersonal: $this->emptyToNullString($f['activities_personal'] ?? null),
+            activitiesWork: $this->emptyToNullString($f['activities_work'] ?? null),
+            activitiesDevices: $this->emptyToNullString($f['activities_devices'] ?? null),
+            clinicalNote: $this->emptyToNullString($f['clinical_note'] ?? null),
         );
     }
 

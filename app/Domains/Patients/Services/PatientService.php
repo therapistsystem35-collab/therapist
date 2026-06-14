@@ -134,11 +134,25 @@ class PatientService implements IPatientService
             'reffered_by' => $data->refferedBy,
             'first_visit_date' => $data->firstVisitDate,
             'note' => $data->note,
+            'clinical_note' => $data->clinicalNote,
             'family_tel' => $data->familyTel,
             'father_name' => $data->fatherName,
             'diagnosis' => $data->diagnosis,
             'referred_date' => $data->referredDate,
             'blood_type' => $data->bloodType,
+            'emergency_contact_name' => $data->emergencyContactName,
+            'emergency_contact_relation' => $data->emergencyContactRelation,
+            'workplace' => $data->workplace,
+            'work_phone' => $data->workPhone,
+            'insurance_provider' => $data->insuranceProvider,
+            'insurance_holder_name' => $data->insuranceHolderName,
+            'insurance_phone' => $data->insurancePhone,
+            'pmh' => $data->pmh,
+            'family_history' => $data->familyHistory,
+            'general_health_status' => $data->generalHealthStatus,
+            'activities_personal' => $data->activitiesPersonal,
+            'activities_work' => $data->activitiesWork,
+            'activities_devices' => $data->activitiesDevices,
         ];
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
@@ -217,14 +231,9 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
         abort_unless($patient !== null, 403);
 
-        $patient->update(['is_active' => false]);
-
-        // Active- and inactive-count caches are now stale for this
-        // therapist — a deactivate moves a row from one bucket to the
-        // other, so both stat cards on the patients list page need to
-        // be re-read on the next request.
-        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
+        // Admin-only column — not mass-assignable on the model; therapist
+        // UI derives status from open cases via Patient::getIsActiveAttribute.
+        $patient->forceFill(['is_active' => false])->save();
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -232,14 +241,12 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
         abort_unless($patient !== null, 403);
 
-        $patient->update(['is_active' => true]);
+        $patient->forceFill(['is_active' => true])->save();
+    }
 
-        // Active- and inactive-count caches are now stale for this
-        // therapist — a reactivate moves a row from one bucket to the
-        // other, so both stat cards on the patients list page need to
-        // be re-read on the next request.
-        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
+    public function hasClinicalData(int $patientId): bool
+    {
+        return $this->patientRepository->hasClinicalData($patientId);
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

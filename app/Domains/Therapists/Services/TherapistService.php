@@ -21,13 +21,15 @@ use Illuminate\Support\Facades\Hash;
 
 class TherapistService implements ITherapistService
 {
+    public const STATS_CACHE_KEY = 'admin:therapists:stats';
+
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
     {
-        return DB::transaction(function () use ($dto) {
+        $profile = DB::transaction(function () use ($dto) {
 
             $user = User::create([
                 'first_name' => $dto->firstName,
@@ -59,6 +61,10 @@ class TherapistService implements ITherapistService
 
             return $profile;
         });
+
+        $this->forgetStatsCache();
+
+        return $profile;
     }
 
     // kel shi mntrko fade bel dtos bthoto null d8re
@@ -121,7 +127,11 @@ class TherapistService implements ITherapistService
             }
         }
 
-        return $this->therapistRepository->update($profile, $dto->toArray());
+        $updated = $this->therapistRepository->update($profile, $dto->toArray());
+
+        $this->forgetStatsCache();
+
+        return $updated;
     }
 
     public function toggleTherapistStatus(int $therapistId, bool $isActive): void
@@ -142,6 +152,8 @@ class TherapistService implements ITherapistService
                     ? SubscriptionStatus::Active->value
                     : SubscriptionStatus::Suspended->value,
             ]);
+
+        $this->forgetStatsCache();
     }
 
     public function deleteTherapist(int $therapistId): void
@@ -150,6 +162,8 @@ class TherapistService implements ITherapistService
 
         // cascadeOnDelete on user_id handles profile deletion
         $profile->user->delete();
+
+        $this->forgetStatsCache();
     }
 
     public function getAll(): Collection
@@ -165,5 +179,17 @@ class TherapistService implements ITherapistService
     public function findById(int $id): TherapistProfile
     {
         return $this->therapistRepository->findById($id);
+    }
+
+    public function stats(): array
+    {
+        return cache()->remember(self::STATS_CACHE_KEY, 60, function (): array {
+            return $this->therapistRepository->countByStatus();
+        });
+    }
+
+    private function forgetStatsCache(): void
+    {
+        cache()->forget(self::STATS_CACHE_KEY);
     }
 }

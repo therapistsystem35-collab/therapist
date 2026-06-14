@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Storage\Services;
+
+use App\Domains\Storage\DTO\UpdateStorageQuotaData;
+use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use InvalidArgumentException;
+
+final class StorageService implements IStorageService
+{
+    private const int MIN_QUOTA_MB = 1024;
+
+    private const int MAX_QUOTA_MB = 102400;
+
+    private const int USED_BYTES_CACHE_TTL = 60;
+
+    private const string ADMIN_STATS_CACHE_KEY = 'admin:storage:stats';
+
+    private const int ADMIN_STATS_CACHE_TTL = 60;
+
+    public function __construct(
+        private readonly IStorageRepository $repository,
+    ) {}
+
+    public function getStats(int $therapistProfileId): array
+    {
+        $usedBytes = $this->cachedUsedBytes($therapistProfileId);
+        $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+        $quotaBytes = $quotaMb * 1024 * 1024;
+        $fileCount = $this->repository->getFileCount($therapistProfileId);
+        $usedPercent = $this->calculateUsedPercent($usedBytes, $quotaBytes);
+
+        return [
+            'used_bytes' => $usedBytes,
+            'quota_mb' => $quotaMb,
+            'quota_bytes' => $quotaBytes,
+            'file_count' => $fileCount,
+            'used_percent' => $usedPercent,
+            'used_label' => $this->formatBytes($usedBytes).' / '.$this->formatBytes($quotaBytes),
+            'status' => $this->resolveStatus($usedPercent),
+            'remaining_label' => $this->formatBytes(max(0, $quotaBytes - $usedBytes)),
+        ];
+    }
+
+    public function updateQuota(UpdateStorageQuotaData $data): void
+    {
+        if ($data->quotaMb < self::MIN_QUOTA_MB || $data->quotaMb > self::MAX_QUOTA_MB) {
+            throw new InvalidArgumentException(
+                'Storage quota must be between 1 GB (1024 MB) and 100 GB (102400 MB).',
+            );
+        }
+
+        $this->repository->updateQuotaMb($data->therapistProfileId, $data->quotaMb);
+
+        cache()->forget("therapist:{$data->therapistProfileId}:storage_used_bytes");
+        cache()->forget(self::ADMIN_STATS_CACHE_KEY);
+
+        AuditLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'therapist.storage_quota_updated',
+            'entity_type' => TherapistProfile::class,
+            'entity_id' => $data->therapistProfileId,
+        ]);
+    }
+
+    public function usedPercent(int $therapistProfileId): float
+    {
+        $usedBytes = $this->cachedUsedBytes($therapistProfileId);
+        $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+        $quotaBytes = $quotaMb * 1024 * 1024;
+
+        return $this->calculateUsedPercent($usedBytes, $quotaBytes);
+    }
+
+    public function usedLabel(int $therapistProfileId): string
+    {
+        $usedBytes = $this->cachedUsedBytes($therapistProfileId);
+        $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+        $quotaBytes = $quotaMb * 1024 * 1024;
+
+        return $this->formatBytes($usedBytes).' / '.$this->formatBytes($quotaBytes);
+    }
+
+    public function status(int $therapistProfileId): string
+    {
+        return $this->resolveStatus($this->usedPercent($therapistProfileId));
+    }
+
+    public function getSystemStats(): array
+    {
+        return cache()->remember(
+            self::ADMIN_STATS_CACHE_KEY,
+            self::ADMIN_STATS_CACHE_TTL,
+            fn (): array => $this->repository->getSystemStats(),
+        );
+    }
+
+    public function listTherapistsWithUsage(string $search, int $perPage): LengthAwarePaginator
+    {
+        return $this->repository->listWithUsage($search, $perPage);
+    }
+
+    public function getFileCount(int $therapistProfileId): int
+    {
+        return $this->repository->getFileCount($therapistProfileId);
+    }
+
+    private function cachedUsedBytes(int $therapistProfileId): int
+    {
+        return (int) cache()->remember(
+            "therapist:{$therapistProfileId}:storage_used_bytes",
+            self::USED_BYTES_CACHE_TTL,
+            fn (): int => $this->repository->getUsedBytes($therapistProfileId),
+        );
+    }
+
+    private function calculateUsedPercent(int $usedBytes, int $quotaBytes): float
+    {
+        if ($quotaBytes === 0) {
+            return 0.0;
+        }
+
+        return min(100.0, round(($usedBytes / $quotaBytes) * 100, 1));
+    }
+
+    private function resolveStatus(float $usedPercent): string
+    {
+        if ($usedPercent >= 95) {
+            return 'full';
+        }
+
+        if ($usedPercent >= 80) {
+            return 'warning';
+        }
+
+        return 'normal';
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1024 * 1024 * 1024) {
+            return number_format($bytes / (1024 * 1024 * 1024), 1).' GB';
+        }
+
+        if ($bytes >= 1024 * 1024) {
+            return number_format($bytes / (1024 * 1024), 1).' MB';
+        }
+
+        return number_format(max(1, (int) round($bytes / 1024)), 0).' KB';
+    }
+}

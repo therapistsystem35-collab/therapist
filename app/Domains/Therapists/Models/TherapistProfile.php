@@ -25,6 +25,8 @@ class TherapistProfile extends Model
         'type',
         'license_nb',
         'clinic_address',
+        'storage_quota_mb',
+        'storage_used_bytes',
     ];
 
     protected function casts(): array

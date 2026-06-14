@@ -9,19 +9,27 @@
     padding: 16px 32px;
 }
 
-/* —— Toast (Livewire notify) —— */
+/* —— Toast (Livewire notify; teleported to body in detail.blade.php) —— */
 .pcd-toast {
     position: fixed;
-    top: 1rem;
-    right: 1rem;
-    z-index: 9999;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 10001;
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 2.5rem));
     background-color: #16a34a;
     color: #ffffff;
     border-radius: 0.5rem;
     padding: 0.75rem 1rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    font-weight: 500;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    pointer-events: none;
+}
+
+.pcd-toast--error {
+    background-color: #dc2626;
 }
 
 /* —— Breadcrumb —— */
@@ -455,6 +463,10 @@
 }
 
 /* —— Case info —— */
+#case-info-section {
+    scroll-margin-top: 88px;
+}
+
 .pcd-case-info__head {
     display: flex;
     justify-content: space-between;

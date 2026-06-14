@@ -17,6 +17,7 @@
         x-data="{
             createModalOpen: false,
             deleteModalOpen: @entangle('showDeleteModal'),
+            blockedModalOpen: @entangle('showBlockedModal'),
             deleteConfirmText: @entangle('deleteConfirmText'),
             patientSearchSubmitting: false,
             patientCreateSubmitting: false,
@@ -54,7 +55,7 @@
             },
         }"
         x-on:close-admin-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
-        x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen || blockedModalOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell__card patients-page">
 
@@ -63,20 +64,46 @@
                     <h1 class="patients-page__heading">Patients</h1>
                     <p class="patients-page__subheading">Manage patient accounts across the platform.</p>
                 </div>
-                <button
-                    type="button"
-                    class="patients-page__primary-btn"
-                    x-on:click="createModalOpen = true"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14"/>
-                    </svg>
-                    Add patient
-                </button>
+                <div class="patients-page__header-actions admin-page-actions">
+                    <div class="patients-page__export-wrap">
+                        <button
+                            type="button"
+                            class="patients-page__export-btn"
+                            wire:click="exportExcel"
+                            wire:loading.attr="disabled"
+                            wire:target="exportExcel"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading.remove wire:target="exportExcel">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="12" y1="18" x2="12" y2="12"/>
+                                <polyline points="9 15 12 18 15 15"/>
+                            </svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading wire:target="exportExcel" class="patients-page__export-spinner">
+                                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                            </svg>
+                            <span wire:loading.remove wire:target="exportExcel">Export Excel</span>
+                            <span wire:loading wire:target="exportExcel">Generating…</span>
+                        </button>
+                        @if ($search || $therapistSearch || $statusFilter)
+                            <span class="patients-page__export-note">Exporting filtered results</span>
+                        @endif
+                    </div>
+                    <button
+                        type="button"
+                        class="patients-page__primary-btn"
+                        x-on:click="createModalOpen = true"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        Add patient
+                    </button>
+                </div>
             </header>
 
             {{-- ─── Stat cards ─────────────────────────────────────────── --}}
-            <section class="patients-page__stats" aria-label="Patient statistics">
+            <section class="patients-page__stats admin-stat-cards" aria-label="Patient statistics">
                 <article class="patients-page__stat">
                     <div class="patients-page__stat-head">
                         <p class="patients-page__stat-label">Total patients</p>
@@ -122,7 +149,7 @@
             </section>
 
             {{-- ─── Toolbar ────────────────────────────────────────────── --}}
-            <section class="patients-page__toolbar" aria-label="Patient filters and search">
+            <section class="patients-page__toolbar admin-patients-toolbar" aria-label="Patient filters and search">
                 <div class="patients-page__filter">
                     <label class="patients-page__label" for="patient-search">Search</label>
                     <input
@@ -159,13 +186,27 @@
                         <option value="disabled">Disabled</option>
                     </select>
                 </div>
+
+                <div class="patients-page__filter patients-page__filter--inline">
+                    <span class="patients-page__show-label">Show</span>
+                    <select
+                        id="patient-per-page"
+                        class="patients-page__select patients-page__select--compact"
+                        wire:model.live="perPage"
+                    >
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
             </section>
 
             {{-- ─── Table (desktop / tablet) ───────────────────────────── --}}
             <section class="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
-                <x-loading.table-overlay target="search,therapistSearch,statusFilter" />
+                <x-loading.table-overlay target="search,therapistSearch,statusFilter,perPage,nextPage,prevPage" />
 
-                <div class="patients-table-wrap">
+                @if ($totalCount > 0)
+                <div class="patients-table-wrap admin-patients-table">
                     <table class="patients-page__table">
                         <thead>
                             <tr>
@@ -177,7 +218,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($patients as $user)
+                            @foreach ($patients as $user)
                                 @php
                                     $firstPatient = $user->patients->first();
                                     $detailPatientId = $firstPatient !== null
@@ -231,8 +272,12 @@
                                                     {{ $therapistUser?->first_name }} {{ $therapistUser?->last_name }}
                                                 </a>
                                                 <p class="patients-page__sub">{{ $therapist?->type?->value ?? '—' }}</p>
-                                                @if ($user->patients->count() > 1)
-                                                    <span style="display:inline-block;font-size:11px;background:#f3f4f6;color:#6b7280;border-radius:999px;padding:1px 6px;margin-top:2px;">+{{ $user->patients->count() - 1 }} more</span>
+                                                @if ($user->patients->count() > 1 && $detailPatientId !== null)
+                                                    <a
+                                                        href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}#assigned-therapists"
+                                                        class="patients-page__more-therapists"
+                                                        aria-label="View all assigned therapists"
+                                                    >+{{ $user->patients->count() - 1 }} more</a>
                                                 @endif
                                             @else
                                                 <span class="patients-page__muted">—</span>
@@ -267,17 +312,16 @@
                                                         <circle cx="12" cy="12" r="3"/>
                                                     </svg>
                                                 </a>
-                                                <button
-                                                    type="button"
+                                                <a
                                                     class="patients-page__action-btn"
-                                                    wire:click="editPatientComingSoon(@js($detailPatientId))"
+                                                    href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId, 'edit' => 'identity']) }}"
                                                     aria-label="Edit"
                                                 >
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                         <path d="M12 20h9"/>
                                                         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
                                                     </svg>
-                                                </button>
+                                                </a>
                                             @endif
                                             <button
                                                 type="button"
@@ -296,32 +340,14 @@
                                         </div>
                                     </td>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5">
-                                        <div class="patients-page__empty">
-                                            <div class="patients-page__empty-icon" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                                                    <circle cx="9" cy="7" r="4"/>
-                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                                                </svg>
-                                            </div>
-                                            <p class="patients-page__empty-title">No patients found.</p>
-                                            <p class="patients-page__empty-text">
-                                                Patient accounts created by therapists will appear here.
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
+                            @endforeach
                         </tbody>
                     </table>
                 </div>
 
-                {{-- ─── Mobile stacked cards (≤640px) ──────────────────────── --}}
-                <div class="patients-mobile-cards">
-                    @forelse ($patients as $user)
+                {{-- ─── Mobile stacked cards (<640px) ──────────────────────── --}}
+                <div class="admin-patients-cards">
+                    @foreach ($patients as $user)
                         @php
                             $firstPatient = $user->patients->first();
                             $detailPatientId = $firstPatient !== null
@@ -333,79 +359,87 @@
                             $patientName = $patientName !== '' ? $patientName : '—';
                             $initials = $user->initials() !== '' ? strtoupper($user->initials()) : '—';
                             $fileNo = $firstPatient?->file_no ?? '—';
+                            $firstRecord = $user->patients->first();
+                            $therapist = $firstRecord?->therapist;
+                            $therapistUser = $therapist?->user;
+                            $therapistName = trim(($therapistUser?->first_name ?? '').' '.($therapistUser?->last_name ?? ''));
                         @endphp
-                        <article class="patients-mobile-cards__item">
-                            <header class="patients-mobile-cards__head">
-                                <span class="patients-page__avatar" aria-hidden="true">{{ $initials }}</span>
-                                <div class="patients-mobile-cards__meta">
-                                    @if ($detailPatientId !== null)
-                                        <a
-                                            href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}"
-                                            class="patients-page__name-link patients-mobile-cards__name"
-                                        >
-                                            {{ $patientName }}
-                                        </a>
-                                    @else
-                                        <span class="patients-page__name-link patients-mobile-cards__name">{{ $patientName }}</span>
-                                    @endif
-                                    <p class="patients-page__name-sub">{{ $fileNo }}</p>
+                        <div class="patient-card">
+                            <div class="patient-card-header">
+                                <div class="patient-card-left">
+                                    <span class="patients-page__avatar" aria-hidden="true">{{ $initials }}</span>
+                                    <div>
+                                        <p class="patients-page__name-title" style="margin:0;font-size:14px;font-weight:600;color:#111827">{{ $patientName }}</p>
+                                        <p class="patients-page__name-sub" style="margin:2px 0 0">{{ $fileNo }}</p>
+                                    </div>
                                 </div>
                                 <span class="admin-dashboard__badge admin-dashboard__badge--{{ $statusVariant }}">
                                     {{ $isActive ? 'Active' : 'Disabled' }}
                                 </span>
-                            </header>
-                            <footer class="patients-mobile-cards__footer">
+                            </div>
+                            <div class="patient-card-body">
+                                @if ($therapistName !== '')
+                                    <span>{{ $therapistUser?->first_name }} {{ $therapistUser?->last_name }}</span>
+                                    <span>
+                                        {{ $therapist?->type?->value ?? '—' }}
+                                        @if ($user->patients->count() > 1)
+                                            <span class="patients-page__more-therapists">+{{ $user->patients->count() - 1 }} more</span>
+                                        @endif
+                                    </span>
+                                @else
+                                    <span class="patient-card-null">—</span>
+                                @endif
+                                <span class="{{ $user->email ? '' : 'patient-card-null' }}">{{ $user->email ?? '—' }}</span>
+                                <span class="{{ $user->phone ? '' : 'patient-card-null' }}">{{ $user->phone ?? '—' }}</span>
+                            </div>
+                            <div class="patient-card-actions">
                                 @if ($detailPatientId !== null)
                                     <a
                                         href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}"
-                                        class="patients-page__action-btn"
-                                        aria-label="View details"
+                                        style="display:flex;align-items:center;gap:5px;padding:6px 14px;font-size:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;cursor:pointer;text-decoration:none"
                                     >
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
-                                            <circle cx="12" cy="12" r="3"/>
-                                        </svg>
+                                        <span>👁</span> View
                                     </a>
-                                    <button
-                                        type="button"
-                                        class="patients-page__action-btn"
-                                        wire:click="editPatientComingSoon(@js($detailPatientId))"
-                                        aria-label="Edit"
-                                    >
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M12 20h9"/>
-                                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
-                                        </svg>
-                                    </button>
-                                    @if ($isActive)
-                                        <button
-                                            type="button"
-                                            class="patients-page__action-btn patients-page__action-btn--danger"
-                                            wire:click="disableAccountComingSoon(@js($detailPatientId))"
-                                        >
-                                            Disable
-                                        </button>
-                                    @else
-                                        <button
-                                            type="button"
-                                            class="patients-page__action-btn"
-                                            wire:click="enableAccountComingSoon(@js($detailPatientId))"
-                                        >
-                                            Enable
-                                        </button>
-                                    @endif
                                 @endif
-                            </footer>
-                        </article>
-                    @empty
-                        <div class="patients-page__empty">
-                            <p class="patients-page__empty-title">No patients found.</p>
-                            <p class="patients-page__empty-text">
-                                Patient accounts created by therapists will appear here.
-                            </p>
+                                <button
+                                    type="button"
+                                    wire:click="openDeleteModal(@js(\App\Core\Support\EncryptedId::encode((int) $user->id)), @js($patientName))"
+                                    style="display:flex;align-items:center;gap:5px;padding:6px 14px;font-size:12px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#dc2626;cursor:pointer"
+                                >
+                                    <span>🗑</span> Delete
+                                </button>
+                            </div>
                         </div>
-                    @endforelse
+                    @endforeach
                 </div>
+
+                @else
+                <div class="patients-page__empty patients-page__empty--standalone">
+                    <div class="patients-page__empty-icon patients-page__empty-icon--lg" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </div>
+                    <p class="patients-page__empty-title">No patients found.</p>
+                    <p class="patients-page__empty-text">Try adjusting your search or filters.</p>
+                </div>
+                @endif
+
+                <x-ui.pagination-footer
+                    :total="$totalCount"
+                    :per-page="$perPage"
+                    :current-page="$currentPage"
+                    :has-more="$patients->hasMorePages()"
+                    :has-prev="$patients->previousCursor() !== null"
+                    :next-cursor="$patients->nextCursor()?->encode() ?? ''"
+                    :prev-cursor="$patients->previousCursor()?->encode() ?? ''"
+                    on-next="nextPage"
+                    on-prev="prevPage"
+                    label="patients"
+                />
             </section>
         </div>
 
@@ -460,6 +494,48 @@
                             x-bind:disabled="deleteConfirmText !== 'DELETE'"
                         >
                             Delete patient
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template x-teleport="body">
+            <div
+                class="tm-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="blocked-delete-patient-admin-title"
+                x-bind:class="{ 'is-open': blockedModalOpen }"
+                x-on:click.self="blockedModalOpen = false"
+                x-on:keydown.escape.window="blockedModalOpen && (blockedModalOpen = false)"
+                x-cloak
+            >
+                <div class="tm-modal tm-modal--confirm" x-on:click.stop>
+                    <div class="tm-modal__header">
+                        <div>
+                            <h2 id="blocked-delete-patient-admin-title" class="tm-modal__title">Cannot delete patient</h2>
+                            <p class="tm-modal__subtitle">
+                                This patient has clinical records (cases or sessions) on file.
+                                Deleting them would destroy medical data that may be legally
+                                required to retain.
+                            </p>
+                        </div>
+                        <button type="button" class="tm-modal__close" wire:click="$set('showBlockedModal', false)" aria-label="Close">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="tm-confirm-body">
+                        <p class="tm-confirm-text">
+                            To remove this patient's access, disable their account instead.
+                            The therapist's records remain intact.
+                        </p>
+                    </div>
+                    <div class="tm-footer tm-footer--confirm">
+                        <button type="button" class="tm-btn tm-btn--primary" wire:click="$set('showBlockedModal', false)">
+                            Understood
                         </button>
                     </div>
                 </div>

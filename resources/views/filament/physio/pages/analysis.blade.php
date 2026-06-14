@@ -1,145 +1,684 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/analytics.css') }}" rel="stylesheet">
-
-    <div
-        class="analytics-page"
-        x-data="{ loadingAnalytics: true }"
-        x-on:analysis-loading.window="loadingAnalytics = $event.detail.loading"
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
     >
-        <div class="analytics-header">
-            <p>Track your sessions, patient activity, and performance over time.</p>
-        </div>
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
+<div class="analytics-page">
+        {{-- Toolbar --}}
+        <div class="analytics-card analytics-toolbar">
+            <div class="analytics-period-pills">
+                <button
+                    type="button"
+                    class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                    wire:click="setPeriod('weekly')"
+                >Weekly</button>
+                <button
+                    type="button"
+                    class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                    wire:click="setPeriod('monthly')"
+                >Monthly</button>
+                <button
+                    type="button"
+                    class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                    wire:click="setPeriod('yearly')"
+                >Yearly</button>
+            </div>
 
-        <div class="analytics-toolbar card-surface">
-            <div class="toolbar-group toolbar-period">
-                <span class="toolbar-label">Period</span>
-                <div class="analytics-filters">
-                    <button type="button" class="filter-btn active">Weekly</button>
-                    <button type="button" class="filter-btn">Monthly</button>
-                    <button type="button" class="filter-btn">Yearly</button>
-                </div>
+            <div class="analytics-date-range">
+                <label for="analytics-date-from">Date range</label>
+                <input type="date" id="analytics-date-from" wire:model="dateFrom" aria-label="From date">
+                <span class="date-to">to</span>
+                <input type="date" id="analytics-date-to" wire:model="dateTo" aria-label="To date">
+                @if (! blank($dateFrom) && ! blank($dateTo))
+                    <button type="button" class="analytics-btn-clear-range" wire:click="clearDateRange" aria-label="Clear date range">✕ Clear</button>
+                @endif
             </div>
-            <div class="toolbar-group toolbar-dates">
-                <span class="toolbar-label">Date range</span>
-                <div class="date-range">
-                    <input type="date" id="dateFrom" aria-label="From date">
-                    <span class="date-separator">to</span>
-                    <input type="date" id="dateTo" aria-label="To date">
-                </div>
-            </div>
-            <div class="toolbar-actions">
-                <button type="button" class="apply-btn">Apply</button>
-                <button type="button" class="export-btn">Export PDF</button>
-                <button type="button" class="export-btn">Export CSV</button>
-            </div>
-        </div>
 
-        <div class="analytics-stats">
-            <div class="stat-card sessions card-surface">
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M7 3v3M17 3v3M4 9h16M6 6h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <div class="stat-copy">
-                    <p class="stat-title">Sessions</p>
-                    <p class="stat-number">124</p>
-                    <p class="stat-context">+18 completed this week</p>
-                </div>
-            </div>
-            <div class="stat-card active-patients card-surface">
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M16 20a4 4 0 0 0-8 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a4 4 0 0 0-3-3.87M17 4.13A4 4 0 0 1 17 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <div class="stat-copy">
-                    <p class="stat-title">Active Patients</p>
-                    <p class="stat-number">48</p>
-                    <p class="stat-context">+6 returning this month</p>
-                </div>
-            </div>
-            <div class="stat-card new-patients card-surface">
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <div class="stat-copy">
-                    <p class="stat-title">New Patients</p>
-                    <p class="stat-number">12</p>
-                    <p class="stat-context">+3 above weekly average</p>
-                </div>
-            </div>
-            <div class="stat-card cancelled card-surface">
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m15 9-6 6M9 9l6 6M7 3h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <div class="stat-copy">
-                    <p class="stat-title">Cancelled Sessions</p>
-                    <p class="stat-number">6</p>
-                    <p class="stat-context">2 fewer than last week</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="analytics-insight card-surface">
-            <span class="insight-label">Key insight</span>
-            <p>12 new patients joined this week, cancellations remain below target, and <strong>2pm</strong> is your busiest appointment window.</p>
-        </div>
-
-        <div class="tl-loading-section-anchor tl-loading-section-anchor--min">
-            <x-loading.section-overlay
-                alpine-show="loadingAnalytics"
-                variant="spinner"
-                message="Loading analytics…"
-            />
-
-        <div class="chart-card card-surface">
-            <div class="card-heading">
-                <span class="eyebrow">Performance trend</span>
-                <h2>Sessions Over Time</h2>
-            </div>
-            <div class="chart-wrap">
-                <canvas id="sessionsChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-grid">
-            <div class="chart-card card-surface">
-                <div class="card-heading">
-                    <span class="eyebrow">Patient flow</span>
-                    <h2>Patient Growth</h2>
-                </div>
-                <div class="chart-wrap">
-                    <canvas id="patientChart"></canvas>
-                </div>
-            </div>
-            <div class="chart-card card-surface">
-                <div class="card-heading">
-                    <span class="eyebrow">Session mix</span>
-                    <h2>Appointment Status</h2>
-                </div>
-                <div class="chart-wrap doughnut-wrap">
-                    <canvas id="statusChart"></canvas>
-                </div>
+            <div
+                class="analytics-toolbar-actions"
+                x-data="{
+                    exportLocked: false,
+                    exportType: null,
+                    unlockTimer: null,
+                    lockExports(type) {
+                        if (this.exportLocked) {
+                            return false;
+                        }
+                        this.exportLocked = true;
+                        this.exportType = type;
+                        clearTimeout(this.unlockTimer);
+                        return true;
+                    },
+                    unlockExports() {
+                        if (!this.exportLocked) {
+                            return;
+                        }
+                        clearTimeout(this.unlockTimer);
+                        this.unlockTimer = setTimeout(() => {
+                            this.exportLocked = false;
+                            this.exportType = null;
+                        }, 400);
+                    },
+                }"
+                x-init="
+                    if (!window.__analyticsExportUnlockHook) {
+                        window.__analyticsExportUnlockHook = true;
+                        Livewire.hook('commit', ({ succeed, fail }) => {
+                            const release = () => window.dispatchEvent(new CustomEvent('analytics-export-finished'));
+                            succeed(release);
+                            fail(release);
+                        });
+                    }
+                "
+                @analytics-export-finished.window="unlockExports()"
+            >
+                <button type="button" class="analytics-btn-apply" wire:click="applyFilters">Apply</button>
+                <button
+                    type="button"
+                    class="analytics-btn-outline"
+                    :disabled="exportLocked"
+                    @click="if (!lockExports('pdf')) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
+                    wire:click="exportPdf"
+                    wire:loading.attr="disabled"
+                    wire:target="exportPdf, exportExcel"
+                >
+                    <i class="ti ti-file-text" aria-hidden="true" x-show="!(exportLocked && exportType === 'pdf')"></i>
+                    <i class="ti ti-loader-2 analytics-btn-spinner" aria-hidden="true" x-show="exportLocked && exportType === 'pdf'" x-cloak></i>
+                    <span x-show="!(exportLocked && exportType === 'pdf')">Export PDF</span>
+                    <span x-show="exportLocked && exportType === 'pdf'" x-cloak>Downloading…</span>
+                </button>
+                <button
+                    type="button"
+                    class="analytics-btn-outline"
+                    :disabled="exportLocked"
+                    @click="if (!lockExports('excel')) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
+                    wire:click="exportExcel"
+                    wire:loading.attr="disabled"
+                    wire:target="exportPdf, exportExcel"
+                >
+                    <i class="ti ti-file-spreadsheet" aria-hidden="true" x-show="!(exportLocked && exportType === 'excel')"></i>
+                    <i class="ti ti-loader-2 analytics-btn-spinner" aria-hidden="true" x-show="exportLocked && exportType === 'excel'" x-cloak></i>
+                    <span x-show="!(exportLocked && exportType === 'excel')">Export Excel</span>
+                    <span x-show="exportLocked && exportType === 'excel'" x-cloak>Downloading…</span>
+                </button>
             </div>
         </div>
 
-        <div class="chart-card card-surface">
-            <div class="card-heading">
-                <span class="eyebrow">Capacity</span>
-                <h2>Peak Appointment Hours</h2>
+        {{-- Stat cards --}}
+        <div class="analytics-stat-grid" wire:loading.class="opacity-60">
+            <div class="analytics-card analytics-stat-card">
+                <div class="analytics-stat-icon" style="background:#e6f1fb;">
+                    <i class="ti ti-calendar-check" style="color:#1a7abf;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="analytics-stat-label">Sessions completed</p>
+                    <p class="analytics-stat-value">{{ $statCards['sessions_completed'] ?? 0 }}</p>
+                    <p class="analytics-stat-trend {{ ($statCards['sessions_completed_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                        {{ $statCards['sessions_completed_trend'] ?? '0' }}
+                    </p>
+                </div>
             </div>
-            <div class="chart-wrap">
-                <canvas id="hoursChart"></canvas>
+            <div class="analytics-card analytics-stat-card">
+                <div class="analytics-stat-icon" style="background:#eaf3de;">
+                    <i class="ti ti-users" style="color:#3b6d11;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="analytics-stat-label">Total patients</p>
+                    <p class="analytics-stat-value">{{ $statCards['total_patients'] ?? 0 }}</p>
+                    <p class="analytics-stat-trend {{ ($statCards['total_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                        {{ $statCards['total_patients_trend'] ?? '0' }}
+                    </p>
+                </div>
+            </div>
+            <div class="analytics-card analytics-stat-card">
+                <div class="analytics-stat-icon" style="background:#faeeda;">
+                    <i class="ti ti-user-plus" style="color:#854f0b;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="analytics-stat-label">New patients</p>
+                    <p class="analytics-stat-value">{{ $statCards['new_patients'] ?? 0 }}</p>
+                    <p class="analytics-stat-trend {{ ($statCards['new_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                        {{ $statCards['new_patients_trend'] ?? '0' }}
+                    </p>
+                </div>
+            </div>
+            <div class="analytics-card analytics-stat-card">
+                <div class="analytics-stat-icon" style="background:#fcebeb;">
+                    <i class="ti ti-user-x" style="color:#a32d2d;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="analytics-stat-label">No-show rate</p>
+                    <p class="analytics-stat-value">{{ $statCards['noshow_rate_display'] ?? '0.0%' }}</p>
+                    <p class="analytics-stat-trend {{ ($statCards['noshow_rate_trend_up'] ?? false) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                        {{ $statCards['noshow_rate_trend'] ?? '0%' }}
+                    </p>
+                </div>
             </div>
         </div>
+
+        {{-- Key insight --}}
+        @if (filled($keyInsight['message'] ?? null))
+            <div class="analytics-insight">
+                <span class="analytics-insight-dot" aria-hidden="true"></span>
+                <p class="analytics-insight-text">
+                    <strong>Key insight</strong> — {{ $keyInsight['message'] }}
+                </p>
+            </div>
+        @endif
+
+        {{-- Section 1: Appointments booked vs completed + Appointment status --}}
+        <div class="analytics-two-col">
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Performance trend</span>
+                <h2 class="analytics-chart-title">Appointments booked vs completed</h2>
+                <div class="analytics-legend">
+                    <span class="analytics-legend-item">
+                        <span class="analytics-legend-swatch" style="background:#378add;"></span> Booked
+                    </span>
+                    <span class="analytics-legend-sep">·</span>
+                    <span class="analytics-legend-item">
+                        <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Completed
+                    </span>
+                </div>
+                @if ($bookedVsCompleted['has_data'] ?? false)
+                    <div style="position:relative;height:220px;">
+                        <canvas id="chart-booked-vs-completed"></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'ti-calendar-off'])
+                @endif
+            </div>
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Session mix</span>
+                <h2 class="analytics-chart-title">Appointment status</h2>
+                <div style="position:relative;height:160px;">
+                    <canvas id="chart-appointment-status"></canvas>
+                </div>
+                <div class="analytics-legend analytics-legend--center">
+                    @foreach ($appointmentStatus['legend'] ?? [] as $item)
+                        @if (! $loop->first)
+                            <span class="analytics-legend-sep">·</span>
+                        @endif
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
+                            {{ ($item['label'] ?? '') === 'No-show' ? 'Missed' : ($item['label'] ?? '') }} {{ $item['pct'] }}%
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 2: Cases opened vs closed + Peak hours --}}
+        <div class="analytics-two-col analytics-two-col--equal">
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Caseload</span>
+                <h2 class="analytics-chart-title">Cases opened vs closed</h2>
+                <div class="analytics-legend">
+                    <span class="analytics-legend-item">
+                        <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Opened
+                    </span>
+                    <span class="analytics-legend-sep">·</span>
+                    <span class="analytics-legend-item">
+                        <span class="analytics-legend-swatch" style="background:#378add;"></span> Closed
+                    </span>
+                </div>
+                @if ($casesOpenedVsClosed['has_data'] ?? false)
+                    <div
+                        style="position:relative;height:200px;"
+                        wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
+                    >
+                        <canvas id="chart-cases-opened-closed"></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'ti-folder-off'])
+                @endif
+            </div>
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Capacity</span>
+                <h2 class="analytics-chart-title">Peak appointment hours</h2>
+                <div style="position:relative;height:220px;">
+                    <canvas id="chart-peak-hours"></canvas>
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 3: Clinical row --}}
+        <div class="analytics-three-col">
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Clinical insights</span>
+                <h2 class="analytics-chart-title">Body areas treated</h2>
+                @if ($bodyAreas['has_data'] ?? false)
+                    <div style="position:relative;height:220px;">
+                        <canvas id="chart-body-areas"></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'ti-body-scan'])
+                @endif
+            </div>
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Clinical insights</span>
+                <h2 class="analytics-chart-title">Case severity</h2>
+                @if ($caseSeverity['has_data'] ?? false)
+                    <div style="position:relative;height:160px;">
+                        <canvas id="chart-case-severity"></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'ti-chart-pie-off'])
+                @endif
+                <div class="analytics-legend analytics-legend--center">
+                    @foreach ($caseSeverity['legend'] ?? [] as $item)
+                        @if (! $loop->first)
+                            <span class="analytics-legend-sep">·</span>
+                        @endif
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
+                            {{ $item['label'] }} {{ $item['pct'] }}%
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+            <div
+                class="analytics-card analytics-chart-card analytics-case-completion-card"
+                wire:key="case-completion-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $caseCompletionRate['closed_this_period'] ?? 0 }}-{{ $caseCompletionRate['trend'] ?? 0 }}"
+            >
+                <span class="analytics-eyebrow">Clinical insights</span>
+                <h2 class="analytics-chart-title">Case completion rate</h2>
+                <p class="analytics-case-completion-value">{{ $caseCompletionRate['closed_this_period'] ?? 0 }}</p>
+                <p class="analytics-case-completion-sub">
+                    @if (($caseCompletionRate['closed_this_period'] ?? 0) === 0)
+                        0 cases closed
+                    @else
+                        cases closed
+                    @endif
+                    @if (filled($caseCompletionRate['period_range'] ?? null))
+                        ({{ $caseCompletionRate['period_range'] }})
+                    @endif
+                </p>
+                <div class="analytics-case-completion-divider"></div>
+                <p class="analytics-case-completion-context">
+                    out of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases in period
+                    <span class="analytics-case-completion-context-meta">({{ $caseCompletionRate['total_active'] ?? 0 }} currently active)</span>
+                </p>
+                <p class="analytics-case-completion-rate">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}% completion rate</p>
+                <p class="analytics-case-completion-trend {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend--down' : 'analytics-case-completion-trend--neutral') }}">
+                    {{ $caseCompletionRate['trend_label'] ?? '0' }}
+                </p>
+            </div>
+        </div>
+
+        {{-- Section 4: Busiest days + Inactive patients --}}
+        <div class="analytics-two-col analytics-two-col--equal">
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Scheduling</span>
+                <h2 class="analytics-chart-title">Busiest days of the week</h2>
+                <div style="position:relative;height:200px;">
+                    <canvas id="chart-busiest-days"></canvas>
+                </div>
+            </div>
+            <div class="analytics-card analytics-chart-card analytics-inactive-card">
+                <span class="analytics-eyebrow">Patient activity</span>
+                <div class="analytics-inactive-header">
+                    <h2 class="analytics-chart-title">Inactive patients</h2>
+                    @if (($inactivePatients['flagged_count'] ?? 0) > 0)
+                        <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
+                    @endif
+                </div>
+
+                <table class="analytics-table analytics-inactive-table analytics-inactive-table--header">
+                    <thead>
+                        <tr>
+                            <th class="analytics-inactive-col-patient">Patient</th>
+                            <th class="analytics-inactive-col-session">Last session</th>
+                            <th class="analytics-inactive-col-days">Days inactive</th>
+                            <th class="analytics-inactive-col-cases">Open cases</th>
+                        </tr>
+                    </thead>
+                </table>
+
+                <div class="analytics-inactive-scroll inactive-scroll">
+                    <table class="analytics-table analytics-inactive-table">
+                        <tbody>
+                            @forelse ($inactivePatients['patients'] ?? [] as $patient)
+                                <tr wire:key="inactive-patient-{{ $patient['patient_id'] }}">
+                                    <td class="analytics-inactive-col-patient">
+                                        <div class="analytics-patient-cell">
+                                            <span class="analytics-avatar">{{ $patient['initials'] }}</span>
+                                            <span>{{ $patient['full_name'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="analytics-inactive-col-session">
+                                        @if (filled($patient['last_session_date']))
+                                            {{ $patient['last_session_date'] }}
+                                        @else
+                                            <span class="analytics-null">—</span>
+                                        @endif
+                                    </td>
+                                    <td class="analytics-inactive-col-days">
+                                        @php
+                                            $days = (int) $patient['days_inactive'];
+                                            $pillClass = $days > 35 ? 'analytics-pill--red' : 'analytics-pill--amber';
+                                        @endphp
+                                        <span class="analytics-pill {{ $pillClass }}">{{ $days }} days</span>
+                                    </td>
+                                    <td class="analytics-inactive-col-cases">
+                                        @php
+                                            $openCases = (int) ($patient['open_cases_count'] ?? 0);
+                                        @endphp
+                                        <span @class(['analytics-inactive-open-cases--muted' => $openCases === 0])>
+                                            {{ $openCases }} open
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="analytics-inactive-empty">
+                                        <i class="ti ti-circle-check" aria-hidden="true"></i>
+                                        <p>No inactive patients with open cases</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="{{ asset('js/filament/filament/analysis.js') }}"></script>
+    @php
+        $chartPayload = [
+            'period' => $period,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'bookedVsCompleted' => $bookedVsCompleted,
+            'appointmentStatus' => $appointmentStatus,
+            'casesOpenedVsClosed' => $casesOpenedVsClosed,
+            'peakHours' => $peakHours,
+            'bodyAreas' => $bodyAreas,
+            'caseSeverity' => $caseSeverity,
+            'busiestDays' => $busiestDays,
+        ];
+    @endphp
+    <script type="application/json" id="analytics-chart-payload" wire:key="analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}">
+        @json($chartPayload)
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') {
+                return;
+            }
+
+            Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+            Chart.defaults.font.size = 12;
+            Chart.defaults.color = '#888780';
+
+            var chartInstances = {};
+
+            var axisGrid = { display: false };
+            var yAxisLight = {
+                beginAtZero: true,
+                border: { display: false },
+                grid: { color: 'rgba(0,0,0,0.06)', drawTicks: false },
+                ticks: { padding: 6 },
+            };
+            var xAxisNoGrid = { grid: axisGrid, border: { display: false } };
+            var basePlugins = { legend: { display: false }, title: { display: false } };
+
+            var peakHoursLabelPlugin = {
+                id: 'peakHoursLabel',
+                afterDatasetsDraw: function (chart) {
+                    if (chart.canvas.id !== 'chart-peak-hours') {
+                        return;
+                    }
+                    var peakIndex = chart.options.plugins.peakHoursLabel.peakIndex;
+                    if (peakIndex < 0) {
+                        return;
+                    }
+                    var bar = chart.getDatasetMeta(0).data[peakIndex];
+                    if (!bar) {
+                        return;
+                    }
+                    var ctx = chart.ctx;
+                    ctx.save();
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.font = '600 11px Inter, system-ui, sans-serif';
+                    ctx.fillText('Peak', bar.x, bar.y - 8);
+                    ctx.restore();
+                },
+            };
+
+            Chart.register(peakHoursLabelPlugin);
+
+            function destroyCharts() {
+                Object.keys(chartInstances).forEach(function (key) {
+                    if (chartInstances[key]) {
+                        chartInstances[key].destroy();
+                    }
+                });
+                chartInstances = {};
+            }
+
+            function peakBarBackgroundColor(ctx) {
+                var data = ctx.chart.data.datasets[0].data;
+                var value = ctx.parsed ? ctx.parsed.y : 0;
+                var max = Math.max.apply(null, data.length ? data : [0]);
+                var maxCount = data.filter(function (v) { return v === max; }).length;
+
+                return value === max && maxCount === 1 && max > 0 ? '#f59e0b' : '#2db89a';
+            }
+
+            function createChartIfExists(canvasId, config) {
+                var canvas = document.getElementById(canvasId);
+                if (!canvas) {
+                    return null;
+                }
+
+                return new Chart(canvas, config);
+            }
+
+            function toNumericSeries(values) {
+                return (values || []).map(function (value) {
+                    return Number(value) || 0;
+                });
+            }
+
+            function buildBarDataset(label, values, color, sparse) {
+                var dataset = {
+                    label: label,
+                    data: toNumericSeries(values),
+                    backgroundColor: color,
+                    borderRadius: 3,
+                    borderSkipped: false,
+                };
+
+                if (sparse) {
+                    dataset.maxBarThickness = 48;
+                }
+
+                return dataset;
+            }
+
+            function readChartPayload() {
+                var el = document.getElementById('analytics-chart-payload');
+                if (!el || !el.textContent) {
+                    return {};
+                }
+                try {
+                    return JSON.parse(el.textContent);
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function initCharts() {
+                destroyCharts();
+
+                var payload = readChartPayload();
+                var bookedVsCompleted = payload.bookedVsCompleted || {};
+                var appointmentStatus = payload.appointmentStatus || {};
+                var cases = payload.casesOpenedVsClosed || {};
+                var peakHours = payload.peakHours || {};
+                var bodyAreas = payload.bodyAreas || {};
+                var caseSeverity = payload.caseSeverity || {};
+                var busiestDays = payload.busiestDays || {};
+
+                chartInstances.bookedVsCompleted = createChartIfExists('chart-booked-vs-completed', {
+                    type: 'line',
+                    data: {
+                        labels: bookedVsCompleted.labels || [],
+                        datasets: [
+                            {
+                                label: 'Booked',
+                                data: bookedVsCompleted.booked || [],
+                                borderColor: '#378add',
+                                backgroundColor: 'rgba(55,138,221,0.08)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 3,
+                                borderWidth: 2,
+                            },
+                            {
+                                label: 'Completed',
+                                data: bookedVsCompleted.completed || [],
+                                borderColor: '#2db89a',
+                                backgroundColor: 'rgba(45,184,154,0.08)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 3,
+                                borderWidth: 2,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: basePlugins,
+                        scales: { x: xAxisNoGrid, y: yAxisLight },
+                    },
+                });
+
+                var statusColors = ['#2db89a', '#e24b4a', '#d1d5db', '#378add'];
+                chartInstances.status = createChartIfExists('chart-appointment-status', {
+                    type: 'doughnut',
+                    data: {
+                        datasets: [{
+                            data: appointmentStatus.donut_data || [],
+                            backgroundColor: statusColors,
+                            borderWidth: 0,
+                        }],
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: basePlugins },
+                });
+
+                var casesSparse = cases.sparse === true;
+                chartInstances.cases = createChartIfExists('chart-cases-opened-closed', {
+                    type: 'bar',
+                    data: {
+                        labels: cases.labels || [],
+                        datasets: [
+                            buildBarDataset('Opened', cases.opened, '#2db89a', casesSparse),
+                            buildBarDataset('Closed', cases.closed, '#378add', casesSparse),
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: basePlugins,
+                        scales: { x: xAxisNoGrid, y: yAxisLight },
+                    },
+                });
+
+                var peakCounts = peakHours.counts || [];
+                chartInstances.peak = createChartIfExists('chart-peak-hours', {
+                    type: 'bar',
+                    data: {
+                        labels: peakHours.labels || [],
+                        datasets: [{
+                            data: peakCounts,
+                            backgroundColor: peakBarBackgroundColor,
+                            borderRadius: 3,
+                            borderSkipped: false,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            ...basePlugins,
+                            peakHoursLabel: { peakIndex: peakHours.peak_index ?? -1 },
+                        },
+                        scales: { x: xAxisNoGrid, y: yAxisLight },
+                    },
+                });
+
+                chartInstances.body = createChartIfExists('chart-body-areas', {
+                    type: 'bar',
+                    data: {
+                        labels: bodyAreas.labels || [],
+                        datasets: [{
+                            data: bodyAreas.counts || [],
+                            backgroundColor: '#1a7abf',
+                            borderRadius: 3,
+                            borderSkipped: false,
+                        }],
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: basePlugins,
+                        scales: { x: yAxisLight, y: { grid: axisGrid, border: { display: false } } },
+                    },
+                });
+
+                var severityData = caseSeverity.donut_data || [];
+                var severityColors = ['#2db89a', '#f59e0b', '#e24b4a'].slice(0, severityData.length);
+                chartInstances.severity = createChartIfExists('chart-case-severity', {
+                    type: 'doughnut',
+                    data: {
+                        datasets: [{
+                            data: severityData,
+                            backgroundColor: severityColors,
+                            borderWidth: 0,
+                        }],
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: basePlugins },
+                });
+
+                var busiestCounts = busiestDays.counts || [];
+                chartInstances.busiest = createChartIfExists('chart-busiest-days', {
+                    type: 'bar',
+                    data: {
+                        labels: busiestDays.labels || [],
+                        datasets: [{
+                            data: busiestCounts,
+                            backgroundColor: peakBarBackgroundColor,
+                            borderRadius: 3,
+                            borderSkipped: false,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: basePlugins,
+                        scales: { x: xAxisNoGrid, y: yAxisLight },
+                    },
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', initCharts);
+
+            document.addEventListener('livewire:initialized', function () {
+                Livewire.on('analytics-charts-updated', function () {
+                    requestAnimationFrame(initCharts);
+                });
+            });
+
+            document.addEventListener('livewire:navigated', initCharts);
+        })();
+    </script>
 </x-filament::page>

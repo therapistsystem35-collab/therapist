@@ -8,6 +8,7 @@ use App\Domains\Patients\Actions\Patient\ReactivatePatientAction;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -15,51 +16,53 @@ it('patients table has is_active column', function (): void {
     expect(Schema::getColumnListing('patients'))->toContain('is_active');
 });
 
-it('is_active defaults to true for new patients', function (): void {
+it('is_active column defaults to true for new patients in the database', function (): void {
     $patient = Patient::factory()->create();
+
+    $raw = \Illuminate\Support\Facades\DB::table('patients')
+        ->where('id', $patient->id)
+        ->value('is_active');
+
+    expect((bool) $raw)->toBeTrue();
+});
+
+it('computed is_active is true when patient has an active case', function (): void {
+    $patient = Patient::factory()->create();
+
+    Injury::factory()->forPatient($patient)->create([
+        'status' => 'active',
+    ]);
+
     expect($patient->fresh()->is_active)->toBeTrue();
 });
 
-it('isEffectivelyActive is true when patient has an active case', function (): void {
-    $patient = Patient::factory()->create(['is_active' => true]);
+it('computed is_active is false when patient has no active cases', function (): void {
+    $patient = Patient::factory()->create();
 
-    Injury::factory()->create([
-        'user_id' => $patient->user_id,
-        'status' => 'active',
-    ]);
-
-    expect($patient->fresh()->isEffectivelyActive)->toBeTrue();
-});
-
-it('isEffectivelyActive is false when patient has no active cases', function (): void {
-    $patient = Patient::factory()->create(['is_active' => true]);
-
-    Injury::factory()->create([
-        'user_id' => $patient->user_id,
+    Injury::factory()->forPatient($patient)->create([
         'status' => 'closed',
     ]);
 
-    expect($patient->fresh()->isEffectivelyActive)->toBeFalse();
+    expect($patient->fresh()->is_active)->toBeFalse();
 });
 
-it('isEffectivelyActive is false when patient has no cases at all', function (): void {
-    $patient = Patient::factory()->create(['is_active' => true]);
+it('computed is_active is false when patient has no cases at all', function (): void {
+    $patient = Patient::factory()->create();
 
-    expect($patient->fresh()->isEffectivelyActive)->toBeFalse();
+    expect($patient->fresh()->is_active)->toBeFalse();
 });
 
-it('isEffectivelyActive is false when is_active is false even with an open case', function (): void {
+it('computed is_active ignores the patients.is_active column', function (): void {
     $patient = Patient::factory()->create(['is_active' => false]);
 
-    Injury::factory()->create([
-        'user_id' => $patient->user_id,
+    Injury::factory()->forPatient($patient)->create([
         'status' => 'active',
     ]);
 
-    expect($patient->fresh()->isEffectivelyActive)->toBeFalse();
+    expect($patient->fresh()->is_active)->toBeTrue();
 });
 
-it('deactivates a patient', function (): void {
+it('deactivates a patient column flag for admin use', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $patient = Patient::factory()->create([
         'therapist_id' => $therapist->id,
@@ -68,10 +71,14 @@ it('deactivates a patient', function (): void {
 
     app(DeactivatePatientAction::class)->execute($patient->id, $therapist->id);
 
-    expect($patient->fresh()->is_active)->toBeFalse();
+    $raw = \Illuminate\Support\Facades\DB::table('patients')
+        ->where('id', $patient->id)
+        ->value('is_active');
+
+    expect((bool) $raw)->toBeFalse();
 });
 
-it('reactivates a patient', function (): void {
+it('reactivates a patient column flag for admin use', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $patient = Patient::factory()->inactive()->create([
         'therapist_id' => $therapist->id,
@@ -79,7 +86,11 @@ it('reactivates a patient', function (): void {
 
     app(ReactivatePatientAction::class)->execute($patient->id, $therapist->id);
 
-    expect($patient->fresh()->is_active)->toBeTrue();
+    $raw = \Illuminate\Support\Facades\DB::table('patients')
+        ->where('id', $patient->id)
+        ->value('is_active');
+
+    expect((bool) $raw)->toBeTrue();
 });
 
 it('deactivate action aborts 403 if patient belongs to another therapist', function (): void {
@@ -90,7 +101,11 @@ it('deactivate action aborts 403 if patient belongs to another therapist', funct
     expect(fn () => app(DeactivatePatientAction::class)->execute($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
 
-    expect($patient->fresh()->is_active)->toBeTrue();
+    $raw = \Illuminate\Support\Facades\DB::table('patients')
+        ->where('id', $patient->id)
+        ->value('is_active');
+
+    expect((bool) $raw)->toBeTrue();
 });
 
 it('reactivate action aborts 403 if patient belongs to another therapist', function (): void {
@@ -101,25 +116,40 @@ it('reactivate action aborts 403 if patient belongs to another therapist', funct
     expect(fn () => app(ReactivatePatientAction::class)->execute($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
 
-    expect($patient->fresh()->is_active)->toBeFalse();
+    $raw = \Illuminate\Support\Facades\DB::table('patients')
+        ->where('id', $patient->id)
+        ->value('is_active');
+
+    expect((bool) $raw)->toBeFalse();
 });
 
-it('countActiveForTherapist returns only active patients for that therapist', function (): void {
+it('countActiveForTherapist returns only patients with open cases for that therapist', function (): void {
+    Cache::flush();
+
     $therapist = TherapistProfile::factory()->create();
     $otherTherapist = TherapistProfile::factory()->create();
 
-    Patient::factory()->count(3)->create([
+    $activePatients = Patient::factory()->count(3)->create([
         'therapist_id' => $therapist->id,
-        'is_active' => true,
     ]);
+    foreach ($activePatients as $patient) {
+        Injury::factory()->forPatient($patient)->create([
+            'status' => 'active',
+        ]);
+    }
+
     Patient::factory()->count(2)->create([
         'therapist_id' => $therapist->id,
-        'is_active' => false,
     ]);
-    Patient::factory()->count(4)->create([
+
+    $otherActive = Patient::factory()->count(4)->create([
         'therapist_id' => $otherTherapist->id,
-        'is_active' => true,
     ]);
+    foreach ($otherActive as $patient) {
+        Injury::factory()->forPatient($patient)->create([
+            'status' => 'active',
+        ]);
+    }
 
     $count = app(IPatientRepository::class)->countActiveForTherapist($therapist->id);
 
@@ -133,8 +163,6 @@ it('is_active is NOT encrypted in the database', function (): void {
         ->where('id', $patient->id)
         ->value('is_active');
 
-    // PostgreSQL boolean comes back as bool/true (or "t"/1 depending on driver);
-    // the only thing this test guarantees is that it is NOT an encrypted payload.
     expect((bool) $raw)->toBeTrue();
     expect(is_string($raw) ? $raw : '')->not->toStartWith('eyJ');
 });

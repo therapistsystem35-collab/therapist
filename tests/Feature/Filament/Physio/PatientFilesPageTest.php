@@ -7,6 +7,7 @@ use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientFiles;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
 function physioTherapistUser(): User
@@ -15,6 +16,34 @@ function physioTherapistUser(): User
 
     return User::query()->findOrFail($profile->user_id);
 }
+
+it('uploads a patient document and refreshes the list', function (): void {
+    Storage::fake('local');
+    Storage::fake('r2');
+    config(['livewire.temporary_file_upload.disk' => 'local']);
+
+    $user = physioTherapistUser();
+    $patient = makePatient((int) $user->id);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientFiles::class)
+        ->call('openUploadForm')
+        ->set('uploadCategory', 'MRI / CT scan')
+        ->set('uploadFile', TemporaryUploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))
+        ->call('uploadDocument')
+        ->assertHasNoErrors()
+        ->assertSet('showUploadForm', false)
+        ->assertDispatched('notify', type: 'success', message: 'Document uploaded successfully.')
+        ->assertSee('scan.pdf')
+        ->assertSee('MRI / CT scan');
+
+    expect(PatientDocument::query()->where('user_id', $patient->user_id)->count())->toBe(1);
+    Storage::disk('r2')->assertExists(
+        (string) PatientDocument::query()->where('user_id', $patient->user_id)->value('file_path'),
+    );
+});
 
 it('redirects to a signed url when the owning therapist downloads via livewire', function (): void {
     Storage::fake('r2');

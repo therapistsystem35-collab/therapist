@@ -49,8 +49,8 @@ class PatientsList extends Page
      * the same reason as $search.
      *
      *  - null       → show every patient (default)
-     *  - 'active'   → only patients with `is_active = true`
-     *  - 'inactive' → only patients with `is_active = false`
+     *  - 'active'   → patients with at least one open case
+     *  - 'inactive' → patients with no open cases
      */
     #[Url(as: 'status', history: false, keep: false)]
     public ?string $statusFilter = null;
@@ -337,6 +337,11 @@ class PatientsList extends Page
     {
         $this->cursor = $encodedCursor;
         $this->currentPage = max(1, $this->currentPage - 1);
+    }
+
+    public function prevPage(string $encodedCursor): void
+    {
+        $this->previousPage($encodedCursor);
     }
 
     /**

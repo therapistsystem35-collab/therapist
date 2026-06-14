@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\Actions;
+
+use App\Core\Support\ByteFormatter;
+use App\Domains\Patients\Actions\UploadPatientDocumentAction;
+use App\Domains\Patients\DTO\UploadPatientDocumentData;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Support\DocumentUploadValidator;
+use App\Domains\Storage\Support\R2PathBuilder;
+use App\Domains\Storage\Support\UploadGuard;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+
+final class UploadPatientDocumentFileAction
+{
+    public function __construct(
+        private readonly IStorageService $storageService,
+        private readonly UploadPatientDocumentAction $uploadPatientDocumentAction,
+    ) {}
+
+    public function execute(
+        UploadedFile $file,
+        int $therapistProfileId,
+        int $patientId,
+        string $category,
+        int $uploadedBy,
+    ): PatientDocument {
+        DocumentUploadValidator::validate($file);
+
+        $patient = Patient::query()->findOrFail($patientId);
+
+        $fileSize = (int) $file->getSize();
+        $contents = (string) file_get_contents($file->getRealPath());
+        $fileHash = hash('sha256', $contents);
+
+        if ($fileSize <= 0) {
+            $fileSize = strlen($contents);
+        }
+
+        $stats = $this->storageService->getStats($therapistProfileId);
+
+        UploadGuard::check(
+            $therapistProfileId,
+            $fileSize,
+            $stats['used_bytes'],
+            $stats['quota_bytes'],
+        );
+
+        $existingPath = $this->findDuplicatePath($therapistProfileId, $fileHash);
+        $isDuplicate = $existingPath !== null;
+
+        if ($isDuplicate) {
+            $storagePath = $existingPath;
+        } else {
+            $extension = strtolower($file->getClientOriginalExtension());
+            $storagePath = R2PathBuilder::patientDocumentPath(
+                $therapistProfileId,
+                $patientId,
+                $extension,
+            );
+
+            PatientDocumentStorage::disk()->put(
+                $storagePath,
+                $contents,
+                'private',
+            );
+        }
+
+        $fileName = $file->getClientOriginalName();
+        $fileType = strtolower($file->getClientOriginalExtension());
+
+        $document = $this->uploadPatientDocumentAction->execute(
+            new UploadPatientDocumentData(
+                patientUserId: (int) $patient->user_id,
+                uploadedBy: $uploadedBy,
+                filePath: $storagePath,
+                fileName: $fileName,
+                fileType: $fileType,
+                category: $category !== '' ? $category : null,
+                fileSize: $fileSize,
+                formattedFileSize: ByteFormatter::format($fileSize),
+                fileHash: $fileHash,
+            ),
+        );
+
+        if (! $isDuplicate) {
+            DB::table('therapist_profiles')
+                ->where('id', $therapistProfileId)
+                ->increment('storage_used_bytes', $fileSize);
+
+            cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+            cache()->forget('admin:storage:stats');
+        }
+
+        return $document;
+    }
+
+    private function findDuplicatePath(int $therapistProfileId, string $fileHash): ?string
+    {
+        $path = DB::table('patient_document')
+            ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
+            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patient_document.file_hash', $fileHash)
+            ->value('patient_document.file_path');
+
+        return is_string($path) && $path !== '' ? $path : null;
+    }
+}

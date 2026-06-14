@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use InvalidArgumentException;
 
 /**
  * @extends Factory<Injury>
@@ -43,5 +46,23 @@ class InjuryFactory extends Factory
             'status' => 'closed',
             'end_date' => now(),
         ]);
+    }
+
+    public function forPatient(Patient $patient): static
+    {
+        return $this->state(function () use ($patient): array {
+            $therapistUserId = (int) TherapistProfile::query()
+                ->where('id', $patient->therapist_id)
+                ->value('user_id');
+
+            if ($therapistUserId === 0) {
+                throw new InvalidArgumentException('Patient must have a therapist_id for forPatient().');
+            }
+
+            return [
+                'user_id' => $patient->user_id,
+                'therapist_id' => $therapistUserId,
+            ];
+        });
     }
 }

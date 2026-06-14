@@ -9,9 +9,7 @@ final readonly class UpdateMedicalHistoryData
     public function __construct(
         public ?string $chronicDisease,
         public ?string $allergies,
-        public ?string $familyHistory,
-        public ?string $smokingStatus,
-        public ?string $alchoholUse,
+        public ?string $since,
         public ?string $notes,
     ) {}
 }

@@ -60,6 +60,10 @@ final class UpdatePhysioPatientProfileRequest
                 'profileForm.first_visit_date' => ['nullable', 'date'],
                 'profileForm.family_tel' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
                 'profileForm.father_name' => ['nullable', 'string', 'max:255'],
+                'profileForm.emergency_contact_name' => ['nullable', 'string', 'max:255'],
+                'profileForm.emergency_contact_relation' => ['nullable', 'string', 'max:255'],
+                'profileForm.workplace' => ['nullable', 'string', 'max:255'],
+                'profileForm.work_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             ],
         );
 
@@ -84,16 +88,44 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.reffered_by' => ['nullable', 'string', 'max:255'],
             'profileForm.referred_date' => ['nullable', 'date'],
             'profileForm.diagnosis' => ['nullable', 'string', 'max:5000'],
+            'profileForm.pmh' => ['nullable', 'string', 'max:5000'],
+            'profileForm.family_history' => ['nullable', 'string', 'max:5000'],
+            'profileForm.general_health_status' => ['nullable', 'string', 'max:5000'],
+            'profileForm.note' => ['nullable', 'string', 'max:5000'],
         ];
     }
 
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function noteRules(): array
+    public static function insuranceRules(): array
     {
         return [
-            'profileForm.note' => ['nullable', 'string', 'max:5000'],
+            'profileForm.insurance_provider' => ['nullable', 'string', 'max:255'],
+            'profileForm.insurance_holder_name' => ['nullable', 'string', 'max:255'],
+            'profileForm.insurance_phone' => ['nullable', 'string', 'max:30'],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function activitiesRules(): array
+    {
+        return [
+            'profileForm.activities_personal' => ['nullable', 'string', 'max:5000'],
+            'profileForm.activities_work' => ['nullable', 'string', 'max:5000'],
+            'profileForm.activities_devices' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function clinicalNoteRules(): array
+    {
+        return [
+            'profileForm.clinical_note' => ['nullable', 'string', 'max:5000'],
         ];
     }
 
@@ -107,6 +139,7 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.family_tel.regex' => 'Family tel. must be in international format (e.g. +1234567890).',
             'profileForm.email.email' => 'Please enter a valid email address.',
             'profileForm.email.unique' => 'This email address is already in use.',
+            'profileForm.work_phone.regex' => 'Work phone must be in international format (e.g. +1234567890).',
         ];
     }
 
@@ -118,7 +151,7 @@ final class UpdatePhysioPatientProfileRequest
         return array_merge(
             self::patientInfoRules($patientId, $emailEditableForUserId),
             self::referralRules(),
-            self::noteRules(),
+            self::clinicalNoteRules(),
         );
     }
 }

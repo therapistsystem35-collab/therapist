@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
@@ -15,27 +16,54 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use RuntimeException;
 
 class AdminPatientService implements IAdminPatientService
 {
     private const MAX_SEARCH_RESULTS = 20;
 
+    public const STATS_CACHE_KEY = 'admin:patients:stats';
+
+    public const TOTAL_COUNT_CACHE_KEY = 'admin:patients:total_count';
+
     public function __construct(
         private readonly IAdminPatientRepository $repository,
         private readonly IPatientSearchService $patientSearchService,
     ) {}
 
-    public function list(AdminPatientFilterData $filters, int $perPage = 20): LengthAwarePaginator
+    public function list(
+        AdminPatientFilterData $filters,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator {
+        return $this->repository->listWithFilters($filters, $perPage, $cursor);
+    }
+
+    public function count(AdminPatientFilterData $filters): int
     {
-        return $this->repository->listWithFilters($filters, $perPage);
+        $isUnfiltered = blank($filters->search)
+            && blank($filters->therapistSearch)
+            && blank($filters->statusFilter);
+
+        if ($isUnfiltered) {
+            return (int) cache()->remember(
+                self::TOTAL_COUNT_CACHE_KEY,
+                60,
+                fn (): int => $this->repository->countAllWithFilters($filters),
+            );
+        }
+
+        return $this->repository->countAllWithFilters($filters);
     }
 
     public function stats(): array
     {
-        return $this->repository->countByStatus();
+        return cache()->remember(self::STATS_CACHE_KEY, 60, function (): array {
+            return $this->repository->countByStatus();
+        });
     }
 
     public function find(int $patientId): User
@@ -53,6 +81,8 @@ class AdminPatientService implements IAdminPatientService
     {
         $this->repository->updateActiveStatus($patientId, $active);
 
+        $this->forgetAdminPatientListCaches();
+
         AuditLog::create([
             'user_id' => auth()->id(),
             'action' => $active ? 'patient.enabled' : 'patient.disabled',
@@ -63,7 +93,13 @@ class AdminPatientService implements IAdminPatientService
 
     public function deletePatient(int $userId): void
     {
+        if ($this->hasClinicalData($userId)) {
+            throw new PatientHasClinicalDataException();
+        }
+
         $this->repository->deletePatient($userId);
+
+        $this->forgetAdminPatientListCaches();
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -71,6 +107,11 @@ class AdminPatientService implements IAdminPatientService
             'entity_type' => User::class,
             'entity_id' => $userId,
         ]);
+    }
+
+    public function hasClinicalData(int $userId): bool
+    {
+        return $this->repository->hasClinicalData($userId);
     }
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void
@@ -363,5 +404,11 @@ class AdminPatientService implements IAdminPatientService
     private function normalizePhone(string $phone): string
     {
         return (string) preg_replace('/\D+/', '', $phone);
+    }
+
+    private function forgetAdminPatientListCaches(): void
+    {
+        cache()->forget(self::STATS_CACHE_KEY);
+        cache()->forget(self::TOTAL_COUNT_CACHE_KEY);
     }
 }

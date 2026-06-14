@@ -129,10 +129,10 @@ describe('AppointmentStatus', function () {
         expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Cancelled))->toBeFalse();
     });
 
-    it('cancelled only transitions back to scheduled (not direct to completed/missed)', function () {
-        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Completed))->toBeFalse();
-        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Missed))->toBeFalse();
-        expect(AppointmentStatus::Cancelled->allowedTransitions())->toHaveCount(1);
+    it('cancelled can flip directly to completed and missed', function () {
+        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Completed))->toBeTrue();
+        expect(AppointmentStatus::Cancelled->canTransitionTo(AppointmentStatus::Missed))->toBeTrue();
+        expect(AppointmentStatus::Cancelled->allowedTransitions())->toHaveCount(3);
     });
 
     it('missed can transition back to scheduled', function () {
@@ -143,10 +143,10 @@ describe('AppointmentStatus', function () {
         expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Missed))->toBeFalse();
     });
 
-    it('missed only transitions back to scheduled (not direct to completed/cancelled)', function () {
-        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Completed))->toBeFalse();
-        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Cancelled))->toBeFalse();
-        expect(AppointmentStatus::Missed->allowedTransitions())->toHaveCount(1);
+    it('missed can flip directly to completed and cancelled', function () {
+        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Completed))->toBeTrue();
+        expect(AppointmentStatus::Missed->canTransitionTo(AppointmentStatus::Cancelled))->toBeTrue();
+        expect(AppointmentStatus::Missed->allowedTransitions())->toHaveCount(3);
     });
 
     it('every status has at least one allowed transition', function () {

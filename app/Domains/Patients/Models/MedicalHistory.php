@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Patients\Models;
 
 use App\Domains\Users\Models\User;
@@ -23,17 +25,15 @@ class MedicalHistory extends Model
         'user_id',
         'chronic_disease',
         'allergies',
-        'family_history',
-        'smoking_status',
-        'alchohol_use',
+        'since',
         'notes',
     ];
 
     protected function casts(): array
     {
         return [
+            'since' => 'date',
             'chronic_disease' => 'encrypted',
-            'alchohol_use' => 'encrypted',
             'notes' => 'encrypted',
         ];
     }

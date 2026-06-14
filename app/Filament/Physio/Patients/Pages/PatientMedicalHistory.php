@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
 use App\Domains\Patients\Actions\MedicalHistory\DeleteMedicalHistoryAction;
 use App\Domains\Patients\Actions\MedicalHistory\UpdateMedicalHistoryAction;
@@ -12,10 +15,9 @@ use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\MedicalHistory;
-use App\Core\Support\EncryptedId;
-use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRequest;
+use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRequest;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -49,17 +51,15 @@ class PatientMedicalHistory extends Page
 
     public bool $showAddForm = false;
 
+    public string $activeSection = 'chronic';
+
     public ?string $form_chronic_disease = null;
 
     public ?string $form_allergies = null;
 
-    public ?string $form_family_history = null;
-
-    public ?string $form_smoking_status = null;
-
-    public ?string $form_alchohol_use = null;
-
     public ?string $form_notes = null;
+
+    public ?string $form_since = null;
 
     public ?int $editingId = null;
 
@@ -67,13 +67,9 @@ class PatientMedicalHistory extends Page
 
     public ?string $editForm_allergies = null;
 
-    public ?string $editForm_family_history = null;
-
-    public ?string $editForm_smoking_status = null;
-
-    public ?string $editForm_alchohol_use = null;
-
     public ?string $editForm_notes = null;
+
+    public ?string $editForm_since = null;
 
     public ?int $deletingId = null;
 
@@ -103,11 +99,13 @@ class PatientMedicalHistory extends Page
             ->listForPatient($this->patient->user_id);
     }
 
-    public function showAdd(): void
+    public function showAdd(string $section = 'chronic'): void
     {
         $this->authorize('update', $this->patient);
+        $this->activeSection = $section;
         $this->showAddForm = true;
         $this->editingId = null;
+        $this->deletingId = null;
         $this->resetAddForm();
     }
 
@@ -121,60 +119,63 @@ class PatientMedicalHistory extends Page
     {
         $this->form_chronic_disease = null;
         $this->form_allergies = null;
-        $this->form_family_history = null;
-        $this->form_smoking_status = null;
-        $this->form_alchohol_use = null;
         $this->form_notes = null;
+        $this->form_since = null;
     }
 
-    public function save(): void
+    public function saveChronicCondition(): void
     {
         $this->authorize('update', $this->patient);
-
-        $this->validate([
-            'form_chronic_disease' => ['nullable', 'string', 'max:500'],
-            'form_allergies' => ['nullable', 'string', 'max:500'],
-            'form_family_history' => ['nullable', 'string', 'max:500'],
-            'form_smoking_status' => ['nullable', 'string', 'max:100'],
-            'form_alchohol_use' => ['nullable', 'string', 'max:100'],
-            'form_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $this->validate(StoreMedicalHistoryRecordRequest::chronicRules());
 
         $data = new CreateMedicalHistoryData(
             patientUserId: $this->patient->user_id,
-            chronicDisease: $this->form_chronic_disease,
-            allergies: $this->form_allergies,
-            familyHistory: $this->form_family_history,
-            smokingStatus: $this->form_smoking_status,
-            alchoholUse: $this->form_alchohol_use,
-            notes: $this->form_notes,
+            chronicDisease: trim((string) $this->form_chronic_disease),
+            allergies: null,
+            since: $this->emptyToNull($this->form_since),
+            notes: $this->emptyToNull($this->form_notes),
         );
 
         app(CreateMedicalHistoryAction::class)->execute($data);
 
-        $this->showAddForm = false;
-        $this->resetAddForm();
-        $this->loadRecords();
-        $this->dispatch('notify', message: 'Medical history record added.');
+        $this->finishSave('Chronic condition added.');
+    }
+
+    public function saveAllergy(): void
+    {
+        $this->authorize('update', $this->patient);
+        $this->validate(StoreMedicalHistoryRecordRequest::allergyRules());
+
+        $data = new CreateMedicalHistoryData(
+            patientUserId: $this->patient->user_id,
+            chronicDisease: null,
+            allergies: trim((string) $this->form_allergies),
+            since: $this->emptyToNull($this->form_since),
+            notes: $this->emptyToNull($this->form_notes),
+        );
+
+        app(CreateMedicalHistoryAction::class)->execute($data);
+
+        $this->finishSave('Allergy added.');
     }
 
     public function edit(int $id): void
     {
         $this->authorize('update', $this->patient);
 
-        $record = app(IMedicalHistoryService::class)->findById($id);
-        if (! $record instanceof MedicalHistory || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord($id);
+        if (! $record instanceof MedicalHistory) {
             return;
         }
 
         $this->editingId = $id;
         $this->showAddForm = false;
+        $this->deletingId = null;
+        $this->activeSection = filled($record->chronic_disease) ? 'chronic' : 'allergy';
         $this->editForm_chronic_disease = $record->chronic_disease;
         $this->editForm_allergies = $record->allergies;
-        $this->editForm_family_history = $record->family_history;
-        $this->editForm_smoking_status = $record->smoking_status;
-        $this->editForm_alchohol_use = $record->alchohol_use;
         $this->editForm_notes = $record->notes;
+        $this->editForm_since = $record->since?->format('Y-m-d');
     }
 
     public function cancelEdit(): void
@@ -186,41 +187,39 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
-            'editForm_chronic_disease' => ['nullable', 'string', 'max:500'],
-            'editForm_allergies' => ['nullable', 'string', 'max:500'],
-            'editForm_family_history' => ['nullable', 'string', 'max:500'],
-            'editForm_smoking_status' => ['nullable', 'string', 'max:100'],
-            'editForm_alchohol_use' => ['nullable', 'string', 'max:100'],
-            'editForm_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $record = app(IMedicalHistoryService::class)
-            ->findById((int) $this->editingId);
-        if (! $record instanceof MedicalHistory || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord((int) $this->editingId);
+        if (! $record instanceof MedicalHistory) {
             return;
         }
 
+        $isChronic = filled($record->chronic_disease);
+
+        $this->validate(
+            $isChronic
+                ? UpdateMedicalHistoryRecordRequest::chronicRules()
+                : UpdateMedicalHistoryRecordRequest::allergyRules()
+        );
+
         $data = new UpdateMedicalHistoryData(
-            chronicDisease: $this->editForm_chronic_disease,
-            allergies: $this->editForm_allergies,
-            familyHistory: $this->editForm_family_history,
-            smokingStatus: $this->editForm_smoking_status,
-            alchoholUse: $this->editForm_alchohol_use,
-            notes: $this->editForm_notes,
+            chronicDisease: $isChronic ? trim((string) $this->editForm_chronic_disease) : null,
+            allergies: $isChronic ? null : trim((string) $this->editForm_allergies),
+            since: $this->emptyToNull($this->editForm_since),
+            notes: $this->emptyToNull($this->editForm_notes),
         );
 
         app(UpdateMedicalHistoryAction::class)->execute($record, $data);
 
         $this->editingId = null;
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Medical history updated.');
+        $this->dispatch('notify', message: $isChronic ? 'Chronic condition updated.' : 'Allergy updated.');
     }
 
     public function confirmDelete(int $id): void
     {
         $this->authorize('update', $this->patient);
         $this->deletingId = $id;
+        $this->editingId = null;
+        $this->showAddForm = false;
     }
 
     public function cancelDelete(): void
@@ -232,9 +231,8 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $record = app(IMedicalHistoryService::class)
-            ->findById((int) $this->deletingId);
-        if (! $record instanceof MedicalHistory || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord((int) $this->deletingId);
+        if (! $record instanceof MedicalHistory) {
             return;
         }
 
@@ -243,5 +241,34 @@ class PatientMedicalHistory extends Page
         $this->deletingId = null;
         $this->loadRecords();
         $this->dispatch('notify', message: 'Record deleted.');
+    }
+
+    private function finishSave(string $message): void
+    {
+        $this->showAddForm = false;
+        $this->resetAddForm();
+        $this->loadRecords();
+        $this->dispatch('notify', message: $message);
+    }
+
+    private function findOwnedRecord(int $id): ?MedicalHistory
+    {
+        $record = app(IMedicalHistoryService::class)->findById($id);
+        if (! $record instanceof MedicalHistory || $record->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $record;
+    }
+
+    private function emptyToNull(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 }

@@ -8,11 +8,18 @@ use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Users\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 
 interface IAdminPatientService
 {
-    public function list(AdminPatientFilterData $filters, int $perPage = 20): LengthAwarePaginator;
+    public function list(
+        AdminPatientFilterData $filters,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator;
+
+    public function count(AdminPatientFilterData $filters): int;
 
     public function stats(): array;
 
@@ -21,6 +28,8 @@ interface IAdminPatientService
     public function setActiveStatus(int $patientId, bool $active): void;
 
     public function deletePatient(int $userId): void;
+
+    public function hasClinicalData(int $userId): bool;
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void;
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages\Therapist;
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\DTO\UpdateStorageQuotaData;
+use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
@@ -16,6 +18,7 @@ use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use InvalidArgumentException;
 use Throwable;
 
 class TherapistDetails extends Page
@@ -68,6 +71,12 @@ class TherapistDetails extends Page
 
     public string|int $planId = '';
 
+    public bool $showAdjustQuotaModal = false;
+
+    public string $adjustQuotaInput = '';
+
+    public string $adjustQuotaError = '';
+
     /** Used to exclude the current account from the unique email rule. */
     public ?int $therapistUserId = null;
 
@@ -100,12 +109,16 @@ class TherapistDetails extends Page
 
     protected ToggleTherapistStatusAction $toggleAction;
 
+    protected IStorageService $storageService;
+
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
+        IStorageService $storageService,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
+        $this->storageService = $storageService;
     }
 
     public function mount(): void
@@ -330,6 +343,79 @@ class TherapistDetails extends Page
             Therapists::getUrl(panel: 'admin') => 'Therapists',
             null => $this->therapistName,
         ];
+    }
+
+    public function openAdjustQuotaModal(): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            return;
+        }
+
+        $stats = $this->storageService->getStats($this->therapistId);
+
+        $this->adjustQuotaInput = (string) $stats['quota_mb'];
+        $this->adjustQuotaError = '';
+        $this->showAdjustQuotaModal = true;
+    }
+
+    public function closeAdjustQuotaModal(): void
+    {
+        $this->showAdjustQuotaModal = false;
+        $this->adjustQuotaInput = '';
+        $this->adjustQuotaError = '';
+    }
+
+    public function addToAdjustQuota(int $mb): void
+    {
+        $current = (int) $this->adjustQuotaInput;
+
+        if ($current <= 0 && $this->therapistId !== null && $this->therapistId > 0) {
+            $current = (int) $this->storageService->getStats($this->therapistId)['quota_mb'];
+        }
+
+        $this->adjustQuotaInput = (string) ($current + $mb);
+    }
+
+    public function saveStorageQuota(): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            return;
+        }
+
+        try {
+            $this->storageService->updateQuota(new UpdateStorageQuotaData(
+                therapistProfileId: $this->therapistId,
+                quotaMb: (int) $this->adjustQuotaInput,
+            ));
+        } catch (InvalidArgumentException $exception) {
+            $this->adjustQuotaError = $exception->getMessage();
+
+            return;
+        }
+
+        $this->closeAdjustQuotaModal();
+
+        $this->dispatch('notify', type: 'success', message: 'Storage quota updated.');
+    }
+
+    protected function getViewData(): array
+    {
+        $storageStats = $this->therapistId !== null && $this->therapistId > 0
+            ? $this->storageService->getStats($this->therapistId)
+            : [
+                'used_bytes' => 0,
+                'quota_mb' => 5120,
+                'quota_bytes' => 5120 * 1024 * 1024,
+                'file_count' => 0,
+                'used_percent' => 0.0,
+                'used_label' => '0 KB / 5.0 GB',
+                'status' => 'normal',
+                'remaining_label' => '5.0 GB',
+            ];
+
+        return array_merge(parent::getViewData(), [
+            'storageStats' => $storageStats,
+        ]);
     }
 
     private function loadTherapist(int $therapistId): void

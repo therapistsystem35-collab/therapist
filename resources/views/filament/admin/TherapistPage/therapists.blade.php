@@ -39,6 +39,47 @@
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell__card therapists-page">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
+                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                        <span style="font-size:12px;font-weight:600;color:#9CA3AF;letter-spacing:0.05em;text-transform:uppercase;">
+                            Total Therapists
+                        </span>
+                        <x-heroicon-o-users style="width:20px;height:20px;color:#9CA3AF;" />
+                    </div>
+                    <div style="font-size:28px;font-weight:700;color:#111827;margin-bottom:4px;">
+                        {{ number_format($stats['total']) }}
+                    </div>
+                    <div style="font-size:13px;color:#9CA3AF;">All therapists on the platform</div>
+                </div>
+
+                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                        <span style="font-size:12px;font-weight:600;color:#9CA3AF;letter-spacing:0.05em;text-transform:uppercase;">
+                            Active Therapists
+                        </span>
+                        <x-heroicon-o-check-circle style="width:20px;height:20px;color:#16a34a;" />
+                    </div>
+                    <div style="font-size:28px;font-weight:700;color:#16a34a;margin-bottom:4px;">
+                        {{ number_format($stats['active']) }}
+                    </div>
+                    <div style="font-size:13px;color:#9CA3AF;">Accounts currently active</div>
+                </div>
+
+                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                        <span style="font-size:12px;font-weight:600;color:#9CA3AF;letter-spacing:0.05em;text-transform:uppercase;">
+                            Expiring Soon
+                        </span>
+                        <x-heroicon-o-clock style="width:20px;height:20px;color:#d97706;" />
+                    </div>
+                    <div style="font-size:28px;font-weight:700;color:#d97706;margin-bottom:4px;">
+                        {{ number_format($stats['expiring_soon']) }}
+                    </div>
+                    <div style="font-size:13px;color:#9CA3AF;">Subscriptions expiring within 30 days</div>
+                </div>
+            </div>
+
             <section class="therapists-page__toolbar" aria-label="Therapist filters">
                 <div class="therapists-page__filterbar">
                     <div class="therapists-page__filterbar-left" role="group" aria-label="Filter controls">
@@ -191,98 +232,23 @@
             </section>
 
             @php
-                $paginator    = $this->therapists;
-                $total        = $paginator->total();
-                $currentPage  = $paginator->currentPage();
-                $lastPage     = $paginator->lastPage();
-                $from         = $paginator->firstItem() ?? 0;
-                $to           = $paginator->lastItem() ?? 0;
-
-                // Build page range: show max 5 page buttons around current page
-                $start = max(1, $currentPage - 2);
-                $end   = min($lastPage, $currentPage + 2);
+                $paginator = $this->therapists;
             @endphp
 
-            @if ($total > 0)
             <section class="therapists-page__pagination" aria-label="Pagination">
-                <div class="therapists-page__pagination-wrap">
-
-                    {{-- Showing info --}}
-                    <p class="therapists-page__pagination-info">
-                        Showing <strong>{{ $from }}–{{ $to }}</strong>
-                        of <strong>{{ $total }}</strong> therapists
-                    </p>
-
-                    {{-- Page controls --}}
-                    @if ($lastPage > 1)
-                    <div class="therapists-page__pagination-controls" role="navigation" aria-label="Page navigation">
-
-                        {{-- Previous --}}
-                        <button
-                            class="therapists-page__page-btn therapists-page__page-btn--arrow"
-                            type="button"
-                            aria-label="Previous page"
-                            wire:click="gotoPage({{ $currentPage - 1 }})"
-                            @if($currentPage <= 1) disabled @endif
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="m15 18-6-6 6-6"/>
-                            </svg>
-                        </button>
-
-                        {{-- First page if not in range --}}
-                        @if ($start > 1)
-                            <button
-                                class="therapists-page__page-btn"
-                                type="button"
-                                wire:click="gotoPage(1)"
-                            >1</button>
-                            @if ($start > 2)
-                                <span class="therapists-page__page-dots">…</span>
-                            @endif
-                        @endif
-
-                        {{-- Page number buttons --}}
-                        @for ($i = $start; $i <= $end; $i++)
-                            <button
-                                class="therapists-page__page-btn {{ $i === $currentPage ? 'therapists-page__page-btn--active' : '' }}"
-                                type="button"
-                                wire:click="gotoPage({{ $i }})"
-                                @if($i === $currentPage) aria-current="page" @endif
-                            >{{ $i }}</button>
-                        @endfor
-
-                        {{-- Last page if not in range --}}
-                        @if ($end < $lastPage)
-                            @if ($end < $lastPage - 1)
-                                <span class="therapists-page__page-dots">…</span>
-                            @endif
-                            <button
-                                class="therapists-page__page-btn"
-                                type="button"
-                                wire:click="gotoPage({{ $lastPage }})"
-                            >{{ $lastPage }}</button>
-                        @endif
-
-                        {{-- Next --}}
-                        <button
-                            class="therapists-page__page-btn therapists-page__page-btn--arrow"
-                            type="button"
-                            aria-label="Next page"
-                            wire:click="gotoPage({{ $currentPage + 1 }})"
-                            @if($currentPage >= $lastPage) disabled @endif
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="m9 18 6-6-6-6"/>
-                            </svg>
-                        </button>
-
-                    </div>
-                    @endif
-
-                </div>
+                <x-ui.pagination-footer
+                    :total="$paginator->total()"
+                    :per-page="$paginator->perPage()"
+                    :current-page="$paginator->currentPage()"
+                    :has-more="$paginator->hasMorePages()"
+                    :has-prev="$paginator->currentPage() > 1"
+                    :next-cursor="(string) ($paginator->currentPage() + 1)"
+                    :prev-cursor="(string) ($paginator->currentPage() - 1)"
+                    on-next="gotoPage"
+                    on-prev="gotoPage"
+                    label="therapists"
+                />
             </section>
-            @endif
 
         </div>
 

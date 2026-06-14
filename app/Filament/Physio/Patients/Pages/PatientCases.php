@@ -8,9 +8,13 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Actions\CreateCaseAction;
+use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\StoreCaseRequest;
+use App\Domains\Injuries\Requests\UpdateCaseRequest;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use Filament\Notifications\Notification;
@@ -51,6 +55,8 @@ class PatientCases extends Page
      *     injury_date: ?string,
      *     diagnose: ?string,
      *     notes: ?string,
+     *     status: string,
+     *     end_date: ?string,
      * }
      */
     public array $caseForm = [
@@ -62,7 +68,12 @@ class PatientCases extends Page
         'injury_date' => null,
         'diagnose' => null,
         'notes' => null,
+        'status' => 'active',
+        'end_date' => null,
     ];
+
+    #[Locked]
+    public ?int $editingCaseId = null;
 
     protected static ?string $slug = 'patients/cases';
 
@@ -148,8 +159,93 @@ class PatientCases extends Page
             'injury_date' => null,
             'diagnose' => null,
             'notes' => null,
+            'status' => 'active',
+            'end_date' => null,
         ];
         $this->resetValidation();
+    }
+
+    public function resetEditCaseForm(): void
+    {
+        $this->editingCaseId = null;
+        $this->resetCaseForm();
+        $this->resetErrorBag(array_keys(UpdateCaseRequest::rules()));
+    }
+
+    public function openEditCase(int $caseId): void
+    {
+        $patient = $this->ensurePatient();
+        $this->authorize('update', $patient);
+
+        $case = $this->findOwnedCase($caseId, $patient);
+        if (! $case instanceof Injury) {
+            abort(404);
+        }
+
+        $this->editingCaseId = $caseId;
+        $this->caseForm = [
+            'title' => $case->title ?? '',
+            'body_area' => $case->body_area ?? '',
+            'severity' => $case->severity,
+            'injury_type' => $case->injury_type,
+            'cause' => $case->cause,
+            'injury_date' => $case->injury_date?->format('Y-m-d'),
+            'diagnose' => $case->diagnose,
+            'notes' => $case->notes,
+            'status' => $case->status ?? 'active',
+            'end_date' => $case->end_date?->format('Y-m-d'),
+        ];
+        $this->resetErrorBag(array_keys(UpdateCaseRequest::rules()));
+    }
+
+    public function updateCase(): void
+    {
+        $patient = $this->ensurePatient();
+        $this->authorize('update', $patient);
+
+        if (($this->caseForm['severity'] ?? null) === '') {
+            $this->caseForm['severity'] = null;
+        }
+
+        $this->validate(UpdateCaseRequest::rules());
+
+        $case = $this->findOwnedCase((int) $this->editingCaseId, $patient);
+        if (! $case instanceof Injury) {
+            abort(404);
+        }
+
+        $status = (string) $this->caseForm['status'];
+        $endDate = $this->emptyToNullString($this->caseForm['end_date'] ?? null);
+        if ($status === 'closed' && $endDate === null) {
+            $endDate = now()->format('Y-m-d');
+        }
+        if ($status !== 'closed') {
+            $endDate = null;
+        }
+
+        $data = new UpdateCaseData(
+            title: trim((string) $this->caseForm['title']),
+            diagnose: $this->emptyToNullString($this->caseForm['diagnose'] ?? null),
+            injuryType: $this->emptyToNullString($this->caseForm['injury_type'] ?? null),
+            bodyArea: $this->emptyToNullString($this->caseForm['body_area'] ?? null),
+            severity: $this->emptyToNullString($this->caseForm['severity'] ?? null),
+            cause: $this->emptyToNullString($this->caseForm['cause'] ?? null),
+            injuryDate: $this->emptyToNullString($this->caseForm['injury_date'] ?? null),
+            notes: $this->emptyToNullString($this->caseForm['notes'] ?? null),
+            status: $status,
+            endDate: $endDate,
+        );
+
+        app(UpdateCaseAction::class)->execute($case, $data);
+
+        $this->editingCaseId = null;
+        $this->resetCaseForm();
+        $this->dispatch('close-edit-case-modal');
+
+        Notification::make()
+            ->title('Case updated')
+            ->success()
+            ->send();
     }
 
     public function createCase(): void
@@ -205,5 +301,11 @@ class PatientCases extends Page
         }
 
         return $patient;
+    }
+
+    private function findOwnedCase(int $caseId, Patient $patient): ?Injury
+    {
+        return app(IInjuryService::class)
+            ->findForPatient($caseId, (int) $patient->user_id);
     }
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -1028,13 +1029,15 @@ it('exposes a totalCount that respects the same filters as the row query', funct
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    Patient::factory()->count(7)->create([
+    $activePatients = Patient::factory()->count(7)->create([
         'therapist_id' => $therapistProfile->id,
-        'is_active' => true,
     ]);
+    foreach ($activePatients as $patient) {
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+    }
+
     Patient::factory()->count(3)->create([
         'therapist_id' => $therapistProfile->id,
-        'is_active' => false,
     ]);
 
     $otherTherapistUser = User::factory()->therapist()->create();

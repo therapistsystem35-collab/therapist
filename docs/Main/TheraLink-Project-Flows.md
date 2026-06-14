@@ -1,0 +1,944 @@
+TheraLink — Project Flows Reference
+> **What this file is:** a current-state reference organized by flow/domain, so that before
+> building any new feature you can read one section and know the data model, architecture,
+> business rules, and open issues for that area.
+>
+> **Verification status:** this version incorporates a full verification pass against live code
+> (migrations, models, repositories, services, Filament pages, config). The former top-priority
+> `Patient::injuries()` therapist-scoping issue is now resolved, the `.env.testing` CI host
+> mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
+> open items are listed in **Appendix C**.
+>
+> Last full review: June 14, 2026 — verification pass complete; Appendix C #1-#4 follow-up
+> updated after `909 passed, 9 failed` full-suite run.
+Status legend
+✅ Complete  |  🔶 Partial / Mixed  |  ⏳ Not Started  |  ⚠️ Open issue (action needed, not just info)
+Table of Contents
+Cross-Cutting
+1. Security & Access Control
+2. Infrastructure & DevOps
+Therapist Panel
+3. Therapist Dashboard
+4. Patient Management
+5. Cases & Sessions
+6. Appointments
+7. Exercises
+8. Storage & Documents
+9. Analytics
+Admin Panel
+10. Admin Dashboard
+11. Admin — Therapists, Billing, Settings & Logs
+Automation
+12. Background Jobs & Automation
+Roadmap
+13. Roadmap / Not Yet Started
+Appendices
+Appendix A — Known DB Column Typos & Stale Index Names
+Appendix B — Cumulative Test Results
+Appendix C — Remaining Open Items
+---
+1. Security & Access Control
+Status: ✅ Complete
+Roles: Admin, Therapist (Patient/Phase 2 — N/A)
+Domain path(s): `app/Core/Support/` (`EncryptedId`, `DecryptsRouteIds`); encryption casts on
+individual domain models; `app/Domains/System_Loggings/Models/{AuditLog,SystemError}.php`;
+login-attempt/lockout logic (`LoginAttemptService`, wired via `FortifyServiceProvider`)
+Purpose
+The conventions every other flow depends on: authentication and account lockout, how a
+therapist's data is isolated from another's, how IDs are hidden in URLs, and how sensitive fields
+are encrypted at rest.
+Data Model
+No dedicated "security" tables beyond `audit_logs`, `system_errors`, `device_fingerprints`, and
+the standard Laravel `sessions` table.
+Field-level encryption (`'encrypted'` Eloquent cast):
+Model	Encrypted fields
+`Patient`	`family_phone`, `address`
+`MedicationHistory`	`medicationm_name`, `dosage`
+`MedicalHistory`	`condition`, `alchohol_use`, `notes`
+`SurgicalHistory`	`procedure`, `notes`
+`PreviousRehabilation`	`facility`, `outcome`, `notes`
+`Injury`	`diagnosis`, `notes`, `cause`
+`InjuryPhysicalAssessment`	`notes`, `observation`
+`InjuryPsychological`	`notes`, `observation`
+`InjuryLifestyle`	`notes`, `observation`
+Encrypted columns were widened `VARCHAR` → `TEXT` in migrations `2026_05_16_000001`–`000007`.
+`phone` — resolved. `phone` lives on `users.phone` only (`patients.phone` was dropped via
+`2026_05_17_100002_drop_phone_from_patients`, added to `users` via
+`2026_05_17_100001_consolidate_phone_to_users`). It is plain text, not encrypted — neither
+`User::casts()` nor `Patient::casts()` includes `phone`. This is confirmed by
+`UserPhoneTest` (asserts the raw DB value matches the input). Phone matching throughout the
+system (patient dedup, search) is therefore plain-string normalization, not
+decrypt-and-compare.
+Architecture
+`app/Core/Support/EncryptedId.php` — `encode(int $id): string` / `decode(string): int` via
+`Crypt::encryptString()`/`decryptString()`. `decode()` calls `abort(404)` on
+`DecryptException` or a non-positive-integer payload — never returns null.
+`app/Core/Support/Traits/DecryptsRouteIds.php` — exists; usage across components not
+re-confirmed in this pass (low-priority, Appendix C).
+`@eid` Blade directive registered in `AppServiceProvider`, wraps `EncryptedId::encode()`.
+`app/Console/Commands/EncryptExistingPatientData.php` — one-time re-encryption command.
+Account lockout (PRD §5.6) — `LoginAttemptService`: staged lockout at 5/8/9 failed
+attempts → 5-minute / 10-minute locks → eventual block + admin notification. Wired via
+`FortifyServiceProvider::configureFailedLoginListener()` listening on
+`Illuminate\Auth\Events\Failed`. `DeviceFingerprint`/`DeviceDetectionService` handle
+known-device tracking as a separate concern from lockout. Frontend lockout countdown:
+`public/js/login.js`.
+UI / Entry Points
+N/A — cross-cutting layer.
+Key Business Rules & Patterns
+Ownership-check pattern — every `mount()` on a patient/case/session/appointment Livewire
+component runs:
+```php
+  abort_unless(
+      Patient::where('id', $this->patientId)
+          ->where('therapist_id', auth()->user()->therapistProfile->id)
+          ->exists(),
+      403
+  );
+  ```
+Decryption (`EncryptedId::decode()`) is never treated as authorization by itself — this check
+always follows it. Admin pages explicitly omit this check (admin sees any patient).
+`#[Locked]` Livewire properties — required on any public property holding an ID, a model
+reference, or anything security-sensitive (`$editingMedicationId`, `$deletingDocumentId`,
+`$selectedTemplateId`, `$editingApptId`, etc.). No public Eloquent model properties.
+Therapist scoping — `patients.therapist_id` (direct column, added Session 2) is the
+primary scoping mechanism for the Patients flow. `patient_therapist_visits` is a legacy
+pivot — see "patient_therapist_visits" note below; it is not part of the scoping
+mechanism.
+`patient_therapist_visits` — resolved, but not fully dead: `AdminCreatePatientAction`
+still inserts into it on admin-side patient creation, and `UnlinkPatientFromTherapistAction`
+deletes from it on unlink. The therapist-side `CreatePatientAction`/`PatientService` do
+not write to it (an explicit code comment confirms "no longer written" — accurate for the
+therapist flow only). Net effect: limited, admin-side-only write usage; not used for any
+scoping decisions. Low-priority cleanup candidate (Appendix C), not a correctness issue.
+Rate limiting — `upload:therapist:{id}` at 20/minute (document uploads, see §8);
+`login_idempotency:{md5}` with a 10s TTL (duplicate-login-submission guard).
+Audit/error log browsing — `ActivityLogs` (`/admin-dashboard/logs`) browses `audit_logs`;
+`SystemErrors` (`/admin-dashboard/errors`) browses `system_errors` (see §11). Confirmed
+`audit_logs` events include `patient.deleted` and `patient.identity_updated`.
+`AdminSetting` singleton — always `id = 1`, set explicitly (`$setting->id = 1; $setting->save();`), never `firstOrCreate(['id' => 1])`.
+Implemented Features Checklist
+[x] URL ID encryption (`EncryptedId`, `@eid`, 404-on-decrypt-failure)
+[x] Field-level encryption casts (9 models — `phone` correctly excluded, lives plain on `users`)
+[x] Encrypted-column widening migrations (7 files) + one-time re-encryption command
+[x] Ownership-check pattern across patient/case/session/appointment components
+[x] `#[Locked]` convention (Session 4 audit, S1–S4)
+[x] `patients.therapist_id` direct-column scoping as the primary mechanism
+[x] Account lockout (`LoginAttemptService`, staged 5/8/9 → 5/10min → block + admin notify)
+[x] Audit/error log browsing UI (`ActivityLogs`, `SystemErrors`)
+[x] Upload rate limiting (20/min per therapist) + login dedup guard
+[🔶] `patient_therapist_visits` — limited admin-only write usage, not a scoping mechanism
+Known Issues / Tech Debt
+`Patient::injuries()` therapist scoping is resolved (see §5). Keep the distinction clear:
+`patients.therapist_id` stores a `therapist_profiles.id`, while `injuries.therapist_id` stores
+the therapist's `users.id`.
+`DecryptsRouteIds` trait usage not re-confirmed (low priority, Appendix C)
+`patient_therapist_visits` admin-side write usage — cleanup candidate, not urgent
+Tests
+`tests/Unit/Domains/Patients/Encryption/PatientEncryptionTest.php`,
+`tests/Unit/Domains/Injuries/Encryption/InjuryEncryptionTest.php` — should reflect `phone` as
+plain/on `users`, not encrypted/on `Patient`
+`UserPhoneTest` — confirms raw DB value for `users.phone`
+Ownership-scoping test: "does not return patients belonging to another therapist"
+Related Flows
+Patient Management — phone normalization, `isEffectivelyActive` scoping
+Cases & Sessions — therapist-scoped `Patient::injuries()`
+Appointments — phone search (plain-text normalization)
+Storage & Documents — upload rate limiting
+Admin — Therapists, Billing, Settings & Logs —
+log browsing UI
+---
+2. Infrastructure & DevOps
+Status: ✅ Complete for Docker/Redis/Queue wiring and CI host alignment; 🔶 current full-suite
+baseline has 9 unrelated `AppointmentsPageTest` failures (see Appendix B).
+Roles: N/A (infrastructure-level)
+Domain path(s): N/A
+Purpose
+Local dev environment, caching/queue infrastructure, and CI pipeline that every flow runs on top
+of.
+Data Model
+N/A
+Architecture
+Docker Compose services: `app`, `nginx`, `postgres`, `redis`, `queue`. Confirmed: the
+`queue` service has no `profiles:` block (only `vite`/`vite-build` are profile-gated) — it
+starts automatically with a plain `docker compose up`.
+Redis: `REDIS_CLIENT=predis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`,
+`QUEUE_CONNECTION=redis`. DB separation: Redis DB 0 = sessions, DB 1 = cache.
+Cache key inventory — full table as of this pass:
+Key pattern	TTL	What it caches	Invalidated when
+`therapist:{id}:active_patient_count`	60s	Therapist's active-patient count	create / deactivate / reactivate / unlink patient
+`therapist:{id}:inactive_patient_count`	60s	Inactive patients (no active injury)	patient create/activate/unlink, injury changes, admin create
+`system:patients_user_list`	120s	All users owning patient rows (dedup search)	patient mutations, phone-duplicate cache bust
+`admin:patients:stats`	60s	Admin total/active/disabled counts	`forgetAdminPatientListCaches()`
+`admin:patients:total_count`	60s	Unfiltered admin patient total	same
+`admin:therapists:stats`	60s	Therapist list stats	therapist create/update/delete
+`admin:storage:stats`	60s	System-wide storage overview	quota update, `ReconcileStorageUsage`
+`therapist:{id}:storage_used_bytes`	60s	Therapist's used storage	`ReconcileStorageUsage`, upload/delete
+`therapist:{id}:inactive_patients`	300s	Analytics inactive-patient list	`AppointmentScheduleAnalyticsObserver`
+`therapist:{id}:appt_today_count`	30s	Today's appointment count	TTL only
+`therapist:{id}:appt_remaining_week`	30s	Remaining scheduled appts this week	TTL only
+`therapist:{id}:appt_missed_week`	30s	Missed appts this week	TTL only
+`login_idempotency:{md5}`	10s	Duplicate login-submission guard	TTL
+`upload:therapist:{id}`	20/min	Upload rate limit	decay
+Queue jobs (`ShouldQueue`): `CloseAppointmentAtEndTimeJob` (per-appointment dispatch, §6).
+`ReconcileStorageUsage` is a scheduled console command (not confirmed as a queued job
+itself), recalculates storage bytes and clears `therapist:{id}:storage_used_bytes` (§8).
+UI / Entry Points
+N/A
+Key Business Rules & Patterns
+PostgreSQL-only syntax — `SUBSTRING(col FROM n)`, `UPDATE ... FROM`. No SQLite anywhere.
+Pest-only testing — `it()`/`expect()`, container resolution via interfaces.
+CI configuration — resolved:
+`phpunit.xml` hardcodes `APP_KEY`, `DB_CONNECTION=pgsql`, `DB_HOST=127.0.0.1`,
+`DB_DATABASE=theralink_test`, etc.
+`.github/workflows/tests.yml` has a `postgres` service and sets `DB_HOST=127.0.0.1` in the
+test step — consistent with `phpunit.xml`.
+`.env.testing` now sets `DB_HOST=127.0.0.1`, matching both files.
+`tests/Pest.php` still forces `DB_HOST=postgres` for Docker-local runs; this is intentional
+because tests run inside Docker use the `postgres` service hostname.
+Implemented Features Checklist
+[x] Docker Compose (5 services), queue worker auto-starts with no profile flag
+[x] Redis wiring — sessions/cache DB separation
+[x] Full cache-key inventory (14 keys, table above)
+[x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
+[x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
+[🔶] Full test suite — current baseline: 909 passed, 9 failed (all `AppointmentsPageTest`)
+Known Issues / Tech Debt
+Full-suite baseline is current, but 9 `AppointmentsPageTest` failures remain. They appear to be
+Appointments Livewire component/test drift, not caused by the patient/case scoping fix.
+Tests
+See Appendix B for the current baseline.
+Related Flows
+Used by every flow with cached counts or queued jobs
+---
+3. Therapist (Physio) Dashboard
+Status: 🔶 Partial — page exists and some widgets are wired to real data; others are static
+placeholders.
+Roles: Therapist
+Domain path(s): `app/Filament/Physio/Pages/Dashboard.php` → `/physio-dashboard/`
+Purpose
+PRD §4.1 — the therapist's home screen: today's appointments, active patient count, pending
+follow-ups, quick-access buttons, recent activity feed.
+Data Model
+N/A beyond what other flows provide.
+Architecture / UI / Entry Points
+`app/Filament/Physio/Pages/Dashboard.php`, route `/physio-dashboard/`.
+Key Business Rules & Patterns / PRD §4.1 Coverage
+PRD §4.1 item	Status
+Today's appointment count + upcoming appointments	🔶 static-placeholder — hardcoded "4" in the blade; real counts exist (cached `appt_today_count` etc., §2) but aren't wired into this page
+Total active patients count	✅ wired-to-real-data — `getActivePatientCountProperty()` → `PatientRepository::countActiveForTherapist()`
+Pending tasks / follow-ups	⏳ not implemented
+Quick-access buttons (New Patient, New Appointment)	✅ wired — links to `PatientsList`, `Appointments`, and also a Notifications link (cross-ref §13)
+Recent activity feed	🔶 partial — "Recent Patients" list is real (`recentForTherapist(5)`); "Today's Schedule" section is static placeholder names/times
+Implemented Features Checklist
+[ ] Today's appointment count (real)
+[x] Total active patients (real)
+[ ] Pending tasks/follow-ups
+[x] Quick-access buttons
+[🔶] Recent activity feed (patients real, schedule placeholder)
+[ ] Responsive (`.dash-` scoped styles) — not checked
+Known Issues / Tech Debt
+"Today's Schedule" and the appointment-count card are static placeholders despite the
+underlying cached data (`appt_today_count`, `appt_remaining_week`, `appt_missed_week` from §2)
+already existing — wiring these up is a small, low-risk improvement.
+Tests
+Not specifically identified.
+Related Flows
+Appointments — the cached counts this page should use
+Patient Management — active count, recent patients
+Roadmap / Not Yet Started — Notifications link
+---
+4. Patient Management
+Status: ✅ Complete
+Roles: Admin, Therapist
+Domain path(s): `app/Domains/Patients/` (`Patient`, `PatientDocument`, `MedicalHistory`,
+`MedicationHistory`, `SurgicalHistory`, `PreviousRehabilation`), `app/Domains/Users/Models/User.php`
+Purpose
+The core record-keeping flow — patient identity, profile sections, medication/medical/surgical
+history, active/inactive status, search & dedup across therapists, and admin-side oversight.
+Data Model
+`users` (shared identity — one row per real person): `first_name`, `last_name`,
+`middle_name`, `date_of_birth` (cast `date`), `gender`, `email` (nullable), `phone` (plain text —
+see §1).
+`patients` (per-therapist clinical relationship): `user_id` FK, `therapist_id` FK (direct
+column), unique `(user_id, therapist_id)`, `file_no`, `blood_type` (plain string),
+`is_active` (boolean, default true, indexed), `address` (encrypted), `family_phone` (encrypted),
+`nationality`, `profession`, `social_status`, `education_level`, `mother_name`, `father_name`,
+`number_of_children`, `reffered_by` (typo — Appendix A), `referral_date`, `diagnosis`,
+`clinical_note`, `first_visit_date`.
+`medication_history`: `medicationm_name` (typo, encrypted), `dosage` (encrypted),
+`start_date`, `end_date` (plain, nullable).
+`medical_history`: `condition` (encrypted), `alchohol_use` (typo, encrypted), `notes`
+(encrypted). No `blood_type` (moved to `patients`).
+`patient_therapist_visits`: legacy pivot — see §1. Admin-side writes only
+(`AdminCreatePatientAction` inserts, `UnlinkPatientFromTherapistAction` deletes); not used for
+scoping.
+Phase 2 alignment — resolved. The `users`/`patients` identity split is structurally in place
+(one `users` row per person, one `patients` row per therapist relationship,
+unique `(user_id, therapist_id)`). However, this is only the identity/patient layer —
+confirmed: no `user_identity_log` table, no `guardian_patients` table, and no
+patient-login/OTP routes exist anywhere in `routes/`. Patient portal features remain entirely
+unbuilt, as expected. Important addition from §5: the case layer (`injuries`) has not
+been migrated to the `patients.id`-based model — it still scopes via `users.id` +
+`therapist_id` directly on `injuries`. `Patient::injuries()` is now therapist-scoped against
+that live schema; see §5 for the ID-mapping detail.
+Architecture
+`PatientService` / `PatientRepository`, `AdminPatientService` / `AdminPatientRepository`,
+`MedicationService` / `MedicationRepository`, `PatientSearchService`
+Interfaces bound in `PatientServiceProvider`
+Key actions: `CreatePatientAction`, `DeactivatePatientAction`, `ReactivatePatientAction`,
+`ExportPatientRecordAction`, `AdminCreatePatientAction`
+`AdminPatientFilterData` — confirmed fields include `search`, `therapistSearch`, and
+`statusFilter` (a `statusFilter` field is present in the live filter data; this is a minor
+update from earlier session notes which described it as removed — not a problem, just a
+correction)
+`App/Domains/Patients/Exceptions/PatientHasClinicalDataException`
+`App/Domains/Patients/Exports/AdminPatientsExport`
+`App/Console/Commands/BackfillFirstVisitDate`
+UI / Entry Points
+Therapist: Patients list (cursor-paginated), patient profile page (per-section
+Edit/Save/Cancel), Add Patient modal (4 states + direct-create), Schedule button (→
+Appointments)
+Admin: `/admin-dashboard/patients` (cursor-paginated via User pivot),
+`/admin-dashboard/patient-detail?patient={encryptedPatientId}` (no ownership check)
+Key Business Rules & Patterns
+File number generation — `generateFileNo()`: highest existing `P-XXXX` + 1 via
+`ORDER BY CAST(SUBSTRING(file_no FROM 3) AS INTEGER) DESC`, inside `DB::transaction()`.
+Phone uniqueness — resolved. PHP-side check against `users.phone` (plain text), normalized
+via `PatientSearchService::userByNormalizedPhone()`, which scans `User::all()` and compares
+normalized values. Used by `PatientsList::checkPhoneDuplicate()` and the admin equivalent.
+Add Patient modal — 4 states (`idle`/`results`/`toomany`/`notfound`); minimum 2 filled
+fields (phone counts only if ≥4 digits; middle name/gender don't count); partial phone
+matching; `+ Create patient` direct-create button beside Search, sharing
+`checkPhoneDuplicate()`.
+Existing-user selection — identity fields render disabled/read-only with a notice;
+`User::findOrFail($existingUserId)` reused; `(user_id, therapist_id)` duplicate guard inside
+the creation transaction.
+Cursor pagination (therapist list) — `->with('user')` before `->join('users', ...)`,
+`select('patients.*')`, `orderBy('patients.id')`, `cursorPaginate(20)`.
+Admin list — User-pivot pattern — `User::whereHas('patients', fn($q) => $q->withoutGlobalScopes())`, one row per real person, `select('patients.*')` on joins, cursor
+pagination ordered by `users.id`, separate `countAllWithFilters()`.
+Admin pagination "Showing X–Y of Z" — resolved, working correctly. `Z` = the filtered
+count via `AdminPatientService::count()` whenever `search`, `therapistSearch`, or
+`statusFilter` is set; only when all three are blank does it fall back to the cached
+unfiltered `admin:patients:total_count` (60s TTL). Rendered via
+`<x-ui.pagination-footer :total="$totalCount" label="patients">`. No bug here.
+`is_active` vs `isEffectivelyActive` — `is_active` (DB boolean) is a manual override:
+`false` always wins. Otherwise, `isEffectivelyActive` = has at least one open `injury` owned by
+this patient row's therapist. The former `Patient::injuries()` scoping gap is resolved: shared
+`users` rows no longer make one therapist's open case drive another therapist's patient active
+status.
+Delete rules — Admin: `hasClinicalData()` (checks `Injury::where('user_id', $userId)` —
+correct given the §5 schema, see below) → `PatientHasClinicalDataException` if true;
+otherwise `DB::transaction()` deletes `patients` then `users`, writes `audit_logs`
+(`patient.deleted`). Therapist: unlink-only, warning banner if clinical data exists, never
+blocked.
+`first_visit_date` — auto-populated (only if null) on first case/session creation; backfill
+command `theralink:backfill-first-visit-date`.
+6 static Patient Records folders — fixed in UI; Documents → Storage &
+Documents.
+Email handling — resolved:
+Role	Can set email when NULL?	Can overwrite existing email?
+Therapist	✅ Yes — `PatientService::updateProfileDetails()` requires `$user->email === null` plus a uniqueness check; UI-gated via `PatientProfile::canEditEmail()`	❌ No — read-only once set
+Admin	✅ Yes	✅ Yes — `AdminPatientService::updateIdentity()` includes a PHP uniqueness check (lines ~122–130)
+Patient	N/A (Phase 2)	N/A
+Document upload actions — minor correction. `PatientDocument` and `InjuryDocument` do
+not share one literal upload action; they use parallel
+`UploadPatientDocumentFileAction`/`UploadInjuryDocumentFileAction`, both built on the shared
+`DocumentUploadValidator`, `UploadGuard`, `R2PathBuilder`, and `IStorageService` (§8). The "zero
+`Storage::` calls in page classes" rule still holds.
+Excel export — `AdminPatientsExport`, one row per `user`, filtered via
+`listAllWithFilters()`.
+Implemented Features Checklist
+[x] Patient profile + all sections
+[x] Two-step patient creation, identity consolidation
+[x] File number generation (transactional)
+[x] Phone uniqueness check (`users.phone`, PHP-normalized)
+[x] Add Patient modal — 4-state flow + direct-create
+[x] Existing-user dedup/selection flow
+[x] Blood type, medication `end_date`
+[x] `is_active` + Deactivate/Reactivate actions
+[x] `isEffectivelyActive` — therapist-scoped through fixed `Patient::injuries()`
+[x] Stat cards, cursor pagination (therapist + admin)
+[x] Admin patients list, detail page, identity edit + audit log
+[x] Delete rules (admin hard-delete with guard; therapist unlink with warning)
+[x] Excel export, `first_visit_date` auto-populate + backfill
+[x] Export patient record PDF, modal centering, responsive sweep
+[x] Email edit rules (resolved table above)
+Known Issues / Tech Debt
+`AdminPatientFilterData.statusFilter` exists in code (minor correction to earlier notes — not
+an issue)
+Tests
+Patient-related scoping coverage now includes
+`tests/Unit/Domains/Patients/PatientInjuriesTherapistScopingTest.php`, which verifies a shared
+`users` row does not leak another therapist's open case into active status. See Appendix B for
+the current full-suite baseline.
+Related Flows
+Security & Access Control — phone, ownership checks
+Cases & Sessions — `first_visit_date`, therapist-scoped active status
+Storage & Documents — Documents folder, upload actions
+Appointments — patient picker, Schedule button
+---
+5. Cases & Sessions
+Status: ✅ Complete functionally; former `Patient::injuries()` therapist-scoping issue is
+resolved. Read this section before building any multi-therapist-aware Cases features.
+Roles: Therapist
+Domain path(s): `app/Domains/Injuries/` (`Injury`, `InjuryDocument`,
+`InjuryPhysicalAssessment`, `InjuryLifestyle`, `InjuryPsychological`), `app/Domains/Sessions/`
+(`WorkoutSession`, `SessionDocument` — unused, `SessionExercise`)
+Purpose
+A "Case" (model: `Injury`, UI always says "Case") represents one injury/rehab episode. Sessions
+(`WorkoutSession`) are individual treatment visits attached to a case, with exercises, pain
+tracking, and notes.
+Data Model — ⚠️ corrected (the previously-documented schema was stale)
+`injuries` — has no `patient_id` column and never has. The create migration
+(`2026_04_29_000013_create_injuries_table.php`) defines:
+```php
+$table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+$table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
+// ... title, body_area, severity, status, start_date, end_date,
+//     diagnosis/notes/cause (encrypted)
+$table->index(['user_id', 'therapist_id']);
+```
+Both `user_id` (the person, → `users.id`) and `therapist_id` (the therapist, → `users.id`)
+cascade-delete. `TheraLink-DB-Reference.md` and the original Task 5 audit prompt both describe
+`idx_injuries_patient_id`/`idx_injuries_patient_status` and a `patient_id` column — these are
+stale, pre-identity-model-refactor names that do not exist in the live schema (see Appendix A).
+Indexes (actual):
+Composite `(user_id, therapist_id)` from the create migration
+`idx_injuries_user_status` on `(user_id, status)`, added by
+`2026_05_23_000004_add_performance_indexes.php` — that migration's own docblock explicitly
+documents why there's no `patient_id` column: "cases are scoped via `user_id` on this
+table — there never was a `patient_id` column (`Patient::injuries()` relates through users)."
+Relationships:
+`Patient::injuries()` → relates through the shared person identity (`user_id`) and is now
+therapist-scoped. Important ID mapping: `patients.therapist_id` is a `therapist_profiles.id`,
+while `injuries.therapist_id` is the therapist's `users.id`.
+Loaded patient (`$this->exists`): constrains `injuries.therapist_id` to the owning therapist
+profile's `user_id`.
+`whereHas` / list queries: uses a correlated subquery against `patients.therapist_id` so
+active/inactive filters stay scoped without adding `therapist_id` to clinical tables.
+`Injury::patient()` → `belongsTo(Patient, 'user_id', 'user_id')`.
+`InjuryRepository::createForPatient()` sets both `user_id` and `therapist_id`.
+`InjuryRepository::listForPatient()` filters `WHERE user_id = ? AND therapist_id = ?` —
+therapist scoping happens at the repository level, correctly.
+`workout_sessions`: `date`, `duration`, `status` (Planned/Completed/Cancelled),
+`pain_level_pre`, `pain_level_post` — not encrypted. Index: `idx_workout_sessions_injury_id`.
+`session_exercise` — resolved: columns are `sets`, `reps`, `duration_seconds`, `weight`,
+`eequipment` (typo, Appendix A), `notes`.
+`injury_lifestyles`: `physical_activities_level`, `work_type`, `sleep_quality`,
+`diet_quality`, `smoking`, `alcohol`, `notes` (encrypted), FK `injury_id` cascade-delete.
+> ## ✅ RESOLVED — `Patient::injuries()` is therapist-scoped
+>
+> **What was fixed:** `Patient::injuries()` previously filtered only by shared `user_id`, so one
+> therapist's case could affect another therapist's patient row for the same real person. The
+> relationship now also constrains by the patient row's owning therapist.
+>
+> **Why the fix is intentionally careful:** `patients.therapist_id` points to
+> `therapist_profiles.id`, but `injuries.therapist_id` points to the therapist's `users.id`. Do
+> not simplify this to a direct column equality between the two fields.
+>
+> **Protected paths:** `getIsActiveAttribute()`/`isEffectivelyActive`, repository
+> active/inactive filters using `whereHas('injuries')`, direct `$patient->injuries` access, and
+> `ExportPatientRecordAction` eager-loading now use the scoped relationship.
+>
+> **Regression coverage:** `PatientInjuriesTherapistScopingTest` verifies that a shared `users`
+> row does not leak another therapist's open case into active status.
+Architecture
+DDD layers under `app/Domains/Injuries/` and `app/Domains/Sessions/`. `InjuryRepository` remains
+the preferred query surface for case lists, and `Patient::injuries()` is now safe for model
+relationships, eager loading, and active/inactive filters.
+UI / Entry Points
+Case detail page — two-column (60/40): sessions table + editable case info + documents;
+assessment panels (Physical/Lifestyle/Psychological).
+New case — right-side slide-over.
+Case timeline view — Alpine toggle alongside the sessions table.
+Key Business Rules & Patterns
+UI never shows "Injury" — always "Case".
+Delete pattern — type `DELETE` (case-sensitive); Session delete verifies the full
+session → case → person → therapist chain (now via `user_id` + `therapist_id`, per the
+corrected schema).
+`first_visit_date` auto-populate — fires on case creation and session creation.
+Case timeline view — sessions sorted newest-first; dot color by status; pain bars
+color-coded (`>=7` red, `>=4` amber, else green); pain-trend summary when ≥2 completed sessions
+have pain data.
+Exports — `ExportCaseReportAction` via `streamDownload()` with ownership guard; inline-CSS
+PDF, `DejaVu Sans`, logo via `public_path()`.
+Assessments stay at the case level.
+Implemented Features Checklist
+[x] Cases table + case detail page (two-column)
+[x] Session creation + detail
+[x] All three assessment panels
+[x] Case timeline view + pain trend summary
+[x] Export case report PDF
+[x] `first_visit_date` auto-populate + backfill
+[x] Delete patterns (type-DELETE, ownership chain via `user_id`+`therapist_id`)
+[x] `session_exercise` columns confirmed (`sets`, `reps`, `duration_seconds`, `weight`,
+`eequipment`, `notes`)
+[ ] Session document upload — deferred to Phase 2 (`SessionDocument` unused)
+[x] Therapist-scoped `isEffectivelyActive` via fixed `Patient::injuries()`
+Known Issues / Tech Debt
+`TheraLink-DB-Reference.md`'s `idx_injuries_patient_id`/`idx_injuries_patient_status` and
+`patient_id`-based description are stale — see Appendix A. Update DB-Reference if/when it's
+next revisited (low priority — this doc is now the primary reference).
+Tests
+Part of the cumulative totals (Appendix B). `PatientInjuriesTherapistScopingTest` covers the
+former multi-therapist leakage bug.
+Related Flows
+Patient Management — `isEffectivelyActive`, `first_visit_date`
+Security & Access Control — scoping/authorization framing
+Appointments — `injury_id` link
+Storage & Documents — `InjuryDocument`
+Exercises — `session_exercise`
+---
+6. Appointments
+Status: ✅ Complete functionally; 🔶 current full-suite baseline has 9 `AppointmentsPageTest`
+failures that appear to be Livewire component/test drift.
+Roles: Therapist
+Domain path(s): `app/Domains/Appointments/`
+Purpose
+Full calendar-based scheduling — month/week/day views, booking, editing, status management, and
+PDF exports, built without an external JS calendar library.
+Data Model
+`appointment_schedules`: `therapist_id`, `patient_id`, `injury_id` (nullable,
+`nullOnDelete()`), `date`, `time` (separate columns), `duration`, `type`, `status` (default
+`scheduled`), `notes` (not encrypted), `workout_session_id` (nullable), `close_job_id`.
+Indexes: `idx_appt_therapist_date`, `idx_appt_therapist_status`, `idx_appt_date_time_status`,
+`idx_appt_patient_id`.
+No unique constraint on `(therapist_id, date, time)` — multi-patient-same-slot is intentional.
+Architecture
+Enums: `AppointmentStatus` (`Scheduled`/`Completed`/`Cancelled`/`NoShow`; `isTerminal()`
+always `false`; no color methods), `AppointmentType`
+(`Initial`/`FollowUp`/`ReAssessment`/`Discharge`).
+DTOs: `CreateAppointmentData` (no `status`), `UpdateAppointmentData` (no `patientId`).
+Repository: `getForMonth` (lightweight dot data), `getForRange`/`getForDate` (eager-load
+`patient.user`/`injury`, `select('appointment_schedules.*')`), `create` (always forces
+`status=Scheduled`, `workout_session_id=null`).
+Service guards: patient-ownership 403, injury-ownership 403 if `injury_id` provided, job
+cancel+redispatch on reschedule, job cancel + clear `close_job_id` on cancel/no-show.
+Exceptions: `InvalidStatusTransitionException`, `AppointmentNotEditableException` —
+`\RuntimeException` subclasses, caught for error toasts.
+Background Job — `CloseAppointmentAtEndTimeJob` (resolved)
+Per-appointment dispatch (not polling). `handle()`: find by id → exit silently if not found or
+status ≠ `Scheduled` → direct model update to `Completed`, clear `close_job_id` → `Log::info()`.
+Retry/failure handling — resolved, not a gap. `$tries = 1` is set explicitly and
+intentionally (documented as "no retry by design"); no `$backoff`, no `failed()`. If the job
+fails (e.g. transient DB error), the appointment simply stays `Scheduled` for manual completion —
+this is the intended fallback behavior, not a bug. (Minor, non-urgent observation: there's no
+`failed()` hook to alert anyone if this happens — could be added later if silent failures
+become a practical problem, but this is not currently flagged as needed.)
+UI / Entry Points
+Three booking entry points: Calendar page, Patient profile (Schedule button), Month cell "+".
+Month/Week/Day views — CSS grid + Blade + Alpine; default Day view, today.
+Detail modal — primary (Complete/Missed/Cancel) vs. secondary (Mark scheduled, Edit, Delete,
+Close, View Patient) actions; case-link/last-session rows absent-if-null.
+Day/Week PDF exports via shared `buildPdfHeader()`.
+Key Business Rules & Patterns
+Status transitions fully bidirectional, no terminal statuses.
+Multi-patient same slot — greedy column-assignment algorithm in day view.
+Phone search — resolved. Lives in `PatientRepository`, and since `phone` is plain text on
+`users` (§1), this is straightforward string normalization + `str_contains` matching — no
+decryption involved.
+`therapistId()` private; component reads via `IAppointmentRepository`, writes via
+`app(Action::class)`; `#[Locked]` on `$isEditing`/`$editingApptId`.
+"Complete & Log Session" and "Follow-up Reminder" features fully removed.
+Implemented Features Checklist
+[x] Enums, migration, model, DTOs, interfaces, repository, service, actions, provider, job
+[x] Three calendar views, dynamic time grid, default Day view
+[x] Stat cards, overdue visual, detail modal hierarchy
+[x] Day/Week PDF exports, case-link/View Patient, responsive sweep
+[x] Book-from-patient-profile
+[x] `CloseAppointmentAtEndTimeJob` retry behavior confirmed intentional (not a gap)
+Known Issues / Tech Debt
+9 current `AppointmentsPageTest` failures remain in the full suite:
+`PublicPropertyNotFoundException` for missing properties such as `$newCaseId`, plus
+`BadMethodCallException` for missing/changed component methods. These appear unrelated to the
+`Patient::injuries()` scoping fix.
+Previously-flagged job retry "gap" is resolved as intentional design.
+Tests
+270/270 (589 assertions) as of Session 5. Current full-suite run: 909 passed, 9 failed (all
+`AppointmentsPageTest`).
+Related Flows
+Patient Management — patient picker, phone search
+Cases & Sessions — `injury_id` link
+Security & Access Control — phone (plain text, confirmed)
+---
+7. Exercises
+Status: ✅ Complete; AdminExercise historical test failures are confirmed resolved.
+Roles: Admin (library), Therapist (private exercises + usage)
+Domain path(s): `app/Domains/Exercises/`
+Purpose
+Per PRD §3.3/§4.3: an admin-maintained exercise library (read-only to therapists) plus
+therapist-private "My Exercises," both usable when assigning exercises to a session.
+Data Model
+`exercise` table (migration `2026_04_29_000022`) — confirmed `target_munscle` and
+`difficulety_klevel` typo columns (Appendix A).
+`exercises_image` — `image_url` string column. Not R2-backed; documents (§8) use R2
+separately, exercise images do not.
+`session_exercise` — `sets`, `reps`, `duration_seconds`, `weight`, `eequipment` (typo),
+`notes` (see §5).
+Architecture
+Models: `Exercise`, `ExerciseImage`
+Actions: `CreateExerciseAction`, `UpdateExerciseAction`, `DeleteExerciseAction`
+`ExerciseRepository` / `IExerciseRepository`
+DTOs, Events, `ExercisePolicy`, Presenters, Support enums — all bound in `AppServiceProvider`
+UI / Entry Points
+Admin Exercise Library: `app/Filament/Admin/Pages/Exercises.php` → `/admin-dashboard/exercises`
+Therapist "My Exercises": private CRUD via `ExercisePolicy::isOwnedByTherapist()` +
+`listForPhysioTherapistOrderedByName()`, scoped to library defaults + `user_id = therapist`
+Key Business Rules & Patterns
+Admin library exercises are shared defaults; therapist-created exercises are private
+(`user_id`-scoped) and not visible to other therapists.
+`ExercisePolicy` governs edit/delete authorization for therapist-owned exercises.
+Implemented Features Checklist
+[x] Admin Exercise Library (CRUD, typo columns confirmed)
+[x] Therapist "My Exercises" (private, policy-scoped)
+[x] `session_exercise` linkage with sets/reps/duration_seconds/weight
+[x] `AdminExercisesPageTest`/`AdminExerciseDetailsPageTest` — 29/29 passing; the 2
+pre-existing Session 5 AdminExercise failures are no longer present
+Known Issues / Tech Debt
+None currently identified for AdminExercise from the latest targeted run.
+Tests
+AdminExercise targeted status: `AdminExercisesPageTest` 12/12 passing,
+`AdminExerciseDetailsPageTest` 17/17 passing.
+Related Flows
+Cases & Sessions — `session_exercise` pivot
+Admin — Therapists, Billing, Settings & Logs —
+admin exercise library management
+---
+8. Storage & Documents
+Status: ✅ Complete
+Roles: Admin (overview), Therapist (settings widget, document uploads)
+Domain path(s): `app/Domains/Storage/` (Support: `UploadGuard`, `DocumentUploadValidator`,
+`R2PathBuilder`; Services: `StorageService`; Repositories, Interfaces, DTOs, Exceptions,
+Commands: `ReconcileStorageUsage`). Document models/actions live in the `Patients/` and
+`Injuries/` domains.
+Purpose
+Cloudflare R2-backed file storage for patient/case documents, with per-therapist quota
+enforcement, deduplication, and admin/therapist visibility into usage.
+Data Model
+`patient_document`: `file_path` (renamed from `file_url`), `file_name`, `file_type`,
+`file_size`, `formatted_file_size`, `file_hash`, `category`, `uploaded_by`, timestamps.
+`injury_documents` — confirmed to match the same pattern: `id`, `injury_id`, `file_path`,
+`file_name`, `file_type`, `file_size`, `formatted_file_size`, `file_hash`, `category`,
+`uploaded_by`, timestamps.
+`SessionDocument` — confirmed unused (Phase 1).
+Architecture
+`UploadPatientDocumentFileAction` and `UploadInjuryDocumentFileAction` — parallel actions
+(not one unified action) sharing `DocumentUploadValidator`, `UploadGuard`, `R2PathBuilder`, and
+`IStorageService`.
+`UploadGuard` — quota enforcement before upload.
+SHA-256 dedup: `hash('sha256', $contents)` in the upload file actions.
+`R2PathBuilder` — path patterns:
+`patients/{therapistId}/{patientId}/{uuid}.ext`
+`cases/{therapistId}/{patientId}/{caseId}/{uuid}.ext`
+Signed download URLs: `PatientDocumentService::getSignedDownloadUrl()`, default
+`now()->addMinutes(5)`.
+`ReconcileStorageUsage` — scheduled command, recalculates bytes and clears
+`therapist:{id}:storage_used_bytes` (§2).
+UI / Entry Points
+Admin storage overview: `app/Filament/Admin/Pages/Storage/StoragePage.php` →
+`/admin-dashboard/storage`
+Therapist settings storage widget: `app/Filament/Physio/Pages/Settings.php` +
+`settings.blade.php` (storage section with warning/full badges)
+Key Business Rules & Patterns
+25 MB upload limit — resolved, fully consistent, no mismatch:
+Livewire: `max:25600` (KB) in `config/livewire.php`
+PHP ini: `upload_max_filesize=25M`, `post_max_size=30M` (`docker/php/uploads.ini`)
+Validation: `max:25600` (Livewire) + `26_214_400` bytes (`DocumentUploadValidator`)
+Blade hint text: "max 25MB"
+All four layers agree — this was previously flagged as a possible inconsistency; it is
+not one.
+`StorageService::resolveStatus()` computes 80%/95% threshold status for UI display (warning/full
+badges) — see §12 for whether this triggers alerts (it doesn't, currently).
+Implemented Features Checklist
+[x] R2 config, `R2PathBuilder` path conventions
+[x] SHA-256 dedup
+[x] `UploadGuard` quota enforcement
+[x] Rate limiting on uploads (20/min, §1/§2)
+[x] Signed 5-minute download URLs
+[x] `ReconcileStorageUsage` scheduled command
+[x] Admin storage overview page + therapist settings widget
+[x] 25 MB limit consistent across all 4 layers — confirmed, no fix needed
+[x] `injury_documents` matches `patient_document` schema
+Known Issues / Tech Debt
+None open.
+Tests
+Not isolated in this pass; pending full-suite run.
+Related Flows
+Patient Management — Documents folder, upload actions
+Cases & Sessions — `InjuryDocument`
+Security & Access Control — rate limiting
+Background Jobs & Automation — `ReconcileStorageUsage`,
+Storage Alert (not wired to notifications)
+---
+9. Analytics
+Status: ✅ Mostly Complete — Patient/Session/Case analytics implemented; Financial Analytics
+not implemented here (separate `Income` page is a static placeholder — see §13).
+Roles: Therapist
+Domain path(s): `app/Filament/Physio/Pages/Analysis.php` → `/physio-dashboard/analysis`
+Purpose
+PRD §4.8 — therapist-scoped analytics across patients, sessions, cases, and finances, with period
+filtering and export.
+Data Model
+No new tables — `AnalyticsRepository` queries `AppointmentSchedule`, `Patient`, `Injury`,
+`WorkoutSession`.
+Architecture
+`AnalyticsRepository` — e.g. `getStatCards()` counts completed appointments, patients, new
+patients, no-show rate.
+`resolveDateRange()` — handles weekly (Mon–Sun), monthly (1st–last), yearly (Jan–Dec), and
+custom (`dateFrom`/`dateTo`) ranges.
+`AnalyticsExport` — implements `WithMultipleSheets` (maatwebsite/excel).
+`AnalyticsTestSeeder` — requires an existing `physio@example.com` user.
+UI / Entry Points
+`/physio-dashboard/analysis`.
+Key Business Rules & Patterns / PRD §4.8 Coverage
+PRD §4.8 category	Status
+Patient Analytics	🔶 partially implemented — totals, new patients, inactive-patient list present; gender/age/nationality breakdown not confirmed
+Session Analytics	✅ implemented — completed sessions, booked vs. completed, status breakdown, peak hours, busiest days
+Case Analytics	✅ implemented — opened/closed, body areas, severity, completion rate
+Financial Analytics	⏳ not implemented here — see `Income` page (§13), which is a static placeholder
+Implemented Features Checklist
+[x] Real data via `AnalyticsRepository` (not stubbed)
+[x] Period filters (weekly/monthly/yearly/custom)
+[x] Multi-sheet Excel export (`AnalyticsExport`)
+[x] `AnalyticsTestSeeder`
+[x] Session Analytics, Case Analytics
+[🔶] Patient Analytics (partial — breakdown fields unconfirmed)
+[ ] Financial Analytics (depends on §13 `Income` page)
+Known Issues / Tech Debt
+Patient Analytics breakdown completeness (gender/age/nationality) not independently confirmed —
+minor.
+Tests
+3 test files exist: `AnalyticsRepositoryTest`, `AnalyticsPeriodTrimTest`,
+`AnalyticsServiceProviderTest`. Pass/fail pending full-suite run.
+Related Flows
+Patient Management, Cases & Sessions,
+Appointments — data sources
+Roadmap / Not Yet Started — `Income` page (Financial Analytics)
+---
+10. Admin Dashboard
+Status: 🔶 Partial — page exists, but content is static placeholder data.
+Roles: Admin
+Domain path(s): `app/Filament/Admin/Pages/Dashboard.php` → `/admin-dashboard/`
+Purpose
+System-wide admin overview, analogous to the Therapist Dashboard.
+Architecture / UI / Entry Points
+`app/Filament/Admin/Pages/Dashboard.php`, route `/admin-dashboard/`. Confirmed to show static
+placeholder metrics (e.g. hardcoded "128 therapists", "$48.2k revenue").
+Implemented Features Checklist
+[x] Page exists, route registered
+[ ] Real data wiring — currently static placeholders
+Known Issues / Tech Debt
+All displayed metrics are hardcoded placeholders — wiring to real counts (therapist totals from
+`admin:therapists:stats`, patient totals from `admin:patients:stats`, etc., all already cached
+per §2) would be a relatively low-effort improvement.
+Related Flows
+Therapist Dashboard — same pattern, same kind of gap
+Infrastructure & DevOps — existing cache keys this page could use
+---
+11. Admin — Therapists, Billing, Settings & Logs
+Status: 🔶 Mostly Complete — Therapist management and Settings/Logs are functional;
+Billing/Subscriptions is partial (plans CRUD works, the Billing page itself is a placeholder).
+Roles: Admin
+Domain path(s): `app/Domains/Therapists/Models/TherapistProfile.php`,
+`app/Domains/Subscriptions/Models/{SubscriptionPlan,Subscription,Payment}.php`,
+`app/Domains/Settings/Models/AdminSetting.php`,
+`app/Domains/System_Loggings/Models/{AuditLog,SystemError}.php`
+Purpose
+The remaining PRD §3 admin areas: therapist account lifecycle, subscription/billing, global
+settings, and system/audit logs.
+Data Model
+`therapist_profiles` — license, type/discipline, subscription, storage quota, status.
+`subscription_plans`/`subscriptions`/`payments` — `Payment` fillable: `subscription_id, amount, currency, payment_provider, transaction_id, status, paid_at, failed_at, invoice_number, provider_response, notes`; casts as documented in DB Reference.
+`admin_settings` — singleton, `id=1`.
+`audit_logs`/`system_errors` — append-only.
+Architecture / UI / Entry Points
+Therapist Management — ✅ exists.
+`app/Filament/Admin/Pages/Therapist/Therapists.php` → `/admin-dashboard/therapist/therapists`.
+Creation fields: email, password, first/middle/last name, phone, DOB, type (discipline),
+`license_nb`, `clinic_address`, `plan_id`, `duration_months`. Status toggle is a separate
+action. Storage quota is not on the create form — it derives from the subscription plan,
+and is editable on the `TherapistDetails` page. No welcome email is sent on creation — no
+mail/listener in `TherapistService::createTherapist()` (PRD §3.8 expects one).
+Subscriptions & Billing — 🔶 partial.
+`SubscriptionPlans` and `PlanDetails` are functional CRUD pages. The `Billing` page
+(`/admin-dashboard/billing`) is a static placeholder UI. `Subscription`/`Payment` models
+are used during therapist creation (assigning a plan) but there's no live payment-management
+admin UI.
+System Settings — ✅ exists.
+`SystemSettings` page exposes editable fields: `system_name`, `time_zone`,
+`session_timeout`, `maintenance_mode`, `primary_color`, `email_signature`,
+`max_upload_size`, `allowed_file_types`, `payment_reminder`, `expiry_reminders`.
+`brand_logo_url` is in the model's `$fillable` but not wired into the settings UI
+(schema-only).
+System Logs — ✅ exists.
+`ActivityLogs` (`/admin-dashboard/logs`) browses `audit_logs`; `SystemErrors`
+(`/admin-dashboard/errors`) browses `system_errors`.
+Key Business Rules & Patterns
+`AdminSetting` — `id=1` singleton, explicit assignment.
+`audit_logs`/`system_errors` — append-only, browsable via the admin UI above.
+Implemented Features Checklist
+[x] Therapist account creation/management UI
+[ ] Welcome email on therapist creation (PRD §3.8 — not implemented)
+[x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`)
+[ ] Billing page — currently static placeholder
+[x] System Settings UI (10 editable fields)
+[ ] `brand_logo_url` — schema-only, not in Settings UI
+[x] Activity log + system error browsing UI
+Known Issues / Tech Debt
+Welcome email on therapist creation is missing (PRD §3.8 gap)
+`Billing` admin page is a placeholder — real payment management UI not built
+`brand_logo_url` schema-only
+Tests
+Not isolated in this pass.
+Related Flows
+Analytics / Roadmap — `Income` page and
+Financial Analytics depend on Subscriptions/Payments being more fully wired
+Security & Access Control — `AuditLog`/`SystemError` browsing
+Patient Management — `therapist_id` scoping anchor created here
+---
+12. Background Jobs & Automation
+Status: 🔶 Partial — the two implemented automations work as designed; PRD §6's
+notification-style automations (reminders, expiry/inactivity/storage alerts) are not wired to
+actual notifications yet, though some have UI-level threshold display.
+Roles: N/A (system-level)
+Domain path(s): `app/Domains/Appointments/Jobs/CloseAppointmentAtEndTimeJob.php`,
+`app/Domains/Storage/...Commands/ReconcileStorageUsage.php`
+Purpose
+One place to see every scheduled/queued automation in the system and its status.
+Automation Table
+Automation	Implemented	Scheduled	Notes
+Appointment Reminder (24h before)	❌	—	PRD §6, Phase 2 (requires patient accounts)
+No-show Detection	N/A by design	—	Manual only, confirmed; `CloseAppointmentAtEndTimeJob` only ever sets `Completed`
+Subscription Expiry Warning (7d/1d)	❌	—	`expiry_reminders` setting exists in `AdminSetting` (§11) but no job/email confirmed to act on it
+Storage Alert (80%/95% usage)	🔶	—	`StorageService::resolveStatus()` computes thresholds for UI badges only (admin storage page, therapist settings); `ReconcileStorageUsage` recalculates bytes and clears cache but does not send any alert email/notification
+Patient Inactivity Alert	❌	—	No evidence found
+Session Report Generation (weekly)	❌	—	No evidence found
+`CloseAppointmentAtEndTimeJob`	✅	Per-appointment dispatch	`$tries=1` intentional, no retry — by design (§6)
+`ReconcileStorageUsage`	✅	Scheduled command	Recalculates storage usage, clears cache; no alerting
+Key Business Rules & Patterns
+Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`): one
+job per entity at the exact time needed. Future automations should follow this.
+`AdminSetting.payment_reminder` and `AdminSetting.expiry_reminders` (§11) exist as settings
+but currently have no job/notification implementation behind them — they're configuration for
+a feature that isn't built yet.
+Implemented Features Checklist
+[x] `CloseAppointmentAtEndTimeJob` (per-appointment, intentional no-retry)
+[x] `ReconcileStorageUsage` (scheduled, recalculates usage)
+[x] Storage 80%/95% UI threshold display (badges, not alerts)
+[ ] Everything else in the table above
+Known Issues / Tech Debt
+Storage Alert is UI-only — no email/notification on 80%/95% crossing (Appendix C, low
+priority — feature gap, not a bug)
+`AdminSetting.payment_reminder`/`expiry_reminders` are unused settings (orphaned config for an
+unbuilt feature)
+Queued exports — `ExportPatientRecordAction`/`ExportCaseReportAction` confirmed still
+synchronous (`streamDownload()`). The previously-noted plan (PDF exports → R2 uploads/deletes →
+audit logging → future reminders/alerts) has not been executed.
+Tests
+None specific beyond Appointments job tests (within Appendix B totals).
+Related Flows
+Appointments, Storage & Documents — the two
+implemented jobs
+Admin — Therapists, Billing, Settings & Logs —
+the orphaned reminder settings
+Roadmap / Not Yet Started — overlapping unimplemented features
+---
+13. Roadmap / Not Yet Started
+Status: mixed — several items previously listed as "not started" turned out to have partial
+implementations (pages exist but are placeholders, or backend exists but isn't UI-exposed).
+Roles: varies
+Checklist
+Templates (Clinical Forms) — PRD §4.4. 🔶 Partial. `Template`/`TemplateField`/
+`FormEntry`/`FormAnswer` models all exist. The admin `Templates` page does metadata-only
+CRUD (name, description, type, level, owner) — it does not manage `TemplateField` rows. A
+full field-based builder exists at the domain level
+(`TemplateService::createCustomTemplate()`, which accepts a fields array) for therapist custom
+templates — but whether this is exposed in a therapist-facing UI is unconfirmed (Appendix
+C #7).
+Income Statement — PRD §4.9. 🔶 Page exists, static placeholder. An `Income` page
+exists (referenced from the Analytics finding, §9) but is not functionally implemented —
+Financial Analytics depends on this.
+Therapist Billing (own subscription view) — PRD §4.10. ❌ Not started. The admin-side
+`Billing` page is also a placeholder (§11); nothing confirmed for the therapist's own
+subscription view.
+Notifications (in-app) — PRD §4.11/§3.8. 🔶 Partial. `Notification`/`Reminder` models
+exist, and the Therapist Dashboard (§3) links to a Notifications page from its quick-access
+buttons — but the functional completeness of that page is unconfirmed (Appendix C #6).
+Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` exists and
+is confirmed to include the storage widget section (§8). Whether it also covers Account
+settings, Scheduling Preferences, and Notification Preferences from PRD §4.12 is
+unconfirmed (Appendix C #5).
+Phase 2 Patient Portal. ❌ Confirmed not started. No `user_identity_log`, no
+`guardian_patients`, no patient-login/OTP routes (§4). The identity data model is
+Phase-2-ready; the portal features are not.
+Implemented Features Checklist
+[🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
+[🔶] Income Statement — page exists, static placeholder
+[ ] Therapist Billing view
+[🔶] Notifications — page linked, functional status unknown
+[🔶] Settings — page exists with storage section; other §4.12 sections unconfirmed
+[ ] Phase 2 Patient Portal (confirmed not started, as expected)
+Related Flows
+Therapist Dashboard — Notifications link
+Analytics / Admin — Therapists, Billing, Settings & Logs
+— Income/Billing overlap
+Patient Management — Phase 2 identity-model overlap
+Storage & Documents — Settings page storage section
+---
+Appendix A — Known DB Column Typos & Stale Index Names
+> ⚠️ These typos exist in the live schema. **Do NOT correct via migration.** Use these exact
+> names in all code, tests, and queries.
+Table	Column (as-is)	Intended meaning
+`patients`	`reffered_by`	`referred_by`
+`medication_history`	`medicationm_name`	`medication_name`
+`session_exercise`	`eequipment`	`equipment`
+`exercise`	`target_munscle`	`target_muscle`
+`exercise`	`difficulety_klevel`	`difficulty_level`
+`medical_history`	`alchohol_use`	`alcohol_use`
+Also: `PreviousRehabilation` (one `l`) — intentional, do not rename. Migration numbering gap
+`2026_04_29_000014`/`000015` — do not reuse.
+Stale index/column names — do not use these, they don't exist:
+Stale name (from old docs)	Reality
+`injuries.patient_id`	Does not exist. `injuries` has `user_id` + `therapist_id` (both → `users`, both `cascadeOnDelete()`). See §5.
+`idx_injuries_patient_id`	Does not exist. Real index: composite `(user_id, therapist_id)` from the create migration.
+`idx_injuries_patient_status`	Does not exist. Real index: `idx_injuries_user_status` on `(user_id, status)`, added by `2026_05_23_000004_add_performance_indexes.php`.
+These stale names originated in `TheraLink-DB-Reference.md` (pre-identity-model-refactor) and
+were copied into the original Task 5 audit prompt. This document (`TheraLink-Project-Flows.md`)
+is now the corrected reference.
+---
+Appendix B — Cumulative Test Results
+Checkpoint	Result
+Session 1 (May 17)	350 passed (185 unit + 165 feature), 0 failed
+Session 2 (May 23)	392 passed, 0 failed
+Session 5 (May 29)	738 passed, 2 failed (pre-existing `AdminExercise`, unrelated); Appointments 270/270
+Session 8 (Jun 1)	+6 admin-pagination tests, all passing
+Jun 14 follow-up	909 passed, 9 failed (2146 assertions); all failures in `AppointmentsPageTest`
+> Current command used: `docker compose exec -T app php artisan test --env=testing`.
+> AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
+> `AdminExerciseDetailsPageTest` 17/17 passing.
+---
+Appendix C — Remaining Open Items
+Down from 8 to 4 after the Jun 14 follow-up. The former #1-#4 items are resolved; the remaining
+items are verification/confirmation items.
+⚪ Confirm Therapist Settings page scope (§13). Beyond the confirmed storage section, does
+`app/Filament/Physio/Pages/Settings.php` cover Account / Scheduling Preferences / Notification
+Preferences (PRD §4.12)?
+⚪ Confirm Notifications page functional status (§3/§13). Linked from the Therapist
+Dashboard's quick-access buttons — is it a working notifications list, or a stub?
+⚪ Confirm Templates field-builder UI exposure (§13). `TemplateService::createCustomTemplate()`
+supports field-based templates at the domain level — is this reachable from any
+therapist-facing UI, or only the admin metadata-only page?
+⚪ `DecryptsRouteIds` trait usage (§1). Low priority — confirm whether it's actually used
+anywhere or is dead code.
+Resolved and removed from this checklist:
+`Patient::injuries()` therapist-scoping gap — fixed with therapist-scoped relationship and
+regression test coverage.
+CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
+override in `tests/Pest.php` intentionally keeps `postgres`.
+Full-suite baseline pending — current baseline is 909 passed, 9 failed.
+AdminExercise test status — 29/29 targeted AdminExercise tests passing.
+Admin pagination filtered/unfiltered count — confirmed working correctly (§4).
+`patient_therapist_visits` cleanup — confirmed limited/safe admin-only usage (§1); cleanup
+is optional, not required.

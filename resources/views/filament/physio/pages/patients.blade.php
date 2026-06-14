@@ -59,9 +59,10 @@
             of the current All/Active/Inactive pill or search term.
 
             Counts come from computed properties on PatientsList:
-              - $totalCount    → getTotalCountProperty (already used by
-                                 the pagination footer; honours the
-                                 active table filters)
+              - $totalCount    → getTotalCountProperty (filtered row count;
+                                 honours the active table filters)
+              - Pagination footer uses $activeCount (Redis-cached active
+                caseload only — matches stat card intent)
               - $activeCount   → getActiveCountProperty (cached via
                                  PatientRepository::countActiveForTherapist)
               - $inactiveCount → getInactiveCountProperty (cached via
@@ -206,7 +207,7 @@
         </div>
 
         <div class="physio-patients-table-card tl-loading-table-anchor">
-            <x-loading.table-overlay target="search,statusFilter,previousPage,nextPage" />
+            <x-loading.table-overlay target="search,statusFilter,prevPage,previousPage,nextPage" />
 
             {{-- Desktop / tablet table — hidden on mobile.
                  The toggle lives on the <table> itself (per the patients-section
@@ -290,11 +291,21 @@
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--status">
                                     @if ($patient->is_active)
-                                        <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:500; padding:2px 10px; border-radius:99px; letter-spacing:.04em; white-space:nowrap;">
+                                        <span style="
+                                            display:inline-flex;align-items:center;gap:5px;
+                                            padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                            background:#d1fae5;color:#065f46;
+                                        ">
+                                            <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
                                             Active
                                         </span>
                                     @else
-                                        <span style="background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:500; padding:2px 10px; border-radius:99px; letter-spacing:.04em; white-space:nowrap;">
+                                        <span style="
+                                            display:inline-flex;align-items:center;gap:5px;
+                                            padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                            background:#f3f4f6;color:#6b7280;
+                                        ">
+                                            <span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
                                             Inactive
                                         </span>
                                     @endif
@@ -364,9 +375,23 @@
                                 <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $patient->phone }}</p>
                             </div>
                             @if ($patient->is_active)
-                                <span class="flex-shrink-0 inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 uppercase tracking-wider">Active</span>
+                                <span style="
+                                    display:inline-flex;align-items:center;gap:5px;
+                                    padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                    background:#d1fae5;color:#065f46;
+                                " class="flex-shrink-0">
+                                    <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+                                    Active
+                                </span>
                             @else
-                                <span class="flex-shrink-0 inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 uppercase tracking-wider">Inactive</span>
+                                <span style="
+                                    display:inline-flex;align-items:center;gap:5px;
+                                    padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
+                                    background:#f3f4f6;color:#6b7280;
+                                " class="flex-shrink-0">
+                                    <span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
+                                    Inactive
+                                </span>
                             @endif
                         </div>
                         <a href="{{ $profileUrlM }}" class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium text-blue-700 border border-blue-200 rounded-lg bg-white hover:bg-blue-50 transition-colors">
@@ -393,73 +418,18 @@
                 @endforelse
             </div>
 
-            {{--
-                Cursor pagination footer. CursorPaginator has NO concept of
-                total rows or a current page number (the whole point — it
-                trades that for O(log n) page seeks at any depth), so the
-                footer composes its own "from–to of total" line from:
-                  • $this->offset       — (currentPage - 1) * PER_PAGE
-                  • $this->patients     — the current page of rows
-                  • $this->totalCount   — separate COUNT(*) memoised for
-                                          the render via getTotalCountProperty
-                The footer renders whenever there is at least one matching
-                row, even when there's only one page (so the user always
-                sees "Showing 1–7 of 7 patients"). Prev/Next buttons render
-                independently based on the cursors actually available.
-
-                Buttons use wire:click — NOT href + wire:navigate. An <a>
-                with $patients->nextPageUrl() embedded the encoded cursor
-                into a path Laravel resolves against the *current* request
-                URL, which inside a Livewire update is already
-                `/physio-dashboard/patients`. Result: a doubled path
-                (`/physio-dashboard/physio-dashboard/patients?cursor=...`)
-                and a 404. The wire:click handlers update the component's
-                $cursor property in place; no URL is ever generated and
-                no navigation is triggered.
-            --}}
-            @if ($this->totalCount > 0)
-                @php
-                    $from = $this->offset + 1;
-                    $to = min($this->offset + $this->patients->count(), $this->totalCount);
-                @endphp
-                <div class="physio-patients-pagination flex! flex-col md:flex-row items-stretch! md:items-center! gap-3 md:gap-0" style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid #f3f4f6;">
-                    <span class="text-center md:text-left" style="font-size:12px; color:#9ca3af;">
-                        Showing {{ number_format($from) }}–{{ number_format($to) }}
-                        of {{ number_format($this->totalCount) }}
-                        {{ $this->totalCount === 1 ? 'patient' : 'patients' }}
-                        <span style="color:#d1d5db; margin:0 4px;">·</span>
-                        Page {{ number_format($this->currentPage) }} of {{ number_format($this->totalPages) }}
-                    </span>
-
-                    <div class="justify-center md:justify-end" style="display:flex; gap:8px; align-items:center;">
-                        @if ($this->patients->previousCursor())
-                            <button
-                                type="button"
-                                wire:click="previousPage('{{ $this->patients->previousCursor()->encode() }}')"
-                                wire:loading.attr="disabled"
-                                style="font-size:12px; font-weight:500; padding:6px 16px; border:1px solid #e5e7eb; border-radius:8px; color:#374151; background:#ffffff; cursor:pointer; transition:border-color .15s ease;"
-                                onmouseover="this.style.borderColor='#d1d5db'"
-                                onmouseout="this.style.borderColor='#e5e7eb'"
-                            >
-                                ← Previous
-                            </button>
-                        @endif
-
-                        @if ($this->patients->nextCursor())
-                            <button
-                                type="button"
-                                wire:click="nextPage('{{ $this->patients->nextCursor()->encode() }}')"
-                                wire:loading.attr="disabled"
-                                style="font-size:12px; font-weight:500; padding:6px 16px; border:1px solid #e5e7eb; border-radius:8px; color:#374151; background:#ffffff; cursor:pointer; transition:border-color .15s ease;"
-                                onmouseover="this.style.borderColor='#d1d5db'"
-                                onmouseout="this.style.borderColor='#e5e7eb'"
-                            >
-                                Next →
-                            </button>
-                        @endif
-                    </div>
-                </div>
-            @endif
+            <x-ui.pagination-footer
+                :total="$this->activeCount"
+                :per-page="20"
+                :current-page="$this->currentPage"
+                :has-more="$this->patients->hasMorePages()"
+                :has-prev="$this->patients->previousCursor() !== null"
+                :next-cursor="$this->patients->nextCursor()?->encode() ?? ''"
+                :prev-cursor="$this->patients->previousCursor()?->encode() ?? ''"
+                on-next="nextPage"
+                on-prev="prevPage"
+                label="patients"
+            />
         </div>
 
         {{--

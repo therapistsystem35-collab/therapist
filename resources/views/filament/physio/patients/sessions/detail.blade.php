@@ -276,8 +276,6 @@
 
   </div>
 
-  @include('filament.physio.partials.assessments.section')
-
   {{-- EXERCISES CARD --}}
   <div style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; overflow:hidden; margin-bottom:12px;">

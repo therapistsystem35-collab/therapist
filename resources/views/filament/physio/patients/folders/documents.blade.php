@@ -1,35 +1,29 @@
+@php
+    $docFileIcon = static function (?string $type, ?string $name = null): array {
+        $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
+        if ($ext === 'pdf') {
+            return ['ti-file-type-pdf', '#dc2626'];
+        }
+        if (in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
+            return ['ti-photo', '#2563eb'];
+        }
+        return ['ti-file', '#9ca3af'];
+    };
+@endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
-     x-data="{
-         toast: false,
-         toastMsg: '',
-         toastError: false,
-         saveDocumentEditSubmitting: false,
-         uploadDocumentSubmitting: false,
-         runWire(flag, callback) {
-             return window.tlRunWire(this, flag, callback);
-         },
-     }"
-     @notify.window="toastMsg = $event.detail.message; toastError = !!$event.detail.error; toast = true;
-       clearTimeout(window.__docToast);
-       window.__docToast = setTimeout(() => toast = false, 3000)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDocuments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDocuments.css')) }}">
+<div class="doc-page p-4! md:px-8! md:py-4!">
+  @include('filament.shared.notify-toast')
+
   @if(session('error'))
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      window.dispatchEvent(new CustomEvent('notify', { detail: { message: @js(session('error')), error: true } }));
+      window.dispatchEvent(new CustomEvent('notify', { detail: { message: @js(session('error')), type: 'error' } }));
     });
   </script>
   @endif
-
-  <div x-show="toast" x-cloak
-       style="position:fixed; top:20px; right:20px; z-index:100;
-              color:#fff; font-size:13px;
-              padding:10px 16px; border-radius:8px;
-              box-shadow:0 4px 12px rgba(0,0,0,0.15);"
-       :style="toastError ? 'background:#dc2626;' : 'background:#16a34a;'"
-       x-text="toastMsg">
-  </div>
 
   <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
     <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
@@ -46,8 +40,7 @@
     Documents
   </p>
 
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; overflow:hidden;">
+  <div class="doc-card">
 
     <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-3 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center;
                 padding:16px 24px; border-bottom:1px solid #f3f4f6;">
@@ -91,7 +84,7 @@
             @enderror
 
             <p style="font-size:11px; color:#9ca3af; margin-top:4px;">
-              PDF, JPG, PNG — max 10MB
+              PDF, JPG, PNG — max 25MB
             </p>
           </x-loading.upload-progress>
         </div>
@@ -105,13 +98,13 @@
                    padding:9px 12px; font-size:13px; background:#ffffff;
                    outline:none; box-sizing:border-box;">
             <option value="">— Select category —</option>
-            <option value="MRI">MRI</option>
-            <option value="X-Ray">X-Ray</option>
-            <option value="Scan">Scan</option>
-            <option value="Referral Letter">Referral Letter</option>
-            <option value="Insurance">Insurance</option>
-            <option value="Lab Results">Lab Results</option>
-            <option value="Report">Report</option>
+            <option value="X-ray">X-ray</option>
+            <option value="MRI / CT scan">MRI / CT scan</option>
+            <option value="Lab result">Lab result</option>
+            <option value="Referral letter">Referral letter</option>
+            <option value="Insurance document">Insurance document</option>
+            <option value="Consent form">Consent form</option>
+            <option value="Progress report">Progress report</option>
             <option value="Other">Other</option>
           </select>
         </div>
@@ -126,26 +119,24 @@
           Cancel
         </button>
         <button type="button"
-                x-bind:disabled="uploadDocumentSubmitting"
-                x-on:click="runWire('uploadDocumentSubmitting', () => $wire.uploadDocument())"
+                wire:click="uploadDocument"
+                wire:loading.attr="disabled"
+                wire:target="uploadFile, uploadDocument"
           class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
           style="font-size:13px; font-weight:500; color:#ffffff;
                  background:#185FA5; border:none; border-radius:8px;
                  padding:8px 20px; cursor:pointer;">
-          <x-loading.busy-button alpine-busy="uploadDocumentSubmitting" idle-label="Upload" busy-label="Uploading…" />
+          <x-loading.busy-button wire-target="uploadDocument" idle-label="Upload" busy-label="Uploading…" />
         </button>
       </div>
     </div>
     @endif
 
     @if($documents->count() > 0)
-    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
+    <table class="doc-table hidden md:table" style="width:100%; border-collapse:collapse;">
       <thead>
-        <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 24px; text-align:left;">
-            File name
-          </th>
+        <tr>
+          <th style="padding-left:24px;">File name</th>
           <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
                      letter-spacing:0.05em; padding:10px 12px; text-align:left;">
             Category
@@ -177,7 +168,7 @@
             </td>
             <td style="padding:12px 24px;">
               <div style="display:flex; gap:6px;">
-                <button wire:click="deleteDocument"
+                <button wire:click="deleteDocument({{ $document->id }})"
                   style="font-size:11px; color:#ffffff; background:#dc2626;
                          border:none; border-radius:6px;
                          padding:4px 10px; cursor:pointer;">
@@ -216,13 +207,13 @@
                        padding:6px 10px; font-size:13px; background:#ffffff;
                        outline:none; box-sizing:border-box;">
                 <option value="">— No category —</option>
-                <option value="MRI">MRI</option>
-                <option value="X-Ray">X-Ray</option>
-                <option value="Scan">Scan</option>
-                <option value="Referral Letter">Referral Letter</option>
-                <option value="Insurance">Insurance</option>
-                <option value="Lab Results">Lab Results</option>
-                <option value="Report">Report</option>
+                <option value="X-ray">X-ray</option>
+                <option value="MRI / CT scan">MRI / CT scan</option>
+                <option value="Lab result">Lab result</option>
+                <option value="Referral letter">Referral letter</option>
+                <option value="Insurance document">Insurance document</option>
+                <option value="Consent form">Consent form</option>
+                <option value="Progress report">Progress report</option>
                 <option value="Other">Other</option>
               </select>
               @error('editCategory')
@@ -241,12 +232,13 @@
             <td style="padding:14px 24px;">
               <div style="display:flex; gap:8px; align-items:center;">
                 <button type="button"
-                        x-bind:disabled="saveDocumentEditSubmitting"
-                        x-on:click="runWire('saveDocumentEditSubmitting', () => $wire.saveDocumentEdit())"
+                        wire:click="saveDocumentEdit"
+                        wire:loading.attr="disabled"
+                        wire:target="saveDocumentEdit"
                   style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
                          padding:4px 10px; background:#185FA5; color:#ffffff;
                          cursor:pointer;">
-                  <x-loading.busy-button alpine-busy="saveDocumentEditSubmitting" idle-label="Save" busy-label="Saving…" />
+                  <x-loading.busy-button wire-target="saveDocumentEdit" idle-label="Save" busy-label="Saving…" />
                 </button>
                 <button type="button" wire:click="cancelEditDocument"
                   style="font-size:11px; color:#6b7280; background:none;
@@ -261,12 +253,9 @@
               onmouseover="this.style.background='#f9fafb'"
               onmouseout="this.style.background='transparent'">
             <td style="padding:14px 24px;">
+              @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
               <div style="display:flex; align-items:center; gap:10px;">
-                @if(in_array(strtolower($document->file_type), ['jpg','jpeg','png']))
-                  <span style="font-size:18px;">🖼️</span>
-                @else
-                  <span style="font-size:18px;">📄</span>
-                @endif
+                <i class="ti {{ $docIcon }}" style="font-size:20px; color:{{ $docIconColor }}; flex-shrink:0;" aria-hidden="true"></i>
                 <p style="font-size:13px; font-weight:500; color:#111827; margin:0;">
                   {{ $document->file_name ?? 'Unknown' }}
                 </p>
@@ -324,7 +313,7 @@
           <div class="p-4 bg-red-50 flex flex-col gap-3">
             <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.</p>
             <div class="flex gap-2">
-              <button wire:click="deleteDocument" class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626;">Delete</button>
+              <button wire:click="deleteDocument({{ $document->id }})" class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626;">Delete</button>
               <button wire:click="cancelDelete" class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
             </div>
           </div>
@@ -338,21 +327,22 @@
             @error('editFileName')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
             <select wire:model="editCategory" style="border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:13px; background:#ffffff; outline:none;">
               <option value="">— No category —</option>
-              <option value="MRI">MRI</option>
-              <option value="X-Ray">X-Ray</option>
-              <option value="Scan">Scan</option>
-              <option value="Referral Letter">Referral Letter</option>
-              <option value="Insurance">Insurance</option>
-              <option value="Lab Results">Lab Results</option>
-              <option value="Report">Report</option>
+              <option value="X-ray">X-ray</option>
+              <option value="MRI / CT scan">MRI / CT scan</option>
+              <option value="Lab result">Lab result</option>
+              <option value="Referral letter">Referral letter</option>
+              <option value="Insurance document">Insurance document</option>
+              <option value="Consent form">Consent form</option>
+              <option value="Progress report">Progress report</option>
               <option value="Other">Other</option>
             </select>
             <div class="flex gap-2">
               <button type="button"
-                      x-bind:disabled="saveDocumentEditSubmitting"
-                      x-on:click="runWire('saveDocumentEditSubmitting', () => $wire.saveDocumentEdit())"
+                      wire:click="saveDocumentEdit"
+                      wire:loading.attr="disabled"
+                      wire:target="saveDocumentEdit"
                 class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#185FA5;">
-                <x-loading.busy-button alpine-busy="saveDocumentEditSubmitting" idle-label="Save" busy-label="Saving…" />
+                <x-loading.busy-button wire-target="saveDocumentEdit" idle-label="Save" busy-label="Saving…" />
               </button>
               <button type="button" wire:click="cancelEditDocument"
                 class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
@@ -396,11 +386,10 @@
     @else
       @if(!$showUploadForm)
       <div style="padding:48px 24px; text-align:center;">
-        <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">
-          No documents uploaded yet.
-        </p>
-        <p style="font-size:12px; color:#9ca3af;">
-          Click + Upload Document to add the first file.
+        <i class="ti ti-files" style="font-size:40px;color:#d1d5db;display:block;margin-bottom:12px;" aria-hidden="true"></i>
+        <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No documents uploaded yet.</p>
+        <p style="font-size:12px; color:#9ca3af; max-width:360px; margin:0 auto;">
+          Upload X-rays, referral letters, scan results, or any relevant files.
         </p>
       </div>
       @endif
