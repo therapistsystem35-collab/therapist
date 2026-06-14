@@ -15,6 +15,7 @@ use App\Domains\Users\Support\PasswordChangeGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -74,6 +75,11 @@ class Settings extends Page
     public function getTitle(): string
     {
         return 'Settings';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
     }
 
     public function getSubheading(): ?string
