@@ -1,0 +1,629 @@
+# TheraLink — Product Requirements Document
+
+> **Version 1.0 · Phase 1: Physiotherapy Module · May 2025 · Confidential**
+>
+> Stack: Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 3 · Tailwind CSS
+
+---
+
+## Table of Contents
+
+1. [Executive Summary](#1-executive-summary)
+2. [User Roles & Access Model](#2-user-roles--access-model)
+3. [Admin Panel](#3-admin-panel)
+4. [Therapist Panel — Physiotherapy](#4-therapist-panel--physiotherapy)
+5. [Technical Architecture](#5-technical-architecture)
+6. [Automation & Background Jobs](#6-automation--background-jobs)
+7. [Development Phases & Roadmap](#7-development-phases--roadmap)
+8. [UI / UX Design Standards](#8-ui--ux-design-standards)
+9. [Known Database Notes](#9-known-database-notes)
+
+---
+
+## 1. Executive Summary
+
+TheraLink is a web-based clinic management system designed specifically for Lebanese therapists who currently manage patient data, appointments, and clinical records on paper. The platform replaces manual, paper-based workflows with a structured digital system that improves efficiency, traceability, and patient care quality.
+
+The system is built for a multi-therapist environment and supports multiple therapy disciplines. However, **Phase 1 focuses exclusively on physiotherapy**, with subsequent phases extending to nutrition, psychology, occupational therapy, and speech-language pathology.
+
+> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy. Patient-facing accounts (web + mobile) follow in Phase 2.
+
+### 1.1 Problem Statement
+
+Most Lebanese therapists still rely on physical paper cards to record patient data, clinical assessments, treatment sessions, prescriptions, and follow-up notes. This creates serious operational problems:
+
+- Patient records are lost, damaged, or inaccessible when needed urgently.
+- No structured way to track progress across sessions or cases.
+- Appointment scheduling is manual, error-prone, and time-consuming.
+- No analytics or reporting on clinic performance, income, or patient outcomes.
+- Collaboration between therapist types is fragmented and undocumented.
+- Therapists cannot remotely access their patient records.
+
+### 1.2 Solution
+
+TheraLink gives every therapist a private, structured digital workspace to manage the full lifecycle of their patients — from first contact and clinical assessment, through treatment sessions, to discharge and reporting.
+
+A central Admin panel allows the clinic owner or system administrator to manage therapist accounts, subscriptions, storage limits, exercises, billing, and system-wide settings. **Therapists never register themselves — they must be onboarded by an admin after license verification.**
+
+---
+
+## 2. User Roles & Access Model
+
+TheraLink operates on a three-tier role system. Each role has a distinct portal and a strictly scoped set of permissions.
+
+| Role | Portal | Phase |
+|---|---|---|
+| **Admin** | System owner — manages all therapists and platform settings | Phase 1 |
+| **Therapist** | Clinic practitioner — manages their own patients, sessions, and records | Phase 1 |
+| **Patient** | End user — books appointments, views reports, pays online | Phase 2 |
+
+### 2.1 Admin
+
+The Admin is the system operator — typically the clinic owner or a trusted administrator. The Admin:
+
+- Creates and manages all therapist accounts after verifying professional licenses.
+- Assigns subscription plans, disciplines, and storage quotas to each therapist.
+- Manages the exercise library available to all physiotherapists.
+- Monitors billing, system logs, and storage usage across all accounts.
+- Controls global system settings, email notifications, and subscription pricing.
+
+> **Therapists cannot self-register. All accounts are created exclusively by the Admin.**
+
+### 2.2 Therapist
+
+The Therapist is the primary user of the system. They operate within their own scoped workspace and cannot access another therapist's data.
+
+**Phase 1 — supported discipline:**
+- Physiotherapist (Physio)
+
+**Phase 2+ — additional disciplines:**
+- Nutritionist
+- Psychologist
+- Occupational Therapist
+- Speech-Language Pathologist (SLP)
+
+### 2.3 Patient
+
+Patients are created by therapists as part of clinical record-keeping. In Phase 1, patients do not have login access. In Phase 2, patients receive web and mobile accounts with access to:
+
+- Online appointment booking and cancellation.
+- Viewing personal reports and progress summaries.
+- Secure online payment for sessions.
+- Messaging with their therapist.
+
+---
+
+## 3. Admin Panel
+
+The Admin panel is a dedicated management interface, separate from the therapist dashboard.
+
+### 3.1 Therapist Management
+
+Admins manage the full lifecycle of therapist accounts.
+
+| Field | Description |
+|---|---|
+| Full Name | First, middle (optional), and last name |
+| Email | Used for login and system notifications |
+| Therapist Type | Physio / Nutrition / Psychology / OT / SLP |
+| License Number | Verified before account creation |
+| Subscription Plan | Basic or AI Plan |
+| Subscription Duration | Date range with automatic expiry handling |
+| Storage Quota | Max upload storage allocated (e.g. 5 GB) |
+| Status | Active / Suspended / Expired |
+
+Key capabilities:
+
+- Create a new therapist account with full name, email, professional license number, and discipline type.
+- Choose the therapist's subscription plan and set the subscription start date and duration.
+- Activate, suspend, or deactivate a therapist account at any time.
+- View the therapist's patient list, session count, and storage usage.
+
+### 3.2 Patient Overview
+
+The admin can see an aggregate, read-only view of all patients in the system for audit and compliance purposes:
+
+- View all patients and which therapist each patient belongs to.
+- Search patients by name or file number.
+- See patient creation date and last session date.
+
+> Admins do not edit patient clinical data. Patient record management is exclusively the therapist's responsibility.
+
+### 3.3 Exercise Library
+
+The admin maintains a shared exercise library available to all physiotherapy accounts. Each exercise contains:
+
+- Exercise name and description.
+- Target muscle group and difficulty level.
+- Equipment required.
+- Instructional notes or attachments.
+
+Therapists can use these library exercises when building session plans. They may also create their own private exercises (see Section 4.3).
+
+### 3.4 Subscription Plans
+
+| Plan | Description | Status |
+|---|---|---|
+| **Basic Plan** | Core therapist management features — patient records, sessions, cases, billing, analytics. | **Active** |
+| **AI Plan** | All Basic features + AI-powered clinical assistance, automated report generation, intelligent session summaries. | Planned (Phase 3+) |
+
+> Pricing will be determined after Phase 1 launch and user feedback. The AI Plan requires additional research into clinical AI capabilities and compliance requirements.
+
+### 3.5 Billing & Payments
+
+- View all subscription payments made by therapists.
+- See payment history, amounts, dates, and plan type.
+- Mark invoices as paid or unpaid.
+- Generate billing reports by date range or therapist.
+
+### 3.6 Storage Management
+
+Each therapist account is assigned a storage quota. The admin can:
+
+- View total storage used by each therapist (documents, images, PDFs).
+- Adjust storage limits per therapist.
+- Receive alerts when a therapist approaches their storage limit.
+
+Storage limits prevent system abuse and ensure fair resource allocation across accounts.
+
+### 3.7 System Logs
+
+The logs module gives the admin full visibility into system activity:
+
+- **Login events:** successful logins, failed attempts, account locks.
+- **Data changes:** patient record creation/updates, case openings/closures.
+- **File events:** uploads, downloads, deletions.
+- **Subscription events:** activations, expirations, plan changes.
+
+Logs are immutable and cannot be deleted by any user, including the admin.
+
+### 3.8 Notifications
+
+- Welcome email sent automatically when a new therapist account is created.
+- Subscription expiry warning emails (e.g. 7 days before expiry).
+- Storage limit warning alerts sent to therapist.
+- Account suspension or reactivation notifications.
+
+### 3.9 System Settings
+
+Global configuration options available to the admin:
+
+- System name, logo, and branding.
+- Default storage quota for new therapist accounts.
+- Email server configuration (SMTP settings).
+- Timezone and regional date/time format.
+- Maintenance mode toggle (makes the system read-only for therapists).
+- Audit retention policy (how long logs are stored).
+
+---
+
+## 4. Therapist Panel — Physiotherapy
+
+The therapist panel is the core product. Every feature is scoped to the logged-in therapist — they see only their own patients, appointments, exercises, and analytics.
+
+### 4.1 Dashboard
+
+The dashboard is the therapist's home screen, providing an at-a-glance summary of today's clinic activity:
+
+- Today's appointment count and upcoming appointments.
+- Total active patients.
+- Pending tasks or follow-ups.
+- Quick-access buttons: New Patient, New Appointment.
+- Recent activity feed (last created patients, recently opened cases).
+
+### 4.2 Appointments
+
+A full calendar-based scheduling system with three views:
+
+- **Monthly view** — overview of all appointments in the current month.
+- **Weekly view** — detailed week grid showing time blocks.
+- **Daily view** — hour-by-hour timeline for the current day.
+
+#### 4.2.1 Appointment Fields
+
+| Field | Description |
+|---|---|
+| Patient | Select from existing patients |
+| Case | Link to a specific active case (optional) |
+| Date & Time | Date picker and time picker |
+| Duration | Session duration in minutes (default configurable) |
+| Type | Initial / Follow-up / Re-assessment / Discharge |
+| Status | Scheduled / Confirmed / Completed / Cancelled / No-show |
+| Notes | Brief pre-session notes or reminders |
+
+#### 4.2.2 Automation
+
+- Automated SMS/email reminder sent to patient 24 hours before appointment (Phase 2, when patients have accounts).
+- Appointment status automatically updates to "No-show" if not marked as completed after the scheduled time.
+- Cancelled appointment triggers notification log entry.
+
+### 4.3 Exercises
+
+Physiotherapists use exercises as building blocks for patient session plans.
+
+**Two sources:**
+- **Admin Library** — exercises created by the admin, available to all physio accounts (read-only).
+- **My Exercises** — exercises created privately by the therapist for their own use.
+
+#### 4.3.1 Exercise Card Fields
+
+| Field | Description |
+|---|---|
+| Exercise Name | Short descriptive name |
+| Target Muscle | Primary muscle group targeted |
+| Difficulty Level | Beginner / Intermediate / Advanced |
+| Equipment Required | e.g. Resistance band, Foam roller, None |
+| Description | Step-by-step instructions |
+| Notes | Therapist-specific notes or patient modifications |
+
+### 4.4 Templates (Clinical Forms)
+
+Templates allow therapists to build custom clinical assessment forms — similar to Google Forms but embedded within the patient's record.
+
+**Two types:**
+- **Static Templates** — created by the admin, available to all therapists of a given discipline. Not editable by therapists.
+- **Custom Templates** — created by the individual therapist for their own use.
+
+#### 4.4.1 Supported Field Types
+
+- Short text input
+- Long text (textarea)
+- Number input
+- Date picker
+- Dropdown (single select)
+- Checkboxes (multi-select)
+- Scale (e.g. 1–10 pain scale)
+- Section heading / Divider
+
+Completed form submissions are stored against the patient record, timestamped, and read-only after saving.
+
+### 4.5 Patient Management
+
+The Patient module is the most important module in the system. It replaces the physical patient card used in Lebanese clinics today.
+
+#### 4.5.1 Patient Creation
+
+A two-step process:
+
+**Step 1 — Quick Add modal** (minimum required fields):
+- First name, middle name (optional), last name
+- Date of birth
+- Gender
+- Phone number
+
+**Step 2 — Patient Profile page** — the therapist completes the full record after creation.
+
+> Age is always calculated dynamically from the date of birth using Carbon. It is never stored as a static field.
+
+#### 4.5.2 Patient Profile Sections
+
+Each section is independently editable (Edit / Save / Cancel per section):
+
+| Section | Fields |
+|---|---|
+| **Identity** | First / middle / last name, File No, Physio Code |
+| **Personal Info** | DOB, gender, phone, email, nationality, address, profession, social status, education level, mother name, father name, number of children, first visit date |
+| **Referral & Diagnosis** | Referred by (doctor), referral date, clinical diagnosis |
+| **Medication / Antecedents** | CRUD table: medication name, dosage, frequency, start date, end date |
+| **Clinical Note** | Free-text note field |
+| **Patient Records** | 6 static folders (see below) |
+
+#### 4.5.3 Patient Records — 6 Static Folders
+
+Patient records are organized into 6 predefined folders. This structure is fixed — therapists cannot add or rename folders. This ensures data consistency, auditability, and structured reporting.
+
+| Folder | Model | Description |
+|---|---|---|
+| **Cases** | `Injury` | Active and past injury/rehab episodes |
+| **Medical History** | `MedicalHistory` | Chronic conditions, allergies, pre-existing illnesses |
+| **Surgical History** | `SurgicalHistory` | Past surgeries with dates and outcomes |
+| **Rehabilitation** | `PreviousRehabilitation` | Previous rehab programs or external treatment records |
+| **Clinical Notes** | `Note` | Timestamped session notes and clinical remarks |
+| **Documents** | `PatientDocument` | Uploaded PDFs, scans, referral letters, X-rays |
+
+> **Why static folders?** Data must be structured and predictable for reporting, analytics, and compliance. Therapists should focus on patients, not building databases.
+
+### 4.6 Cases Module
+
+A "Case" represents a single injury or rehabilitation episode for a patient. The underlying model is `Injury` — but the UI always displays "Case" to avoid clinical jargon.
+
+#### 4.6.1 Case Fields
+
+| Field | Description |
+|---|---|
+| Title | Short description (e.g. "Left Knee Rehabilitation") |
+| Body Area | Affected anatomical area |
+| Severity | Mild / Moderate / Severe |
+| Status | Active 🟢 / On Hold 🟡 / Closed ⚫ |
+| Start Date | Date the case was opened |
+| End Date | Date the case was closed (nullable) |
+| Diagnosis | Clinical diagnosis text |
+| Cause | How the injury occurred |
+| Notes | Case-level notes |
+
+#### 4.6.2 Case Detail Page
+
+Clicking "View Details" on a case opens a dedicated case detail page with a two-column layout:
+
+- **Left column (60%):** Session table with New Session button, editable case info, uploaded documents.
+- **Right column (40%):** Assessment panels — Physical Assessment, Lifestyle Assessment, Psychological Assessment.
+
+New cases are opened via a **slide-over panel** from the right side of the screen.
+
+### 4.7 Sessions
+
+Sessions are individual treatment visits attached to a specific case.
+
+| Field | Description |
+|---|---|
+| Session Date | Date of the session |
+| Duration | Total session duration in minutes |
+| Exercises Assigned | List of exercises with sets, reps, and duration |
+| Session Notes | Therapist notes on patient response and progress |
+| Pain Level (pre/post) | Patient-reported pain score before and after session |
+| Status | Planned / Completed / Cancelled |
+
+### 4.8 Analytics
+
+All analytics are scoped to the logged-in therapist's data only.
+
+#### 4.8.1 Patient Analytics
+- Total patients (all time) and new patients per month/week.
+- Patient breakdown by gender, age group, and nationality.
+- Active vs. discharged patients.
+- Average number of sessions per patient.
+
+#### 4.8.2 Session Analytics
+- Total sessions completed (monthly, quarterly, yearly).
+- Sessions by status: Completed vs. Cancelled vs. No-show.
+- Cancellation rate and no-show rate trends.
+- Busiest days and hours of the week.
+
+#### 4.8.3 Case Analytics
+- Open cases vs. closed cases.
+- Average case duration (open to close).
+- Most common body areas treated.
+- Most common severity levels.
+
+#### 4.8.4 Financial Analytics
+- Total revenue for selected period.
+- Revenue by month (bar chart).
+- Average revenue per patient.
+- Outstanding payments (if billing module is used).
+
+### 4.9 Income Statement
+
+Track clinic financial performance over time:
+
+- Income entries: session fees collected, categorized by type.
+- Expense entries: clinic costs (rent, supplies, software).
+- Net profit calculation for selected period.
+- Printable income statement report.
+
+### 4.10 Billing
+
+Manage the therapist's own TheraLink subscription:
+
+- View current plan (Basic / AI) and subscription status.
+- View payment history and invoice dates.
+- Download invoices as PDF.
+- View next renewal date and renewal cost.
+
+### 4.11 Notifications
+
+- New appointment booked or cancelled (Phase 2: by patient).
+- Appointment reminder (day before).
+- Subscription expiry warning (7 days and 1 day before).
+- Storage limit warning (80% and 95% usage).
+- Patient inactivity alert (no session in X days, configurable).
+
+### 4.12 Settings
+
+#### 4.12.1 Account Settings
+- Update profile photo, name, email.
+- Change password.
+- Two-factor authentication toggle.
+
+#### 4.12.2 Scheduling Preferences
+- Default session duration (e.g. 45 minutes).
+- Working hours per day (start time, end time).
+- Working days of the week.
+- Break time blocks (e.g. lunch 1:00–2:00 PM).
+- Buffer time between appointments.
+
+#### 4.12.3 Notification Preferences
+- Toggle email notifications on/off per event type.
+- Set patient inactivity alert threshold (days).
+
+---
+
+## 5. Technical Architecture
+
+### 5.1 Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Backend Framework | Laravel 12 (PHP 8.4) |
+| Frontend / UI | Livewire 3 + Filament 3 + Tailwind CSS |
+| Database | PostgreSQL |
+| Build Tooling | Vite |
+| Storage | Local filesystem / S3-compatible (per therapist quota) |
+| Scheduling | Laravel Task Scheduler (cron-based automations) |
+| Email | Laravel Mail via SMTP |
+| Authentication | Laravel Sanctum + session-based auth |
+
+### 5.2 Domain Architecture
+
+The codebase follows a Domain-Driven Design (DDD) structure organized under `App/Domains/`. Each domain has its own Actions, DTOs, Interfaces, Models, Repositories, and Services.
+
+```
+Actions → Services → Repositories → Models / DTOs
+```
+
+| Layer | Responsibility |
+|---|---|
+| **Actions** | Handle HTTP/Livewire input — no business logic |
+| **Services** | All business logic — calls Repositories via Interface |
+| **Repositories** | Database queries only — no business logic |
+| **DTOs** | Typed data transfer objects between layers |
+| **Interfaces** | `IService` and `IRepository` contracts for every domain |
+
+### 5.3 Folder Structure (Example — Patients Domain)
+
+```
+App/Domains/Patients/
+├── Actions/
+│   ├── CreatePatientAction.php
+│   ├── UpdatePatientProfileDetailsAction.php
+│   ├── CreateMedicationAction.php
+│   ├── UpdateMedicationAction.php
+│   └── DeleteMedicationAction.php
+├── DTO/
+│   ├── CreatePatientData.php
+│   ├── UpdatePatientProfileDetailsData.php
+│   ├── CreateMedicationData.php
+│   └── UpdateMedicationData.php
+├── Interface/
+│   ├── Repositories/IPatientRepository.php
+│   ├── Repositories/IMedicationRepository.php
+│   ├── Services/IPatientService.php
+│   └── Services/IMedicationService.php
+├── Models/
+│   └── Patient.php
+├── Repositories/
+│   ├── PatientRepository.php
+│   └── MedicationRepository.php
+└── Services/
+    ├── PatientService.php
+    └── MedicationService.php
+```
+
+**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments.
+
+### 5.4 Service Provider Bindings
+
+```php
+// PatientServiceProvider
+$this->app->bind(IPatientRepository::class, PatientRepository::class);
+$this->app->bind(IPatientService::class, PatientService::class);
+$this->app->bind(IMedicationRepository::class, MedicationRepository::class);
+$this->app->bind(IMedicationService::class, MedicationService::class);
+
+// InjuryServiceProvider
+$this->app->bind(IInjuryRepository::class, InjuryRepository::class);
+$this->app->bind(IInjuryService::class, InjuryService::class);
+```
+
+### 5.5 Key Database Rules
+
+- **Age** is never stored — always calculated from `date_of_birth` using `Carbon`.
+- **All dates** displayed as `Mon DD, YYYY` format (e.g. `Jan 12, 2026`) — never raw `Y-m-d`.
+- **Multi-step DB operations** (e.g. patient creation) are wrapped in `DB::transaction` for atomicity.
+  - Patient creation = 3 steps: insert `users` → insert `patients` → insert `patient_therapist_visits`. If any step fails, all are rolled back.
+- **Therapist scoping** enforced via `patient_therapist_visits` pivot on all queries.
+- **Null values** display as `—` with gray text (`#9CA3AF`) throughout the UI.
+
+### 5.6 Security Model
+
+- Therapist accounts are created exclusively by admins — no public registration.
+- Failed login attempts are tracked; accounts lock automatically after repeated failures.
+- Each therapist can only access their own patients and data (strict scoping at query level).
+- All file uploads are validated for type and size before storage.
+- Logs are append-only — no deletion by any user.
+
+---
+
+## 6. Automation & Background Jobs
+
+TheraLink uses Laravel's built-in task scheduler and queue system to run background automations without manual intervention.
+
+| Automation | Trigger | Action |
+|---|---|---|
+| Appointment Reminder | 24 hours before appointment | Send email/SMS to patient (Phase 2) |
+| No-show Detection | 1 hour after appointment time (if not marked complete) | Auto-set status to "No-show" |
+| Subscription Expiry Warning | 7 days and 1 day before expiry | Email therapist and admin |
+| Storage Alert | Usage exceeds 80% and 95% | Email therapist and admin |
+| Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | Email therapist with patient list |
+| Session Report Generation | End of week (configurable) | Generate weekly summary for therapist |
+
+---
+
+## 7. Development Phases & Roadmap
+
+### Phase 1 — Therapist Management System *(In Development)*
+
+- Admin panel: therapist management, exercises, billing, logs, settings.
+- Therapist panel: patients, cases, sessions, medications, appointments.
+- Physiotherapy discipline only.
+- No patient-facing access.
+
+### Phase 2 — Patient Accounts (Web + Mobile) *(Planned)*
+
+- Patient web portal: view reports, book/cancel appointments.
+- Patient mobile app (iOS + Android).
+- Online payment integration for session fees.
+- Automated appointment reminders via SMS/email to patients.
+- Secure patient–therapist messaging.
+
+### Phase 3 — Multi-Discipline & AI Plan *(Future)*
+
+- Extend platform to nutrition, psychology, occupational therapy, SLP.
+- AI Plan: automated session summaries, clinical insights, treatment suggestions.
+- Cross-discipline patient referral system.
+- AI-powered analytics and outcome prediction.
+
+### Current Task Status
+
+| Task | Description | Status |
+|---|---|---|
+| Task 1 | User model first/middle/last name refactor | ✅ Done |
+| Task 1b | Patient creation flow (modal + profile) | ✅ Done |
+| Task 1c | Cases module (Injury model) | ✅ Done |
+| Task 2 | Referral & Diagnosis + Note edit/save | ✅ Done |
+| Task 3 | Medication CRUD table | ✅ Done |
+| Task 4 | Cases folder → Cases table view | 🔲 Next |
+| Task 5 | Case detail page: Sessions | 🔲 Pending |
+| Task 6 | Session creation inside a case | 🔲 Pending |
+| Task 7 | Medical History folder | 🔲 Pending |
+| Task 8 | Template Forms (custom clinical forms) | 🔲 Future |
+
+---
+
+## 8. UI / UX Design Standards
+
+All therapist-facing interfaces follow a consistent design language for a calm, professional clinical environment.
+
+| Rule | Standard |
+|---|---|
+| Date Format | Always `Mon DD, YYYY` (e.g. `Jan 12, 2026`) — never raw `YYYY-MM-DD` |
+| Age Display | Calculated from DOB via Carbon. Show `—` if age is 0 or negative |
+| Gender Display | Full word: `Male` / `Female` — never `M` / `F` badge |
+| Null Values | Display `—` in gray (`#9CA3AF`) |
+| Card Style | `background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;` |
+| Success Toast | Green, auto-dismiss after 3 seconds |
+| Edit Pattern | Each section has its own Edit / Save / Cancel — no full-page edit forms |
+| Slide-over Panels | New Case and other creation actions open a right slide-over panel |
+| Avatar Style | Circular, initials-based, 36×36px, `bg-blue-100 text-blue-600` |
+| Empty State | Centered icon + "No patients yet." + subtext. No blank tables. |
+| Table Headers | Uppercase, `text-xs`, `font-semibold`, `text-gray-400` |
+| Row Hover | `hover:bg-gray-50`. `divide-y divide-gray-100` between rows |
+| Cases in UI | Always labelled "Case" — never "Injury" |
+
+---
+
+## 9. Known Database Notes
+
+> ⚠️ The following column name typos exist in the current database schema. They **must not** be corrected via migration to avoid breaking existing queries. They are documented here for developer awareness.
+
+| Table | Column (as-is) | Intended Meaning |
+|---|---|---|
+| `patients` | `reffered_by` | `referred_by` (double f) |
+| `medication_history` | `medicationm_name` | `medication_name` (double m) |
+| `session_exercise` | `eequipment` | `equipment` (double e) |
+| `exercise` | `target_munscle` | `target_muscle` |
+| `exercise` | `difficulety_klevel` | `difficulty_level` |
+| `medical_history` | `alchohol_use` | `alcohol_use` |
+
+---
+
+*© 2025 TheraLink. All rights reserved. Confidential.*

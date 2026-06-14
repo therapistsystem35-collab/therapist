@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -110,13 +111,16 @@ it('filters patients by search term across name and email', function (): void {
 
 it('filters patients by active status', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    Patient::factory()->count(3)->create([
+
+    $activePatients = Patient::factory()->count(3)->create([
         'therapist_id' => $therapist->id,
-        'is_active' => true,
     ]);
+    foreach ($activePatients as $patient) {
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+    }
+
     Patient::factory()->count(2)->create([
         'therapist_id' => $therapist->id,
-        'is_active' => false,
     ]);
 
     $active = app(IPatientRepository::class)->listForTherapist(

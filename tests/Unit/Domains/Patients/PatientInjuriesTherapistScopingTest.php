@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
+
+it('does not treat another therapist open case as active for this patient row', function (): void {
+    $sharedUser = User::factory()->patient()->create();
+
+    $therapistA = TherapistProfile::factory()->create();
+    $therapistB = TherapistProfile::factory()->create();
+
+    $patientForA = Patient::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistA->id,
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistB->id,
+    ]);
+
+    Injury::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistA->user_id,
+        'status' => 'active',
+    ]);
+
+    expect($patientForA->fresh()->is_active)->toBeTrue();
+
+    $patientForB = Patient::query()
+        ->where('user_id', $sharedUser->id)
+        ->where('therapist_id', $therapistB->id)
+        ->firstOrFail();
+
+    expect($patientForB->is_active)->toBeFalse()
+        ->and($patientForB->injuries)->toHaveCount(0);
+});
+
+it('countActiveForTherapist ignores open cases owned by another therapist for the same user', function (): void {
+    Cache::flush();
+
+    $sharedUser = User::factory()->patient()->create();
+
+    $therapistA = TherapistProfile::factory()->create();
+    $therapistB = TherapistProfile::factory()->create();
+
+    Patient::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistA->id,
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistB->id,
+    ]);
+
+    Injury::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistA->user_id,
+        'status' => 'active',
+    ]);
+
+    expect(app(IPatientRepository::class)->countActiveForTherapist($therapistA->id))->toBe(1)
+        ->and(app(IPatientRepository::class)->countActiveForTherapist($therapistB->id))->toBe(0);
+});

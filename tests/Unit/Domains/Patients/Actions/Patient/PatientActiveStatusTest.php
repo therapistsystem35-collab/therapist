@@ -29,8 +29,7 @@ it('is_active column defaults to true for new patients in the database', functio
 it('computed is_active is true when patient has an active case', function (): void {
     $patient = Patient::factory()->create();
 
-    Injury::factory()->create([
-        'user_id' => $patient->user_id,
+    Injury::factory()->forPatient($patient)->create([
         'status' => 'active',
     ]);
 
@@ -40,8 +39,7 @@ it('computed is_active is true when patient has an active case', function (): vo
 it('computed is_active is false when patient has no active cases', function (): void {
     $patient = Patient::factory()->create();
 
-    Injury::factory()->create([
-        'user_id' => $patient->user_id,
+    Injury::factory()->forPatient($patient)->create([
         'status' => 'closed',
     ]);
 
@@ -57,8 +55,7 @@ it('computed is_active is false when patient has no cases at all', function (): 
 it('computed is_active ignores the patients.is_active column', function (): void {
     $patient = Patient::factory()->create(['is_active' => false]);
 
-    Injury::factory()->create([
-        'user_id' => $patient->user_id,
+    Injury::factory()->forPatient($patient)->create([
         'status' => 'active',
     ]);
 
@@ -136,8 +133,7 @@ it('countActiveForTherapist returns only patients with open cases for that thera
         'therapist_id' => $therapist->id,
     ]);
     foreach ($activePatients as $patient) {
-        Injury::factory()->create([
-            'user_id' => $patient->user_id,
+        Injury::factory()->forPatient($patient)->create([
             'status' => 'active',
         ]);
     }
@@ -150,8 +146,7 @@ it('countActiveForTherapist returns only patients with open cases for that thera
         'therapist_id' => $otherTherapist->id,
     ]);
     foreach ($otherActive as $patient) {
-        Injury::factory()->create([
-            'user_id' => $patient->user_id,
+        Injury::factory()->forPatient($patient)->create([
             'status' => 'active',
         ]);
     }

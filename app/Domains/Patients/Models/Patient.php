@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Patient extends Model
 {
@@ -113,7 +114,22 @@ class Patient extends Model
 
     public function injuries(): HasMany
     {
-        return $this->hasMany(Injury::class, 'user_id', 'user_id');
+        $relation = $this->hasMany(Injury::class, 'user_id', 'user_id');
+
+        if ($this->exists && $this->therapist_id !== null) {
+            $therapistUserId = (int) TherapistProfile::query()
+                ->where('id', $this->therapist_id)
+                ->value('user_id');
+
+            if ($therapistUserId > 0) {
+                return $relation->where('injuries.therapist_id', $therapistUserId);
+            }
+        }
+
+        return $relation->whereColumn(
+            'injuries.therapist_id',
+            DB::raw('(SELECT user_id FROM therapist_profiles WHERE therapist_profiles.id = patients.therapist_id LIMIT 1)'),
+        );
     }
 
     public function fullName(): string
