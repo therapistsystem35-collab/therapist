@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Auth\Services;
 
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\System_Loggings\Events\LoginAccountBlocked;
+use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 
@@ -70,6 +72,12 @@ class LoginAttemptService
                 ]);
             }
 
+            LoginAccountBlocked::dispatch(
+                (int) $user->getKey(),
+                $user->email,
+                self::MAX_ATTEMPTS_STAGE3,
+            );
+
             return [
                 'blocked' => true,
                 'locked' => false,
@@ -83,6 +91,14 @@ class LoginAttemptService
             $user->locked_until = now()->addMinutes(self::LOCKOUT_STAGE2_MINUTES);
             $user->save();
 
+            LoginAccountLocked::dispatch(
+                (int) $user->getKey(),
+                $user->email,
+                $user->locked_until,
+                self::LOCKOUT_STAGE2_MINUTES,
+                (int) $user->login_attempts,
+            );
+
             return [
                 'blocked' => false,
                 'locked' => true,
@@ -95,6 +111,14 @@ class LoginAttemptService
         if ($user->login_attempts >= self::MAX_ATTEMPTS_STAGE1) {
             $user->locked_until = now()->addMinutes(self::LOCKOUT_STAGE1_MINUTES);
             $user->save();
+
+            LoginAccountLocked::dispatch(
+                (int) $user->getKey(),
+                $user->email,
+                $user->locked_until,
+                self::LOCKOUT_STAGE1_MINUTES,
+                (int) $user->login_attempts,
+            );
 
             return [
                 'blocked' => false,
