@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Settings\Interface\Services;
 
-use App\Domains\Settings\DTO\UpdateBrandingSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\DTO\UpdateUploadSettingsDTO;
@@ -15,8 +14,6 @@ interface IAdminSettingService
     public function getOrCreate(): AdminSetting;
 
     public function updateGeneral(UpdateGeneralSettingsDTO $dto): AdminSetting;
-
-    public function updateBranding(UpdateBrandingSettingsDTO $dto): AdminSetting;
 
     public function updateUpload(UpdateUploadSettingsDTO $dto): AdminSetting;
 

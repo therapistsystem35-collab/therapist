@@ -14,13 +14,9 @@ class AdminSetting extends Model
     protected $table = 'admin_settings';
 
     protected $fillable = [
-        'system_name',
-        'brand_logo_url',
-        'primary_color',
         'time_zone',
         'session_timeout',
         'maintenance_mode',
-        'email_signature',
         'max_upload_size',
         'allowed_file_types',
         'payment_reminder',

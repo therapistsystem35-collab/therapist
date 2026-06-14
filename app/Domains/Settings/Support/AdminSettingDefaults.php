@@ -16,13 +16,9 @@ final class AdminSettingDefaults
     public static function defaults(): array
     {
         return [
-            'system_name' => 'Therapist Management System',
-            'brand_logo_url' => null,
-            'primary_color' => '#3e6ab3',
             'time_zone' => 'UTC',
             'session_timeout' => 30,
             'maintenance_mode' => false,
-            'email_signature' => '— Therapist Management Team',
             'max_upload_size' => 20,
             'allowed_file_types' => ['pdf', 'jpg', 'png', 'docx'],
             'payment_reminder' => true,

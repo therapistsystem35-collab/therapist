@@ -56,7 +56,7 @@
                 <div>
                     <h1 class="tm-settings-page__title">Settings</h1>
                     <p class="tm-settings-page__subtitle">
-                        System-level configuration for general preferences, branding, uploads, and notifications.
+                        System-level configuration for general preferences, uploads, and notifications.
                     </p>
                 </div>
             </header>
@@ -74,25 +74,6 @@
                             x-on:submit.prevent="requestSettingsSave('saveGeneral', 'General Settings', $el)"
                         >
                             <div class="tm-grid">
-                                <div class="tm-field">
-                                    <label for="system-name" class="tm-label">
-                                        System name <span class="tm-required">*</span>
-                                    </label>
-                                    <input
-                                        id="system-name"
-                                        type="text"
-                                        class="tm-input @error('formGeneral.system_name') is-invalid @enderror"
-                                        maxlength="{{ $systemNameMaxLength }}"
-                                        required
-                                        autocomplete="organization"
-                                        wire:model.blur="formGeneral.system_name"
-                                    />
-                                    <p class="tm-field-hint">Max {{ $systemNameMaxLength }} characters</p>
-                                    @error('formGeneral.system_name')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-
                                 <div class="tm-field">
                                     <label for="time-zone" class="tm-label">
                                         Time zone <span class="tm-required">*</span>
@@ -229,70 +210,6 @@
                 </div>
 
                 <div class="tm-settings-column">
-                    {{-- Branding --}}
-                    <article class="tm-settings-card">
-                        <header class="tm-settings-card__head">
-                            <h2 class="tm-settings-card__title">Branding</h2>
-                        </header>
-
-                        <form
-                            class="tm-settings-card__body"
-                            x-on:submit.prevent="requestSettingsSave('saveBranding', 'Branding', $el)"
-                        >
-                            <div class="tm-grid">
-                                <div class="tm-field tm-field--full">
-                                    <span class="tm-label">Logo placeholder</span>
-                                    <div class="tm-logo-placeholder" aria-label="Logo placeholder">
-                                        Upload logo (coming soon)
-                                    </div>
-                                </div>
-
-                                <div class="tm-field">
-                                    <label for="brand-primary" class="tm-label">
-                                        Primary color <span class="tm-required">*</span>
-                                    </label>
-                                    <input
-                                        id="brand-primary"
-                                        type="text"
-                                        class="tm-input @error('formBranding.primary_color') is-invalid @enderror"
-                                        placeholder="#3e6ab3"
-                                        maxlength="7"
-                                        pattern="#[0-9a-fA-F]{6}"
-                                        required
-                                        autocomplete="off"
-                                        wire:model.blur="formBranding.primary_color"
-                                    />
-                                    <p class="tm-field-hint">Format #RRGGBB (hashtag + 6 hex digits)</p>
-                                    @error('formBranding.primary_color')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-
-                                <div class="tm-field tm-field--full">
-                                    <label for="signature-email" class="tm-label">
-                                        Email signature <span class="tm-required">*</span>
-                                    </label>
-                                    <textarea
-                                        id="signature-email"
-                                        class="tm-input tm-input--textarea @error('formBranding.email_signature') is-invalid @enderror"
-                                        rows="3"
-                                        maxlength="{{ $emailSignatureMaxLength }}"
-                                        required
-                                        wire:model.blur="formBranding.email_signature"
-                                    ></textarea>
-                                    <p class="tm-field-hint">Max {{ $emailSignatureMaxLength }} characters</p>
-                                    @error('formBranding.email_signature')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <div class="tm-settings-card__actions">
-                                <button type="submit" class="tm-btn tm-btn--primary">Save</button>
-                            </div>
-                        </form>
-                    </article>
-
                     {{-- Notifications --}}
                     <article class="tm-settings-card">
                         <header class="tm-settings-card__head">
