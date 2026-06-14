@@ -5,12 +5,16 @@ namespace App\Providers;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Responses\TwoFactorLoginResponse;
 use App\Core\Auth\Services\CreateNewUser;
+use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
+use App\Domains\Users\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
@@ -44,6 +48,25 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $username = Fortify::username();
+            $user = User::query()->where($username, $request->input($username))->first();
+
+            if ($user === null || ! Hash::check((string) $request->input('password'), (string) $user->password)) {
+                return null;
+            }
+
+            $maintenanceLogin = app(MaintenanceModeLoginService::class);
+
+            if (! $maintenanceLogin->canLogin((string) $user->email)) {
+                throw ValidationException::withMessages([
+                    $username => [$maintenanceLogin->maintenanceBlockedMessage()],
+                ]);
+            }
+
+            return $user;
+        });
     }
 
     /**

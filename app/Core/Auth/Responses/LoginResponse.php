@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
+use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -59,6 +60,20 @@ class LoginResponse implements LoginResponseContract
         }
 
         $user = $request->user();
+
+        if ($user instanceof User) {
+            $maintenanceLogin = app(MaintenanceModeLoginService::class);
+
+            if (! $maintenanceLogin->canLogin((string) $user->email)) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect('/login')
+                    ->withInput($request->only('email'))
+                    ->with('error', $maintenanceLogin->maintenanceBlockedMessage());
+            }
+        }
 
         if ($user instanceof User && ! $user->is_active) {
             Auth::guard('web')->logout();
