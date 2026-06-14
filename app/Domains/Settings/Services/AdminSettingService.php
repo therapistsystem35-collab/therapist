@@ -6,7 +6,6 @@ namespace App\Domains\Settings\Services;
 
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\DTO\UpdateUploadSettingsDTO;
 use App\Domains\Settings\Interface\Repositories\IAdminSettingRepository;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Settings\Models\AdminSetting;
@@ -24,11 +23,6 @@ class AdminSettingService implements IAdminSettingService
     }
 
     public function updateGeneral(UpdateGeneralSettingsDTO $dto): AdminSetting
-    {
-        return $this->repository->update($this->getOrCreate(), $dto->toArray());
-    }
-
-    public function updateUpload(UpdateUploadSettingsDTO $dto): AdminSetting
     {
         return $this->repository->update($this->getOrCreate(), $dto->toArray());
     }

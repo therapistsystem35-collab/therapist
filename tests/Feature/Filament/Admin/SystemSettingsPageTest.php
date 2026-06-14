@@ -18,8 +18,6 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
         ->assertSet('formGeneral.time_zone', 'UTC')
         ->assertSet('formGeneral.session_timeout', 30)
         ->assertSet('formGeneral.maintenance_mode', false)
-        ->assertSet('formUpload.max_upload_size', 20)
-        ->assertSet('formUpload.allowed_file_types', ['pdf', 'jpg', 'png', 'docx'])
         ->assertSet('formNotifications.payment_reminder', true)
         ->assertSet('formNotifications.expiry_reminders', true);
 
@@ -44,32 +42,6 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
     expect($row->session_timeout)->toBe(60);
     expect($row->maintenance_mode)->toBeTrue();
     expect(AdminSetting::query()->count())->toBe(1);
-});
-
-it('persists Upload settings and deduplicates allowed_file_types from toggles', function () {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(SystemSettings::class)
-        ->set('formUpload.max_upload_size', 50)
-        ->set('formUpload.allowed_file_types', ['pdf', 'jpeg', 'jpg', 'png', 'mov'])
-        ->call('saveUpload')
-        ->assertHasNoErrors();
-
-    $row = AdminSetting::query()->find(1);
-
-    expect($row->max_upload_size)->toBe(50);
-    expect($row->allowed_file_types)->toBe(['jpeg', 'jpg', 'mov', 'pdf', 'png']);
-});
-
-it('rejects upload save when no file types are selected', function () {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(SystemSettings::class)
-        ->set('formUpload.allowed_file_types', [])
-        ->call('saveUpload')
-        ->assertHasErrors(['formUpload.allowed_file_types']);
 });
 
 it('persists Notifications save', function () {

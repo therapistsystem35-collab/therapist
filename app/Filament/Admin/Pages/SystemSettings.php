@@ -6,18 +6,14 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Settings\Actions\UpdateGeneralSettingsAction;
 use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
-use App\Domains\Settings\Actions\UpdateUploadSettingsAction;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\DTO\UpdateUploadSettingsDTO;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
-use App\Domains\Settings\Support\UploadAllowedExtensions;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use UnitEnum;
@@ -59,12 +55,6 @@ class SystemSettings extends Page
         'maintenance_mode' => false,
     ];
 
-    /** @var array{max_upload_size: int, allowed_file_types: list<string>} */
-    public array $formUpload = [
-        'max_upload_size' => 20,
-        'allowed_file_types' => [],
-    ];
-
     /** @var array{payment_reminder: bool, expiry_reminders: bool} */
     public array $formNotifications = [
         'payment_reminder' => true,
@@ -83,24 +73,6 @@ class SystemSettings extends Page
             'maintenance_mode' => (bool) $row->maintenance_mode,
         ];
 
-        $allowed = is_array($row->allowed_file_types) ? $row->allowed_file_types : [];
-        $whitelist = array_flip(UploadAllowedExtensions::extensions());
-        $normalized = [];
-        foreach ($allowed as $item) {
-            $ext = strtolower(trim((string) $item));
-            if ($ext !== '' && isset($whitelist[$ext]) && ! in_array($ext, $normalized, true)) {
-                $normalized[] = $ext;
-            }
-        }
-        if ($normalized === []) {
-            $normalized = ['pdf', 'jpg', 'png', 'docx'];
-        }
-
-        $this->formUpload = [
-            'max_upload_size' => (int) $row->max_upload_size,
-            'allowed_file_types' => $normalized,
-        ];
-
         $this->formNotifications = [
             'payment_reminder' => (bool) $row->payment_reminder,
             'expiry_reminders' => (bool) $row->expiry_reminders,
@@ -113,8 +85,6 @@ class SystemSettings extends Page
     protected function getViewData(): array
     {
         return array_merge(parent::getViewData(), [
-            'uploadExtensionLabels' => UploadAllowedExtensions::labels(),
-            'uploadExtensionsOrdered' => UploadAllowedExtensions::extensions(),
             'sessionTimeoutMinMinutes' => self::SESSION_TIMEOUT_MIN_MINUTES,
             'sessionTimeoutMaxMinutes' => self::SESSION_TIMEOUT_MAX_MINUTES,
         ]);
@@ -125,8 +95,6 @@ class SystemSettings extends Page
         $validateOnChange = [
             'formGeneral.time_zone',
             'formGeneral.session_timeout',
-            'formUpload.max_upload_size',
-            'formUpload.allowed_file_types',
         ];
 
         if (! in_array($propertyName, $validateOnChange, true)) {
@@ -147,19 +115,7 @@ class SystemSettings extends Page
     {
         return [
             ...$this->generalValidationRules(),
-            ...$this->uploadValidationRules(),
             ...$this->notificationsValidationRules(),
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function validationMessages(): array
-    {
-        return [
-            'formUpload.allowed_file_types.required' => 'Select at least one allowed file type.',
-            'formUpload.allowed_file_types.min' => 'Select at least one allowed file type.',
         ];
     }
 
@@ -172,8 +128,6 @@ class SystemSettings extends Page
             'formGeneral.time_zone' => 'time zone',
             'formGeneral.session_timeout' => 'session timeout',
             'formGeneral.maintenance_mode' => 'maintenance mode',
-            'formUpload.max_upload_size' => 'max upload size',
-            'formUpload.allowed_file_types' => 'allowed file types',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
         ];
@@ -184,7 +138,7 @@ class SystemSettings extends Page
         $this->authorize('update', $service->getOrCreate());
 
         try {
-            $this->validate($this->generalValidationRules(), $this->validationMessages(), $this->validationAttributes());
+            $this->validate($this->generalValidationRules(), [], $this->validationAttributes());
         } catch (ValidationException $e) {
             $this->notifyValidationFailure($e);
             throw $e;
@@ -198,33 +152,12 @@ class SystemSettings extends Page
         }
     }
 
-    public function saveUpload(UpdateUploadSettingsAction $action, IAdminSettingService $service): void
-    {
-        $this->authorize('update', $service->getOrCreate());
-
-        try {
-            $this->validate($this->uploadValidationRules(), $this->validationMessages(), $this->validationAttributes());
-        } catch (ValidationException $e) {
-            $this->notifyValidationFailure($e);
-            throw $e;
-        }
-
-        try {
-            $dto = UpdateUploadSettingsDTO::fromArray($this->formUpload);
-            $action->execute($dto);
-            $this->formUpload['allowed_file_types'] = $dto->allowedFileTypes;
-            $this->notifySaved('File upload limits');
-        } catch (Throwable $e) {
-            $this->notifySaveFailed($e);
-        }
-    }
-
     public function saveNotifications(UpdateNotificationSettingsAction $action, IAdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
         try {
-            $this->validate($this->notificationsValidationRules(), $this->validationMessages(), $this->validationAttributes());
+            $this->validate($this->notificationsValidationRules(), [], $this->validationAttributes());
         } catch (ValidationException $e) {
             $this->notifyValidationFailure($e);
             throw $e;
@@ -247,18 +180,6 @@ class SystemSettings extends Page
             'formGeneral.time_zone' => ['required', 'string', 'timezone'],
             'formGeneral.session_timeout' => ['required', 'integer', 'min:'.self::SESSION_TIMEOUT_MIN_MINUTES, 'max:'.self::SESSION_TIMEOUT_MAX_MINUTES],
             'formGeneral.maintenance_mode' => ['boolean'],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function uploadValidationRules(): array
-    {
-        return [
-            'formUpload.max_upload_size' => ['required', 'integer', 'min:1', 'max:1024'],
-            'formUpload.allowed_file_types' => ['required', 'array', 'min:1'],
-            'formUpload.allowed_file_types.*' => ['string', Rule::in(UploadAllowedExtensions::extensions())],
         ];
     }
 

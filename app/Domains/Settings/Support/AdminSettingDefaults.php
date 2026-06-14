@@ -19,8 +19,6 @@ final class AdminSettingDefaults
             'time_zone' => 'UTC',
             'session_timeout' => 30,
             'maintenance_mode' => false,
-            'max_upload_size' => 20,
-            'allowed_file_types' => ['pdf', 'jpg', 'png', 'docx'],
             'payment_reminder' => true,
             'expiry_reminders' => true,
         ];

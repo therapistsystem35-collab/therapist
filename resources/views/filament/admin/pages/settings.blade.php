@@ -18,14 +18,6 @@
                 this.pendingSectionLabel = label;
                 this.confirmModalOpen = true;
             },
-            requestUploadSave() {
-                const types = $wire.formUpload?.allowed_file_types ?? [];
-                if (! Array.isArray(types) || types.length === 0) {
-                    $wire.validateOnly('formUpload.allowed_file_types');
-                    return;
-                }
-                this.requestSettingsSave('saveUpload', 'File Upload Limits');
-            },
             cancelSettingsSave() {
                 if (this.settingsSaveSubmitting) {
                     return;
@@ -56,7 +48,7 @@
                 <div>
                     <h1 class="tm-settings-page__title">Settings</h1>
                     <p class="tm-settings-page__subtitle">
-                        System-level configuration for general preferences, uploads, and notifications.
+                        System-level configuration for general preferences and notifications.
                     </p>
                 </div>
             </header>
@@ -139,74 +131,6 @@
                             </div>
                         </form>
                     </article>
-
-                    {{-- File Upload Limits --}}
-                    <article class="tm-settings-card">
-                        <header class="tm-settings-card__head">
-                            <h2 class="tm-settings-card__title">File Upload Limits</h2>
-                        </header>
-
-                        <form
-                            class="tm-settings-card__body"
-                            x-on:submit.prevent="requestUploadSave()"
-                        >
-                            <div class="tm-grid">
-                                <div class="tm-field">
-                                    <label for="max-upload-size" class="tm-label">
-                                        Max upload size <span class="tm-required">*</span>
-                                    </label>
-                                    <select
-                                        id="max-upload-size"
-                                        class="tm-input @error('formUpload.max_upload_size') is-invalid @enderror"
-                                        required
-                                        wire:model.blur="formUpload.max_upload_size"
-                                    >
-                                        <option value="10">10 MB</option>
-                                        <option value="20">20 MB</option>
-                                        <option value="50">50 MB</option>
-                                        <option value="100">100 MB</option>
-                                        <option value="250">250 MB</option>
-                                        <option value="500">500 MB</option>
-                                    </select>
-                                    @error('formUpload.max_upload_size')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-
-                                <div class="tm-field tm-field--full">
-                                    <span class="tm-label">Allowed file types <span class="tm-required">*</span></span>
-                                    <p class="tm-field-hint tm-field-hint--tight">
-                                        Choose one or more extensions. At least one must stay selected.
-                                    </p>
-                                    <div
-                                        class="tm-type-grid @error('formUpload.allowed_file_types') is-invalid @enderror"
-                                        role="group"
-                                        aria-label="Allowed upload file types"
-                                    >
-                                        @foreach ($uploadExtensionsOrdered as $ext)
-                                            <label class="tm-type-toggle" for="upload-type-{{ $ext }}">
-                                                <input
-                                                    id="upload-type-{{ $ext }}"
-                                                    type="checkbox"
-                                                    value="{{ $ext }}"
-                                                    wire:model.live="formUpload.allowed_file_types"
-                                                />
-                                                <span class="tm-type-toggle__track" aria-hidden="true"></span>
-                                                <span class="tm-type-toggle__text">{{ $uploadExtensionLabels[$ext] ?? strtoupper($ext) }}</span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                    @error('formUpload.allowed_file_types')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <div class="tm-settings-card__actions">
-                                <button type="submit" class="tm-btn tm-btn--primary">Save</button>
-                            </div>
-                        </form>
-                    </article>
                 </div>
 
                 <div class="tm-settings-column">
@@ -218,7 +142,7 @@
 
                         <form
                             class="tm-settings-card__body"
-                            x-on:submit.prevent="requestSettingsSave('saveNotifications', 'Notifications', $el)"
+                            x-on:submit.prevent
                         >
                             <div class="tm-grid">
                                 <div class="tm-field">
@@ -228,9 +152,10 @@
                                             id="notif-payment"
                                             type="checkbox"
                                             wire:model.live="formNotifications.payment_reminder"
+                                            disabled
                                         />
                                         <span class="tm-toggle__track" aria-hidden="true"></span>
-                                        <span class="tm-toggle__text">On</span>
+                                        <span class="tm-toggle__text">Coming soon</span>
                                     </label>
                                 </div>
 
@@ -241,9 +166,10 @@
                                             id="notif-expiry"
                                             type="checkbox"
                                             wire:model.live="formNotifications.expiry_reminders"
+                                            disabled
                                         />
                                         <span class="tm-toggle__track" aria-hidden="true"></span>
-                                        <span class="tm-toggle__text">On</span>
+                                        <span class="tm-toggle__text">Coming soon</span>
                                     </label>
                                 </div>
 
@@ -258,7 +184,7 @@
                             </div>
 
                             <div class="tm-settings-card__actions">
-                                <button type="submit" class="tm-btn tm-btn--primary">Save</button>
+                                <button type="button" class="tm-btn tm-btn--primary" disabled>Save</button>
                             </div>
                         </form>
                     </article>

@@ -17,8 +17,6 @@ class AdminSetting extends Model
         'time_zone',
         'session_timeout',
         'maintenance_mode',
-        'max_upload_size',
-        'allowed_file_types',
         'payment_reminder',
         'expiry_reminders',
     ];
@@ -27,11 +25,9 @@ class AdminSetting extends Model
     {
         return [
             'session_timeout' => 'integer',
-            'max_upload_size' => 'integer',
             'maintenance_mode' => 'boolean',
             'payment_reminder' => 'boolean',
             'expiry_reminders' => 'boolean',
-            'allowed_file_types' => 'array',
         ];
     }
 }
