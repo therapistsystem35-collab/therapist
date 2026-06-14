@@ -1,0 +1,436 @@
+/* Income Statement page — scoped with .is-page prefix */
+.is-page { font-family: Inter, system-ui, sans-serif; }
+
+/* ── Toolbar ── */
+.is-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+}
+.is-period-pills {
+    display: flex;
+    gap: 4px;
+}
+.is-period-pills button {
+    padding: 6px 16px;
+    border-radius: 99px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.is-period-pills button.is-active,
+.is-period-pills button:hover {
+    background: #1a7abf;
+    border-color: #1a7abf;
+    color: #ffffff;
+}
+.is-date-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #6b7280;
+}
+.is-date-range input[type="date"] {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: #111827;
+    background: #ffffff;
+    outline: none;
+}
+.is-date-range input[type="date"]:focus { border-color: #1a7abf; }
+.is-btn-clear {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #6b7280;
+    font-size: 12px;
+    cursor: pointer;
+}
+.is-toolbar-actions { display: flex; gap: 8px; margin-left: auto; }
+.is-btn-apply {
+    padding: 7px 16px;
+    border-radius: 8px;
+    background: #1a7abf;
+    color: #ffffff;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.is-btn-outline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.is-btn-outline:hover { background: #f9fafb; }
+.is-btn-outline:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ── Stat cards ── */
+.is-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+.is-stat-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+.is-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+.is-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9ca3af;
+    margin: 0 0 4px;
+}
+.is-stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 2px;
+}
+.is-stat-sub {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* ── Two-column chart row ── */
+.is-two-col {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+/* ── Cards ── */
+.is-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px 24px;
+}
+.is-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 4px;
+}
+.is-card-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9ca3af;
+    margin: 0 0 2px;
+    display: block;
+}
+.is-legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #6b7280;
+}
+.is-legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+/* ── Entry form card ── */
+.is-entry-card { margin-bottom: 20px; }
+.is-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2fr 1.5fr 1.5fr auto;
+    gap: 12px;
+    align-items: end;
+}
+.is-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 4px;
+}
+.is-input {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #111827;
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s;
+}
+.is-input:focus { border-color: #1a7abf; }
+.is-input.is-invalid { border-color: #dc2626; }
+.is-error {
+    font-size: 11px;
+    color: #dc2626;
+    margin-top: 2px;
+}
+.is-new-category-row {
+    margin-top: 6px;
+    display: flex;
+    gap: 6px;
+}
+.is-btn-add-cat {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: #e6f1fb;
+    color: #1a7abf;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.is-btn-submit {
+    padding: 8px 20px;
+    border-radius: 8px;
+    background: #1a7abf;
+    color: #ffffff;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.is-btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ── Transactions table ── */
+.is-table-card { margin-bottom: 20px; }
+.is-table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+}
+.is-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -4px;
+    padding: 0 4px;
+}
+.is-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+.is-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9ca3af;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e5e7eb;
+}
+.is-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #111827;
+    vertical-align: middle;
+}
+.is-table tbody tr:last-child td { border-bottom: none; }
+.is-table tbody tr:hover td { background: #f9fafb; }
+.is-amount-credit { color: #16a34a; font-weight: 600; }
+.is-amount-debit  { color: #dc2626; font-weight: 600; }
+.is-amount-null   { color: #9ca3af; }
+.is-table-actions { display: flex; gap: 6px; }
+.is-btn-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #6b7280;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.12s, color 0.12s;
+}
+.is-btn-icon:hover { background: #f3f4f6; color: #111827; }
+.is-btn-icon.delete:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+/* ── Donut chart center label ── */
+.is-donut-wrap { position: relative; }
+.is-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.is-donut-center-label { font-size: 10px; color: #9ca3af; font-weight: 500; }
+.is-donut-center-value { font-size: 16px; color: #111827; font-weight: 700; }
+
+/* ── Donut legend ── */
+.is-donut-legend {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+.is-donut-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #374151;
+}
+.is-donut-legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+.is-donut-legend-name { flex: 1; }
+.is-donut-legend-val { font-weight: 600; color: #111827; }
+
+/* ── Empty states ── */
+.is-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    color: #9ca3af;
+    text-align: center;
+}
+.is-empty-state i { font-size: 36px; margin-bottom: 12px; }
+.is-empty-state p { margin: 0; font-size: 13px; }
+.is-empty-state .sub { font-size: 12px; margin-top: 4px; color: #d1d5db; }
+
+/* ── Chart empty ── */
+.is-chart-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #d1d5db;
+    font-size: 12px;
+}
+
+/* ── Spinner ── */
+@keyframes is-spin { to { transform: rotate(360deg); } }
+.is-spinner { animation: is-spin 0.8s linear infinite; }
+
+.is-pagination-wrap > div {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+@media (max-width: 900px) {
+    .is-stat-grid { grid-template-columns: 1fr 1fr; }
+    .is-two-col { grid-template-columns: 1fr; }
+    .is-form-grid { grid-template-columns: 1fr 1fr; }
+    .is-toolbar-actions { margin-left: 0; }
+}
+
+@media (max-width: 640px) {
+    .is-stat-grid { grid-template-columns: 1fr; }
+    .is-form-grid { grid-template-columns: 1fr; }
+    .is-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px 16px;
+    }
+    .is-period-pills {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .is-period-pills button {
+        flex: 1 1 auto;
+        min-width: 0;
+        text-align: center;
+    }
+    .is-date-range {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .is-date-range input[type="date"] {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+    .is-toolbar-actions {
+        width: 100%;
+    }
+    .is-toolbar-actions .is-btn-outline {
+        width: 100%;
+        justify-content: center;
+    }
+    .is-stat-card,
+    .is-card {
+        padding: 16px;
+    }
+    .is-stat-value {
+        font-size: 20px;
+    }
+    .is-table-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .is-pagination-wrap > div {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+    .is-pagination-wrap > div > button {
+        width: 100%;
+        justify-content: center;
+    }
+    .is-pagination-wrap > div > span {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .is-stat-grid { grid-template-columns: 1fr; }
+    .is-form-grid { grid-template-columns: 1fr; }
+}

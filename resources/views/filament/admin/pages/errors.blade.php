@@ -3,7 +3,7 @@
     <link href="{{ asset('css/filament/Admin/Pages/errors.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
-    <script>window.adminSystemErrorsPayload = @js($errorsById);</script>
+    <script>window.adminSystemErrorsPayload = {!! json_encode($errorsById, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!};</script>
 
     <div class="admin-page-shell">
         <div class="admin-page-shell__card errors-page">

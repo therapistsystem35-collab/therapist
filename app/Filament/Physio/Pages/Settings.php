@@ -24,6 +24,8 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 use UnitEnum;
 
+/** @property string $formCurrency */
+
 class Settings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
@@ -40,6 +42,8 @@ class Settings extends Page
     {
         return auth()->user()?->isPhysioTherapist() ?? false;
     }
+
+    public string $formCurrency = 'USD';
 
     /** @var array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string} */
     public array $formProfile = [
@@ -69,7 +73,8 @@ class Settings extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $this->formProfile = $this->profileFormFromUser(Auth::user());
+        $this->formProfile  = $this->profileFormFromUser(Auth::user());
+        $this->formCurrency = Auth::user()?->therapistProfile?->currency ?? 'USD';
     }
 
     public function getTitle(): string
@@ -85,6 +90,41 @@ class Settings extends Page
     public function getSubheading(): ?string
     {
         return null;
+    }
+
+    public function saveCurrency(): void
+    {
+        $this->validate(
+            ['formCurrency' => ['required', 'string', Rule::in(['USD', 'LBP'])]],
+            ['formCurrency.in' => 'Please select a valid currency.'],
+        );
+
+        /** @var User $user */
+        $user    = Auth::user();
+        $profile = $user->therapistProfile;
+
+        if ($profile === null) {
+            return;
+        }
+
+        try {
+            $profile->update(['currency' => $this->formCurrency]);
+
+            Notification::make()
+                ->title('Currency saved successfully')
+                ->success()
+                ->send();
+
+            $this->dispatch('close-physio-settings-save-confirm-modal');
+        } catch (Throwable $e) {
+            Log::error('Physio settings currency save failed', ['exception' => $e]);
+
+            Notification::make()
+                ->title('Currency save failed')
+                ->body('Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+        }
     }
 
     public function updated(string $propertyName): void

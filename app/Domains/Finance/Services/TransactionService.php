@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Finance\Services;
+
+use App\Domains\Finance\DTO\CreateTransactionData;
+use App\Domains\Finance\DTO\IncomeStatementData;
+use App\Domains\Finance\DTO\UpdateTransactionData;
+use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
+use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
+use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Models\Transaction;
+use App\Domains\Finance\Repositories\TransactionRepository;
+use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Validation\ValidationException;
+
+class TransactionService implements ITransactionService
+{
+    public function __construct(
+        private readonly ITransactionRepository $transactionRepository,
+        private readonly ITransactionCategoryRepository $categoryRepository,
+    ) {}
+
+    public function listTransactions(
+        int $therapistId,
+        Carbon $from,
+        Carbon $to,
+        int $perPage = 20,
+        ?Cursor $cursor = null,
+    ): CursorPaginator {
+        return $this->transactionRepository->listForTherapist($therapistId, $from, $to, $perPage, $cursor);
+    }
+
+    public function countTransactions(int $therapistId, Carbon $from, Carbon $to): int
+    {
+        return $this->transactionRepository->countForTherapistInPeriod($therapistId, $from, $to);
+    }
+
+    /**
+     * Cached totals for the stat grid only (Revenue / Expenses / Net Profit).
+     *
+     * @return array{totalRevenue: float, totalExpenses: float, netProfit: float, marginPercent: float}
+     */
+    public function getCachedStatCardTotals(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        return $this->transactionRepository->cachedStatCardTotals($therapistId, $from, $to);
+    }
+
+    /**
+     * @return array{expenseBreakdown: list<array{category: string, total: float}>, series: list<array{label: string, income: float, expense: float}>}
+     */
+    public function getChartDataForPeriod(
+        int $therapistId,
+        Carbon $from,
+        Carbon $to,
+        string $bucket = 'day',
+    ): array {
+        return [
+            'expenseBreakdown' => $this->transactionRepository
+                ->expenseBreakdown($therapistId, $from, $to)
+                ->values()
+                ->all(),
+            'series' => $this->transactionRepository
+                ->seriesForRange($therapistId, $from, $to, $bucket)
+                ->values()
+                ->all(),
+        ];
+    }
+
+    public function getStatementForPeriod(
+        int $therapistId,
+        Carbon $from,
+        Carbon $to,
+        string $bucket = 'day',
+    ): IncomeStatementData {
+        $totals = $this->transactionRepository->statCardTotals($therapistId, $from, $to);
+        $charts = $this->getChartDataForPeriod($therapistId, $from, $to, $bucket);
+
+        return new IncomeStatementData(
+            totalRevenue:     $totals['totalRevenue'],
+            totalExpenses:    $totals['totalExpenses'],
+            netProfit:        $totals['netProfit'],
+            marginPercent:    $totals['marginPercent'],
+            expenseBreakdown: $charts['expenseBreakdown'],
+            series:           $charts['series'],
+        );
+    }
+
+    public function createTransaction(CreateTransactionData $data, int $therapistId): Transaction
+    {
+        $this->validateAmount($data->amount);
+        $this->validateCategoryOwnershipAndType($data->transactionCategoryId, $data->type, $therapistId);
+
+        $transaction = $this->transactionRepository->create([
+            'therapist_id'            => $therapistId,
+            'transaction_category_id' => $data->transactionCategoryId,
+            'type'                    => $data->type->value,
+            'description'             => $data->description,
+            'amount'                  => $data->amount,
+            'transaction_date'        => $data->transactionDate,
+        ]);
+
+        TransactionRepository::bustStatCardCache($therapistId);
+
+        return $transaction;
+    }
+
+    public function updateTransaction(int $id, UpdateTransactionData $data, int $therapistId): Transaction
+    {
+        $transaction = Transaction::findOrFail($id);
+
+        if ($transaction->therapist_id !== $therapistId) {
+            throw new AuthorizationException('You do not own this transaction.');
+        }
+
+        $this->validateAmount($data->amount);
+        $this->validateCategoryOwnershipAndType($data->transactionCategoryId, $data->type, $therapistId);
+
+        $updated = $this->transactionRepository->update($transaction, [
+            'transaction_category_id' => $data->transactionCategoryId,
+            'type'                    => $data->type->value,
+            'description'             => $data->description,
+            'amount'                  => $data->amount,
+            'transaction_date'        => $data->transactionDate,
+        ]);
+
+        TransactionRepository::bustStatCardCache($therapistId);
+
+        return $updated;
+    }
+
+    public function deleteTransaction(int $id, int $therapistId): void
+    {
+        $transaction = Transaction::findOrFail($id);
+
+        if ($transaction->therapist_id !== $therapistId) {
+            throw new AuthorizationException('You do not own this transaction.');
+        }
+
+        $this->transactionRepository->delete($transaction);
+
+        TransactionRepository::bustStatCardCache($therapistId);
+    }
+
+    private function validateAmount(float $amount): void
+    {
+        if ($amount <= 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'Amount must be greater than zero.',
+            ]);
+        }
+    }
+
+    private function validateCategoryOwnershipAndType(int $categoryId, TransactionType $type, int $therapistId): void
+    {
+        $category = \App\Domains\Finance\Models\TransactionCategory::find($categoryId);
+
+        if ($category === null) {
+            throw ValidationException::withMessages([
+                'transaction_category_id' => 'The selected category does not exist.',
+            ]);
+        }
+
+        // Must be a system default (therapist_id = null) or belong to this therapist
+        if ($category->therapist_id !== null && $category->therapist_id !== $therapistId) {
+            throw ValidationException::withMessages([
+                'transaction_category_id' => 'The selected category is not available to you.',
+            ]);
+        }
+
+        // Category type must match the transaction type
+        if ($category->type !== $type) {
+            throw ValidationException::withMessages([
+                'transaction_category_id' => 'The selected category type does not match the transaction type.',
+            ]);
+        }
+    }
+}
