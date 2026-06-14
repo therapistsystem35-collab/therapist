@@ -14,8 +14,6 @@ class AdminSetting extends Model
     protected $table = 'admin_settings';
 
     protected $fillable = [
-        'time_zone',
-        'session_timeout',
         'maintenance_mode',
         'payment_reminder',
         'expiry_reminders',
@@ -24,7 +22,6 @@ class AdminSetting extends Model
     protected function casts(): array
     {
         return [
-            'session_timeout' => 'integer',
             'maintenance_mode' => 'boolean',
             'payment_reminder' => 'boolean',
             'expiry_reminders' => 'boolean',

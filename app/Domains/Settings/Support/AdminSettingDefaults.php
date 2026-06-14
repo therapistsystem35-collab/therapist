@@ -16,8 +16,6 @@ final class AdminSettingDefaults
     public static function defaults(): array
     {
         return [
-            'time_zone' => 'UTC',
-            'session_timeout' => 30,
             'maintenance_mode' => false,
             'payment_reminder' => true,
             'expiry_reminders' => true,

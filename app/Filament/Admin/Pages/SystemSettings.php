@@ -9,21 +9,22 @@ use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
+use App\Domains\Users\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use UnitEnum;
 
 class SystemSettings extends Page
 {
-    private const int SESSION_TIMEOUT_MIN_MINUTES = 5;
-
-    private const int SESSION_TIMEOUT_MAX_MINUTES = 1440;
-
     protected static ?string $slug = 'settings';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
@@ -48,10 +49,8 @@ class SystemSettings extends Page
         return null;
     }
 
-    /** @var array{time_zone: string, session_timeout: int, maintenance_mode: bool} */
+    /** @var array{maintenance_mode: bool} */
     public array $formGeneral = [
-        'time_zone' => 'UTC',
-        'session_timeout' => 30,
         'maintenance_mode' => false,
     ];
 
@@ -61,6 +60,12 @@ class SystemSettings extends Page
         'expiry_reminders' => true,
     ];
 
+    /** @var array{password: string, confirm_password: string} */
+    public array $formPassword = [
+        'password' => '',
+        'confirm_password' => '',
+    ];
+
     public function mount(IAdminSettingService $service): void
     {
         $row = $service->getOrCreate();
@@ -68,8 +73,6 @@ class SystemSettings extends Page
         $this->authorize('update', $row);
 
         $this->formGeneral = [
-            'time_zone' => (string) $row->time_zone,
-            'session_timeout' => (int) $row->session_timeout,
             'maintenance_mode' => (bool) $row->maintenance_mode,
         ];
 
@@ -79,32 +82,16 @@ class SystemSettings extends Page
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    protected function getViewData(): array
-    {
-        return array_merge(parent::getViewData(), [
-            'sessionTimeoutMinMinutes' => self::SESSION_TIMEOUT_MIN_MINUTES,
-            'sessionTimeoutMaxMinutes' => self::SESSION_TIMEOUT_MAX_MINUTES,
-        ]);
-    }
-
     public function updated(string $propertyName): void
     {
-        $validateOnChange = [
-            'formGeneral.time_zone',
-            'formGeneral.session_timeout',
-        ];
-
-        if (! in_array($propertyName, $validateOnChange, true)) {
+        if (! str_starts_with($propertyName, 'formPassword.')) {
             return;
         }
 
         try {
-            $this->validateOnly($propertyName);
+            $this->validateOnly($propertyName, $this->passwordValidationRules(), [], $this->passwordValidationAttributes());
         } catch (ValidationException) {
-            // Field-level errors only (no toast while typing).
+            // Field-level errors only.
         }
     }
 
@@ -116,6 +103,7 @@ class SystemSettings extends Page
         return [
             ...$this->generalValidationRules(),
             ...$this->notificationsValidationRules(),
+            ...$this->passwordValidationRules(),
         ];
     }
 
@@ -125,11 +113,10 @@ class SystemSettings extends Page
     protected function validationAttributes(): array
     {
         return [
-            'formGeneral.time_zone' => 'time zone',
-            'formGeneral.session_timeout' => 'session timeout',
             'formGeneral.maintenance_mode' => 'maintenance mode',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
+            ...$this->passwordValidationAttributes(),
         ];
     }
 
@@ -150,6 +137,43 @@ class SystemSettings extends Page
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
         }
+    }
+
+    public function savePassword(UpdateAuthenticatedUserPasswordAction $action): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->authorize('updatePassword', $user);
+
+        try {
+            $this->validate($this->passwordValidationRules(), [], $this->passwordValidationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $action->execute(
+                $user,
+                UpdateAuthenticatedUserPasswordDTO::fromArray($this->formPassword),
+            );
+
+            $this->resetFormPassword();
+            $this->notifyPasswordChanged();
+            $this->dispatch('close-admin-password-confirm-modal');
+        } catch (Throwable $e) {
+            $this->notifySaveFailed($e);
+        }
+    }
+
+    public function resetFormPassword(): void
+    {
+        $this->resetValidation();
+        $this->formPassword = [
+            'password' => '',
+            'confirm_password' => '',
+        ];
     }
 
     public function saveNotifications(UpdateNotificationSettingsAction $action, IAdminSettingService $service): void
@@ -177,8 +201,6 @@ class SystemSettings extends Page
     private function generalValidationRules(): array
     {
         return [
-            'formGeneral.time_zone' => ['required', 'string', 'timezone'],
-            'formGeneral.session_timeout' => ['required', 'integer', 'min:'.self::SESSION_TIMEOUT_MIN_MINUTES, 'max:'.self::SESSION_TIMEOUT_MAX_MINUTES],
             'formGeneral.maintenance_mode' => ['boolean'],
         ];
     }
@@ -192,6 +214,37 @@ class SystemSettings extends Page
             'formNotifications.payment_reminder' => ['boolean'],
             'formNotifications.expiry_reminders' => ['boolean'],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function passwordValidationRules(): array
+    {
+        return [
+            'formPassword.password' => ['required', 'string', Password::default()],
+            'formPassword.confirm_password' => ['required', 'string', 'same:formPassword.password'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function passwordValidationAttributes(): array
+    {
+        return [
+            'formPassword.password' => 'password',
+            'formPassword.confirm_password' => 'password confirmation',
+        ];
+    }
+
+    private function notifyPasswordChanged(): void
+    {
+        Notification::make()
+            ->title('Password changed successfully')
+            ->body('Use your new password the next time you sign in.')
+            ->success()
+            ->send();
     }
 
     private function notifySaved(string $section): void

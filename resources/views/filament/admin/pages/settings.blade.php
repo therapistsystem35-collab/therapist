@@ -1,6 +1,7 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    @include('filament.shared.loading-assets')
 
     <div
         class="admin-page-shell"
@@ -9,6 +10,8 @@
             settingsSaveSubmitting: false,
             pendingSaveAction: null,
             pendingSectionLabel: '',
+            passwordConfirmModalOpen: false,
+            passwordSaveSubmitting: false,
 
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
@@ -40,15 +43,37 @@
                         this.pendingSectionLabel = '';
                     });
             },
+            requestPasswordChange(formEl) {
+                if (formEl && ! formEl.reportValidity()) {
+                    return;
+                }
+                this.passwordConfirmModalOpen = true;
+            },
+            cancelPasswordChange() {
+                if (this.passwordSaveSubmitting) {
+                    return;
+                }
+                this.passwordConfirmModalOpen = false;
+            },
+            confirmPasswordChange() {
+                if (this.passwordSaveSubmitting) {
+                    return;
+                }
+                this.passwordSaveSubmitting = true;
+                $wire.savePassword()
+                    .catch(() => {})
+                    .finally(() => { this.passwordSaveSubmitting = false; });
+            },
         }"
-        x-effect="document.body.style.overflow = confirmModalOpen ? 'hidden' : ''"
+        x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
+        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell__card tm-settings-page">
             <header class="tm-settings-page__header">
                 <div>
                     <h1 class="tm-settings-page__title">Settings</h1>
                     <p class="tm-settings-page__subtitle">
-                        System-level configuration for general preferences and notifications.
+                        System-level configuration, notifications, and account security for your admin profile.
                     </p>
                 </div>
             </header>
@@ -67,56 +92,6 @@
                         >
                             <div class="tm-grid">
                                 <div class="tm-field">
-                                    <label for="time-zone" class="tm-label">
-                                        Time zone <span class="tm-required">*</span>
-                                    </label>
-                                    <select
-                                        id="time-zone"
-                                        class="tm-input @error('formGeneral.time_zone') is-invalid @enderror"
-                                        required
-                                        wire:model.blur="formGeneral.time_zone"
-                                    >
-                                        <option value="UTC">UTC</option>
-                                        <option value="America/New_York">America / New York</option>
-                                        <option value="America/Los_Angeles">America / Los Angeles</option>
-                                        <option value="America/Chicago">America / Chicago</option>
-                                        <option value="Europe/London">Europe / London</option>
-                                        <option value="Europe/Paris">Europe / Paris</option>
-                                        <option value="Asia/Singapore">Asia / Singapore</option>
-                                        <option value="Asia/Dubai">Asia / Dubai</option>
-                                        <option value="Asia/Riyadh">Asia / Riyadh</option>
-                                        <option value="Asia/Tokyo">Asia / Tokyo</option>
-                                        <option value="Australia/Sydney">Australia / Sydney</option>
-                                    </select>
-                                    @error('formGeneral.time_zone')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-
-                                <div class="tm-field">
-                                    <label for="session-timeout" class="tm-label">
-                                        Session timeout (minutes) <span class="tm-required">*</span>
-                                    </label>
-                                    <input
-                                        id="session-timeout"
-                                        type="number"
-                                        class="tm-input @error('formGeneral.session_timeout') is-invalid @enderror"
-                                        inputmode="numeric"
-                                        min="{{ $sessionTimeoutMinMinutes }}"
-                                        max="{{ $sessionTimeoutMaxMinutes }}"
-                                        step="1"
-                                        required
-                                        wire:model.blur="formGeneral.session_timeout"
-                                    />
-                                    <p class="tm-field-hint">
-                                        Between {{ $sessionTimeoutMinMinutes }} and {{ $sessionTimeoutMaxMinutes }} minutes
-                                    </p>
-                                    @error('formGeneral.session_timeout')
-                                        <span class="tm-error">{{ $message }}</span>
-                                    @enderror
-                                </div>
-
-                                <div class="tm-field">
                                     <span class="tm-label">Maintenance mode</span>
                                     <label class="tm-toggle" for="maintenance-mode">
                                         <input id="maintenance-mode" type="checkbox" wire:model.live="formGeneral.maintenance_mode" />
@@ -128,6 +103,60 @@
 
                             <div class="tm-settings-card__actions">
                                 <button type="submit" class="tm-btn tm-btn--primary">Save</button>
+                            </div>
+                        </form>
+                    </article>
+
+                    {{-- Account password --}}
+                    <article class="tm-settings-card">
+                        <header class="tm-settings-card__head">
+                            <h2 class="tm-settings-card__title">Account password</h2>
+                        </header>
+
+                        <form
+                            class="tm-settings-card__body"
+                            x-on:submit.prevent="requestPasswordChange($el)"
+                        >
+                            <div class="tm-grid">
+                                <div class="tm-field">
+                                    <label for="admin-new-password" class="tm-label">
+                                        New password <span class="tm-required">*</span>
+                                    </label>
+                                    <input
+                                        id="admin-new-password"
+                                        type="password"
+                                        class="tm-input @error('formPassword.password') is-invalid @enderror"
+                                        required
+                                        minlength="8"
+                                        autocomplete="new-password"
+                                        wire:model.blur="formPassword.password"
+                                    />
+                                    @error('formPassword.password')
+                                        <span class="tm-error">{{ $message }}</span>
+                                    @enderror
+                                </div>
+
+                                <div class="tm-field">
+                                    <label for="admin-confirm-password" class="tm-label">
+                                        Confirm password <span class="tm-required">*</span>
+                                    </label>
+                                    <input
+                                        id="admin-confirm-password"
+                                        type="password"
+                                        class="tm-input @error('formPassword.confirm_password') is-invalid @enderror"
+                                        required
+                                        minlength="8"
+                                        autocomplete="new-password"
+                                        wire:model.blur="formPassword.confirm_password"
+                                    />
+                                    @error('formPassword.confirm_password')
+                                        <span class="tm-error">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="tm-settings-card__actions">
+                                <button type="submit" class="tm-btn tm-btn--primary">Change password</button>
                             </div>
                         </form>
                     </article>
@@ -196,5 +225,7 @@
             dialog-id="admin-settings-save-confirm"
             hint="These values will be persisted to the admin settings record. You can change them again at any time."
         />
+
+        <x-settings-password-confirm-modal dialog-id="admin-settings-password-confirm" />
     </div>
 </x-filament::page>

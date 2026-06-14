@@ -1,33 +1,18 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
-    <head>
-        @include('partials.head')
-        <title>404 - Page Not Found | {{ config('app.name') }}</title>
-    </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-zinc-900">
-        <div class="flex min-h-screen flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div class="flex w-full max-w-md flex-col items-center gap-6 text-center">
-                <div class="flex flex-col items-center gap-4">
-                    <div class="flex h-24 w-24 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/20">
-                        <svg class="h-12 w-12 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <h1 class="text-6xl font-bold text-gray-900 dark:text-white">404</h1>
-                        <h2 class="text-2xl font-semibold text-gray-700 dark:text-gray-300">Page Not Found</h2>
-                        <p class="text-gray-600 dark:text-gray-400">
-                            The page you're looking for doesn't exist or has been moved.
-                        </p>
-                    </div>
-                </div>
+@extends('errors.layout')
 
-                <div class="flex flex-col gap-3 w-full">
-                    <a href="{{ url('/login') }}" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
-                        Go to Login
-                    </a>
-                </div>
-            </div>
-        </div>
-    </body>
-</html>
+@section('title', '404 - Page Not Found')
+@section('iconTone', 'error-card__icon-wrap--info')
+
+@section('icon')
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+@endsection
+
+@section('code', '404')
+@section('heading', 'Page Not Found')
+@section('message', "The page you're looking for doesn't exist or has been moved.")
+
+@section('actions')
+    <a href="{{ url('/login') }}" class="error-btn error-btn--primary">Go to Login</a>
+@endsection

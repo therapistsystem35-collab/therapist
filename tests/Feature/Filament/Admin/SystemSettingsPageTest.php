@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 it('creates the singleton settings row on first mount with seeded defaults', function () {
@@ -15,8 +16,6 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
 
     Livewire::test(SystemSettings::class)
         ->assertSuccessful()
-        ->assertSet('formGeneral.time_zone', 'UTC')
-        ->assertSet('formGeneral.session_timeout', 30)
         ->assertSet('formGeneral.maintenance_mode', false)
         ->assertSet('formNotifications.payment_reminder', true)
         ->assertSet('formNotifications.expiry_reminders', true);
@@ -29,8 +28,6 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
     $this->actingAs($admin);
 
     Livewire::test(SystemSettings::class)
-        ->set('formGeneral.time_zone', 'Asia/Riyadh')
-        ->set('formGeneral.session_timeout', 60)
         ->set('formGeneral.maintenance_mode', true)
         ->call('saveGeneral')
         ->assertHasNoErrors();
@@ -38,8 +35,6 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
     $row = AdminSetting::query()->find(1);
 
     expect($row)->not->toBeNull();
-    expect($row->time_zone)->toBe('Asia/Riyadh');
-    expect($row->session_timeout)->toBe(60);
     expect($row->maintenance_mode)->toBeTrue();
     expect(AdminSetting::query()->count())->toBe(1);
 });
@@ -60,16 +55,6 @@ it('persists Notifications save', function () {
     expect($row->expiry_reminders)->toBeTrue();
 });
 
-it('rejects an invalid timezone on General save', function () {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(SystemSettings::class)
-        ->set('formGeneral.time_zone', 'NotARealZone')
-        ->call('saveGeneral')
-        ->assertHasErrors(['formGeneral.time_zone']);
-});
-
 it('forbids non-admin users from accessing the settings page', function () {
     $therapist = User::factory()->therapist()->create();
     $this->actingAs($therapist);
@@ -84,4 +69,34 @@ it('binds the IAdminSettingService and IAdminSettingRepository interfaces', func
 
     expect(app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class))
         ->toBeInstanceOf(\App\Domains\Settings\Services\AdminSettingService::class);
+});
+
+it('rejects mismatched password confirmation on save', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formPassword.password', 'new-secure-password')
+        ->set('formPassword.confirm_password', 'different-password')
+        ->call('savePassword')
+        ->assertHasErrors(['formPassword.confirm_password']);
+});
+
+it('changes the logged-in admin password and clears the form', function () {
+    $admin = User::factory()->admin()->create([
+        'password' => Hash::make('old-password'),
+    ]);
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formPassword.password', 'new-secure-password')
+        ->set('formPassword.confirm_password', 'new-secure-password')
+        ->call('savePassword')
+        ->assertHasNoErrors()
+        ->assertSet('formPassword.password', '')
+        ->assertSet('formPassword.confirm_password', '');
+
+    $admin->refresh();
+
+    expect(Hash::check('new-secure-password', $admin->password))->toBeTrue();
 });

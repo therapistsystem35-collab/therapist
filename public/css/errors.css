@@ -1,0 +1,144 @@
+/* TheraLink — HTTP error pages (static; no Vite required) */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #1F2A37;
+    background: linear-gradient(135deg, #EBF5EE 0%, #E6F0F7 100%);
+    -webkit-font-smoothing: antialiased;
+}
+
+.error-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.error-card {
+    width: 100%;
+    max-width: 440px;
+    background: #FFFFFF;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    padding: 32px 28px;
+    text-align: center;
+}
+
+.error-card__icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+}
+
+.error-card__icon-wrap svg {
+    width: 48px;
+    height: 48px;
+}
+
+.error-card__icon-wrap--info {
+    background: #DBEAFE;
+    color: #2563EB;
+}
+
+.error-card__icon-wrap--warning {
+    background: #FEF3C7;
+    color: #D97706;
+}
+
+.error-card__icon-wrap--danger {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+.error-card__icon-wrap--forbidden {
+    background: #FFEDD5;
+    color: #EA580C;
+}
+
+.error-card__icon-wrap--muted {
+    background: #EDE9FE;
+    color: #7C3AED;
+}
+
+.error-card__code {
+    margin: 0 0 4px;
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #1F2A37;
+}
+
+.error-card__title {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.error-card__message {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #6B7280;
+}
+
+.error-card__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.error-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.error-btn--primary {
+    background: #207FBF;
+    color: #FFFFFF;
+    border-color: #207FBF;
+}
+
+.error-btn--primary:hover {
+    background: #1a6a9e;
+    border-color: #1a6a9e;
+}
+
+.error-btn--secondary {
+    background: #FFFFFF;
+    color: #374151;
+    border-color: #D1D5DB;
+}
+
+.error-btn--secondary:hover {
+    background: #F9FAFB;
+}

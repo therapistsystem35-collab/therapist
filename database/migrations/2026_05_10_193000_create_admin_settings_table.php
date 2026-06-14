@@ -21,10 +21,6 @@ return new class extends Migration
             $table->string('brand_logo_url', 2048)->nullable();
             $table->string('primary_color', 7)->default('#3e6ab3');
 
-            // Locale & session
-            $table->string('time_zone', 64)->default('UTC');
-            $table->unsignedInteger('session_timeout')->default(30); // minutes
-
             // Operational toggles
             $table->boolean('maintenance_mode')->default(false);
 
