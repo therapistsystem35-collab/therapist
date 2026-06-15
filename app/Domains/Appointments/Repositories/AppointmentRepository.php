@@ -228,19 +228,15 @@ class AppointmentRepository implements IAppointmentRepository
     }
 
     /**
-     * Stat-card count: every non-cancelled appointment that lands on
-     * $date for $therapistId. Cancelled rows are excluded — they
-     * shouldn't inflate the therapist's "today" tile even though the
-     * row is still on the books for audit purposes.
+     * Stat-card count: every appointment on $date for $therapistId,
+     * regardless of status — matches the day-view header total when
+     * statusFilter is "all" and the calendar is pinned to that date.
      */
     public function countForDate(int $therapistId, string $date): int
     {
         return AppointmentSchedule::query()
             ->where('therapist_id', $therapistId)
             ->whereDate('date', $date)
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-            ])
             ->count();
     }
 

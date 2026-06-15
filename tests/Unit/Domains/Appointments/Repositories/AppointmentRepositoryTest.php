@@ -558,17 +558,16 @@ describe('countUniquePatientsForWeek', function () {
 
 describe('countForDate', function () {
 
-    it('returns every non-cancelled appointment on the date', function () {
+    it('counts every appointment on today regardless of status', function (): void {
         [$t] = repoMakeTherapist();
         $p   = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'missed']);
-        // Cancelled rows stay in the table but should not bloat the today tile.
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '12:00:00', 'status' => 'cancelled']);
 
-        expect($this->repo->countForDate($t->id, '2026-06-01'))->toBe(3);
+        expect($this->repo->countForDate($t->id, '2026-06-01'))->toBe(4);
     });
 
     it('ignores other dates and other therapists', function () {

@@ -9,9 +9,9 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: June 15, 2026 — Income Statement (§4.9 / §10) complete with period-scoped
-> transaction table (cursor pagination), stat-card-only Redis cache, responsive layout, PDF export;
-> full-suite baseline `988 passed, 9 failed` (all `AppointmentsPageTest`).
+> Last full review: June 15, 2026 — Physio/Admin dashboard cache wiring, Appointments
+> `countForDate` alignment (all statuses), `AppointmentsPageTest` drift fixed; full-suite
+> baseline `994 passed, 0 failed`.
 Status legend
 ✅ Complete  |  🔶 Partial / Mixed  |  ⏳ Not Started  |  ⚠️ Open issue (action needed, not just info)
 Table of Contents
@@ -151,8 +151,8 @@ Admin — Therapists, Billing, Settings & Logs —
 log browsing UI
 ---
 2. Infrastructure & DevOps
-Status: ✅ Complete for Docker/Redis/Queue wiring and CI host alignment; 🔶 current full-suite
-baseline has 9 unrelated `AppointmentsPageTest` failures (see Appendix B).
+Status: ✅ Complete for Docker/Redis/Queue wiring and CI host alignment; full-suite baseline
+green (994/0, see Appendix B).
 Roles: N/A (infrastructure-level)
 Domain path(s): N/A
 Purpose
@@ -174,17 +174,18 @@ Key pattern	TTL	What it caches	Invalidated when
 `admin:patients:stats`	60s	Admin total/active/disabled counts	`forgetAdminPatientListCaches()`
 `admin:patients:total_count`	60s	Unfiltered admin patient total	same
 `admin:therapists:stats`	60s	Therapist list stats	therapist create/update/delete
-`admin:storage:stats`	60s	System-wide storage overview	quota update, `ReconcileStorageUsage`
+`admin:storage:stats`	60s	System-wide storage overview	quota update; `ReconcileStorageUsage` when `$fixed > 0`
 `therapist:{id}:storage_used_bytes`	60s	Therapist's used storage	`ReconcileStorageUsage`, upload/delete
 `therapist:{id}:inactive_patients`	300s	Analytics inactive-patient list	`AppointmentScheduleAnalyticsObserver`
-`therapist:{id}:appt_today_count`	30s	Today's appointment count	TTL only
-`therapist:{id}:appt_remaining_week`	30s	Remaining scheduled appts this week	TTL only
-`therapist:{id}:appt_missed_week`	30s	Missed appts this week	TTL only
+`therapist:{id}:appt_today_count`	30s	Today's appointment count (all statuses on date)	`Appointments::invalidateCache()` on writes + 30s TTL
+`therapist:{id}:appt_remaining_week`	30s	Remaining scheduled appts this week	`Appointments::invalidateCache()` on writes + 30s TTL
+`therapist:{id}:appt_missed_week`	30s	Missed appts this week	`Appointments::invalidateCache()` on writes + 30s TTL
 `login_idempotency:{md5}`	10s	Duplicate login-submission guard	TTL
 `upload:therapist:{id}`	20/min	Upload rate limit	decay
 Queue jobs (`ShouldQueue`): `CloseAppointmentAtEndTimeJob` (per-appointment dispatch, §6).
 `ReconcileStorageUsage` is a scheduled console command (not confirmed as a queued job
-itself), recalculates storage bytes and clears `therapist:{id}:storage_used_bytes` (§8).
+itself), recalculates storage bytes and clears `therapist:{id}:storage_used_bytes` and
+`admin:storage:stats` (when any row was reconciled) (§8).
 UI / Entry Points
 N/A
 Key Business Rules & Patterns
@@ -204,18 +205,18 @@ Implemented Features Checklist
 [x] Full cache-key inventory (14 keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
-[🔶] Full test suite — current baseline: 988 passed, 9 failed (all `AppointmentsPageTest`)
+[🔶] Full test suite — current baseline: 994 passed, 0 failed
 Known Issues / Tech Debt
-Full-suite baseline is current, but 9 `AppointmentsPageTest` failures remain. They appear to be
-Appointments Livewire component/test drift, not caused by the patient/case scoping fix.
+Full-suite baseline is green (994/0). Remaining invalidation gap: physio patient
+create/unlink does not bust `admin:patients:stats` (low priority; 60s TTL safety net).
 Tests
 See Appendix B for the current baseline.
 Related Flows
 Used by every flow with cached counts or queued jobs
 ---
 3. Therapist (Physio) Dashboard
-Status: 🔶 Partial — page exists and some widgets are wired to real data; others are static
-placeholders.
+Status: 🔶 Mostly Complete — core stat cards and schedule preview are wired; pending
+tasks/follow-ups not implemented.
 Roles: Therapist
 Domain path(s): `app/Filament/Physio/Pages/Dashboard.php` → `/physio-dashboard/`
 Purpose
@@ -227,26 +228,27 @@ Architecture / UI / Entry Points
 `app/Filament/Physio/Pages/Dashboard.php`, route `/physio-dashboard/`.
 Key Business Rules & Patterns / PRD §4.1 Coverage
 PRD §4.1 item	Status
-Today's appointment count + upcoming appointments	🔶 static-placeholder — hardcoded "4" in the blade; real counts exist (cached `appt_today_count` etc., §2) but aren't wired into this page
-Total active patients count	✅ wired-to-real-data — `getActivePatientCountProperty()` → `PatientRepository::countActiveForTherapist()`
+Today's appointment count + upcoming appointments	✅ wired — `getTodayAppointmentCountProperty()` / `getRemainingWeekCountProperty()` → cached `appt_today_count` / `appt_remaining_week` (30s TTL, shared with Appointments page). Count uses `countForDate()` — **all statuses** on today's date (aligned with day-view header when calendar shows today + All Statuses).
+Total active patients count	✅ wired — `getActivePatientCountProperty()` → `PatientRepository::countActiveForTherapist()`
 Pending tasks / follow-ups	⏳ not implemented
 Quick-access buttons (New Patient, New Appointment)	✅ wired — links to `PatientsList`, `Appointments`, and also a Notifications link (cross-ref §14)
-Recent activity feed	🔶 partial — "Recent Patients" list is real (`recentForTherapist(5)`); "Today's Schedule" section is static placeholder names/times
+Recent activity feed	✅ wired — "Recent Patients" (`recentForTherapist(5)`) + "Today's Schedule" preview (`getForDate` today, first 5 rows, "View all" links). Schedule list is uncached per request.
 Implemented Features Checklist
-[ ] Today's appointment count (real)
+[x] Today's appointment count (real, cached)
+[x] Upcoming sessions this week (real, cached)
 [x] Total active patients (real)
 [ ] Pending tasks/follow-ups
 [x] Quick-access buttons
-[🔶] Recent activity feed (patients real, schedule placeholder)
+[x] Recent patients + today's schedule preview (real, capped at 5)
 [ ] Responsive (`.dash-` scoped styles) — not checked
 Known Issues / Tech Debt
-"Today's Schedule" and the appointment-count card are static placeholders despite the
-underlying cached data (`appt_today_count`, `appt_remaining_week`, `appt_missed_week` from §2)
-already existing — wiring these up is a small, low-risk improvement.
+Stat card uses calendar **today** (`Carbon::now()`); day-view badge follows the **currently
+displayed** calendar date — numbers differ if the therapist navigates away from today. Toolbar
+status/patient filters affect the day badge only, not the stat card. 30s cache on stat counts.
 Tests
-Not specifically identified.
+`tests/Feature/DashboardTest.php` — page access smoke test.
 Related Flows
-Appointments — the cached counts this page should use
+Appointments — shared cached stat keys (`appt_today_count`, etc.)
 Patient Management — active count, recent patients
 Roadmap / Not Yet Started — Notifications link
 ---
@@ -494,8 +496,7 @@ Storage & Documents — `InjuryDocument`
 Exercises — `session_exercise`
 ---
 6. Appointments
-Status: ✅ Complete functionally; 🔶 current full-suite baseline has 9 `AppointmentsPageTest`
-failures that appear to be Livewire component/test drift.
+Status: ✅ Complete functionally; full-suite baseline green (994/0).
 Roles: Therapist
 Domain path(s): `app/Domains/Appointments/`
 Purpose
@@ -514,8 +515,9 @@ always `false`; no color methods), `AppointmentType`
 (`Initial`/`FollowUp`/`ReAssessment`/`Discharge`).
 DTOs: `CreateAppointmentData` (no `status`), `UpdateAppointmentData` (no `patientId`).
 Repository: `getForMonth` (lightweight dot data), `getForRange`/`getForDate` (eager-load
-`patient.user`/`injury`, `select('appointment_schedules.*')`), `create` (always forces
-`status=Scheduled`, `workout_session_id=null`).
+`patient.user`/`injury`, `select('appointment_schedules.*')`), `countForDate` (all statuses on
+date — used by stat card + dashboard; aligns with day-view header when calendar shows today and
+All Statuses filter), `create` (always forces `status=Scheduled`, `workout_session_id=null`).
 Service guards: patient-ownership 403, injury-ownership 403 if `injury_id` provided, job
 cancel+redispatch on reschedule, job cancel + clear `close_job_id` on cancel/no-show.
 Exceptions: `InvalidStatusTransitionException`, `AppointmentNotEditableException` —
@@ -541,6 +543,10 @@ Multi-patient same slot — greedy column-assignment algorithm in day view.
 Phone search — resolved. Lives in `PatientRepository`, and since `phone` is plain text on
 `users` (§1), this is straightforward string normalization + `str_contains` matching — no
 decryption involved.
+Stat cards — `getTodayCount()` uses `countForDate()` (all statuses on calendar today,
+cached `therapist:{id}:appt_today_count`, 30s TTL + `invalidateCache()` on writes). Day-view
+header badge counts the **currently displayed** date and respects toolbar status/patient filters;
+numbers match when viewing today with All Statuses.
 `therapistId()` private; component reads via `IAppointmentRepository`, writes via
 `app(Action::class)`; `#[Locked]` on `$isEditing`/`$editingApptId`.
 "Complete & Log Session" and "Follow-up Reminder" features fully removed.
@@ -552,14 +558,11 @@ Implemented Features Checklist
 [x] Book-from-patient-profile
 [x] `CloseAppointmentAtEndTimeJob` retry behavior confirmed intentional (not a gap)
 Known Issues / Tech Debt
-9 current `AppointmentsPageTest` failures remain in the full suite:
-`PublicPropertyNotFoundException` for missing properties such as `$newCaseId`, plus
-`BadMethodCallException` for missing/changed component methods. These appear unrelated to the
-`Patient::injuries()` scoping fix.
-Previously-flagged job retry "gap" is resolved as intentional design.
+Stat card is pinned to calendar **today**; day badge follows the **displayed** calendar date.
+Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is resolved as
+intentional design.
 Tests
-270/270 (589 assertions) as of Session 5. Current full-suite run: 988 passed, 9 failed (all
-`AppointmentsPageTest`).
+Appointments feature suite green. Full-suite baseline: 994 passed, 0 failed (see Appendix B).
 Related Flows
 Patient Management — patient picker, phone search
 Cases & Sessions — `injury_id` link
@@ -637,7 +640,7 @@ SHA-256 dedup: `hash('sha256', $contents)` in the upload file actions.
 Signed download URLs: `PatientDocumentService::getSignedDownloadUrl()`, default
 `now()->addMinutes(5)`.
 `ReconcileStorageUsage` — scheduled command, recalculates bytes and clears
-`therapist:{id}:storage_used_bytes` (§2).
+`therapist:{id}:storage_used_bytes` and `admin:storage:stats` when `$fixed > 0` (§2).
 UI / Entry Points
 Admin storage overview: `app/Filament/Admin/Pages/Storage/StoragePage.php` →
 `/admin-dashboard/storage`
@@ -775,31 +778,37 @@ Known Issues / Tech Debt
 None open for §4.9 scope.
 Tests
 42 Finance tests (29 feature page + 13 unit/service/pagination) — all passing.
-Included in full-suite baseline (988 passed, 9 failed).
+Included in full-suite baseline (994 passed, 0 failed).
 Related Flows
 Analytics (§9) — appointment-based financial analytics still separate
 Admin Billing (§12) — therapist subscription billing, not clinic ledger
 Settings (§14) — currency preference overlap
 ---
 11. Admin Dashboard
-Status: 🔶 Partial — page exists, but content is static placeholder data.
+Status: 🔶 Partial — therapist, patient, and storage metrics are wired; revenue,
+subscriptions, insights, and activity feed remain placeholders.
 Roles: Admin
 Domain path(s): `app/Filament/Admin/Pages/Dashboard.php` → `/admin-dashboard/`
 Purpose
 System-wide admin overview, analogous to the Therapist Dashboard.
 Architecture / UI / Entry Points
-`app/Filament/Admin/Pages/Dashboard.php`, route `/admin-dashboard/`. Confirmed to show static
-placeholder metrics (e.g. hardcoded "128 therapists", "$48.2k revenue").
+`app/Filament/Admin/Pages/Dashboard.php`, route `/admin-dashboard/`. Wired via `getViewData()`:
+therapist totals (`admin:therapists:stats`), patient totals (`admin:patients:stats`), system
+storage (`admin:storage:stats` via `StorageService::getSystemStats()`). Revenue, subscription
+MRR, insights, and activity feed are still static placeholders.
 Implemented Features Checklist
 [x] Page exists, route registered
-[ ] Real data wiring — currently static placeholders
+[x] Therapist stats (cached)
+[x] Patient stats (cached)
+[x] System storage overview (cached)
+[ ] Revenue / subscriptions / insights / activity feed — placeholders
 Known Issues / Tech Debt
-All displayed metrics are hardcoded placeholders — wiring to real counts (therapist totals from
-`admin:therapists:stats`, patient totals from `admin:patients:stats`, etc., all already cached
-per §2) would be a relatively low-effort improvement.
+Revenue aggregate cache (`admin:revenue:*`) not implemented — deferred. Physio patient
+create/unlink does not bust `admin:patients:stats` (60s TTL safety net).
 Related Flows
-Therapist Dashboard — same pattern, same kind of gap
-Infrastructure & DevOps — existing cache keys this page could use
+Therapist Dashboard — same pattern for stat cards + preview lists
+Infrastructure & DevOps — cache keys in §2
+Storage & Documents — `admin:storage:stats`, `ReconcileStorageUsage` invalidation
 ---
 12. Admin — Therapists, Billing, Settings & Logs
 Status: 🔶 Mostly Complete — Therapist management and Settings/Logs are functional;
@@ -978,6 +987,7 @@ Session 8 (Jun 1)	+6 admin-pagination tests, all passing
 Jun 14 follow-up	909 passed, 9 failed (2146 assertions); all failures in `AppointmentsPageTest`
 Jun 15 follow-up	974 passed, 9 failed (2377 assertions); +65 Finance tests; `ErrorsPageTest` pre-existing failure fixed; all 9 remaining failures in `AppointmentsPageTest`
 Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hardening — cursor pagination, stat-card-only cache, responsive CSS; 42 Finance tests total
+Jun 15 follow-up 3	994 passed, 0 failed — Physio/Admin dashboard cache wiring; `countForDate` all-status alignment; `AppointmentsPageTest` drift fixed; `admin:storage:stats` reconcile invalidation
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
@@ -1000,7 +1010,13 @@ Resolved and removed from this checklist:
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline — current baseline is 988 passed, 9 failed (all `AppointmentsPageTest`).
+Full-suite baseline — current baseline is 994 passed, 0 failed.
+AppointmentsPageTest drift — resolved (removed stale `$newCaseId` / case-picker tests; modal
+assertions updated).
+Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule
+preview (5 rows + View all) live via `getForDate`.
+`countForDate` — counts all statuses (stat card aligned with day header when viewing today +
+All Statuses).
 AdminExercise test status — 29/29 targeted AdminExercise tests passing.
 Admin pagination filtered/unfiltered count — confirmed working correctly (§4).
 `patient_therapist_visits` cleanup — confirmed limited/safe admin-only usage (§1); cleanup

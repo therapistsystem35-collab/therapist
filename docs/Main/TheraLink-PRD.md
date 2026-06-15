@@ -211,6 +211,10 @@ The dashboard is the therapist's home screen, providing an at-a-glance summary o
 - Quick-access buttons: New Patient, New Appointment.
 - Recent activity feed (last created patients, recently opened cases).
 
+**Implementation status (June 2026):** stat cards (today's count, remaining week, active patients)
+and today's schedule preview (first 5 + "View all") are wired to real data with cached counts
+(§2). Pending tasks/follow-ups are not yet implemented.
+
 ### 4.2 Appointments
 
 A full calendar-based scheduling system with three views:

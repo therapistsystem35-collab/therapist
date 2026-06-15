@@ -193,8 +193,8 @@ class Appointments extends Page
 
     public function getTodayCount(): int
     {
-        // Excludes Cancelled only — the day-view header counts every row
-        // on the day (including cancelled) when statusFilter is "all".
+        // All statuses on today's date — aligns with the day-view header
+        // total when statusFilter is "all" and the calendar shows today.
         $tid   = $this->therapistId();
         $today = Carbon::now()->format('Y-m-d');
 

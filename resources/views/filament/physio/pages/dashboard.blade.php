@@ -14,7 +14,7 @@
             <div class="stat-card">
                 <p class="stat-title">Today's Appointments</p>
                 <p class="stat-number">{{ $this->todayAppointmentCount }}</p>
-                <p class="stat-sub">Excludes cancelled</p>
+                <p class="stat-sub">All statuses</p>
             </div>
             <div class="stat-card">
                 <p class="stat-title">Upcoming Sessions</p>

@@ -169,15 +169,14 @@ describe('stat cards', function () {
     // Stat-card week boundaries are Sun-Sat to match the calendar grid:
     //   weekStart = 2026-05-24 (Sun), weekEnd = 2026-05-30 (Sat).
 
-    it('counts today appointments and excludes cancelled rows', function (): void {
+    it('counts every appointment on today regardless of status', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
 
-        // Today (2026-05-27) — count these.
+        // Today (2026-05-27) — all four count.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '11:00:00', 'status' => AppointmentStatus::Missed->value]);
-        // Today but cancelled — excluded.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '12:00:00', 'status' => AppointmentStatus::Cancelled->value]);
         // Yesterday — excluded.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
@@ -185,7 +184,7 @@ describe('stat cards', function () {
         actingAs($user);
 
         $component = Livewire::test(Appointments::class);
-        expect($component->instance()->getTodayCount())->toBe(3);
+        expect($component->instance()->getTodayCount())->toBe(4);
     });
 
     it('counts only scheduled appointments from today through end of week', function (): void {

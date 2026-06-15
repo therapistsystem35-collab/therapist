@@ -70,8 +70,8 @@ class Dashboard extends Page
     }
 
     /**
-     * Non-cancelled appointments landing on today — shares the 30s cache key
-     * with the Appointments page stat card (`countForDate` semantics).
+     * Every appointment on today's date — shares the 30s cache key with the
+     * Appointments page stat card (`countForDate` semantics).
      */
     public function getTodayAppointmentCountProperty(): int
     {
