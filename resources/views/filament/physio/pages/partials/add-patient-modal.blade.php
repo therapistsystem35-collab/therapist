@@ -403,7 +403,7 @@
                 type="button"
                 class="tm-btn"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
-                x-on:click="runWire('createPatientDirectlySubmitting', () => $wire.createPatientDirectly())"
+                x-on:click="submitCreatePatientDirectly()"
                 style="background:#ffffff;color:#3e6ab3;border:1px solid #3e6ab3;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />

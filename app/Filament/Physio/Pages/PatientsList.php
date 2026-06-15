@@ -756,28 +756,32 @@ class PatientsList extends Page
     {
         $this->authorize('create', Patient::class);
 
+        if (! blank($this->addForm_phone)) {
+            if ($this->checkPhoneDuplicate(forDirectCreate: true)) {
+                return;
+            }
+        }
+
+        // Validation mirrors createNewPatient(): only first/last name are
+        // required. DOB and gender fall back to safe defaults when blank so
+        // a therapist can skip search and create directly with the same
+        // partial data the modal already accepts for the search path.
         $this->validate([
             'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'addForm_firstName' => ['required', 'string', 'max:100'],
             'addForm_lastName' => ['required', 'string', 'max:100'],
             'addForm_middleName' => ['nullable', 'string', 'max:100'],
-            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['required', 'string', 'in:male,female'],
+            'addForm_dob' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'addForm_gender' => ['nullable', 'string', 'in:male,female'],
             'addForm_email' => ['nullable', 'email', 'max:255'],
         ], [
             'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_firstName.required' => 'First name is required.',
             'addForm_lastName.required' => 'Last name is required.',
-            'addForm_dob.required' => 'Date of birth is required.',
             'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_gender.required' => 'Gender is required.',
             'addForm_gender.in' => 'Gender must be either male or female.',
             'addForm_email.email' => 'Please enter a valid email address.',
         ]);
-
-        if ($this->checkPhoneDuplicate(forDirectCreate: true)) {
-            return;
-        }
 
         $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
 
@@ -787,14 +791,14 @@ class PatientsList extends Page
         $dob = trim($this->addForm_dob);
         $gender = trim($this->addForm_gender);
 
-        app(CreatePatientAction::class)->execute(
+        $patient = app(CreatePatientAction::class)->execute(
             new CreatePatientData(
                 therapistUserId: (int) auth()->id(),
                 firstName: trim($this->addForm_firstName),
                 middleName: $middleName !== '' ? $middleName : null,
                 lastName: trim($this->addForm_lastName),
-                dateOfBirth: $dob,
-                gender: $gender,
+                dateOfBirth: $dob !== '' ? $dob : '1990-01-01',
+                gender: $gender !== '' ? $gender : 'male',
                 phone: $phone,
                 email: $email !== '' ? $email : null,
             ),
@@ -805,12 +809,18 @@ class PatientsList extends Page
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
 
         $this->closeAddModal();
-        $this->resetCursor();
 
         Notification::make()
             ->title('Patient created')
             ->success()
             ->send();
+
+        $this->redirect(
+            PatientProfile::getUrl(
+                ['patient_id' => EncryptedId::encode((int) $patient->id)],
+                panel: 'physio',
+            ),
+        );
     }
 
     private function checkPhoneDuplicate(bool $forDirectCreate): bool

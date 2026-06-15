@@ -860,6 +860,54 @@ it('redirects to patient profile after creating a brand-new patient', function (
         ->and($redirectUrl)->toContain('patient_id=');
 });
 
+it('creates a patient directly from the idle modal without requiring dob or gender', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_firstName', 'Direct')
+        ->set('addForm_lastName', 'Create')
+        ->call('createPatientDirectly')
+        ->assertHasNoErrors()
+        ->assertRedirect()
+        ->assertDispatched('close-add-patient-modal');
+
+    $patient = Patient::query()
+        ->whereHas('user', fn ($query) => $query
+            ->where('first_name', 'Direct')
+            ->where('last_name', 'Create')
+            ->where('date_of_birth', '1990-01-01')
+            ->where('gender', 'male'))
+        ->first();
+
+    expect($patient)->not->toBeNull();
+});
+
+it('redirects to patient profile after direct-create from the idle modal', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_phone', '+96170111222')
+        ->set('addForm_firstName', 'Direct')
+        ->set('addForm_lastName', 'Profile')
+        ->set('addForm_dob', '1992-06-15')
+        ->set('addForm_gender', 'female')
+        ->call('createPatientDirectly')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $redirectUrl = $component->effects['redirect'] ?? '';
+    expect($redirectUrl)->toContain('/physio-dashboard/patients/profile')
+        ->and($redirectUrl)->toContain('patient_id=');
+});
+
 it('keeps the table filter search completely separate from the modal', function (): void {
     // Regression guard for the bug this refactor was created to fix:
     // typing into the table filter must never affect the Add Patient

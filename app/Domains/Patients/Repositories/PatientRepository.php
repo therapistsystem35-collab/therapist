@@ -367,9 +367,11 @@ class PatientRepository implements IPatientRepository
 
     public function createPatientUser(array $attributes): User
     {
-        $phone = (string) ($attributes['phone'] ?? '');
+        $phone = trim((string) ($attributes['phone'] ?? ''));
+        $phone = $phone !== '' ? $phone : null;
+        $attributes['phone'] = $phone;
 
-        $existing = $phone !== ''
+        $existing = $phone !== null
             ? User::query()->where('phone', $phone)->first()
             : null;
 
