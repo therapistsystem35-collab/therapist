@@ -17,6 +17,7 @@ use BackedEnum;
 use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 use Throwable;
@@ -334,7 +335,17 @@ class TherapistDetails extends Page
 
     public function getTitle(): string
     {
-        return 'Therapist Details';
+        return $this->therapistName !== '' ? $this->therapistName : 'Therapist Details';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 
     public function getBreadcrumbs(): array
