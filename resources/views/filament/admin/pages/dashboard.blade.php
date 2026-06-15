@@ -9,6 +9,23 @@
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
 
     <div class="admin-dashboard">
+        @php
+            // Same byte formatter as admin Storage page (storage.blade.php).
+            $formatStorageBytes = static function (int $bytes): string {
+                if ($bytes >= 1024 * 1024 * 1024) {
+                    return number_format($bytes / (1024 * 1024 * 1024), 1) . ' GB';
+                }
+
+                if ($bytes >= 1024 * 1024) {
+                    return number_format($bytes / (1024 * 1024), 1) . ' MB';
+                }
+
+                return number_format(max(1, (int) round($bytes / 1024)), 0) . ' KB';
+            };
+
+            $totalStorageUsedLabel = $formatStorageBytes((int) ($systemStats['total_used_bytes'] ?? 0));
+        @endphp
+
         <section aria-labelledby="admin-dash-stats-heading">
             <h2 id="admin-dash-stats-heading" class="admin-dashboard__section-title">Key metrics</h2>
             <div class="admin-dashboard__stats">
@@ -21,8 +38,8 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">128</p>
-                    <p class="admin-dashboard__stat-meta">+6 this month <span class="admin-dashboard__badge admin-dashboard__badge--success">On track</span></p>
+                    <p class="admin-dashboard__stat-value">{{ number_format($therapistStats['total']) }}</p>
+                    <p class="admin-dashboard__stat-meta">Across all clinics</p>
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -34,8 +51,8 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">2,416</p>
-                    <p class="admin-dashboard__stat-meta">Across all clinics</p>
+                    <p class="admin-dashboard__stat-value">{{ number_format($patientStats['total']) }}</p>
+                    <p class="admin-dashboard__stat-meta">{{ number_format($patientStats['active']) }} active · {{ number_format($patientStats['disabled']) }} disabled</p>
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -73,8 +90,8 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">1.24 TB</p>
-                    <p class="admin-dashboard__stat-meta">68% of pooled capacity</p>
+                    <p class="admin-dashboard__stat-value">{{ $totalStorageUsedLabel }}</p>
+                    <p class="admin-dashboard__stat-meta">Across {{ number_format((int) ($systemStats['total_therapists'] ?? 0)) }} therapists</p>
                 </article>
 
                 <article class="admin-dashboard__stat">

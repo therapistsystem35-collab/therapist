@@ -700,6 +700,8 @@ describe('job dispatch', function () {
 
     beforeEach(function (): void {
         Queue::fake();
+        // Appointment end is 15:30 on 2026-06-15 — freeze morning so delay targets end time, not now().
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0));
     });
 
     it('create() dispatches CloseAppointmentAtEndTimeJob carrying the appointment id', function () {
