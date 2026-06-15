@@ -9,6 +9,7 @@ use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
 use App\Domains\Users\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,6 +22,9 @@ use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
 {
+    /** Max failed login POSTs per source IP per minute (credential-spray guard). */
+    private const int LOGIN_IP_ATTEMPTS_PER_MINUTE = 10;
+
     /**
      * Register any application services.
      */
@@ -28,6 +32,10 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
+        $this->app->bind(
+            \Laravel\Fortify\Http\Requests\LoginRequest::class,
+            \App\Core\Auth\Http\Requests\LoginRequest::class
+        );
     }
 
     /**
@@ -93,25 +101,42 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
+            $limits = [
+                Limit::perMinute(self::LOGIN_IP_ATTEMPTS_PER_MINUTE)
+                    ->by('login-ip:'.$request->ip())
+                    ->response(function (Request $request, array $headers) {
+                        $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+
+                        return redirect('/login')
+                            ->withInput($request->only(Fortify::username()))
+                            ->with('error', trans('auth.throttle', [
+                                'seconds' => $retryAfter,
+                                'minutes' => (int) ceil($retryAfter / 60),
+                            ]));
+                    }),
+            ];
+
             $throttleKey = Str::transliterate(
-                Str::lower($request->input(Fortify::username())) . '|' . $request->ip()
+                Str::lower($request->input(Fortify::username())).'|'.$request->ip()
             );
 
             // Check if account is locked or blocked BEFORE attempting login
             $email = (string) $request->input(Fortify::username(), '');
-            if ($email) {
+            if ($email !== '') {
                 $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($email);
                 if ($lockStatus['locked']) {
-                    return Limit::perMinute(0)->by($throttleKey)->response(function () use ($lockStatus) {
-                        return redirect('/login')
-                            ->withInput(request()->only('email'))
+                    throw new HttpResponseException(
+                        redirect('/login')
+                            ->withInput($request->only(Fortify::username()))
                             ->with('error', $lockStatus['message'])
-                            ->with('locked_until', $lockStatus['locked_until']?->timestamp);
-                    });
+                            ->with('locked_until', $lockStatus['locked_until']?->timestamp)
+                    );
                 }
             }
 
-            return Limit::perMinute(60)->by('persecond:' . $throttleKey);
+            $limits[] = Limit::perMinute(60)->by('persecond:'.$throttleKey);
+
+            return $limits;
         });
     }
 

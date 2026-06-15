@@ -27,6 +27,7 @@ class TherapistProfile extends Model
         'clinic_address',
         'storage_quota_mb',
         'storage_used_bytes',
+        'currency',
     ];
 
     protected function casts(): array

@@ -7,7 +7,12 @@ namespace App\Providers;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\System_Loggings\Events\LoginAccountBlocked;
+use App\Domains\System_Loggings\Events\LoginAccountLocked;
+use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -126,6 +131,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
+
+        Event::listen(Login::class, [RecordLoginAuditLogs::class, 'handleLoginSuccess']);
+        Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);
+        Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
+        Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);
 
         Event::listen(
             \Illuminate\Auth\Events\Logout::class,

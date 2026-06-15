@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 14, 2026
+> **Last Updated:** Jun 15, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL
 
@@ -30,7 +30,7 @@
 |---|---|
 | `TherapistProfile` | `app/Domains/Therapists/Models/TherapistProfile.php` |
 
-> Storage tracking: `storage_quota_mb` (default 5120), `storage_used_bytes` (default 0). Phone is read via `$profile->phone` → `users.phone`.
+> Storage tracking: `storage_quota_mb` (default 5120), `storage_used_bytes` (default 0). Phone is read via `$profile->phone` → `users.phone`. Display currency for Income Statement: `currency` (default `USD`, migration `2026_06_15_000003`).
 
 ### Patients Domain
 | Model | Path |
@@ -89,6 +89,16 @@
 
 > `appointment_schedules.therapist_id` → `therapist_profiles.id`. Status values: `scheduled`, `completed`, `cancelled`, `missed`.
 
+### Finance Domain
+| Model | Path |
+|---|---|
+| `TransactionCategory` | `app/Domains/Finance/Models/TransactionCategory.php` |
+| `Transaction` | `app/Domains/Finance/Models/Transaction.php` |
+
+> `transaction_categories.therapist_id` nullable — `null` = system default category shared by all therapists; non-null = therapist-owned custom category.
+>
+> `transactions.therapist_id` → `therapist_profiles.id`. `type` is denormalized (`income` | `expense`) for fast period SUM queries. `amount` is `decimal(10,2)`.
+
 ### Notifications Domain
 | Model | Path |
 |---|---|
@@ -132,10 +142,10 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 
 ## 2. Migration Inventory
 
-**Total: 77 migration files**
+**Total: 80 migration files**
 - 3 framework defaults
 - 33 base domain tables (April 29 batch)
-- 41 follow-up alterations
+- 44 follow-up alterations
 
 ### Framework Defaults
 | File | Purpose |
@@ -241,6 +251,13 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | `2026_06_09_000002_standardize_injury_documents_table.php` | Renames `file_url` → `file_path`; adds size/hash cols on `injury_documents` |
 | `2026_06_09_000003_add_file_hash_to_patient_document_table.php` | Adds `file_hash` to `patient_document` |
 | `2026_06_13_000001_drop_impairments_from_injury_physical_assessments_table.php` | Drops unused `impairments` JSON column |
+
+#### Jun 15 — Finance (Income Statement)
+| File | Purpose |
+|---|---|
+| `2026_06_15_000001_create_transaction_categories_table.php` | `transaction_categories` — system + custom income/expense categories |
+| `2026_06_15_000002_create_transactions_table.php` | `transactions` — manual ledger rows per therapist |
+| `2026_06_15_000003_add_currency_to_therapist_profiles_table.php` | Adds `currency` (default `USD`) on `therapist_profiles` |
 
 ### injury_physical_assessments Table Schema (for reference)
 ```sql

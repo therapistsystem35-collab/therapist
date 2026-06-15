@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(AdminSettingSeeder::class);
+        $this->call(\App\Domains\Finance\Database\Seeders\TransactionCategorySeeder::class);
 
         User::factory()->admin()->create([
             'first_name' => 'Admin',

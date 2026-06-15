@@ -9,8 +9,9 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: June 14, 2026 — verification pass complete; Appendix C #1-#4 follow-up
-> updated after `909 passed, 9 failed` full-suite run.
+> Last full review: June 15, 2026 — Income Statement (§4.9 / §10) complete with period-scoped
+> transaction table (cursor pagination), stat-card-only Redis cache, responsive layout, PDF export;
+> full-suite baseline `988 passed, 9 failed` (all `AppointmentsPageTest`).
 Status legend
 ✅ Complete  |  🔶 Partial / Mixed  |  ⏳ Not Started  |  ⚠️ Open issue (action needed, not just info)
 Table of Contents
@@ -25,13 +26,14 @@ Therapist Panel
 7. Exercises
 8. Storage & Documents
 9. Analytics
+10. Finance — Income Statement
 Admin Panel
-10. Admin Dashboard
-11. Admin — Therapists, Billing, Settings & Logs
+11. Admin Dashboard
+12. Admin — Therapists, Billing, Settings & Logs
 Automation
-12. Background Jobs & Automation
+13. Background Jobs & Automation
 Roadmap
-13. Roadmap / Not Yet Started
+14. Roadmap / Not Yet Started
 Appendices
 Appendix A — Known DB Column Typos & Stale Index Names
 Appendix B — Cumulative Test Results
@@ -114,7 +116,7 @@ scoping decisions. Low-priority cleanup candidate (Appendix C), not a correctnes
 Rate limiting — `upload:therapist:{id}` at 20/minute (document uploads, see §8);
 `login_idempotency:{md5}` with a 10s TTL (duplicate-login-submission guard).
 Audit/error log browsing — `ActivityLogs` (`/admin-dashboard/logs`) browses `audit_logs`;
-`SystemErrors` (`/admin-dashboard/errors`) browses `system_errors` (see §11). Confirmed
+`SystemErrors` (`/admin-dashboard/errors`) browses `system_errors` (see §12). Confirmed
 `audit_logs` events include `patient.deleted` and `patient.identity_updated`.
 `AdminSetting` singleton — always `id = 1`, set explicitly (`$setting->id = 1; $setting->save();`), never `firstOrCreate(['id' => 1])`.
 Implemented Features Checklist
@@ -202,7 +204,7 @@ Implemented Features Checklist
 [x] Full cache-key inventory (14 keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
-[🔶] Full test suite — current baseline: 909 passed, 9 failed (all `AppointmentsPageTest`)
+[🔶] Full test suite — current baseline: 988 passed, 9 failed (all `AppointmentsPageTest`)
 Known Issues / Tech Debt
 Full-suite baseline is current, but 9 `AppointmentsPageTest` failures remain. They appear to be
 Appointments Livewire component/test drift, not caused by the patient/case scoping fix.
@@ -228,7 +230,7 @@ PRD §4.1 item	Status
 Today's appointment count + upcoming appointments	🔶 static-placeholder — hardcoded "4" in the blade; real counts exist (cached `appt_today_count` etc., §2) but aren't wired into this page
 Total active patients count	✅ wired-to-real-data — `getActivePatientCountProperty()` → `PatientRepository::countActiveForTherapist()`
 Pending tasks / follow-ups	⏳ not implemented
-Quick-access buttons (New Patient, New Appointment)	✅ wired — links to `PatientsList`, `Appointments`, and also a Notifications link (cross-ref §13)
+Quick-access buttons (New Patient, New Appointment)	✅ wired — links to `PatientsList`, `Appointments`, and also a Notifications link (cross-ref §14)
 Recent activity feed	🔶 partial — "Recent Patients" list is real (`recentForTherapist(5)`); "Today's Schedule" section is static placeholder names/times
 Implemented Features Checklist
 [ ] Today's appointment count (real)
@@ -556,7 +558,7 @@ Known Issues / Tech Debt
 `Patient::injuries()` scoping fix.
 Previously-flagged job retry "gap" is resolved as intentional design.
 Tests
-270/270 (589 assertions) as of Session 5. Current full-suite run: 909 passed, 9 failed (all
+270/270 (589 assertions) as of Session 5. Current full-suite run: 988 passed, 9 failed (all
 `AppointmentsPageTest`).
 Related Flows
 Patient Management — patient picker, phone search
@@ -650,7 +652,7 @@ Blade hint text: "max 25MB"
 All four layers agree — this was previously flagged as a possible inconsistency; it is
 not one.
 `StorageService::resolveStatus()` computes 80%/95% threshold status for UI display (warning/full
-badges) — see §12 for whether this triggers alerts (it doesn't, currently).
+badges) — see §13 for whether this triggers alerts (it doesn't, currently).
 Implemented Features Checklist
 [x] R2 config, `R2PathBuilder` path conventions
 [x] SHA-256 dedup
@@ -674,7 +676,8 @@ Storage Alert (not wired to notifications)
 ---
 9. Analytics
 Status: ✅ Mostly Complete — Patient/Session/Case analytics implemented; Financial Analytics
-not implemented here (separate `Income` page is a static placeholder — see §13).
+remains a separate PRD §4.8.4 gap (revenue-by-month in Analytics page). Clinic ledger totals
+live on the Income Statement page (§10).
 Roles: Therapist
 Domain path(s): `app/Filament/Physio/Pages/Analysis.php` → `/physio-dashboard/analysis`
 Purpose
@@ -697,7 +700,7 @@ PRD §4.8 category	Status
 Patient Analytics	🔶 partially implemented — totals, new patients, inactive-patient list present; gender/age/nationality breakdown not confirmed
 Session Analytics	✅ implemented — completed sessions, booked vs. completed, status breakdown, peak hours, busiest days
 Case Analytics	✅ implemented — opened/closed, body areas, severity, completion rate
-Financial Analytics	⏳ not implemented here — see `Income` page (§13), which is a static placeholder
+Financial Analytics	⏳ not implemented here — manual ledger on Income Statement (§10); appointment-based revenue charts still open
 Implemented Features Checklist
 [x] Real data via `AnalyticsRepository` (not stubbed)
 [x] Period filters (weekly/monthly/yearly/custom)
@@ -705,7 +708,7 @@ Implemented Features Checklist
 [x] `AnalyticsTestSeeder`
 [x] Session Analytics, Case Analytics
 [🔶] Patient Analytics (partial — breakdown fields unconfirmed)
-[ ] Financial Analytics (depends on §13 `Income` page)
+[ ] Financial Analytics (PRD §4.8.4 — revenue-by-month / avg revenue per patient; distinct from §10 ledger)
 Known Issues / Tech Debt
 Patient Analytics breakdown completeness (gender/age/nationality) not independently confirmed —
 minor.
@@ -715,9 +718,70 @@ Tests
 Related Flows
 Patient Management, Cases & Sessions,
 Appointments — data sources
-Roadmap / Not Yet Started — `Income` page (Financial Analytics)
+Finance — Income Statement (§10) — manual income/expense ledger
 ---
-10. Admin Dashboard
+10. Finance — Income Statement
+Status: ✅ Complete — PRD §4.9
+Roles: Therapist
+Domain path(s): `app/Domains/Finance/`, `app/Filament/Physio/Pages/Finance/IncomeStatement.php`
+→ `/physio-dashboard/income-statement`
+Purpose
+Manual income/expense ledger for clinic financial performance: categorized transactions, period
+summaries, charts, printable PDF, and therapist currency preference.
+Data Model
+`transaction_categories` — system defaults (`therapist_id = null`) plus per-therapist custom
+categories; `type` = `income` | `expense`.
+`transactions` — `therapist_id` → `therapist_profiles`, `transaction_category_id`, denormalized
+`type`, `description`, `amount`, `transaction_date`; indexed on `(therapist_id, transaction_date)`
+and `(therapist_id, type)`.
+`therapist_profiles.currency` — ISO code (default `USD`), set on Physio Settings.
+Architecture
+DDD under `App/Domains/Finance/`: Actions (`CreateTransactionAction`, `UpdateTransactionAction`,
+`DeleteTransactionAction`, `CreateCustomCategoryAction`, `ExportIncomeStatementAction`), Services
+(`TransactionService`, `TransactionCategoryService`), Repositories, DTOs, `FinanceServiceProvider`.
+`IncomeStatement` Livewire page — thin presentation; all mutations go through Actions.
+Stat cards only — `TransactionRepository::cachedStatCardTotals()` (Redis, 60s TTL, version-key
+bust on create/update/delete). Charts and PDF use live queries (`getChartDataForPeriod()`,
+uncached `statCardTotals()`).
+Transaction table — period-scoped (same range as toolbar), cursor pagination (20/page, component
+`$cursor` state, not URL-tracked — same pattern as Patients list).
+UI / Entry Points
+`/physio-dashboard/income-statement` — period pills (weekly / monthly / yearly), custom date
+range (auto-applies via `wire:model.live`), stat grid, Quick Entry form, Revenue vs Expenses +
+Expense Breakdown charts, paginated transactions table, Export PDF.
+Currency selector on `app/Filament/Physio/Pages/Settings.php`.
+Key Business Rules & Patterns
+Therapist scoping on every query — `therapist_id` from authenticated profile.
+Category ownership — system categories shared; custom categories scoped to therapist.
+Amount must be > 0; category `type` must match transaction `type`.
+Period resolution — weekly = Mon–Sun of current week; monthly = current month; yearly = current
+year; custom range overrides pills.
+Responsive layout — breakpoints at 900px / 640px (stacked toolbar, scrollable table, stacked
+pagination).
+Demo data — `database/seeders/TransactionTestSeeder.php` (Jan–Jun for `physio@example.com`).
+Implemented Features Checklist
+[x] Migrations + models + enum + category seeder
+[x] Full DDD layer (interfaces, repositories, services, actions, provider)
+[x] Period filters + stat cards (revenue, expenses, net profit, margin %)
+[x] Stat-card-only cache with mutation bust
+[x] Charts (series + expense donut) — always live
+[x] Quick Entry + inline custom category
+[x] Transaction CRUD (Alpine draft edit modal)
+[x] Period-scoped transaction table with cursor pagination
+[x] PDF export (`resources/views/exports/income-statement-report.blade.php`)
+[x] Currency setting on Physio Settings
+[x] Removed legacy static `Income` stub page (slug conflict resolved)
+Known Issues / Tech Debt
+None open for §4.9 scope.
+Tests
+42 Finance tests (29 feature page + 13 unit/service/pagination) — all passing.
+Included in full-suite baseline (988 passed, 9 failed).
+Related Flows
+Analytics (§9) — appointment-based financial analytics still separate
+Admin Billing (§12) — therapist subscription billing, not clinic ledger
+Settings (§14) — currency preference overlap
+---
+11. Admin Dashboard
 Status: 🔶 Partial — page exists, but content is static placeholder data.
 Roles: Admin
 Domain path(s): `app/Filament/Admin/Pages/Dashboard.php` → `/admin-dashboard/`
@@ -737,7 +801,7 @@ Related Flows
 Therapist Dashboard — same pattern, same kind of gap
 Infrastructure & DevOps — existing cache keys this page could use
 ---
-11. Admin — Therapists, Billing, Settings & Logs
+12. Admin — Therapists, Billing, Settings & Logs
 Status: 🔶 Mostly Complete — Therapist management and Settings/Logs are functional;
 Billing/Subscriptions is partial (plans CRUD works, the Billing page itself is a placeholder).
 Roles: Admin
@@ -793,12 +857,12 @@ Welcome email on therapist creation is missing (PRD §3.8 gap)
 Tests
 Not isolated in this pass.
 Related Flows
-Analytics / Roadmap — `Income` page and
+Analytics / Roadmap — Income Statement (§10) and
 Financial Analytics depend on Subscriptions/Payments being more fully wired
 Security & Access Control — `AuditLog`/`SystemError` browsing
 Patient Management — `therapist_id` scoping anchor created here
 ---
-12. Background Jobs & Automation
+13. Background Jobs & Automation
 Status: 🔶 Partial — the two implemented automations work as designed; PRD §6's
 notification-style automations (reminders, expiry/inactivity/storage alerts) are not wired to
 actual notifications yet, though some have UI-level threshold display.
@@ -811,7 +875,7 @@ Automation Table
 Automation	Implemented	Scheduled	Notes
 Appointment Reminder (24h before)	❌	—	PRD §6, Phase 2 (requires patient accounts)
 No-show Detection	N/A by design	—	Manual only, confirmed; `CloseAppointmentAtEndTimeJob` only ever sets `Completed`
-Subscription Expiry Warning (7d/1d)	❌	—	`expiry_reminders` setting exists in `AdminSetting` (§11) but no job/email confirmed to act on it
+Subscription Expiry Warning (7d/1d)	❌	—	`expiry_reminders` setting exists in `AdminSetting` (§12) but no job/email confirmed to act on it
 Storage Alert (80%/95% usage)	🔶	—	`StorageService::resolveStatus()` computes thresholds for UI badges only (admin storage page, therapist settings); `ReconcileStorageUsage` recalculates bytes and clears cache but does not send any alert email/notification
 Patient Inactivity Alert	❌	—	No evidence found
 Session Report Generation (weekly)	❌	—	No evidence found
@@ -820,7 +884,7 @@ Session Report Generation (weekly)	❌	—	No evidence found
 Key Business Rules & Patterns
 Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`): one
 job per entity at the exact time needed. Future automations should follow this.
-`AdminSetting.payment_reminder` and `AdminSetting.expiry_reminders` (§11) exist as settings
+`AdminSetting.payment_reminder` and `AdminSetting.expiry_reminders` (§12) exist as settings
 but currently have no job/notification implementation behind them — they're configuration for
 a feature that isn't built yet.
 Implemented Features Checklist
@@ -845,7 +909,7 @@ Admin — Therapists, Billing, Settings & Logs —
 the orphaned reminder settings
 Roadmap / Not Yet Started — overlapping unimplemented features
 ---
-13. Roadmap / Not Yet Started
+14. Roadmap / Not Yet Started
 Status: mixed — several items previously listed as "not started" turned out to have partial
 implementations (pages exist but are placeholders, or backend exists but isn't UI-exposed).
 Roles: varies
@@ -857,11 +921,9 @@ full field-based builder exists at the domain level
 (`TemplateService::createCustomTemplate()`, which accepts a fields array) for therapist custom
 templates — but whether this is exposed in a therapist-facing UI is unconfirmed (Appendix
 C #7).
-Income Statement — PRD §4.9. 🔶 Page exists, static placeholder. An `Income` page
-exists (referenced from the Analytics finding, §9) but is not functionally implemented —
-Financial Analytics depends on this.
+Income Statement — moved to §10 (✅ Complete). Do not track here.
 Therapist Billing (own subscription view) — PRD §4.10. ❌ Not started. The admin-side
-`Billing` page is also a placeholder (§11); nothing confirmed for the therapist's own
+`Billing` page is also a placeholder (§12); nothing confirmed for the therapist's own
 subscription view.
 Notifications (in-app) — PRD §4.11/§3.8. 🔶 Partial. `Notification`/`Reminder` models
 exist, and the Therapist Dashboard (§3) links to a Notifications page from its quick-access
@@ -875,17 +937,16 @@ Phase 2 Patient Portal. ❌ Confirmed not started. No `user_identity_log`, no
 Phase-2-ready; the portal features are not.
 Implemented Features Checklist
 [🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
-[🔶] Income Statement — page exists, static placeholder
 [ ] Therapist Billing view
 [🔶] Notifications — page linked, functional status unknown
 [🔶] Settings — page exists with storage section; other §4.12 sections unconfirmed
 [ ] Phase 2 Patient Portal (confirmed not started, as expected)
 Related Flows
 Therapist Dashboard — Notifications link
-Analytics / Admin — Therapists, Billing, Settings & Logs
-— Income/Billing overlap
+Analytics (§9) / Admin (§12) — Billing overlap
 Patient Management — Phase 2 identity-model overlap
 Storage & Documents — Settings page storage section
+Finance — Income Statement (§10) — complete
 ---
 Appendix A — Known DB Column Typos & Stale Index Names
 > ⚠️ These typos exist in the live schema. **Do NOT correct via migration.** Use these exact
@@ -915,6 +976,8 @@ Session 2 (May 23)	392 passed, 0 failed
 Session 5 (May 29)	738 passed, 2 failed (pre-existing `AdminExercise`, unrelated); Appointments 270/270
 Session 8 (Jun 1)	+6 admin-pagination tests, all passing
 Jun 14 follow-up	909 passed, 9 failed (2146 assertions); all failures in `AppointmentsPageTest`
+Jun 15 follow-up	974 passed, 9 failed (2377 assertions); +65 Finance tests; `ErrorsPageTest` pre-existing failure fixed; all 9 remaining failures in `AppointmentsPageTest`
+Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hardening — cursor pagination, stat-card-only cache, responsive CSS; 42 Finance tests total
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
@@ -922,12 +985,12 @@ Jun 14 follow-up	909 passed, 9 failed (2146 assertions); all failures in `Appoin
 Appendix C — Remaining Open Items
 Down from 8 to 4 after the Jun 14 follow-up. The former #1-#4 items are resolved; the remaining
 items are verification/confirmation items.
-⚪ Confirm Therapist Settings page scope (§13). Beyond the confirmed storage section, does
+⚪ Confirm Therapist Settings page scope (§14). Beyond the confirmed storage section, does
 `app/Filament/Physio/Pages/Settings.php` cover Account / Scheduling Preferences / Notification
 Preferences (PRD §4.12)?
-⚪ Confirm Notifications page functional status (§3/§13). Linked from the Therapist
+⚪ Confirm Notifications page functional status (§3/§14). Linked from the Therapist
 Dashboard's quick-access buttons — is it a working notifications list, or a stub?
-⚪ Confirm Templates field-builder UI exposure (§13). `TemplateService::createCustomTemplate()`
+⚪ Confirm Templates field-builder UI exposure (§14). `TemplateService::createCustomTemplate()`
 supports field-based templates at the domain level — is this reachable from any
 therapist-facing UI, or only the admin metadata-only page?
 ⚪ `DecryptsRouteIds` trait usage (§1). Low priority — confirm whether it's actually used
@@ -937,7 +1000,7 @@ Resolved and removed from this checklist:
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline pending — current baseline is 909 passed, 9 failed.
+Full-suite baseline — current baseline is 988 passed, 9 failed (all `AppointmentsPageTest`).
 AdminExercise test status — 29/29 targeted AdminExercise tests passing.
 Admin pagination filtered/unfiltered count — confirmed working correctly (§4).
 `patient_therapist_visits` cleanup — confirmed limited/safe admin-only usage (§1); cleanup

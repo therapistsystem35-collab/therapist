@@ -1,0 +1,659 @@
+<x-filament::page>
+    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">
+    @include('filament.shared.loading-assets')
+
+    @php
+        $sd        = $statementData;
+        $series    = $sd['series'] ?? [];
+        $breakdown = $sd['expenseBreakdown'] ?? [];
+
+        // Build chart payload
+        $chartPayload = [
+            'series'    => $series,
+            'breakdown' => $breakdown,
+        ];
+
+        // Donut palette (cycles by index)
+        $palette = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
+    @endphp
+
+    <script>
+        window.financeTransactionPayload = @js($transactionsById);
+        window.financeAllCategoriesByType = @js($allCategoriesByType);
+    </script>
+
+    <div
+        class="is-page"
+        x-data="{
+            editModalOpen: false,
+            deleteModalOpen: false,
+            transactionCreateSubmitting: false,
+            transactionEditSubmitting: false,
+            transactionDeleteSubmitting: false,
+
+            editingIdLocal: null,
+            editDraft: {
+                type: 'income',
+                transactionCategoryId: '',
+                description: '',
+                amount: '',
+                transactionDate: '',
+                newCategoryName: '',
+                showNewCategory: false,
+            },
+            deletingName: '',
+            rowsById: window.financeTransactionPayload || {},
+            allCategoriesByType: window.financeAllCategoriesByType || { income: [], expense: [] },
+
+            openEditModal(row) {
+                if (!row || !row.id) return;
+                this.editingIdLocal = Number(row.id);
+                this.editDraft = {
+                    type: row.type || 'income',
+                    transactionCategoryId: String(row.transactionCategoryId || ''),
+                    description: row.description || '',
+                    amount: String(row.amount || ''),
+                    transactionDate: row.transactionDate || '',
+                    newCategoryName: '',
+                    showNewCategory: false,
+                };
+                this.allCategoriesByType = window.financeAllCategoriesByType || this.allCategoriesByType;
+                this.editModalOpen = true;
+            },
+            openEditById(id) {
+                var rows = window.financeTransactionPayload || this.rowsById || {};
+                var key = String(id);
+                var row = rows[key] || rows[id];
+                if (!row) return;
+                this.openEditModal(row);
+            },
+            closeEditModal() {
+                if (this.transactionEditSubmitting) return;
+                this.editModalOpen = false;
+                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '', newCategoryName: '', showNewCategory: false };
+                $wire.resetEditForm();
+            },
+            closeEditModalFromServer() {
+                this.editModalOpen = false;
+                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '', newCategoryName: '', showNewCategory: false };
+            },
+            submitEditTransaction(formEl) {
+                if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
+                this.transactionEditSubmitting = true;
+                var self = this;
+                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), this.editDraft)
+                    .finally(function () { self.transactionEditSubmitting = false; });
+            },
+
+            openDeleteModal(id, name) {
+                this.deletingName = name;
+                this.deleteModalOpen = true;
+                $wire.openDeleteModal(id);
+            },
+            closeDeleteModal() {
+                if (this.transactionDeleteSubmitting) return;
+                this.deleteModalOpen = false;
+                this.deletingName = '';
+            },
+            closeDeleteModalFromServer() {
+                this.deleteModalOpen = false;
+                this.deletingName = '';
+            },
+            confirmDelete() {
+                if (this.transactionDeleteSubmitting) return;
+                this.transactionDeleteSubmitting = true;
+                var self = this;
+                $wire.deleteTransaction().finally(function () { self.transactionDeleteSubmitting = false; });
+            },
+
+            editCategoriesForType() {
+                return this.allCategoriesByType[this.editDraft.type] || [];
+            },
+            onFinanceCategoryAdded(ev) {
+                if (ev && ev.type && ev.id && ev.name) {
+                    if (!this.allCategoriesByType[ev.type]) this.allCategoriesByType[ev.type] = [];
+                    this.allCategoriesByType[ev.type].push({ id: ev.id, name: ev.name });
+                }
+            },
+            submitCreateTransaction(formEl) {
+                if (this.transactionCreateSubmitting) return;
+                if (!formEl || !formEl.reportValidity()) return;
+                this.transactionCreateSubmitting = true;
+                var self = this;
+                $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
+            },
+        }"
+        x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
+        x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
+        x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
+    >
+        <div class="is-toolbar">
+            <div class="is-period-pills">
+                <button
+                    type="button"
+                    class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                    wire:click="setPeriod('weekly')"
+                >Weekly</button>
+                <button
+                    type="button"
+                    class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                    wire:click="setPeriod('monthly')"
+                >Monthly</button>
+                <button
+                    type="button"
+                    class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                    wire:click="setPeriod('yearly')"
+                >Yearly</button>
+            </div>
+
+            <div class="is-date-range">
+                <label for="is-date-from">From</label>
+                <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
+                <span>to</span>
+                <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
+                @if (!blank($dateFrom) && !blank($dateTo))
+                    <button type="button" class="is-btn-clear" wire:click="clearDateRange">✕ Clear</button>
+                @endif
+            </div>
+
+            <div class="is-toolbar-actions">
+                <button
+                    type="button"
+                    class="is-btn-outline"
+                    wire:click="exportPdf"
+                    wire:loading.attr="disabled"
+                    wire:target="exportPdf"
+                >
+                    <i class="ti ti-file-text" aria-hidden="true"></i>
+                    <span wire:loading.remove wire:target="exportPdf">Export PDF</span>
+                    <span wire:loading wire:target="exportPdf">Generating…</span>
+                </button>
+            </div>
+        </div>
+
+        {{-- Stat cards — totals served from getCachedStatCardTotals() only --}}
+        <div class="is-stat-grid" wire:loading.class="opacity-60">
+            <div class="is-stat-card">
+                <div class="is-stat-icon" style="background:#eaf3de;">
+                    <i class="ti ti-trending-up" style="color:#3b6d11;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="is-stat-label">Total Revenue</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $currency) }}</p>
+                </div>
+            </div>
+            <div class="is-stat-card">
+                <div class="is-stat-icon" style="background:#fcebeb;">
+                    <i class="ti ti-trending-down" style="color:#a32d2d;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="is-stat-label">Total Expenses</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</p>
+                </div>
+            </div>
+            <div class="is-stat-card">
+                <div class="is-stat-icon" style="background:#e6f1fb;">
+                    <i class="ti ti-cash" style="color:#1a7abf;" aria-hidden="true"></i>
+                </div>
+                <div>
+                    <p class="is-stat-label">Net Profit</p>
+                    <p class="is-stat-value" style="{{ ($sd['netProfit'] ?? 0) >= 0 ? 'color:#16a34a' : 'color:#dc2626' }}">
+                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $currency) }}
+                    </p>
+                    @if (($sd['marginPercent'] ?? 0) != 0 || ($sd['totalRevenue'] ?? 0) > 0)
+                        <p class="is-stat-sub">{{ number_format((float) ($sd['marginPercent'] ?? 0), 1) }}% margin</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- ── Quick Entry card ───────────────────────────────────────────── --}}
+        <div class="is-card is-entry-card">
+            <h2 class="is-card-title" style="margin-bottom:16px;">Quick Entry</h2>
+            <form x-on:submit.prevent="submitCreateTransaction($el)">
+                <fieldset class="is-form-grid" x-bind:disabled="transactionCreateSubmitting" style="border:none;padding:0;margin:0;">
+                    {{-- Type --}}
+                    <div class="is-field">
+                        <label for="is-create-type">Type <span style="color:#dc2626">*</span></label>
+                        <select
+                            id="is-create-type"
+                            class="is-input @error('createData.type') is-invalid @enderror"
+                            required
+                            wire:model.live="createData.type"
+                        >
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                        @error('createData.type')<span class="is-error">{{ $message }}</span>@enderror
+                    </div>
+
+                    {{-- Category --}}
+                    <div class="is-field">
+                        <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
+                        <select
+                            id="is-create-cat"
+                            class="is-input @error('createData.transactionCategoryId') is-invalid @enderror"
+                            required
+                            wire:model.live="createData.transactionCategoryId"
+                        >
+                            <option value="">Select…</option>
+                            @foreach ($createCategories as $cat)
+                                <option value="{{ $cat['id'] }}">{{ $cat['name'] }}</option>
+                            @endforeach
+                            <option value="new">+ Add new category</option>
+                        </select>
+                        @error('createData.transactionCategoryId')<span class="is-error">{{ $message }}</span>@enderror
+                        @if ($createData['transactionCategoryId'] === 'new' || ($createData['showNewCategory'] ?? false))
+                            <div class="is-new-category-row">
+                                <input
+                                    type="text"
+                                    class="is-input"
+                                    placeholder="New category name"
+                                    wire:model.blur="createData.newCategoryName"
+                                    maxlength="100"
+                                >
+                                <button
+                                    type="button"
+                                    class="is-btn-add-cat"
+                                    wire:click="addNewCategoryInCreate"
+                                    wire:loading.attr="disabled"
+                                    wire:target="addNewCategoryInCreate"
+                                >Add</button>
+                            </div>
+                            @error('newCategoryName')<span class="is-error">{{ $message }}</span>@enderror
+                        @endif
+                    </div>
+
+                    {{-- Description --}}
+                    <div class="is-field">
+                        <label for="is-create-desc">Description</label>
+                        <input
+                            id="is-create-desc"
+                            type="text"
+                            class="is-input @error('createData.description') is-invalid @enderror"
+                            maxlength="255"
+                            placeholder="e.g. Session payment / Rent"
+                            wire:model.blur="createData.description"
+                        >
+                        @error('createData.description')<span class="is-error">{{ $message }}</span>@enderror
+                    </div>
+
+                    {{-- Amount --}}
+                    <div class="is-field">
+                        <label for="is-create-amount">Amount <span style="color:#dc2626">*</span></label>
+                        <input
+                            id="is-create-amount"
+                            type="number"
+                            class="is-input @error('createData.amount') is-invalid @enderror"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            wire:model.blur="createData.amount"
+                        >
+                        @error('createData.amount')<span class="is-error">{{ $message }}</span>@enderror
+                    </div>
+
+                    {{-- Date --}}
+                    <div class="is-field">
+                        <label for="is-create-date">Date <span style="color:#dc2626">*</span></label>
+                        <input
+                            id="is-create-date"
+                            type="date"
+                            class="is-input @error('createData.transactionDate') is-invalid @enderror"
+                            required
+                            wire:model.blur="createData.transactionDate"
+                        >
+                        @error('createData.transactionDate')<span class="is-error">{{ $message }}</span>@enderror
+                    </div>
+
+                    {{-- Submit --}}
+                    <div class="is-field" style="display:flex;align-items:flex-end;">
+                        <button type="submit" class="is-btn-submit" x-bind:disabled="transactionCreateSubmitting">
+                            <x-loading.busy-button alpine-busy="transactionCreateSubmitting" idle-label="Save" busy-label="Saving…" />
+                        </button>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        {{-- ── Charts row ────────────────────────────────────────────────── --}}
+        <div class="is-two-col">
+            {{-- Revenue vs Expenses line chart --}}
+            <div class="is-card">
+                <span class="is-card-eyebrow">Trend</span>
+                <h2 class="is-card-title">Revenue vs Expenses</h2>
+                <div class="is-legend">
+                    <span class="is-legend-swatch" style="background:#2db89a;"></span> Revenue
+                    &nbsp;·&nbsp;
+                    <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
+                </div>
+                @if (!empty($series))
+                    <div style="position:relative;height:220px;" wire:key="chart-series-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}">
+                        <canvas id="is-chart-series"></canvas>
+                    </div>
+                @else
+                    <div class="is-chart-empty" style="height:220px;">
+                        <div class="is-empty-state">
+                            <i class="ti ti-chart-line-off" aria-hidden="true"></i>
+                            <p>No data yet.</p>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Expense Breakdown donut --}}
+            <div class="is-card">
+                <span class="is-card-eyebrow">Breakdown</span>
+                <h2 class="is-card-title">Expense Breakdown</h2>
+                @if (!empty($breakdown))
+                    <div class="is-donut-wrap" style="position:relative;height:180px;">
+                        <canvas id="is-chart-donut"></canvas>
+                        <div class="is-donut-center">
+                            <span class="is-donut-center-label">Total Expenses</span>
+                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</span>
+                        </div>
+                    </div>
+                    <div class="is-donut-legend">
+                        @foreach ($breakdown as $i => $row)
+                            <div class="is-donut-legend-item">
+                                <span class="is-donut-legend-swatch" style="background:{{ $palette[$i % count($palette)] }};"></span>
+                                <span class="is-donut-legend-name">{{ $row['category'] }}</span>
+                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $currency) }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="is-empty-state" style="height:220px;">
+                        <i class="ti ti-chart-donut-off" aria-hidden="true"></i>
+                        <p>No expense data yet.</p>
+                        <p class="sub">Add expense transactions to see the breakdown.</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- ── Transactions table ─────────────────────────────────────────── --}}
+        <div class="is-card is-table-card">
+            <div class="is-table-header">
+                <div>
+                    <h2 class="is-card-title">Transactions</h2>
+                    <p class="sub" style="margin-top:4px;">{{ $periodRangeLabel }}</p>
+                </div>
+            </div>
+
+            @if ($transactions->isEmpty())
+                <div class="is-empty-state">
+                    <i class="ti ti-receipt-off" aria-hidden="true"></i>
+                    <p>No transactions in this period.</p>
+                    <p class="sub">Add a transaction using the form above or change the period filter.</p>
+                </div>
+            @else
+                <div class="is-table-scroll">
+                <table class="is-table" aria-label="Transactions">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Credit (Income)</th>
+                            <th>Debit (Expense)</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($transactions as $tx)
+                            @php
+                                $txType = $tx->type instanceof \App\Domains\Finance\Enums\TransactionType
+                                    ? $tx->type->value
+                                    : (string) $tx->type;
+                                $txDesc = $tx->description ?? $tx->category?->name ?? '—';
+                                $txDate = $tx->transaction_date instanceof \Carbon\Carbon
+                                    ? $tx->transaction_date->format('M d, Y')
+                                    : \Carbon\Carbon::parse($tx->transaction_date)->format('M d, Y');
+                                $txAmount = (float) $tx->amount;
+                            @endphp
+                            <tr>
+                                <td>{{ $txDate }}</td>
+                                <td>
+                                    <span>{{ $txDesc }}</span>
+                                    @if ($tx->description && $tx->category)
+                                        <br><span style="font-size:11px;color:#9ca3af;">{{ $tx->category->name }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($txType === 'income')
+                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency) }}</span>
+                                    @else
+                                        <span class="is-amount-null">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($txType === 'expense')
+                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency) }}</span>
+                                    @else
+                                        <span class="is-amount-null">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="is-table-actions">
+                                        <button
+                                            type="button"
+                                            class="is-btn-icon"
+                                            title="Edit"
+                                            x-on:click.stop="openEditById({{ (int) $tx->id }})"
+                                            aria-label="Edit transaction"
+                                        ><i class="ti ti-pencil" aria-hidden="true"></i></button>
+                                        <button
+                                            type="button"
+                                            class="is-btn-icon delete"
+                                            title="Delete"
+                                            x-on:click.stop="openDeleteModal({{ (int) $tx->id }}, @js($txDesc))"
+                                            aria-label="Delete transaction"
+                                        ><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                </div>
+
+                <div class="is-pagination-wrap">
+                <x-ui.pagination-footer
+                    :total="$this->transactionCount"
+                    :per-page="20"
+                    :current-page="$this->currentPage"
+                    :has-more="$transactions->hasMorePages()"
+                    :has-prev="$transactions->previousCursor() !== null"
+                    :next-cursor="$transactions->nextCursor()?->encode() ?? ''"
+                    :prev-cursor="$transactions->previousCursor()?->encode() ?? ''"
+                    on-next="nextPage"
+                    on-prev="prevPage"
+                    label="transactions"
+                />
+                </div>
+            @endif
+        </div>
+
+        {{-- ── Edit Transaction Modal (Alpine draft, wire:ignore) ─────────── --}}
+        <div wire:ignore>
+            @include('filament.physio.pages.finance.partials.edit-transaction-modal')
+        </div>
+
+        {{-- ── Delete Transaction Confirm Modal ──────────────────────────── --}}
+        <x-confirm-modal
+            title="Delete Transaction"
+            alpine-show="deleteModalOpen"
+            lock-when="transactionDeleteSubmitting"
+            alpine-close-method="closeDeleteModal"
+        >
+            <p style="font-size:14px;color:#374151;">
+                Are you sure you want to delete
+                <strong x-text="deletingName"></strong>?
+                This action cannot be undone.
+            </p>
+            <div class="tm-footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="transactionDeleteSubmitting"
+                    x-on:click="closeDeleteModal()"
+                >Cancel</button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--primary"
+                    style="background:#dc2626;"
+                    x-bind:disabled="transactionDeleteSubmitting"
+                    x-on:click="confirmDelete()"
+                >
+                    <x-loading.busy-button alpine-busy="transactionDeleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                </button>
+            </div>
+        </x-confirm-modal>
+
+        {{-- ── Chart payload ───────────────────────────────────────────────── --}}
+        <script type="application/json" id="is-chart-payload" wire:key="is-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}">
+            @json($chartPayload)
+        </script>
+
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+        <script>
+        (function () {
+            if (typeof Chart === 'undefined') { return; }
+
+            Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+            Chart.defaults.font.size   = 12;
+            Chart.defaults.color       = '#888780';
+
+            var chartInstances = {};
+            var PALETTE = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
+
+            function destroyCharts() {
+                Object.keys(chartInstances).forEach(function (k) {
+                    if (chartInstances[k]) { chartInstances[k].destroy(); }
+                });
+                chartInstances = {};
+            }
+
+            function buildCharts() {
+                destroyCharts();
+
+                var el = document.getElementById('is-chart-payload');
+                if (!el) { return; }
+
+                var payload;
+                try { payload = JSON.parse(el.textContent || el.innerText); }
+                catch (e) { return; }
+
+                var series    = payload.series    || [];
+                var breakdown = payload.breakdown || [];
+
+                var labels       = series.map(function (r) { return r.label; });
+                var incomeData   = series.map(function (r) { return Number(r.income)  || 0; });
+                var expenseData  = series.map(function (r) { return Number(r.expense) || 0; });
+                var hasSeriesData = series.length > 0;
+
+                // ── Revenue vs Expenses area chart ──
+                var seriesCanvas = document.getElementById('is-chart-series');
+                if (seriesCanvas && hasSeriesData) {
+                    chartInstances['series'] = new Chart(seriesCanvas, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Revenue',
+                                    data: incomeData,
+                                    borderColor: '#2db89a',
+                                    backgroundColor: 'rgba(45,184,154,0.08)',
+                                    fill: true,
+                                    tension: 0.35,
+                                    pointRadius: labels.length <= 12 ? 4 : 2,
+                                    pointHoverRadius: 6,
+                                    borderWidth: 2,
+                                },
+                                {
+                                    label: 'Expenses',
+                                    data: expenseData,
+                                    borderColor: '#e07b54',
+                                    backgroundColor: 'rgba(224,123,84,0.08)',
+                                    fill: true,
+                                    tension: 0.35,
+                                    pointRadius: labels.length <= 12 ? 4 : 2,
+                                    pointHoverRadius: 6,
+                                    borderWidth: 2,
+                                },
+                            ],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: { legend: { display: false }, title: { display: false } },
+                            scales: {
+                                x: { grid: { display: false }, border: { display: false } },
+                                y: {
+                                    beginAtZero: true,
+                                    border: { display: false },
+                                    grid: { color: 'rgba(0,0,0,0.05)' },
+                                    ticks: { padding: 6 },
+                                },
+                            },
+                        },
+                    });
+                }
+
+                // ── Expense Breakdown donut ──
+                var donutCanvas = document.getElementById('is-chart-donut');
+                if (donutCanvas && breakdown.length > 0) {
+                    var donutLabels = breakdown.map(function (r) { return r.category; });
+                    var donutData   = breakdown.map(function (r) { return Number(r.total) || 0; });
+                    var donutColors = breakdown.map(function (_, i) { return PALETTE[i % PALETTE.length]; });
+
+                    chartInstances['donut'] = new Chart(donutCanvas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: donutLabels,
+                            datasets: [{
+                                data: donutData,
+                                backgroundColor: donutColors,
+                                borderWidth: 2,
+                                borderColor: '#ffffff',
+                                hoverOffset: 4,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '68%',
+                            plugins: {
+                                legend: { display: false },
+                                title: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function (ctx) {
+                                            var val = ctx.parsed;
+                                            return ' ' + ctx.label + ': ' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    });
+                }
+            }
+
+            // Initial build
+            document.addEventListener('DOMContentLoaded', function () { buildCharts(); });
+
+            // Livewire re-render
+            document.addEventListener('livewire:navigated', function () { buildCharts(); });
+            document.addEventListener('finance-charts-updated', function () {
+                setTimeout(buildCharts, 50);
+            });
+        })();
+        </script>
+    </div>
+</x-filament::page>

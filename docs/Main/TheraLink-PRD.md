@@ -400,6 +400,12 @@ Track clinic financial performance over time:
 - Net profit calculation for selected period.
 - Printable income statement report.
 
+**Implementation status (Jun 15, 2026):** ✅ Complete at `/physio-dashboard/income-statement`.
+Domain: `App/Domains/Finance/`. Features: weekly/monthly/yearly/custom period filters; stat
+cards (revenue, expenses, net profit, margin) with Redis cache (stat cards only, 60s TTL);
+live charts and PDF; Quick Entry + transaction CRUD; period-scoped cursor-paginated table;
+therapist currency on Settings. See `TheraLink-Project-Flows.md` §10.
+
 ### 4.10 Billing
 
 Manage the therapist's own TheraLink subscription:
@@ -498,7 +504,7 @@ App/Domains/Patients/
     └── MedicationService.php
 ```
 
-**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments.
+**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments, Finance.
 
 ### 5.4 Service Provider Bindings
 

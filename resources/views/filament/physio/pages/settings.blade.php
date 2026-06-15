@@ -299,7 +299,39 @@
                 </form>
             </div>
 
-            @if(isset($storageStats))
+            {{-- Currency card --}}
+        <div style="background:#ffffff; border:1px solid #e5e7eb;
+                    border-radius:12px; padding:24px; margin-top:24px;">
+            <h3 style="font-size:13px; font-weight:700; color:#1a7abf;
+                       letter-spacing:0.06em; text-transform:uppercase; margin:0 0 16px;">
+                CURRENCY
+            </h3>
+            <form x-on:submit.prevent="requestSettingsSave('saveCurrency', 'Currency', $el)">
+                <div class="tm-field" style="max-width:260px;">
+                    <label for="settings-currency" class="tm-label">
+                        Display currency <span class="tm-required">*</span>
+                    </label>
+                    <select
+                        id="settings-currency"
+                        class="tm-input @error('formCurrency') is-invalid @enderror"
+                        required
+                        wire:model.blur="formCurrency"
+                    >
+                        <option value="USD">USD ($)</option>
+                        <option value="LBP">LBP (L.L.)</option>
+                    </select>
+                    @error('formCurrency')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+                <p style="font-size:11px;color:#9ca3af;margin:8px 0 16px;">
+                    Changing currency will not convert historical transaction amounts.
+                </p>
+                <button type="submit" class="tm-btn tm-btn--primary">Save currency</button>
+            </form>
+        </div>
+
+        @if(isset($storageStats))
             <div style="background:#ffffff; border:1px solid #e5e7eb;
                         border-radius:12px; padding:24px; margin-top:24px;">
                 <h3 style="font-size:13px; font-weight:700; color:#1a7abf;
