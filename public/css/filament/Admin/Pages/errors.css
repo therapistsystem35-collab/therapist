@@ -831,6 +831,39 @@
     }
 }
 
+/* View error modal — equal inset from viewport edges; scroll body when tall */
+.tm-overlay.tm-overlay--bounded {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.tm-modal.tm-modal--bounded {
+    max-height: min(calc(100dvh - 4rem), calc(100vh - 4rem));
+    max-width: 42rem;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    overflow: hidden;
+}
+
+.tm-modal--bounded .tm-modal__header,
+.tm-modal--bounded .tm-footer {
+    flex-shrink: 0;
+}
+
+.tm-modal--bounded .tm-footer {
+    margin-top: 0;
+}
+
+.tm-modal--bounded .errors-page__view-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
 .errors-page__view-body {
     padding: 1.25rem 1.5rem 0.5rem;
 }
@@ -881,6 +914,11 @@
     gap: 0.45rem;
 }
 
+.tm-modal--bounded .errors-page__view-stack {
+    max-height: none;
+    overflow: visible;
+}
+
 .errors-page__view-stack {
     margin: 0;
     max-height: min(52vh, 28rem);
@@ -906,5 +944,13 @@
 @media (max-width: 640px) {
     .errors-page {
         padding: 1rem;
+    }
+
+    .tm-overlay.tm-overlay--bounded {
+        padding: 1rem 0.75rem;
+    }
+
+    .tm-modal.tm-modal--bounded {
+        max-height: min(calc(100dvh - 2rem), calc(100vh - 2rem));
     }
 }

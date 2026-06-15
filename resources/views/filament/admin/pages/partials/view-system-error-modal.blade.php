@@ -4,6 +4,8 @@
     alpine-show="viewOpen"
     alpine-close-method="closeViewErrorModal"
     dialog-id="system-error-view"
+    overlay-class="tm-overlay--bounded"
+    modal-class="tm-modal--bounded"
 >
     <div class="errors-page__view-body" x-show="viewingError" x-cloak>
         <div class="errors-page__view-meta">

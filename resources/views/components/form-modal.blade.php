@@ -6,6 +6,8 @@
     'wireResetMethod' => 'resetCreateForm',
     'lockWhen' => null,
     'alpineCloseMethod' => null,
+    'overlayClass' => '',
+    'modalClass' => '',
 ])
 
 @php
@@ -27,7 +29,7 @@
 @endphp
 
 <div
-    @class(['tm-overlay', 'is-open' => $alpineShow === null])
+    @class(array_filter(['tm-overlay', 'is-open' => $alpineShow === null, $overlayClass]))
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
@@ -38,7 +40,7 @@
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
 >
-    <div class="tm-modal" wire:click.stop x-on:click.stop>
+    <div @class(array_filter(['tm-modal', $modalClass])) wire:click.stop x-on:click.stop>
         <div class="tm-modal__header">
             <div>
                 <h2 id="{{ $dialogId }}-title" class="tm-modal__title">{{ $title }}</h2>
