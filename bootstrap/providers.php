@@ -12,6 +12,7 @@ return [
     App\Providers\FinanceServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
+    App\Providers\Filament\PatientPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,
     App\Providers\VoltServiceProvider::class,
 ];

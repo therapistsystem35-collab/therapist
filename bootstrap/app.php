@@ -30,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // can display it. Filtering and try/catch safety live inside the reporter; this
         // callback MUST not throw or alter Laravel's normal rendering.
         $exceptions->report(function (\Throwable $e): void {
-            app(SystemErrorReporter::class)->report($e);
+            try {
+                app(SystemErrorReporter::class)->report($e);
+            } catch (\Throwable) {
+                // Silently swallow — reporter must never replace the original exception.
+            }
         });
     })->create();

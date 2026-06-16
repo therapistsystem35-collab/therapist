@@ -1,0 +1,215 @@
+/* ═══════════════════════════════════════════════════════════════
+   TheraLink — Patient Portal · Reports
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Page header ─────────────────────────────────────────────── */
+.pt-reports-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #0EA5E9;
+    border-radius: 1.125rem;
+    padding: 1.25rem 1.375rem;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    position: relative;
+    overflow: hidden;
+}
+
+.pt-reports-header::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 120px;
+    background: linear-gradient(to left, #F0F9FF, transparent);
+    pointer-events: none;
+}
+
+.pt-reports-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: relative;
+    z-index: 1;
+}
+
+.pt-reports-header-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.75rem;
+    background: #F0F9FF;
+    border: 1px solid #BAE6FD;
+    color: #0EA5E9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pt-reports-title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 3px;
+    letter-spacing: -0.01em;
+}
+
+.pt-reports-subtitle {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 0;
+}
+
+.pt-reports-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #F1F5F9;
+    color: #64748B;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+}
+
+/* ── Report list container ───────────────────────────────────── */
+.pt-reports-body {
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 1.125rem;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    overflow: hidden;
+}
+
+/* ── Empty state ─────────────────────────────────────────────── */
+.pt-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 4rem 1.5rem;
+    text-align: center;
+}
+
+.pt-empty-icon-wrap {
+    position: relative;
+    margin-bottom: 0.5rem;
+}
+
+.pt-empty-icon-inner {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 1.25rem;
+    background: #F0F9FF;
+    border: 1px solid #BAE6FD;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #38BDF8;
+}
+
+.pt-empty-icon-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94A3B8;
+}
+
+.pt-empty-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.pt-empty-sub {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 0;
+    max-width: 22rem;
+    line-height: 1.65;
+}
+
+/* ── Shared badge (used by dashboard too via patient-panel.css) ─ */
+.pt-badge--amber {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #92400E;
+}
+
+.pt-badge-dot--amber { background: #F59E0B; }
+
+/* ── Report row (future populated state) ────────────────────── */
+.pt-report-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #F1F5F9;
+    transition: background 0.12s;
+}
+
+.pt-report-row:last-child { border-bottom: none; }
+.pt-report-row:hover { background: #F8FAFC; }
+
+.pt-report-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.625rem;
+    background: #F0F9FF;
+    color: #0EA5E9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pt-report-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0 0 2px;
+}
+
+.pt-report-meta {
+    font-size: 0.75rem;
+    color: #94A3B8;
+    margin: 0;
+}
+
+.pt-report-dl-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #F0F9FF;
+    color: #0EA5E9;
+    border: 1px solid #BAE6FD;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, box-shadow 0.15s;
+}
+
+.pt-report-dl-btn:hover {
+    background: #E0F2FE;
+    box-shadow: 0 2px 6px rgba(14,165,233,0.15);
+}

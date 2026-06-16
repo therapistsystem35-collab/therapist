@@ -18,9 +18,9 @@ class LoginResponse implements LoginResponseContract
      * Redirect path after login or for authenticated users visiting /login.
      * Therapist specialization lives on therapist_profiles; panel access is enforced by middleware.
      *
-     * - admin → /admin-dashboard
+     * - admin    → /admin-dashboard
      * - therapist → /physio-dashboard (wrong specialization still yields 403 via Filament auth)
-     * - patient → null until a patient dashboard route exists
+     * - patient  → /patient-dashboard
      */
     public static function redirectPathForUser(?User $user): ?string
     {
@@ -34,6 +34,10 @@ class LoginResponse implements LoginResponseContract
 
         if ($user->role === UserRole::Therapist) {
             return '/physio-dashboard';
+        }
+
+        if ($user->role === UserRole::Patient) {
+            return '/patient-dashboard';
         }
 
         return null;
