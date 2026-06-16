@@ -65,6 +65,23 @@ function apptPagePatientDisplayName(App\Domains\Users\Models\User $user): string
     ])->filter(fn (mixed $part): bool => filled($part))->implode(' '));
 }
 
+function apptPageSetNewTime(Livewire\Features\SupportTesting\Testable $component, string $time24): Livewire\Features\SupportTesting\Testable
+{
+    [$hourPart, $minutePart] = array_pad(explode(':', $time24), 2, '00');
+    $hour24 = (int) $hourPart;
+    $period = $hour24 >= 12 ? 'PM' : 'AM';
+    $hour12 = $hour24 % 12;
+
+    if ($hour12 === 0) {
+        $hour12 = 12;
+    }
+
+    return $component
+        ->set('newTimeHour', (string) $hour12)
+        ->set('newTimeMinute', str_pad((string) (int) $minutePart, 2, '0', STR_PAD_LEFT))
+        ->set('newTimePeriod', $period);
+}
+
 /**
  * @param array<string, mixed> $overrides
  */
@@ -476,15 +493,16 @@ it('closes the slide-over and clears edit mode flags', function (): void {
 // Save / status transitions / delete — wired to Actions
 // ═════════════════════════════════════════════════════════════════════════════
 
-it('rejects saveAppointment with no patient selected', function (): void {
+it('rejects saveAppointment with no patient selected or name entered', function (): void {
     [$user] = apptPageMakeTherapist();
     actingAs($user);
 
     Livewire::test(Appointments::class)
         ->call('openSlideover')
         ->set('selectedPatientId', 0)
+        ->set('newPatient', '')
         ->call('saveAppointment')
-        ->assertHasErrors(['selectedPatientId']);
+        ->assertHasErrors(['newPatient']);
 });
 
 it('aborts 403 when saveAppointment receives another therapist patient id', function (): void {
@@ -504,7 +522,9 @@ it('aborts 403 when saveAppointment receives another therapist patient id', func
         ->call('openSlideover')
         ->set('selectedPatientId', $foreignPatient->id)
         ->set('newDate', '2026-06-10')
-        ->set('newTime', '14:00')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
         ->set('newDuration', '45')
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment')
@@ -528,6 +548,7 @@ it('saveAppointment calls CreateAppointmentAction with a CreateAppointmentData D
                     return $data instanceof \App\Domains\Appointments\DTO\CreateAppointmentData
                         && $data->therapistId === $therapist->id
                         && $data->patientId   === $patient->id
+                        && $data->guestPatientName === null
                         && $data->date        === '2026-06-10'
                         && $data->time        === '14:00:00'
                         && $data->duration    === 45
@@ -542,10 +563,48 @@ it('saveAppointment calls CreateAppointmentAction with a CreateAppointmentData D
         ->call('openSlideover')
         ->set('selectedPatientId', $patient->id)
         ->set('newDate', '2026-06-10')
-        ->set('newTime', '14:00')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
         ->set('newDuration', '45')
         ->set('newType', AppointmentType::Initial->value)
         ->set('newNotes', '  first session  ')
+        ->call('saveAppointment')
+        ->assertSet('showSlideover', false)
+        ->assertDispatched('notify', type: 'success', message: 'Appointment saved.');
+});
+
+it('saveAppointment accepts a typed walk-in name without selecting a profile', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    actingAs($user);
+
+    $this->mock(
+        CreateAppointmentAction::class,
+        function (MockInterface $mock) use ($therapist): void {
+            $mock->shouldReceive('execute')
+                ->once()
+                ->withArgs(function ($data) use ($therapist): bool {
+                    return $data instanceof \App\Domains\Appointments\DTO\CreateAppointmentData
+                        && $data->therapistId === $therapist->id
+                        && $data->patientId === null
+                        && $data->guestPatientName === 'Walk-In Sam'
+                        && $data->date === '2026-06-10'
+                        && $data->time === '14:00:00'
+                        && $data->duration === 50;
+                });
+        },
+    );
+
+    Livewire::test(Appointments::class)
+        ->call('openSlideover')
+        ->set('selectedPatientId', 0)
+        ->set('newPatient', 'Walk-In Sam')
+        ->set('newDate', '2026-06-10')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
+        ->set('newDuration', '50')
+        ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment')
         ->assertSet('showSlideover', false)
         ->assertDispatched('notify', type: 'success', message: 'Appointment saved.');
@@ -938,7 +997,9 @@ it('invalidates the stat-card cache after a successful save', function (): void 
         ->call('openSlideover')
         ->set('selectedPatientId', $patient->id)
         ->set('newDate', '2026-06-10')
-        ->set('newTime', '14:00')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
         ->set('newDuration', '45')
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment');
@@ -985,7 +1046,9 @@ it('returns the fresh DB count after invalidation, not the stale cached value', 
         ->call('openSlideover')
         ->set('selectedPatientId', $patient->id)
         ->set('newDate', '2026-06-10')
-        ->set('newTime', '14:00')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
         ->set('newDuration', '45')
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment');
@@ -1174,12 +1237,13 @@ it('returns the 4 PRD appointment-type labels', function (): void {
         ->toBe(['Initial', 'Follow-up', 'Re-assessment', 'Discharge']);
 });
 
-it('returns the canonical duration options', function (): void {
+it('returns duration min and max bounds', function (): void {
     [$user] = apptPageMakeTherapist();
     actingAs($user);
 
     $component = Livewire::test(Appointments::class);
-    expect($component->instance()->getDurationOptions())->toBe(['30', '45', '60', '90']);
+    expect($component->instance()->getDurationMin())->toBe(1);
+    expect($component->instance()->getDurationMax())->toBe(480);
 });
 
 it('returns 10 hour slots from 08:00 to 17:00', function (): void {
@@ -1352,7 +1416,9 @@ describe('saveAppointment in edit mode', function () {
         Livewire::test(Appointments::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
             ->set('newDate',     '2026-07-01')
-            ->set('newTime',     '11:30')
+            ->set('newTimeHour', '11')
+            ->set('newTimeMinute', '30')
+            ->set('newTimePeriod', 'AM')
             ->set('newDuration', '90')
             ->set('newType',     AppointmentType::ReAssessment->value)
             ->set('newNotes',    '  updated note  ')
@@ -1376,7 +1442,9 @@ describe('saveAppointment in edit mode', function () {
         Livewire::test(Appointments::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
             ->set('newDate',     '2026-07-15')
-            ->set('newTime',     '09:00')
+            ->set('newTimeHour', '9')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'AM')
             ->set('newDuration', '45')
             ->set('newType',     AppointmentType::FollowUp->value)
             // Even if a malicious client managed to set selectedPatientId,
@@ -1428,7 +1496,9 @@ describe('saveAppointment in edit mode', function () {
             ->call('openSlideover')
             ->set('selectedPatientId', $patient->id)
             ->set('newDate',     '2026-08-01')
-            ->set('newTime',     '10:00')
+            ->set('newTimeHour', '10')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'AM')
             ->set('newDuration', '45')
             ->set('newType',     AppointmentType::Initial->value)
             ->call('saveAppointment')
@@ -1845,6 +1915,7 @@ describe('week view appointments', function () {
             new \App\Domains\Appointments\DTO\CreateAppointmentData(
                 therapistId: $therapist->id,
                 patientId:   $patient->id,
+                guestPatientName: null,
                 date:        '2026-05-28', // Thursday — inside the target week
                 time:        '11:30:00',
                 duration:    45,
@@ -1933,6 +2004,7 @@ describe('week view appointments', function () {
             new \App\Domains\Appointments\DTO\CreateAppointmentData(
                 therapistId: $therapist->id,
                 patientId:   $patient->id,
+                guestPatientName: null,
                 date:        '2026-05-26',
                 time:        '10:30:00',
                 duration:    60,

@@ -67,6 +67,7 @@ function jobCreateData(TherapistProfile $therapist, Patient $patient): CreateApp
     return new CreateAppointmentData(
         therapistId: $therapist->id,
         patientId:   $patient->id,
+        guestPatientName: null,
         date:        '2026-06-15',
         time:        '14:30:00',
         duration:    60,

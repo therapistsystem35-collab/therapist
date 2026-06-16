@@ -100,8 +100,13 @@ class Appointments extends Page
     public bool   $showSlideover    = false;
     public string $newPatient       = '';
     public int    $selectedPatientId = 0;
+    /** @var string Display name locked in when a dropdown result is chosen. */
+    public string $selectedPatientLabel = '';
     public string $newDate          = '2026-05-26';
     public string $newTime          = '09:00';
+    public string $newTimeHour      = '9';
+    public string $newTimeMinute    = '00';
+    public string $newTimePeriod    = 'AM';
     public string $newDuration      = '45';
     public string $newType          = 'followup';
     public string $newNotes         = '';
@@ -154,6 +159,50 @@ class Appointments extends Page
         return ['30', '45', '60', '90'];
     }
 
+    public function getDurationMin(): int
+    {
+        return 1;
+    }
+
+    public function getDurationMax(): int
+    {
+        return 480;
+    }
+
+    /**
+     * Hour options (1–12) for the appointment time picker.
+     *
+     * @return list<string>
+     */
+    public function getTimeHourOptions(): array
+    {
+        return array_map(
+            static fn (int $hour): string => (string) $hour,
+            range(1, 12),
+        );
+    }
+
+    /**
+     * Minute options (00–59) for the appointment time picker.
+     *
+     * @return list<string>
+     */
+    public function getTimeMinuteOptions(): array
+    {
+        return array_map(
+            static fn (int $minute): string => str_pad((string) $minute, 2, '0', STR_PAD_LEFT),
+            range(0, 59),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getTimePeriodOptions(): array
+    {
+        return ['AM', 'PM'];
+    }
+
     // ─── Therapist id helper — NEVER a public property ───────────────────────
     // Storing it as a public field would serialize it into the Livewire JS
     // snapshot, where a malicious client could rewrite it before submit.
@@ -179,6 +228,97 @@ class Appointments extends Page
             $user->middle_name ?? null,
             $user->last_name ?? null,
         ])->filter(fn (mixed $part): bool => filled($part))->implode(' '));
+    }
+
+    private function appointmentPatientDisplayName(AppointmentSchedule $appt): string
+    {
+        if (filled($appt->guest_patient_name)) {
+            return trim((string) $appt->guest_patient_name);
+        }
+
+        return $this->patientUserDisplayName($appt->patient?->user);
+    }
+
+    private function normalizeNewTimeFields(): void
+    {
+        $hourRaw   = preg_replace('/\D/', '', $this->newTimeHour) ?? '';
+        $minuteRaw = preg_replace('/\D/', '', $this->newTimeMinute) ?? '';
+
+        $hour   = $hourRaw === '' ? 9 : (int) $hourRaw;
+        $minute = $minuteRaw === '' ? 0 : (int) $minuteRaw;
+
+        $this->newTimeHour   = (string) max(1, min(12, $hour));
+        $this->newTimeMinute = str_pad((string) max(0, min(59, $minute)), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function syncNewTimeFromFields(): void
+    {
+        $this->normalizeNewTimeFields();
+        $this->newTime = $this->composeNewTime24();
+    }
+
+    public function setAppointmentTimePeriod(string $period): void
+    {
+        $this->newTimePeriod = strtoupper($period) === 'PM' ? 'PM' : 'AM';
+        $this->syncNewTimeFromFields();
+    }
+
+    private function populateNewTimeFields(string $time24): void
+    {
+        $parts = explode(':', substr($time24, 0, 5));
+        $hour  = isset($parts[0]) ? (int) $parts[0] : 9;
+        $minute = isset($parts[1]) ? (int) $parts[1] : 0;
+
+        $period = $hour >= 12 ? 'PM' : 'AM';
+        $hour12 = $hour % 12;
+
+        if ($hour12 === 0) {
+            $hour12 = 12;
+        }
+
+        $this->newTimeHour   = (string) $hour12;
+        $this->newTimeMinute = str_pad((string) $minute, 2, '0', STR_PAD_LEFT);
+        $this->newTimePeriod = $period;
+        $this->newTime       = $this->composeNewTime24();
+    }
+
+    private function composeNewTime24(): string
+    {
+        $hour   = max(1, min(12, (int) $this->newTimeHour));
+        $minute = max(0, min(59, (int) $this->newTimeMinute));
+        $period = strtoupper(trim($this->newTimePeriod));
+
+        if ($period !== 'AM' && $period !== 'PM') {
+            $period = 'AM';
+        }
+
+        $hour24 = $hour % 12;
+
+        if ($period === 'PM') {
+            $hour24 += 12;
+        }
+
+        return sprintf('%02d:%02d', $hour24, $minute);
+    }
+
+    public function updatedNewTimeHour(): void
+    {
+        $this->syncNewTimeFromFields();
+    }
+
+    public function updatedNewTimeMinute(): void
+    {
+        $this->syncNewTimeFromFields();
+    }
+
+    public function updatedNewTimePeriod(): void
+    {
+        $this->syncNewTimeFromFields();
+    }
+
+    public function updatedNewTime(): void
+    {
+        $this->populateNewTimeFields($this->newTime);
     }
 
     // ─── Stat card helpers — cached for 30s per therapist ─────────────────────
@@ -265,8 +405,14 @@ class Appointments extends Page
         if (blank($this->newPatient) || strlen($this->newPatient) < 2) {
             $this->patientSearchResults = [];
             $this->selectedPatientId    = 0;
+            $this->selectedPatientLabel = '';
 
             return;
+        }
+
+        if ($this->selectedPatientId > 0 && trim($this->newPatient) !== $this->selectedPatientLabel) {
+            $this->selectedPatientId    = 0;
+            $this->selectedPatientLabel = '';
         }
 
         $results = app(IPatientRepository::class)
@@ -296,7 +442,21 @@ class Appointments extends Page
     public function selectPatient(int $patientId, string $patientName): void
     {
         $this->selectedPatientId    = $patientId;
+        $this->selectedPatientLabel = $patientName;
         $this->newPatient           = $patientName;
+        $this->patientSearchResults = [];
+    }
+
+    /**
+     * Keep the typed name as a walk-in — dismiss suggestions without linking
+     * a patient profile. Therapists use this when search hits are near-misses
+     * (e.g. typing "ali" while "Walid" rows appear) but the typed name is
+     * the intended guest label.
+     */
+    public function useWalkInPatientName(): void
+    {
+        $this->selectedPatientId    = 0;
+        $this->selectedPatientLabel = '';
         $this->patientSearchResults = [];
     }
 
@@ -564,6 +724,7 @@ class Appointments extends Page
         $this->reset(
             'newPatient',
             'selectedPatientId',
+            'selectedPatientLabel',
             'newNotes',
             'editingPatientName',
             'patientSearchResults',
@@ -579,7 +740,7 @@ class Appointments extends Page
             $this->currentMonth,
             $this->currentDay,
         );
-        $this->newTime       = '09:00';
+        $this->populateNewTimeFields('09:00');
         $this->newDuration   = '45';
         $this->newType       = AppointmentType::FollowUp->value;
         $this->showSlideover = true;
@@ -614,6 +775,7 @@ class Appointments extends Page
         $this->reset(
             'newPatient',
             'selectedPatientId',
+            'selectedPatientLabel',
             'newNotes',
             'editingPatientName',
             'patientSearchResults',
@@ -624,7 +786,7 @@ class Appointments extends Page
         $this->editingInjuryId = 0;
 
         $this->newDate       = $parsed->format('Y-m-d');
-        $this->newTime       = '09:00';
+        $this->populateNewTimeFields('09:00');
         $this->newDuration   = '45';
         $this->newType       = AppointmentType::FollowUp->value;
         $this->showSlideover = true;
@@ -670,12 +832,12 @@ class Appointments extends Page
         // NOT bound to selectedPatientId — the edit form keeps patient
         // read-only because patient_id is immutable on an appointment.
         $this->newDate       = $appt->date->format('Y-m-d');
-        $this->newTime       = substr((string) $appt->time, 0, 5);
+        $this->populateNewTimeFields(substr((string) $appt->time, 0, 5));
         $this->newDuration   = (string) $appt->duration;
         $this->newType       = $appt->type->value;
         $this->newNotes      = (string) ($appt->notes ?? '');
 
-        $this->editingPatientName = $this->patientUserDisplayName($appt->patient?->user);
+        $this->editingPatientName = $this->appointmentPatientDisplayName($appt);
         $this->editingInjuryId    = (int) ($appt->injury_id ?? 0);
 
         $this->isEditing     = true;
@@ -692,6 +854,7 @@ class Appointments extends Page
         $this->editingPatientName   = '';
         $this->newPatient           = '';
         $this->selectedPatientId    = 0;
+        $this->selectedPatientLabel = '';
         $this->patientSearchResults = [];
     }
 
@@ -703,18 +866,30 @@ class Appointments extends Page
 
     public function saveAppointment(): void
     {
+        $this->syncNewTimeFromFields();
+
+        $durationMin = $this->getDurationMin();
+        $durationMax = $this->getDurationMax();
+
         // Validation rules are mode-dependent: in edit mode the patient
         // dropdown is hidden and selectedPatientId stays 0, so requiring it
         // would always fail. patient_id is intentionally immutable on update.
         $rules = [
-            'newDate'     => ['required', 'date_format:Y-m-d'],
-            'newTime'     => ['required', 'date_format:H:i'],
-            'newDuration' => ['required', 'in:30,45,60,90'],
-            'newType'     => ['required', 'in:' . implode(',', AppointmentType::values())],
+            'newDate'         => ['required', 'date_format:Y-m-d'],
+            'newTimeHour'     => ['required', 'numeric', 'min:1', 'max:12'],
+            'newTimeMinute'   => ['required', 'numeric', 'min:0', 'max:59'],
+            'newTimePeriod'   => ['required', 'in:AM,PM'],
+            'newTime'         => ['required', 'date_format:H:i'],
+            'newDuration'     => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
+            'newType'         => ['required', 'in:' . implode(',', AppointmentType::values())],
         ];
 
         if (! $this->isEditing) {
-            $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];
+            if ($this->selectedPatientId > 0) {
+                $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];
+            } else {
+                $rules['newPatient'] = ['required', 'string', 'min:2', 'max:150'];
+            }
         }
 
         $this->validate($rules);
@@ -744,26 +919,36 @@ class Appointments extends Page
                 return;
             }
 
-            // Create mode — therapist can only book their own patients.
-            // Defense-in-depth: the service layer also re-checks ownership
-            // before persistence, but stopping it here keeps the abort
-            // cheap and the audit trail clean. The lookup itself lives in
-            // PatientRepository — the component never touches Eloquent.
-            abort_unless(
-                app(IPatientRepository::class)
-                    ->findByOwningTherapistProfile($this->selectedPatientId, $this->therapistId()) !== null,
-                403,
-            );
+            $patientId        = null;
+            $guestPatientName = null;
+
+            if ($this->selectedPatientId > 0) {
+                // Create mode — therapist can only book their own patients.
+                // Defense-in-depth: the service layer also re-checks ownership
+                // before persistence, but stopping it here keeps the abort
+                // cheap and the audit trail clean. The lookup itself lives in
+                // PatientRepository — the component never touches Eloquent.
+                abort_unless(
+                    app(IPatientRepository::class)
+                        ->findByOwningTherapistProfile($this->selectedPatientId, $this->therapistId()) !== null,
+                    403,
+                );
+
+                $patientId = $this->selectedPatientId;
+            } else {
+                $guestPatientName = trim($this->newPatient);
+            }
 
             $data = new CreateAppointmentData(
-                therapistId:   $this->therapistId(),
-                patientId:     $this->selectedPatientId,
-                date:          $this->newDate,
-                time:          $this->newTime . ':00',
-                duration:      (int) $this->newDuration,
-                type:          AppointmentType::from($this->newType),
-                injuryId:      null,
-                notes:         blank($this->newNotes) ? null : trim($this->newNotes),
+                therapistId:      $this->therapistId(),
+                patientId:        $patientId,
+                guestPatientName: $guestPatientName,
+                date:             $this->newDate,
+                time:             $this->newTime . ':00',
+                duration:         (int) $this->newDuration,
+                type:             AppointmentType::from($this->newType),
+                injuryId:         null,
+                notes:            blank($this->newNotes) ? null : trim($this->newNotes),
             );
 
             app(CreateAppointmentAction::class)->execute($data);

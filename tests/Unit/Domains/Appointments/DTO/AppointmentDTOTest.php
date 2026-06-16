@@ -16,6 +16,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -38,6 +39,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    60,
@@ -55,6 +57,7 @@ describe('CreateAppointmentData', function () {
             $dto = new CreateAppointmentData(
                 therapistId: 1,
                 patientId:   2,
+                guestPatientName: null,
                 date:        '2026-05-26',
                 time:        '10:00:00',
                 duration:    45,
@@ -73,6 +76,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -88,6 +92,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -105,6 +110,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -120,6 +126,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -145,6 +152,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -160,6 +168,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -175,6 +184,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -190,6 +200,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -205,6 +216,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -220,6 +232,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,
@@ -235,6 +248,7 @@ describe('CreateAppointmentData', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
             patientId:   2,
+            guestPatientName: null,
             date:        '2026-05-26',
             time:        '10:00:00',
             duration:    45,

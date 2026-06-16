@@ -505,12 +505,26 @@
 .analytics-inactive-card .analytics-inactive-header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
     margin-bottom: 16px;
 }
 
 .analytics-inactive-card .analytics-inactive-header .analytics-chart-title {
     margin: 0;
+}
+
+.analytics-inactive-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.analytics-btn-outline--compact {
+    min-height: 28px;
+    padding: 4px 10px;
+    font-size: 12px;
 }
 
 .analytics-inactive-table {

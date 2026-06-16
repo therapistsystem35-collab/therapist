@@ -81,6 +81,7 @@ function svcCreateData(
     return new CreateAppointmentData(
         therapistId: $therapist->id,
         patientId:   $patient->id,
+        guestPatientName: null,
         date:        '2026-06-15',
         time:        '14:30:00',
         duration:    60,
@@ -172,6 +173,26 @@ describe('create', function () {
         $appt = $this->service->create(svcCreateData($therapist, $patient));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('creates a walk-in appointment with guest_patient_name and no patient_id', function () {
+        [$therapist] = svcMakeTherapist();
+
+        $appt = $this->service->create(new CreateAppointmentData(
+            therapistId:      $therapist->id,
+            patientId:        null,
+            guestPatientName: 'Walk-In Patient',
+            date:             '2026-06-15',
+            time:             '10:30:00',
+            duration:         35,
+            type:             AppointmentType::Initial,
+            injuryId:         null,
+            notes:            'First visit',
+        ));
+
+        expect($appt->patient_id)->toBeNull()
+            ->and($appt->guest_patient_name)->toBe('Walk-In Patient')
+            ->and($appt->duration)->toBe(35);
     });
 });
 
