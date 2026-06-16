@@ -993,15 +993,21 @@ Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` 
 is confirmed to include the storage widget section (§8). Whether it also covers Account
 settings, Scheduling Preferences, and Notification Preferences from PRD §4.12 is
 unconfirmed (Appendix C #5).
-Phase 2 Patient Portal. ❌ Confirmed not started. No `user_identity_log`, no
-`guardian_patients`, no patient-login/OTP routes (§4). The identity data model is
-Phase-2-ready; the portal features are not.
+- **Patient Portal — Phase 1 (limited, read-only).** ⏳ Decision locked (Jun 16, 2026):
+therapist-enabled login, next appointment, reports, password change only — no booking, no
+payment. Not yet started; design/implementation flow intentionally not written here until
+work begins. See `TheraLink-PRD.md` §2.3.
+- **Patient Portal — Phase 2 (full).** ❌ Confirmed not started. No `user_identity_log`, no
+`guardian_patients`, no patient-login/OTP routes (§4) beyond what Phase 1 will introduce. The
+identity data model is Phase-2-ready; the full-feature portal (booking, payment, messaging,
+guardian accounts) is not.
 Implemented Features Checklist
 [🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
 [ ] Therapist Billing view
 [🔶] Notifications — page linked, functional status unknown
 [🔶] Settings — page exists with storage section; other §4.12 sections unconfirmed
-[ ] Phase 2 Patient Portal (confirmed not started, as expected)
+[ ] Patient Portal — Phase 1 limited account (decision locked, not started)
+[ ] Patient Portal — Phase 2 full account (confirmed not started, as expected)
 Related Flows
 Therapist Dashboard — Notifications link
 Analytics (§9) / Admin (§12) — Billing overlap

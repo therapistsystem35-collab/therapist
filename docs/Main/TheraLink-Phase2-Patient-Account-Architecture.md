@@ -1,8 +1,10 @@
 # TheraLink — Phase 2 Patient Account Architecture
 
-> **Session Date:** May 22, 2026 · **Last Updated:** Jun 14, 2026
+> **Session Date:** May 22, 2026 · **Last Updated:** Jun 16, 2026
 > **Scope:** Phase 2 patient account model, identity design, data isolation strategy
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
+
+> **Scope revision (Jun 16, 2026):** A limited, read-only patient account (login, next appointment, reports, password change) has been pulled forward into **Phase 1**. Full booking, online payment, messaging, guardian accounts, and the complete Option B isolation model described in this document remain **Phase 2**. The Phase 1 implementation flow is intentionally not detailed yet — see `TheraLink-PRD.md` §2.3. A dedicated Phase 1 patient-portal architecture doc will be created once that design work starts.
 
 > **Implementation status (Jun 2026):** Identity split (`users` vs `patients`), `therapist_id` on `patients`, `(user_id, therapist_id)` uniqueness, shared-field columns on `users`, activation/OTP columns, and existing-user reuse in patient creation are **implemented**. Patient portal UI, OTP login flow, `user_identity_log`, `guardian_patients`, and full Option B isolation via `patient_id` on all clinical tables are **not yet implemented**.
 
@@ -34,8 +36,10 @@
 | Shared fields | name · DOB · gender · phone · email on `users` | Minimum identity, nothing clinical | **Implemented** |
 | `therapist_id` placement | On `patients` only (target) | Clinical tables scope through `patient_id` | **Partial** — see §6 |
 | Patient approval gate | None | Therapist verifies in person — stronger than SMS | **Design locked** |
-| Login method | OTP only — no password | Works for elderly, no password to forget | **Planned** (cols exist) |
+| Login method (Phase 2 full account) | OTP for activation/recovery; password for day-to-day login | Revised Jun 16, 2026 — password-based daily login is needed for the Phase 1 limited account's "change password" feature; OTP is retained for activation and account recovery (still works for elderly, no password needed for those steps) | **Revised** — Phase 1's limited account will implement this model first |
 | Children | Guardian account — parent logs in | Child has no login, `patients.user_id` is null | **Planned** |
+
+> **Note:** The original "OTP only, no password, ever" decision (May 22, 2026) is revised as of Jun 16, 2026. This table reflects the current decision.
 
 ---
 
@@ -363,9 +367,12 @@ app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
 > **Status: Planned — not yet built.**
 
 ### Authentication
-- OTP only — no password, ever
-- Patient enters phone number → receives 6-digit SMS → in
-- Works for elderly patients, no password to forget or lose
+
+> **Revised Jun 16, 2026:** A limited read-only version of this account moved to Phase 1, which requires day-to-day password login (for the "change password" feature). Updated model: OTP is used for activation and account recovery; password is used for regular login. The bullets below describe the original Phase-2-only design and are partially superseded. The actual Phase 1 flow will be documented separately once implementation begins — not expanded here.
+
+- ~~OTP only — no password, ever~~ (superseded — see note above)
+- Patient enters phone number → receives 6-digit SMS → in (now: activation/recovery step only)
+- Works for elderly patients, no password to forget or lose (now: applies to the recovery path)
 - Biometric (Face ID / fingerprint) available after first login on mobile
 - DB columns ready on `users`: `otp_code`, `otp_expires_at`, `otp_attempts`, `account_activated`
 

@@ -26,7 +26,7 @@ TheraLink is a web-based clinic management system designed specifically for Leba
 
 The system is built for a multi-therapist environment and supports multiple therapy disciplines. However, **Phase 1 focuses exclusively on physiotherapy**, with subsequent phases extending to nutrition, psychology, occupational therapy, and speech-language pathology.
 
-> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy. Patient-facing accounts (web + mobile) follow in Phase 2.
+> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy, plus a limited, read-only patient account (therapist-enabled login; view next appointment, view reports, change password). Full patient-facing features — online booking, online payment, messaging, mobile app — remain Phase 2.
 
 ### 1.1 Problem Statement
 
@@ -55,7 +55,7 @@ TheraLink operates on a three-tier role system. Each role has a distinct portal 
 |---|---|---|
 | **Admin** | System owner — manages all therapists and platform settings | Phase 1 |
 | **Therapist** | Clinic practitioner — manages their own patients, sessions, and records | Phase 1 |
-| **Patient** | End user — books appointments, views reports, pays online | Phase 2 |
+| **Patient** | End user — limited read-only account in Phase 1 (next appointment, reports, password); booking, online payment, and messaging in Phase 2 | Phase 1 (limited) / Phase 2 (full) |
 
 ### 2.1 Admin
 
@@ -84,10 +84,17 @@ The Therapist is the primary user of the system. They operate within their own s
 
 ### 2.3 Patient
 
-Patients are created by therapists as part of clinical record-keeping. In Phase 1, patients do not have login access. In Phase 2, patients receive web and mobile accounts with access to:
+Patients are created by therapists as part of clinical record-keeping.
 
+**Phase 1 — limited account (read-only).** A therapist can enable portal access for a patient. The patient logs in and can:
+- View their next upcoming appointment.
+- View and download reports the therapist has made available.
+- Change their own password.
+
+The patient cannot book, cancel, or pay for anything, and cannot edit any clinical or profile data. The login/activation flow, report structure, and UI are intentionally **not specified yet** — they'll be defined in a dedicated architecture doc once design work begins.
+
+**Phase 2 — full account.** Web and mobile accounts gain:
 - Online appointment booking and cancellation.
-- Viewing personal reports and progress summaries.
 - Secure online payment for sessions.
 - Messaging with their therapist.
 
@@ -583,15 +590,17 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 - Admin panel: therapist management, exercises, billing, logs, settings.
 - Therapist panel: patients, cases, sessions, medications, appointments.
 - Physiotherapy discipline only.
-- No patient-facing access.
+- Limited, read-only patient account: therapist-enabled login, next appointment, reports, password change. (Design and implementation not yet started — see Roadmap.)
 
 ### Phase 2 — Patient Accounts (Web + Mobile) *(Planned)*
 
-- Patient web portal: view reports, book/cancel appointments.
 - Patient mobile app (iOS + Android).
-- Online payment integration for session fees.
+- Online appointment booking, cancellation, and payment integration for session fees.
 - Automated appointment reminders via SMS/email to patients.
 - Secure patient–therapist messaging.
+- Guardian/child accounts, account recovery tiers, full data-isolation model (see `TheraLink-Phase2-Patient-Account-Architecture.md`).
+
+> Note: a limited, read-only patient web account (next appointment, reports, password change) moved to Phase 1 — see §2.3 and §1.
 
 ### Phase 3 — Multi-Discipline & AI Plan *(Future)*
 
@@ -614,6 +623,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 | Task 6 | Session creation inside a case | 🔲 Pending |
 | Task 7 | Medical History folder | 🔲 Pending |
 | Task 8 | Template Forms (custom clinical forms) | 🔲 Future |
+| Task 9 | Patient limited portal — login, dashboard, reports (Phase 1) | 🔲 Future |
 
 ---
 
