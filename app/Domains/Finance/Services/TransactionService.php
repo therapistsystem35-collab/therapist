@@ -60,16 +60,38 @@ class TransactionService implements ITransactionService
         Carbon $to,
         string $bucket = 'day',
     ): array {
+        $breakdown = $this->transactionRepository
+            ->expenseBreakdown($therapistId, $from, $to)
+            ->values()
+            ->all();
+
         return [
-            'expenseBreakdown' => $this->transactionRepository
-                ->expenseBreakdown($therapistId, $from, $to)
-                ->values()
-                ->all(),
-            'series' => $this->transactionRepository
+            'expenseBreakdown' => $this->rollupExpenseBreakdown($breakdown),
+            'series'           => $this->transactionRepository
                 ->seriesForRange($therapistId, $from, $to, $bucket)
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * @param  list<array{category: string, total: float}>  $rows
+     * @return list<array{category: string, total: float}>
+     */
+    private function rollupExpenseBreakdown(array $rows, int $topN = 4): array
+    {
+        if (count($rows) <= $topN) {
+            return $rows;
+        }
+
+        $top        = array_slice($rows, 0, $topN);
+        $otherTotal = array_sum(array_column(array_slice($rows, $topN), 'total'));
+
+        if ($otherTotal > 0) {
+            $top[] = ['category' => 'Other', 'total' => $otherTotal];
+        }
+
+        return $top;
     }
 
     public function getStatementForPeriod(

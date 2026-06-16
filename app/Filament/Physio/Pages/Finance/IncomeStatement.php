@@ -6,12 +6,15 @@ namespace App\Filament\Physio\Pages\Finance;
 
 use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Actions\CreateTransactionAction;
+use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\DeleteTransactionAction;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
+use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
 use App\Domains\Finance\Actions\UpdateTransactionAction;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Finance\Support\CurrencyFormatter;
@@ -97,6 +100,10 @@ class IncomeStatement extends Page
 
     /** 1-based page tracker for the footer alongside cursor pagination. */
     public int $currentPage = 1;
+
+    /** Populated when the manage-categories modal opens. */
+    /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
+    public array $manageCategories = [];
 
     // ─── Injected services ────────────────────────────────────────────────────
     private ITransactionService $transactionService;
@@ -295,6 +302,84 @@ class IncomeStatement extends Page
         } catch (ValidationException $e) {
             $this->notifyValidationFailed($e);
         }
+    }
+
+    // ─── Manage custom categories ─────────────────────────────────────────────
+
+    public function loadManageCategories(): void
+    {
+        $therapistId = $this->resolveTherapistId();
+
+        if ($therapistId === 0) {
+            $this->manageCategories = [];
+
+            return;
+        }
+
+        $this->manageCategories = $this->categoryService->getCategoriesForManagement(
+            $therapistId,
+            TransactionType::from($this->createData['type'] ?? 'income'),
+        );
+    }
+
+    public function renameCustomCategory(UpdateCustomCategoryAction $action, int $categoryId, string $name): void
+    {
+        $therapistId = $this->resolveTherapistId();
+        $type        = TransactionType::from($this->createData['type'] ?? 'income');
+
+        try {
+            $action->execute($categoryId, $name, $therapistId);
+
+            $this->loadManageCategories();
+            $this->dispatchFinanceCategoriesChanged($type);
+
+            Notification::make()->title('Category renamed')->success()->seconds(2)->send();
+            $this->dispatch('close-manage-categories-modal');
+        } catch (AuthorizationException) {
+            $this->notifyUnauthorized();
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailed($e);
+        }
+    }
+
+    public function deleteCustomCategory(DeleteCustomCategoryAction $action, int $categoryId): void
+    {
+        $therapistId = $this->resolveTherapistId();
+        $type        = TransactionType::from($this->createData['type'] ?? 'income');
+
+        try {
+            $action->execute($categoryId, $therapistId);
+
+            if ((string) $this->createData['transactionCategoryId'] === (string) $categoryId) {
+                $this->createData['transactionCategoryId'] = '';
+            }
+
+            $this->loadManageCategories();
+            $this->dispatchFinanceCategoriesChanged($type, $categoryId);
+
+            Notification::make()->title('Category deleted')->success()->seconds(2)->send();
+            $this->dispatch('close-manage-categories-modal');
+        } catch (CategoryHasTransactionsException $e) {
+            $this->dispatch(
+                'finance-category-delete-blocked',
+                message: 'Cannot be deleted — this category has transactions.',
+            );
+
+            Notification::make()
+                ->title('Cannot be deleted — this category has transactions.')
+                ->danger()
+                ->seconds(4)
+                ->send();
+        } catch (AuthorizationException) {
+            $this->notifyUnauthorized();
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailed($e);
+        }
+    }
+
+    public function resetManageCategories(): void
+    {
+        $this->manageCategories = [];
     }
 
     // ─── Edit transaction (Alpine draft) ──────────────────────────────────────
@@ -505,16 +590,7 @@ class IncomeStatement extends Page
         }
 
         // All categories by type for edit modal Alpine filtering
-        $allCategoriesByType = [
-            'income'  => $this->categoryService->listForTherapist($therapistId, TransactionType::Income)
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
-            'expense' => $this->categoryService->listForTherapist($therapistId, TransactionType::Expense)
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
-        ];
+        $allCategoriesByType = $this->buildAllCategoriesByType();
 
         // Categories for create form (reactive by type)
         $createCategories = $this->categoryService
@@ -715,5 +791,34 @@ class IncomeStatement extends Page
             ->body('You do not have permission to perform this action.')
             ->danger()
             ->send();
+    }
+
+    private function dispatchFinanceCategoriesChanged(TransactionType $type, ?int $deletedCategoryId = null): void
+    {
+        $this->dispatch(
+            'finance-categories-changed',
+            type:                $type->value,
+            allCategoriesByType: $this->buildAllCategoriesByType(),
+            deletedCategoryId:   $deletedCategoryId,
+        );
+    }
+
+    /**
+     * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
+     */
+    private function buildAllCategoriesByType(): array
+    {
+        $therapistId = $this->resolveTherapistId();
+
+        return [
+            'income'  => $this->categoryService->listForTherapist($therapistId, TransactionType::Income)
+                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+            'expense' => $this->categoryService->listForTherapist($therapistId, TransactionType::Expense)
+                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+        ];
     }
 }

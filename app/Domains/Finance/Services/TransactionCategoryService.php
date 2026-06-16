@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Finance\Services;
 
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
 use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Models\TransactionCategory;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +22,28 @@ class TransactionCategoryService implements ITransactionCategoryService
     public function listForTherapist(int $therapistId, TransactionType $type): Collection
     {
         return $this->categoryRepository->listForTherapist($therapistId, $type);
+    }
+
+    public function getCategoriesForManagement(int $therapistId, TransactionType $type): array
+    {
+        $categories = $this->categoryRepository->listForTherapist($therapistId, $type);
+        $customIds  = $categories
+            ->filter(fn (TransactionCategory $c): bool => $c->therapist_id !== null)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $counts = $this->categoryRepository->transactionCountsForCategories($customIds);
+
+        return $categories
+            ->map(fn (TransactionCategory $c): array => [
+                'id'               => (int) $c->id,
+                'name'             => $c->name,
+                'isSystem'         => $c->therapist_id === null,
+                'transactionCount' => $counts[$c->id] ?? 0,
+            ])
+            ->values()
+            ->all();
     }
 
     public function createCustomCategory(string $name, TransactionType $type, int $therapistId): TransactionCategory
@@ -43,5 +67,60 @@ class TransactionCategoryService implements ITransactionCategoryService
             'type'         => $type->value,
             'name'         => $name,
         ]);
+    }
+
+    public function updateCustomCategory(int $categoryId, string $name, int $therapistId): TransactionCategory
+    {
+        $category = $this->resolveOwnedCustomCategory($categoryId, $therapistId);
+        $name     = trim($name);
+
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'categoryName' => 'Category name cannot be empty.',
+            ]);
+        }
+
+        if ($this->categoryRepository->nameExistsForTherapistExcept(
+            $therapistId,
+            $category->type,
+            $name,
+            $categoryId,
+        )) {
+            throw ValidationException::withMessages([
+                'categoryName' => 'Category already exists.',
+            ]);
+        }
+
+        return $this->categoryRepository->update($category, ['name' => $name]);
+    }
+
+    public function deleteCustomCategory(int $categoryId, int $therapistId): void
+    {
+        $category = $this->resolveOwnedCustomCategory($categoryId, $therapistId);
+
+        $count = $this->categoryRepository->transactionCountsForCategories([$categoryId])[$categoryId] ?? 0;
+
+        if ($count > 0) {
+            throw new CategoryHasTransactionsException($count);
+        }
+
+        $this->categoryRepository->delete($category);
+    }
+
+    private function resolveOwnedCustomCategory(int $categoryId, int $therapistId): TransactionCategory
+    {
+        $category = $this->categoryRepository->findById($categoryId);
+
+        if ($category === null) {
+            throw ValidationException::withMessages([
+                'categoryId' => 'Category not found.',
+            ]);
+        }
+
+        if ($category->therapist_id !== $therapistId) {
+            throw new AuthorizationException('You do not own this category.');
+        }
+
+        return $category;
     }
 }

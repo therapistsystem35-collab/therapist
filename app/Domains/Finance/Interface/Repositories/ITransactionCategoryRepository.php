@@ -12,7 +12,26 @@ interface ITransactionCategoryRepository
 {
     public function listForTherapist(int $therapistId, TransactionType $type): Collection;
 
+    public function findById(int $id): ?TransactionCategory;
+
     public function nameExistsForTherapist(int $therapistId, TransactionType $type, string $name): bool;
 
+    public function nameExistsForTherapistExcept(
+        int $therapistId,
+        TransactionType $type,
+        string $name,
+        int $exceptCategoryId,
+    ): bool;
+
+    /**
+     * @param  list<int>  $categoryIds
+     * @return array<int, int>
+     */
+    public function transactionCountsForCategories(array $categoryIds): array;
+
     public function create(array $data): TransactionCategory;
+
+    public function update(TransactionCategory $category, array $data): TransactionCategory;
+
+    public function delete(TransactionCategory $category): void;
 }

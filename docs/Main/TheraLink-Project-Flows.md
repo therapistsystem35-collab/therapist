@@ -9,9 +9,10 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: June 15, 2026 — Physio/Admin dashboard cache wiring, Appointments
-> `countForDate` alignment (all statuses), `AppointmentsPageTest` drift fixed; full-suite
-> baseline `994 passed, 0 failed`.
+> Last full review: June 16, 2026 — Income Statement category management + responsive layout;
+> Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
+> export; Finance 69 tests, Appointments + Analytics suites green.
+> Prior baseline (Jun 15): `994 passed, 0 failed`.
 Status legend
 ✅ Complete  |  🔶 Partial / Mixed  |  ⏳ Not Started  |  ⚠️ Open issue (action needed, not just info)
 Table of Contents
@@ -503,9 +504,12 @@ Purpose
 Full calendar-based scheduling — month/week/day views, booking, editing, status management, and
 PDF exports, built without an external JS calendar library.
 Data Model
-`appointment_schedules`: `therapist_id`, `patient_id`, `injury_id` (nullable,
-`nullOnDelete()`), `date`, `time` (separate columns), `duration`, `type`, `status` (default
-`scheduled`), `notes` (not encrypted), `workout_session_id` (nullable), `close_job_id`.
+`appointment_schedules`: `therapist_id`, `patient_id` (**nullable** — walk-in bookings),
+`guest_patient_name` (nullable, max 150 — used when `patient_id` is null), `injury_id`
+(nullable, `nullOnDelete()`), `date`, `time` (separate columns), `duration`, `type`, `status`
+(default `scheduled`), `notes` (not encrypted), `workout_session_id` (nullable), `close_job_id`.
+Migration `2026_06_16_000002_add_guest_patient_name_to_appointment_schedules_table.php` also
+relaxes `patient_id` to nullable with `nullOnDelete()` FK.
 Indexes: `idx_appt_therapist_date`, `idx_appt_therapist_status`, `idx_appt_date_time_status`,
 `idx_appt_patient_id`.
 No unique constraint on `(therapist_id, date, time)` — multi-patient-same-slot is intentional.
@@ -513,13 +517,15 @@ Architecture
 Enums: `AppointmentStatus` (`Scheduled`/`Completed`/`Cancelled`/`NoShow`; `isTerminal()`
 always `false`; no color methods), `AppointmentType`
 (`Initial`/`FollowUp`/`ReAssessment`/`Discharge`).
-DTOs: `CreateAppointmentData` (no `status`), `UpdateAppointmentData` (no `patientId`).
+DTOs: `CreateAppointmentData` (`guestPatientName` optional; `patientId` optional — at least one
+required at service layer), `UpdateAppointmentData` (no `patientId`).
 Repository: `getForMonth` (lightweight dot data), `getForRange`/`getForDate` (eager-load
 `patient.user`/`injury`, `select('appointment_schedules.*')`), `countForDate` (all statuses on
 date — used by stat card + dashboard; aligns with day-view header when calendar shows today and
 All Statuses filter), `create` (always forces `status=Scheduled`, `workout_session_id=null`).
-Service guards: patient-ownership 403, injury-ownership 403 if `injury_id` provided, job
-cancel+redispatch on reschedule, job cancel + clear `close_job_id` on cancel/no-show.
+Service guards: patient-ownership 403 when `patient_id` set; walk-in requires non-blank
+`guestPatientName` (422 otherwise); injury-ownership 403 if `injury_id` provided; job
+cancel+redispatch on reschedule; job cancel + clear `close_job_id` on cancel/no-show.
 Exceptions: `InvalidStatusTransitionException`, `AppointmentNotEditableException` —
 `\RuntimeException` subclasses, caught for error toasts.
 Background Job — `CloseAppointmentAtEndTimeJob` (resolved)
@@ -533,13 +539,22 @@ this is the intended fallback behavior, not a bug. (Minor, non-urgent observatio
 become a practical problem, but this is not currently flagged as needed.)
 UI / Entry Points
 Three booking entry points: Calendar page, Patient profile (Schedule button), Month cell "+".
-Month/Week/Day views — CSS grid + Blade + Alpine; default Day view, today.
+Month/Week/Day views — CSS grid + Blade + Alpine; default Day view, today. Calendar cells,
+tooltips, detail modal, and Day/Week PDF exports resolve display name from `guest_patient_name`
+when present, else linked patient user name.
+Booking modal (`appointment-form-modal.blade.php`) — unified patient field: type-ahead search
+over existing patients **or** "Use as walk-in (no profile)"; patient locked on edit. Time
+entry via hour + minute + **AM/PM** toggle (composed to 24h `newTime` before save). Duration
+is a numeric input **1–480 minutes** (not a fixed dropdown). Pattern A `x-form-modal`.
 Detail modal — primary (Complete/Missed/Cancel) vs. secondary (Mark scheduled, Edit, Delete,
-Close, View Patient) actions; case-link/last-session rows absent-if-null.
+Close, View Patient) actions; case-link/last-session rows absent-if-null; View Patient hidden
+for walk-ins (`patient_id` null).
 Day/Week PDF exports via shared `buildPdfHeader()`.
 Key Business Rules & Patterns
 Status transitions fully bidirectional, no terminal statuses.
 Multi-patient same slot — greedy column-assignment algorithm in day view.
+Walk-in / guest patients — `patient_id = null`, `guest_patient_name` stored; no patient
+profile link; injury_id typically null on create.
 Phone search — resolved. Lives in `PatientRepository`, and since `phone` is plain text on
 `users` (§1), this is straightforward string normalization + `str_contains` matching — no
 decryption involved.
@@ -556,13 +571,17 @@ Implemented Features Checklist
 [x] Stat cards, overdue visual, detail modal hierarchy
 [x] Day/Week PDF exports, case-link/View Patient, responsive sweep
 [x] Book-from-patient-profile
+[x] Guest / walk-in patient booking (`guest_patient_name`, nullable `patient_id`)
+[x] AM/PM time picker + flexible duration (1–480 min) on booking modal
 [x] `CloseAppointmentAtEndTimeJob` retry behavior confirmed intentional (not a gap)
 Known Issues / Tech Debt
 Stat card is pinned to calendar **today**; day badge follows the **displayed** calendar date.
 Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is resolved as
 intentional design.
 Tests
-Appointments feature suite green. Full-suite baseline: 994 passed, 0 failed (see Appendix B).
+Appointments suite green — 46 feature (`AppointmentsPageTest`) + unit coverage including walk-in
+create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 994
+passed, 0 failed (see Appendix B).
 Related Flows
 Patient Management — patient picker, phone search
 Cases & Sessions — `injury_id` link
@@ -691,16 +710,25 @@ No new tables — `AnalyticsRepository` queries `AppointmentSchedule`, `Patient`
 `WorkoutSession`.
 Architecture
 `AnalyticsRepository` — e.g. `getStatCards()` counts completed appointments, patients, new
-patients, no-show rate.
+patients, no-show rate; `getInactivePatients()` / `getInactivePatientsForExport()` — patients
+with open cases and no completed session in 30+ days (cached `therapist:{id}:inactive_patients`,
+300s TTL; busted by `AppointmentScheduleAnalyticsObserver` on appointment writes).
 `resolveDateRange()` — handles weekly (Mon–Sun), monthly (1st–last), yearly (Jan–Dec), and
 custom (`dateFrom`/`dateTo`) ranges.
-`AnalyticsExport` — implements `WithMultipleSheets` (maatwebsite/excel).
+Exports — `AnalyticsExport` (multi-sheet Excel via maatwebsite/excel, includes
+`InactivePatientsSheet`); standalone `InactivePatientsExport` for the inactive-patients table
+only (`Analysis::exportInactivePatients()`).
 `AnalyticsTestSeeder` — requires an existing `physio@example.com` user.
 UI / Entry Points
-`/physio-dashboard/analysis`.
+`/physio-dashboard/analysis` — period toolbar, stat cards, session/case charts, inactive-patients
+table (Patient / Last session / Days inactive / Open cases) with flagged count badge and
+per-section **Export** button when flagged > 0. PDF + Excel export buttons use Alpine export
+lock (prevents double-click while download in flight). Styles:
+`public/css/filament/Physio/Pages/analytics.css`.
 Key Business Rules & Patterns / PRD §4.8 Coverage
 PRD §4.8 category	Status
-Patient Analytics	🔶 partially implemented — totals, new patients, inactive-patient list present; gender/age/nationality breakdown not confirmed
+Patient Analytics	🔶 partially implemented — totals, new patients, **inactive-patient list**
+(with dedicated Excel export) present; gender/age/nationality breakdown not confirmed
 Session Analytics	✅ implemented — completed sessions, booked vs. completed, status breakdown, peak hours, busiest days
 Case Analytics	✅ implemented — opened/closed, body areas, severity, completion rate
 Financial Analytics	⏳ not implemented here — manual ledger on Income Statement (§10); appointment-based revenue charts still open
@@ -708,16 +736,19 @@ Implemented Features Checklist
 [x] Real data via `AnalyticsRepository` (not stubbed)
 [x] Period filters (weekly/monthly/yearly/custom)
 [x] Multi-sheet Excel export (`AnalyticsExport`)
+[x] Standalone inactive-patients Excel export (`InactivePatientsExport`)
+[x] Inactive-patients table UI with flagged count + export action
 [x] `AnalyticsTestSeeder`
 [x] Session Analytics, Case Analytics
-[🔶] Patient Analytics (partial — breakdown fields unconfirmed)
+[🔶] Patient Analytics (partial — demographic breakdown fields unconfirmed)
 [ ] Financial Analytics (PRD §4.8.4 — revenue-by-month / avg revenue per patient; distinct from §10 ledger)
 Known Issues / Tech Debt
 Patient Analytics breakdown completeness (gender/age/nationality) not independently confirmed —
 minor.
 Tests
-3 test files exist: `AnalyticsRepositoryTest`, `AnalyticsPeriodTrimTest`,
-`AnalyticsServiceProviderTest`. Pass/fail pending full-suite run.
+18 Analytics tests — 3 feature (`AnalysisInactivePatientsTest`) + 15 unit
+(`AnalyticsRepositoryTest`, `AnalyticsPeriodTrimTest`, `AnalysisDateRangeTest`,
+`AnalyticsServiceProviderTest`) — all passing.
 Related Flows
 Patient Management, Cases & Sessions,
 Appointments — data sources
@@ -740,45 +771,66 @@ and `(therapist_id, type)`.
 `therapist_profiles.currency` — ISO code (default `USD`), set on Physio Settings.
 Architecture
 DDD under `App/Domains/Finance/`: Actions (`CreateTransactionAction`, `UpdateTransactionAction`,
-`DeleteTransactionAction`, `CreateCustomCategoryAction`, `ExportIncomeStatementAction`), Services
-(`TransactionService`, `TransactionCategoryService`), Repositories, DTOs, `FinanceServiceProvider`.
+`DeleteTransactionAction`, `CreateCustomCategoryAction`, `UpdateCustomCategoryAction`,
+`DeleteCustomCategoryAction`, `ExportIncomeStatementAction`), Services
+(`TransactionService`, `TransactionCategoryService`), Repositories, DTOs,
+`CategoryHasTransactionsException`, `FinanceServiceProvider`.
 `IncomeStatement` Livewire page — thin presentation; all mutations go through Actions.
 Stat cards only — `TransactionRepository::cachedStatCardTotals()` (Redis, 60s TTL, version-key
 bust on create/update/delete). Charts and PDF use live queries (`getChartDataForPeriod()`,
-uncached `statCardTotals()`).
+uncached `statCardTotals()`). Expense donut uses `TransactionService::rollupExpenseBreakdown()`
+— top 4 categories by spend plus an **Other** slice when more than four categories have data.
 Transaction table — period-scoped (same range as toolbar), cursor pagination (20/page, component
 `$cursor` state, not URL-tracked — same pattern as Patients list).
 UI / Entry Points
 `/physio-dashboard/income-statement` — period pills (weekly / monthly / yearly), custom date
-range (auto-applies via `wire:model.live`), stat grid, Quick Entry form, Revenue vs Expenses +
-Expense Breakdown charts, paginated transactions table, Export PDF.
+range (auto-applies via `wire:model.live`), stat grid, Quick Entry form (grid layout with
+named areas; new-category row nested under Category), **Manage** link → Manage Categories modal
+(`resources/views/filament/physio/pages/finance/partials/manage-categories-modal.blade.php`),
+Revenue vs Expenses + Expense Breakdown charts (`wire:ignore` on canvases to prevent re-render
+flash), paginated transactions table (horizontal scroll on tablet; card rows with `data-label`
+on phone), Export PDF.
+Styles: `public/css/filament/Physio/Pages/income-statement.css` — breakpoints at 1280 / 1199 /
+1024 / 767 / 639 / 559 / 399 px plus touch-target rules.
 Currency selector on `app/Filament/Physio/Pages/Settings.php`.
 Key Business Rules & Patterns
 Therapist scoping on every query — `therapist_id` from authenticated profile.
-Category ownership — system categories shared; custom categories scoped to therapist.
+Category ownership — system categories shared (`therapist_id = null`, locked in UI); custom
+categories scoped to therapist. Quick Entry category dropdown filters by selected transaction
+`type` (income vs expense). Custom categories can be renamed anytime; delete blocked when
+`CategoryHasTransactionsException` (transactions still reference the category).
+System default expense categories include **Utilities** (consolidated from Water, Internet &
+Phone, Generator / Fuel — see Jun 16 migration). Seeder:
+`App/Domains/Finance/Database/Seeders/TransactionCategorySeeder`.
 Amount must be > 0; category `type` must match transaction `type`.
 Period resolution — weekly = Mon–Sun of current week; monthly = current month; yearly = current
 year; custom range overrides pills.
-Responsive layout — breakpoints at 900px / 640px (stacked toolbar, scrollable table, stacked
-pagination).
+Alpine/Livewire events — `finance-category-added`, `finance-categories-changed`,
+`finance-category-delete-blocked`, `close-manage-categories-modal`, `finance-charts-updated`.
 Demo data — `database/seeders/TransactionTestSeeder.php` (Jan–Jun for `physio@example.com`).
 Implemented Features Checklist
 [x] Migrations + models + enum + category seeder
 [x] Full DDD layer (interfaces, repositories, services, actions, provider)
 [x] Period filters + stat cards (revenue, expenses, net profit, margin %)
 [x] Stat-card-only cache with mutation bust
-[x] Charts (series + expense donut) — always live
-[x] Quick Entry + inline custom category
+[x] Charts (series + expense donut, top-4 + Other rollup) — always live; canvas `wire:ignore`
+[x] Quick Entry + inline custom category (row under Category field)
+[x] Manage Categories modal — rename/delete custom; system defaults read-only
 [x] Transaction CRUD (Alpine draft edit modal)
-[x] Period-scoped transaction table with cursor pagination
+[x] Period-scoped transaction table with cursor pagination + responsive card layout
 [x] PDF export (`resources/views/exports/income-statement-report.blade.php`)
 [x] Currency setting on Physio Settings
+[x] Responsive layout — desktop / tablet / phone (toolbar, form grid, charts, table, modal)
+[x] Data cleanup migrations — orphaned mis-typed categories (Jun 16)
 [x] Removed legacy static `Income` stub page (slug conflict resolved)
 Known Issues / Tech Debt
-None open for §4.9 scope.
+Quick Entry Livewire round-trips re-query transactions/categories on every field change
+(stat cards remain cached; charts use `wire:ignore`). Acceptable for Phase 1; optimize later
+if needed.
 Tests
-42 Finance tests (29 feature page + 13 unit/service/pagination) — all passing.
-Included in full-suite baseline (994 passed, 0 failed).
+69 Finance tests — 29 feature (`IncomeStatementPageTest`) + 40 unit
+(`CustomCategoryManagementTest`, `TransactionServiceTest`, `TransactionCategoryServiceTest`,
+`TransactionListPaginationTest`) — all passing.
 Related Flows
 Analytics (§9) — appointment-based financial analytics still separate
 Admin Billing (§12) — therapist subscription billing, not clinic ledger
@@ -988,6 +1040,7 @@ Jun 14 follow-up	909 passed, 9 failed (2146 assertions); all failures in `Appoin
 Jun 15 follow-up	974 passed, 9 failed (2377 assertions); +65 Finance tests; `ErrorsPageTest` pre-existing failure fixed; all 9 remaining failures in `AppointmentsPageTest`
 Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hardening — cursor pagination, stat-card-only cache, responsive CSS; 42 Finance tests total
 Jun 15 follow-up 3	994 passed, 0 failed — Physio/Admin dashboard cache wiring; `countForDate` all-status alignment; `AppointmentsPageTest` drift fixed; `admin:storage:stats` reconcile invalidation
+Jun 16 follow-up	Income Statement — custom category rename/delete (Manage modal), expense breakdown top-4 + Other rollup, Utilities category consolidation, responsive CSS overhaul, chart `wire:ignore`; 69 Finance tests (29 feature + 40 unit), all passing. Appointments — guest/walk-in booking (`guest_patient_name`), nullable `patient_id`, AM/PM time picker, flexible duration 1–480 min. Analytics — inactive-patients table export (`InactivePatientsExport`), export-lock UX on PDF/Excel; 18 Analytics tests, all passing.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

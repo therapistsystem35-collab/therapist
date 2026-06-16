@@ -154,7 +154,91 @@ it('creates a custom category and selects it', function (): void {
         ->where('name', 'My Custom Fee')
         ->first();
 
-    expect($cat)->not->toBeNull();
+    expect($cat)->not->toBeNull()
+        ->and($cat->type)->toBe(TransactionType::Income);
+});
+
+// ── Category dropdown type filtering ────────────────────────────────────────
+
+it('quick entry category dropdown only shows income categories when type is income', function (): void {
+    $user    = incomeStatementUser('is-cat-income@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    TransactionCategory::create([
+        'therapist_id' => $profile->id,
+        'type'         => 'expense',
+        'name'         => 'Private Expense Cat',
+    ]);
+
+    $categories = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'income')
+        ->viewData('createCategories');
+
+    $names = array_column($categories, 'name');
+
+    expect($names)->toContain('Session Fees')
+        ->and($names)->not->toContain('Rent')
+        ->and($names)->not->toContain('Private Expense Cat');
+});
+
+it('quick entry category dropdown only shows expense categories when type is expense', function (): void {
+    $user    = incomeStatementUser('is-cat-expense@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    TransactionCategory::create([
+        'therapist_id' => $profile->id,
+        'type'         => 'income',
+        'name'         => 'Private Income Cat',
+    ]);
+
+    $categories = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'expense')
+        ->viewData('createCategories');
+
+    $names = array_column($categories, 'name');
+
+    expect($names)->toContain('Rent')
+        ->and($names)->not->toContain('Session Fees')
+        ->and($names)->not->toContain('Private Income Cat');
+});
+
+it('switching type immediately refilters the category dropdown', function (): void {
+    $user = incomeStatementUser('is-cat-switch@example.com');
+    $this->actingAs($user);
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'income');
+
+    $incomeNames = array_column($component->viewData('createCategories'), 'name');
+    expect($incomeNames)->toContain('Session Fees')
+        ->and($incomeNames)->not->toContain('Rent');
+
+    $component->set('createData.type', 'expense');
+    $expenseNames = array_column($component->viewData('createCategories'), 'name');
+    expect($expenseNames)->toContain('Rent')
+        ->and($expenseNames)->not->toContain('Session Fees');
+});
+
+it('a therapist custom category never appears in another therapist dropdown', function (): void {
+    $userA    = incomeStatementUser('is-cat-owner-a@example.com');
+    $userB    = incomeStatementUser('is-cat-owner-b@example.com');
+    $profileA = $userA->therapistProfile;
+
+    TransactionCategory::create([
+        'therapist_id' => $profileA->id,
+        'type'         => 'income',
+        'name'         => 'Therapist A Only Fee',
+    ]);
+
+    $this->actingAs($userB);
+
+    $categories = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'income')
+        ->viewData('createCategories');
+
+    expect(array_column($categories, 'name'))->not->toContain('Therapist A Only Fee');
 });
 
 // ── Edit transaction ──────────────────────────────────────────────────────────
@@ -276,6 +360,128 @@ it('expense breakdown contains seeded categories', function (): void {
 
     expect($breakdown)->not->toBeEmpty()
         ->and(collect($breakdown)->pluck('category')->contains('Rent'))->toBeTrue();
+
+    Carbon::setTestNow();
+});
+
+it('expense breakdown rolls long tail into Other on the page', function (): void {
+    Carbon::setTestNow('2026-06-15');
+
+    $user    = incomeStatementUser('is-breakdown-other@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    $amounts = [
+        'Rent'          => 500.0,
+        'Supplies'      => 400.0,
+        'Electricity'   => 300.0,
+        'Equipment'     => 200.0,
+        'Salaries'      => 100.0,
+        'Other Expense' => 50.0,
+    ];
+
+    foreach ($amounts as $name => $amount) {
+        $cat = TransactionCategory::query()
+            ->whereNull('therapist_id')
+            ->where('name', $name)
+            ->firstOrFail();
+
+        Transaction::create([
+            'therapist_id'            => $profile->id,
+            'transaction_category_id' => $cat->id,
+            'type'                    => 'expense',
+            'amount'                  => $amount,
+            'transaction_date'        => '2026-06-10',
+        ]);
+    }
+
+    $breakdown = collect(
+        Livewire::test(IncomeStatement::class)
+            ->call('setPeriod', 'monthly')
+            ->get('statementData')['expenseBreakdown'] ?? [],
+    );
+
+    expect($breakdown)->toHaveCount(5)
+        ->and($breakdown->last()['category'])->toBe('Other')
+        ->and($breakdown->last()['total'])->toBe(150.0);
+
+    Carbon::setTestNow();
+});
+
+it('expense breakdown omits Other when four or fewer categories have spend', function (): void {
+    Carbon::setTestNow('2026-06-15');
+
+    $user    = incomeStatementUser('is-breakdown-no-other@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    foreach (['Rent' => 500.0, 'Supplies' => 300.0] as $name => $amount) {
+        $cat = TransactionCategory::query()
+            ->whereNull('therapist_id')
+            ->where('name', $name)
+            ->firstOrFail();
+
+        Transaction::create([
+            'therapist_id'            => $profile->id,
+            'transaction_category_id' => $cat->id,
+            'type'                    => 'expense',
+            'amount'                  => $amount,
+            'transaction_date'        => '2026-06-10',
+        ]);
+    }
+
+    $breakdown = collect(
+        Livewire::test(IncomeStatement::class)
+            ->call('setPeriod', 'monthly')
+            ->get('statementData')['expenseBreakdown'] ?? [],
+    );
+
+    expect($breakdown->pluck('category')->contains('Other'))->toBeFalse();
+
+    Carbon::setTestNow();
+});
+
+// ── Quick Entry re-render isolation ───────────────────────────────────────────
+
+it('keeps chart canvas elements present when Quick Entry type changes', function (): void {
+    Carbon::setTestNow('2026-06-15');
+
+    $user    = incomeStatementUser('is-no-flash@example.com');
+    $profile = $user->therapistProfile;
+    $incCat  = incomeStatementIncomeCat();
+    $expCat  = incomeStatementExpenseCat();
+    $this->actingAs($user);
+
+    Transaction::create([
+        'therapist_id'            => $profile->id,
+        'transaction_category_id' => $incCat->id,
+        'type'                    => 'income',
+        'amount'                  => '200.00',
+        'transaction_date'        => '2026-06-10',
+    ]);
+    Transaction::create([
+        'therapist_id'            => $profile->id,
+        'transaction_category_id' => $expCat->id,
+        'type'                    => 'expense',
+        'amount'                  => '100.00',
+        'transaction_date'        => '2026-06-12',
+    ]);
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->call('setPeriod', 'monthly')
+        ->assertSeeHtml('id="is-chart-series"', false)
+        ->assertSeeHtml('id="is-chart-donut"', false)
+        ->assertSeeHtml('wire:ignore', false);
+
+    $component
+        ->set('createData.type', 'expense')
+        ->assertSeeHtml('id="is-chart-series"', false)
+        ->assertSeeHtml('id="is-chart-donut"', false);
+
+    $component
+        ->set('createData.transactionCategoryId', (string) $expCat->id)
+        ->assertSeeHtml('id="is-chart-series"', false)
+        ->assertSeeHtml('id="is-chart-donut"', false);
 
     Carbon::setTestNow();
 });
@@ -419,4 +625,136 @@ it('resets cursor when period changes', function (): void {
         ->assertSet('currentPage', 1);
 
     Carbon::setTestNow();
+});
+
+// ── Manage custom categories ──────────────────────────────────────────────────
+
+it('manage categories lists system read-only and own custom categories for current type', function (): void {
+    $userA    = incomeStatementUser('manage-a@example.com');
+    $userB    = incomeStatementUser('manage-b@example.com');
+    $profileA = $userA->therapistProfile;
+    $this->actingAs($userA);
+
+    TransactionCategory::create([
+        'therapist_id' => $profileA->id,
+        'type'         => 'expense',
+        'name'         => 'Therapist A Custom',
+    ]);
+    TransactionCategory::create([
+        'therapist_id' => $userB->therapistProfile->id,
+        'type'         => 'expense',
+        'name'         => 'Therapist B Custom',
+    ]);
+    TransactionCategory::create([
+        'therapist_id' => $profileA->id,
+        'type'         => 'income',
+        'name'         => 'Income Only Custom',
+    ]);
+
+    $rows = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'expense')
+        ->call('loadManageCategories')
+        ->get('manageCategories');
+
+    $names      = collect($rows)->pluck('name');
+    $systemRent = collect($rows)->firstWhere('name', 'Rent');
+    $ownCustom  = collect($rows)->firstWhere('name', 'Therapist A Custom');
+
+    expect($names->contains('Rent'))->toBeTrue()
+        ->and($systemRent['isSystem'])->toBeTrue()
+        ->and($ownCustom)->not->toBeNull()
+        ->and($ownCustom['isSystem'])->toBeFalse()
+        ->and($names->contains('Therapist B Custom'))->toBeFalse()
+        ->and($names->contains('Income Only Custom'))->toBeFalse();
+});
+
+it('rename custom category refreshes Quick Entry category options', function (): void {
+    $user    = incomeStatementUser('manage-rename@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    $custom = TransactionCategory::create([
+        'therapist_id' => $profile->id,
+        'type'         => 'expense',
+        'name'         => 'Old Label',
+    ]);
+
+    Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'expense')
+        ->call('renameCustomCategory', $custom->id, 'New Label')
+        ->assertHasNoErrors()
+        ->assertDispatched('finance-categories-changed')
+        ->assertDispatched('close-manage-categories-modal');
+
+    expect(TransactionCategory::find($custom->id)?->name)->toBe('New Label');
+
+    $createCategories = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'expense')
+        ->viewData('createCategories');
+
+    expect(collect($createCategories)->pluck('name')->contains('New Label'))->toBeTrue()
+        ->and(collect($createCategories)->pluck('name')->contains('Old Label'))->toBeFalse();
+});
+
+it('delete custom category clears Quick Entry selection and dispatches finance-categories-changed', function (): void {
+    $user    = incomeStatementUser('manage-delete@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    $custom = TransactionCategory::create([
+        'therapist_id' => $profile->id,
+        'type'         => 'expense',
+        'name'         => 'Disposable',
+    ]);
+
+    Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'expense')
+        ->set('createData.transactionCategoryId', (string) $custom->id)
+        ->call('deleteCustomCategory', $custom->id)
+        ->assertHasNoErrors()
+        ->assertSet('createData.transactionCategoryId', '')
+        ->assertDispatched('finance-categories-changed')
+        ->assertDispatched('close-manage-categories-modal');
+
+    expect(TransactionCategory::find($custom->id))->toBeNull();
+});
+
+it('delete custom category shows toast when category has transactions', function (): void {
+    $user    = incomeStatementUser('manage-blocked@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    $custom = TransactionCategory::create([
+        'therapist_id' => $profile->id,
+        'type'         => 'expense',
+        'name'         => 'In Use',
+    ]);
+
+    Transaction::create([
+        'therapist_id'            => $profile->id,
+        'transaction_category_id' => $custom->id,
+        'type'                    => 'expense',
+        'amount'                  => '10.00',
+        'transaction_date'        => '2026-06-10',
+    ]);
+
+    Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'expense')
+        ->call('deleteCustomCategory', $custom->id)
+        ->assertHasNoErrors()
+        ->assertNotDispatched('close-manage-categories-modal')
+        ->assertDispatched('finance-category-delete-blocked');
+
+    expect(TransactionCategory::find($custom->id))->not->toBeNull();
+});
+
+it('manage categories UI is present on the income statement page', function (): void {
+    $user = incomeStatementUser('manage-ui@example.com');
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->assertSeeHtml('Manage', false)
+        ->assertSeeHtml('manage-categories-modal', false)
+        ->assertSeeHtml('System defaults', false)
+        ->assertSeeHtml('Your custom categories', false);
 });

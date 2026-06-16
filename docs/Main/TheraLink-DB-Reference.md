@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 15, 2026
+> **Last Updated:** Jun 16, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL
 
@@ -88,6 +88,10 @@
 | `AppointmentSchedule` | `app/Domains/Appointments/Models/AppointmentSchedule.php` |
 
 > `appointment_schedules.therapist_id` → `therapist_profiles.id`. Status values: `scheduled`, `completed`, `cancelled`, `missed`.
+>
+> `patient_id` nullable (Jun 16) — walk-in / guest bookings store a display name in
+> `guest_patient_name` (`varchar(150)`, nullable) instead of linking a patient row. When
+> `patient_id` is set, FK uses `nullOnDelete()`.
 
 ### Finance Domain
 | Model | Path |
@@ -95,7 +99,7 @@
 | `TransactionCategory` | `app/Domains/Finance/Models/TransactionCategory.php` |
 | `Transaction` | `app/Domains/Finance/Models/Transaction.php` |
 
-> `transaction_categories.therapist_id` nullable — `null` = system default category shared by all therapists; non-null = therapist-owned custom category.
+> `transaction_categories.therapist_id` nullable — `null` = system default category shared by all therapists; non-null = therapist-owned custom category. System expense defaults include **Utilities** (replaces legacy Water / Internet & Phone / Generator-Fuel rows via migration `2026_06_16_000002`). Income defaults: Session Fees, Consultation, Package / Bundle Sales, Insurance Reimbursement, Other Income. Expense defaults: Rent, Electricity, Utilities, Supplies, Equipment, Salaries, Software & Subscriptions, Other Expense. Seeder: `App/Domains/Finance/Database/Seeders/TransactionCategorySeeder`.
 >
 > `transactions.therapist_id` → `therapist_profiles.id`. `type` is denormalized (`income` | `expense`) for fast period SUM queries. `amount` is `decimal(10,2)`.
 
@@ -142,10 +146,10 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 
 ## 2. Migration Inventory
 
-**Total: 80 migration files**
+**Total: 88 migration files**
 - 3 framework defaults
 - 33 base domain tables (April 29 batch)
-- 44 follow-up alterations
+- 52 follow-up alterations
 
 ### Framework Defaults
 | File | Purpose |
@@ -258,6 +262,21 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | `2026_06_15_000001_create_transaction_categories_table.php` | `transaction_categories` — system + custom income/expense categories |
 | `2026_06_15_000002_create_transactions_table.php` | `transactions` — manual ledger rows per therapist |
 | `2026_06_15_000003_add_currency_to_therapist_profiles_table.php` | Adds `currency` (default `USD`) on `therapist_profiles` |
+
+#### Jun 16 — Appointments (guest / walk-in)
+| File | Purpose |
+|---|---|
+| `2026_06_16_000002_add_guest_patient_name_to_appointment_schedules_table.php` | Adds `guest_patient_name` (nullable, 150); makes `patient_id` nullable; FK `nullOnDelete()` |
+
+#### Jun 16 — Finance (Income Statement follow-up)
+| File | Purpose |
+|---|---|
+| `2026_06_16_000001_cleanup_orphaned_income_rent_category.php` | Deletes orphaned therapist custom categories mis-typed as `income` + name `Rent` with zero transactions |
+| `2026_06_16_000002_consolidate_utility_expense_categories.php` | Removes unused system utility sub-categories; ensures system **Utilities** expense category exists |
+| `2026_06_16_000003_cleanup_orphaned_internet_custom_category.php` | Deletes orphaned therapist custom **Internet** expense categories with zero transactions |
+
+> **Deploy note:** After running Jun 16 migrations, re-run `TransactionCategorySeeder` so new
+> environments pick up the consolidated system category list (especially **Utilities**).
 
 ### injury_physical_assessments Table Schema (for reference)
 ```sql

@@ -227,10 +227,10 @@ A full calendar-based scheduling system with three views:
 
 | Field | Description |
 |---|---|
-| Patient | Select from existing patients |
+| Patient | Select from existing patients **or** enter a walk-in name (no profile required) |
 | Case | Link to a specific active case (optional) |
-| Date & Time | Date picker and time picker |
-| Duration | Session duration in minutes (default configurable) |
+| Date & Time | Date picker; time via hour, minute, and AM/PM |
+| Duration | Session duration in minutes (1–480; default 45) |
 | Type | Initial / Follow-up / Re-assessment / Discharge |
 | Status | Scheduled / Confirmed / Completed / Cancelled / No-show |
 | Notes | Brief pre-session notes or reminders |
@@ -240,6 +240,13 @@ A full calendar-based scheduling system with three views:
 - Automated SMS/email reminder sent to patient 24 hours before appointment (Phase 2, when patients have accounts).
 - Appointment status automatically updates to "No-show" if not marked as completed after the scheduled time.
 - Cancelled appointment triggers notification log entry.
+
+**Implementation status (Jun 16, 2026):** ✅ Complete at `/physio-dashboard/appointments`.
+Domain: `App/Domains/Appointments/`. Three calendar views (month/week/day); booking from calendar,
+patient profile, or month cell. **Guest / walk-in patients** — book by typed name without a
+patient profile (`guest_patient_name`, nullable `patient_id`). Booking modal: type-ahead patient
+search, hour/minute + **AM/PM** time, duration **1–480 minutes**. Status management, detail
+modal, Day/Week PDF export, cached stat cards. See `TheraLink-Project-Flows.md` §6.
 
 ### 4.3 Exercises
 
@@ -395,6 +402,14 @@ All analytics are scoped to the logged-in therapist's data only.
 - Average revenue per patient.
 - Outstanding payments (if billing module is used).
 
+**Implementation status (Jun 16, 2026):** 🔶 Mostly complete at `/physio-dashboard/analysis`.
+Domain: `App/Domains/Analytics/`. Period filters (weekly/monthly/yearly/custom); stat cards;
+session analytics (status breakdown, peak hours, busiest days); case analytics (opened/closed,
+body areas, severity); **inactive-patients list** (open cases, 30+ days since last session) with
+standalone Excel export; multi-sheet PDF + Excel export. Financial analytics (revenue charts)
+not on this page — clinic ledger on Income Statement (§4.9). Demographic patient breakdown
+(gender/age/nationality) not confirmed. See `TheraLink-Project-Flows.md` §9.
+
 ### 4.9 Income Statement
 
 Track clinic financial performance over time:
@@ -404,10 +419,13 @@ Track clinic financial performance over time:
 - Net profit calculation for selected period.
 - Printable income statement report.
 
-**Implementation status (Jun 15, 2026):** ✅ Complete at `/physio-dashboard/income-statement`.
+**Implementation status (Jun 16, 2026):** ✅ Complete at `/physio-dashboard/income-statement`.
 Domain: `App/Domains/Finance/`. Features: weekly/monthly/yearly/custom period filters; stat
 cards (revenue, expenses, net profit, margin) with Redis cache (stat cards only, 60s TTL);
-live charts and PDF; Quick Entry + transaction CRUD; period-scoped cursor-paginated table;
+live charts (Revenue vs Expenses series + expense donut with top-4 + **Other** rollup) and PDF;
+Quick Entry + transaction CRUD; **Manage Categories** modal (rename/delete custom categories,
+system defaults read-only); inline new-category row under Category field; period-scoped
+cursor-paginated table with mobile card layout; responsive CSS (desktop / tablet / phone);
 therapist currency on Settings. See `TheraLink-Project-Flows.md` §10.
 
 ### 4.10 Billing

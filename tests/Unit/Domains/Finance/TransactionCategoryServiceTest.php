@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
@@ -85,4 +86,40 @@ it('rejects empty category name', function (): void {
 
     expect(fn () => $service->createCustomCategory('   ', TransactionType::Income, $profile->id))
         ->toThrow(ValidationException::class);
+});
+
+it('CreateCustomCategoryAction persists the selected type', function (): void {
+    $profile = catTherapist('action-type@example.com');
+    $action  = app(CreateCustomCategoryAction::class);
+
+    $income = $action->execute('Workshop Revenue', TransactionType::Income, $profile->id);
+    $expense = $action->execute('Office Supplies', TransactionType::Expense, $profile->id);
+
+    expect($income->type)->toBe(TransactionType::Income)
+        ->and($expense->type)->toBe(TransactionType::Expense);
+});
+
+it('re-running transaction category seeder does not duplicate system rows', function (): void {
+    $seeder = new TransactionCategorySeeder();
+    $seeder->run();
+
+    $countAfterFirst = TransactionCategory::whereNull('therapist_id')->count();
+
+    $seeder->run();
+
+    expect(TransactionCategory::whereNull('therapist_id')->count())->toBe($countAfterFirst);
+});
+
+it('seeder creates Utilities and omits merged utility categories', function (): void {
+    (new TransactionCategorySeeder())->run();
+
+    $systemNames = TransactionCategory::query()
+        ->whereNull('therapist_id')
+        ->where('type', 'expense')
+        ->pluck('name');
+
+    expect($systemNames->contains('Utilities'))->toBeTrue()
+        ->and($systemNames->contains('Water'))->toBeFalse()
+        ->and($systemNames->contains('Internet & Phone'))->toBeFalse()
+        ->and($systemNames->contains('Generator / Fuel'))->toBeFalse();
 });

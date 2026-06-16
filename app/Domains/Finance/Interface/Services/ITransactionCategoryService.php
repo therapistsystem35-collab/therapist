@@ -12,5 +12,14 @@ interface ITransactionCategoryService
 {
     public function listForTherapist(int $therapistId, TransactionType $type): Collection;
 
+    /**
+     * @return list<array{id: int, name: string, isSystem: bool, transactionCount: int}>
+     */
+    public function getCategoriesForManagement(int $therapistId, TransactionType $type): array;
+
     public function createCustomCategory(string $name, TransactionType $type, int $therapistId): TransactionCategory;
+
+    public function updateCustomCategory(int $categoryId, string $name, int $therapistId): TransactionCategory;
+
+    public function deleteCustomCategory(int $categoryId, int $therapistId): void;
 }
