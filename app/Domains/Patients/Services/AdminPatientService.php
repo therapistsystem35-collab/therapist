@@ -12,8 +12,9 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,6 +33,8 @@ class AdminPatientService implements IAdminPatientService
     public function __construct(
         private readonly IAdminPatientRepository $repository,
         private readonly IPatientSearchService $patientSearchService,
+        private readonly IPatientService $patientService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function list(
@@ -79,16 +82,20 @@ class AdminPatientService implements IAdminPatientService
 
     public function setActiveStatus(int $patientId, bool $active): void
     {
-        $this->repository->updateActiveStatus($patientId, $active);
+        $patient = Patient::withoutGlobalScopes()->findOrFail($patientId);
+        $therapistProfileId = (int) $patient->therapist_id;
+
+        if ($therapistProfileId <= 0) {
+            throw new RuntimeException('Patient has no owning therapist profile.');
+        }
+
+        if ($active) {
+            $this->patientService->reactivatePatient($patientId, $therapistProfileId);
+        } else {
+            $this->patientService->deactivatePatient($patientId, $therapistProfileId);
+        }
 
         $this->forgetAdminPatientListCaches();
-
-        AuditLog::create([
-            'user_id' => auth()->id(),
-            'action' => $active ? 'patient.enabled' : 'patient.disabled',
-            'entity_type' => Patient::class,
-            'entity_id' => $patientId,
-        ]);
     }
 
     public function deletePatient(int $userId): void
@@ -97,16 +104,19 @@ class AdminPatientService implements IAdminPatientService
             throw new PatientHasClinicalDataException();
         }
 
+        $user = User::query()->find($userId);
+
         $this->repository->deletePatient($userId);
 
         $this->forgetAdminPatientListCaches();
 
-        AuditLog::create([
-            'user_id' => auth()->id(),
-            'action' => 'patient.deleted',
-            'entity_type' => User::class,
-            'entity_id' => $userId,
-        ]);
+        if ($user !== null) {
+            $this->auditLogService->log(
+                'patient.deleted',
+                $user,
+                auth()->id(),
+            );
+        }
     }
 
     public function hasClinicalData(int $userId): bool
@@ -116,6 +126,8 @@ class AdminPatientService implements IAdminPatientService
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void
     {
+        $user = User::query()->findOrFail($userId);
+
         $email = $data->email !== null ? trim($data->email) : null;
         $email = $email === '' ? null : $email;
 
@@ -163,12 +175,11 @@ class AdminPatientService implements IAdminPatientService
             $this->repository->updatePatientNationality($patientRecordId, $nationality);
         }
 
-        AuditLog::create([
-            'user_id' => auth()->id(),
-            'action' => 'patient.identity_updated',
-            'entity_type' => User::class,
-            'entity_id' => $userId,
-        ]);
+        $this->auditLogService->log(
+            'patient.identity_updated',
+            $user,
+            auth()->id(),
+        );
     }
 
     public function searchUsersForCreate(array $criteria): array

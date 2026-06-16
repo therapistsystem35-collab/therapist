@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class UnlinkPatientFromTherapistAction
 {
+    public function __construct(
+        private readonly IAuditLogService $auditLogService,
+    ) {}
+
     /**
      * @param  int  $patientId        Primary key on `patients.id`
      * @param  int  $therapistUserId  Authenticated therapist's `users.id` (not therapist_profiles.id)
@@ -41,6 +46,14 @@ class UnlinkPatientFromTherapistAction
             ->where('patient_id', $patient->id)
             ->where('therapist_id', $therapistProfileId)
             ->delete();
+
+        $this->auditLogService->log(
+            'patient.unlinked',
+            $patient,
+            null,
+            [],
+            ['therapist_profile_id' => $therapistProfileId],
+        );
 
         // The dashboard "Active patients" and patients-list
         // "Inactive Patients" counts for the unlinking therapist are

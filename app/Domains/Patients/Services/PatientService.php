@@ -10,6 +10,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -22,6 +23,7 @@ class PatientService implements IPatientService
 {
     public function __construct(
         private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function createForTherapist(
@@ -40,7 +42,9 @@ class PatientService implements IPatientService
         //      the search dropdown; reuse that users row untouched and only
         //      create a patients row. Identity fields on users are NEVER
         //      modified by the therapist here.
-        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId): Patient {
+        $auditContext = null;
+
+        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext): Patient {
             $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
             if ($resolvedTherapistId <= 0) {
@@ -97,8 +101,27 @@ class PatientService implements IPatientService
                 'note' => null,
             ]);
 
+            $auditContext = [
+                'patient' => $patient,
+                'file_no' => $fileNo,
+                'therapist_profile_id' => $resolvedTherapistId,
+            ];
+
             return $this->patientRepository->findWithUser((int) $patient->id);
         });
+
+        if ($auditContext !== null) {
+            $this->auditLogService->log(
+                'patient.created',
+                $auditContext['patient'],
+                null,
+                [],
+                [
+                    'file_no' => $auditContext['file_no'],
+                    'therapist_profile_id' => $auditContext['therapist_profile_id'],
+                ],
+            );
+        }
 
         // Cache invalidation lives AFTER the transaction commits — a
         // rollback must never wipe a still-correct cached value.
@@ -234,6 +257,8 @@ class PatientService implements IPatientService
         // Admin-only column — not mass-assignable on the model; therapist
         // UI derives status from open cases via Patient::getIsActiveAttribute.
         $patient->forceFill(['is_active' => false])->save();
+
+        $this->auditLogService->log('patient.deactivated', $patient);
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -242,6 +267,8 @@ class PatientService implements IPatientService
         abort_unless($patient !== null, 403);
 
         $patient->forceFill(['is_active' => true])->save();
+
+        $this->auditLogService->log('patient.reactivated', $patient);
     }
 
     public function hasClinicalData(int $patientId): bool

@@ -752,9 +752,11 @@ it('updatedNewPatient returns matching patients for this therapist', function ()
     $match = apptPageMakePatient($therapist);
     $match->user->update([
         'first_name' => 'Aurelia',
+        'middle_name' => null,
         'last_name'  => 'Hawthorne',
         'phone'      => '+1-555-0142',
     ]);
+    $match->user->refresh();
 
     $noise = apptPageMakePatient($therapist);
     $noise->user->update(['first_name' => 'Roland', 'last_name' => 'Smith']);
@@ -768,7 +770,7 @@ it('updatedNewPatient returns matching patients for this therapist', function ()
 
     expect($results)->toHaveCount(1)
         ->and($results[0]['id'])->toBe($match->id)
-        ->and($results[0]['name'])->toBe('Aurelia Hawthorne')
+        ->and($results[0]['name'])->toBe(apptPagePatientDisplayName($match->user))
         ->and($results[0])->toHaveKey('phone')
         ->and($results[0]['phone'])->toBe('+1-555-0142');
 });

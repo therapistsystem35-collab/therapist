@@ -9,6 +9,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -19,11 +20,14 @@ class AdminCreatePatientAction
 {
     public function __construct(
         private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
     {
-        return DB::transaction(function () use ($data): User {
+        $auditContext = null;
+
+        $patientUser = DB::transaction(function () use ($data, &$auditContext): User {
             if ($data->existingUserId !== null) {
                 $patientUser = User::query()->findOrFail($data->existingUserId);
             } else {
@@ -59,10 +63,12 @@ class AdminCreatePatientAction
                 return $patientUser;
             }
 
+            $fileNo = $this->generateFileNo();
+
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
                 'therapist_id' => $therapistProfileId,
-                'file_no' => $this->generateFileNo(),
+                'file_no' => $fileNo,
                 'mother_name' => null,
                 'nationality' => null,
                 'address' => null,
@@ -92,8 +98,29 @@ class AdminCreatePatientAction
             cache()->forget(AdminPatientService::STATS_CACHE_KEY);
             cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
 
+            $auditContext = [
+                'patient' => $patient,
+                'file_no' => $fileNo,
+                'therapist_profile_id' => $therapistProfileId,
+            ];
+
             return $patientUser;
         });
+
+        if ($auditContext !== null) {
+            $this->auditLogService->log(
+                'patient.created',
+                $auditContext['patient'],
+                null,
+                [],
+                [
+                    'file_no' => $auditContext['file_no'],
+                    'therapist_profile_id' => $auditContext['therapist_profile_id'],
+                ],
+            );
+        }
+
+        return $patientUser;
     }
 
     private function generateFileNo(): string

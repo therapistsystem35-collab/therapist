@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
@@ -198,6 +199,26 @@ class ActivityLogs extends Page
 
         $seenActions = [];
         $actionFilterOptions = [];
+
+        foreach ($this->knownActionKeys() as $actionKey) {
+            $seenActions[$actionKey] = true;
+            $actionFilterOptions[] = [
+                'value' => $actionKey,
+                'label' => $this->actionLabel($actionKey),
+            ];
+        }
+
+        foreach ($this->auditLogRepository()->listDistinctActions() as $actionKey) {
+            if (isset($seenActions[$actionKey])) {
+                continue;
+            }
+            $seenActions[$actionKey] = true;
+            $actionFilterOptions[] = [
+                'value' => $actionKey,
+                'label' => $this->actionLabel($actionKey),
+            ];
+        }
+
         foreach ($logRows as $row) {
             $key = (string) ($row['action_key'] ?? '');
             if ($key === '' || isset($seenActions[$key])) {
@@ -241,7 +262,9 @@ class ActivityLogs extends Page
 
         $eventsToday = $repository->countCreatedSince($startToday);
         $planEventsWeek = $repository->countActionLikeSince('subscription_plan.%', $weekAgo);
-        $withUserWeek = $repository->countWithUserSince($weekAgo);
+        $signedInWeek = User::query()
+            ->where('last_login_at', '>=', $weekAgo)
+            ->count();
         $systemWeek = $repository->countWithoutUserSince($weekAgo);
 
         return [
@@ -257,8 +280,8 @@ class ActivityLogs extends Page
             ],
             [
                 'label' => 'Signed-in actors (7 days)',
-                'value' => number_format($withUserWeek),
-                'meta' => 'Events tied to a user account',
+                'value' => number_format($signedInWeek),
+                'meta' => 'Users with last_login_at in range',
             ],
             [
                 'label' => 'System-origin (7 days)',
@@ -326,12 +349,56 @@ class ActivityLogs extends Page
         };
     }
 
+    /**
+     * @return list<string>
+     */
+    private function knownActionKeys(): array
+    {
+        return [
+            'auth.login.success',
+            'auth.login.failed',
+            'auth.login.locked',
+            'auth.login.blocked',
+            'patient.created',
+            'patient.deactivated',
+            'patient.reactivated',
+            'patient.unlinked',
+            'patient.deleted',
+            'patient.identity_updated',
+            'therapist.created',
+            'therapist.suspended',
+            'therapist.reactivated',
+            'therapist.plan_changed',
+            'therapist.storage_quota_changed',
+            'subscription_plan.created',
+            'subscription_plan.updated',
+            'subscription_plan.deleted',
+            'settings.updated',
+        ];
+    }
+
     private function actionLabel(string $action): string
     {
         return match ($action) {
+            'auth.login.success' => 'Auth login success',
+            'auth.login.failed' => 'Auth login failed',
+            'auth.login.locked' => 'Auth login locked',
+            'auth.login.blocked' => 'Auth login blocked',
+            'patient.created' => 'Patient created',
+            'patient.deactivated' => 'Patient deactivated',
+            'patient.reactivated' => 'Patient reactivated',
+            'patient.unlinked' => 'Patient unlinked',
+            'patient.deleted' => 'Patient deleted',
+            'patient.identity_updated' => 'Patient identity updated',
+            'therapist.created' => 'Therapist created',
+            'therapist.suspended' => 'Therapist suspended',
+            'therapist.reactivated' => 'Therapist reactivated',
+            'therapist.plan_changed' => 'Therapist plan changed',
+            'therapist.storage_quota_changed' => 'Therapist storage quota changed',
             'subscription_plan.created' => 'Subscription plan created',
             'subscription_plan.updated' => 'Subscription plan updated',
             'subscription_plan.deleted' => 'Subscription plan deleted',
+            'settings.updated' => 'Settings updated',
             default => Str::headline(str_replace(['.', '_'], [' ', ' '], $action)),
         };
     }
@@ -342,9 +409,11 @@ class ActivityLogs extends Page
     private function statusForAction(string $action): array
     {
         return match ($action) {
-            'subscription_plan.deleted' => ['Deleted', 'danger'],
-            'subscription_plan.created' => ['Created', 'success'],
-            'subscription_plan.updated' => ['Updated', 'neutral'],
+            'subscription_plan.deleted', 'patient.deleted' => ['Deleted', 'danger'],
+            'subscription_plan.created', 'patient.created', 'therapist.created' => ['Created', 'success'],
+            'subscription_plan.updated', 'settings.updated', 'therapist.storage_quota_changed', 'therapist.plan_changed' => ['Updated', 'neutral'],
+            'patient.deactivated', 'therapist.suspended' => ['Suspended', 'warning'],
+            'patient.reactivated', 'therapist.reactivated' => ['Reactivated', 'success'],
             default => ['Recorded', 'neutral'],
         };
     }
@@ -363,6 +432,10 @@ class ActivityLogs extends Page
             if (is_array($payload) && isset($payload['name']) && $payload['name'] !== '') {
                 $nameSuffix = ' · '.(string) $payload['name'];
             }
+        }
+
+        if ($log->entity_type === AdminSetting::class) {
+            $nameSuffix = ' · Admin settings';
         }
 
         return trim($type.' '.$idPart.$nameSuffix);
