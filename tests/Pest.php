@@ -15,14 +15,16 @@ $testEnv = [
     'APP_ENV' => 'testing',
     'DB_CONNECTION' => 'pgsql',
     'DB_PORT' => '5432',
-    'DB_DATABASE' => 'therapist_testing',
-    'DB_USERNAME' => 'therapist',
-    'DB_PASSWORD' => 'secret',
 ];
 
-// Local Docker Compose resolves the postgres service by name; CI uses 127.0.0.1.
+// Local Docker Compose: force host, database, and credentials that match the
+// compose network and therapist_testing DB. On CI (GITHUB_ACTIONS), skip these
+// so phpunit.xml and the workflow env block supply theralink_test / theralink.
 if (! getenv('GITHUB_ACTIONS')) {
     $testEnv['DB_HOST'] = 'postgres';
+    $testEnv['DB_DATABASE'] = 'therapist_testing';
+    $testEnv['DB_USERNAME'] = 'therapist';
+    $testEnv['DB_PASSWORD'] = 'secret';
 }
 
 foreach ($testEnv as $key => $value) {
