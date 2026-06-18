@@ -16,5 +16,9 @@ final readonly class AdminCreatePatientData
         public ?string $email,
         public ?int $therapistProfileId,
         public ?int $existingUserId,
+        public ?string $guardianFirstName = null,
+        public ?string $guardianLastName = null,
+        public ?string $guardianPhone = null,
+        public ?string $guardianRelationship = null,
     ) {}
 }

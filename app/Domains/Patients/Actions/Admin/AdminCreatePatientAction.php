@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Admin;
 
 use App\Domains\Patients\DTO\AdminCreatePatientData;
+use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
@@ -21,10 +23,13 @@ class AdminCreatePatientAction
     public function __construct(
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly IGuardianService $guardianService,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
     {
+        $this->assertPatientContactPresent($data);
+
         $auditContext = null;
 
         $patientUser = DB::transaction(function () use ($data, &$auditContext): User {
@@ -38,7 +43,7 @@ class AdminCreatePatientAction
                     'middle_name' => $data->middleName,
                     'last_name' => $data->lastName,
                     'email' => $email !== '' ? $email : null,
-                    'phone' => $data->phone,
+                    'phone' => $this->nullableNonEmptyString($data->phone),
                     'date_of_birth' => $data->dateOfBirth,
                     'gender' => strtolower($data->gender),
                     'password' => Str::password(40),
@@ -80,6 +85,10 @@ class AdminCreatePatientAction
                 'first_visit_date' => null,
                 'note' => null,
             ]);
+
+            if ($this->hasCompleteGuardianSet($data)) {
+                $this->linkGuardianForPatient($data, $patient);
+            }
 
             DB::table('patient_therapist_visits')->insert([
                 'patient_id' => $patient->id,
@@ -144,5 +153,69 @@ class AdminCreatePatientAction
         $next = $number + 1;
 
         return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function assertPatientContactPresent(AdminCreatePatientData $data): void
+    {
+        if ($this->hasPatientPhone($data->phone) || $this->hasCompleteGuardianSet($data)) {
+            return;
+        }
+
+        throw new PatientContactRequiredException();
+    }
+
+    private function hasPatientPhone(?string $phone): bool
+    {
+        return trim((string) ($phone ?? '')) !== '';
+    }
+
+    private function hasCompleteGuardianSet(AdminCreatePatientData $data): bool
+    {
+        return $this->guardianFieldFilled($data->guardianFirstName)
+            && $this->guardianFieldFilled($data->guardianLastName)
+            && $this->guardianFieldFilled($data->guardianPhone)
+            && $this->guardianFieldFilled($data->guardianRelationship);
+    }
+
+    private function guardianFieldFilled(?string $value): bool
+    {
+        return trim((string) ($value ?? '')) !== '';
+    }
+
+    private function nullableNonEmptyString(?string $value): ?string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function linkGuardianForPatient(AdminCreatePatientData $data, Patient $patient): void
+    {
+        $resolution = $this->guardianService->resolveOrCreateGuardian(
+            trim((string) $data->guardianFirstName),
+            trim((string) $data->guardianLastName),
+            trim((string) $data->guardianPhone),
+        );
+
+        $link = $this->guardianService->linkGuardianToPatient(
+            $resolution->userId,
+            (int) $patient->id,
+            trim((string) $data->guardianRelationship),
+        );
+
+        if ($link->wasRecentlyCreated) {
+            $this->auditLogService->log(
+                'patient.guardian_linked',
+                $patient,
+                null,
+                [],
+                [
+                    'patient_id' => (int) $patient->id,
+                    'guardian_user_id' => $resolution->userId,
+                    'relationship' => trim((string) $data->guardianRelationship),
+                    'guardian_was_existing' => $resolution->wasExisting,
+                ],
+            );
+        }
     }
 }

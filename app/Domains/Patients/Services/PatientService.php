@@ -6,7 +6,9 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
@@ -24,6 +26,7 @@ class PatientService implements IPatientService
     public function __construct(
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly IGuardianService $guardianService,
     ) {}
 
     public function createForTherapist(
@@ -31,6 +34,8 @@ class PatientService implements IPatientService
         ?int $therapistId = null,
         ?int $existingUserId = null,
     ): Patient {
+        $this->assertPatientContactPresent($data);
+
         // Transaction boundary for patient onboarding (users + patients).
         // Ownership is expressed directly via patients.therapist_id; the
         // patient_therapist_visits pivot is no longer written for new records.
@@ -61,7 +66,7 @@ class PatientService implements IPatientService
                     'middle_name' => $data->middleName,
                     'last_name' => $data->lastName,
                     'email' => $email !== '' ? $email : null,
-                    'phone' => $data->phone,
+                    'phone' => $this->nullableNonEmptyString($data->phone),
                     'date_of_birth' => $data->dateOfBirth,
                     'gender' => $data->gender,
                     'password' => Str::password(40),
@@ -100,6 +105,10 @@ class PatientService implements IPatientService
                 'first_visit_date' => null,
                 'note' => null,
             ]);
+
+            if ($this->hasCompleteGuardianSet($data)) {
+                $this->linkGuardianForPatient($data, $patient);
+            }
 
             $auditContext = [
                 'patient' => $patient,
@@ -304,5 +313,69 @@ class PatientService implements IPatientService
         $next = $number + 1;
 
         return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function assertPatientContactPresent(CreatePatientData $data): void
+    {
+        if ($this->hasPatientPhone($data->phone) || $this->hasCompleteGuardianSet($data)) {
+            return;
+        }
+
+        throw new PatientContactRequiredException();
+    }
+
+    private function hasPatientPhone(?string $phone): bool
+    {
+        return trim((string) ($phone ?? '')) !== '';
+    }
+
+    private function hasCompleteGuardianSet(CreatePatientData $data): bool
+    {
+        return $this->guardianFieldFilled($data->guardianFirstName)
+            && $this->guardianFieldFilled($data->guardianLastName)
+            && $this->guardianFieldFilled($data->guardianPhone)
+            && $this->guardianFieldFilled($data->guardianRelationship);
+    }
+
+    private function guardianFieldFilled(?string $value): bool
+    {
+        return trim((string) ($value ?? '')) !== '';
+    }
+
+    private function nullableNonEmptyString(?string $value): ?string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function linkGuardianForPatient(CreatePatientData $data, Patient $patient): void
+    {
+        $resolution = $this->guardianService->resolveOrCreateGuardian(
+            trim((string) $data->guardianFirstName),
+            trim((string) $data->guardianLastName),
+            trim((string) $data->guardianPhone),
+        );
+
+        $link = $this->guardianService->linkGuardianToPatient(
+            $resolution->userId,
+            (int) $patient->id,
+            trim((string) $data->guardianRelationship),
+        );
+
+        if ($link->wasRecentlyCreated) {
+            $this->auditLogService->log(
+                'patient.guardian_linked',
+                $patient,
+                null,
+                [],
+                [
+                    'patient_id' => (int) $patient->id,
+                    'guardian_user_id' => $resolution->userId,
+                    'relationship' => trim((string) $data->guardianRelationship),
+                    'guardian_was_existing' => $resolution->wasExisting,
+                ],
+            );
+        }
     }
 }

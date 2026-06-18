@@ -9,6 +9,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Models\Reminder;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Sessions\Models\SessionDocument;
@@ -188,6 +189,11 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function patients(): HasMany
     {
         return $this->hasMany(Patient::class);
+    }
+
+    public function dependentLinks(): HasMany
+    {
+        return $this->hasMany(GuardianPatient::class, 'guardian_user_id');
     }
 
     public function sentNotifications(): HasMany

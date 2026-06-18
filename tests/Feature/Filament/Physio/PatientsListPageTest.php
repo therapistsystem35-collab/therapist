@@ -868,6 +868,7 @@ it('creates a patient directly from the idle modal without requiring dob or gend
 
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
+        ->set('addForm_phone', '+96170999111')
         ->set('addForm_firstName', 'Direct')
         ->set('addForm_lastName', 'Create')
         ->call('createPatientDirectly')
@@ -879,6 +880,7 @@ it('creates a patient directly from the idle modal without requiring dob or gend
         ->whereHas('user', fn ($query) => $query
             ->where('first_name', 'Direct')
             ->where('last_name', 'Create')
+            ->where('phone', '+96170999111')
             ->where('date_of_birth', '1990-01-01')
             ->where('gender', 'male'))
         ->first();

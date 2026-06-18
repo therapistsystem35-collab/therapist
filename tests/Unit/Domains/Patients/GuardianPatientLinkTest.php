@@ -1,0 +1,261 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
+use App\Domains\Patients\Interface\Services\IGuardianService;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
+
+describe('therapist path — guardian find-or-create + link', function (): void {
+    it('creates a new guardian user, links the patient, and writes patient.guardian_linked audit', function (): void {
+        $therapist = makeTherapistProfile();
+
+        $patient = app(IPatientService::class)->createForTherapist(
+            therapistCreatePatientData((int) $therapist->user_id, guardianPatientData((int) $therapist->user_id, [
+                'guardianPhone' => '+96178110001',
+            ])),
+        );
+
+        $link = GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->sole();
+
+        $guardianUser = User::query()->findOrFail($link->guardian_user_id);
+
+        expect($guardianUser->first_name)->toBe('Rana')
+            ->and($guardianUser->last_name)->toBe('Haddad')
+            ->and($guardianUser->phone)->toBe('+96178110001')
+            ->and($guardianUser->role)->toBe(UserRole::Patient)
+            ->and($guardianUser->account_activated)->toBeFalse()
+            ->and($link->relationship)->toBe('mother')
+            ->and(Patient::query()->where('user_id', $guardianUser->id)->exists())->toBeFalse();
+
+        $log = AuditLog::query()
+            ->where('action', 'patient.guardian_linked')
+            ->where('entity_id', $patient->id)
+            ->sole();
+
+        expect($log->new_values)->toMatchArray([
+            'patient_id' => $patient->id,
+            'guardian_user_id' => $guardianUser->id,
+            'relationship' => 'mother',
+            'guardian_was_existing' => false,
+        ]);
+    });
+
+    it('reuses an existing guardian user without mutating their name and logs guardian_was_existing true', function (): void {
+        $therapist = makeTherapistProfile();
+        $existingGuardian = User::factory()->patient()->create([
+            'first_name' => 'OnFile',
+            'last_name' => 'Guardian',
+            'phone' => '+96178222222',
+        ]);
+
+        $patient = app(IPatientService::class)->createForTherapist(
+            therapistCreatePatientData((int) $therapist->user_id, guardianPatientData((int) $therapist->user_id, [
+                'guardianFirstName' => 'Typed',
+                'guardianLastName' => 'Mismatch',
+                'guardianPhone' => '+96178222222',
+                'guardianRelationship' => 'father',
+            ])),
+        );
+
+        $link = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+
+        expect($link->guardian_user_id)->toBe($existingGuardian->id)
+            ->and($existingGuardian->fresh()->first_name)->toBe('OnFile')
+            ->and($existingGuardian->fresh()->last_name)->toBe('Guardian');
+
+        $log = AuditLog::query()
+            ->where('action', 'patient.guardian_linked')
+            ->where('entity_id', $patient->id)
+            ->sole();
+
+        expect($log->new_values['guardian_was_existing'])->toBeTrue()
+            ->and($log->new_values['guardian_user_id'])->toBe($existingGuardian->id);
+    });
+
+    it('links a guardian who already has their own patient row with another therapist', function (): void {
+        $therapistA = makeTherapistProfile();
+        $therapistB = makeTherapistProfile();
+
+        $existingGuardian = User::factory()->patient()->create([
+            'first_name' => 'Dual',
+            'last_name' => 'Role',
+            'phone' => '+96178333333',
+        ]);
+
+        Patient::factory()->create([
+            'user_id' => $existingGuardian->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        $child = app(IPatientService::class)->createForTherapist(
+            therapistCreatePatientData((int) $therapistB->user_id, guardianPatientData((int) $therapistB->user_id, [
+                'guardianPhone' => '+96178333333',
+                'guardianRelationship' => 'legal guardian',
+            ])),
+            therapistId: (int) $therapistB->id,
+        );
+
+        $link = GuardianPatient::query()->where('patient_id', $child->id)->sole();
+
+        expect($link->guardian_user_id)->toBe($existingGuardian->id)
+            ->and($link->relationship)->toBe('legal guardian')
+            ->and(Patient::query()->where('user_id', $existingGuardian->id)->count())->toBe(1)
+            ->and($child->user_id)->not->toBe($existingGuardian->id);
+    });
+});
+
+describe('admin path — guardian find-or-create + link', function (): void {
+    it('creates a new guardian user, links the patient, and writes patient.guardian_linked audit', function (): void {
+        $therapist = makeTherapistProfile();
+
+        app(AdminCreatePatientAction::class)->execute(
+            adminCreatePatientData((int) $therapist->id, guardianPatientData((int) $therapist->id, [
+                'guardianPhone' => '+96178444444',
+            ])),
+        );
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapist->id)
+            ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
+            ->firstOrFail();
+
+        $link = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+        $guardianUser = User::query()->findOrFail($link->guardian_user_id);
+
+        expect($guardianUser->phone)->toBe('+96178444444')
+            ->and($guardianUser->role)->toBe(UserRole::Patient)
+            ->and(Patient::query()->where('user_id', $guardianUser->id)->exists())->toBeFalse();
+
+        $log = AuditLog::query()
+            ->where('action', 'patient.guardian_linked')
+            ->where('entity_id', $patient->id)
+            ->sole();
+
+        expect($log->new_values['guardian_was_existing'])->toBeFalse();
+    });
+
+    it('reuses an existing guardian user without mutating their name and logs guardian_was_existing true', function (): void {
+        $therapist = makeTherapistProfile();
+        $existingGuardian = User::factory()->patient()->create([
+            'first_name' => 'Stored',
+            'last_name' => 'Parent',
+            'phone' => '+96178555555',
+        ]);
+
+        app(AdminCreatePatientAction::class)->execute(
+            adminCreatePatientData((int) $therapist->id, guardianPatientData((int) $therapist->id, [
+                'guardianFirstName' => 'Different',
+                'guardianLastName' => 'Input',
+                'guardianPhone' => '+96178555555',
+            ])),
+        );
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapist->id)
+            ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
+            ->firstOrFail();
+
+        $link = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+
+        expect($link->guardian_user_id)->toBe($existingGuardian->id)
+            ->and($existingGuardian->fresh()->first_name)->toBe('Stored')
+            ->and($existingGuardian->fresh()->last_name)->toBe('Parent');
+
+        $log = AuditLog::query()
+            ->where('action', 'patient.guardian_linked')
+            ->where('entity_id', $patient->id)
+            ->sole();
+
+        expect($log->new_values['guardian_was_existing'])->toBeTrue();
+    });
+
+    it('links a guardian who already has their own patient row with another therapist', function (): void {
+        $therapistA = makeTherapistProfile();
+        $therapistB = makeTherapistProfile();
+
+        $existingGuardian = User::factory()->patient()->create([
+            'phone' => '+96178666666',
+        ]);
+
+        Patient::factory()->create([
+            'user_id' => $existingGuardian->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        app(AdminCreatePatientAction::class)->execute(
+            adminCreatePatientData((int) $therapistB->id, guardianPatientData((int) $therapistB->id, [
+                'guardianPhone' => '+96178666666',
+            ])),
+        );
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapistB->id)
+            ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
+            ->firstOrFail();
+
+        $link = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+
+        expect($link->guardian_user_id)->toBe($existingGuardian->id)
+            ->and(Patient::query()->where('user_id', $existingGuardian->id)->count())->toBe(1)
+            ->and($patient->user_id)->not->toBe($existingGuardian->id);
+    });
+});
+
+describe('GuardianService::linkGuardianToPatient() idempotency', function (): void {
+    it('returns the existing row on a duplicate link attempt without a second audit event', function (): void {
+        $therapist = makeTherapistProfile();
+        $guardianService = app(IGuardianService::class);
+
+        $patient = app(IPatientService::class)->createForTherapist(
+            therapistCreatePatientData((int) $therapist->user_id, guardianPatientData((int) $therapist->user_id, [
+                'guardianPhone' => '+96178777777',
+            ])),
+        );
+
+        $existingLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+        $auditCountAfterCreate = AuditLog::query()
+            ->where('action', 'patient.guardian_linked')
+            ->where('entity_id', $patient->id)
+            ->count();
+
+        $secondLink = $guardianService->linkGuardianToPatient(
+            (int) $existingLink->guardian_user_id,
+            (int) $patient->id,
+            'mother',
+        );
+
+        expect($secondLink->id)->toBe($existingLink->id)
+            ->and(GuardianPatient::query()->count())->toBe(1)
+            ->and(AuditLog::query()
+                ->where('action', 'patient.guardian_linked')
+                ->where('entity_id', $patient->id)
+                ->count())->toBe($auditCountAfterCreate);
+    });
+
+    it('exposes existingFullName on GuardianResolutionData when the guardian user already exists', function (): void {
+        $existingGuardian = User::factory()->patient()->create([
+            'first_name' => 'Nadia',
+            'middle_name' => 'Jean',
+            'last_name' => 'Sleiman',
+            'phone' => '+96178888888',
+        ]);
+
+        $resolution = app(IGuardianService::class)->resolveOrCreateGuardian(
+            'Wrong',
+            'Name',
+            '+96178888888',
+        );
+
+        expect($resolution->wasExisting)->toBeTrue()
+            ->and($resolution->userId)->toBe($existingGuardian->id)
+            ->and($resolution->existingFullName)->toBe('Nadia Jean Sleiman');
+    });
+});
