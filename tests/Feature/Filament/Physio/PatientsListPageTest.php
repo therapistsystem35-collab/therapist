@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -1142,4 +1143,151 @@ it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with cu
     expect($component->get('totalCount'))->toBe(0)
         ->and($component->get('totalPages'))->toBe(0)
         ->and($component->get('currentPage'))->toBe(1);
+});
+
+describe('add patient modal — guardian capture', function (): void {
+    it('requires all four guardian fields when the guardian checkbox is checked', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_firstName', 'Minor')
+            ->set('addForm_lastName', 'Patient')
+            ->call('createPatientDirectly')
+            ->assertHasErrors([
+                'addForm_guardianFirstName',
+                'addForm_guardianLastName',
+                'addForm_guardianPhone',
+                'addForm_guardianRelationship',
+            ]);
+    });
+
+    it('creates a patient with guardian details when patient phone is left blank', function (): void {
+        $user = User::factory()->therapist()->create();
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'Minor')
+            ->set('addForm_lastName', 'Child')
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianFirstName', 'Mary')
+            ->set('addForm_guardianLastName', 'Guardian')
+            ->set('addForm_guardianPhone', '+96170111555')
+            ->set('addForm_guardianRelationship', 'mother')
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertRedirect()
+            ->assertDispatched('close-add-patient-modal');
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapistProfile->id)
+            ->whereHas('user', fn ($query) => $query
+                ->where('first_name', 'Minor')
+                ->where('last_name', 'Child'))
+            ->first();
+
+        expect($patient)->not->toBeNull()
+            ->and($patient->user?->phone)->toBeNull();
+
+        $link = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+
+        expect($link->relationship)->toBe('mother')
+            ->and(User::query()->find($link->guardian_user_id)?->phone)->toBe('+96170111555');
+    });
+
+    it('surfaces a friendly error when neither patient phone nor guardian details are provided', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'No')
+            ->set('addForm_lastName', 'Contact')
+            ->call('createPatientDirectly')
+            ->assertHasErrors(['addForm_phone'])
+            ->assertNotDispatched('close-add-patient-modal');
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'No')
+                    ->where('last_name', 'Contact'))
+                ->exists()
+        )->toBeFalse();
+    });
+
+    it('still creates a patient with phone only when guardian is not checked', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_phone', '+96170999222')
+            ->set('addForm_firstName', 'Phone')
+            ->set('addForm_lastName', 'Only')
+            ->set('addForm_hasGuardian', false)
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $patient = Patient::query()
+            ->whereHas('user', fn ($query) => $query
+                ->where('first_name', 'Phone')
+                ->where('last_name', 'Only')
+                ->where('phone', '+96170999222'))
+            ->first();
+
+        expect($patient)->not->toBeNull()
+            ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
+    });
+
+    it('resetAddModal clears all guardian properties', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianFirstName', 'Mary')
+            ->set('addForm_guardianLastName', 'Guardian')
+            ->set('addForm_guardianPhone', '+96170111555')
+            ->set('addForm_guardianRelationship', 'mother')
+            ->call('resetAddModal')
+            ->assertSet('addForm_hasGuardian', false)
+            ->assertSet('addForm_guardianFirstName', '')
+            ->assertSet('addForm_guardianLastName', '')
+            ->assertSet('addForm_guardianPhone', '')
+            ->assertSet('addForm_guardianRelationship', '');
+    });
+
+    it('clears guardian field values when the guardian checkbox is unchecked', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianFirstName', 'Mary')
+            ->set('addForm_guardianLastName', 'Guardian')
+            ->set('addForm_guardianPhone', '+96170111555')
+            ->set('addForm_guardianRelationship', 'mother')
+            ->set('addForm_hasGuardian', false)
+            ->assertSet('addForm_guardianFirstName', '')
+            ->assertSet('addForm_guardianLastName', '')
+            ->assertSet('addForm_guardianPhone', '')
+            ->assertSet('addForm_guardianRelationship', '');
+    });
 });
