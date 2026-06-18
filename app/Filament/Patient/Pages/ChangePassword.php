@@ -51,7 +51,10 @@ class ChangePassword extends Page
             return;
         }
 
-        $user->update(['password' => $this->newPassword]);
+        $user->update([
+            'password' => $this->newPassword,
+            'is_temporary_password' => false,
+        ]);
 
         $this->reset(['currentPassword', 'newPassword', 'newPasswordConfirmation']);
 

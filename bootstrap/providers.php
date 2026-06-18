@@ -15,4 +15,5 @@ return [
     App\Providers\Filament\PatientPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,
     App\Providers\VoltServiceProvider::class,
+    App\Domains\Automation\AutomationServiceProvider::class,
 ];

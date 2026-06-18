@@ -26,6 +26,8 @@
             disableSubmitting: false,
             enableSubmitting: false,
             saveIdentitySubmitting: false,
+            portalSubmitting: false,
+            resendSubmitting: false,
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
             },
@@ -43,6 +45,16 @@
                 if (this.enableSubmitting) return;
                 this.enableSubmitting = true;
                 $wire.enableAccount().finally(() => { this.enableSubmitting = false; });
+            },
+            triggerPortalEnable() {
+                if (this.portalSubmitting) return;
+                this.portalSubmitting = true;
+                $wire.enablePortalAccess().finally(() => { this.portalSubmitting = false; });
+            },
+            triggerResend() {
+                if (this.resendSubmitting) return;
+                this.resendSubmitting = true;
+                $wire.resendActivation().finally(() => { this.resendSubmitting = false; });
             },
         }"
         x-on:close-disable-patient-modal.window="disableModalOpen = false; disableSubmitting = false;"
@@ -343,8 +355,13 @@
                                 <div class="patient-detail__kv-row">
                                     <dt class="patient-detail__kv-label">Portal access</dt>
                                     <dd class="patient-detail__kv-value">
-                                        {{ $account['portal_access'] }}
-                                        <span class="patient-detail__chip">Phase 2</span>
+                                        @if ($account['account_activated'])
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--success">Active</span>
+                                        @elseif ($account['portal_enabled_at'] !== null)
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--warning">Activation pending</span>
+                                        @else
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Not activated</span>
+                                        @endif
                                     </dd>
                                 </div>
                                 <div class="patient-detail__kv-row">
@@ -379,14 +396,41 @@
                                         <span x-show="enableSubmitting" x-cloak>Enabling…</span>
                                     </button>
                                 @endif
-                                <button
-                                    type="button"
-                                    class="patient-detail__btn patient-detail__btn--ghost patient-detail__btn--block"
-                                    disabled
-                                    title="Available once the patient portal ships in Phase 2"
-                                >
-                                    Reset portal access
-                                </button>
+                                {{-- ── Portal Access actions ─────────────────────────── --}}
+                                @if (! $account['account_activated'])
+                                    @if (! $account['has_phone'])
+                                        <p class="patient-detail__portal-notice">
+                                            No phone on file — add a guardian or phone number to enable portal access.
+                                        </p>
+                                    @elseif ($account['portal_enabled_at'] === null)
+                                        {{-- Enable for the first time --}}
+                                        <button
+                                            type="button"
+                                            class="patient-detail__btn patient-detail__btn--primary patient-detail__btn--block"
+                                            x-bind:disabled="portalSubmitting"
+                                            x-on:click="triggerPortalEnable()"
+                                        >
+                                            <span x-show="! portalSubmitting">Enable Portal Access</span>
+                                            <span x-show="portalSubmitting" x-cloak>Sending SMS…</span>
+                                        </button>
+                                    @else
+                                        {{-- Re-send activation --}}
+                                        <button
+                                            type="button"
+                                            class="patient-detail__btn patient-detail__btn--secondary patient-detail__btn--block"
+                                            x-bind:disabled="resendSubmitting"
+                                            x-on:click="triggerResend()"
+                                        >
+                                            <span x-show="! resendSubmitting">Re-send Activation</span>
+                                            <span x-show="resendSubmitting" x-cloak>Sending…</span>
+                                        </button>
+                                        @if ($this->portalRateLimitError !== '')
+                                            <p class="patient-detail__field-error" style="margin-top:6px;">
+                                                {{ $this->portalRateLimitError }}
+                                            </p>
+                                        @endif
+                                    @endif
+                                @endif
                             </div>
                         </article>
                     </div>

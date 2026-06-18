@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Domains\Automation\Actions\SendPatientActivationSmsAction;
+use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -20,6 +22,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +33,7 @@ class PatientService implements IPatientService
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
+        private readonly SendPatientActivationSmsAction $smsAction,
     ) {}
 
     public function createForTherapist(
@@ -56,8 +60,9 @@ class PatientService implements IPatientService
         //      create a patients row. Identity fields on users are NEVER
         //      modified by the therapist here.
         $auditContext = null;
+        $smsContext = null;
 
-        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext): Patient {
+        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext, &$smsContext): Patient {
             $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
             if ($resolvedTherapistId <= 0) {
@@ -131,6 +136,19 @@ class PatientService implements IPatientService
                 $patient->forceFill(['reports_access_status' => $reportsStatus->value])->save();
             }
 
+            // On the new-user path, generate a temporary password and capture
+            // the plain-text value so an activation SMS can be sent after the
+            // transaction commits.  Existing-user re-links keep their credentials
+            // untouched.
+            if ($existingUserId === null) {
+                $plain = PortalPasswordGenerator::generate();
+                $patientUser->forceFill([
+                    'password'             => Hash::make($plain),
+                    'is_temporary_password' => true,
+                ])->save();
+                $smsContext = ['user' => $patientUser, 'plain' => $plain, 'patient' => $patient];
+            }
+
             if ($this->hasCompleteGuardianSet($data)) {
                 $this->linkGuardianForPatient($data, $patient);
             }
@@ -163,6 +181,17 @@ class PatientService implements IPatientService
                     $auditContext['patient'],
                 );
             }
+        }
+
+        // Send activation SMS after the transaction has committed so that a
+        // rollback cannot leave a patient with a sent SMS but no account row.
+        if ($smsContext !== null) {
+            $this->smsAction->execute($smsContext['user'], $smsContext['plain']);
+
+            $this->auditLogService->log(
+                'patient.portal_sms_sent',
+                $smsContext['patient'],
+            );
         }
 
         // Cache invalidation lives AFTER the transaction commits — a

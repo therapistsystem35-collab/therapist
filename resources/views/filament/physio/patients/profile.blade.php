@@ -270,9 +270,31 @@
 
                 <div class="pp-card-head">
                     <p class="pp-section-label">Identity &amp; Contact</p>
-                    <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
-                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
-                    </button>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        @php
+                            $portalUser = $patient->user;
+                            $portalActivated = (bool) ($portalUser?->account_activated);
+                            $portalEnabled = $portalUser?->portal_enabled_at !== null;
+                        @endphp
+                        @if ($portalActivated)
+                            <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
+                                <span class="pp-portal-badge__dot"></span>
+                                Portal active
+                            </span>
+                        @elseif ($portalEnabled)
+                            <span class="pp-portal-badge pp-portal-badge--pending" title="Activation SMS sent, awaiting first login">
+                                <span class="pp-portal-badge__dot"></span>
+                                Activation pending
+                            </span>
+                        @else
+                            <span class="pp-portal-badge pp-portal-badge--inactive" title="Portal access not yet enabled">
+                                Portal not activated
+                            </span>
+                        @endif
+                        <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
+                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                        </button>
+                    </div>
                 </div>
 
                 {{-- ── VIEW MODE ── --}}

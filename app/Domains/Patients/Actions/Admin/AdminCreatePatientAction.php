@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Domains\Automation\Actions\SendPatientActivationSmsAction;
+use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
@@ -17,6 +19,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class AdminCreatePatientAction
@@ -25,6 +28,7 @@ class AdminCreatePatientAction
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
+        private readonly SendPatientActivationSmsAction $smsAction,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
@@ -38,8 +42,9 @@ class AdminCreatePatientAction
         }
 
         $auditContext = null;
+        $smsContext = null;
 
-        $patientUser = DB::transaction(function () use ($data, &$auditContext): User {
+        $patientUser = DB::transaction(function () use ($data, &$auditContext, &$smsContext): User {
             if ($data->existingUserId !== null) {
                 $patientUser = User::query()->findOrFail($data->existingUserId);
             } else {
@@ -110,6 +115,17 @@ class AdminCreatePatientAction
                 $patient->forceFill(['reports_access_status' => $reportsStatus->value])->save();
             }
 
+            // New-user path: generate a temporary password and capture for SMS
+            // dispatch after the transaction commits.
+            if ($data->existingUserId === null) {
+                $plain = PortalPasswordGenerator::generate();
+                $patientUser->forceFill([
+                    'password'             => Hash::make($plain),
+                    'is_temporary_password' => true,
+                ])->save();
+                $smsContext = ['user' => $patientUser, 'plain' => $plain, 'patient' => $patient];
+            }
+
             if ($this->hasCompleteGuardianSet($data)) {
                 $this->linkGuardianForPatient($data, $patient);
             }
@@ -159,6 +175,16 @@ class AdminCreatePatientAction
                     $auditContext['patient'],
                 );
             }
+        }
+
+        // Send activation SMS after the transaction has committed.
+        if ($smsContext !== null) {
+            $this->smsAction->execute($smsContext['user'], $smsContext['plain']);
+
+            $this->auditLogService->log(
+                'patient.portal_sms_sent',
+                $smsContext['patient'],
+            );
         }
 
         return $patientUser;
