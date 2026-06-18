@@ -7,6 +7,7 @@ use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\GuardianService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -206,6 +207,93 @@ describe('admin path — guardian find-or-create + link', function (): void {
         expect($link->guardian_user_id)->toBe($existingGuardian->id)
             ->and(Patient::query()->where('user_id', $existingGuardian->id)->count())->toBe(1)
             ->and($patient->user_id)->not->toBe($existingGuardian->id);
+    });
+
+    it('returns the existing guardian link on a duplicate attempt without a second audit event', function (): void {
+        $therapist = makeTherapistProfile();
+        $guardianService = app(IGuardianService::class);
+
+        app(AdminCreatePatientAction::class)->execute(
+            adminCreatePatientData((int) $therapist->id, guardianPatientData((int) $therapist->id, [
+                'guardianPhone' => '+96178999991',
+            ])),
+        );
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapist->id)
+            ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
+            ->firstOrFail();
+
+        $existingLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+        $auditCountAfterCreate = AuditLog::query()
+            ->where('action', 'patient.guardian_linked')
+            ->where('entity_id', $patient->id)
+            ->count();
+
+        $secondLink = $guardianService->linkGuardianToPatient(
+            (int) $existingLink->guardian_user_id,
+            (int) $patient->id,
+            'mother',
+        );
+
+        expect($secondLink->id)->toBe($existingLink->id)
+            ->and(GuardianPatient::query()->where('patient_id', $patient->id)->count())->toBe(1)
+            ->and(AuditLog::query()
+                ->where('action', 'patient.guardian_linked')
+                ->where('entity_id', $patient->id)
+                ->count())->toBe($auditCountAfterCreate);
+    });
+
+    it('populates GuardianResolutionData::existingFullName when reusing an existing guardian phone', function (): void {
+        $therapist = makeTherapistProfile();
+        $holder = new class {
+            public ?\App\Domains\Patients\DTO\GuardianResolutionData $resolution = null;
+        };
+
+        $inner = app(GuardianService::class);
+        app()->instance(IGuardianService::class, new class($inner, $holder) implements IGuardianService {
+            public function __construct(
+                private readonly GuardianService $inner,
+                private readonly object $holder,
+            ) {}
+
+            public function resolveOrCreateGuardian(
+                string $firstName,
+                string $lastName,
+                string $phone,
+            ): \App\Domains\Patients\DTO\GuardianResolutionData {
+                $this->holder->resolution = $this->inner->resolveOrCreateGuardian($firstName, $lastName, $phone);
+
+                return $this->holder->resolution;
+            }
+
+            public function linkGuardianToPatient(
+                int $guardianUserId,
+                int $patientId,
+                string $relationship,
+            ): GuardianPatient {
+                return $this->inner->linkGuardianToPatient($guardianUserId, $patientId, $relationship);
+            }
+        });
+
+        User::factory()->patient()->create([
+            'first_name' => 'Amal',
+            'middle_name' => 'Marie',
+            'last_name' => 'Gemayel',
+            'phone' => '+96178999992',
+        ]);
+
+        app(AdminCreatePatientAction::class)->execute(
+            adminCreatePatientData((int) $therapist->id, guardianPatientData((int) $therapist->id, [
+                'guardianFirstName' => 'WrongFirst',
+                'guardianLastName' => 'WrongLast',
+                'guardianPhone' => '+96178999992',
+            ])),
+        );
+
+        expect($holder->resolution)->not->toBeNull()
+            ->and($holder->resolution->wasExisting)->toBeTrue()
+            ->and($holder->resolution->existingFullName)->toBe('Amal Marie Gemayel');
     });
 });
 

@@ -11,15 +11,21 @@
 |
 */
 
-foreach ([
+$testEnv = [
     'APP_ENV' => 'testing',
     'DB_CONNECTION' => 'pgsql',
-    'DB_HOST' => 'postgres',
     'DB_PORT' => '5432',
     'DB_DATABASE' => 'therapist_testing',
     'DB_USERNAME' => 'therapist',
     'DB_PASSWORD' => 'secret',
-] as $key => $value) {
+];
+
+// Local Docker Compose resolves the postgres service by name; CI uses 127.0.0.1.
+if (! getenv('GITHUB_ACTIONS')) {
+    $testEnv['DB_HOST'] = 'postgres';
+}
+
+foreach ($testEnv as $key => $value) {
     putenv("{$key}={$value}");
     $_ENV[$key] = $value;
     $_SERVER[$key] = $value;
