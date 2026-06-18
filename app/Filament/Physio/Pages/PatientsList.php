@@ -557,29 +557,34 @@ class PatientsList extends Page
             'addForm_lastName.max' => 'Last name must not exceed 100 characters.',
         ]);
 
-        // Field-count guard. At least TWO identifying values must be
-        // present before the search fires — a single field is too
-        // thin a query to be worth fanning out into a per-user PHP
-        // loop, and the same threshold also stops accidental
-        // "open modal, hit Enter" submissions. Eligible: phone (≥ 4
-        // digits), first name, last name, dob, email. Middle name and
-        // gender are intentionally excluded.
-        $filledFields = collect([
-            'phone' => ! blank($this->addForm_phone)
-                && strlen((string) preg_replace('/\D+/', '', $this->addForm_phone)) >= 4,
-            'firstName' => ! blank($this->addForm_firstName),
-            'lastName' => ! blank($this->addForm_lastName),
-            'dob' => ! blank($this->addForm_dob),
-            'email' => ! blank($this->addForm_email),
-        ])->filter()->count();
+        // Field-count guard. Phone alone is sufficient (it is unique
+        // system-wide), so a ≥ 4-digit phone bypasses the two-field
+        // minimum. All other single-field searches are still rejected —
+        // a name, DOB, or email alone fans out too broadly and could
+        // hide the correct row behind the 20-card cap. Middle name and
+        // gender are intentionally excluded from the eligible set.
+        $phoneDigits = strlen((string) preg_replace('/\D+/', '', $this->addForm_phone));
+        $phoneAlone  = ! blank($this->addForm_phone) && $phoneDigits >= 4;
 
-        if ($filledFields < 2) {
-            $this->addError(
-                'addForm_phone',
-                'Fill in at least 2 fields (phone, name, date of birth, or email) to search.',
-            );
+        if (! $phoneAlone) {
+            $filledFields = collect([
+                'firstName' => ! blank($this->addForm_firstName),
+                'lastName'  => ! blank($this->addForm_lastName),
+                'dob'       => ! blank($this->addForm_dob),
+                'email'     => ! blank($this->addForm_email),
+            ])->filter()->count();
 
-            return;
+            // Allow phone + one other field, or two non-phone fields.
+            $totalFields = ($phoneDigits >= 4 ? 1 : 0) + $filledFields;
+
+            if ($totalFields < 2) {
+                $this->addError(
+                    'addForm_phone',
+                    'Enter a phone number, or fill in at least 2 other fields (name, date of birth, or email) to search.',
+                );
+
+                return;
+            }
         }
 
         // All search rules (candidate set, score, 20-row cap,

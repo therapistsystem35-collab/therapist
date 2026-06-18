@@ -19,16 +19,55 @@
                     <p class="pt-reports-subtitle">Reports your therapist has made available to you</p>
                 </div>
             </div>
-            {{-- Count badge — Phase 2: replace 0 with $this->reports->count() --}}
             <span class="pt-reports-count-badge">0 reports</span>
         </div>
 
+        {{-- ── Pending-approval cards ────────────────────────────── --}}
+        @foreach ($this->pendingPatients as $pending)
+            <div class="pt-approval-card" wire:key="approval-{{ $pending->id }}">
+                <div class="pt-approval-card-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/>
+                    </svg>
+                </div>
+                <div class="pt-approval-card-body">
+                    <p class="pt-approval-card-therapist">
+                        {{ $pending->therapist?->user?->first_name }} {{ $pending->therapist?->user?->last_name }}
+                    </p>
+                    <p class="pt-approval-card-message">
+                        Your therapist has requested access to share reports with you.
+                    </p>
+                </div>
+                <div class="pt-approval-card-actions">
+                    <button
+                        type="button"
+                        class="pt-btn-approve"
+                        wire:click="approveAccess({{ $pending->id }})"
+                        wire:loading.attr="disabled"
+                        wire:target="approveAccess({{ $pending->id }})"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+                        </svg>
+                        Approve
+                    </button>
+                    <button
+                        type="button"
+                        class="pt-btn-decline"
+                        wire:click="declineAccess({{ $pending->id }})"
+                        wire:loading.attr="disabled"
+                        wire:target="declineAccess({{ $pending->id }})"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                        </svg>
+                        Decline
+                    </button>
+                </div>
+            </div>
+        @endforeach
+
         {{-- ── Report list / empty state ─────────────────────────── --}}
-        {{--
-            Phase 1 — UI scaffold only.
-            Replace this block with a @forelse loop over $this->reports
-            when the report-sharing feature is built.
-        --}}
         <div class="pt-reports-body">
             <div class="pt-empty-state">
 

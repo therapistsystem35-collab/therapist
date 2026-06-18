@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Admin;
 
 use App\Domains\Patients\DTO\AdminCreatePatientData;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
@@ -28,7 +29,13 @@ class AdminCreatePatientAction
 
     public function execute(AdminCreatePatientData $data): User
     {
-        $this->assertPatientContactPresent($data);
+        // Contact validation only applies when creating a brand-new user row.
+        // When re-linking an existing user via existingUserId the contact info
+        // is already stored on the users row — the DTO phone may legitimately
+        // be null and should not block the operation.
+        if ($data->existingUserId === null) {
+            $this->assertPatientContactPresent($data);
+        }
 
         $auditContext = null;
 
@@ -65,10 +72,21 @@ class AdminCreatePatientAction
                 ->first();
 
             if ($alreadyLinked !== null) {
+                // If this patients row was previously soft-deleted (therapist
+                // unlinked then re-adds), restore it so it reappears in lists.
+                if ($alreadyLinked->deleted_at !== null) {
+                    $alreadyLinked->restore();
+                }
+
                 return $patientUser;
             }
 
             $fileNo = $this->generateFileNo();
+
+            // Capture first-relationship flag before the new row is inserted.
+            $isFirstRelationship = ! Patient::query()
+                ->where('user_id', (int) $patientUser->id)
+                ->exists();
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
@@ -85,6 +103,12 @@ class AdminCreatePatientAction
                 'first_visit_date' => null,
                 'note' => null,
             ]);
+
+            $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
+
+            if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
+                $patient->forceFill(['reports_access_status' => $reportsStatus->value])->save();
+            }
 
             if ($this->hasCompleteGuardianSet($data)) {
                 $this->linkGuardianForPatient($data, $patient);
@@ -111,6 +135,7 @@ class AdminCreatePatientAction
                 'patient' => $patient,
                 'file_no' => $fileNo,
                 'therapist_profile_id' => $therapistProfileId,
+                'reports_status' => $reportsStatus,
             ];
 
             return $patientUser;
@@ -127,9 +152,29 @@ class AdminCreatePatientAction
                     'therapist_profile_id' => $auditContext['therapist_profile_id'],
                 ],
             );
+
+            if ($auditContext['reports_status'] === PatientReportsAccessStatus::Approved) {
+                $this->auditLogService->log(
+                    'patient.reports_access_auto_approved',
+                    $auditContext['patient'],
+                );
+            }
         }
 
         return $patientUser;
+    }
+
+    private function resolveInitialReportsAccessStatus(bool $isFirstRelationship, User $patientUser): PatientReportsAccessStatus
+    {
+        if ($isFirstRelationship) {
+            return PatientReportsAccessStatus::Approved;
+        }
+
+        if ((bool) $patientUser->account_activated) {
+            return PatientReportsAccessStatus::Pending;
+        }
+
+        return PatientReportsAccessStatus::NotApplicable;
     }
 
     private function generateFileNo(): string

@@ -12,13 +12,16 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Removes the therapist–patient link row from `patient_therapist_visits`.
+ * Removes a patient from this therapist's list.
  *
- * Ownership scoping now lives on `patients.therapist_id` (see Rule 2/3/4),
- * so unlinking only needs to clear the legacy pivot row. The `patients`
- * row itself is intentionally left untouched: its `therapist_id` remains
- * as a record of who created the card. Unlinking just removes the pivot
- * (portal-access) row.
+ * Ownership lives on `patients.therapist_id`. "Removing" the patient
+ * soft-deletes the `patients` row so it is excluded from the therapist's
+ * list query (which calls `Patient::query()` and inherits the global
+ * SoftDeletes scope). The legacy `patient_therapist_visits` pivot row
+ * is also deleted for consistency.
+ *
+ * Soft delete — not hard delete — preserves clinical data and audit
+ * history; an admin can restore the record if needed.
  */
 class UnlinkPatientFromTherapistAction
 {
@@ -42,6 +45,11 @@ class UnlinkPatientFromTherapistAction
             return;
         }
 
+        // Soft-delete the patients row so the therapist's list query
+        // (filtered on patients.therapist_id) stops returning this record.
+        $patient->delete();
+
+        // Also clean up the legacy pivot row.
         DB::table('patient_therapist_visits')
             ->where('patient_id', $patient->id)
             ->where('therapist_id', $therapistProfileId)
@@ -55,13 +63,6 @@ class UnlinkPatientFromTherapistAction
             ['therapist_profile_id' => $therapistProfileId],
         );
 
-        // The dashboard "Active patients" and patients-list
-        // "Inactive Patients" counts for the unlinking therapist are
-        // now potentially stale (the patients row itself is left in
-        // place — see class docblock — but the displayed counts can
-        // still drift if downstream callers ever start gating on the
-        // pivot row). Both keys are busted together so the stat cards
-        // can never disagree after a mutation.
         Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
         Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
     }

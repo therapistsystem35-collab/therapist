@@ -79,18 +79,16 @@ it('blocks searchPatient when no identifying fields are filled', function (): vo
         ->assertSet('searchState', 'idle');
 });
 
-it('blocks searchPatient when only one identifying field is filled', function (): void {
-    // The new guard demands ≥ 2 identifying fields. Each of these
-    // single-field submissions is one short of the threshold and
-    // must therefore be rejected — even a perfectly formatted phone
-    // on its own is too thin a query.
+it('blocks searchPatient when only one non-phone identifying field is filled', function (): void {
+    // Phone alone is now allowed (unique system-wide).
+    // Every other single-field submission is still rejected because
+    // name, DOB, or email alone fans out too broadly.
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     $this->actingAs($user);
 
     $singleFieldCombinations = [
-        ['addForm_phone' => '+96170000000'],
         ['addForm_firstName' => 'Sara'],
         ['addForm_lastName' => 'Khoury'],
         ['addForm_dob' => '1990-01-01'],
@@ -110,12 +108,9 @@ it('blocks searchPatient when only one identifying field is filled', function ()
     }
 });
 
-it('does not count middle name or gender toward the at-least-2-fields guard', function (): void {
-    // Middle name and gender are NOT identifying enough on their own
-    // to be eligible — a clinic can have many "Mohamed" middle names
-    // and only two gender values. Letting them count would let the
-    // therapist clear the guard by filling fields that give the
-    // search engine nothing to match on.
+it('allows searchPatient with phone number alone', function (): void {
+    // Phone is unique, so a single well-formed phone is sufficient
+    // to search without requiring a second field.
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -123,7 +118,27 @@ it('does not count middle name or gender toward the at-least-2-fields guard', fu
 
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
-        ->set('addForm_phone', '+96170000000')
+        ->set('addForm_phone', '+96170000001')
+        ->call('searchPatient')
+        ->assertHasNoErrors()
+        ->assertSet('searchState', 'notfound');
+});
+
+it('does not count middle name or gender toward the at-least-2-fields guard', function (): void {
+    // Middle name and gender are NOT identifying enough on their own
+    // to be eligible — a clinic can have many "Mohamed" middle names
+    // and only two gender values. Letting them count would let the
+    // therapist clear the guard by filling fields that give the
+    // search engine nothing to match on.
+    // No phone is set here: phone alone now passes (it's unique), so
+    // including one would mask whether middle/gender are the cause.
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
         ->set('addForm_middleName', 'Hassan')
         ->set('addForm_gender', 'male')
         ->call('searchPatient')

@@ -6,10 +6,12 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 class PatientService implements IPatientService
 {
@@ -34,7 +37,12 @@ class PatientService implements IPatientService
         ?int $therapistId = null,
         ?int $existingUserId = null,
     ): Patient {
-        $this->assertPatientContactPresent($data);
+        // Contact validation only applies when creating a brand-new user row.
+        // When linking to an existing user the patient already has stored contact
+        // info — re-validating would incorrectly block phone-less linking DTOs.
+        if ($existingUserId === null) {
+            $this->assertPatientContactPresent($data);
+        }
 
         // Transaction boundary for patient onboarding (users + patients).
         // Ownership is expressed directly via patients.therapist_id; the
@@ -76,19 +84,30 @@ class PatientService implements IPatientService
                 ]);
             }
 
-            // Defensive: respect the (user_id, therapist_id) unique constraint
-            // even if the UI somehow bypasses the "My patient" routing. Returning
-            // the existing row keeps the action idempotent.
-            $alreadyLinked = Patient::query()
+            // Respect the (user_id, therapist_id) unique constraint even if
+            // the UI somehow bypasses the "My patient" routing. Must use
+            // withTrashed() so a previously-unlinked (soft-deleted) patients
+            // row is found: without it Patient::query() skips it, then the
+            // INSERT below hits the unique constraint and throws.
+            $alreadyLinked = Patient::withTrashed()
                 ->where('user_id', (int) $patientUser->id)
                 ->where('therapist_id', $resolvedTherapistId)
                 ->first();
 
             if ($alreadyLinked !== null) {
+                if ($alreadyLinked->trashed()) {
+                    $alreadyLinked->restore();
+                }
+
                 return $this->patientRepository->findWithUser((int) $alreadyLinked->id);
             }
 
             $fileNo = $this->generateFileNo();
+
+            // Capture first-relationship flag before the new row is inserted.
+            $isFirstRelationship = ! Patient::query()
+                ->where('user_id', (int) $patientUser->id)
+                ->exists();
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
@@ -106,6 +125,12 @@ class PatientService implements IPatientService
                 'note' => null,
             ]);
 
+            $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
+
+            if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
+                $patient->forceFill(['reports_access_status' => $reportsStatus->value])->save();
+            }
+
             if ($this->hasCompleteGuardianSet($data)) {
                 $this->linkGuardianForPatient($data, $patient);
             }
@@ -114,6 +139,7 @@ class PatientService implements IPatientService
                 'patient' => $patient,
                 'file_no' => $fileNo,
                 'therapist_profile_id' => $resolvedTherapistId,
+                'reports_status' => $reportsStatus,
             ];
 
             return $this->patientRepository->findWithUser((int) $patient->id);
@@ -130,6 +156,13 @@ class PatientService implements IPatientService
                     'therapist_profile_id' => $auditContext['therapist_profile_id'],
                 ],
             );
+
+            if ($auditContext['reports_status'] === PatientReportsAccessStatus::Approved) {
+                $this->auditLogService->log(
+                    'patient.reports_access_auto_approved',
+                    $auditContext['patient'],
+                );
+            }
         }
 
         // Cache invalidation lives AFTER the transaction commits — a
@@ -347,6 +380,61 @@ class PatientService implements IPatientService
         $trimmed = trim((string) ($value ?? ''));
 
         return $trimmed !== '' ? $trimmed : null;
+    }
+
+    public function approveReportsAccess(int $patientId, int $userId): void
+    {
+        $patient = Patient::query()->findOrFail($patientId);
+
+        abort_unless($this->userOwnsPatient($userId, $patient), Response::HTTP_FORBIDDEN);
+
+        if ($patient->reports_access_status !== PatientReportsAccessStatus::Pending) {
+            return;
+        }
+
+        $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Approved->value])->save();
+
+        $this->auditLogService->log('patient.reports_access_approved', $patient);
+    }
+
+    public function declineReportsAccess(int $patientId, int $userId): void
+    {
+        $patient = Patient::query()->findOrFail($patientId);
+
+        abort_unless($this->userOwnsPatient($userId, $patient), Response::HTTP_FORBIDDEN);
+
+        if ($patient->reports_access_status !== PatientReportsAccessStatus::Pending) {
+            return;
+        }
+
+        $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Declined->value])->save();
+
+        $this->auditLogService->log('patient.reports_access_declined', $patient);
+    }
+
+    private function userOwnsPatient(int $userId, Patient $patient): bool
+    {
+        if ((int) $patient->user_id === $userId) {
+            return true;
+        }
+
+        return GuardianPatient::query()
+            ->where('guardian_user_id', $userId)
+            ->where('patient_id', (int) $patient->id)
+            ->exists();
+    }
+
+    private function resolveInitialReportsAccessStatus(bool $isFirstRelationship, User $patientUser): PatientReportsAccessStatus
+    {
+        if ($isFirstRelationship) {
+            return PatientReportsAccessStatus::Approved;
+        }
+
+        if ((bool) $patientUser->account_activated) {
+            return PatientReportsAccessStatus::Pending;
+        }
+
+        return PatientReportsAccessStatus::NotApplicable;
     }
 
     private function linkGuardianForPatient(CreatePatientData $data, Patient $patient): void
