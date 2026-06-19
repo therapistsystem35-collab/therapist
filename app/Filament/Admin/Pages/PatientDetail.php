@@ -9,8 +9,7 @@ use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\EnablePortalAccessAction;
-use App\Domains\PatientPortal\Actions\ResendActivationAction;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Users\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -100,7 +99,7 @@ class PatientDetail extends Page
         $patientId = EncryptedId::decode($this->encryptedPatientId);
         $this->portalRateLimitError = '';
 
-        app(EnablePortalAccessAction::class)->execute($patientId, (int) auth()->id());
+        app(IPatientPortalService::class)->enablePortalAccess($patientId, (int) auth()->id());
 
         Notification::make()
             ->title('Activation SMS sent')
@@ -115,7 +114,7 @@ class PatientDetail extends Page
         $this->portalRateLimitError = '';
 
         try {
-            app(ResendActivationAction::class)->execute($patientId, (int) auth()->id());
+            app(IPatientPortalService::class)->resendActivation($patientId, (int) auth()->id());
 
             Notification::make()
                 ->title('Activation SMS re-sent')

@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Domains\Automation\Actions\SendPatientActivationSmsAction;
 use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
-use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -25,7 +24,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\Response;
 
 class PatientService implements IPatientService
 {
@@ -33,7 +31,6 @@ class PatientService implements IPatientService
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
-        private readonly SendPatientActivationSmsAction $smsAction,
     ) {}
 
     public function createForTherapist(
@@ -133,7 +130,10 @@ class PatientService implements IPatientService
             $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
 
             if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
-                $patient->forceFill(['reports_access_status' => $reportsStatus->value])->save();
+                $patient->forceFill([
+                    'reports_access_status' => $reportsStatus->value,
+                    'pending_since' => $reportsStatus === PatientReportsAccessStatus::Pending ? now() : null,
+                ])->save();
             }
 
             // On the new-user path, generate a temporary password and capture
@@ -146,7 +146,7 @@ class PatientService implements IPatientService
                     'password'             => Hash::make($plain),
                     'is_temporary_password' => true,
                 ])->save();
-                $smsContext = ['user' => $patientUser, 'plain' => $plain, 'patient' => $patient];
+                $smsContext = ['user' => $patientUser, 'plain' => $plain];
             }
 
             if ($this->hasCompleteGuardianSet($data)) {
@@ -183,15 +183,12 @@ class PatientService implements IPatientService
             }
         }
 
-        // Send activation SMS after the transaction has committed so that a
-        // rollback cannot leave a patient with a sent SMS but no account row.
+        // Fire portal activation event after the transaction commits.
+        // The PatientPortal listener (SendActivationSmsListener) handles
+        // the SMS send and audit log — keeping cross-domain logic out of
+        // the Patients domain service.
         if ($smsContext !== null) {
-            $this->smsAction->execute($smsContext['user'], $smsContext['plain']);
-
-            $this->auditLogService->log(
-                'patient.portal_sms_sent',
-                $smsContext['patient'],
-            );
+            PatientPortalAccountCreated::dispatch($smsContext['user'], $smsContext['plain']);
         }
 
         // Cache invalidation lives AFTER the transaction commits — a
@@ -325,9 +322,14 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
         abort_unless($patient !== null, 403);
 
-        // Admin-only column — not mass-assignable on the model; therapist
-        // UI derives status from open cases via Patient::getIsActiveAttribute.
+        // Set patients.is_active (drives the admin patient list display).
         $patient->forceFill(['is_active' => false])->save();
+
+        // Set users.is_active — this is the column that LoginResponse and
+        // panel middleware check. Without it, a deactivated patient can
+        // still log in. Mirrors TherapistService::toggleTherapistStatus().
+        $patient->load('user');
+        $patient->user?->update(['is_active' => false]);
 
         $this->auditLogService->log('patient.deactivated', $patient);
     }
@@ -338,6 +340,9 @@ class PatientService implements IPatientService
         abort_unless($patient !== null, 403);
 
         $patient->forceFill(['is_active' => true])->save();
+
+        $patient->load('user');
+        $patient->user?->update(['is_active' => true]);
 
         $this->auditLogService->log('patient.reactivated', $patient);
     }
@@ -409,48 +414,6 @@ class PatientService implements IPatientService
         $trimmed = trim((string) ($value ?? ''));
 
         return $trimmed !== '' ? $trimmed : null;
-    }
-
-    public function approveReportsAccess(int $patientId, int $userId): void
-    {
-        $patient = Patient::query()->findOrFail($patientId);
-
-        abort_unless($this->userOwnsPatient($userId, $patient), Response::HTTP_FORBIDDEN);
-
-        if ($patient->reports_access_status !== PatientReportsAccessStatus::Pending) {
-            return;
-        }
-
-        $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Approved->value])->save();
-
-        $this->auditLogService->log('patient.reports_access_approved', $patient);
-    }
-
-    public function declineReportsAccess(int $patientId, int $userId): void
-    {
-        $patient = Patient::query()->findOrFail($patientId);
-
-        abort_unless($this->userOwnsPatient($userId, $patient), Response::HTTP_FORBIDDEN);
-
-        if ($patient->reports_access_status !== PatientReportsAccessStatus::Pending) {
-            return;
-        }
-
-        $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Declined->value])->save();
-
-        $this->auditLogService->log('patient.reports_access_declined', $patient);
-    }
-
-    private function userOwnsPatient(int $userId, Patient $patient): bool
-    {
-        if ((int) $patient->user_id === $userId) {
-            return true;
-        }
-
-        return GuardianPatient::query()
-            ->where('guardian_user_id', $userId)
-            ->where('patient_id', (int) $patient->id)
-            ->exists();
     }
 
     private function resolveInitialReportsAccessStatus(bool $isFirstRelationship, User $patientUser): PatientReportsAccessStatus

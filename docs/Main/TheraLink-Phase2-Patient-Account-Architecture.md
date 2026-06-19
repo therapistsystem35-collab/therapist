@@ -4,9 +4,9 @@
 > **Scope:** Phase 2 patient account model, identity design, data isolation strategy
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
 
-> **Scope revision (Jun 16, 2026):** A limited, read-only patient account (login, next appointment, reports, password change) has been pulled forward into **Phase 1**. Full booking, online payment, messaging, guardian accounts, and the complete Option B isolation model described in this document remain **Phase 2**. The Phase 1 implementation flow is intentionally not detailed yet — see `TheraLink-PRD.md` §2.3. A dedicated Phase 1 patient-portal architecture doc will be created once that design work starts.
+> **Scope revision (Jun 16, 2026):** A limited, read-only patient account (login, next appointment, reports-access, password change) was pulled forward into **Phase 1** and is now **implemented** (Jun 19, 2026). See `TheraLink-Phase1-Patient-Portal-Architecture.md` (§8 file flows) and `TheraLink-Project-Flows.md` §15. Full booking, online payment, messaging, and the complete Option B isolation model described in this document remain **Phase 2**.
 
-> **Implementation status (Jun 2026):** Identity split (`users` vs `patients`), `therapist_id` on `patients`, `(user_id, therapist_id)` uniqueness, shared-field columns on `users`, activation/OTP columns, and existing-user reuse in patient creation are **implemented**. Patient portal UI, OTP login flow, `user_identity_log`, `guardian_patients`, and full Option B isolation via `patient_id` on all clinical tables are **not yet implemented**.
+> **Implementation status (Jun 19, 2026):** Identity split (`users` vs `patients`), `therapist_id` on `patients`, `(user_id, therapist_id)` uniqueness, shared-field columns on `users`, activation columns, `guardian_patients` pivot, existing-user reuse in patient creation, and **Phase 1 patient portal UI** are **implemented**. `user_identity_log`, OTP login flow, and full Option B isolation via `patient_id` on all clinical tables are **not yet implemented**.
 
 ---
 
@@ -31,13 +31,13 @@
 
 | Decision | Choice | Reason | Status |
 |---|---|---|---|
-| Patient accounts | One login per phone number | 3 passwords = patients abandon portal | **Planned** (portal not built) |
+| Patient accounts | One login per phone number | 3 passwords = patients abandon portal | **Phase 1 implemented** — see `TheraLink-Phase1-Patient-Portal-Architecture.md` |
 | Data isolation | **Option B — fully isolated** | Zero leakage between therapists | **Partial** — see §4 |
 | Shared fields | name · DOB · gender · phone · email on `users` | Minimum identity, nothing clinical | **Implemented** |
 | `therapist_id` placement | On `patients` only (target) | Clinical tables scope through `patient_id` | **Partial** — see §6 |
 | Patient approval gate | None | Therapist verifies in person — stronger than SMS | **Design locked** |
 | Login method (Phase 2 full account) | OTP for activation/recovery; password for day-to-day login | Revised Jun 16, 2026 — password-based daily login is needed for the Phase 1 limited account's "change password" feature; OTP is retained for activation and account recovery (still works for elderly, no password needed for those steps) | **Revised** — Phase 1's limited account will implement this model first |
-| Children | Guardian account — parent logs in | Child has no login, `patients.user_id` is null | **Planned** |
+| Children | Guardian account — parent logs in | Child has no login, `patients.user_id` is null | **Phase 1 partial** — guardian login + ward visibility implemented; child `users.phone = null` model live |
 
 > **Note:** The original "OTP only, no password, ever" decision (May 22, 2026) is revised as of Jun 16, 2026. This table reflects the current decision.
 

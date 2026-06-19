@@ -45,5 +45,16 @@ abstract class TestCase extends BaseTestCase
             ValidateCsrfToken::class,
             VerifyCsrfToken::class,
         ]);
+
+        // Prevent real Twilio SDK calls in tests.
+        // Tests that assert SMS behaviour mock INotificationDispatcher directly,
+        // which overrides this binding. All other tests get a no-op channel
+        // so patient creation does not try to initialise the Twilio client.
+        $this->app->bind(
+            \App\Domains\Automation\Interface\Channels\ISmsChannel::class,
+            fn () => new class implements \App\Domains\Automation\Interface\Channels\ISmsChannel {
+                public function send(\App\Domains\Automation\DTO\SmsMessageData $data): void {}
+            }
+        );
     }
 }

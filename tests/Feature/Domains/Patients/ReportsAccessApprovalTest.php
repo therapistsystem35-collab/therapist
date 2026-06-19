@@ -7,6 +7,7 @@ use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
@@ -247,10 +248,10 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// approveReportsAccess — state transitions and audit
+// IPatientPortalService::approveReportsAccess — state transitions and audit
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('PatientService::approveReportsAccess', function (): void {
+describe('IPatientPortalService::approveReportsAccess', function (): void {
     it('transitions pending → approved and writes an audit event', function (): void {
         $patientUser = User::factory()->patient()->create();
         ['profile' => $profile] = makeTherapist();
@@ -261,8 +262,7 @@ describe('PatientService::approveReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -284,8 +284,7 @@ describe('PatientService::approveReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         expect(AuditLog::query()
             ->where('action', 'patient.reports_access_approved')
@@ -304,8 +303,7 @@ describe('PatientService::approveReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -328,9 +326,7 @@ describe('PatientService::approveReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
-        $service = app(IPatientService::class);
-
-        expect(fn () => $service->approveReportsAccess((int) $patient->id, (int) $otherUser->id))
+        expect(fn () => app(IPatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $otherUser->id))
             ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     });
 
@@ -350,8 +346,7 @@ describe('PatientService::approveReportsAccess', function (): void {
             'patient_id' => $patient->id,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->approveReportsAccess((int) $patient->id, (int) $guardianUser->id);
+        app(IPatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $guardianUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -359,10 +354,10 @@ describe('PatientService::approveReportsAccess', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// declineReportsAccess — state transitions and audit
+// IPatientPortalService::declineReportsAccess — state transitions and audit
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('PatientService::declineReportsAccess', function (): void {
+describe('IPatientPortalService::declineReportsAccess', function (): void {
     it('transitions pending → declined and writes an audit event', function (): void {
         $patientUser = User::factory()->patient()->create();
         ['profile' => $profile] = makeTherapist();
@@ -373,8 +368,7 @@ describe('PatientService::declineReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -396,8 +390,7 @@ describe('PatientService::declineReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         expect(AuditLog::query()
             ->where('action', 'patient.reports_access_declined')
@@ -416,8 +409,7 @@ describe('PatientService::declineReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -440,9 +432,7 @@ describe('PatientService::declineReportsAccess', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
-        $service = app(IPatientService::class);
-
-        expect(fn () => $service->declineReportsAccess((int) $patient->id, (int) $otherUser->id))
+        expect(fn () => app(IPatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $otherUser->id))
             ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     });
 
@@ -462,8 +452,7 @@ describe('PatientService::declineReportsAccess', function (): void {
             'patient_id' => $patient->id,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->declineReportsAccess((int) $patient->id, (int) $guardianUser->id);
+        app(IPatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $guardianUser->id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -599,8 +588,7 @@ describe('declined status isolation', function (): void {
             'is_active' => true,
         ]);
 
-        $service = app(IPatientService::class);
-        $service->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
+        app(IPatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $patientUser->id);
 
         $patient->refresh();
 

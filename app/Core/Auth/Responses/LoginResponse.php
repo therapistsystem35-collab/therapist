@@ -147,7 +147,10 @@ class LoginResponse implements LoginResponseContract
                     ->where('user_id', $user->id)
                     ->where('id', '!=', $firstPatientId)
                     ->where('reports_access_status', PatientReportsAccessStatus::NotApplicable->value)
-                    ->update(['reports_access_status' => PatientReportsAccessStatus::Pending->value]);
+                    ->update([
+                        'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+                        'pending_since' => now(),
+                    ]);
             }
 
             AuditLog::create([
@@ -162,7 +165,7 @@ class LoginResponse implements LoginResponseContract
             ]);
 
             // Session flash used for one-time welcome; persistent banner
-            // driven by is_temporary_password column (set in EnablePortalAccessAction).
+            // driven by is_temporary_password column (set at patient-creation time).
             if ($user->is_temporary_password) {
                 $request->session()->flash(
                     'portal_welcome',

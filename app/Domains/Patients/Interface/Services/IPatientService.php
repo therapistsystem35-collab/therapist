@@ -35,17 +35,4 @@ interface IPatientService
 
     public function hasClinicalData(int $patientId): bool;
 
-    /**
-     * Transition reports_access_status: pending → approved.
-     * No-op (no throw) if already approved or declined.
-     * 403 if $userId is not the patient's own user nor a linked guardian.
-     */
-    public function approveReportsAccess(int $patientId, int $userId): void;
-
-    /**
-     * Transition reports_access_status: pending → declined.
-     * No-op (no throw) if already approved or declined.
-     * 403 if $userId is not the patient's own user nor a linked guardian.
-     */
-    public function declineReportsAccess(int $patientId, int $userId): void;
 }

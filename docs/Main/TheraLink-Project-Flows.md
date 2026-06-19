@@ -9,7 +9,8 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: June 16, 2026 — Income Statement category management + responsive layout;
+> Last full review: Jun 19, 2026 — Phase 1 Patient Portal implemented (login, dashboard, reports-access, change password, guardian model); see §15 and `TheraLink-Phase1-Patient-Portal-Architecture.md`.
+> Prior baseline (Jun 16): Income Statement category management + responsive layout;
 > Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
 > export; Finance 69 tests, Appointments + Analytics suites green.
 > Prior baseline (Jun 15): `994 passed, 0 failed`.
@@ -35,6 +36,7 @@ Automation
 13. Background Jobs & Automation
 Roadmap
 14. Roadmap / Not Yet Started
+15. Patient Portal — Phase 1
 Appendices
 Appendix A — Known DB Column Typos & Stale Index Names
 Appendix B — Cumulative Test Results
@@ -278,15 +280,15 @@ column), unique `(user_id, therapist_id)`, `file_no`, `blood_type` (plain string
 `patient_therapist_visits`: legacy pivot — see §1. Admin-side writes only
 (`AdminCreatePatientAction` inserts, `UnlinkPatientFromTherapistAction` deletes); not used for
 scoping.
-Phase 2 alignment — resolved. The `users`/`patients` identity split is structurally in place
-(one `users` row per person, one `patients` row per therapist relationship,
-unique `(user_id, therapist_id)`). However, this is only the identity/patient layer —
-confirmed: no `user_identity_log` table, no `guardian_patients` table, and no
-patient-login/OTP routes exist anywhere in `routes/`. Patient portal features remain entirely
-unbuilt, as expected. Important addition from §5: the case layer (`injuries`) has not
-been migrated to the `patients.id`-based model — it still scopes via `users.id` +
-`therapist_id` directly on `injuries`. `Patient::injuries()` is now therapist-scoped against
-that live schema; see §5 for the ID-mapping detail.
+Phase 2 alignment — resolved for identity layer; Phase 1 portal built. The `users`/`patients`
+identity split is structurally in place (one `users` row per person, one `patients` row per
+therapist relationship, unique `(user_id, therapist_id)`). Phase 1 patient portal (login,
+dashboard, reports-access, change password, guardian model) is implemented — see
+`TheraLink-Phase1-Patient-Portal-Architecture.md` and `TheraLink-Project-Flows.md` §15.
+`user_identity_log` remains unbuilt. The case layer (`injuries`) has not been migrated to the
+`patients.id`-based model — it still scopes via `users.id` + `therapist_id` directly on
+`injuries`. `Patient::injuries()` is therapist-scoped against that live schema; see §5 for the
+ID-mapping detail.
 Architecture
 `PatientService` / `PatientRepository`, `AdminPatientService` / `AdminPatientRepository`,
 `MedicationService` / `MedicationRepository`, `PatientSearchService`
@@ -942,6 +944,7 @@ Patient Inactivity Alert	❌	—	No evidence found
 Session Report Generation (weekly)	❌	—	No evidence found
 `CloseAppointmentAtEndTimeJob`	✅	Per-appointment dispatch	`$tries=1` intentional, no retry — by design (§6)
 `ReconcileStorageUsage`	✅	Scheduled command	Recalculates storage usage, clears cache; no alerting
+`AutoDeclineStalePendingReportsAccessJob`	✅	Every 30 min (`routes/console.php`)	Flips `pending` reports-access rows older than 24 h to `declined` (§15)
 Key Business Rules & Patterns
 Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`): one
 job per entity at the exact time needed. Future automations should follow this.
@@ -951,6 +954,7 @@ a feature that isn't built yet.
 Implemented Features Checklist
 [x] `CloseAppointmentAtEndTimeJob` (per-appointment, intentional no-retry)
 [x] `ReconcileStorageUsage` (scheduled, recalculates usage)
+[x] `AutoDeclineStalePendingReportsAccessJob` (every 30 min, patient portal reports-access)
 [x] Storage 80%/95% UI threshold display (badges, not alerts)
 [ ] Everything else in the table above
 Known Issues / Tech Debt
@@ -966,6 +970,7 @@ None specific beyond Appointments job tests (within Appendix B totals).
 Related Flows
 Appointments, Storage & Documents — the two
 implemented jobs
+Patient Portal — Phase 1 (§15) — `AutoDeclineStalePendingReportsAccessJob`
 Admin — Therapists, Billing, Settings & Logs —
 the orphaned reminder settings
 Roadmap / Not Yet Started — overlapping unimplemented features
@@ -993,27 +998,104 @@ Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` 
 is confirmed to include the storage widget section (§8). Whether it also covers Account
 settings, Scheduling Preferences, and Notification Preferences from PRD §4.12 is
 unconfirmed (Appendix C #5).
-- **Patient Portal — Phase 1 (limited, read-only).** ⏳ Decision locked (Jun 16, 2026):
-therapist-enabled login, next appointment, reports, password change only — no booking, no
-payment. Not yet started; design/implementation flow intentionally not written here until
-work begins. See `TheraLink-PRD.md` §2.3.
-- **Patient Portal — Phase 2 (full).** ❌ Confirmed not started. No `user_identity_log`, no
-`guardian_patients`, no patient-login/OTP routes (§4) beyond what Phase 1 will introduce. The
-identity data model is Phase-2-ready; the full-feature portal (booking, payment, messaging,
-guardian accounts) is not.
+- **Patient Portal — Phase 1 (limited, read-only).** ✅ Implemented (Jun 19, 2026).
+Moved to §15. Scope: therapist-enabled login, next appointment, reports-access consent,
+password change — no booking, no payment. Full file-flow reference:
+`TheraLink-Phase1-Patient-Portal-Architecture.md` §8.
+- **Patient Portal — Phase 2 (full).** ❌ Not started. No `user_identity_log`; full booking,
+payment, messaging, and complete Option B isolation remain deferred. `guardian_patients` and
+Phase 1 portal UI are implemented — see §15 and `TheraLink-Phase2-Patient-Account-Architecture.md`.
 Implemented Features Checklist
 [🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
 [ ] Therapist Billing view
 [🔶] Notifications — page linked, functional status unknown
 [🔶] Settings — page exists with storage section; other §4.12 sections unconfirmed
-[ ] Patient Portal — Phase 1 limited account (decision locked, not started)
-[ ] Patient Portal — Phase 2 full account (confirmed not started, as expected)
+[x] Patient Portal — Phase 1 limited account (see §15)
+[ ] Patient Portal — Phase 2 full account (not started, as expected)
 Related Flows
 Therapist Dashboard — Notifications link
 Analytics (§9) / Admin (§12) — Billing overlap
 Patient Management — Phase 2 identity-model overlap
 Storage & Documents — Settings page storage section
 Finance — Income Statement (§10) — complete
+Patient Portal — Phase 1 (§15) — implemented limited account
+---
+15. Patient Portal — Phase 1
+Status: ✅ Complete for locked scope (login, dashboard, reports-access, change password).
+Roles: Patient (including guardian-only users with synced credentials)
+Domain path(s): `app/Domains/PatientPortal/`, `app/Domains/Automation/`, `app/Domains/Patients/Services/GuardianService.php`, `app/Filament/Patient/`
+Purpose
+PRD §2.3 — limited read-only patient account: phone/email login, next appointment per
+therapist relationship, reports-access consent state machine, password change. No booking, no
+payment, no messaging.
+Architecture
+Panel: `app/Providers/Filament/PatientPanelProvider.php` → `/patient-dashboard`.
+Pages auto-discovered from `app/Filament/Patient/Pages/`:
+| Page | Class | Blade | CSS | Route |
+|---|---|---|---|---|
+| Dashboard | `Dashboard.php` | `pages/dashboard.blade.php` | `Pages/dashboard.css` | `/patient-dashboard` |
+| My Reports | `Reports.php` | `pages/reports.blade.php` | `Pages/reports.css` | `/patient-dashboard/reports` |
+| Change Password | `ChangePassword.php` | `pages/change-password.blade.php` | `Pages/change-password.css` | `/patient-dashboard/change-password` |
+Shared panel chrome: `styles.blade.php`, `temp-password-banner.blade.php`,
+`sidebar-footer.blade.php`, `public/css/filament/Patient/patient-panel.css`.
+Domain layer (`app/Domains/PatientPortal/`):
+- `PatientPortalService` / `PatientPortalRepository` — reports-access approve/decline, admin
+`enablePortalAccess()` / `resendActivation()`
+- `PatientPortalAccountCreated` event → `SendActivationSmsListener`
+- `AutoDeclineStalePendingReportsAccessJob` — scheduled every 30 min in `routes/console.php`
+SMS / activation (`app/Domains/Automation/`):
+- `PortalPasswordGenerator`, `NotificationDispatcher` (phone fallback + guardian credential sync),
+`SendPatientActivationSmsAction`, `SmsChannel`
+Creation paths dispatch `PatientPortalAccountCreated` from:
+- `PatientService::createForTherapist()` (therapist)
+- `AdminCreatePatientAction::execute()` (admin)
+Guardian model: `GuardianService`, `GuardianPatient` pivot (`guardian_patients` table).
+Login: shared `/login` via `FortifyServiceProvider` + `LoginResponse` (phone or email).
+First login flips `account_activated` and `not_applicable → pending` for non-first relationships.
+UI / Entry Points
+Patient: `/patient-dashboard` (home), `/patient-dashboard/reports`, `/patient-dashboard/change-password`.
+Admin: `PatientDetail` — `enablePortalAccess()`, `resendActivation()` (3/hour).
+Therapist: patient creation triggers activation SMS automatically on new `users` rows.
+Key Business Rules & Patterns
+Dual ownership — direct (`patients.user_id = auth()->id()`) or guardian
+(`guardian_patients.guardian_user_id = auth()->id()`). Canonical check:
+`PatientPortalRepository::userOwnsPatient()`.
+Reports-access states: `not_applicable` → `pending` → `approved` / `declined`. Auto-decline
+after 24 h on `pending_since`. `declined` blocks reports only — not appointments or dashboard.
+`is_temporary_password` — set on creation/resend; cleared by `ChangePassword::savePassword()`.
+Guardian credential sync — `NotificationDispatcher::syncSmsRecipientCredentials()` copies temp
+password to guardian-only recipient before SMS send.
+Change Password wiring — blade must call `savePassword` (not `changePassword`).
+Implemented Features Checklist
+[x] Patient panel registration + auth middleware
+[x] Phone/email login → `/patient-dashboard`
+[x] Dashboard — multi-therapist selector, next appointment, account status label
+[x] Reports page — pending/approved/declined sections, approve/decline actions
+[x] Change Password page — `savePassword()` updates password, clears `is_temporary_password`
+[x] Guardian model + credential sync at child-patient creation
+[x] SMS activation on new-user creation (event/listener path)
+[x] Reports-access state machine + auto-decline job
+[x] Admin `resendActivation()` (rate-limited) + `enablePortalAccess()` stamp
+[x] Security pass — ownership, cross-guardian isolation, no plaintext password in logs
+[ ] Report generation — `reportsCount` hard-coded `0` (placeholder)
+[ ] Guardian-only password recovery if SMS lost
+Known Issues / Tech Debt
+`ChangePassword` logic in Filament page (not a dedicated Action) — minor DDD drift.
+`enablePortalAccess` admin toast says "Activation SMS sent" but method sends no SMS.
+Report content not built — Reports page shows consent UI only.
+Guardian-only users cannot use admin `resendActivation` (no `patients` row).
+Tests
+`PatientPortalSecurityPassTest` (21 tests), `ActivationScaffoldingTest`,
+`PatientDashboardTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`.
+Full-suite baseline after security pass: 1219 passed, 0 failed (see Architecture doc).
+Related Flows
+Patient Management (§4) — creation paths, guardian linking
+Security & Access Control (§1) — phone normalization, `is_active` gate
+Background Jobs & Automation (§13) — `AutoDeclineStalePendingReportsAccessJob`
+Admin — Therapists, Billing, Settings & Logs (§12) — `PatientDetail` portal actions
+Roadmap (§14) — Phase 2 full portal deferred
+Detailed reference: `TheraLink-Phase1-Patient-Portal-Architecture.md` (§8 file flows),
+`TheraLink-Phase1-Patient-Portal-Security-Pass.md` (security audit).
 ---
 Appendix A — Known DB Column Typos & Stale Index Names
 > ⚠️ These typos exist in the live schema. **Do NOT correct via migration.** Use these exact
@@ -1047,6 +1129,7 @@ Jun 15 follow-up	974 passed, 9 failed (2377 assertions); +65 Finance tests; `Err
 Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hardening — cursor pagination, stat-card-only cache, responsive CSS; 42 Finance tests total
 Jun 15 follow-up 3	994 passed, 0 failed — Physio/Admin dashboard cache wiring; `countForDate` all-status alignment; `AppointmentsPageTest` drift fixed; `admin:storage:stats` reconcile invalidation
 Jun 16 follow-up	Income Statement — custom category rename/delete (Manage modal), expense breakdown top-4 + Other rollup, Utilities category consolidation, responsive CSS overhaul, chart `wire:ignore`; 69 Finance tests (29 feature + 40 unit), all passing. Appointments — guest/walk-in booking (`guest_patient_name`), nullable `patient_id`, AM/PM time picker, flexible duration 1–480 min. Analytics — inactive-patients table export (`InactivePatientsExport`), export-lock UX on PDF/Excel; 18 Analytics tests, all passing.
+Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, SMS activation, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Phase1-Patient-Portal-Architecture.md` §8 and `TheraLink-Project-Flows.md` §15.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

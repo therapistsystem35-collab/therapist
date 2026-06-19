@@ -26,7 +26,7 @@
 
                 {{-- Form --}}
                 <form
-                    wire:submit.prevent="changePassword"
+                    wire:submit.prevent="savePassword"
                     x-data="{ showCurrent: false, showNew: false, showConfirm: false }"
                     class="pt-cp-form"
                 >

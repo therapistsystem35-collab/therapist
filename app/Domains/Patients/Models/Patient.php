@@ -71,6 +71,7 @@ class Patient extends Model
             'family_tel' => 'encrypted',
             'address' => 'encrypted',
             'reports_access_status' => PatientReportsAccessStatus::class,
+            'pending_since' => 'datetime',
         ];
     }
 

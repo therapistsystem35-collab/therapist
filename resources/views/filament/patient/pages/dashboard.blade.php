@@ -1,9 +1,17 @@
 <x-filament::page>
     @php
-        $user     = auth()->user();
-        $name     = $user?->first_name ?? 'there';
-        $hour     = (int) now()->format('G');
-        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+        $user            = auth()->user();
+        $name            = $user?->first_name ?? 'there';
+        $hour            = (int) now()->format('G');
+        $greeting        = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+
+        $visiblePatients = $this->visiblePatients;
+        $nextAppt        = $this->nextAppointment;
+        $reportsCount    = $this->reportsCount;
+        $accountStatus   = $this->accountStatusLabel;
+        $isGuardian      = $this->isViewingAsGuardian;
+        $guardedName     = $this->guardedFirstName;
+        $multiTherapist  = $visiblePatients->count() > 1;
     @endphp
 
     <link
@@ -11,9 +19,63 @@
         rel="stylesheet"
     >
 
+    {{-- ── Guardian viewing indicator ──────────────────────────────── --}}
+    @if ($isGuardian && $guardedName)
+        <div class="pt-guardian-banner">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
+            </svg>
+            Viewing: {{ $guardedName }}'s account
+        </div>
+    @endif
+
     <div class="pt-page">
 
-        {{-- ── Hero welcome card ────────────────────────────────── --}}
+        {{-- ── Therapist selector (shown only when > 1 relationship) ──── --}}
+        @if ($multiTherapist)
+            <div class="pt-selector-section">
+                <p class="pt-selector-label">My therapists</p>
+                <div class="pt-selector-grid">
+                    @foreach ($visiblePatients as $vp)
+                        @php
+                            $selectorAppt = $this->nextAppointmentForPatient((int) $vp->id);
+                            $isSelected   = $this->selectedPatientId === (int) $vp->id;
+                        @endphp
+                        <button
+                            type="button"
+                            class="pt-selector-card {{ $isSelected ? 'pt-selector-card--active' : '' }}"
+                            wire:click="selectPatient({{ $vp->id }})"
+                            wire:loading.class="opacity-50"
+                            wire:target="selectPatient({{ $vp->id }})"
+                        >
+                            <div class="pt-selector-avatar">
+                                {{ strtoupper(substr($vp->therapist?->user?->first_name ?? '?', 0, 1)) }}{{ strtoupper(substr($vp->therapist?->user?->last_name ?? '', 0, 1)) }}
+                            </div>
+                            <div class="pt-selector-body">
+                                <p class="pt-selector-name">
+                                    {{ $vp->therapist?->user?->first_name }} {{ $vp->therapist?->user?->last_name }}
+                                </p>
+                                <p class="pt-selector-meta">{{ $vp->therapist?->type?->value ?? '—' }}</p>
+                                <p class="pt-selector-next">
+                                    @if ($selectorAppt)
+                                        Next: {{ $selectorAppt->date->format('M j') }}
+                                    @else
+                                        No upcoming appointment
+                                    @endif
+                                </p>
+                            </div>
+                            @if ($isSelected)
+                                <svg class="pt-selector-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+                                </svg>
+                            @endif
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        {{-- ── Hero welcome card ─────────────────────────────────────── --}}
         <div class="pt-hero">
 
             {{-- Read-only badge --}}
@@ -31,21 +93,23 @@
             {{-- Stat strip --}}
             <div class="pt-hero-stats">
                 <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">—</p>
+                    <p class="pt-hero-stat-value">
+                        {{ $nextAppt ? $nextAppt->date->format('M j') : '—' }}
+                    </p>
                     <p class="pt-hero-stat-label">Next appointment</p>
                 </div>
                 <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">—</p>
+                    <p class="pt-hero-stat-value">{{ $reportsCount }}</p>
                     <p class="pt-hero-stat-label">Reports available</p>
                 </div>
                 <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">Active</p>
+                    <p class="pt-hero-stat-value">{{ $accountStatus }}</p>
                     <p class="pt-hero-stat-label">Account status</p>
                 </div>
             </div>
         </div>
 
-        {{-- ── Next appointment ─────────────────────────────────── --}}
+        {{-- ── Next appointment ──────────────────────────────────────── --}}
         <section class="pt-section">
             <p class="pt-section-label">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -54,25 +118,48 @@
                 Next appointment
             </p>
 
-            {{-- Empty state --}}
-            <div class="pt-appt-empty">
-                <div class="pt-appt-empty-rings">
-                    <div class="pt-appt-empty-icon-wrap">
-                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"/>
-                        </svg>
+            @if ($nextAppt)
+                {{-- Appointment found --}}
+                <div class="pt-appt-card">
+                    <div class="pt-appt-card-date">
+                        <span class="pt-appt-card-day">{{ $nextAppt->date->format('d') }}</span>
+                        <span class="pt-appt-card-month">{{ $nextAppt->date->format('M') }}</span>
                     </div>
+                    <div class="pt-appt-card-body">
+                        <p class="pt-appt-card-full-date">{{ $nextAppt->date->format('l, F j, Y') }}</p>
+                        <p class="pt-appt-card-time">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="display:inline;vertical-align:middle;margin-right:4px">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                            </svg>
+                            {{ \Carbon\Carbon::parse($nextAppt->time)->format('g:i A') }}&nbsp;·&nbsp;{{ $nextAppt->duration }}&nbsp;min
+                        </p>
+                    </div>
+                    <span class="pt-badge pt-badge--sky">
+                        <span class="pt-badge-dot"></span>
+                        {{ $nextAppt->type->label() }}
+                    </span>
                 </div>
-                <p class="pt-appt-empty-title">No upcoming appointments</p>
-                <p class="pt-appt-empty-sub">Your therapist will schedule your next session. Check back soon.</p>
-                <span class="pt-badge pt-badge--sky">
-                    <span class="pt-badge-dot"></span>
-                    Waiting for therapist
-                </span>
-            </div>
+            @else
+                {{-- Empty state --}}
+                <div class="pt-appt-empty">
+                    <div class="pt-appt-empty-rings">
+                        <div class="pt-appt-empty-icon-wrap">
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <p class="pt-appt-empty-title">No upcoming appointments</p>
+                    <p class="pt-appt-empty-sub">Your therapist will schedule your next session. Check back soon.</p>
+                    <span class="pt-badge pt-badge--sky">
+                        <span class="pt-badge-dot"></span>
+                        Waiting for therapist
+                    </span>
+                </div>
+            @endif
         </section>
 
-        {{-- ── Quick access ─────────────────────────────────────── --}}
+        {{-- ── Quick access ───────────────────────────────────────────── --}}
         <section class="pt-section">
             <p class="pt-section-label">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -118,7 +205,7 @@
             </div>
         </section>
 
-        {{-- ── Portal notice ────────────────────────────────────── --}}
+        {{-- ── Portal notice ──────────────────────────────────────────── --}}
         <div class="pt-info-banner">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
                 <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/>

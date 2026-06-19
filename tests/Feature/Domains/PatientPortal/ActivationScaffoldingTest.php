@@ -14,8 +14,7 @@ use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\EnablePortalAccessAction;
-use App\Domains\PatientPortal\Actions\ResendActivationAction;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -186,10 +185,34 @@ describe('NotificationDispatcher', function (): void {
             'first_name' => 'Ali',
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel);
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
         $dispatcher->sendActivationSms($patientUser, 'Test-123-Pass');
 
         expect($sentTo)->toBe('+9611111111');
+    });
+
+    it('uses the shared /login URL in the SMS body, not patient-login', function (): void {
+        $sentBody = null;
+
+        $mockChannel = new class ($sentBody) implements ISmsChannel {
+            public function __construct(public mixed &$captured) {}
+
+            public function send(SmsMessageData $data): void
+            {
+                $this->captured = $data->body;
+            }
+        };
+
+        $patientUser = User::factory()->patient()->create([
+            'phone' => '+9611111111',
+            'first_name' => 'Ali',
+        ]);
+
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
+        $dispatcher->sendActivationSms($patientUser, 'Test-123-Pass');
+
+        expect($sentBody)->toContain('theralink.care/login')
+            ->and($sentBody)->not->toContain('patient-login');
     });
 
     it('falls back to the first linked guardian phone when patient has no phone', function (): void {
@@ -218,10 +241,81 @@ describe('NotificationDispatcher', function (): void {
             'patient_id' => $patient->id,
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel);
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
         $dispatcher->sendActivationSms($patientUser, 'Test-123-Pass');
 
         expect($sentTo)->toBe('+9619876543');
+    });
+
+    it('syncs the temporary password to a guardian-only recipient when SMS goes to guardian phone', function (): void {
+        $mockChannel = new class implements ISmsChannel {
+            public function send(SmsMessageData $data): void {}
+        };
+
+        $patientUser = User::factory()->patient()->create(['phone' => null]);
+        $guardianUser = User::factory()->patient()->create(['phone' => '+9619876543']);
+
+        ['profile' => $profile] = makeTherapistForPortalTests();
+        $patient = Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $profile->id,
+        ]);
+
+        GuardianPatient::factory()->create([
+            'guardian_user_id' => $guardianUser->id,
+            'patient_id' => $patient->id,
+        ]);
+
+        $plainPassword = 'Abcd-Efgh-Ijkl';
+
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
+        $dispatcher->sendActivationSms($patientUser, $plainPassword);
+
+        $guardianUser->refresh();
+
+        expect((bool) $guardianUser->is_temporary_password)->toBeTrue()
+            ->and(\Illuminate\Support\Facades\Hash::check($plainPassword, (string) $guardianUser->password))->toBeTrue()
+            ->and(Patient::query()->where('user_id', $guardianUser->id)->exists())->toBeFalse();
+    });
+
+    it('does not overwrite credentials for a guardian who is also a direct patient', function (): void {
+        $mockChannel = new class implements ISmsChannel {
+            public function send(SmsMessageData $data): void {}
+        };
+
+        $patientUser = User::factory()->patient()->create(['phone' => null]);
+        $guardianUser = User::factory()->patient()->create([
+            'phone' => '+9619876543',
+            'password' => bcrypt('keep-my-password'),
+            'is_temporary_password' => false,
+        ]);
+        $originalPassword = $guardianUser->password;
+
+        ['profile' => $ownProfile] = makeTherapistForPortalTests();
+        ['profile' => $childProfile] = makeTherapistForPortalTests();
+
+        Patient::factory()->create([
+            'user_id' => $guardianUser->id,
+            'therapist_id' => $ownProfile->id,
+        ]);
+
+        $childPatient = Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $childProfile->id,
+        ]);
+
+        GuardianPatient::factory()->create([
+            'guardian_user_id' => $guardianUser->id,
+            'patient_id' => $childPatient->id,
+        ]);
+
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
+        $dispatcher->sendActivationSms($patientUser, 'New-Temp-Pass');
+
+        $guardianUser->refresh();
+
+        expect($guardianUser->password)->toBe($originalPassword)
+            ->and((bool) $guardianUser->is_temporary_password)->toBeFalse();
     });
 
     it('logs SystemError and does not throw when no phone is available', function (): void {
@@ -231,7 +325,7 @@ describe('NotificationDispatcher', function (): void {
 
         $patientUser = User::factory()->patient()->create(['phone' => null]);
 
-        $dispatcher = new NotificationDispatcher($noOpChannel);
+        $dispatcher = new NotificationDispatcher($noOpChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
 
         expect(fn () => $dispatcher->sendActivationSms($patientUser, 'Test-123-Pass'))
             ->not->toThrow(\Throwable::class);
@@ -252,7 +346,7 @@ describe('NotificationDispatcher', function (): void {
 
         $patientUser = User::factory()->patient()->create(['phone' => '+9611111111']);
 
-        $dispatcher = new NotificationDispatcher($failChannel);
+        $dispatcher = new NotificationDispatcher($failChannel, app(\App\Domains\Patients\Interface\Services\IPatientSearchService::class));
 
         expect(fn () => $dispatcher->sendActivationSms($patientUser, 'Test-123-Pass'))
             ->not->toThrow(\Throwable::class);
@@ -265,15 +359,15 @@ describe('NotificationDispatcher', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// EnablePortalAccessAction
+// PatientPortalService::enablePortalAccess
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('EnablePortalAccessAction', function (): void {
+describe('IPatientPortalService::enablePortalAccess', function (): void {
     it('throws 403 when the caller is not an admin', function (): void {
         ['patient' => $patient] = makePatientForPortal();
         $nonAdmin = User::factory()->therapist()->create();
 
-        expect(fn () => app(EnablePortalAccessAction::class)->execute((int) $patient->id, (int) $nonAdmin->id))
+        expect(fn () => app(IPatientPortalService::class)->enablePortalAccess((int) $patient->id, (int) $nonAdmin->id))
             ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     });
 
@@ -282,7 +376,7 @@ describe('EnablePortalAccessAction', function (): void {
         $patientUser->forceFill(['account_activated' => true])->save();
         $admin = makeAdminPortalUser();
 
-        app(EnablePortalAccessAction::class)->execute((int) $patient->id, (int) $admin->id);
+        app(IPatientPortalService::class)->enablePortalAccess((int) $patient->id, (int) $admin->id);
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_access_enabled')
@@ -300,13 +394,13 @@ describe('EnablePortalAccessAction', function (): void {
 
         $passwordBefore = $patientUser->password;
 
-        app(EnablePortalAccessAction::class)->execute((int) $patient->id, (int) $admin->id);
+        app(IPatientPortalService::class)->enablePortalAccess((int) $patient->id, (int) $admin->id);
 
         $patientUser->refresh();
         expect($patientUser->portal_enabled_at)->not->toBeNull();
         // Password must be unchanged.
         expect($patientUser->password)->toBe($passwordBefore);
-        // is_temporary_password is set at creation time — action must not touch it.
+        // is_temporary_password is set at creation time — service must not touch it.
         expect((bool) $patientUser->is_temporary_password)->toBeFalse();
     });
 
@@ -314,7 +408,7 @@ describe('EnablePortalAccessAction', function (): void {
         ['patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
-        app(EnablePortalAccessAction::class)->execute((int) $patient->id, (int) $admin->id);
+        app(IPatientPortalService::class)->enablePortalAccess((int) $patient->id, (int) $admin->id);
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_access_enabled')
@@ -325,15 +419,15 @@ describe('EnablePortalAccessAction', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ResendActivationAction
+// PatientPortalService::resendActivation
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('ResendActivationAction', function (): void {
+describe('IPatientPortalService::resendActivation', function (): void {
     it('throws 403 when the caller is not an admin', function (): void {
         ['patient' => $patient] = makePatientForPortal();
         $nonAdmin = User::factory()->therapist()->create();
 
-        expect(fn () => app(ResendActivationAction::class)->execute((int) $patient->id, (int) $nonAdmin->id))
+        expect(fn () => app(IPatientPortalService::class)->resendActivation((int) $patient->id, (int) $nonAdmin->id))
             ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     });
 
@@ -344,7 +438,7 @@ describe('ResendActivationAction', function (): void {
 
         $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
 
-        app(ResendActivationAction::class)->execute((int) $patient->id, (int) $admin->id);
+        app(IPatientPortalService::class)->resendActivation((int) $patient->id, (int) $admin->id);
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_activation_resent')
@@ -359,7 +453,7 @@ describe('ResendActivationAction', function (): void {
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
-        app(ResendActivationAction::class)->execute((int) $patient->id, (int) $admin->id);
+        app(IPatientPortalService::class)->resendActivation((int) $patient->id, (int) $admin->id);
 
         $patientUser->refresh();
         expect((bool) $patientUser->is_temporary_password)->toBeTrue();
@@ -380,13 +474,13 @@ describe('ResendActivationAction', function (): void {
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->times(3);
 
-        $action = app(ResendActivationAction::class);
+        $service = app(IPatientPortalService::class);
 
-        $action->execute((int) $patient->id, (int) $admin->id);
-        $action->execute((int) $patient->id, (int) $admin->id);
-        $action->execute((int) $patient->id, (int) $admin->id);
+        $service->resendActivation((int) $patient->id, (int) $admin->id);
+        $service->resendActivation((int) $patient->id, (int) $admin->id);
+        $service->resendActivation((int) $patient->id, (int) $admin->id);
 
-        expect(fn () => $action->execute((int) $patient->id, (int) $admin->id))
+        expect(fn () => $service->resendActivation((int) $patient->id, (int) $admin->id))
             ->toThrow(ActivationRateLimitException::class);
     });
 });

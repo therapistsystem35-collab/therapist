@@ -269,6 +269,93 @@
     border-color: rgba(255,255,255,0.12);
 }
 
+/* ── Approved section header ─────────────────────────────────── */
+.pt-approved-header {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid #F1F5F9;
+    background: #F8FAFC;
+}
+
+.pt-approved-header-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #059669;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pt-approved-header-name {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.pt-approved-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background: #ECFDF5;
+    color: #059669;
+    border: 1px solid #A7F3D0;
+    flex-shrink: 0;
+}
+
+/* ── Declined dismissed-state row ────────────────────────────── */
+.pt-declined-row {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #D1D5DB;
+    border-radius: 1.125rem;
+    padding: 0.875rem 1.25rem;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+
+.pt-declined-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: #9CA3AF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pt-declined-body { flex: 1; min-width: 0; }
+
+.pt-declined-name {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #6B7280;
+    margin: 0 0 2px;
+}
+
+.pt-declined-message {
+    font-size: 0.75rem;
+    color: #9CA3AF;
+    margin: 0;
+}
+
 /* ── Report row (future populated state) ────────────────────── */
 .pt-report-row {
     display: flex;

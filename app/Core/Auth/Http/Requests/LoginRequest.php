@@ -15,7 +15,10 @@ class LoginRequest extends FortifyLoginRequest
     public function rules(): array
     {
         return [
-            Fortify::username() => 'required|string|email',
+            // Accept both email addresses and phone numbers — the email rule
+            // is intentionally removed so phone input is not rejected at the
+            // validation layer before the authenticating callback can handle it.
+            Fortify::username() => 'required|string',
             'password' => 'required|string',
         ];
     }
