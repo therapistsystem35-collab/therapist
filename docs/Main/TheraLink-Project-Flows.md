@@ -9,7 +9,7 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: Jun 19, 2026 — Phase 1 Patient Portal implemented (login, dashboard, reports-access, change password, guardian model); see §15 and `TheraLink-Phase1-Patient-Portal-Architecture.md`.
+> Last full review: Jun 19, 2026 — Phase 1 Patient Portal implemented (login, dashboard, reports-access, change password, guardian model); see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
 > Prior baseline (Jun 16): Income Statement category management + responsive layout;
 > Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
 > export; Finance 69 tests, Appointments + Analytics suites green.
@@ -284,7 +284,7 @@ Phase 2 alignment — resolved for identity layer; Phase 1 portal built. The `us
 identity split is structurally in place (one `users` row per person, one `patients` row per
 therapist relationship, unique `(user_id, therapist_id)`). Phase 1 patient portal (login,
 dashboard, reports-access, change password, guardian model) is implemented — see
-`TheraLink-Phase1-Patient-Portal-Architecture.md` and `TheraLink-Project-Flows.md` §15.
+`TheraLink-Patient-Account-and-Portal-Architecture.md` and `TheraLink-Project-Flows.md` §15.
 `user_identity_log` remains unbuilt. The case layer (`injuries`) has not been migrated to the
 `patients.id`-based model — it still scopes via `users.id` + `therapist_id` directly on
 `injuries`. `Patient::injuries()` is therapist-scoped against that live schema; see §5 for the
@@ -1001,10 +1001,10 @@ unconfirmed (Appendix C #5).
 - **Patient Portal — Phase 1 (limited, read-only).** ✅ Implemented (Jun 19, 2026).
 Moved to §15. Scope: therapist-enabled login, next appointment, reports-access consent,
 password change — no booking, no payment. Full file-flow reference:
-`TheraLink-Phase1-Patient-Portal-Architecture.md` §8.
+`TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20.
 - **Patient Portal — Phase 2 (full).** ❌ Not started. No `user_identity_log`; full booking,
 payment, messaging, and complete Option B isolation remain deferred. `guardian_patients` and
-Phase 1 portal UI are implemented — see §15 and `TheraLink-Phase2-Patient-Account-Architecture.md`.
+Phase 1 portal UI are implemented — see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
 Implemented Features Checklist
 [🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
 [ ] Therapist Billing view
@@ -1094,8 +1094,7 @@ Security & Access Control (§1) — phone normalization, `is_active` gate
 Background Jobs & Automation (§13) — `AutoDeclineStalePendingReportsAccessJob`
 Admin — Therapists, Billing, Settings & Logs (§12) — `PatientDetail` portal actions
 Roadmap (§14) — Phase 2 full portal deferred
-Detailed reference: `TheraLink-Phase1-Patient-Portal-Architecture.md` (§8 file flows),
-`TheraLink-Phase1-Patient-Portal-Security-Pass.md` (security audit).
+Detailed reference: `TheraLink-Patient-Account-and-Portal-Architecture.md` (Part II §20 file flows, Part III security audit).
 ---
 Appendix A — Known DB Column Typos & Stale Index Names
 > ⚠️ These typos exist in the live schema. **Do NOT correct via migration.** Use these exact
@@ -1129,7 +1128,7 @@ Jun 15 follow-up	974 passed, 9 failed (2377 assertions); +65 Finance tests; `Err
 Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hardening — cursor pagination, stat-card-only cache, responsive CSS; 42 Finance tests total
 Jun 15 follow-up 3	994 passed, 0 failed — Physio/Admin dashboard cache wiring; `countForDate` all-status alignment; `AppointmentsPageTest` drift fixed; `admin:storage:stats` reconcile invalidation
 Jun 16 follow-up	Income Statement — custom category rename/delete (Manage modal), expense breakdown top-4 + Other rollup, Utilities category consolidation, responsive CSS overhaul, chart `wire:ignore`; 69 Finance tests (29 feature + 40 unit), all passing. Appointments — guest/walk-in booking (`guest_patient_name`), nullable `patient_id`, AM/PM time picker, flexible duration 1–480 min. Analytics — inactive-patients table export (`InactivePatientsExport`), export-lock UX on PDF/Excel; 18 Analytics tests, all passing.
-Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, SMS activation, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Phase1-Patient-Portal-Architecture.md` §8 and `TheraLink-Project-Flows.md` §15.
+Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, SMS activation, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20 and `TheraLink-Project-Flows.md` §15.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

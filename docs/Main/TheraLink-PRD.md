@@ -590,7 +590,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 - Admin panel: therapist management, exercises, billing, logs, settings.
 - Therapist panel: patients, cases, sessions, medications, appointments.
 - Physiotherapy discipline only.
-- Limited, read-only patient account: therapist-enabled login, next appointment, reports-access consent, password change. (**Implemented** Jun 19, 2026 — see `TheraLink-Phase1-Patient-Portal-Architecture.md` §8, `TheraLink-Project-Flows.md` §15.)
+- Limited, read-only patient account: therapist-enabled login, next appointment, reports-access consent, password change. (**Implemented** Jun 19, 2026 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20, `TheraLink-Project-Flows.md` §15.)
 
 ### Phase 2 — Patient Accounts (Web + Mobile) *(Planned)*
 
@@ -598,7 +598,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 - Online appointment booking, cancellation, and payment integration for session fees.
 - Automated appointment reminders via SMS/email to patients.
 - Secure patient–therapist messaging.
-- Guardian/child accounts, account recovery tiers, full data-isolation model (see `TheraLink-Phase2-Patient-Account-Architecture.md`).
+- Guardian/child accounts, account recovery tiers, full data-isolation model (see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part I).
 
 > Note: a limited, read-only patient web account (next appointment, reports, password change) moved to Phase 1 — see §2.3 and §1.
 
