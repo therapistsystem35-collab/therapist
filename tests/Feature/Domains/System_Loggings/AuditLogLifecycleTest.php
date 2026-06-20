@@ -115,7 +115,11 @@ it('writes patient.unlinked with therapist metadata', function (): void {
         ->where('entity_id', $patient->id)
         ->sole();
 
-    expect($log->new_values)->toMatchArray([
+    expect($log->old_values)->toMatchArray([
+        'patient_id' => $patient->id,
+        'user_id' => (int) $patient->user_id,
+    ])->and($log->new_values)->toMatchArray([
+        'outcome' => 'soft_deleted',
         'therapist_profile_id' => (int) $therapist->id,
     ]);
 });

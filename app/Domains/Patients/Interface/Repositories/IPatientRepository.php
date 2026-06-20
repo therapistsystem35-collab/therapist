@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Interface\Repositories;
 
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -123,4 +124,10 @@ interface IPatientRepository
     public function searchForTherapist(int $therapistId, string $term, int $limit = 10): SupportCollection;
 
     public function hasClinicalData(int $patientId): bool;
+
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts;
+
+    public function userHasAnyRelationshipClinicalData(int $userId): bool;
+
+    public function userHasActivePatientLinks(int $userId): bool;
 }

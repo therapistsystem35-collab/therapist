@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -469,10 +472,15 @@ class PatientRepository implements IPatientRepository
 
     public function hasClinicalData(int $patientId): bool
     {
+        return ! $this->describeRelationshipClinicalData($patientId)->isEmpty();
+    }
+
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
+    {
         $patient = Patient::query()->find($patientId);
 
         if ($patient === null) {
-            return false;
+            return new RelationshipClinicalDataCounts;
         }
 
         $therapistUserId = (int) TherapistProfile::query()
@@ -480,20 +488,56 @@ class PatientRepository implements IPatientRepository
             ->value('user_id');
 
         if ($therapistUserId === 0) {
-            return false;
+            return new RelationshipClinicalDataCounts;
         }
 
         $injuryQuery = Injury::query()
             ->where('user_id', $patient->user_id)
             ->where('therapist_id', $therapistUserId);
 
-        $hasCases = (clone $injuryQuery)->exists();
+        $caseCount = (clone $injuryQuery)->count();
 
-        $hasSessions = WorkoutSession::query()
+        $sessionCount = WorkoutSession::query()
             ->whereIn('injury_id', (clone $injuryQuery)->select('id'))
-            ->exists();
+            ->count();
 
-        return $hasCases || $hasSessions;
+        $appointmentCount = AppointmentSchedule::query()
+            ->where('patient_id', $patient->id)
+            ->count();
+
+        $formEntryCount = FormEntry::query()
+            ->where('patient_user_id', $patient->user_id)
+            ->where('therapist_id', $therapistUserId)
+            ->count();
+
+        return new RelationshipClinicalDataCounts(
+            cases: $caseCount,
+            sessions: $sessionCount,
+            appointments: $appointmentCount,
+            formEntries: $formEntryCount,
+        );
+    }
+
+    public function userHasAnyRelationshipClinicalData(int $userId): bool
+    {
+        $patientIds = Patient::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->pluck('id');
+
+        foreach ($patientIds as $patientId) {
+            if ($this->hasClinicalData((int) $patientId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function userHasActivePatientLinks(int $userId): bool
+    {
+        return Patient::query()
+            ->where('user_id', $userId)
+            ->exists();
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

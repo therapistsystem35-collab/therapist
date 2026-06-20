@@ -37,6 +37,7 @@
             createCaseModalOpen: false,
             createCaseSubmitting: false,
             deletePatientModalOpen: false,
+            unlinkBlockedModalOpen: @entangle('showUnlinkBlockedModal'),
             deletePatientSubmitting: false,
             deletePatientConfirmText: '',
             exportModalOpen: false,
@@ -58,6 +59,10 @@
                 if (this.deletePatientSubmitting) return;
                 this.deletePatientConfirmText = '';
                 $wire.prepareDeletePatientModal().then(() => {
+                    if ($wire.showUnlinkBlockedModal) {
+                        this.unlinkBlockedModalOpen = true;
+                        return;
+                    }
                     this.deletePatientModalOpen = true;
                 });
             },
@@ -80,7 +85,7 @@
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
         x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -212,7 +217,7 @@
                             </button>
                             <hr class="pp-dropdown-sep">
                             <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
-                                <i class="ti ti-trash" style="font-size:14px;" aria-hidden="true"></i> Delete patient
+                                <i class="ti ti-unlink" style="font-size:14px;" aria-hidden="true"></i> Remove from list
                             </button>
                         </div>
                     </div>
@@ -272,8 +277,12 @@
             <div id="section-patient-info" class="pp-card">
                 @php
                     $portalUser = $patient->user;
-                    $portalActivated = $portalUser?->hasClaimedAccount() ?? false;
-                    $portalEnabled = $portalUser?->portal_enabled_at !== null;
+                    $portalActivation = $this->portalActivationContext;
+                    $portalActivated = $this->portalActivationComplete;
+                    $portalEnabled = ! $portalActivated && (
+                        $portalUser?->portal_enabled_at !== null
+                        || ($portalActivation?->lastSentAtIso !== null)
+                    );
                 @endphp
 
                 <div class="pp-card-head">
@@ -305,6 +314,11 @@
                     'natDisplay' => $natDisplay,
                     'genderFull' => $genderFull,
                     'ageYrs' => $ageYrs,
+                ])
+
+                @include('filament.shared.patient-portal-activation-section', [
+                    'portalActivation' => $portalActivation,
+                    'wrapperClass' => 'mt-6',
                 ])
 
                 <hr class="pp-divider" style="margin:22px 0 18px;">
@@ -984,6 +998,7 @@
 
         @include('filament.physio.patients.partials.create-case-modal')
         @include('filament.physio.patients.partials.delete-patient-confirm-modal')
+        @include('filament.physio.patients.partials.unlink-blocked-modal')
 
         @include('filament.physio.patients.partials.export-modal', [
             'modalTitle' => 'Export patient record',

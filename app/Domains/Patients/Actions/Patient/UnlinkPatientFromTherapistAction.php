@@ -4,66 +4,112 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Removes a patient from this therapist's list.
- *
- * Ownership lives on `patients.therapist_id`. "Removing" the patient
- * soft-deletes the `patients` row so it is excluded from the therapist's
- * list query (which calls `Patient::query()` and inherits the global
- * SoftDeletes scope). The legacy `patient_therapist_visits` pivot row
- * is also deleted for consistency.
- *
- * Soft delete — not hard delete — preserves clinical data and audit
- * history; an admin can restore the record if needed.
+ * Removes a patient from a therapist's list by soft-deleting the
+ * `patients` row. Never hard-deletes the shared `users` row; orphan
+ * cleanup is delegated when eligibility checks pass.
  */
 class UnlinkPatientFromTherapistAction
 {
     public function __construct(
+        private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly CleanupOrphanedPatientUserAction $cleanupOrphanedPatientUserAction,
     ) {}
 
     /**
-     * @param  int  $patientId        Primary key on `patients.id`
-     * @param  int  $therapistUserId  Authenticated therapist's `users.id` (not therapist_profiles.id)
+     * @param  int  $patientId   Primary key on `patients.id`
+     * @param  int  $actorUserId  Authenticated user performing the unlink
+     * @param  bool  $asAdmin     When true, skips therapist ownership but requires admin role
      */
-    public function execute(int $patientId, int $therapistUserId): void
+    public function execute(int $patientId, int $actorUserId, bool $asAdmin = false): void
     {
         $patient = Patient::query()->findOrFail($patientId);
 
-        $therapistProfileId = (int) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
-            ->value('id');
+        $therapistProfileId = $this->resolveAuthorizedTherapistProfileId($patient, $actorUserId, $asAdmin);
 
-        if ($therapistProfileId === 0) {
-            return;
+        $clinicalCounts = $this->patientRepository->describeRelationshipClinicalData($patientId);
+
+        if (! $clinicalCounts->isEmpty()) {
+            throw new PatientHasClinicalDataException($clinicalCounts);
         }
 
-        // Soft-delete the patients row so the therapist's list query
-        // (filtered on patients.therapist_id) stops returning this record.
-        $patient->delete();
+        $oldValues = [
+            'patient_id' => (int) $patient->id,
+            'therapist_id' => (int) $patient->therapist_id,
+            'user_id' => (int) $patient->user_id,
+            'file_no' => $patient->file_no,
+        ];
 
-        // Also clean up the legacy pivot row.
-        DB::table('patient_therapist_visits')
-            ->where('patient_id', $patient->id)
-            ->where('therapist_id', $therapistProfileId)
-            ->delete();
+        $userId = (int) $patient->user_id;
+
+        DB::transaction(function () use ($patient, $therapistProfileId, $patientId): void {
+            GuardianPatient::query()
+                ->where('patient_id', $patient->id)
+                ->delete();
+
+            $patient->delete();
+
+            DB::table('patient_therapist_visits')
+                ->where('patient_id', $patient->id)
+                ->where('therapist_id', $therapistProfileId)
+                ->delete();
+        });
 
         $this->auditLogService->log(
             'patient.unlinked',
             $patient,
-            null,
-            [],
-            ['therapist_profile_id' => $therapistProfileId],
+            $actorUserId,
+            $oldValues,
+            [
+                'outcome' => 'soft_deleted',
+                'therapist_profile_id' => $therapistProfileId,
+            ],
         );
 
         Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
         Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+        $this->cleanupOrphanedPatientUserAction->execute($userId, $actorUserId);
+    }
+
+    private function resolveAuthorizedTherapistProfileId(
+        Patient $patient,
+        int $actorUserId,
+        bool $asAdmin,
+    ): int {
+        if ($asAdmin) {
+            $actor = User::query()->findOrFail($actorUserId);
+
+            if ($actor->role !== UserRole::Admin) {
+                throw new AuthorizationException('Only administrators can unlink patients without therapist ownership.');
+            }
+
+            return (int) $patient->therapist_id;
+        }
+
+        $therapistProfileId = (int) TherapistProfile::query()
+            ->where('user_id', $actorUserId)
+            ->value('id');
+
+        if ($therapistProfileId === 0 || (int) $patient->therapist_id !== $therapistProfileId) {
+            throw new AuthorizationException('This patient is not linked to your practice.');
+        }
+
+        return $therapistProfileId;
     }
 }

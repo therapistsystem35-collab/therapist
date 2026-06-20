@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Interface\Services;
 
+use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
+
 interface IPatientPortalService
 {
     /**
@@ -21,17 +23,18 @@ interface IPatientPortalService
     public function declineReportsAccess(int $patientId, int $userId): void;
 
     /**
-     * Stamp portal_enabled_at on the patient's user row to mark that the admin
-     * has initiated portal setup. Idempotent: no-op if already activated.
-     * Aborts 403 if $adminUserId is not an admin.
+     * Build profile-page activation section data for a patient record.
      */
-    public function enablePortalAccess(int $patientId, int $adminUserId): void;
+    public function activationContext(int $patientId): PatientPortalActivationContextData;
 
     /**
-     * Generate a fresh temporary password, re-stamp portal_enabled_at, and
-     * re-send the activation SMS. Rate-limited to 3 attempts per patient per hour.
-     * Aborts 403 if $adminUserId is not an admin.
-     * Throws ActivationRateLimitException when the rate limit is exceeded.
+     * Whether portal activation is complete for this patient (claimed account or consumed token).
      */
-    public function resendActivation(int $patientId, int $adminUserId): void;
+    public function hasCompletedActivation(int $patientId): bool;
+
+    /**
+     * Save the confirmed phone, issue a B1 activation token, and send the SMS.
+     * Rate-limited to 3 sends per patient user per hour.
+     */
+    public function sendActivationLink(int $patientId, string $phone, int $actorUserId): void;
 }

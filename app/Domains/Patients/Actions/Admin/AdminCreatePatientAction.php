@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
-use App\Domains\Automation\Support\PortalPasswordGenerator;
-use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
@@ -19,7 +17,6 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class AdminCreatePatientAction
@@ -41,9 +38,8 @@ class AdminCreatePatientAction
         }
 
         $auditContext = null;
-        $smsContext = null;
 
-        $patientUser = DB::transaction(function () use ($data, &$auditContext, &$smsContext): User {
+        $patientUser = DB::transaction(function () use ($data, &$auditContext): User {
             if ($data->existingUserId !== null) {
                 $patientUser = User::query()->findOrFail($data->existingUserId);
             } else {
@@ -114,17 +110,6 @@ class AdminCreatePatientAction
                 ])->save();
             }
 
-            // New-user path: generate a temporary password and capture for SMS
-            // dispatch after the transaction commits.
-            if ($data->existingUserId === null) {
-                $plain = PortalPasswordGenerator::generate();
-                $patientUser->forceFill([
-                    'password'             => Hash::make($plain),
-                    'is_temporary_password' => true,
-                ])->save();
-                $smsContext = ['user' => $patientUser, 'plain' => $plain];
-            }
-
             if ($this->hasCompleteGuardianSet($data)) {
                 $this->linkGuardianForPatient($data, $patient);
             }
@@ -174,12 +159,6 @@ class AdminCreatePatientAction
                     $auditContext['patient'],
                 );
             }
-        }
-
-        // Fire portal activation event after the transaction commits.
-        // SendActivationSmsListener in PatientPortal handles the SMS + audit.
-        if ($smsContext !== null) {
-            PatientPortalAccountCreated::dispatch($smsContext['user'], $smsContext['plain']);
         }
 
         return $patientUser;

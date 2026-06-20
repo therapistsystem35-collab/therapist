@@ -10,12 +10,8 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Fired after a brand-new patient user row is persisted and the
- * DB transaction has committed.  The plain-text temporary password
- * is carried here so the PatientPortal listener can include it in
- * the activation SMS body without re-generating a different value.
- *
- * The plain password is intentionally NOT stored anywhere — it lives
- * only in memory for the duration of this event dispatch.
+ * DB transaction has committed. The PatientPortal listener issues
+ * an activation link and sends it via SMS.
  */
 final class PatientPortalAccountCreated
 {
@@ -23,6 +19,5 @@ final class PatientPortalAccountCreated
 
     public function __construct(
         public readonly User $patientUser,
-        public readonly string $plainPassword,
     ) {}
 }

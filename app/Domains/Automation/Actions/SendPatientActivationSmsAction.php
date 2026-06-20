@@ -11,13 +11,8 @@ final class SendPatientActivationSmsAction
 {
     public function __construct(private readonly INotificationDispatcher $dispatcher) {}
 
-    /**
-     * Delegate activation SMS sending to the dispatcher.
-     * The plain-text password is passed for message body inclusion only —
-     * it is never stored here.
-     */
-    public function execute(User $patient, string $plainTextPassword): void
+    public function execute(User $patient, string $activationUrl): void
     {
-        $this->dispatcher->sendActivationSms($patient, $plainTextPassword);
+        $this->dispatcher->sendActivationSms($patient, $activationUrl);
     }
 }

@@ -19,6 +19,7 @@ use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
@@ -36,6 +37,7 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Models\FormEntry;
+use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
@@ -48,6 +50,7 @@ class PatientProfile extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use DecryptsRouteIds;
+    use ManagesPatientPortalActivation;
 
     public string $encryptedPatientId = '';
 
@@ -67,7 +70,9 @@ class PatientProfile extends Page
 
     public bool $editingPatientInfo = false;
 
-    public bool $patientHasClinicalData = false;
+    public bool $showUnlinkBlockedModal = false;
+
+    public string $unlinkBlockedMessage = '';
 
     public string $profileForm_first_name = '';
 
@@ -247,6 +252,18 @@ class PatientProfile extends Page
         $this->assessmentsCount = FormEntry::query()
             ->where('patient_user_id', $patient->user_id)
             ->count();
+
+        $this->syncActivationSendPhoneFromPatient();
+    }
+
+    protected function resolvePatientForPortalActivation(): ?Patient
+    {
+        return $this->patient;
+    }
+
+    protected function authorizePortalActivationSend(Patient $patient): void
+    {
+        $this->authorize('update', $patient);
     }
 
     private function resolvePatientId(): int
@@ -507,9 +524,16 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
+        try {
+            app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
+        } catch (PatientHasClinicalDataException $exception) {
+            $this->unlinkBlockedMessage = $exception->getMessage();
+            $this->showUnlinkBlockedModal = true;
 
-        session()->flash('success', 'Patient removed successfully.');
+            return;
+        }
+
+        session()->flash('success', 'Patient removed from your list.');
 
         $this->redirect(PatientsList::getUrl(panel: 'physio'));
     }
@@ -519,8 +543,23 @@ class PatientProfile extends Page
         $patientId = $this->resolvePatientId();
         $this->authorizePatientOwnership($patientId);
 
-        $this->patientHasClinicalData = app(IPatientService::class)
-            ->hasClinicalData($patientId);
+        $counts = app(IPatientService::class)->describeRelationshipClinicalData($patientId);
+
+        if (! $counts->isEmpty()) {
+            $this->unlinkBlockedMessage = $counts->toBlockingMessage();
+            $this->showUnlinkBlockedModal = true;
+
+            return;
+        }
+
+        $this->showUnlinkBlockedModal = false;
+        $this->unlinkBlockedMessage = '';
+    }
+
+    public function closeUnlinkBlockedModal(): void
+    {
+        $this->showUnlinkBlockedModal = false;
+        $this->unlinkBlockedMessage = '';
     }
 
     public function resetExportForm(): void

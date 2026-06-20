@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
-use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
@@ -34,6 +36,8 @@ class AdminPatientService implements IAdminPatientService
         private readonly IAdminPatientRepository $repository,
         private readonly IPatientSearchService $patientSearchService,
         private readonly IPatientService $patientService,
+        private readonly IPatientRepository $patientRepository,
+        private readonly UnlinkPatientFromTherapistAction $unlinkPatientFromTherapistAction,
         private readonly IAuditLogService $auditLogService,
     ) {}
 
@@ -98,30 +102,16 @@ class AdminPatientService implements IAdminPatientService
         $this->forgetAdminPatientListCaches();
     }
 
-    public function deletePatient(int $userId): void
+    public function unlinkPatientRelationship(int $patientId, int $adminUserId): void
     {
-        if ($this->hasClinicalData($userId)) {
-            throw new PatientHasClinicalDataException();
-        }
-
-        $user = User::query()->find($userId);
-
-        $this->repository->deletePatient($userId);
+        $this->unlinkPatientFromTherapistAction->execute($patientId, $adminUserId, asAdmin: true);
 
         $this->forgetAdminPatientListCaches();
-
-        if ($user !== null) {
-            $this->auditLogService->log(
-                'patient.deleted',
-                $user,
-                auth()->id(),
-            );
-        }
     }
 
-    public function hasClinicalData(int $userId): bool
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
     {
-        return $this->repository->hasClinicalData($userId);
+        return $this->patientRepository->describeRelationshipClinicalData($patientId);
     }
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void
