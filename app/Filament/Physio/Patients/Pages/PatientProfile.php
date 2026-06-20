@@ -26,6 +26,7 @@ use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
@@ -321,7 +322,7 @@ class PatientProfile extends Page
         $this->profileForm_activities_work = $patient->activities_work;
         $this->profileForm_activities_devices = $patient->activities_devices;
 
-        $this->profileForm_email = '';
+        $this->profileForm_email = $user?->email ?? '';
     }
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
@@ -394,20 +395,66 @@ class PatientProfile extends Page
         return $patient;
     }
 
-    public function getCanEditPhoneProperty(): bool
+    public function canTherapistEditIdentityField(string $field): bool
     {
-        $patient = $this->patient;
+        $user = $this->patient?->user;
 
-        if ($patient === null) {
+        if ($user === null) {
             return false;
         }
 
-        return app(IPatientIdentityService::class)->isWithinTherapistPhoneGraceWindow($patient);
+        return app(IPatientIdentityService::class)->canTherapistEditIdentityField($user, $field);
     }
 
-    public function getIsPhoneGraceExpiredProperty(): bool
+    public function therapistIdentityFieldLockNotice(string $field): ?string
     {
-        return ! $this->canEditPhone;
+        $user = $this->patient?->user;
+
+        if ($user === null) {
+            return null;
+        }
+
+        return app(IPatientIdentityService::class)->therapistIdentityFieldLockNotice($user, $field);
+    }
+
+    public function getHasEditablePortalIdentityFieldsProperty(): bool
+    {
+        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
+            if ($this->canTherapistEditIdentityField($field)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function getPortalIdentitySectionLockNoticeProperty(): ?string
+    {
+        $user = $this->patient?->user;
+
+        if ($user === null) {
+            return null;
+        }
+
+        $hasLockedField = false;
+
+        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
+            if ($this->therapistIdentityFieldLockNotice($field) !== null) {
+                $hasLockedField = true;
+
+                break;
+            }
+        }
+
+        if (! $hasLockedField) {
+            return null;
+        }
+
+        if (! $this->hasEditablePortalIdentityFields) {
+            return 'Already set — only the patient or an admin can change this.';
+        }
+
+        return 'Filled fields are locked. Blank fields below can still be edited.';
     }
 
     public function getMedicationsProperty(): Collection
@@ -664,38 +711,59 @@ class PatientProfile extends Page
 
     public function savePhone(): void
     {
+        $this->savePortalIdentity();
+    }
+
+    public function savePortalIdentity(): void
+    {
         $patient = $this->patient;
         if ($patient === null) {
             abort(404);
         }
 
-        $this->authorize('update', $patient);
-
-        if (! $this->canEditPhone) {
-            abort(403);
+        $user = $patient->user;
+        if ($user === null) {
+            return;
         }
+
+        $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
         $this->normalizeOptionalInternationalPhone('phone');
+        $this->normalizeNationalityPresetForForm();
+
+        $this->assertNoLockedPortalIdentitySubmission($user);
+
+        $data = $this->buildPortalIdentitySaveData($user);
+
+        if ($this->portalIdentityDataIsEmpty($data)) {
+            $this->dispatch('portal-identity-edit-close');
+
+            return;
+        }
 
         $this->validate(
-            [
-                'profileForm.phone' => UpdatePhysioPatientProfileRequest::personalRules()['profileForm.phone'],
-            ],
+            $this->portalIdentityValidationRules($user),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
         try {
-            $this->persistPhone($patient);
+            app(UpdateSharedPatientIdentityAction::class)->execute(
+                (int) $user->id,
+                $data,
+                (int) auth()->id(),
+                UserRole::Therapist->value,
+            );
         } catch (ValidationException $exception) {
             $this->mapSharedIdentityValidationErrors($exception);
 
             return;
         }
 
-        $this->fillProfileFormFromPatient($patient->fresh(['user']));
+        $this->refreshPatientDisplayState();
 
-        $this->dispatch('notify', message: 'Phone saved successfully.');
+        $this->dispatch('notify', message: 'Portal identity saved successfully.');
+        $this->dispatch('portal-identity-edit-close');
     }
 
     public function savePatientContact(): void
@@ -1094,7 +1162,7 @@ class PatientProfile extends Page
             $dto,
             skipUserIdentity: true,
         );
-        $this->fillProfileFormFromPatient($updated);
+        $this->refreshPatientDisplayState($updated);
     }
 
     private function persistPatientContactOnly(Patient $patient): void
@@ -1107,7 +1175,23 @@ class PatientProfile extends Page
             $dto,
             skipUserIdentity: true,
         );
-        $this->fillProfileFormFromPatient($updated);
+        $this->refreshPatientDisplayState($updated);
+    }
+
+    /**
+     * Livewire memoizes {@see getPatientProperty()} for the component lifecycle.
+     * Bust that cache after any save so view-mode fields reflect the latest DB state.
+     */
+    private function refreshPatientDisplayState(?Patient $patient = null): void
+    {
+        unset($this->patient);
+
+        $fresh = $patient ?? $this->patient;
+
+        if ($fresh !== null) {
+            $fresh->loadMissing('user');
+            $this->fillProfileFormFromPatient($fresh);
+        }
     }
 
     private function mapSharedIdentityValidationErrors(ValidationException $exception): void
@@ -1128,36 +1212,135 @@ class PatientProfile extends Page
         }
     }
 
-    private function persistPhone(Patient $patient): void
+    private function buildPortalIdentitySaveData(User $user): UpdateSharedPatientIdentityData
     {
-        $user = $patient->user;
+        $nationality = $this->resolvedNationalityForSave();
 
-        if ($user === null) {
-            return;
-        }
-
-        $data = $this->buildChangedPhoneData($user);
-
-        if ($data->phone === null) {
-            return;
-        }
-
-        app(UpdateSharedPatientIdentityAction::class)->execute(
-            (int) $user->id,
-            $data,
-            (int) auth()->id(),
-            UserRole::Therapist->value,
-            therapistPatientRecordId: (int) $patient->id,
+        return new UpdateSharedPatientIdentityData(
+            firstName: $this->portalFieldPayload($user, 'first_name', (string) ($this->profileForm_first_name ?? '')),
+            lastName: $this->portalFieldPayload($user, 'last_name', (string) ($this->profileForm_last_name ?? '')),
+            middleName: $this->portalFieldPayload($user, 'middle_name', (string) ($this->profileForm_middle_name ?? '')),
+            dateOfBirth: $this->portalFieldPayload($user, 'date_of_birth', (string) ($this->profileForm_date_of_birth ?? '')),
+            gender: $this->portalFieldPayload($user, 'gender', strtolower((string) ($this->profileForm_gender ?? ''))),
+            phone: $this->portalFieldPayload($user, 'phone', (string) ($this->profileForm_phone ?? '')),
+            email: $this->portalFieldPayload($user, 'email', (string) ($this->profileForm_email ?? '')),
+            nationality: $this->portalFieldPayload($user, 'nationality', $nationality),
+            bloodType: $this->portalFieldPayload($user, 'blood_type', (string) ($this->form_blood_type ?? '')),
+            address: $this->portalFieldPayload($user, 'address', (string) ($this->profileForm_address ?? '')),
         );
     }
 
-    private function buildChangedPhoneData(User $user): UpdateSharedPatientIdentityData
+    private function portalFieldPayload(User $user, string $field, string $submitted): ?string
     {
-        return new UpdateSharedPatientIdentityData(
-            phone: $this->sharedFieldChanged($user->phone, (string) ($this->profileForm_phone ?? ''))
-                ? (string) ($this->profileForm_phone ?? '')
-                : null,
+        if (! $this->canTherapistEditIdentityField($field)) {
+            return null;
+        }
+
+        return $this->portalFieldWouldChange($user, $field, $submitted)
+            ? $submitted
+            : null;
+    }
+
+    private function portalFieldWouldChange(User $user, string $field, string $submitted): bool
+    {
+        $original = match ($field) {
+            'date_of_birth' => $user->date_of_birth?->format('Y-m-d') ?? '',
+            'nationality' => (string) ($user->nationality ?? ''),
+            default => (string) ($user->{$field} ?? ''),
+        };
+
+        if ($field === 'nationality') {
+            $submitted = $this->resolvedNationalityForSave();
+        }
+
+        return $this->sharedFieldChanged($original !== '' ? $original : null, $submitted);
+    }
+
+    private function assertNoLockedPortalIdentitySubmission(User $user): void
+    {
+        $submittedByField = [
+            'first_name' => (string) ($this->profileForm_first_name ?? ''),
+            'last_name' => (string) ($this->profileForm_last_name ?? ''),
+            'middle_name' => (string) ($this->profileForm_middle_name ?? ''),
+            'date_of_birth' => (string) ($this->profileForm_date_of_birth ?? ''),
+            'gender' => strtolower((string) ($this->profileForm_gender ?? '')),
+            'phone' => (string) ($this->profileForm_phone ?? ''),
+            'email' => (string) ($this->profileForm_email ?? ''),
+            'nationality' => $this->resolvedNationalityForSave(),
+            'blood_type' => (string) ($this->form_blood_type ?? ''),
+            'address' => (string) ($this->profileForm_address ?? ''),
+        ];
+
+        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
+            if (! $this->portalFieldWouldChange($user, $field, $submittedByField[$field])) {
+                continue;
+            }
+
+            if (! $this->canTherapistEditIdentityField($field)) {
+                abort(403);
+            }
+        }
+    }
+
+    private function resolvedNationalityForSave(): string
+    {
+        $nationality = $this->profileForm_nationality ?? '';
+
+        if ($nationality === 'Other') {
+            return trim($this->profileForm_nationality_other);
+        }
+
+        return trim((string) $nationality);
+    }
+
+    private function portalIdentityDataIsEmpty(UpdateSharedPatientIdentityData $data): bool
+    {
+        return $data->firstName === null
+            && $data->lastName === null
+            && $data->middleName === null
+            && $data->dateOfBirth === null
+            && $data->gender === null
+            && $data->phone === null
+            && $data->email === null
+            && $data->nationality === null
+            && $data->bloodType === null
+            && $data->address === null;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function portalIdentityValidationRules(User $user): array
+    {
+        $allRules = array_merge(
+            UpdatePhysioPatientProfileRequest::userIdentityRules(),
+            UpdatePhysioPatientProfileRequest::portalPatientIdentityRules(),
         );
+
+        $rules = [];
+
+        foreach ($allRules as $key => $rule) {
+            $field = match ($key) {
+                'profileForm.first_name' => 'first_name',
+                'profileForm.middle_name' => 'middle_name',
+                'profileForm.last_name' => 'last_name',
+                'profileForm.date_of_birth' => 'date_of_birth',
+                'profileForm.gender' => 'gender',
+                'profileForm.phone' => 'phone',
+                'profileForm.email' => 'email',
+                'profileForm.nationality' => 'nationality',
+                'profileForm.nationality_other' => 'nationality',
+                'profileForm.address' => 'address',
+                'form_blood_type' => 'blood_type',
+                default => null,
+            };
+
+            if ($field !== null && $this->canTherapistEditIdentityField($field)) {
+                $rules[$key] = $rule;
+            }
+        }
+
+        return $rules;
     }
 
     private function preserveLockedUserIdentityInDto(

@@ -355,7 +355,7 @@
                                 <div class="patient-detail__kv-row">
                                     <dt class="patient-detail__kv-label">Portal access</dt>
                                     <dd class="patient-detail__kv-value">
-                                        @if ($account['account_activated'])
+                                        @if ($account['has_claimed_account'])
                                             <span class="admin-dashboard__badge admin-dashboard__badge--success">Active</span>
                                         @elseif ($account['portal_enabled_at'] !== null)
                                             <span class="admin-dashboard__badge admin-dashboard__badge--warning">Activation pending</span>
@@ -397,7 +397,7 @@
                                     </button>
                                 @endif
                                 {{-- ── Portal Access actions ─────────────────────────── --}}
-                                @if (! $account['account_activated'])
+                                @if (! $account['has_claimed_account'])
                                     @if (! $account['has_phone'])
                                         <p class="patient-detail__portal-notice">
                                             No phone on file — add a guardian or phone number to enable portal access.

@@ -60,7 +60,6 @@ class AdminCreatePatientAction
                     'password' => Str::password(40),
                     'role' => UserRole::Patient,
                     'is_active' => true,
-                    'account_activated' => false,
                 ]);
             }
 
@@ -192,7 +191,7 @@ class AdminCreatePatientAction
             return PatientReportsAccessStatus::Approved;
         }
 
-        if ((bool) $patientUser->account_activated) {
+        if ($patientUser->hasClaimedAccount()) {
             return PatientReportsAccessStatus::Pending;
         }
 

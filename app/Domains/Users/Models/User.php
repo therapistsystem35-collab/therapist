@@ -55,9 +55,8 @@ class User extends Authenticatable implements FilamentUser, HasName
         'password',
         'role',
         'is_active',
-        'account_activated',
-        'activated_at',
         'portal_enabled_at',
+        'account_claimed_at',
         'is_temporary_password',
         'login_attempts',
         'last_login_at',
@@ -88,9 +87,8 @@ class User extends Authenticatable implements FilamentUser, HasName
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
-            'account_activated' => 'boolean',
-            'activated_at' => 'datetime',
             'portal_enabled_at' => 'datetime',
+            'account_claimed_at' => 'datetime',
             'is_temporary_password' => 'boolean',
             'otp_expires_at' => 'datetime',
             'otp_attempts' => 'integer',
@@ -140,6 +138,11 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function isPatient(): bool
     {
         return $this->role === UserRole::Patient;
+    }
+
+    public function hasClaimedAccount(): bool
+    {
+        return $this->account_claimed_at !== null;
     }
 
     /**

@@ -74,7 +74,7 @@ final class PatientPortalService implements IPatientPortalService
         }
 
         // Idempotent — do not re-stamp if patient has already logged in.
-        if ((bool) $user->account_activated) {
+        if ($user->hasClaimedAccount()) {
             return;
         }
 
@@ -102,7 +102,7 @@ final class PatientPortalService implements IPatientPortalService
         }
 
         // Only callable when portal is not yet activated.
-        if ((bool) $user->account_activated) {
+        if ($user->hasClaimedAccount()) {
             return;
         }
 

@@ -32,7 +32,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
             ->and($guardianUser->last_name)->toBe('Haddad')
             ->and($guardianUser->phone)->toBe('+96178110001')
             ->and($guardianUser->role)->toBe(UserRole::Patient)
-            ->and($guardianUser->account_activated)->toBeFalse()
+            ->and($guardianUser->account_claimed_at)->toBeNull()
             ->and($link->relationship)->toBe('mother')
             ->and(Patient::query()->where('user_id', $guardianUser->id)->exists())->toBeFalse();
 

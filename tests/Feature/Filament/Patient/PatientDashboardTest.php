@@ -350,7 +350,7 @@ describe('account status stat reflects reports_access_status', function (): void
     });
 
     it('shows Pending approval for pending status', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true, 'account_activated' => true]);
+        $patientUser = User::factory()->patient()->create(['is_active' => true, 'account_claimed_at' => now()]);
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
@@ -552,7 +552,7 @@ describe('Reports::pendingCountdown ownership guard', function (): void {
     });
 
     it('returns a countdown label for the users own pending patient', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true, 'account_activated' => true]);
+        $patientUser = User::factory()->patient()->create(['is_active' => true, 'account_claimed_at' => now()]);
         ['profile' => $profile] = dashboardTherapist();
 
         $patient = Patient::factory()->create([

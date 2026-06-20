@@ -31,8 +31,7 @@ class PatientSeeder extends Seeder
                 'password'          => 'password',
                 'role'              => 'patient',
                 'is_active'         => true,
-                'account_activated' => true,
-                'activated_at'      => now(),
+                'account_claimed_at' => now(),
             ],
         );
 

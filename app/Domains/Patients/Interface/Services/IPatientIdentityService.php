@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Interface\Services;
 
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 
 interface IPatientIdentityService
@@ -15,8 +14,11 @@ interface IPatientIdentityService
         UpdateSharedPatientIdentityData $data,
         int $actorUserId,
         string $actorRole,
-        ?int $therapistPatientRecordId = null,
     ): User;
 
-    public function isWithinTherapistPhoneGraceWindow(Patient $patient): bool;
+    public function isSharedIdentityFieldBlank(User $user, string $field): bool;
+
+    public function canTherapistEditIdentityField(User $user, string $field): bool;
+
+    public function therapistIdentityFieldLockNotice(User $user, string $field): ?string;
 }

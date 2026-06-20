@@ -229,7 +229,7 @@ class Profile extends Page
             return;
         }
 
-        $this->fillFormFromSelection();
+        $this->refreshIdentityFormFromDb();
 
         Notification::make()
             ->title('Profile updated successfully.')
@@ -286,6 +286,20 @@ class Profile extends Page
             $user->blood_type,
             $user->address,
         );
+    }
+
+    /**
+     * #[Computed] patient/user collections are request-cached by Livewire.
+     * Reload from DB after identity saves so the form and display stay in sync.
+     */
+    private function refreshIdentityFormFromDb(): void
+    {
+        unset($this->visiblePatients);
+        unset($this->selectedPatient);
+        unset($this->selectedTargetUser);
+        unset($this->identityTargets);
+
+        $this->fillFormFromSelection();
     }
 
     private function fillFormFromUser(User $user): void

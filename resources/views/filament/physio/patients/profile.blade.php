@@ -272,119 +272,40 @@
             <div id="section-patient-info" class="pp-card">
                 @php
                     $portalUser = $patient->user;
-                    $portalActivated = (bool) ($portalUser?->account_activated);
+                    $portalActivated = $portalUser?->hasClaimedAccount() ?? false;
                     $portalEnabled = $portalUser?->portal_enabled_at !== null;
                 @endphp
 
                 <div class="pp-card-head">
-                    <p class="pp-section-label">Identity &amp; Contact</p>
-                    <div style="display:flex;align-items:center;gap:10px;">
-                        @if ($portalActivated)
-                            <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
-                                <span class="pp-portal-badge__dot"></span>
-                                Portal active
-                            </span>
-                        @elseif ($portalEnabled)
-                            <span class="pp-portal-badge pp-portal-badge--pending" title="Activation SMS sent, awaiting first login">
-                                <span class="pp-portal-badge__dot"></span>
-                                Activation pending
-                            </span>
-                        @else
-                            <span class="pp-portal-badge pp-portal-badge--inactive" title="Portal access not yet enabled">
-                                Portal not activated
-                            </span>
-                        @endif
+                    <div>
+                        <p class="pp-section-label">Identity &amp; Contact</p>
+                        <p class="pp-section-sub">Portal profile and emergency contact</p>
                     </div>
+                    @if ($portalActivated)
+                        <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
+                            <span class="pp-portal-badge__dot"></span>
+                            Portal active
+                        </span>
+                    @elseif ($portalEnabled)
+                        <span class="pp-portal-badge pp-portal-badge--pending" title="Activation SMS sent, awaiting first login">
+                            <span class="pp-portal-badge__dot"></span>
+                            Activation pending
+                        </span>
+                    @else
+                        <span class="pp-portal-badge pp-portal-badge--inactive" title="Portal access not yet enabled">
+                            Portal not activated
+                        </span>
+                    @endif
                 </div>
 
                 {{-- ── A1. Portal identity (`users` fields) ── --}}
-                <div id="section-user-identity"
-                     x-data="{ editingPhone: false }"
-                     x-on:notify.window="if ($event.detail.message === 'Phone saved successfully.') editingPhone = false">
-
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-                        <p class="pp-section-label" style="margin:0;">Portal identity</p>
-                        @if ($this->canEditPhone)
-                            <button type="button" class="pp-btn-edit" x-show="!editingPhone" x-on:click="editingPhone = true">
-                                <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit phone
-                            </button>
-                        @endif
-                    </div>
-
-                    <p class="pp-notice" style="margin-bottom:16px;">Identity and contact details can only be set at creation. Contact an admin for corrections.</p>
-
-                    <div class="pp-grid-2">
-                        <div>
-                            <p class="pp-field-label">First name</p>
-                            <p class="{{ $patient->user?->first_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->first_name ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Last name</p>
-                            <p class="{{ $patient->user?->last_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->last_name ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Middle name</p>
-                            <p class="{{ $patient->user?->middle_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->middle_name ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Nationality</p>
-                            <p class="{{ ($natDisplay ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Gender</p>
-                            <p class="{{ $genderFull ? 'pp-field-value' : 'pp-field-empty' }}">{{ $genderFull ?? '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Blood type</p>
-                            <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Date of birth</p>
-                            <p class="{{ $patient->user?->date_of_birth ? 'pp-field-value' : 'pp-field-empty' }}">
-                                @if ($patient->user?->date_of_birth)
-                                    {{ $patient->user->date_of_birth->format('M d, Y') }}@if($ageYrs) &middot; {{ $ageYrs }}@endif
-                                @else
-                                    —
-                                @endif
-                            </p>
-                        </div>
-                        @if ($patient->user?->email)
-                            <div>
-                                <p class="pp-field-label">Email</p>
-                                <p class="pp-field-value">{{ $patient->user->email }}</p>
-                            </div>
-                        @endif
-                        <div>
-                            <p class="pp-field-label">Tel.</p>
-                            <div x-show="!editingPhone">
-                                <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
-                                @if ($this->isPhoneGraceExpired)
-                                    <p class="pp-notice" style="margin-top:8px;">Phone number can only be edited within 2 hours of patient creation. Contact an admin to correct it.</p>
-                                @endif
-                            </div>
-                            @if ($this->canEditPhone)
-                                <div x-show="editingPhone" x-cloak>
-                                    <label class="pp-inp-label" for="pi-phone">Tel. <span style="color:#dc2626;">*</span></label>
-                                    <input id="pi-phone" type="tel" class="pp-inp" wire:model="profileForm_phone" placeholder="+961…">
-                                    @error('profileForm.phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                                </div>
-                            @endif
-                        </div>
-                        <div style="grid-column:1/-1;">
-                            <p class="pp-field-label">Address <span style="font-size:10px;font-weight:400;color:#d1d5db;">(Town · District / Caza · Street · Building · Floor)</span></p>
-                            <p class="{{ ($portalContact['address'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $portalContact['address'] ?: '—' }}</p>
-                        </div>
-                    </div>
-
-                    @if ($this->canEditPhone)
-                        <div class="pp-form-actions" x-show="editingPhone" x-cloak>
-                            <button type="button" class="pp-btn-cancel" x-on:click="editingPhone = false; $wire.cancelPatientInfo()">Cancel</button>
-                            <button type="button" class="pp-btn-primary" wire:click="savePhone" wire:loading.attr="disabled" wire:target="savePhone">
-                                <x-loading.busy-button wire-target="savePhone" idle-label="Save phone" busy-label="Saving…" />
-                            </button>
-                        </div>
-                    @endif
-                </div>
+                @include('filament.physio.patients._portal-identity-fields', [
+                    'patient' => $patient,
+                    'portalContact' => $portalContact,
+                    'natDisplay' => $natDisplay,
+                    'genderFull' => $genderFull,
+                    'ageYrs' => $ageYrs,
+                ])
 
                 <hr class="pp-divider" style="margin:22px 0 18px;">
 
@@ -576,7 +497,7 @@
                             <div>
                                 <label class="pp-inp-label">Patient email</label>
                                 <p class="pp-field-empty" style="padding:9px 0 2px;">—</p>
-                                <p class="pp-notice">Email can only be set at creation or by the patient or admin.</p>
+                                <p class="pp-notice">Set email in Portal identity above, or by the patient or admin.</p>
                             </div>
                         @endif
                     </div>

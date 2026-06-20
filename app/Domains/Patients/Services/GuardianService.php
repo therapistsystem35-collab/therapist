@@ -48,7 +48,6 @@ class GuardianService implements IGuardianService
             'password' => Str::password(40),
             'role' => UserRole::Patient,
             'is_active' => true,
-            'account_activated' => false,
         ]);
 
         return new GuardianResolutionData(

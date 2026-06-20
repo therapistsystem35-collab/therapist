@@ -280,7 +280,7 @@ class PatientDetail extends Page
                 'portal_access' => 'Not yet activated',
                 'created_by' => $createdByName !== '' ? $createdByName : null,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
-                'account_activated' => (bool) ($user?->account_activated),
+                'has_claimed_account' => $user?->hasClaimedAccount() ?? false,
                 'portal_enabled_at' => $user?->portal_enabled_at,
                 'has_phone' => $this->resolvePatientHasPhone($user),
             ],

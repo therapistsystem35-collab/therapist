@@ -40,11 +40,11 @@ it('does not deactivate the user account when unlinking', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
-    User::query()->where('id', $patient->user_id)->update(['account_activated' => true]);
+    User::query()->where('id', $patient->user_id)->update(['account_claimed_at' => now()]);
 
     app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
 
-    expect((bool) User::query()->find($patient->user_id)?->account_activated)->toBeTrue();
+    expect(User::query()->find($patient->user_id)?->hasClaimedAccount())->toBeTrue();
 });
 
 it('keeps other therapists pivot rows intact when one therapist unlinks', function (): void {

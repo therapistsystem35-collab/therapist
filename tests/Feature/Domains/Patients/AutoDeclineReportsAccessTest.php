@@ -28,7 +28,7 @@ function makeDeclineTherapist(): array
 function makePendingPatient(?string $pendingSince = null): array
 {
     ['profile' => $profile] = makeDeclineTherapist();
-    $patientUser = User::factory()->patient()->create(['account_activated' => true]);
+    $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
         'therapist_id' => $profile->id,
@@ -119,7 +119,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
         // First therapist creates the patient (first relationship → approved, no pending_since).
         ['user' => $t1User, 'profile' => $p1] = makeDeclineTherapist();
         $patientUser = User::factory()->patient()->create([
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
 
         $dto1 = new CreatePatientData(
@@ -158,7 +158,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
 
     it('pending_since is null for the first-therapist relationship (approved status)', function (): void {
         ['user' => $t1User, 'profile' => $p1] = makeDeclineTherapist();
-        $patientUser = User::factory()->patient()->create(['account_activated' => false]);
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
 
         $dto = new CreatePatientData(
             therapistUserId: (int) $t1User->id,

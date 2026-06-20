@@ -465,7 +465,7 @@ describe('§5 is_temporary_password cannot be toggled from client-facing pages e
 
 describe('§5 resend activation rate limit cannot be bypassed by varying patient id', function (): void {
     it('rate limits by patient user id regardless of which patients row triggers resend', function (): void {
-        $patientUser = User::factory()->patient()->create(['account_activated' => false]);
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
         ['profile' => $p1] = securityTherapist();
         ['profile' => $p2] = securityTherapist();
 

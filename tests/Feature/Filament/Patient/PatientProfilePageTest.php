@@ -106,6 +106,19 @@ describe('Profile save', function (): void {
         expect($log)->not->toBeNull();
     });
 
+    it('reflects saved middle name in the form immediately after profile save', function (): void {
+        ['patientUser' => $patientUser] = profilePatientContext();
+        $patientUser->update(['middle_name' => null]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Profile::class)
+            ->set('middleName', 'ali')
+            ->call('saveProfile')
+            ->assertHasNoErrors()
+            ->assertSet('middleName', 'ali');
+    });
+
     it('loads portal contact fields from the users row', function (): void {
         $therapistUser = User::factory()->therapist()->create();
         $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);

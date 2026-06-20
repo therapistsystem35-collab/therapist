@@ -51,7 +51,6 @@ function makePatientForPortal(?string $phone = null): array
     $patientPhone = $phone ?? fake()->unique()->e164PhoneNumber();
     $patientUser = User::factory()->patient()->create([
         'phone' => $patientPhone,
-        'account_activated' => false,
     ]);
 
     $patient = Patient::factory()->create([
@@ -373,7 +372,7 @@ describe('IPatientPortalService::enablePortalAccess', function (): void {
 
     it('is idempotent when account is already activated', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
-        $patientUser->forceFill(['account_activated' => true])->save();
+        $patientUser->forceFill(['account_claimed_at' => now()])->save();
         $admin = makeAdminPortalUser();
 
         app(IPatientPortalService::class)->enablePortalAccess((int) $patient->id, (int) $admin->id);
@@ -433,7 +432,7 @@ describe('IPatientPortalService::resendActivation', function (): void {
 
     it('is a no-op when account is already activated', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
-        $patientUser->forceFill(['account_activated' => true])->save();
+        $patientUser->forceFill(['account_claimed_at' => now()])->save();
         $admin = makeAdminPortalUser();
 
         $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
@@ -567,7 +566,7 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
 
     it('shows "Activation pending" badge when portal enabled but not yet activated', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
-        $patientUser->forceFill(['portal_enabled_at' => now(), 'account_activated' => false])->save();
+        $patientUser->forceFill(['portal_enabled_at' => now()])->save();
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
@@ -577,13 +576,13 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
 
     it('shows "Portal active" badge when account is activated', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
-        $patientUser->forceFill(['portal_enabled_at' => now(), 'account_activated' => true])->save();
+        $patientUser->forceFill(['portal_enabled_at' => now(), 'account_claimed_at' => now()])->save();
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
             ->assertSee('Portal active')
-            ->assertSee('Identity and contact details can only be set at creation');
+            ->assertDontSee('Identity and contact details can only be set at creation');
     });
 
     it('has no action buttons on the therapist profile page under any state', function (): void {
@@ -598,29 +597,33 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Patient first login — account_activated flip
+// Patient first login — account_claimed_at stamp
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Patient first login — account_activated flip', function (): void {
-    it('flips account_activated to true on first successful login', function (): void {
-        $patientUser = User::factory()->patient()->create(['account_activated' => false]);
+function invokeClaimPortalAccountOnFirstLogin(User $user, \Illuminate\Http\Request $request): void
+{
+    $loginResponse = new LoginResponse;
+    $ref = new \ReflectionMethod(LoginResponse::class, 'claimPortalAccountOnFirstLogin');
+    $ref->setAccessible(true);
+    $ref->invoke($loginResponse, $user, $request);
+}
 
-        $loginResponse = new LoginResponse;
+describe('Patient first login — account_claimed_at stamp', function (): void {
+    it('stamps account_claimed_at on first successful login', function (): void {
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
+
         $request = \Illuminate\Http\Request::create('/login', 'POST');
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        $ref = new \ReflectionMethod(LoginResponse::class, 'activatePatientOnFirstLogin');
-        $ref->setAccessible(true);
-        $ref->invoke($loginResponse, $patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
 
         $patientUser->refresh();
-        expect((bool) $patientUser->account_activated)->toBeTrue();
-        expect($patientUser->activated_at)->not->toBeNull();
+        expect($patientUser->account_claimed_at)->not->toBeNull();
     });
 
     it('flips not_applicable → pending for non-first therapist relationships on first login', function (): void {
-        $patientUser = User::factory()->patient()->create(['account_activated' => false]);
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
 
         ['profile' => $p1] = makeTherapistForPortalTests();
         ['profile' => $p2] = makeTherapistForPortalTests();
@@ -637,14 +640,11 @@ describe('Patient first login — account_activated flip', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 
-        $loginResponse = new LoginResponse;
         $request = \Illuminate\Http\Request::create('/login', 'POST');
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        $ref = new \ReflectionMethod(LoginResponse::class, 'activatePatientOnFirstLogin');
-        $ref->setAccessible(true);
-        $ref->invoke($loginResponse, $patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
 
         $firstPatient->refresh();
         $secondPatient->refresh();
@@ -654,16 +654,13 @@ describe('Patient first login — account_activated flip', function (): void {
     });
 
     it('writes patient.portal_activated audit event on first login', function (): void {
-        $patientUser = User::factory()->patient()->create(['account_activated' => false]);
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
 
-        $loginResponse = new LoginResponse;
         $request = \Illuminate\Http\Request::create('/login', 'POST');
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        $ref = new \ReflectionMethod(LoginResponse::class, 'activatePatientOnFirstLogin');
-        $ref->setAccessible(true);
-        $ref->invoke($loginResponse, $patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_activated')
@@ -674,18 +671,15 @@ describe('Patient first login — account_activated flip', function (): void {
 
     it('flashes portal_welcome when is_temporary_password is true on first login', function (): void {
         $patientUser = User::factory()->patient()->create([
-            'account_activated' => false,
+            'account_claimed_at' => null,
             'is_temporary_password' => true,
         ]);
 
-        $loginResponse = new LoginResponse;
         $request = \Illuminate\Http\Request::create('/login', 'POST');
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        $ref = new \ReflectionMethod(LoginResponse::class, 'activatePatientOnFirstLogin');
-        $ref->setAccessible(true);
-        $ref->invoke($loginResponse, $patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
 
         expect($request->session()->get('portal_welcome'))->toContain('temporary password');
     });
