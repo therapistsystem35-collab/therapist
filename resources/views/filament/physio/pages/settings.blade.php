@@ -1,6 +1,5 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
-    @include('filament.shared.loading-assets')
 
     <style>
         .stg-bar-track {

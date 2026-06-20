@@ -15,7 +15,6 @@ use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
 use Illuminate\Support\Facades\Event;
-use LogicException;
 
 class SubscriptionPlanService implements ISubscriptionPlanService
 {
@@ -25,10 +24,7 @@ class SubscriptionPlanService implements ISubscriptionPlanService
 
     public function createPlan(CreateSubscriptionPlanDTO $dto): SubscriptionPlan
     {
-        $data = $dto->toArray();
-        $data['sort_order'] = $this->resolvedSortOrder($dto->sortOrder, null);
-
-        $plan = $this->planRepository->create($data);
+        $plan = $this->planRepository->create($dto->toArray());
 
         Event::dispatch(new SubscriptionPlanCreated($plan));
 
@@ -41,10 +37,7 @@ class SubscriptionPlanService implements ISubscriptionPlanService
 
         $previousSnapshot = SubscriptionPlanAuditSerializer::serialize($plan);
 
-        $data = $dto->toArray();
-        $data['sort_order'] = $this->resolvedSortOrder($dto->sortOrder, $planId);
-
-        $updated = $this->planRepository->update($plan, $data);
+        $updated = $this->planRepository->update($plan, $dto->toArray());
 
         Event::dispatch(new SubscriptionPlanUpdated(
             (int) $updated->getKey(),
@@ -69,32 +62,5 @@ class SubscriptionPlanService implements ISubscriptionPlanService
         $this->planRepository->delete($plan);
 
         Event::dispatch(new SubscriptionPlanDeleted($id, $snapshot));
-    }
-
-    /**
-     * If the requested sort order is already used by another plan, assign the
-     * smallest integer in [0, max] that is unused.
-     *
-     * @param  ?int  $excludeSubscriptionPlanId  Plan being updated (ignored when counting occupancy).
-     */
-    private function resolvedSortOrder(int $requestedSortOrder, ?int $excludeSubscriptionPlanId): int
-    {
-        $max = (int) config('subscriptions.plan_sort_order_max', 99);
-        $requestedSortOrder = max(0, min($requestedSortOrder, $max));
-
-        $occupied = $this->planRepository->occupiedSortOrders($excludeSubscriptionPlanId);
-        $occupiedLookup = array_fill_keys($occupied, true);
-
-        if (! isset($occupiedLookup[$requestedSortOrder])) {
-            return $requestedSortOrder;
-        }
-
-        for ($slot = 0; $slot <= $max; $slot++) {
-            if (! isset($occupiedLookup[$slot])) {
-                return $slot;
-            }
-        }
-
-        throw new LogicException('No available subscription plan sort_order slots.');
     }
 }

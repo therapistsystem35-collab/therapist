@@ -1,12 +1,14 @@
 @php
+    use App\Domains\Users\Enums\UserRole;
     use App\Filament\Admin\Pages\SystemSettings;
     use Illuminate\Support\Str;
 
     $user = filament()->auth()->user();
     $roleLabel = $user
-        ? ($user->role === 'admin'
-            ? 'Administrator'
-            : Str::of($user->role ?? '')->headline()->toString())
+        ? match ($user->role) {
+            UserRole::Admin => 'Administrator',
+            default => Str::of($user->role->value)->headline()->toString(),
+        }
         : null;
 @endphp
 

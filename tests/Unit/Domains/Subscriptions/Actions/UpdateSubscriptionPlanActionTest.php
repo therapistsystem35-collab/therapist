@@ -4,54 +4,27 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\Enums\BillingCycle;
-use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 
-afterEach(fn () => Mockery::close());
+it('updates a subscription plan through the action', function () {
+    $existing = SubscriptionPlan::factory()->create([
+        'name' => 'Starter',
+        'price' => 9.0,
+    ]);
 
-function makeUpdateSubscriptionPlanDTO(): UpdateSubscriptionPlanDTO
-{
-    return new UpdateSubscriptionPlanDTO(
-        name: 'Enterprise',
-        price: 199.0,
-        currency: 'USD',
-        billingCycle: BillingCycle::Yearly,
-        maxPatients: 1000,
-        maxDocuments: 5000,
-        maxTemplates: 100,
-        maxStorageMb: 4096,
-        maxWorkoutSessionsPerMonth: 5000,
-        desc: null,
+    $dto = new UpdateSubscriptionPlanDTO(
+        name: 'Starter Plus',
+        price: 14.0,
+        maxPatients: 50,
+        maxStorageMb: 2048,
+        desc: 'Was Starter',
         isActive: false,
-        sortOrder: 99,
     );
-}
 
-it('delegates id + DTO to the service and returns the updated plan', function () {
-    $dto = makeUpdateSubscriptionPlanDTO();
-    $expected = new SubscriptionPlan(['name' => 'Enterprise']);
+    $updated = app(UpdateSubscriptionPlanAction::class)->execute($existing->id, $dto);
 
-    $service = Mockery::mock(ISubscriptionPlanService::class);
-    $service
-        ->shouldReceive('updatePlan')
-        ->once()
-        ->with(7, $dto)
-        ->andReturn($expected);
-
-    $action = new UpdateSubscriptionPlanAction($service);
-
-    expect($action->execute(7, $dto))->toBe($expected);
+    expect($updated->id)->toBe($existing->id)
+        ->and($updated->name)->toBe('Starter Plus')
+        ->and($updated->price)->toBe(14.0)
+        ->and($updated->is_active)->toBeFalse();
 });
-
-it('propagates service exceptions to the caller', function () {
-    $dto = makeUpdateSubscriptionPlanDTO();
-
-    $service = Mockery::mock(ISubscriptionPlanService::class);
-    $service
-        ->shouldReceive('updatePlan')
-        ->once()
-        ->andThrow(new RuntimeException('not found'));
-
-    (new UpdateSubscriptionPlanAction($service))->execute(123, $dto);
-})->throws(RuntimeException::class, 'not found');

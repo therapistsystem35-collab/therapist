@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Admin\Pages;
 
 use BackedEnum;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 class Billing extends Page
@@ -16,7 +19,15 @@ class Billing extends Page
 
     protected static ?string $title = 'Billing';
 
-    protected ?string $subheading = 'Review invoices, payments, and revenue reporting.';
-
     protected static ?int $navigationSort = 21;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
 }

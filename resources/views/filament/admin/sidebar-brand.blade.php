@@ -1,7 +1,7 @@
 <div
-    x-show="$store.sidebar.isOpen"
-    x-transition.opacity.duration.150ms
     class="admin-sidebar-brand"
+    x-show="$store.sidebar.isOpen"
+    x-cloak
 >
     <div class="admin-sidebar-brand-inner">
         <img

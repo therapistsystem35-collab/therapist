@@ -10,9 +10,7 @@
     <form
         id="sp-edit-form"
         wire:ignore.self
-        x-on:submit.prevent="
-            submitEditPlan($el)
-        "
+        x-on:submit.prevent="submitEditPlan($el)"
     >
         <fieldset class="tm-form-body" x-bind:disabled="planEditSubmitting">
             @include('filament.admin.pages.partials.subscription-plan-edit-form-fields-alpine', [
@@ -34,8 +32,7 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="planEditSubmitting"
             >
-                <span x-show="! planEditSubmitting">Save changes</span>
-                <span x-show="planEditSubmitting" x-cloak>Saving…</span>
+                <x-loading.busy-button alpine-busy="planEditSubmitting" idle-label="Save changes" busy-label="Saving…" />
             </button>
         </div>
     </form>

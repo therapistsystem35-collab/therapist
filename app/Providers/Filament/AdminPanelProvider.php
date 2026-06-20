@@ -59,17 +59,9 @@ class AdminPanelProvider extends PanelProvider
                 FilamentRedirectToLogin::class,
                 EnsureUserIsAdmin::class,
             ])
-            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render(), 'admin')
-            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-assets')->render(), 'admin')
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_LOGO_AFTER,
-                fn (): string => view('filament.admin.sidebar-brand')->render(),
-                'admin',
-            )
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_FOOTER,
-                fn (): string => view('filament.admin.sidebar-footer')->render(),
-                'admin',
-            );
+            ->spa()
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render());
     }
 }
