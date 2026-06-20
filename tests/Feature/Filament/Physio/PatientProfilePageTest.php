@@ -400,3 +400,40 @@ describe('Physio PatientProfile — portal identity field locks', function (): v
             ->and($patientUser->fresh()->first_name)->toBe($patientUser->first_name);
     });
 });
+
+describe('Physio PatientProfile — reports file access status', function (): void {
+    it('shows declined files access status and a resend button when the patient has claimed their account', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill([
+            'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Declined->value,
+        ])->save();
+        $patient->user->forceFill(['account_claimed_at' => now()])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSee('Files access: Declined')
+            ->assertSee('Resend access request')
+            ->call('resendReportsAccessRequest')
+            ->assertSee('Files access: Pending');
+
+        expect($patient->fresh()->reports_access_status)->toBe(\App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending);
+    });
+
+    it('shows accepted files access status without a resend button when approved', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill([
+            'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved->value,
+        ])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSee('Files access: Accepted')
+            ->assertDontSee('Resend access request');
+    });
+});

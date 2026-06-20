@@ -44,4 +44,16 @@ interface IPatientPortalService
      * @return bool true when an SMS was dispatched, false when skipped (target already logged in)
      */
     public function sendActivationLink(int $patientId, string $phone, int $actorUserId): bool;
+
+    /**
+     * Flip not_applicable → pending for any claimed clinical user visible to this portal viewer.
+     */
+    public function promoteNotApplicableReportsAccessForPortalViewer(int $viewerUserId): void;
+
+    /**
+     * Re-open a declined reports-access request as pending (therapist-initiated).
+     *
+     * @return bool true when status moved to pending
+     */
+    public function resendReportsAccessRequest(int $patientId, int $therapistUserId): bool;
 }

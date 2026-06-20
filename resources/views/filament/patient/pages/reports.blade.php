@@ -1,28 +1,54 @@
 <x-filament::page>
     <link
-        href="{{ asset('css/filament/Patient/Pages/dashboard.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/dashboard.css')) ? filemtime(public_path('css/filament/Patient/Pages/dashboard.css')) : 1 }}"
-        rel="stylesheet"
-    >
-    <link
         href="{{ asset('css/filament/Patient/Pages/reports.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/reports.css')) ? filemtime(public_path('css/filament/Patient/Pages/reports.css')) : 1 }}"
         rel="stylesheet"
     >
 
     @php
-        $pendingPatients  = $this->pendingPatients;
-        $approvedPatients = $this->approvedPatients;
-        $declinedPatients = $this->declinedPatients;
+        $visiblePatients  = $this->visiblePatients;
+        $displayablePatients = $this->displayablePatients;
+        $isGuardian       = $this->isViewingAsGuardian;
+        $guardedName      = $this->guardedFirstName;
+        $pendingCareTeamNotices = $this->pendingCareTeamNotices;
 
-        $relationshipCards = $pendingPatients
-            ->map(static fn ($patient): array => ['patient' => $patient])
-            ->concat($approvedPatients->map(static fn ($patient): array => ['patient' => $patient]))
-            ->concat($declinedPatients->map(static fn ($patient): array => ['patient' => $patient]))
-            ->values();
-
-        $hasAnyVisible = $relationshipCards->isNotEmpty();
-        $pendingCount  = $pendingPatients->count();
-        $approvedCount = $approvedPatients->count();
+        $hasAnyVisible = $displayablePatients->isNotEmpty();
     @endphp
+
+    @if ($isGuardian && $guardedName)
+        <div class="pt-guardian-banner">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
+            </svg>
+            Viewing: {{ $guardedName }}'s account
+        </div>
+    @endif
+
+    @if ($pendingCareTeamNotices->isNotEmpty())
+        <div class="pt-care-team-notices" role="status" aria-live="polite">
+            @foreach ($pendingCareTeamNotices as $item)
+                @php
+                    $notice  = $item['notice'];
+                    $patient = $item['patient'];
+                @endphp
+                <article class="pt-care-team-notice" wire:key="care-team-notice-{{ $notice->id }}">
+                    <div class="pt-care-team-notice-body">
+                        <p class="pt-care-team-notice-title">{{ $notice->title }}</p>
+                        <p class="pt-care-team-notice-message">{{ $notice->message }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        class="pt-care-team-notice-dismiss"
+                        wire:click="dismissCareTeamNotice({{ $patient->id }})"
+                        wire:loading.attr="disabled"
+                        wire:target="dismissCareTeamNotice({{ $patient->id }})"
+                        aria-label="Dismiss notice"
+                    >
+                        Got it
+                    </button>
+                </article>
+            @endforeach
+        </div>
+    @endif
 
     <div class="pt-page">
 
@@ -34,21 +60,21 @@
                 Shared files · Read only
             </div>
 
-            <h2 class="pt-hero-title">My Files</h2>
+            <h1 class="pt-hero-title">My Files</h1>
             <p class="pt-hero-sub">Reports and documents your therapists have made available to you.</p>
 
-            <div class="pt-hero-stats">
+            <div class="pt-hero-stats pt-hero-stats--triple">
                 <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">{{ $relationshipCards->count() }}</p>
-                    <p class="pt-hero-stat-label">{{ str('Therapist')->plural($relationshipCards->count()) }}</p>
+                    <p class="pt-hero-stat-value">{{ $this->connectedTherapistCount }}</p>
+                    <p class="pt-hero-stat-label">Connected therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
                 </div>
                 <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">{{ $approvedCount }}</p>
-                    <p class="pt-hero-stat-label">Access approved</p>
+                    <p class="pt-hero-stat-value">{{ $this->activeTherapistCount }}</p>
+                    <p class="pt-hero-stat-label">Active therapist{{ $this->activeTherapistCount === 1 ? '' : 's' }}</p>
                 </div>
                 <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">{{ $pendingCount }}</p>
-                    <p class="pt-hero-stat-label">Pending approval</p>
+                    <p class="pt-hero-stat-value">{{ $this->totalFilesCount }}</p>
+                    <p class="pt-hero-stat-label">Total files</p>
                 </div>
             </div>
         </div>
@@ -62,96 +88,140 @@
                     Your therapists
                 </p>
 
-                <div class="pt-file-list">
-                    @foreach ($relationshipCards as $card)
+                <div class="pt-therapist-grid">
+                    @foreach ($displayablePatients as $relationship)
                         @php
-                            /** @var \App\Domains\Patients\Models\Patient $relationship */
-                            $relationship = $card['patient'];
                             $status = $relationship->reports_access_status;
                             $therapistUser = $relationship->therapist?->user;
                             $therapistName = trim(collect([$therapistUser?->first_name, $therapistUser?->last_name])->filter()->implode(' '));
                             $therapistName = $therapistName !== '' ? \Illuminate\Support\Str::title($therapistName) : 'Your therapist';
                             $therapistType = $relationship->therapist?->type?->value;
                             $initials = strtoupper(substr($therapistUser?->first_name ?? '?', 0, 1)).strtoupper(substr($therapistUser?->last_name ?? '', 0, 1));
-                            $countdown = $status->value === 'pending' ? $this->pendingCountdown($relationship) : null;
+                            $countdown = $status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending
+                                ? $this->pendingCountdown($relationship)
+                                : null;
                             $isExpired = $countdown === 'Expired';
+                            $isCaseActive = $this->isRelationshipActive($relationship);
                         @endphp
 
                         <article
-                            class="pt-file-card pt-file-card--{{ $status->value }}"
+                            @class([
+                                'pt-therapist-card',
+                                'pt-therapist-card--approved' => $status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved,
+                                'pt-therapist-card--pending' => $status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending,
+                                'pt-therapist-card--declined' => $status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Declined,
+                                'pt-therapist-card--waiting' => $status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::NotApplicable,
+                            ])
                             wire:key="file-card-{{ $relationship->id }}-{{ $status->value }}"
                         >
-                            <div class="pt-selector-avatar" aria-hidden="true">
-                                {{ $initials !== '' ? $initials : '?' }}
+                            <div class="pt-therapist-card-header">
+                                <span @class([
+                                    'pt-therapist-card-watermark',
+                                    'pt-therapist-card-watermark--active' => $isCaseActive,
+                                    'pt-therapist-card-watermark--inactive' => ! $isCaseActive,
+                                ])>
+                                    {{ $isCaseActive ? 'Active' : 'Inactive' }}
+                                </span>
+                                <div class="pt-therapist-card-avatar" aria-hidden="true">
+                                    {{ $initials !== '' ? $initials : '?' }}
+                                </div>
                             </div>
 
-                            <div class="pt-file-card-main">
-                                <p class="pt-selector-name">{{ $therapistName }}</p>
-                                <p class="pt-selector-meta">{{ $therapistType ?? 'Therapist' }}</p>
+                            <div class="pt-therapist-card-body">
+                                <h3 class="pt-therapist-card-name">{{ $therapistName }}</h3>
+                                <p class="pt-therapist-card-type">{{ $therapistType ?? 'Therapist' }}</p>
 
-                                @if ($status->value === 'pending')
-                                    <p class="pt-file-card-note">
-                                        Your therapist has requested access to share reports with you.
-                                    </p>
-                                    @if ($countdown !== null)
-                                        <p @class([
-                                            'pt-file-card-countdown',
-                                            'pt-file-card-countdown--expired' => $isExpired,
-                                        ])>
-                                            {{ $countdown }}
-                                        </p>
+                                <ul class="pt-therapist-card-contact">
+                                    @if ($therapistUser?->phone)
+                                        <li>
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.023c-.37-.089-.77.036-1.004.29l-1.492 1.838a11.042 11.042 0 0 1-5.516-5.516l1.838-1.492a1.125 1.125 0 0 0 .29-1.004L8.091 4.852C7.966 4.351 7.516 4 7 4H5.75A2.25 2.25 0 0 0 3.5 6.25v.75Z"/>
+                                            </svg>
+                                            <span>{{ $therapistUser->phone }}</span>
+                                        </li>
                                     @endif
-                                @elseif ($status->value === 'declined')
-                                    <p class="pt-file-card-note pt-file-card-note--muted">You declined access</p>
-                                @else
-                                    <p class="pt-file-card-note pt-file-card-note--muted">Files shared with you by this therapist</p>
-                                @endif
+                                    @if ($therapistUser?->email)
+                                        <li>
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+                                            </svg>
+                                            <span>{{ $therapistUser->email }}</span>
+                                        </li>
+                                    @endif
+                                </ul>
+
+                                <div class="pt-therapist-card-tags">
+                                    @if ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved)
+                                        <span class="pt-therapist-tag pt-therapist-tag--sky">Access approved</span>
+                                    @elseif ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending)
+                                        <span class="pt-therapist-tag pt-therapist-tag--amber">Pending approval</span>
+                                        @if ($countdown !== null)
+                                            <span @class([
+                                                'pt-therapist-tag pt-therapist-tag--countdown',
+                                                'pt-therapist-tag--expired' => $isExpired,
+                                            ])>{{ $countdown }}</span>
+                                        @endif
+                                    @elseif ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::NotApplicable)
+                                        <span class="pt-therapist-tag pt-therapist-tag--amber">Waiting for therapist</span>
+                                    @else
+                                        <span class="pt-therapist-tag pt-therapist-tag--muted">Access declined</span>
+                                    @endif
+                                </div>
                             </div>
 
-                            <div class="pt-file-card-aside">
-                                @if ($status->value === 'approved')
-                                    <span class="pt-badge pt-badge--sky">
-                                        <span class="pt-badge-dot"></span>
-                                        Access approved
-                                    </span>
+                            <div class="pt-therapist-card-actions">
+                                @if ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved)
                                     <a
                                         href="{{ \App\Filament\Patient\Pages\TherapistFiles::getUrl(['patient' => $relationship->id], panel: 'patient') }}"
-                                        class="pt-file-btn pt-file-btn--primary"
+                                        class="pt-therapist-card-btn pt-therapist-card-btn--primary"
                                     >
-                                        View
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
-                                        </svg>
+                                        View details
                                     </a>
-                                @elseif ($status->value === 'pending')
-                                    <span class="pt-badge pt-badge--amber">
-                                        <span class="pt-badge-dot pt-badge-dot--amber"></span>
-                                        Pending approval
-                                    </span>
+                                @elseif ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending)
                                     @if (! $isExpired)
-                                        <div class="pt-file-card-actions">
-                                            <button
-                                                type="button"
-                                                class="pt-file-btn pt-file-btn--ghost"
-                                                wire:click="declineAccess({{ $relationship->id }})"
-                                                wire:loading.attr="disabled"
-                                                wire:target="declineAccess({{ $relationship->id }})"
-                                            >
-                                                Decline
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="pt-file-btn pt-file-btn--primary"
-                                                wire:click="approveAccess({{ $relationship->id }})"
-                                                wire:loading.attr="disabled"
-                                                wire:target="approveAccess({{ $relationship->id }})"
-                                            >
-                                                Approve
-                                            </button>
-                                        </div>
+                                        <button
+                                            type="button"
+                                            class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                            wire:click="declineAccess({{ $relationship->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="declineAccess({{ $relationship->id }})"
+                                        >
+                                            Decline
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="pt-therapist-card-btn pt-therapist-card-btn--primary"
+                                            wire:click="approveAccess({{ $relationship->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="approveAccess({{ $relationship->id }})"
+                                        >
+                                            Approve
+                                        </button>
+                                    @else
+                                        <button
+                                            type="button"
+                                            class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                            disabled
+                                        >
+                                            Expired
+                                        </button>
                                     @endif
+                                @elseif ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::NotApplicable)
+                                    <button
+                                        type="button"
+                                        class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                        disabled
+                                    >
+                                        Awaiting access
+                                    </button>
                                 @else
-                                    <span class="pt-file-status-muted">Access declined</span>
+                                    <button
+                                        type="button"
+                                        class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                        disabled
+                                    >
+                                        Unavailable
+                                    </button>
                                 @endif
                             </div>
                         </article>

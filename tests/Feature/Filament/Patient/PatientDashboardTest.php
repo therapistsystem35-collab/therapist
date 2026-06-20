@@ -2,22 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\TherapistFiles;
 use Livewire\Livewire;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 function dashboardTherapist(): array
 {
@@ -40,76 +34,36 @@ function dashboardPatient(array $overrides = []): array
     return ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile];
 }
 
-function futureAppointment(int $patientId, int $therapistProfileId, string $date = null): AppointmentSchedule
-{
-    return AppointmentSchedule::create([
-        'therapist_id' => $therapistProfileId,
-        'patient_id'   => $patientId,
-        'date'         => $date ?? now()->addDays(3)->toDateString(),
-        'time'         => '10:00:00',
-        'duration'     => 60,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Scheduled->value,
-    ]);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Single therapist relationship
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('single therapist relationship', function (): void {
-    it('shows no therapist selector when the patient has only one relationship', function (): void {
-        ['user' => $patientUser] = dashboardPatient();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)
-            ->assertDontSee('My therapists');
-    });
-
-    it('shows dashboard stats from the single relationship directly', function (): void {
+describe('My Files landing — stats strip', function (): void {
+    it('shows connected, active, and total file counts', function (): void {
         ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
 
-        futureAppointment((int) $patient->id, (int) $profile->id);
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)
-            ->assertSee('Next appointment')
-            ->assertSee('Reports available')
-            ->assertSee('Account status');
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Multiple therapist relationships
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('multiple therapist relationships', function (): void {
-    it('shows the therapist selector when the patient has more than one relationship', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true]);
-
-        ['profile' => $p1] = dashboardTherapist();
-        ['profile' => $p2] = dashboardTherapist();
-
-        Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $p1->id,
-            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
-        ]);
-        Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $p2->id,
-            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        PatientDocument::query()->create([
+            'user_id'             => $patientUser->id,
+            'uploaded_by'         => $profile->user_id,
+            'file_path'           => 'patients/1/doc.pdf',
+            'file_name'           => 'doc.pdf',
+            'file_type'           => 'pdf',
+            'file_size'           => 512,
+            'formatted_file_size' => '512 B',
+            'file_hash'           => hash('sha256', 'doc'),
+            'category'            => null,
         ]);
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
-            ->assertSee('My therapists');
+        Livewire::test(Reports::class)
+            ->assertSee('Connected therapist')
+            ->assertSee('Active therapist')
+            ->assertSee('Total files')
+            ->assertSet('connectedTherapistCount', 1)
+            ->assertSet('activeTherapistCount', 1)
+            ->assertSet('totalFilesCount', 1);
     });
 
-    it('switching selector card changes the selected patient id', function (): void {
+    it('counts two connected therapists and one active when only one has an open case', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
 
         ['profile' => $p1] = dashboardTherapist();
@@ -120,7 +74,38 @@ describe('multiple therapist relationships', function (): void {
             'therapist_id'          => $p1->id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
-        $patient2 = Patient::factory()->create([
+        Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $p2->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+
+        Injury::factory()->forPatient($patient1)->create(['status' => 'active']);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->assertSet('connectedTherapistCount', 2)
+            ->assertSet('activeTherapistCount', 1);
+    });
+});
+
+describe('My Files landing — therapist cards', function (): void {
+    it('lists every therapist with name, type, and contact in the grid', function (): void {
+        $patientUser = User::factory()->patient()->create(['is_active' => true]);
+
+        ['user' => $t1User, 'profile' => $p1] = dashboardTherapist();
+        ['user' => $t2User, 'profile' => $p2] = dashboardTherapist();
+
+        $t1User->update(['phone' => '+96171111111', 'email' => 'alice@example.com']);
+        $t2User->update(['phone' => '+96172222222', 'email' => 'bob@example.com']);
+
+        Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $p1->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+        Patient::factory()->create([
             'user_id'               => $patientUser->id,
             'therapist_id'          => $p2->id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
@@ -128,27 +113,41 @@ describe('multiple therapist relationships', function (): void {
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
-            ->assertSet('selectedPatientId', (int) $patient1->id)
-            ->call('selectPatient', (int) $patient2->id)
-            ->assertSet('selectedPatientId', (int) $patient2->id);
+        Livewire::test(Reports::class)
+            ->assertSee('Your therapists')
+            ->assertSee($t1User->first_name)
+            ->assertSee($t2User->first_name)
+            ->assertSee('Physical Therapist')
+            ->assertSee('+96171111111')
+            ->assertSee('alice@example.com')
+            ->assertSee('+96172222222')
+            ->assertSee('bob@example.com')
+            ->assertSeeHtml('class="pt-therapist-card-type"')
+            ->assertSeeHtml('class="pt-therapist-card-contact"');
     });
 
-    it('ignores selectPatient calls for patient ids not in the visible set', function (): void {
+    it('shows active and inactive badges based on open injuries', function (): void {
         ['user' => $patientUser, 'patient' => $patient] = dashboardPatient();
+
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
-            ->assertSet('selectedPatientId', (int) $patient->id)
-            ->call('selectPatient', 99999)
-            ->assertSet('selectedPatientId', (int) $patient->id);
+        Livewire::test(Reports::class)
+            ->assertSee('Active');
+    });
+
+    it('shows inactive badge when the relationship has no open injuries', function (): void {
+        ['user' => $patientUser, 'patient' => $patient] = dashboardPatient();
+
+        Injury::factory()->forPatient($patient)->create(['status' => 'closed']);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->assertSee('Inactive');
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Guardian viewing a linked child
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('guardian viewing a child account', function (): void {
     it('shows the guardian indicator with the child first name', function (): void {
@@ -168,7 +167,7 @@ describe('guardian viewing a child account', function (): void {
 
         $this->actingAs($guardianUser);
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(Reports::class)
             ->assertSee('Viewing: Mia');
     });
 
@@ -177,11 +176,11 @@ describe('guardian viewing a child account', function (): void {
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
-            ->assertDontSee("Viewing:");
+        Livewire::test(Reports::class)
+            ->assertDontSee('Viewing:');
     });
 
-    it('shows the correct patient data when the guardian selects a linked child', function (): void {
+    it('includes the linked child in visible patients for a guardian', function (): void {
         $childUser    = User::factory()->patient()->create(['is_active' => true]);
         $guardianUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
@@ -199,33 +198,33 @@ describe('guardian viewing a child account', function (): void {
 
         $this->actingAs($guardianUser);
 
-        $component = Livewire::test(Dashboard::class);
-        $component->assertSet('selectedPatientId', (int) $patient->id);
+        $visibleIds = Livewire::test(Reports::class)
+            ->get('visiblePatients')
+            ->pluck('id')
+            ->all();
+
+        expect($visibleIds)->toContain((int) $patient->id);
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Guardian who is also a patient themselves
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('guardian who is also a patient', function (): void {
-    it('sees both their own therapist card and the child card in the selector', function (): void {
+    it('lists both therapists when guardian has their own relationship and a ward', function (): void {
         $guardianUser = User::factory()->patient()->create(['is_active' => true]);
         $childUser    = User::factory()->patient()->create(['is_active' => true]);
 
         ['profile' => $ownProfile]   = dashboardTherapist();
         ['profile' => $childProfile] = dashboardTherapist();
 
-        // Guardian has their own patient relationship.
         Patient::factory()->create([
-            'user_id'      => $guardianUser->id,
-            'therapist_id' => $ownProfile->id,
+            'user_id'               => $guardianUser->id,
+            'therapist_id'          => $ownProfile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
-        // Child's patient relationship.
         $childPatient = Patient::factory()->create([
-            'user_id'      => $childUser->id,
-            'therapist_id' => $childProfile->id,
+            'user_id'               => $childUser->id,
+            'therapist_id'          => $childProfile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
         GuardianPatient::factory()->create([
@@ -235,153 +234,103 @@ describe('guardian who is also a patient', function (): void {
 
         $this->actingAs($guardianUser);
 
-        $component = Livewire::test(Dashboard::class);
-
-        // Selector shown because there are 2 visible patients.
-        $component->assertSee('My therapists');
-
-        // Both therapist names should be present in the rendered output.
-        $component
+        Livewire::test(Reports::class)
+            ->assertSee('Your therapists')
             ->assertSee($ownProfile->user->first_name)
             ->assertSee($childProfile->user->first_name);
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Next appointment stat
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('next appointment stat', function (): void {
-    it('shows the appointment date when a future scheduled appointment exists', function (): void {
-        ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
-
-        $appt = futureAppointment((int) $patient->id, (int) $profile->id, now()->addDays(5)->toDateString());
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)
-            ->assertSee($appt->date->format('M j'));
-    });
-
-    it('shows — in the stat strip when no future appointment exists', function (): void {
-        ['user' => $patientUser] = dashboardPatient();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)
-            ->assertSee('—');
-    });
-
-    it('ignores past and cancelled appointments', function (): void {
-        ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
-
-        // Past appointment (yesterday).
-        AppointmentSchedule::create([
-            'therapist_id' => $profile->id,
-            'patient_id'   => $patient->id,
-            'date'         => now()->subDays(1)->toDateString(),
-            'time'         => '10:00:00',
-            'duration'     => 60,
-            'type'         => AppointmentType::FollowUp->value,
-            'status'       => AppointmentStatus::Scheduled->value,
-        ]);
-
-        // Cancelled future appointment.
-        AppointmentSchedule::create([
-            'therapist_id' => $profile->id,
-            'patient_id'   => $patient->id,
-            'date'         => now()->addDays(2)->toDateString(),
-            'time'         => '10:00:00',
-            'duration'     => 60,
-            'type'         => AppointmentType::FollowUp->value,
-            'status'       => AppointmentStatus::Cancelled->value,
-        ]);
-
-        $this->actingAs($patientUser);
-
-        // No real upcoming scheduled appointment → stat shows —.
-        Livewire::test(Dashboard::class)
-            ->assertSee('—');
-    });
-
-    it('shows appointment full date and time in the detail card', function (): void {
-        ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
-
-        $appt = futureAppointment((int) $patient->id, (int) $profile->id);
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)
-            ->assertSee($appt->date->format('l, F j, Y'))
-            ->assertSee($appt->type->label());
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Account status stat
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('account status stat reflects reports_access_status', function (): void {
-    it('shows Active for approved status', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
-        Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
-        ]);
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)->assertSee('Active');
-    });
-
-    it('shows Active for not_applicable status', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
-        Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
-        ]);
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)->assertSee('Active');
-    });
-
-    it('shows Pending approval for pending status', function (): void {
+describe('care team notice dismissal', function (): void {
+    it('hides a dismissed notice on reload and keeps an undismissed notice for another relationship', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true, 'account_claimed_at' => now()]);
-        ['profile' => $profile] = dashboardTherapist();
-        Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+
+        ['user' => $t1User, 'profile' => $p1] = dashboardTherapist();
+        ['user' => $t2User, 'profile' => $p2] = dashboardTherapist();
+
+        $t1User->update(['first_name' => 'Alice', 'last_name' => 'Adams']);
+        $t2User->update(['first_name' => 'Bob', 'last_name' => 'Baker']);
+        $p1->load('user');
+        $p2->load('user');
+
+        $patient1 = Patient::factory()->create([
+            'user_id'      => $patientUser->id,
+            'therapist_id' => $p1->id,
+        ]);
+        $patient2 = Patient::factory()->create([
+            'user_id'      => $patientUser->id,
+            'therapist_id' => $p2->id,
+        ]);
+
+        \App\Domains\Notifications\Models\Notification::query()->create([
+            'from_user_id' => (int) $t1User->id,
+            'to_user_id'   => (int) $patientUser->id,
+            'title'        => 'New therapist on your care team',
+            'message'      => 'Dr. Alice Adams has been added to your care team.',
+            'type'         => 'therapist_linked',
+            'status'       => 'unread',
+        ]);
+        \App\Domains\Notifications\Models\Notification::query()->create([
+            'from_user_id' => (int) $t2User->id,
+            'to_user_id'   => (int) $patientUser->id,
+            'title'        => 'New therapist on your care team',
+            'message'      => 'Dr. Bob Baker has been added to your care team.',
+            'type'         => 'therapist_linked',
+            'status'       => 'unread',
         ]);
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)->assertSee('Pending approval');
-    });
+        Livewire::test(Reports::class)
+            ->assertSee('Dr. Alice Adams has been added to your care team.')
+            ->assertSee('Dr. Bob Baker has been added to your care team.')
+            ->call('dismissCareTeamNotice', (int) $patient1->id)
+            ->assertDontSee('Dr. Alice Adams has been added to your care team.')
+            ->assertSee('Dr. Bob Baker has been added to your care team.');
 
-    it('shows Limited access for declined status', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
-        Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Declined->value,
-        ]);
+        expect($patient1->fresh()->care_team_notice_dismissed_at)->not->toBeNull()
+            ->and($patient2->fresh()->care_team_notice_dismissed_at)->toBeNull();
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Dashboard::class)->assertSee('Limited access');
+        Livewire::test(Reports::class)
+            ->assertDontSee('Dr. Alice Adams has been added to your care team.')
+            ->assertSee('Dr. Bob Baker has been added to your care team.');
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// My Files page — list, cards, and detail navigation
-// ─────────────────────────────────────────────────────────────────────────────
+describe('Reports::dismissCareTeamNotice ownership guard', function (): void {
+    it('does not dismiss a patient id outside the visible set', function (): void {
+        ['user' => $patientUser] = dashboardPatient();
+        ['patient' => $otherPatient] = dashboardPatient();
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->call('dismissCareTeamNotice', (int) $otherPatient->id);
+
+        expect($otherPatient->fresh()->care_team_notice_dismissed_at)->toBeNull();
+    });
+
+    it('persists dismissal for a visible patient id', function (): void {
+        ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
+
+        \App\Domains\Notifications\Models\Notification::query()->create([
+            'from_user_id' => (int) $profile->user->id,
+            'to_user_id'   => (int) $patientUser->id,
+            'title'        => 'New therapist on your care team',
+            'message'      => 'Dr. Test Therapist has been added to your care team.',
+            'type'         => 'therapist_linked',
+            'status'       => 'unread',
+        ]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->call('dismissCareTeamNotice', (int) $patient->id)
+            ->assertDontSee('Dr. Test Therapist has been added to your care team.');
+
+        expect($patient->fresh()->care_team_notice_dismissed_at)->not->toBeNull();
+    });
+});
 
 describe('My Files page — list and navigation', function (): void {
     it('renders the My Files title and heading', function (): void {
@@ -397,7 +346,8 @@ describe('My Files page — list and navigation', function (): void {
 
         Livewire::test(Reports::class)
             ->assertSee('My Files')
-            ->assertDontSee('My Reports');
+            ->assertDontSee('My Reports')
+            ->assertDontSee('Dashboard');
     });
 
     it('shows therapist type on unified relationship cards', function (): void {
@@ -417,7 +367,7 @@ describe('My Files page — list and navigation', function (): void {
 });
 
 describe('My Files page — approved relationship', function (): void {
-    it('shows View on the list card instead of the empty state', function (): void {
+    it('shows View details on the list card instead of the empty state', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
@@ -429,7 +379,7 @@ describe('My Files page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('View')
+            ->assertSee('View details')
             ->assertSee('Access approved')
             ->assertDontSee('No reports yet');
     });
@@ -469,28 +419,23 @@ describe('My Files page — pending relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.')
             ->assertSee('remaining to approve')
             ->assertSee('Approve')
             ->assertSee('Decline')
             ->assertSeeHtml('wire:click="declineAccess(' . (int) $patient->id . ')"')
             ->assertSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"')
             ->call('approveAccess', (int) $patient->id)
-            ->assertSee('View')
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('View details')
+            ->assertDontSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"');
 
         expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// My Files page — declined relationship
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('My Files page — declined relationship', function (): void {
-    it('shows the dismissed-state row with "You declined access" text', function (): void {
+    it('hides declined therapist cards from the patient portal', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
+        ['user' => $therapistUser, 'profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
             'therapist_id'          => $profile->id,
@@ -500,31 +445,76 @@ describe('My Files page — declined relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('You declined access')
-            ->assertSee('Access declined')
-            ->assertDontSee('View');
+            ->assertSet('connectedTherapistCount', 1)
+            ->assertDontSee($therapistUser->first_name)
+            ->assertDontSee('Access declined')
+            ->assertDontSee('Unavailable');
     });
 
-    it('does not show a countdown or approve/decline buttons for declined relationship', function (): void {
+    it('still shows approved therapists when another relationship is declined', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
+
+        ['user' => $approvedUser, 'profile' => $p1] = dashboardTherapist();
+        ['user' => $declinedUser, 'profile' => $p2] = dashboardTherapist();
+
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id'          => $p1->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+        Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $p2->id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
-            'pending_since'         => now()->subHours(2),
         ]);
 
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertDontSee('remaining to approve')
-            ->assertDontSee('Approve')
-            ->assertDontSee('Decline');
+            ->assertSet('connectedTherapistCount', 2)
+            ->assertSee($approvedUser->first_name)
+            ->assertSee('View details')
+            ->assertDontSee($declinedUser->first_name);
     });
 
-    it('shows Waiting for therapist for not_applicable (no pending/approved/declined)', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true]);
+    it('shows Approve and Decline when a second therapist is not_applicable but account is claimed', function (): void {
+        $patientUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
+
+        ['user' => $t1User, 'profile' => $p1] = dashboardTherapist();
+        ['user' => $t2User, 'profile' => $p2] = dashboardTherapist();
+
+        Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $p1->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+        Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $p2->id,
+            'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
+        ]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->assertSet('connectedTherapistCount', 2)
+            ->assertSee($t1User->first_name)
+            ->assertSee($t2User->first_name)
+            ->assertSee('Access approved')
+            ->assertSee('Approve')
+            ->assertSee('Decline')
+            ->assertSee('Pending approval')
+            ->assertDontSee('Awaiting access');
+    });
+
+    it('shows Waiting for therapist only when the account is not yet claimed', function (): void {
+        $patientUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'account_claimed_at' => null,
+        ]);
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
@@ -535,80 +525,15 @@ describe('My Files page — declined relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Waiting for therapist');
+            ->assertSee('Waiting for therapist')
+            ->assertSee('Awaiting access')
+            ->assertDontSeeHtml('wire:click="approveAccess');
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Ownership guards on public Livewire methods
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('Dashboard::nextAppointmentForPatient ownership guard', function (): void {
-    it('returns null when the patient id is not owned and has no guardian link', function (): void {
-        ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
-        ['patient' => $otherPatient, 'profile' => $otherProfile] = dashboardPatient();
-
-        futureAppointment((int) $otherPatient->id, (int) $otherProfile->id);
-
-        $this->actingAs($patientUser);
-
-        $result = Livewire::test(Dashboard::class)
-            ->instance()
-            ->nextAppointmentForPatient((int) $otherPatient->id);
-
-        expect($result)->toBeNull();
-    });
-
-    it('returns the appointment for the users own patient id', function (): void {
-        ['user' => $patientUser, 'patient' => $patient, 'profile' => $profile] = dashboardPatient();
-
-        $appt = futureAppointment((int) $patient->id, (int) $profile->id);
-
-        $this->actingAs($patientUser);
-
-        $result = Livewire::test(Dashboard::class)
-            ->instance()
-            ->nextAppointmentForPatient((int) $patient->id);
-
-        expect($result)->not->toBeNull()
-            ->and((int) $result->id)->toBe((int) $appt->id);
-    });
-
-    it('returns the appointment for a patient id visible via guardian link', function (): void {
-        $childUser    = User::factory()->patient()->create(['is_active' => true]);
-        $guardianUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
-
-        $patient = Patient::factory()->create([
-            'user_id'      => $childUser->id,
-            'therapist_id' => $profile->id,
-        ]);
-
-        GuardianPatient::factory()->create([
-            'guardian_user_id' => $guardianUser->id,
-            'patient_id'       => $patient->id,
-        ]);
-
-        $appt = futureAppointment((int) $patient->id, (int) $profile->id);
-
-        $this->actingAs($guardianUser);
-
-        $result = Livewire::test(Dashboard::class)
-            ->instance()
-            ->nextAppointmentForPatient((int) $patient->id);
-
-        expect($result)->not->toBeNull()
-            ->and((int) $result->id)->toBe((int) $appt->id);
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// is_active regression (Correction B)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('is_active = false blocks patient portal access', function (): void {
     it('redirects an inactive patient away from /patient-dashboard', function (): void {
-        ['user' => $patientUser, 'patient' => $patient] = dashboardPatient();
+        ['user' => $patientUser] = dashboardPatient();
         $patientUser->update(['is_active' => false]);
 
         $this->actingAs($patientUser);

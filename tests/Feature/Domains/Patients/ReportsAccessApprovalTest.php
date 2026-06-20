@@ -479,7 +479,8 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('Pending approval')
+            ->assertSee('Approve');
     });
 
     it('does not show a pending card when status is not_applicable', function (): void {
@@ -495,7 +496,8 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertDontSee('Pending approval')
+            ->assertDontSeeHtml('wire:click="approveAccess');
     });
 
     it('approve button transitions to approved and card disappears', function (): void {
@@ -513,9 +515,11 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.')
+            ->assertSee('Pending approval')
+            ->assertSee('Approve')
             ->call('approveAccess', (int) $patient->id)
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('Access approved')
+            ->assertDontSee('Pending approval');
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -536,9 +540,11 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.')
+            ->assertSee('Pending approval')
+            ->assertSee('Decline')
             ->call('declineAccess', (int) $patient->id)
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertDontSee('Pending approval')
+            ->assertDontSee('Approve');
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -568,7 +574,8 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($guardianUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('Pending approval')
+            ->assertSee('Approve');
     });
 });
 
@@ -603,5 +610,53 @@ describe('declined status isolation', function (): void {
             ->where('id', $patient->id)
             ->value('is_active');
         expect((bool) $rawIsActive)->toBeTrue();
+    });
+});
+
+describe('IPatientPortalService::resendReportsAccessRequest', function (): void {
+    it('transitions declined → pending for a claimed patient and notifies them', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeTherapist();
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
+
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Declined->value,
+        ]);
+
+        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+            (int) $patient->id,
+            (int) $therapistUser->id,
+        );
+
+        $patient->refresh();
+
+        expect($sent)->toBeTrue()
+            ->and($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending)
+            ->and($patient->pending_since)->not->toBeNull();
+
+        expect(\App\Domains\Notifications\Models\Notification::query()
+            ->where('to_user_id', $patientUser->id)
+            ->where('type', 'reports_access_request')
+            ->exists()
+        )->toBeTrue();
+    });
+
+    it('returns false when status is not declined', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeTherapist();
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
+
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+
+        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+            (int) $patient->id,
+            (int) $therapistUser->id,
+        );
+
+        expect($sent)->toBeFalse();
     });
 });

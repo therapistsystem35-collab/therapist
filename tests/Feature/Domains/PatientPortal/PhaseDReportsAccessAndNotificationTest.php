@@ -12,7 +12,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
 use Livewire\Livewire;
 
@@ -91,8 +90,8 @@ describe('Reports page — 7-day pending approval UI', function (): void {
 
         Livewire::test(Reports::class)
             ->assertSee('Expired')
-            ->assertDontSee('Approve')
-            ->assertDontSee('Decline');
+            ->assertDontSeeHtml('wire:click="approveAccess')
+            ->assertDontSeeHtml('wire:click="declineAccess');
     });
 });
 
@@ -200,7 +199,7 @@ describe('new therapist link notification', function (): void {
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(Reports::class)
             ->assertSee('New therapist on your care team')
             ->assertSee('Dr. Carla Clark has been added to your care team.');
     });

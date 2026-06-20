@@ -68,6 +68,7 @@ class Patient extends Model
             'family_tel' => 'encrypted',
             'reports_access_status' => PatientReportsAccessStatus::class,
             'pending_since' => 'datetime',
+            'care_team_notice_dismissed_at' => 'datetime',
         ];
     }
 

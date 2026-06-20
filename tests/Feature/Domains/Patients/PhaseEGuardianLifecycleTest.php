@@ -15,7 +15,7 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Patient\Pages\Dashboard;
+use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\Profile;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Illuminate\Support\Carbon;
@@ -207,7 +207,7 @@ describe('Phase E — guardian removal on child claim', function (): void {
 
         test()->actingAs($guardianUser);
 
-        $visibleIds = Livewire::test(Dashboard::class)
+        $visibleIds = Livewire::test(Reports::class)
             ->get('visiblePatients')
             ->pluck('id')
             ->all();

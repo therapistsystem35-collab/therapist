@@ -35,7 +35,9 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Enums\NationalityPreset;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Core\Support\EncryptedId;
@@ -417,6 +419,67 @@ class PatientProfile extends Page
         }
 
         return $patient;
+    }
+
+    public function getReportsAccessStatusLabelProperty(): string
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return '—';
+        }
+
+        return match ($patient->reports_access_status) {
+            PatientReportsAccessStatus::Approved => 'Accepted',
+            PatientReportsAccessStatus::Pending => 'Pending',
+            PatientReportsAccessStatus::Declined => 'Declined',
+            PatientReportsAccessStatus::NotApplicable => 'Not requested',
+        };
+    }
+
+    public function getCanResendReportsAccessProperty(): bool
+    {
+        $patient = $this->patient;
+
+        return $patient !== null
+            && $patient->reports_access_status === PatientReportsAccessStatus::Declined
+            && $patient->user?->hasClaimedAccount() === true;
+    }
+
+    public function resendReportsAccessRequest(): void
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+            (int) $patient->id,
+            $this->therapistUserId(),
+        );
+
+        if (! $sent) {
+            Notification::make()
+                ->title('Unable to resend request')
+                ->body('Reports access can only be resent after the patient has declined and logged into the portal.')
+                ->warning()
+                ->duration(5000)
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Access request sent')
+            ->body('The patient will see Approve and Decline on their My Files page.')
+            ->success()
+            ->duration(4000)
+            ->send();
+
+        unset($this->patient);
     }
 
     public function getGuardianLinksProperty(): \Illuminate\Support\Collection

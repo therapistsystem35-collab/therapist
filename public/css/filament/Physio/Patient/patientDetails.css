@@ -645,6 +645,44 @@
     flex-shrink: 0;
 }
 
+.pp-portal-head-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.pp-reports-access-badge--declined {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.pp-reports-access-resend {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pp-reports-access-resend:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #207fbf;
+    color: #207fbf;
+}
+
+.pp-reports-access-resend:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* ── Patient portal activation (shared partial) ─────────────────── */
 .pp-page .portal-activation {
     margin-top: 1.5rem;

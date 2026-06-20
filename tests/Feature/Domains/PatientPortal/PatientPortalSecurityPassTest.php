@@ -22,7 +22,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Patient\Pages\Profile;
-use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\TherapistFiles;
 use Illuminate\Support\Facades\Hash;
@@ -254,7 +253,6 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
 describe('§2 GuardianService is not exposed via patient-portal HTTP', function (): void {
     it('has no patient-portal page method that invokes IGuardianService', function (): void {
         $patientPortalClasses = [
-            Dashboard::class,
             Reports::class,
             TherapistFiles::class,
             Profile::class,
@@ -278,26 +276,15 @@ describe('§2 GuardianService is not exposed via patient-portal HTTP', function 
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§3 cross-guardian isolation', function (): void {
-    it('prevents Guardian A from reading Guardian B patient appointment data', function (): void {
+    it('does not dismiss care-team notices for another guardians patient relationship', function (): void {
         extract(crossGuardianScenario());
 
         $this->actingAs($guardianA);
 
-        $result = Livewire::test(Dashboard::class)
-            ->instance()
-            ->nextAppointmentForPatient((int) $patientB->id);
+        Livewire::test(Reports::class)
+            ->call('dismissCareTeamNotice', (int) $patientB->id);
 
-        expect($result)->toBeNull();
-    });
-
-    it('prevents Guardian A from selecting Guardian B patient on the dashboard', function (): void {
-        extract(crossGuardianScenario());
-
-        $this->actingAs($guardianA);
-
-        Livewire::test(Dashboard::class)
-            ->call('selectPatient', (int) $patientB->id)
-            ->assertSet('selectedPatientId', (int) $patientA->id);
+        expect($patientB->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });
 
     it('prevents Guardian A from approving Guardian B patient reports access', function (): void {
@@ -329,7 +316,7 @@ describe('§3 cross-guardian isolation', function (): void {
 
         $this->actingAs($guardianA);
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(Reports::class)
             ->assertDontSee('ChildB');
     });
 });
@@ -408,9 +395,6 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
-            ->call('selectPatient', (int) $patient->id);
-
         Livewire::test(Reports::class)
             ->call('approveAccess', (int) $patient->id);
 
@@ -461,7 +445,7 @@ describe('§5 activation tokens are never persisted to logs', function (): void 
 });
 
 describe('§5 is_temporary_password cannot be toggled from client-facing pages except password change', function (): void {
-    it('does not expose a Livewire setter on Dashboard for is_temporary_password', function (): void {
+    it('does not expose a Livewire setter on Reports for is_temporary_password', function (): void {
         $user = User::factory()->patient()->create(['is_temporary_password' => true]);
         ['profile' => $profile] = securityTherapist();
         Patient::factory()->create([
@@ -471,8 +455,7 @@ describe('§5 is_temporary_password cannot be toggled from client-facing pages e
 
         $this->actingAs($user);
 
-        Livewire::test(Dashboard::class)
-            ->call('selectPatient', (int) Patient::query()->where('user_id', $user->id)->value('id'));
+        Livewire::test(Reports::class);
 
         expect((bool) $user->fresh()->is_temporary_password)->toBeTrue();
     });

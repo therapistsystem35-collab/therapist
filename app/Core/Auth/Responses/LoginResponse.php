@@ -6,7 +6,7 @@ namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -107,6 +107,13 @@ class LoginResponse implements LoginResponseContract
 
         if ($user instanceof User && $user->role === UserRole::Patient) {
             $this->claimPortalAccountOnFirstLogin($user, $request);
+
+            try {
+                app(IPatientPortalService::class)
+                    ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
+            } catch (\Throwable) {
+                // Must never block the login redirect.
+            }
         }
 
         $path = self::redirectPathForUser($user);
@@ -152,22 +159,6 @@ class LoginResponse implements LoginResponseContract
                 ['account_claimed_at' => $claimedAt->toIso8601String()],
             );
 
-            $firstPatientId = Patient::query()
-                ->where('user_id', $user->id)
-                ->orderBy('id')
-                ->value('id');
-
-            if ($firstPatientId !== null) {
-                Patient::query()
-                    ->where('user_id', $user->id)
-                    ->where('id', '!=', $firstPatientId)
-                    ->where('reports_access_status', PatientReportsAccessStatus::NotApplicable->value)
-                    ->update([
-                        'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-                        'pending_since' => now(),
-                    ]);
-            }
-
             $auditLogService->log(
                 'patient.portal_activated',
                 $user,
@@ -184,6 +175,9 @@ class LoginResponse implements LoginResponseContract
             }
 
             $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
+
+            app(IPatientPortalService::class)
+                ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
         } catch (\Throwable) {
             // First-claim side effects must never block the login redirect.
         }

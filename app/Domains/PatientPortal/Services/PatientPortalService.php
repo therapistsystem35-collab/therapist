@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientPortalService implements IPatientPortalService
@@ -105,6 +110,81 @@ final class PatientPortalService implements IPatientPortalService
             phone: $phone,
             actorUserId: $actorUserId,
         ));
+
+        return true;
+    }
+
+    public function promoteNotApplicableReportsAccessForPortalViewer(int $viewerUserId): void
+    {
+        $clinicalUserIds = collect([$viewerUserId]);
+
+        $wardUserIds = Patient::query()
+            ->whereIn('id', GuardianPatient::query()
+                ->where('guardian_user_id', $viewerUserId)
+                ->pluck('patient_id'))
+            ->pluck('user_id');
+
+        $clinicalUserIds
+            ->merge($wardUserIds)
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->each(function (int $clinicalUserId): void {
+                $this->promoteNotApplicableForClaimedUser($clinicalUserId);
+            });
+    }
+
+    private function promoteNotApplicableForClaimedUser(int $clinicalUserId): void
+    {
+        $user = User::query()->find($clinicalUserId);
+
+        if ($user === null || ! $user->hasClaimedAccount()) {
+            return;
+        }
+
+        Patient::query()
+            ->where('user_id', $clinicalUserId)
+            ->where('reports_access_status', PatientReportsAccessStatus::NotApplicable->value)
+            ->update([
+                'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+                'pending_since' => now(),
+            ]);
+    }
+
+    public function resendReportsAccessRequest(int $patientId, int $therapistUserId): bool
+    {
+        $patient = $this->repository->findWithUser($patientId);
+
+        $therapistProfileId = (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
+
+        abort_unless($therapistProfileId > 0 && (int) $patient->therapist_id === $therapistProfileId, Response::HTTP_FORBIDDEN);
+
+        if ($patient->reports_access_status !== PatientReportsAccessStatus::Declined) {
+            return false;
+        }
+
+        $patientUser = $patient->user;
+
+        if ($patientUser === null || ! $patientUser->hasClaimedAccount()) {
+            return false;
+        }
+
+        $patient->forceFill([
+            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+            'pending_since' => now(),
+        ])->save();
+
+        $this->auditLogService->log('patient.reports_access_resent', $patient);
+
+        Notification::query()->create([
+            'from_user_id' => $therapistUserId,
+            'to_user_id'   => (int) $patientUser->id,
+            'title'        => 'Reports access request',
+            'message'      => 'Your therapist has requested access to share reports with you.',
+            'type'         => 'reports_access_request',
+            'status'       => 'unread',
+        ]);
 
         return true;
     }

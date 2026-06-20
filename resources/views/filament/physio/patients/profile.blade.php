@@ -302,21 +302,53 @@
                         <p class="pp-section-label">Identity &amp; Contact</p>
                         <p class="pp-section-sub">Portal profile and emergency contact</p>
                     </div>
-                    @if ($portalActivated)
-                        <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
+                    <div class="pp-portal-head-badges">
+                        @if ($portalActivated)
+                            <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
+                                <span class="pp-portal-badge__dot"></span>
+                                Portal active
+                            </span>
+                        @elseif ($portalEnabled)
+                            <span class="pp-portal-badge pp-portal-badge--pending" title="Activation SMS sent, awaiting first login">
+                                <span class="pp-portal-badge__dot"></span>
+                                Activation pending
+                            </span>
+                        @else
+                            <span class="pp-portal-badge pp-portal-badge--inactive" title="Portal access not yet enabled">
+                                Portal not activated
+                            </span>
+                        @endif
+
+                        @php
+                            $reportsAccess = $patient->reports_access_status;
+                            $reportsBadgeClass = match ($reportsAccess) {
+                                \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved => 'pp-portal-badge--active',
+                                \App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending => 'pp-portal-badge--pending',
+                                \App\Domains\Patients\Enums\PatientReportsAccessStatus::Declined => 'pp-reports-access-badge--declined',
+                                default => 'pp-portal-badge--inactive',
+                            };
+                        @endphp
+                        <span
+                            class="pp-portal-badge {{ $reportsBadgeClass }}"
+                            title="Whether this patient has approved sharing reports with you in the portal"
+                        >
                             <span class="pp-portal-badge__dot"></span>
-                            Portal active
+                            Files access: {{ $this->reportsAccessStatusLabel }}
                         </span>
-                    @elseif ($portalEnabled)
-                        <span class="pp-portal-badge pp-portal-badge--pending" title="Activation SMS sent, awaiting first login">
-                            <span class="pp-portal-badge__dot"></span>
-                            Activation pending
-                        </span>
-                    @else
-                        <span class="pp-portal-badge pp-portal-badge--inactive" title="Portal access not yet enabled">
-                            Portal not activated
-                        </span>
-                    @endif
+
+                        @if ($this->canResendReportsAccess)
+                            <button
+                                type="button"
+                                class="pp-reports-access-resend"
+                                wire:click="resendReportsAccessRequest"
+                                wire:loading.attr="disabled"
+                                wire:target="resendReportsAccessRequest"
+                            >
+                                <i class="ti ti-send" style="font-size:13px;" aria-hidden="true"></i>
+                                Resend access request
+                            </button>
+                        @endif
+                    </div>
                 </div>
 
                 {{-- ── A1. Portal identity (`users` fields) ── --}}
