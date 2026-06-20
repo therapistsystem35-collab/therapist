@@ -26,6 +26,10 @@ class SubscriptionPlanFactory extends Factory
             'max_storage_mb' => 1024,
             'desc' => fake()->boolean() ? fake()->sentence() : null,
             'is_active' => true,
+            'has_1_month' => fake()->boolean(),
+            'has_3_month' => fake()->boolean(),
+            'has_6_month' => fake()->boolean(),
+            'has_12_month' => fake()->boolean(),
         ];
     }
 

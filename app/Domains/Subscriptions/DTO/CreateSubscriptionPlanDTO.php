@@ -13,6 +13,10 @@ final class CreateSubscriptionPlanDTO
         public readonly int $maxStorageMb,
         public readonly ?string $desc,
         public readonly bool $isActive,
+        public readonly bool $has1Month,
+        public readonly bool $has3Month,
+        public readonly bool $has6Month,
+        public readonly bool $has12Month,
     ) {}
 
     public static function fromArray(array $data): self
@@ -24,6 +28,10 @@ final class CreateSubscriptionPlanDTO
             maxStorageMb: (int) ($data['max_storage_mb'] ?? 1024),
             desc: isset($data['desc']) && $data['desc'] !== '' ? (string) $data['desc'] : null,
             isActive: (bool) ($data['is_active'] ?? true),
+            has1Month: (bool) ($data['has_1_month'] ?? false),
+            has3Month: (bool) ($data['has_3_month'] ?? false),
+            has6Month: (bool) ($data['has_6_month'] ?? false),
+            has12Month: (bool) ($data['has_12_month'] ?? false),
         );
     }
 
@@ -36,6 +44,10 @@ final class CreateSubscriptionPlanDTO
             'max_storage_mb' => $this->maxStorageMb,
             'desc' => $this->desc,
             'is_active' => $this->isActive,
+            'has_1_month' => $this->has1Month,
+            'has_3_month' => $this->has3Month,
+            'has_6_month' => $this->has6Month,
+            'has_12_month' => $this->has12Month,
         ];
     }
 }

@@ -93,6 +93,13 @@
 
 <div class="tm-divider"></div>
 
+@include('filament.admin.pages.partials.subscription-plan-billing-period-toggles', [
+    'idPrefix' => $idPrefix,
+    'useAlpine' => true,
+])
+
+<div class="tm-divider"></div>
+
 <div class="tm-section">
     <p class="tm-section__title">Description & status</p>
     <div class="tm-field tm-field--full">

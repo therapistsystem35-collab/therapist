@@ -8,6 +8,23 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SubscriptionPlans;
 use Livewire\Livewire;
 
+function validPlanEditPayload(int $planId, array $overrides = []): array
+{
+    return array_merge([
+        'plan_id' => $planId,
+        'name' => 'Starter Plus',
+        'price' => 14,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'desc' => 'Was Starter',
+        'is_active' => false,
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => true,
+        'has_12_month' => false,
+    ], $overrides);
+}
+
 function validPlanCreatePayload(array $overrides = []): array
 {
     return array_merge([
@@ -17,6 +34,10 @@ function validPlanCreatePayload(array $overrides = []): array
         'max_storage_mb' => 1024,
         'desc' => 'Pro tier',
         'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => true,
+        'has_6_month' => false,
+        'has_12_month' => false,
     ], $overrides);
 }
 
@@ -50,7 +71,10 @@ it('lets an admin create a subscription plan', function () {
 
     expect($plan)->not->toBeNull()
         ->and($plan->price)->toBe(49.0)
-        ->and($plan->is_active)->toBeTrue();
+        ->and($plan->is_active)->toBeTrue()
+        ->and($plan->has_1_month)->toBeTrue()
+        ->and($plan->has_3_month)->toBeTrue()
+        ->and($plan->has_6_month)->toBeFalse();
 });
 
 it('rejects a duplicate plan name on create', function () {
@@ -96,15 +120,7 @@ it('lets an admin update an existing plan', function () {
 
     Livewire::test(SubscriptionPlans::class)
         ->set('editingPlanId', $plan->id)
-        ->set('editData', [
-            'plan_id' => $plan->id,
-            'name' => 'Starter Plus',
-            'price' => 14,
-            'max_patients' => 50,
-            'max_storage_mb' => 1024,
-            'desc' => 'Was Starter',
-            'is_active' => false,
-        ])
+        ->set('editData', validPlanEditPayload($plan->id))
         ->call('updatePlan')
         ->assertHasNoErrors()
         ->assertDispatched('close-edit-subscription-plan-modal')
@@ -114,7 +130,10 @@ it('lets an admin update an existing plan', function () {
 
     expect($fresh->name)->toBe('Starter Plus')
         ->and($fresh->price)->toBe(14.0)
-        ->and($fresh->is_active)->toBeFalse();
+        ->and($fresh->is_active)->toBeFalse()
+        ->and($fresh->has_1_month)->toBeTrue()
+        ->and($fresh->has_6_month)->toBeTrue()
+        ->and($fresh->has_12_month)->toBeFalse();
 });
 
 it('allows an update that keeps the same name (unique-ignore-self)', function () {
@@ -127,15 +146,14 @@ it('allows an update that keeps the same name (unique-ignore-self)', function ()
 
     Livewire::test(SubscriptionPlans::class)
         ->set('editingPlanId', $plan->id)
-        ->set('editData', [
-            'plan_id' => $plan->id,
+        ->set('editData', validPlanEditPayload($plan->id, [
             'name' => 'Original',
             'price' => 22,
             'max_patients' => 60,
             'max_storage_mb' => 2048,
             'desc' => 'still original',
             'is_active' => true,
-        ])
+        ]))
         ->call('updatePlan')
         ->assertHasNoErrors();
 
@@ -150,15 +168,14 @@ it('rejects an update that conflicts with another plan name', function () {
 
     Livewire::test(SubscriptionPlans::class)
         ->set('editingPlanId', $plan->id)
-        ->set('editData', [
-            'plan_id' => $plan->id,
+        ->set('editData', validPlanEditPayload($plan->id, [
             'name' => 'Taken',
             'price' => 30,
             'max_patients' => 60,
             'max_storage_mb' => 2048,
             'desc' => null,
             'is_active' => true,
-        ])
+        ]))
         ->call('updatePlan')
         ->assertHasErrors(['editData.name']);
 
@@ -184,15 +201,14 @@ it('forbids non-admin users from updating a plan', function () {
 
     Livewire::test(SubscriptionPlans::class)
         ->set('editingPlanId', $plan->id)
-        ->set('editData', [
-            'plan_id' => $plan->id,
+        ->set('editData', validPlanEditPayload($plan->id, [
             'name' => 'Hacked',
             'price' => 0,
             'max_patients' => 0,
             'max_storage_mb' => 0,
             'desc' => null,
             'is_active' => true,
-        ])
+        ]))
         ->call('updatePlan')
         ->assertForbidden();
 

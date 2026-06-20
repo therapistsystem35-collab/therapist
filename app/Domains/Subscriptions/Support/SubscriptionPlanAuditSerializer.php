@@ -23,6 +23,10 @@ final class SubscriptionPlanAuditSerializer
             'max_storage_mb' => (int) $plan->max_storage_mb,
             'desc' => $plan->desc !== null ? (string) $plan->desc : null,
             'is_active' => (bool) $plan->is_active,
+            'has_1_month' => (bool) $plan->has_1_month,
+            'has_3_month' => (bool) $plan->has_3_month,
+            'has_6_month' => (bool) $plan->has_6_month,
+            'has_12_month' => (bool) $plan->has_12_month,
             'created_at' => $plan->created_at?->toAtomString(),
             'updated_at' => $plan->updated_at?->toAtomString(),
         ];

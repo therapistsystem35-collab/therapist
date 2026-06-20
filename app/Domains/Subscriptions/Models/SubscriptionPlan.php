@@ -25,6 +25,10 @@ class SubscriptionPlan extends Model
         'max_storage_mb',
         'desc',
         'is_active',
+        'has_1_month',
+        'has_3_month',
+        'has_6_month',
+        'has_12_month',
     ];
 
     protected function casts(): array
@@ -34,6 +38,10 @@ class SubscriptionPlan extends Model
             'is_active' => 'boolean',
             'max_patients' => 'integer',
             'max_storage_mb' => 'integer',
+            'has_1_month' => 'boolean',
+            'has_3_month' => 'boolean',
+            'has_6_month' => 'boolean',
+            'has_12_month' => 'boolean',
         ];
     }
 

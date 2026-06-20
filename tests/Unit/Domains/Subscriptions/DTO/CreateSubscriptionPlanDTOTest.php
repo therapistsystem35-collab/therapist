@@ -13,6 +13,10 @@ function createPlanPayload(array $overrides = []): array
         'max_storage_mb' => '1024',
         'desc' => 'Pro tier',
         'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
     ], $overrides);
 }
 
@@ -25,7 +29,11 @@ it('builds a DTO from an array, normalising name', function () {
         ->maxPatients->toBe(100)
         ->maxStorageMb->toBe(1024)
         ->desc->toBe('Pro tier')
-        ->isActive->toBeTrue();
+        ->isActive->toBeTrue()
+        ->has1Month->toBeTrue()
+        ->has3Month->toBeFalse()
+        ->has6Month->toBeFalse()
+        ->has12Month->toBeFalse();
 });
 
 it('round-trips desc=null when missing or empty', function () {
@@ -46,5 +54,9 @@ it('produces a persistable flat array', function () {
         'max_storage_mb' => 1024,
         'desc' => 'Pro tier',
         'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
     ]);
 });

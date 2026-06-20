@@ -14,6 +14,10 @@ it('persists a subscription plan through the action', function () {
         maxStorageMb: 4096,
         desc: 'Pro tier',
         isActive: true,
+        has1Month: true,
+        has3Month: false,
+        has6Month: false,
+        has12Month: false,
     );
 
     $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);

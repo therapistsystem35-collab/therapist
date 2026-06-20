@@ -37,6 +37,10 @@ class PlanDetails extends Page
         'max_storage_mb' => 0,
         'desc' => '',
         'is_active' => true,
+        'has_1_month' => false,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
     ];
 
     protected UpdateSubscriptionPlanAction $updatePlanAction;
@@ -121,15 +125,7 @@ class PlanDetails extends Page
         $this->authorize('update', $plan);
 
         $this->editingPlanId = (int) $plan->id;
-        $this->editData = [
-            'plan_id' => (int) $plan->id,
-            'name' => (string) $plan->name,
-            'price' => (string) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'desc' => (string) ($plan->desc ?? ''),
-            'is_active' => (bool) $plan->is_active,
-        ];
+        $this->editData = SubscriptionPlans::planToEditFormData($plan);
 
         $this->resetErrorBag();
     }
@@ -229,6 +225,10 @@ class PlanDetails extends Page
             'is_active' => ['boolean'],
         ];
 
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+            $shared[$field] = ['boolean'];
+        }
+
         $rules = [];
         foreach ($shared as $field => $set) {
             $editRules = $set;
@@ -255,6 +255,10 @@ class PlanDetails extends Page
             'desc' => 'description',
             'is_active' => 'active flag',
         ];
+
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+            $labels[$field] = str_replace('_', ' ', $field);
+        }
 
         $out = [];
         foreach ($labels as $field => $label) {
@@ -292,7 +296,7 @@ class PlanDetails extends Page
 
     private function resetEditData(): void
     {
-        $this->editData = [
+        $this->editData = array_merge([
             'plan_id' => '',
             'name' => '',
             'price' => '',
@@ -300,6 +304,6 @@ class PlanDetails extends Page
             'max_storage_mb' => 0,
             'desc' => '',
             'is_active' => true,
-        ];
+        ], SubscriptionPlans::billingPeriodDefaults());
     }
 }

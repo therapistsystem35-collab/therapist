@@ -37,6 +37,10 @@ it('creates a plan with all attributes through the action pipeline', function ()
         maxStorageMb: 4096,
         desc: 'Pro tier',
         isActive: true,
+        has1Month: true,
+        has3Month: false,
+        has6Month: false,
+        has12Month: true,
     );
 
     $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
@@ -63,6 +67,10 @@ it('writes an audit log row when a subscription plan is created', function () {
         maxStorageMb: 512,
         desc: 'audit create',
         isActive: true,
+        has1Month: true,
+        has3Month: false,
+        has6Month: false,
+        has12Month: true,
     );
 
     $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
@@ -93,6 +101,10 @@ it('updates an existing plan in place', function () {
         maxStorageMb: 1024,
         desc: 'Was Starter',
         isActive: true,
+        has1Month: true,
+        has3Month: false,
+        has6Month: false,
+        has12Month: true,
     );
 
     $updated = app(UpdateSubscriptionPlanAction::class)->execute($existing->id, $dto);
@@ -125,6 +137,10 @@ it('writes an audit log row when a subscription plan is updated', function () {
         maxStorageMb: 640,
         desc: 'audit update',
         isActive: false,
+        has1Month: false,
+        has3Month: false,
+        has6Month: false,
+        has12Month: false,
     ));
 
     $log = AuditLog::query()
@@ -150,6 +166,10 @@ it('throws when updating a non-existent plan', function () {
         maxStorageMb: 0,
         desc: null,
         isActive: false,
+        has1Month: false,
+        has3Month: false,
+        has6Month: false,
+        has12Month: false,
     );
 
     app(UpdateSubscriptionPlanAction::class)->execute(99_999, $dto);

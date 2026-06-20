@@ -7,15 +7,26 @@
     @php
         $plan = $this->planForDisplay();
 
-        $planEditRow = [
-            'id' => (int) $plan->id,
-            'name' => (string) $plan->name,
-            'price' => (string) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'desc' => (string) ($plan->desc ?? ''),
-            'is_active' => (bool) $plan->is_active,
-        ];
+        $planEditRow = \App\Filament\Admin\Pages\SubscriptionPlans::planToRowPayload($plan);
+
+        $formatBillingPeriods = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $p): string {
+            $periods = [];
+
+            if ($p->has_1_month) {
+                $periods[] = '1 month';
+            }
+            if ($p->has_3_month) {
+                $periods[] = '3 months';
+            }
+            if ($p->has_6_month) {
+                $periods[] = '6 months';
+            }
+            if ($p->has_12_month) {
+                $periods[] = '12 months';
+            }
+
+            return $periods !== [] ? implode(', ', $periods) : 'None selected';
+        };
 
         $formatPlanPrice = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $p): string {
             $amount = (float) $p->price;
@@ -74,6 +85,10 @@
                     max_storage_mb: Number(row.max_storage_mb ?? 0),
                     desc: String(row.desc ?? ''),
                     is_active: !!row.is_active,
+                    has_1_month: !!row.has_1_month,
+                    has_3_month: !!row.has_3_month,
+                    has_6_month: !!row.has_6_month,
+                    has_12_month: !!row.has_12_month,
                 };
             },
             openEditPlanModal() {
@@ -182,6 +197,10 @@
                     <div class="plan-details-page__info">
                         <p class="plan-details-page__info-label">Storage limit</p>
                         <p class="plan-details-page__info-value">{{ $formatStorage((int) $plan->max_storage_mb) }}</p>
+                    </div>
+                    <div class="plan-details-page__info">
+                        <p class="plan-details-page__info-label">Billing periods</p>
+                        <p class="plan-details-page__info-value">{{ $formatBillingPeriods($plan) }}</p>
                     </div>
                     @if ($plan->desc !== null && $plan->desc !== '')
                         <div class="plan-details-page__info plan-details-page__desc-block">

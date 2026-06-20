@@ -40,6 +40,10 @@ class SubscriptionPlans extends Page
         'max_storage_mb' => 1024,
         'desc' => '',
         'is_active' => true,
+        'has_1_month' => false,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
     ];
 
     public ?int $editingPlanId = null;
@@ -52,6 +56,10 @@ class SubscriptionPlans extends Page
         'max_storage_mb' => 0,
         'desc' => '',
         'is_active' => true,
+        'has_1_month' => false,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
     ];
 
     protected CreateSubscriptionPlanAction $createPlanAction;
@@ -68,6 +76,74 @@ class SubscriptionPlans extends Page
         $this->createPlanAction = $createPlanAction;
         $this->updatePlanAction = $updatePlanAction;
         $this->planRepository = $planRepository;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function billingPeriodFieldNames(): array
+    {
+        return [
+            'has_1_month',
+            'has_3_month',
+            'has_6_month',
+            'has_12_month',
+        ];
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public static function billingPeriodDefaults(): array
+    {
+        return [
+            'has_1_month' => false,
+            'has_3_month' => false,
+            'has_6_month' => false,
+            'has_12_month' => false,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function planToEditFormData(SubscriptionPlan $plan): array
+    {
+        return [
+            'plan_id' => (int) $plan->id,
+            'name' => (string) $plan->name,
+            'price' => (string) $plan->price,
+            'max_patients' => (int) $plan->max_patients,
+            'max_storage_mb' => (int) $plan->max_storage_mb,
+            'desc' => (string) ($plan->desc ?? ''),
+            'is_active' => (bool) $plan->is_active,
+            'has_1_month' => (bool) $plan->has_1_month,
+            'has_3_month' => (bool) $plan->has_3_month,
+            'has_6_month' => (bool) $plan->has_6_month,
+            'has_12_month' => (bool) $plan->has_12_month,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function planToRowPayload(SubscriptionPlan $plan): array
+    {
+        $data = self::planToEditFormData($plan);
+
+        return [
+            'id' => $data['plan_id'],
+            'name' => $data['name'],
+            'price' => $data['price'],
+            'max_patients' => $data['max_patients'],
+            'max_storage_mb' => $data['max_storage_mb'],
+            'desc' => $data['desc'],
+            'is_active' => $data['is_active'],
+            'has_1_month' => $data['has_1_month'],
+            'has_3_month' => $data['has_3_month'],
+            'has_6_month' => $data['has_6_month'],
+            'has_12_month' => $data['has_12_month'],
+        ];
     }
 
     /**
@@ -103,6 +179,10 @@ class SubscriptionPlans extends Page
             'is_active' => ['boolean'],
         ];
 
+        foreach (self::billingPeriodFieldNames() as $field) {
+            $shared[$field] = ['boolean'];
+        }
+
         $rules = [];
         foreach ($shared as $field => $set) {
             $createRules = $set;
@@ -133,6 +213,10 @@ class SubscriptionPlans extends Page
             'desc' => 'description',
             'is_active' => 'active flag',
         ];
+
+        foreach (self::billingPeriodFieldNames() as $field) {
+            $labels[$field] = str_replace('_', ' ', $field);
+        }
 
         $out = [];
         foreach ($labels as $field => $label) {
@@ -199,15 +283,7 @@ class SubscriptionPlans extends Page
         $this->authorize('update', $plan);
 
         $this->editingPlanId = (int) $plan->id;
-        $this->editData = [
-            'plan_id' => (int) $plan->id,
-            'name' => (string) $plan->name,
-            'price' => (string) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'desc' => (string) ($plan->desc ?? ''),
-            'is_active' => (bool) $plan->is_active,
-        ];
+        $this->editData = self::planToEditFormData($plan);
 
         $this->resetErrorBag();
     }
@@ -308,19 +384,19 @@ class SubscriptionPlans extends Page
 
     private function resetCreateData(): void
     {
-        $this->createData = [
+        $this->createData = array_merge([
             'name' => '',
             'price' => '',
             'max_patients' => 100,
             'max_storage_mb' => 1024,
             'desc' => '',
             'is_active' => true,
-        ];
+        ], self::billingPeriodDefaults());
     }
 
     private function resetEditData(): void
     {
-        $this->editData = [
+        $this->editData = array_merge([
             'plan_id' => '',
             'name' => '',
             'price' => '',
@@ -328,6 +404,6 @@ class SubscriptionPlans extends Page
             'max_storage_mb' => 0,
             'desc' => '',
             'is_active' => true,
-        ];
+        ], self::billingPeriodDefaults());
     }
 }

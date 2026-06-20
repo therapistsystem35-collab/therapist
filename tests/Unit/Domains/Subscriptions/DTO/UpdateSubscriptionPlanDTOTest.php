@@ -13,6 +13,10 @@ function updatePlanPayload(array $overrides = []): array
         'max_storage_mb' => '4096',
         'desc' => 'Top tier',
         'is_active' => false,
+        'has_1_month' => false,
+        'has_3_month' => true,
+        'has_6_month' => true,
+        'has_12_month' => false,
     ], $overrides);
 }
 
@@ -25,7 +29,11 @@ it('builds an update DTO from an array', function () {
         ->maxPatients->toBe(1000)
         ->maxStorageMb->toBe(4096)
         ->desc->toBe('Top tier')
-        ->isActive->toBeFalse();
+        ->isActive->toBeFalse()
+        ->has1Month->toBeFalse()
+        ->has3Month->toBeTrue()
+        ->has6Month->toBeTrue()
+        ->has12Month->toBeFalse();
 });
 
 it('round-trips desc=null when missing or empty', function () {
@@ -46,5 +54,9 @@ it('produces a persistable flat array', function () {
         'max_storage_mb' => 4096,
         'desc' => 'Top tier',
         'is_active' => false,
+        'has_1_month' => false,
+        'has_3_month' => true,
+        'has_6_month' => true,
+        'has_12_month' => false,
     ]);
 });

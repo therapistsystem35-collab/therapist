@@ -444,6 +444,114 @@
     overflow: hidden;
 }
 
+.subscription-plans-page__billing-periods {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.subscription-plans-page__period-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.subscription-plans-page__period-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    min-width: 0;
+}
+
+.dark .subscription-plans-page__period-pill {
+    border-color: rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.subscription-plans-page__period-pill--on {
+    border-color: rgba(62, 106, 179, 0.35);
+    background: rgba(62, 106, 179, 0.08);
+}
+
+.dark .subscription-plans-page__period-pill--on {
+    border-color: rgba(147, 180, 232, 0.35);
+    background: rgba(147, 180, 232, 0.12);
+}
+
+.subscription-plans-page__period-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 1.85rem;
+    height: 1.05rem;
+    border-radius: 999px;
+    border: 1px solid #d1d5db;
+    background: #e5e7eb;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.subscription-plans-page__period-pill--on .subscription-plans-page__period-track {
+    background: rgba(62, 106, 179, 0.35);
+    border-color: rgba(62, 106, 179, 0.6);
+}
+
+.dark .subscription-plans-page__period-track {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.2);
+}
+
+.dark .subscription-plans-page__period-pill--on .subscription-plans-page__period-track {
+    background: rgba(147, 180, 232, 0.35);
+    border-color: rgba(147, 180, 232, 0.55);
+}
+
+.subscription-plans-page__period-knob {
+    position: absolute;
+    top: 50%;
+    left: 0.12rem;
+    width: 0.72rem;
+    height: 0.72rem;
+    border-radius: 999px;
+    background: #ffffff;
+    transform: translateY(-50%);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    transition: left 0.15s ease, background-color 0.15s ease;
+}
+
+.subscription-plans-page__period-pill--on .subscription-plans-page__period-knob {
+    left: 0.95rem;
+    background: #3e6ab3;
+}
+
+.dark .subscription-plans-page__period-pill--on .subscription-plans-page__period-knob {
+    background: #93b4e8;
+}
+
+.subscription-plans-page__period-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #6b7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subscription-plans-page__period-pill--on .subscription-plans-page__period-label {
+    color: #3e6ab3;
+}
+
+.dark .subscription-plans-page__period-label {
+    color: #94a3b8;
+}
+
+.dark .subscription-plans-page__period-pill--on .subscription-plans-page__period-label {
+    color: #93b4e8;
+}
+
 .subscription-plans-page__features-head {
     font-size: 0.82rem;
     font-weight: 950;

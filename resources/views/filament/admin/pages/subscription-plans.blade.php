@@ -4,17 +4,9 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     @php
-        $planRowPayload = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array {
-            return [
-                'id' => (int) $plan->id,
-                'name' => (string) $plan->name,
-                'price' => (string) $plan->price,
-                'max_patients' => (int) $plan->max_patients,
-                'max_storage_mb' => (int) $plan->max_storage_mb,
-                'desc' => (string) ($plan->desc ?? ''),
-                'is_active' => (bool) $plan->is_active,
-            ];
-        };
+        $planRowPayload = static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array => (
+            \App\Filament\Admin\Pages\SubscriptionPlans::planToRowPayload($plan)
+        );
 
         $subscriptionPlanRowsById = $this->plans
             ->mapWithKeys(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array => [
@@ -40,6 +32,13 @@
 
             return $mb.' MB';
         };
+
+        $billingPeriodOptions = [
+            ['key' => 'has_1_month', 'label' => '1 month'],
+            ['key' => 'has_3_month', 'label' => '3 months'],
+            ['key' => 'has_6_month', 'label' => '6 months'],
+            ['key' => 'has_12_month', 'label' => '12 months'],
+        ];
     @endphp
 
     <script>
@@ -61,6 +60,10 @@
                 max_storage_mb: 0,
                 desc: '',
                 is_active: true,
+                has_1_month: false,
+                has_3_month: false,
+                has_6_month: false,
+                has_12_month: false,
             },
             plansById: window.adminSubscriptionPlansPayload || {},
             syncPlansById() {
@@ -87,6 +90,10 @@
                     max_storage_mb: Number(row.max_storage_mb ?? 0),
                     desc: String(row.desc ?? ''),
                     is_active: !!row.is_active,
+                    has_1_month: !!row.has_1_month,
+                    has_3_month: !!row.has_3_month,
+                    has_6_month: !!row.has_6_month,
+                    has_12_month: !!row.has_12_month,
                 };
             },
             resetEditPlanDraft() {
@@ -99,6 +106,10 @@
                     max_storage_mb: 0,
                     desc: '',
                     is_active: true,
+                    has_1_month: false,
+                    has_3_month: false,
+                    has_6_month: false,
+                    has_12_month: false,
                 };
             },
             openEditPlanModal(plan) {
@@ -265,6 +276,28 @@
                                     <div class="subscription-plans-page__meta">
                                         <div class="subscription-plans-page__meta-label">Max patients</div>
                                         <div class="subscription-plans-page__meta-value">Up to {{ number_format((int) $plan->max_patients) }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="subscription-plans-page__billing-periods" aria-label="Billing periods">
+                                    <div class="subscription-plans-page__features-head">
+                                        Billing periods
+                                    </div>
+                                    <div class="subscription-plans-page__period-grid">
+                                        @foreach ($billingPeriodOptions as $option)
+                                            @php
+                                                $isEnabled = (bool) $plan->{$option['key']};
+                                            @endphp
+                                            <span
+                                                class="subscription-plans-page__period-pill {{ $isEnabled ? 'subscription-plans-page__period-pill--on' : 'subscription-plans-page__period-pill--off' }}"
+                                                title="{{ $isEnabled ? 'Offered' : 'Not offered' }}"
+                                            >
+                                                <span class="subscription-plans-page__period-track" aria-hidden="true">
+                                                    <span class="subscription-plans-page__period-knob"></span>
+                                                </span>
+                                                <span class="subscription-plans-page__period-label">{{ $option['label'] }}</span>
+                                            </span>
+                                        @endforeach
                                     </div>
                                 </div>
 
