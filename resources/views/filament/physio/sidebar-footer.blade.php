@@ -1,12 +1,16 @@
 @php
+    use App\Domains\Users\Enums\UserRole;
     use App\Filament\Physio\Pages\Settings;
     use Illuminate\Support\Str;
 
     $user = filament()->auth()->user();
     $roleLabel = $user
-        ? ($user->role === 'therapist'
-            ? Str::of($user->type ?? $user->role)->headline() . ' Therapist'
-            : Str::of($user->role)->headline()->toString())
+        ? match ($user->role) {
+            UserRole::Therapist => $user->therapistProfile?->type !== null
+                ? Str::of($user->therapistProfile->type->value)->headline()->toString()
+                : 'Therapist',
+            default => Str::of($user->role->value)->headline()->toString(),
+        }
         : null;
 @endphp
 
