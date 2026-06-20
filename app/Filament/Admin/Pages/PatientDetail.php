@@ -157,8 +157,7 @@ class PatientDetail extends Page
         $this->editEmail = (string) ($user->email ?? '');
         $this->editPhone = (string) ($user->phone ?? '');
 
-        $contextPatient = $this->resolveContextPatient($user, EncryptedId::decode($this->encryptedPatientId));
-        $this->editNationality = (string) ($contextPatient?->nationality ?? '');
+        $this->editNationality = (string) ($user->nationality ?? '');
         $this->editingIdentity = true;
     }
 
@@ -272,7 +271,7 @@ class PatientDetail extends Page
                 'gender' => $genderLabel ?? '—',
                 'phone' => $user?->phone,
                 'email' => $user?->email,
-                'nationality' => $contextPatient?->nationality,
+                'nationality' => $user?->nationality,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
             ],
             'account' => [

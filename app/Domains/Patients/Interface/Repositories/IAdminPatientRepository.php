@@ -31,6 +31,4 @@ interface IAdminPatientRepository
     public function hasClinicalData(int $userId): bool;
 
     public function updateUserIdentity(int $userId, array $data): void;
-
-    public function updatePatientNationality(int $patientId, ?string $nationality): void;
 }

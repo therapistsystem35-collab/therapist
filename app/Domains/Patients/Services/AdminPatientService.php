@@ -166,14 +166,10 @@ class AdminPatientService implements IAdminPatientService
             'gender' => $gender,
             'email' => $email,
             'phone' => $phone,
+            'nationality' => $data->nationality !== null && trim($data->nationality) !== '' ? trim($data->nationality) : null,
+            'blood_type' => $data->bloodType !== null && trim($data->bloodType) !== '' ? trim($data->bloodType) : null,
+            'address' => $data->address !== null && trim($data->address) !== '' ? trim($data->address) : null,
         ]);
-
-        if ($patientRecordId !== null && $patientRecordId > 0) {
-            $nationality = $data->nationality !== null ? trim($data->nationality) : null;
-            $nationality = $nationality === '' ? null : $nationality;
-
-            $this->repository->updatePatientNationality($patientRecordId, $nationality);
-        }
 
         $this->auditLogService->log(
             'patient.identity_updated',

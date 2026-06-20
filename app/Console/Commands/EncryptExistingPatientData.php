@@ -23,7 +23,8 @@ class EncryptExistingPatientData extends Command
 
     public function handle(): void
     {
-        $this->encryptModel(Patient::class, ['family_tel', 'address']);
+        $this->encryptModel(Patient::class, ['family_tel']);
+        $this->encryptModel(\App\Domains\Users\Models\User::class, ['address']);
         $this->encryptModel(MedicationHistory::class, ['medicationm_name', 'dosage']);
         $this->encryptModel(MedicalHistory::class, ['chronic_disease', 'notes']);
         $this->encryptModel(SurgicalHistory::class, ['surgery_name', 'hospital', 'surgeon', 'notes']);

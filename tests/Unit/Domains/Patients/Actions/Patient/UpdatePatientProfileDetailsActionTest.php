@@ -20,8 +20,6 @@ it('updates patient profile fields in the database', function () {
         gender: 'male',
         phone: '+96170009999',
         motherName: 'Mother',
-        nationality: 'Lebanese',
-        address: 'Beirut',
         profession: 'Engineer',
         educationalLevel: 'Bachelor',
         maritalStatus: 'Single',
@@ -39,8 +37,7 @@ it('updates patient profile fields in the database', function () {
 
     expect($updated)->toBeInstanceOf(Patient::class)
         ->and($updated->user->first_name)->toBe('Updated')
-        ->and($updated->reffered_by)->toBe('Dr. Smith')
-        ->and($updated->address)->toBe('Beirut');
+        ->and($updated->reffered_by)->toBe('Dr. Smith');
 
     expect(DB::table('patients')->where('id', $patient->id)->value('reffered_by'))->toBe('Dr. Smith');
 });
@@ -57,8 +54,6 @@ it('syncs linked user name when profile is updated', function () {
         gender: 'male',
         phone: '+96170000000',
         motherName: null,
-        nationality: null,
-        address: null,
         profession: null,
         educationalLevel: null,
         maritalStatus: null,
@@ -90,8 +85,6 @@ it('returns the updated Patient model', function () {
         gender: 'male',
         phone: '+96170000000',
         motherName: null,
-        nationality: null,
-        address: null,
         profession: null,
         educationalLevel: null,
         maritalStatus: null,

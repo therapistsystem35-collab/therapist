@@ -14,8 +14,11 @@ class UpdatePatientProfileDetailsAction
         private readonly IPatientService $patientService,
     ) {}
 
-    public function execute(Patient $patient, UpdatePatientProfileDetailsData $data): Patient
-    {
-        return $this->patientService->updateProfileDetails($patient, $data);
+    public function execute(
+        Patient $patient,
+        UpdatePatientProfileDetailsData $data,
+        bool $skipUserIdentity = false,
+    ): Patient {
+        return $this->patientService->updateProfileDetails($patient, $data, $skipUserIdentity);
     }
 }

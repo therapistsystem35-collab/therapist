@@ -9,6 +9,69 @@ use Illuminate\Validation\Rule;
 final class UpdatePhysioPatientProfileRequest
 {
     /**
+     * Shared identity fields on `users` (therapist path — pre-activation only).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function userIdentityRules(): array
+    {
+        return array_merge(
+            [
+                'profileForm.first_name' => ['required', 'string', 'max:100'],
+                'profileForm.middle_name' => ['nullable', 'string', 'max:100'],
+                'profileForm.last_name' => ['required', 'string', 'max:100'],
+            ],
+            self::personalRules(),
+            self::portalPatientIdentityRules(),
+        );
+    }
+
+    /**
+     * Portal identity fields on `patients` — therapist may set when empty;
+     * once filled and portal is active, only the patient may change them.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function portalPatientIdentityRules(): array
+    {
+        return [
+            'profileForm.nationality' => ['nullable', 'string', Rule::in(['L', 'Syr', 'Pal', 'Other'])],
+            'profileForm.nationality_other' => ['nullable', 'string', 'max:255', 'required_if:profileForm.nationality,Other'],
+            'profileForm.address' => ['nullable', 'string', 'max:500'],
+            'form_blood_type' => ['nullable', 'string', 'max:20'],
+        ];
+    }
+
+    /**
+     * Emergency contact fields — always therapist-editable.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function patientContactRules(): array
+    {
+        return [
+            'profileForm.emergency_contact_name' => ['nullable', 'string', 'max:255'],
+            'profileForm.emergency_contact_relation' => ['nullable', 'string', 'max:255'],
+            'profileForm.family_tel' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+        ];
+    }
+
+    /**
+     * Patient portal — contact fields editable by the patient or guardian.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function patientPortalContactRules(): array
+    {
+        return [
+            'nationality' => ['nullable', 'string', Rule::in(['L', 'Syr', 'Pal', 'Other'])],
+            'nationalityOther' => ['nullable', 'string', 'max:255', 'required_if:nationality,Other'],
+            'bloodType' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public static function identityRules(int $patientId): array

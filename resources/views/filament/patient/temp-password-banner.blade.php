@@ -14,8 +14,8 @@
         </svg>
         <span class="tp-banner__text">
             You are using a temporary password.
-            <a href="{{ \App\Filament\Patient\Pages\ChangePassword::getUrl(panel: 'patient') }}" class="tp-banner__link">
-                Change it in Account Settings →
+            <a href="{{ \App\Filament\Patient\Pages\Profile::getUrl(panel: 'patient') }}#change-password" class="tp-banner__link">
+                Change it in Profile →
             </a>
         </span>
     </div>

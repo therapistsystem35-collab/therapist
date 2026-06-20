@@ -16,7 +16,11 @@ interface IPatientService
         ?int $existingUserId = null,
     ): Patient;
 
-    public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient;
+    public function updateProfileDetails(
+        Patient $patient,
+        UpdatePatientProfileDetailsData $data,
+        bool $skipUserIdentity = false,
+    ): Patient;
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 
