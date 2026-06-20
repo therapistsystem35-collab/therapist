@@ -67,6 +67,21 @@ function makePatientForPortal(?string $phone = null): array
     ];
 }
 
+function makeGuardianPatientForPortal(?string $patientPhone = null, ?string $guardianPhone = null): array
+{
+    $context = makePatientForPortal($patientPhone);
+    $guardianUser = User::factory()->patient()->create([
+        'phone' => $guardianPhone ?? fake()->unique()->e164PhoneNumber(),
+    ]);
+
+    GuardianPatient::factory()->create([
+        'guardian_user_id' => $guardianUser->id,
+        'patient_id' => $context['patient']->id,
+    ]);
+
+    return array_merge($context, ['guardianUser' => $guardianUser]);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // PortalPasswordGenerator
 // ─────────────────────────────────────────────────────────────────────────────
@@ -417,7 +432,7 @@ describe('SendPatientActivationAction — manual send', function (): void {
 
 describe('Admin PatientDetail — portal activation section (B2)', function (): void {
     it('send activation link fires action and shows success toast', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
+        ['patientUser' => $patientUser, 'patient' => $patient] = makeGuardianPatientForPortal();
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
@@ -440,7 +455,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
     });
 
     it('shows rate-limit error on portalActivationRateLimitError when send limit exceeded', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
+        ['patientUser' => $patientUser, 'patient' => $patient] = makeGuardianPatientForPortal();
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
@@ -461,7 +476,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
     });
 
     it('shows activation section for patients without legacy resend controls', function (): void {
-        ['patient' => $patient] = makePatientForPortal();
+        ['patient' => $patient] = makeGuardianPatientForPortal();
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
@@ -510,13 +525,14 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
             ->assertDontSee('Identity and contact details can only be set at creation');
     });
 
-    it('shows manual send section on therapist profile when portal is not yet active', function (): void {
-        ['patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
+    it('does not show inline activation controls on therapist profile when portal is not yet active', function (): void {
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = makeGuardianPatientForPortal();
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->assertSee('Send activation link')
+            ->assertDontSee('Send activation link')
+            ->assertSee('Resend activation link')
             ->assertDontSee('Enable Portal Access')
             ->assertDontSee('Re-send Activation');
     });

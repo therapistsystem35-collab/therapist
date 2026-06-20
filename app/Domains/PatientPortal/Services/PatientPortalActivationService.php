@@ -7,6 +7,7 @@ namespace App\Domains\PatientPortal\Services;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 
@@ -34,10 +35,30 @@ final class PatientPortalActivationService
             );
         }
 
+        if (! $this->patientHasGuardian($patient)) {
+            return new PatientPortalActivationContextData(
+                showSection: false,
+                patientDisplayName: $displayName !== '' ? $displayName : 'Patient',
+                phone: '',
+                recipientLabel: 'Patient',
+                usesGuardianPhone: false,
+                lastSentAtIso: null,
+            );
+        }
+
         $phoneUser = $this->activationService->resolveSmsPhoneUser($patientUser);
         $usesGuardianPhone = $phoneUser !== null && (int) $phoneUser->id !== (int) $patientUser->id;
         $phone = trim((string) ($phoneUser?->phone ?? ''));
         $lastSent = $this->activationService->lastActivationSentAt($patientUser);
+        $guardianLink = GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->with('guardianUser')
+            ->orderBy('created_at')
+            ->first();
+        $guardianUser = $guardianLink?->guardianUser;
+        $guardianName = $guardianUser !== null
+            ? trim($guardianUser->fullName())
+            : '';
 
         return new PatientPortalActivationContextData(
             showSection: true,
@@ -46,6 +67,9 @@ final class PatientPortalActivationService
             recipientLabel: $usesGuardianPhone ? 'Guardian' : 'Patient',
             usesGuardianPhone: $usesGuardianPhone,
             lastSentAtIso: $lastSent?->toIso8601String(),
+            guardianName: $guardianName !== '' ? $guardianName : null,
+            guardianRelationship: $guardianLink?->relationship,
+            guardianPhone: $guardianUser?->phone,
         );
     }
 
@@ -68,5 +92,12 @@ final class PatientPortalActivationService
         return $this->activationService
             ->resolveActivationTargetUser($patientUser)
             ->hasClaimedAccount();
+    }
+
+    private function patientHasGuardian(Patient $patient): bool
+    {
+        return GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->exists();
     }
 }

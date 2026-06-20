@@ -9,6 +9,7 @@ use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Enums\UserRole;
@@ -373,7 +374,7 @@ class Profile extends Page
 
     private function applyPortalContactToForm(?string $nationality, ?string $bloodType, ?string $address): void
     {
-        $presets = ['L', 'Syr', 'Pal'];
+        $presets = NationalityPreset::storedValues();
         $nat = $nationality;
 
         if ($nat === null || $nat === '') {

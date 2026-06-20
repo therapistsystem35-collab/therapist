@@ -7,6 +7,8 @@ namespace App\Filament\Admin\Pages;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
+use App\Domains\Patients\Enums\BloodType;
+use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -16,6 +18,7 @@ use App\Filament\Concerns\ManagesPatientPortalActivation;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use RuntimeException;
 use UnitEnum;
@@ -37,13 +40,11 @@ class PatientDetail extends Page
     #[Locked]
     public string $encryptedPatientId = '';
 
-    public bool $showDisableModal = false;
+    public bool $isAccountActive = true;
 
     public bool $showRemoveGuardianModal = false;
 
     public ?int $pendingRemoveGuardianPatientId = null;
-
-    public bool $disableSubmitting = false;
 
     public bool $editingIdentity = false;
 
@@ -62,6 +63,12 @@ class PatientDetail extends Page
     public string $editPhone = '';
 
     public string $editNationality = '';
+
+    public string $editNationalityOther = '';
+
+    public string $editBloodType = '';
+
+    public string $editAddress = '';
 
     protected IAdminPatientService $service;
 
@@ -82,6 +89,9 @@ class PatientDetail extends Page
 
         $this->encryptedPatientId = $encrypted;
 
+        $user = $this->service->find(EncryptedId::decode($encrypted));
+        $this->isAccountActive = (bool) $user->is_active;
+
         if (request()->query('edit') === 'identity') {
             $this->startEditIdentity();
         }
@@ -100,6 +110,14 @@ class PatientDetail extends Page
             Patients::getUrl(panel: 'admin') => 'Patients',
             null => 'Details',
         ];
+    }
+
+    public function togglePatientActive(): void
+    {
+        $this->setAccountActive(
+            ! $this->isAccountActive,
+            $this->isAccountActive ? 'Patient account disabled' : 'Patient account enabled',
+        );
     }
 
     public function disableAccount(): void
@@ -150,7 +168,9 @@ class PatientDetail extends Page
         $this->editEmail = (string) ($user->email ?? '');
         $this->editPhone = (string) ($user->phone ?? '');
 
-        $this->editNationality = (string) ($user->nationality ?? '');
+        $this->applyNationalityToEditForm((string) ($user->nationality ?? ''));
+        $this->editBloodType = (string) ($user->blood_type ?? '');
+        $this->editAddress = (string) ($user->address ?? '');
         $this->editingIdentity = true;
     }
 
@@ -170,10 +190,15 @@ class PatientDetail extends Page
             'editGender' => ['required', 'in:Male,Female'],
             'editEmail' => ['nullable', 'email', 'max:255'],
             'editPhone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
-            'editNationality' => ['nullable', 'string', 'max:100'],
+            'editNationality' => ['nullable', 'string', Rule::in(['', ...NationalityPreset::formSelectValues()])],
+            'editNationalityOther' => ['nullable', 'string', 'max:255', 'required_if:editNationality,Other'],
+            'editBloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
+            'editAddress' => ['nullable', 'string', 'max:500'],
         ], [
             'editPhone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
         ]);
+
+        $resolvedNationality = $this->resolveNationalityFromEditForm();
 
         $patientRecordId = EncryptedId::decode($this->encryptedPatientId);
 
@@ -186,7 +211,9 @@ class PatientDetail extends Page
                 gender: $this->editGender,
                 email: $this->editEmail !== '' ? $this->editEmail : null,
                 phone: $this->editPhone !== '' ? $this->editPhone : null,
-                nationality: $this->editNationality !== '' ? $this->editNationality : null,
+                nationality: $resolvedNationality !== '' ? $resolvedNationality : null,
+                bloodType: $this->editBloodType !== '' ? $this->editBloodType : null,
+                address: $this->editAddress !== '' ? $this->editAddress : null,
             ), $patientRecordId);
         } catch (RuntimeException $exception) {
             if ($exception->getMessage() === 'Email already in use by another account.') {
@@ -301,6 +328,8 @@ class PatientDetail extends Page
                 ->get()
             : collect();
 
+        $isAccountActive = (bool) ($user?->is_active);
+
         return array_merge([
             'user' => $user,
             'contextPatient' => $contextPatient,
@@ -310,8 +339,8 @@ class PatientDetail extends Page
                 'initials' => $this->userInitials($user),
                 'file_no' => $contextPatient?->file_no ?? '—',
                 'discipline' => $contextPatient?->therapist?->type?->value,
-                'status' => $statusPatient === null ? null : ($statusPatient->is_active ? 'Active' : 'Disabled'),
-                'is_active' => (bool) ($statusPatient?->is_active),
+                'status' => $isAccountActive ? 'Active' : 'Disabled',
+                'is_active' => $isAccountActive,
                 'date_of_birth' => $dob !== null ? $dob->format('M d, Y') : null,
                 'age' => $dob !== null ? $dob->age : null,
                 'gender' => $genderLabel ?? '—',
@@ -321,7 +350,7 @@ class PatientDetail extends Page
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
             ],
             'account' => [
-                'status' => $statusPatient === null ? null : ($statusPatient->is_active ? 'Active' : 'Disabled'),
+                'status' => $isAccountActive ? 'Active' : 'Disabled',
                 'account_type' => 'Patient',
                 'portal_access' => 'Not yet activated',
                 'created_by' => $createdByName !== '' ? $createdByName : null,
@@ -344,16 +373,13 @@ class PatientDetail extends Page
 
         $this->service->setActiveStatus($patientId, $active);
 
-        $this->showDisableModal = false;
-        $this->disableSubmitting = false;
+        $this->isAccountActive = $active;
 
         Notification::make()
             ->title($toastTitle)
-            ->success()
+            ->status($active ? 'success' : 'warning')
             ->duration(3000)
             ->send();
-
-        $this->dispatch('close-disable-patient-modal');
     }
 
     private function resolveUser(): ?User
@@ -384,6 +410,40 @@ class PatientDetail extends Page
         $this->editEmail = '';
         $this->editPhone = '';
         $this->editNationality = '';
+        $this->editNationalityOther = '';
+        $this->editBloodType = '';
+        $this->editAddress = '';
+    }
+
+    private function applyNationalityToEditForm(string $nationality): void
+    {
+        $presets = NationalityPreset::storedValues();
+
+        if ($nationality === '') {
+            $this->editNationality = '';
+            $this->editNationalityOther = '';
+
+            return;
+        }
+
+        if (in_array($nationality, $presets, true)) {
+            $this->editNationality = $nationality;
+            $this->editNationalityOther = '';
+
+            return;
+        }
+
+        $this->editNationality = 'Other';
+        $this->editNationalityOther = $nationality;
+    }
+
+    private function resolveNationalityFromEditForm(): string
+    {
+        if ($this->editNationality === 'Other') {
+            return trim($this->editNationalityOther);
+        }
+
+        return trim($this->editNationality);
     }
 
     private function formatGenderForEdit(?string $gender): string

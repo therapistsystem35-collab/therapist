@@ -112,14 +112,7 @@
                     'blood_type' => $patient->user?->blood_type,
                     'address' => $patient->user?->address,
                 ];
-                $natRead = $portalContact['nationality'];
-                $natDisplay = match ($natRead) {
-                    'L' => 'L',
-                    'Syr' => 'Syr.',
-                    'Pal' => 'Pal.',
-                    null, '' => null,
-                    default => $natRead,
-                };
+                $natDisplay = \App\Domains\Patients\Enums\NationalityPreset::displayFor($portalContact['nationality']);
                 $genderFull = match ($patient->user?->gender) {
                     'male' => 'Male',
                     'female' => 'Female',
@@ -335,8 +328,10 @@
                     'ageYrs' => $ageYrs,
                 ])
 
-                @include('filament.shared.patient-portal-activation-section', [
-                    'portalActivation' => $portalActivation,
+                @include('filament.shared.patient-guardian-details-section', [
+                    'guardianLinks' => $this->guardianLinks,
+                    'wrapperClass' => 'pp-guardian-details',
+                    'patientPhone' => trim((string) (($patient->user?->phone ?? '') ?: ($patient->phone ?? ''))),
                 ])
 
                 <hr class="pp-divider" style="margin:22px 0 18px;">

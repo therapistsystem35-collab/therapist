@@ -154,7 +154,7 @@
                 <tr>
                     <td>
                         <div class="lbl">Nationality</div>
-                        <div class="val">{{ $patient->user?->nationality ?: '—' }}</div>
+                        <div class="val">{{ \App\Domains\Patients\Enums\NationalityPreset::displayFor($patient->user?->nationality) ?: '—' }}</div>
                     </td>
                     <td>
                         <div class="lbl">Profession</div>

@@ -201,9 +201,9 @@
                                 class="pt-input pt-input--plain @error('nationality') pt-input--error @enderror"
                             >
                                 <option value="">— Select —</option>
-                                <option value="L">L</option>
-                                <option value="Syr">Syr.</option>
-                                <option value="Pal">Pal.</option>
+                                @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
+                                    <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
+                                @endforeach
                                 <option value="Other">Other</option>
                             </select>
                             @error('nationality')<p class="pt-field-error">{{ $message }}</p>@enderror
@@ -217,8 +217,8 @@
                                 class="pt-input pt-input--plain @error('bloodType') pt-input--error @enderror"
                             >
                                 <option value="">— Select —</option>
-                                @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'] as $bt)
-                                    <option value="{{ $bt }}">{{ $bt }}</option>
+                                @foreach (\App\Domains\Patients\Enums\BloodType::cases() as $bloodTypeOption)
+                                    <option value="{{ $bloodTypeOption->value }}">{{ $bloodTypeOption->value }}</option>
                                 @endforeach
                             </select>
                             @error('bloodType')<p class="pt-field-error">{{ $message }}</p>@enderror

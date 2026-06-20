@@ -190,6 +190,150 @@
     display: flex;
     gap: 0.5rem;
     flex-wrap: wrap;
+    align-items: center;
+}
+
+.patient-detail__account-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 0.9rem;
+    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+}
+
+.dark .patient-detail__account-toggle {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+.patient-detail__account-toggle-label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #374151;
+    white-space: nowrap;
+}
+
+.dark .patient-detail__account-toggle-label {
+    color: #e2e8f0;
+}
+
+/* Account active toggle (shared therapist-active-toggle component) */
+.patient-detail .therapists-page__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.patient-detail .therapists-page__toggle-track,
+.patient-detail .therapists-page__toggle-thumb,
+.patient-detail .therapists-page__toggle-label {
+    pointer-events: none;
+}
+
+.patient-detail .therapists-page__toggle:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.patient-detail .therapists-page__toggle-track {
+    position: relative;
+    width: 2.5rem;
+    height: 1.4rem;
+    border-radius: 999px;
+    background: #e5e7eb;
+    transition: background-color 0.2s ease;
+    flex-shrink: 0;
+}
+
+.patient-detail .therapists-page__toggle-thumb {
+    position: absolute;
+    top: 0.15rem;
+    left: 0.15rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+    transition: transform 0.2s ease;
+}
+
+.patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-track {
+    background: #3e6ab3;
+}
+
+.patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-thumb {
+    transform: translateX(1.1rem);
+}
+
+.patient-detail .therapists-page__toggle-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-width: 1.5rem;
+    text-align: left;
+}
+
+.patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-label {
+    color: #3e6ab3;
+}
+
+.dark .patient-detail .therapists-page__toggle-track {
+    background: rgba(148, 163, 184, 0.35);
+}
+
+.dark .patient-detail .therapists-page__toggle-thumb {
+    background: #f8fafc;
+}
+
+.patient-detail .therapists-page__toggle-track-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.patient-detail .therapists-page__toggle--loading .therapists-page__toggle-track {
+    opacity: 0.45;
+}
+
+.patient-detail .therapists-page__toggle-loading {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.2);
+}
+
+.dark .patient-detail .therapists-page__toggle-loading {
+    background: rgba(15, 23, 42, 0.35);
+}
+
+.patient-detail .therapists-page__toggle-loading-bar {
+    display: block;
+    height: 100%;
+    width: 40%;
+    background: rgba(62, 106, 179, 0.55);
+    animation: patient-detail-toggle-loading 0.9s ease-in-out infinite;
+}
+
+.patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-loading-bar {
+    background: rgba(255, 255, 255, 0.75);
+}
+
+@keyframes patient-detail-toggle-loading {
+    0% { transform: translateX(-120%); }
+    100% { transform: translateX(280%); }
+}
+
+.patient-detail .therapists-page__toggle-label--busy {
+    letter-spacing: 0.12em;
+    color: #9ca3af;
 }
 
 /* ── Buttons ────────────────────────────────────────────────────── */
@@ -277,6 +421,16 @@
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
+}
+
+.patient-detail__kv--full {
+    grid-column: 1 / -1;
+}
+
+.patient-detail__input[type="textarea"],
+.patient-detail__input:is(textarea) {
+    min-height: 5.5rem;
+    resize: vertical;
 }
 
 .patient-detail__kv-label {
@@ -458,7 +612,13 @@
 .patient-detail__portal-activation .portal-activation__head {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.35rem;
+}
+
+.patient-detail__portal-activation .portal-activation__head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
 }
 
 .patient-detail__portal-activation .portal-activation__eyebrow {
@@ -471,7 +631,7 @@
 }
 
 .patient-detail__portal-activation .portal-activation__title {
-    margin: 0.15rem 0 0;
+    margin: 0;
     font-size: 0.88rem;
     font-weight: 700;
     color: #111827;
@@ -483,7 +643,7 @@
 }
 
 .patient-detail__portal-activation .portal-activation__desc {
-    margin: 0.2rem 0 0;
+    margin: 0;
     font-size: 0.78rem;
     color: #6b7280;
     line-height: 1.45;
@@ -496,14 +656,43 @@
 .patient-detail__portal-activation .portal-activation__body {
     display: flex;
     flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.patient-detail__portal-activation .portal-activation__row {
+    display: flex;
+    align-items: flex-end;
     gap: 0.65rem;
-    margin-top: 0.85rem;
 }
 
 .patient-detail__portal-activation .portal-activation__field {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+}
+
+.patient-detail__portal-activation .portal-activation__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+@media (max-width: 640px) {
+    .patient-detail__portal-activation .portal-activation__row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .patient-detail__portal-activation .portal-activation__actions {
+        width: 100%;
+    }
+
+    .patient-detail__portal-activation .portal-activation__submit {
+        width: 100%;
+    }
 }
 
 .patient-detail__portal-activation .portal-activation__field-label {
@@ -558,29 +747,30 @@
 }
 
 .patient-detail__portal-activation .portal-activation__actions {
-    margin-top: 0.15rem;
+    flex-shrink: 0;
 }
 
 .patient-detail__portal-activation .portal-activation__submit {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    width: 100%;
-    border-radius: 0.55rem;
+    gap: 0.35rem;
+    min-height: 2.125rem;
+    width: auto;
+    border-radius: 0.45rem;
     padding: 0.5rem 0.85rem;
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
-    border: 1px solid #185fa5;
-    background: #185fa5;
+    border: none;
+    background: #3e6ab3;
     color: #ffffff;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
 }
 
 .patient-detail__portal-activation .portal-activation__submit:hover:not(:disabled) {
-    background: #144a84;
-    border-color: #144a84;
+    background: #345d9c;
 }
 
 .patient-detail__portal-activation .portal-activation__submit:disabled {
@@ -750,4 +940,250 @@
 .patient-detail__btn--sm {
     padding: 0.35rem 0.75rem;
     font-size: 0.75rem;
+}
+
+/* ── Linked guardian details ───────────────────────────────────── */
+.patient-detail__card--guardian {
+    padding-top: 0.85rem;
+}
+
+.patient-detail .patient-guardian-details {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.patient-detail .patient-guardian-details__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.patient-detail .patient-guardian-details__badge-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.patient-detail .patient-guardian-details__title {
+    margin: 0.45rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.dark .patient-detail .patient-guardian-details__title {
+    color: #f8fafc;
+}
+
+.patient-detail .patient-guardian-details__desc {
+    margin: 0.25rem 0 0;
+    font-size: 0.78rem;
+    color: #6b7280;
+    line-height: 1.45;
+}
+
+.dark .patient-detail .patient-guardian-details__desc {
+    color: #94a3b8;
+}
+
+.patient-detail .patient-guardian-details__callout {
+    margin-bottom: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+}
+
+.dark .patient-detail .patient-guardian-details__callout {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.25);
+}
+
+.patient-detail .patient-guardian-details__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.patient-detail .patient-guardian-details__card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 0.65rem;
+    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+}
+
+.dark .patient-detail .patient-guardian-details__card {
+    background: rgba(15, 23, 42, 0.45);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.patient-detail .patient-guardian-details__avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+}
+
+.patient-detail .patient-guardian-details__meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.patient-detail .patient-guardian-details__name-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.patient-detail .patient-guardian-details__name {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.dark .patient-detail .patient-guardian-details__name {
+    color: #f8fafc;
+}
+
+.patient-detail .patient-guardian-details__relationship {
+    display: inline-flex;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: #eff6ff;
+}
+
+.patient-detail .patient-guardian-details__sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.dark .patient-detail .patient-guardian-details__sub {
+    color: #94a3b8;
+}
+
+.patient-detail .patient-guardian-details__divider {
+    margin: 0 0.25rem;
+}
+
+.patient-detail .patient-guardian-details__remove {
+    flex-shrink: 0;
+    border: 1px solid #fecaca;
+    border-radius: 0.45rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #b91c1c;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.patient-detail .patient-guardian-details__remove:hover {
+    background: #fef2f2;
+}
+
+.patient-detail__portal-activation.portal-activation--guardian {
+    border: 1px solid #dbeafe;
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+}
+
+.dark .patient-detail__portal-activation.portal-activation--guardian {
+    background: rgba(15, 23, 42, 0.35);
+    border-color: rgba(59, 130, 246, 0.25);
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 0.65rem;
+    border: 1px solid #dbeafe;
+    background: #f8fbff;
+}
+
+.dark .patient-detail__portal-activation .portal-activation__guardian-card {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.22);
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-label {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-name {
+    margin: 0.15rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.dark .patient-detail__portal-activation .portal-activation__guardian-name {
+    color: #f8fafc;
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-relationship {
+    margin-left: 0.35rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #1d4ed8;
+}
+
+.patient-detail__portal-activation .portal-activation__guardian-phone {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: #6b7280;
 }

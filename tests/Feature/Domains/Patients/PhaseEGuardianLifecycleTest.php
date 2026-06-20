@@ -92,6 +92,20 @@ function phaseEHandoffPhoneViaProfile(User $therapistUser, $patient, string $pho
 }
 
 describe('Phase E — therapist phone handoff confirmation', function (): void {
+    it('allows saving other portal identity fields without a patient phone when guardian-managed', function (): void {
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->actingAs($therapistUser)
+            ->test(PatientProfile::class)
+            ->set('profileForm_middle_name', 'Karim')
+            ->call('savePortalIdentity')
+            ->assertHasNoErrors();
+
+        expect($patient->user?->fresh()->middle_name)->toBe('Karim')
+            ->and($patient->user?->phone)->toBeNull();
+    });
+
     it('requires confirmation before saving a blank phone on a guardian-managed child', function (): void {
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 

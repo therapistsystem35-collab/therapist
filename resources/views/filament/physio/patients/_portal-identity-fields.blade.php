@@ -2,6 +2,7 @@
     $portalUser = $patient->user;
     $sectionLockNotice = $this->portalIdentitySectionLockNotice;
     $hasEditableFields = $this->hasEditablePortalIdentityFields;
+    $hasLinkedGuardian = $this->guardianLinks->isNotEmpty();
 
     $fieldCellClass = static function (bool $editable, bool $hasValue): string {
         if ($editable) {
@@ -160,9 +161,9 @@
                     @if ($editable)
                         <select id="pi-nationality" class="pp-inp" wire:model.live="profileForm_nationality">
                             <option value="">Select…</option>
-                            <option value="L">Lebanese</option>
-                            <option value="Syr">Syrian</option>
-                            <option value="Pal">Palestinian</option>
+                            @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
+                                <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
+                            @endforeach
                             <option value="Other">Other</option>
                         </select>
                         @if (($profileForm_nationality ?? '') === 'Other')
@@ -206,7 +207,12 @@
                         @endunless
                     </p>
                     @if ($editable)
-                        <input id="pi-blood-type" type="text" class="pp-inp" wire:model="form_blood_type" placeholder="e.g. A+">
+                        <select id="pi-blood-type" class="pp-inp" wire:model="form_blood_type">
+                            <option value="">Select…</option>
+                            @foreach (\App\Domains\Patients\Enums\BloodType::cases() as $bloodType)
+                                <option value="{{ $bloodType->value }}">{{ $bloodType->value }}</option>
+                            @endforeach
+                        </select>
                         @error('form_blood_type')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                     @else
                         <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
@@ -264,6 +270,9 @@
                     </p>
                     @if ($editable)
                         <input id="pi-phone" type="tel" class="pp-inp" wire:model="profileForm_phone" placeholder="+961…">
+                        @if ($hasLinkedGuardian)
+                            <p class="pp-field-hint">Optional while guardian-managed. Add when the patient should sign in on their own number.</p>
+                        @endif
                         @error('profileForm.phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                     @else
                         <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>

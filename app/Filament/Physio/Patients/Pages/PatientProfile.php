@@ -34,6 +34,7 @@ use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -304,7 +305,7 @@ class PatientProfile extends Page
     {
         $user = $patient->user;
 
-        $presets = ['L', 'Syr', 'Pal'];
+        $presets = NationalityPreset::storedValues();
         $nat = $user?->nationality;
         if ($nat === null || $nat === '') {
             $this->profileForm_nationality = null;
@@ -418,8 +419,27 @@ class PatientProfile extends Page
         return $patient;
     }
 
+    public function getGuardianLinksProperty(): \Illuminate\Support\Collection
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return collect();
+        }
+
+        return GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->with('guardianUser')
+            ->orderBy('created_at')
+            ->get();
+    }
+
     public function canTherapistEditIdentityField(string $field): bool
     {
+        if (auth()->user()?->isAdmin()) {
+            return in_array($field, PatientIdentityService::SHARED_IDENTITY_FIELDS, true);
+        }
+
         $user = $this->patient?->user;
 
         if ($user === null) {
@@ -751,27 +771,57 @@ class PatientProfile extends Page
 
         $this->fillProfileFormFromPatient($patient);
         $this->editingPatientInfo = false;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules(
+            $patient->id,
+            phoneRequired: ! $this->patientHasLinkedGuardian(),
+        )));
     }
 
     public function getGuardianHandoffConfirmMessageProperty(): string
     {
-        $patient = $this->patient;
-        $user = $patient?->user;
+        return 'Saving a patient phone number transfers portal sign-in from the guardian to the patient.';
+    }
 
-        if ($patient === null || $user === null) {
-            return '';
+    public function getGuardianHandoffGuardianNameProperty(): string
+    {
+        return $this->resolveGuardianHandoffLink()?->guardianUser?->fullName() ?? 'Guardian';
+    }
+
+    public function getGuardianHandoffRelationshipProperty(): string
+    {
+        $relationship = $this->resolveGuardianHandoffLink()?->relationship;
+
+        return $relationship !== null && $relationship !== ''
+            ? ucfirst($relationship)
+            : 'Guardian';
+    }
+
+    public function getGuardianHandoffPatientNameProperty(): string
+    {
+        $user = $this->patient?->user;
+
+        if ($user === null) {
+            return 'This patient';
         }
 
-        $link = GuardianPatient::query()
+        $name = trim($user->fullName());
+
+        return $name !== '' ? $name : 'This patient';
+    }
+
+    private function resolveGuardianHandoffLink(): ?GuardianPatient
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return null;
+        }
+
+        return GuardianPatient::query()
             ->where('patient_id', $patient->id)
             ->with('guardianUser')
+            ->orderBy('created_at')
             ->first();
-
-        $guardianName = $link?->guardianUser?->fullName() ?? 'the guardian';
-        $patientName = $user->fullName() !== '' ? $user->fullName() : 'the patient';
-
-        return "Adding this phone number will end {$guardianName}'s access — {$patientName} will manage their own account from now on. Are you sure?";
     }
 
     public function confirmGuardianHandoffSave(): void
@@ -824,7 +874,7 @@ class PatientProfile extends Page
         }
 
         $this->validate(
-            $this->portalIdentityValidationRules($user),
+            $this->portalIdentityValidationRules($user, ! $this->patientHasLinkedGuardian()),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -840,11 +890,15 @@ class PatientProfile extends Page
         }
 
         try {
+            $actorRole = auth()->user()?->isAdmin()
+                ? UserRole::Admin->value
+                : UserRole::Therapist->value;
+
             app(UpdateSharedPatientIdentityAction::class)->execute(
                 (int) $user->id,
                 $data,
                 (int) auth()->id(),
-                UserRole::Therapist->value,
+                $actorRole,
             );
         } catch (ValidationException $exception) {
             $this->mapSharedIdentityValidationErrors($exception);
@@ -930,7 +984,10 @@ class PatientProfile extends Page
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id),
+            UpdatePhysioPatientProfileRequest::patientInfoRules(
+                $patient->id,
+                phoneRequired: ! $this->patientHasLinkedGuardian(),
+            ),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -1433,10 +1490,15 @@ class PatientProfile extends Page
     /**
      * @return array<string, array<int, mixed>>
      */
-    private function portalIdentityValidationRules(User $user): array
+    private function patientHasLinkedGuardian(): bool
+    {
+        return $this->guardianLinks->isNotEmpty();
+    }
+
+    private function portalIdentityValidationRules(User $user, bool $phoneRequired = true): array
     {
         $allRules = array_merge(
-            UpdatePhysioPatientProfileRequest::userIdentityRules(),
+            UpdatePhysioPatientProfileRequest::userIdentityRules($phoneRequired),
             UpdatePhysioPatientProfileRequest::portalPatientIdentityRules(),
         );
 

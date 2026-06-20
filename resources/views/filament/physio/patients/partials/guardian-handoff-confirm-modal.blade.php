@@ -1,10 +1,22 @@
 <x-confirm-modal
-    title="End guardian access?"
+    title="Transfer portal access to patient?"
     :subtitle="$this->guardianHandoffConfirmMessage"
     alpine-show="guardianHandoffModalOpen"
     lock-when="guardianHandoffSubmitting"
     dialog-id="guardian-handoff-modal"
 >
+    <p class="tm-confirm-text">
+        Guardian <strong class="tm-confirm-name">{{ $this->guardianHandoffGuardianName }}</strong>
+        ({{ $this->guardianHandoffRelationship }}) will lose portal access to this patient.
+    </p>
+    <p class="tm-confirm-text">
+        <strong class="tm-confirm-name">{{ $this->guardianHandoffPatientName }}</strong>
+        will sign in with their own phone number instead.
+    </p>
+    <p class="tm-confirm-hint">
+        The guardian relationship stays on file. Only portal login changes until the patient claims their account.
+    </p>
+
     <x-slot name="footer">
         <button
             type="button"
@@ -20,7 +32,7 @@
             x-bind:disabled="guardianHandoffSubmitting"
             x-on:click="confirmGuardianHandoff()"
         >
-            <span x-show="! guardianHandoffSubmitting">Confirm</span>
+            <span x-show="! guardianHandoffSubmitting">Confirm transfer</span>
             <span x-show="guardianHandoffSubmitting" x-cloak>Saving…</span>
         </button>
     </x-slot>

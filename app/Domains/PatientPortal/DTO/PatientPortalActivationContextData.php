@@ -13,5 +13,8 @@ final readonly class PatientPortalActivationContextData
         public string $recipientLabel,
         public bool $usesGuardianPhone,
         public ?string $lastSentAtIso,
+        public ?string $guardianName = null,
+        public ?string $guardianRelationship = null,
+        public ?string $guardianPhone = null,
     ) {}
 }

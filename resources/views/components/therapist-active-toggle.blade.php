@@ -1,6 +1,8 @@
 @props([
     'isActive' => false,
     'wireTarget' => 'setTherapistActive',
+    'activateLabel' => 'Activate account',
+    'deactivateLabel' => 'Deactivate account',
 ])
 
 <button
@@ -11,7 +13,7 @@
         'is-on' => (bool) $isActive,
     ]) }}
     aria-checked="{{ $isActive ? 'true' : 'false' }}"
-    aria-label="{{ $isActive ? 'Deactivate therapist account' : 'Activate therapist account' }}"
+    aria-label="{{ $isActive ? $deactivateLabel : $activateLabel }}"
     wire:loading.attr="disabled"
     wire:loading.class="therapists-page__toggle--loading"
     wire:target="{{ $wireTarget }}"

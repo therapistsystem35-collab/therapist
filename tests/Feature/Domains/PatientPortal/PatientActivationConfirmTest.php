@@ -45,6 +45,21 @@ function makeB2Patient(?string $phone = null): array
     return compact('patientUser', 'patient', 'therapistUser', 'profile', 'patientPhone');
 }
 
+function makeB2PatientWithGuardian(?string $patientPhone = null, ?string $guardianPhone = null): array
+{
+    $context = makeB2Patient($patientPhone);
+    $guardianUser = User::factory()->patient()->create([
+        'phone' => $guardianPhone ?? fake()->unique()->e164PhoneNumber(),
+    ]);
+
+    GuardianPatient::factory()->create([
+        'guardian_user_id' => $guardianUser->id,
+        'patient_id' => $context['patient']->id,
+    ]);
+
+    return array_merge($context, ['guardianUser' => $guardianUser]);
+}
+
 describe('Auto-send activation on patient creation', function (): void {
     it('sends SMS when physio creates a new patient', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeB2Therapist();
@@ -156,13 +171,21 @@ describe('B2 — SendPatientActivationAction', function (): void {
 });
 
 describe('B2 — profile activation section context', function (): void {
-    it('prefills patient phone for a patient with their own number', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makeB2Patient('+96173333333');
+    it('hides section for a direct patient without a guardian', function (): void {
+        ['patient' => $patient] = makeB2Patient('+96173333333');
+
+        $context = app(PatientPortalActivationService::class)->buildContext($patient);
+
+        expect($context->showSection)->toBeFalse();
+    });
+
+    it('shows section for a patient linked to a guardian', function (): void {
+        ['patient' => $patient, 'patientPhone' => $patientPhone] = makeB2PatientWithGuardian('+96173333333');
 
         $context = app(PatientPortalActivationService::class)->buildContext($patient);
 
         expect($context->showSection)->toBeTrue()
-            ->and($context->phone)->toBe('+96173333333')
+            ->and($context->phone)->toBe($patientPhone)
             ->and($context->recipientLabel)->toBe('Patient')
             ->and($context->usesGuardianPhone)->toBeFalse();
     });
@@ -205,7 +228,7 @@ describe('B2 — profile activation section context', function (): void {
 
 describe('B2 — admin PatientDetail activation section', function (): void {
     it('renders activation section with send button and no legacy resend controls', function (): void {
-        ['patient' => $patient] = makeB2Patient();
+        ['patient' => $patient] = makeB2PatientWithGuardian();
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
@@ -218,7 +241,7 @@ describe('B2 — admin PatientDetail activation section', function (): void {
     });
 
     it('sends activation link from admin profile section', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makeB2Patient();
+        ['patientUser' => $patientUser, 'patient' => $patient] = makeB2PatientWithGuardian();
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
@@ -234,26 +257,25 @@ describe('B2 — admin PatientDetail activation section', function (): void {
 });
 
 describe('B2 — physio PatientProfile manual send', function (): void {
-    it('shows activation section with send button on physio profile', function (): void {
-        ['patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
+    it('does not render inline activation section on physio profile', function (): void {
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = makeB2PatientWithGuardian();
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->assertSee('Activate patient portal access')
-            ->assertSee('Send activation link');
+            ->assertDontSee('Activate guardian portal access')
+            ->assertDontSee('id="patient-portal-activation"');
     });
 
-    it('allows therapist to send activation for a never-sent patient', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
+    it('allows therapist to resend activation from the overflow menu', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2PatientWithGuardian();
         $this->actingAs($therapistUser);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->set('activationSendPhone', (string) $patientUser->phone)
-            ->call('sendActivationLink')
+            ->call('resendActivationLinkFromMenu')
             ->assertHasNoErrors();
 
         expect($patientUser->fresh()->portal_enabled_at)->not->toBeNull();
