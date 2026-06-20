@@ -7,14 +7,23 @@
     @php
         $plan = $this->planForDisplay();
 
+        $planEditRow = [
+            'id' => (int) $plan->id,
+            'name' => (string) $plan->name,
+            'price' => (string) $plan->price,
+            'max_patients' => (int) $plan->max_patients,
+            'max_storage_mb' => (int) $plan->max_storage_mb,
+            'desc' => (string) ($plan->desc ?? ''),
+            'is_active' => (bool) $plan->is_active,
+        ];
+
         $formatPlanPrice = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $p): string {
             $amount = (float) $p->price;
-            $currency = $p->currency ?? 'USD';
             $formatted = $amount === floor($amount)
                 ? number_format($amount, 0)
                 : number_format($amount, 2);
 
-            return ($currency === 'USD' ? '$' : '').$formatted.($currency !== 'USD' ? ' '.$currency : '');
+            return '$'.$formatted;
         };
 
         $formatStorage = static function (int $mb): string {
@@ -25,15 +34,6 @@
             }
 
             return $mb.' MB';
-        };
-
-        $billingCycleLabel = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $p): string {
-            $cycle = $p->billing_cycle;
-            if ($cycle instanceof \App\Domains\Subscriptions\Enums\BillingCycle) {
-                return $cycle->label();
-            }
-
-            return ucfirst((string) $cycle);
         };
 
         $statusBadgeClasses = static function (mixed $status): string {
@@ -61,11 +61,56 @@
         x-data="{
             editModalOpen: false,
             planEditSubmitting: false,
-            openEditPlanSubmitting: false,
             deleteModalOpen: false,
             deleteConfirming: false,
-            runWire(flag, callback) {
-                return window.tlRunWire(this, flag, callback);
+            editingPlanIdLocal: {{ (int) $plan->id }},
+            editPlanDraft: @js($planEditRow),
+            mapRowToEditDraft(row) {
+                return {
+                    plan_id: Number(row.id),
+                    name: String(row.name ?? ''),
+                    price: String(row.price ?? ''),
+                    max_patients: Number(row.max_patients ?? 0),
+                    max_storage_mb: Number(row.max_storage_mb ?? 0),
+                    desc: String(row.desc ?? ''),
+                    is_active: !!row.is_active,
+                };
+            },
+            openEditPlanModal() {
+                this.editingPlanIdLocal = Number(@js((int) $plan->id));
+                this.editPlanDraft = this.mapRowToEditDraft(@js($planEditRow));
+                this.editModalOpen = true;
+            },
+            closeEditPlanModal() {
+                if (this.planEditSubmitting) {
+                    return;
+                }
+
+                this.editModalOpen = false;
+                this.editPlanDraft = this.mapRowToEditDraft(@js($planEditRow));
+                $wire.resetEditForm();
+            },
+            closeEditPlanModalFromServer() {
+                this.editModalOpen = false;
+                this.editPlanDraft = this.mapRowToEditDraft(@js($planEditRow));
+            },
+            submitEditPlan(formEl) {
+                if (this.planEditSubmitting) {
+                    return;
+                }
+
+                if (!formEl || !formEl.reportValidity()) {
+                    return;
+                }
+
+                if (!this.editingPlanIdLocal) {
+                    return;
+                }
+
+                this.planEditSubmitting = true;
+                $wire
+                    .submitEditPlanFromClient(Number(this.editingPlanIdLocal), this.editPlanDraft)
+                    .finally(() => { this.planEditSubmitting = false; });
             },
             async confirmDeletePlan() {
                 if (this.deleteConfirming) {
@@ -79,7 +124,7 @@
                 }
             },
         }"
-        x-on:close-edit-subscription-plan-modal.window="editModalOpen = false"
+        x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
         x-on:close-delete-subscription-plan-modal.window="deleteModalOpen = false; deleteConfirming = false"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
@@ -89,10 +134,9 @@
                 <button
                     type="button"
                     class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $plan->is_active ? 'active' : 'inactive' }}"
-                    x-bind:disabled="openEditPlanSubmitting"
-                    x-on:click="runWire('openEditPlanSubmitting', () => $wire.openEditPlan().then(() => { editModalOpen = true; }))"
+                    x-on:click="openEditPlanModal()"
                 >
-                    <x-loading.busy-button alpine-busy="openEditPlanSubmitting" idle-label="Edit" busy-label="Loading…" />
+                    Edit
                 </button>
                 @if ($plan->subscriptions->isEmpty())
                     <button
@@ -128,40 +172,16 @@
                         <p class="plan-details-page__info-value">{{ $formatPlanPrice($plan) }}</p>
                     </div>
                     <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Billing cycle</p>
-                        <p class="plan-details-page__info-value">{{ $billingCycleLabel($plan) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Currency</p>
-                        <p class="plan-details-page__info-value">{{ $plan->currency ?? 'USD' }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
                         <p class="plan-details-page__info-label">Status</p>
                         <p class="plan-details-page__info-value">{{ $plan->is_active ? 'Active' : 'Inactive' }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Sort order</p>
-                        <p class="plan-details-page__info-value">{{ number_format((int) $plan->sort_order) }}</p>
                     </div>
                     <div class="plan-details-page__info">
                         <p class="plan-details-page__info-label">Max patients</p>
                         <p class="plan-details-page__info-value">{{ number_format((int) $plan->max_patients) }}</p>
                     </div>
                     <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Max documents</p>
-                        <p class="plan-details-page__info-value">{{ number_format((int) $plan->max_documents) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Max templates</p>
-                        <p class="plan-details-page__info-value">{{ number_format((int) $plan->max_templates) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
                         <p class="plan-details-page__info-label">Storage limit</p>
                         <p class="plan-details-page__info-value">{{ $formatStorage((int) $plan->max_storage_mb) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Workout sessions / month</p>
-                        <p class="plan-details-page__info-value">{{ number_format((int) $plan->max_workout_sessions_per_month) }}</p>
                     </div>
                     @if ($plan->desc !== null && $plan->desc !== '')
                         <div class="plan-details-page__info plan-details-page__desc-block">
@@ -234,9 +254,11 @@
         </div>
     </div>
 
-    @include('filament.admin.pages.partials.edit-subscription-plan-modal')
-    @if ($plan->subscriptions->isEmpty())
-        @include('filament.admin.pages.partials.delete-subscription-plan-confirm')
-    @endif
+    <div wire:ignore>
+        @include('filament.admin.pages.partials.edit-subscription-plan-modal')
+        @if ($plan->subscriptions->isEmpty())
+            @include('filament.admin.pages.partials.delete-subscription-plan-confirm')
+        @endif
+    </div>
     </div>
 </x-filament::page>

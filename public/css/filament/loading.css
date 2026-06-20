@@ -1,5 +1,9 @@
 /* TheraLink shared loading primitives — see docs/sweid/loading/[03] */
 
+[x-cloak] {
+    display: none !important;
+}
+
 :root {
     --tl-loading-primary: #3e6ab3;
     --tl-loading-primary-soft: #eaf0f8;
@@ -25,10 +29,10 @@
     left: 0;
     right: 0;
     z-index: 99999;
-    height: 3px;
+    height: 4px;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity 0.12s ease;
 }
 
 .tl-loading-nav.is-active {

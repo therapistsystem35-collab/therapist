@@ -8,7 +8,6 @@ use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\Enums\BillingCycle;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -34,16 +33,10 @@ class PlanDetails extends Page
         'plan_id' => '',
         'name' => '',
         'price' => '',
-        'currency' => 'USD',
-        'billing_cycle' => '',
         'max_patients' => 0,
-        'max_documents' => 0,
-        'max_templates' => 0,
         'max_storage_mb' => 0,
-        'max_workout_sessions_per_month' => 0,
         'desc' => '',
         'is_active' => true,
-        'sort_order' => 0,
     ];
 
     protected UpdateSubscriptionPlanAction $updatePlanAction;
@@ -109,15 +102,16 @@ class PlanDetails extends Page
             ->findOrFail($this->planId);
     }
 
-    /**
-     * @return array<int, array{value: string, label: string}>
-     */
-    public function getBillingCycleOptionsProperty(): array
+    public function submitEditPlanFromClient(int $planId, array $clientEditData): void
     {
-        return array_map(
-            static fn (BillingCycle $c): array => ['value' => $c->value, 'label' => $c->label()],
-            BillingCycle::cases(),
-        );
+        if ($planId <= 0 || $planId !== $this->planId) {
+            return;
+        }
+
+        $this->editingPlanId = $planId;
+        $this->editData = array_merge($this->editData, $clientEditData, ['plan_id' => $planId]);
+
+        $this->updatePlan();
     }
 
     public function openEditPlan(): void
@@ -126,25 +120,15 @@ class PlanDetails extends Page
 
         $this->authorize('update', $plan);
 
-        $cycle = $plan->billing_cycle instanceof BillingCycle
-            ? $plan->billing_cycle->value
-            : (string) $plan->billing_cycle;
-
         $this->editingPlanId = (int) $plan->id;
         $this->editData = [
             'plan_id' => (int) $plan->id,
             'name' => (string) $plan->name,
             'price' => (string) $plan->price,
-            'currency' => (string) ($plan->currency ?? 'USD'),
-            'billing_cycle' => $cycle,
             'max_patients' => (int) $plan->max_patients,
-            'max_documents' => (int) $plan->max_documents,
-            'max_templates' => (int) $plan->max_templates,
             'max_storage_mb' => (int) $plan->max_storage_mb,
-            'max_workout_sessions_per_month' => (int) $plan->max_workout_sessions_per_month,
             'desc' => (string) ($plan->desc ?? ''),
             'is_active' => (bool) $plan->is_active,
-            'sort_order' => (int) $plan->sort_order,
         ];
 
         $this->resetErrorBag();
@@ -179,8 +163,6 @@ class PlanDetails extends Page
         $plan = $this->planRepository->findById($this->editingPlanId);
 
         $this->authorize('update', $plan);
-
-        $this->editData['currency'] = SubscriptionPlans::planFieldConstraints()['currency'];
 
         try {
             $this->validate($this->editOnlyRules());
@@ -235,25 +217,16 @@ class PlanDetails extends Page
 
     protected function rules(): array
     {
-        $cycles = array_map(static fn (BillingCycle $c): string => $c->value, BillingCycle::cases());
-        $cyclesIn = 'in:'.implode(',', $cycles);
-
         $c = SubscriptionPlans::planFieldConstraints();
         $editingId = $this->planId;
 
         $shared = [
             'name' => ['required', 'string', 'min:'.$c['name_min'], 'max:'.$c['name_max']],
             'price' => ['required', 'numeric', 'min:'.$c['price_min'], 'lt:'.$c['price_lt']],
-            'currency' => ['required', 'string', 'in:'.$c['currency']],
-            'billing_cycle' => ['required', 'string', $cyclesIn],
             'max_patients' => ['required', 'integer', 'min:0', 'lt:'.$c['max_patients_lt']],
-            'max_documents' => ['required', 'integer', 'min:0', 'lt:'.$c['max_documents_lt']],
-            'max_templates' => ['required', 'integer', 'min:0', 'max:'.$c['max_templates_max']],
             'max_storage_mb' => ['required', 'integer', 'min:0', 'max:'.$c['max_storage_mb_max']],
-            'max_workout_sessions_per_month' => ['required', 'integer', 'min:0', 'max:'.$c['max_workout_sessions_max']],
             'desc' => ['nullable', 'string', 'max:'.$c['desc_max']],
             'is_active' => ['boolean'],
-            'sort_order' => ['required', 'integer', 'min:0', 'max:'.$c['sort_order_max']],
         ];
 
         $rules = [];
@@ -277,16 +250,10 @@ class PlanDetails extends Page
         $labels = [
             'name' => 'plan name',
             'price' => 'price',
-            'currency' => 'currency',
-            'billing_cycle' => 'billing cycle',
             'max_patients' => 'max patients',
-            'max_documents' => 'max documents',
-            'max_templates' => 'max templates',
             'max_storage_mb' => 'max storage (MB)',
-            'max_workout_sessions_per_month' => 'max workout sessions / month',
             'desc' => 'description',
             'is_active' => 'active flag',
-            'sort_order' => 'sort order',
         ];
 
         $out = [];
@@ -329,16 +296,10 @@ class PlanDetails extends Page
             'plan_id' => '',
             'name' => '',
             'price' => '',
-            'currency' => 'USD',
-            'billing_cycle' => '',
             'max_patients' => 0,
-            'max_documents' => 0,
-            'max_templates' => 0,
             'max_storage_mb' => 0,
-            'max_workout_sessions_per_month' => 0,
             'desc' => '',
             'is_active' => true,
-            'sort_order' => 0,
         ];
     }
 }

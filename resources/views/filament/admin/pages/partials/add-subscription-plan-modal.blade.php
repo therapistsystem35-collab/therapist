@@ -36,8 +36,7 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="planCreateSubmitting"
             >
-                <span x-show="! planCreateSubmitting">Create plan</span>
-                <span x-show="planCreateSubmitting" x-cloak>Creating…</span>
+                <x-loading.busy-button alpine-busy="planCreateSubmitting" idle-label="Create plan" busy-label="Creating…" />
             </button>
         </div>
     </form>

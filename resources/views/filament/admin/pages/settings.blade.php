@@ -1,7 +1,6 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
-    @include('filament.shared.loading-assets')
 
     <div
         class="admin-page-shell"

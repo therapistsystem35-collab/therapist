@@ -328,7 +328,7 @@ class TherapistDetails extends Page
     {
         return SubscriptionPlanModel::query()
             ->where('is_active', true)
-            ->orderBy('sort_order')
+            ->orderBy('name')
             ->orderBy('id')
             ->get();
     }

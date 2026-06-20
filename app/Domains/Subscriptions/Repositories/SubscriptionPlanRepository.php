@@ -33,26 +33,10 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
         return SubscriptionPlan::query()->where('name', $name)->exists();
     }
 
-    public function occupiedSortOrders(?int $exceptSubscriptionPlanId = null): array
-    {
-        $query = SubscriptionPlan::query()->select('sort_order');
-
-        if ($exceptSubscriptionPlanId !== null) {
-            $query->whereKeyNot($exceptSubscriptionPlanId);
-        }
-
-        /** @var list<int> */
-        return $query->distinct()
-            ->orderBy('sort_order')
-            ->pluck('sort_order')
-            ->map(static fn ($v): int => (int) $v)
-            ->all();
-    }
-
     public function listAll(?bool $isActive = null): Collection
     {
         $query = SubscriptionPlan::query()
-            ->orderBy('sort_order')
+            ->orderBy('name')
             ->orderBy('id');
 
         if ($isActive !== null) {

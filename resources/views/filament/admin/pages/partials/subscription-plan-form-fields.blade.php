@@ -13,36 +13,12 @@
             'max' => $C['max_patients_lt'] - 1,
         ],
         [
-            'id' => "{$idPrefix}-max-documents",
-            'name' => 'max_documents',
-            'label' => 'Max documents',
-            'hint' => '0 – '.($C['max_documents_lt'] - 1),
-            'min' => 0,
-            'max' => $C['max_documents_lt'] - 1,
-        ],
-        [
-            'id' => "{$idPrefix}-max-templates",
-            'name' => 'max_templates',
-            'label' => 'Max templates',
-            'hint' => '0 – '.$C['max_templates_max'],
-            'min' => 0,
-            'max' => $C['max_templates_max'],
-        ],
-        [
             'id' => "{$idPrefix}-max-storage",
             'name' => 'max_storage_mb',
             'label' => 'Max storage (MB)',
             'hint' => '0 – '.number_format($C['max_storage_mb_max']),
             'min' => 0,
             'max' => $C['max_storage_mb_max'],
-        ],
-        [
-            'id' => "{$idPrefix}-max-sessions",
-            'name' => 'max_workout_sessions_per_month',
-            'label' => 'Max workout sessions / month',
-            'hint' => '0 – '.number_format($C['max_workout_sessions_max']),
-            'min' => 0,
-            'max' => $C['max_workout_sessions_max'],
         ],
     ];
 @endphp
@@ -89,69 +65,6 @@
                 max="{{ $C['price_lt'] - 0.01 }}"
             />
             @error("{$wirePrefix}.price")
-                <span class="tm-error">{{ $message }}</span>
-            @enderror
-        </div>
-
-        <div class="tm-field">
-            <label for="{{ $idPrefix }}-currency" class="tm-label">
-                Currency <span class="tm-required">*</span>
-                <span class="tm-hint">Locked to USD</span>
-            </label>
-            <input
-                id="{{ $idPrefix }}-currency"
-                name="currency"
-                type="text"
-                class="tm-input"
-                wire:model.blur="{{ $wirePrefix }}.currency"
-                value="USD"
-                readonly
-                aria-readonly="true"
-                tabindex="-1"
-                title="Currency is fixed to USD"
-            />
-        </div>
-
-        <div class="tm-field">
-            <label for="{{ $idPrefix }}-cycle" class="tm-label">
-                Billing cycle <span class="tm-required">*</span>
-                <span class="tm-hint">Monthly · Quarterly · Yearly</span>
-            </label>
-            <select
-                id="{{ $idPrefix }}-cycle"
-                name="billing_cycle"
-                class="tm-input @error("{$wirePrefix}.billing_cycle") is-invalid @enderror"
-                wire:model.blur="{{ $wirePrefix }}.billing_cycle"
-                required
-            >
-                <option value="" disabled>Select cycle…</option>
-                @foreach ($this->billingCycleOptions as $option)
-                    <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
-                @endforeach
-            </select>
-            @error("{$wirePrefix}.billing_cycle")
-                <span class="tm-error">{{ $message }}</span>
-            @enderror
-        </div>
-
-        <div class="tm-field">
-            <label for="{{ $idPrefix }}-sort" class="tm-label">
-                Sort order <span class="tm-required">*</span>
-                <span class="tm-hint">0 – {{ $C['sort_order_max'] }}</span>
-            </label>
-            <input
-                id="{{ $idPrefix }}-sort"
-                name="sort_order"
-                type="number"
-                step="1"
-                class="tm-input @error("{$wirePrefix}.sort_order") is-invalid @enderror"
-                wire:model.blur="{{ $wirePrefix }}.sort_order"
-                placeholder="0"
-                required
-                min="0"
-                max="{{ $C['sort_order_max'] }}"
-            />
-            @error("{$wirePrefix}.sort_order")
                 <span class="tm-error">{{ $message }}</span>
             @enderror
         </div>
