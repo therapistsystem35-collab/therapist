@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
+use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
@@ -35,6 +38,10 @@ class PatientDetail extends Page
     public string $encryptedPatientId = '';
 
     public bool $showDisableModal = false;
+
+    public bool $showRemoveGuardianModal = false;
+
+    public ?int $pendingRemoveGuardianPatientId = null;
 
     public bool $disableSubmitting = false;
 
@@ -214,6 +221,43 @@ class PatientDetail extends Page
         $this->resetValidation();
     }
 
+    public function openRemoveGuardianModal(int $guardianPatientId): void
+    {
+        abort_unless(auth()->user()?->role === \App\Domains\Users\Enums\UserRole::Admin, 403);
+
+        $this->pendingRemoveGuardianPatientId = $guardianPatientId;
+        $this->showRemoveGuardianModal = true;
+    }
+
+    public function cancelRemoveGuardianRelationship(): void
+    {
+        $this->showRemoveGuardianModal = false;
+        $this->pendingRemoveGuardianPatientId = null;
+    }
+
+    public function confirmRemoveGuardianRelationship(): void
+    {
+        abort_unless(auth()->user()?->role === \App\Domains\Users\Enums\UserRole::Admin, 403);
+
+        if ($this->pendingRemoveGuardianPatientId === null) {
+            return;
+        }
+
+        app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
+            guardianPatientId: $this->pendingRemoveGuardianPatientId,
+            actorUserId: (int) auth()->id(),
+        ));
+
+        $this->showRemoveGuardianModal = false;
+        $this->pendingRemoveGuardianPatientId = null;
+
+        Notification::make()
+            ->title('Guardian relationship removed')
+            ->success()
+            ->duration(3000)
+            ->send();
+    }
+
     protected function getViewData(): array
     {
         $patientId = $this->encryptedPatientId !== ''
@@ -250,6 +294,13 @@ class PatientDetail extends Page
             || $activationContext?->lastSentAtIso !== null
         );
 
+        $guardianLinks = $contextPatient !== null
+            ? GuardianPatient::query()
+                ->where('patient_id', $contextPatient->id)
+                ->with('guardianUser')
+                ->get()
+            : collect();
+
         return array_merge([
             'user' => $user,
             'contextPatient' => $contextPatient,
@@ -279,6 +330,7 @@ class PatientDetail extends Page
                 'portal_pending' => $portalPending,
                 'portal_enabled_at' => $user?->portal_enabled_at,
             ],
+            'guardianLinks' => $guardianLinks,
         ], $this->portalActivationViewData());
     }
 

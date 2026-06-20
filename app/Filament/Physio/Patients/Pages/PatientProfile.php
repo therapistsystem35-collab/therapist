@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentType;
@@ -28,6 +31,7 @@ use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Services\PatientIdentityService;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
@@ -71,6 +75,8 @@ class PatientProfile extends Page
     public bool $editingPatientInfo = false;
 
     public bool $showUnlinkBlockedModal = false;
+
+    public bool $showGuardianHandoffConfirmModal = false;
 
     public string $unlinkBlockedMessage = '';
 
@@ -748,12 +754,48 @@ class PatientProfile extends Page
         $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
     }
 
+    public function getGuardianHandoffConfirmMessageProperty(): string
+    {
+        $patient = $this->patient;
+        $user = $patient?->user;
+
+        if ($patient === null || $user === null) {
+            return '';
+        }
+
+        $link = GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->with('guardianUser')
+            ->first();
+
+        $guardianName = $link?->guardianUser?->fullName() ?? 'the guardian';
+        $patientName = $user->fullName() !== '' ? $user->fullName() : 'the patient';
+
+        return "Adding this phone number will end {$guardianName}'s access — {$patientName} will manage their own account from now on. Are you sure?";
+    }
+
+    public function confirmGuardianHandoffSave(): void
+    {
+        $this->executePortalIdentitySave(skipHandoffConfirm: true);
+        $this->showGuardianHandoffConfirmModal = false;
+    }
+
+    public function cancelGuardianHandoffSave(): void
+    {
+        $this->showGuardianHandoffConfirmModal = false;
+    }
+
     public function savePhone(): void
     {
         $this->savePortalIdentity();
     }
 
     public function savePortalIdentity(): void
+    {
+        $this->executePortalIdentitySave(skipHandoffConfirm: false);
+    }
+
+    private function executePortalIdentitySave(bool $skipHandoffConfirm): void
     {
         $patient = $this->patient;
         if ($patient === null) {
@@ -786,6 +828,17 @@ class PatientProfile extends Page
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
+        $submittedPhone = trim((string) ($this->profileForm_phone ?? ''));
+
+        if (
+            ! $skipHandoffConfirm
+            && app(IPatientIdentityService::class)->requiresGuardianHandoffConfirmation($user, $submittedPhone)
+        ) {
+            $this->showGuardianHandoffConfirmModal = true;
+
+            return;
+        }
+
         try {
             app(UpdateSharedPatientIdentityAction::class)->execute(
                 (int) $user->id,
@@ -799,10 +852,41 @@ class PatientProfile extends Page
             return;
         }
 
+        $this->maybeDispatchHandoffActivation($patient, $user->fresh() ?? $user, $data);
+
         $this->refreshPatientDisplayState();
 
         $this->dispatch('notify', message: 'Portal identity saved successfully.');
         $this->dispatch('portal-identity-edit-close');
+    }
+
+    private function maybeDispatchHandoffActivation(
+        Patient $patient,
+        User $user,
+        UpdateSharedPatientIdentityData $data,
+    ): void {
+        if ($data->phone === null || trim($data->phone) === '') {
+            return;
+        }
+
+        if (! app(IPatientIdentityService::class)->shouldSendHandoffActivation($user)) {
+            return;
+        }
+
+        try {
+            app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+                patientId: (int) $patient->id,
+                phone: trim($data->phone),
+                actorUserId: (int) auth()->id(),
+            ));
+        } catch (ActivationRateLimitException $exception) {
+            Notification::make()
+                ->title('Phone saved')
+                ->body($exception->getMessage())
+                ->warning()
+                ->duration(6000)
+                ->send();
+        }
     }
 
     public function savePatientContact(): void

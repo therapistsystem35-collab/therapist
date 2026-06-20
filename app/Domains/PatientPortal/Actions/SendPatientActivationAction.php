@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
-use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Services\PatientPortalActivationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
 final class SendPatientActivationAction
 {
-    private const int MAX_SENDS_PER_HOUR = 3;
+    /** @deprecated Use AccountActivationService::RATE_LIMIT_MESSAGE */
+    public const string RATE_LIMIT_MESSAGE = AccountActivationService::RATE_LIMIT_MESSAGE;
 
     public function __construct(
         private readonly IPatientPortalRepository $repository,
@@ -29,11 +27,7 @@ final class SendPatientActivationAction
 
     public function execute(SendPatientActivationData $data): void
     {
-        Validator::make(
-            ['phone' => $data->phone],
-            ['phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/']],
-            ['phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).'],
-        )->validate();
+        $this->activationService->validateActivationPhone($data->phone);
 
         $patient = $this->repository->findWithUser($data->patientId);
         $patientUser = $patient->user;
@@ -46,37 +40,13 @@ final class SendPatientActivationAction
             return;
         }
 
-        $phone = trim($data->phone);
-        $phoneUser = $this->activationService->resolveSmsPhoneUser($patientUser);
+        $this->activationService->recordActivationPhone($patientUser, $data->phone);
 
-        if ($phoneUser === null) {
-            $patientUser->forceFill(['phone' => $phone])->save();
-            $phoneUser = $this->activationService->resolveSmsPhoneUser($patientUser->fresh());
-        }
+        $targetUser = $this->activationService->resolveActivationTargetUser($patientUser->fresh());
+        $this->activationService->assertActivationSendAllowed($targetUser);
+        $this->activationService->markPortalEnabled($patientUser);
 
-        if ($phoneUser === null) {
-            throw new RuntimeException('No phone destination available. Add a patient or guardian phone number first.');
-        }
-
-        $phoneUser->forceFill(['phone' => $phone])->save();
-
-        $rateLimitKey = 'portal-activation:'.$patientUser->id;
-
-        if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_SENDS_PER_HOUR)) {
-            throw new ActivationRateLimitException(
-                'Too many activation messages sent. Try again in an hour.'
-            );
-        }
-
-        RateLimiter::hit($rateLimitKey, 3600);
-
-        if ($patientUser->portal_enabled_at === null) {
-            $patientUser->forceFill(['portal_enabled_at' => now()])->save();
-        }
-
-        $hadPriorSend = AccountActivationToken::query()
-            ->where('user_id', $this->activationService->resolveActivationTargetUser($patientUser)->id)
-            ->exists();
+        $hadPriorSend = $this->activationService->hadPriorActivationSend($patientUser);
 
         PatientPortalAccountCreated::dispatch($patientUser->fresh());
 

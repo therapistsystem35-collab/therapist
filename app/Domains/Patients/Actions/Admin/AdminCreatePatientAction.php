@@ -12,6 +12,8 @@ use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -25,6 +27,7 @@ class AdminCreatePatientAction
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
+        private readonly IPatientPortalService $patientPortalService,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
@@ -38,8 +41,9 @@ class AdminCreatePatientAction
         }
 
         $auditContext = null;
+        $linkNotificationContext = null;
 
-        $patientUser = DB::transaction(function () use ($data, &$auditContext): User {
+        $patientUser = DB::transaction(function () use ($data, &$auditContext, &$linkNotificationContext): User {
             if ($data->existingUserId !== null) {
                 $patientUser = User::query()->findOrFail($data->existingUserId);
             } else {
@@ -138,6 +142,13 @@ class AdminCreatePatientAction
                 'reports_status' => $reportsStatus,
             ];
 
+            if ($data->existingUserId !== null && ! $isFirstRelationship) {
+                $linkNotificationContext = [
+                    'patient_user_id' => (int) $patientUser->id,
+                    'therapist_profile_id' => $therapistProfileId,
+                ];
+            }
+
             return $patientUser;
         });
 
@@ -157,6 +168,25 @@ class AdminCreatePatientAction
                 $this->auditLogService->log(
                     'patient.reports_access_auto_approved',
                     $auditContext['patient'],
+                );
+            }
+        }
+
+        if ($linkNotificationContext !== null) {
+            app(NotifyPatientTherapistLinkedAction::class)->execute(
+                $linkNotificationContext['patient_user_id'],
+                $linkNotificationContext['therapist_profile_id'],
+            );
+        }
+
+        if ($data->existingUserId === null && $auditContext !== null) {
+            $activationPhone = $this->resolveActivationPhoneForCreation($data);
+
+            if ($activationPhone !== null) {
+                $this->patientPortalService->sendActivationLink(
+                    (int) $auditContext['patient']->id,
+                    $activationPhone,
+                    (int) (auth()->id() ?? 0),
                 );
             }
         }
@@ -262,5 +292,20 @@ class AdminCreatePatientAction
                 ],
             );
         }
+    }
+
+    private function resolveActivationPhoneForCreation(AdminCreatePatientData $data): ?string
+    {
+        $phone = trim((string) ($data->phone ?? ''));
+
+        if ($phone !== '') {
+            return $phone;
+        }
+
+        if ($this->hasCompleteGuardianSet($data)) {
+            return trim((string) $data->guardianPhone);
+        }
+
+        return null;
     }
 }

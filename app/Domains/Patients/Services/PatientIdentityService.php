@@ -119,7 +119,41 @@ final class PatientIdentityService implements IPatientIdentityService
             return false;
         }
 
-        return $this->fieldIsBlank($user, $field);
+        if ($this->fieldIsBlank($user, $field)) {
+            return true;
+        }
+
+        if ($field === 'phone' && $this->isGuardianHandoffPhoneEditable($user)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function requiresGuardianHandoffConfirmation(User $user, string $submittedPhone): bool
+    {
+        if ($user->hasClaimedAccount()) {
+            return false;
+        }
+
+        if (! $this->fieldIsBlank($user, 'phone')) {
+            return false;
+        }
+
+        if (trim($submittedPhone) === '') {
+            return false;
+        }
+
+        return $this->userHasGuardianLink($user);
+    }
+
+    public function shouldSendHandoffActivation(User $user): bool
+    {
+        if ($user->hasClaimedAccount()) {
+            return false;
+        }
+
+        return $this->userHasGuardianLink($user);
     }
 
     public function therapistIdentityFieldLockNotice(User $user, string $field): ?string
@@ -181,6 +215,10 @@ final class PatientIdentityService implements IPatientIdentityService
                 return false;
             }
 
+            if ($field === 'phone' && $this->isGuardianHandoffPhoneEditable($user)) {
+                continue;
+            }
+
             if (! $this->isSharedIdentityFieldBlank($user, $field)) {
                 return false;
             }
@@ -209,6 +247,23 @@ final class PatientIdentityService implements IPatientIdentityService
         return GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
             ->where('guardian_patients.guardian_user_id', $actorUserId)
+            ->where('patients.user_id', $user->id)
+            ->exists();
+    }
+
+    private function isGuardianHandoffPhoneEditable(User $user): bool
+    {
+        if ($user->hasClaimedAccount()) {
+            return false;
+        }
+
+        return $this->userHasGuardianLink($user);
+    }
+
+    private function userHasGuardianLink(User $user): bool
+    {
+        return GuardianPatient::query()
+            ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
             ->where('patients.user_id', $user->id)
             ->exists();
     }

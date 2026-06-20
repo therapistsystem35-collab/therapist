@@ -91,7 +91,7 @@ Patients are created by therapists as part of clinical record-keeping.
 - View and download reports the therapist has made available.
 - Change their own password.
 
-The patient cannot book, cancel, or pay for anything, and cannot edit any clinical or profile data. The login/activation flow, report structure, and UI are intentionally **not specified yet** — they'll be defined in a dedicated architecture doc once design work begins.
+The patient cannot book, cancel, or pay for anything, and cannot edit any clinical or profile data. **Activation and portal UX are specified in `TheraLink-Patient-Account-and-Portal-Architecture.md`** (token SMS link, `/activate/{token}`, admin/physio resend surfaces).
 
 **Phase 2 — full account.** Web and mobile accounts gain:
 - Online appointment booking and cancellation.
@@ -623,7 +623,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 | Task 6 | Session creation inside a case | 🔲 Pending |
 | Task 7 | Medical History folder | 🔲 Pending |
 | Task 8 | Template Forms (custom clinical forms) | 🔲 Future |
-| Task 9 | Patient limited portal — login, dashboard, reports (Phase 1) | 🔲 Future |
+| Task 9 | Patient limited portal — login, dashboard, reports (Phase 1) | ✅ Implemented (Jun 19); activation hardening Jun 20 — see Architecture doc |
 
 ---
 

@@ -224,6 +224,39 @@
 
 .pt-guardian-banner { font-weight: 600; }
 
+/* ── Care team link notices ──────────────────────────────────── */
+.pt-care-team-notices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    max-width: 52rem;
+    margin: 0 auto 1rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pt-care-team-notice {
+    padding: 0.875rem 1rem;
+    background: #F0F9FF;
+    border: 1px solid #BAE6FD;
+    border-left: 3px solid #0EA5E9;
+    border-radius: 0.875rem;
+}
+
+.pt-care-team-notice-title {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #0C4A6E;
+}
+
+.pt-care-team-notice-message {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: #0369A1;
+}
+
 /* ── Therapist selector ──────────────────────────────────────── */
 .pt-selector-section {
     display: flex;

@@ -75,14 +75,37 @@ final class PatientPortalService implements IPatientPortalService
         return $this->activationService->hasCompletedActivation($patientUser);
     }
 
-    public function sendActivationLink(int $patientId, string $phone, int $actorUserId): void
+    public function activationTargetHasClaimedAccount(int $patientId): bool
     {
-        $this->repository->findWithUser($patientId);
+        $patient = $this->repository->findWithUser($patientId);
+        $patientUser = $patient->user;
+
+        if ($patientUser === null) {
+            return true;
+        }
+
+        return $this->activationService->activationTargetHasClaimedAccount($patientUser);
+    }
+
+    public function sendActivationLink(int $patientId, string $phone, int $actorUserId): bool
+    {
+        $patient = $this->repository->findWithUser($patientId);
+        $patientUser = $patient->user;
+
+        if ($patientUser === null) {
+            return false;
+        }
+
+        if ($this->activationService->activationTargetHasClaimedAccount($patientUser)) {
+            return false;
+        }
 
         $this->sendActivationAction->execute(new SendPatientActivationData(
             patientId: $patientId,
             phone: $phone,
             actorUserId: $actorUserId,
         ));
+
+        return true;
     }
 }

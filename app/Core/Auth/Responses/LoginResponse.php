@@ -7,6 +7,7 @@ namespace App\Core\Auth\Responses;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
@@ -181,8 +182,48 @@ class LoginResponse implements LoginResponseContract
                     'Welcome — you are using a temporary password. Change it in Account Settings.',
                 );
             }
+
+            $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
         } catch (\Throwable) {
             // First-claim side effects must never block the login redirect.
+        }
+    }
+
+    private function endGuardianAccessOnChildClaim(
+        User $user,
+        \Illuminate\Support\Carbon $claimedAt,
+        IAuditLogService $auditLogService,
+    ): void {
+        $patientIds = Patient::query()
+            ->where('user_id', $user->id)
+            ->pluck('id');
+
+        if ($patientIds->isEmpty()) {
+            return;
+        }
+
+        $guardianLinks = GuardianPatient::query()
+            ->whereIn('patient_id', $patientIds)
+            ->get();
+
+        foreach ($guardianLinks as $link) {
+            $auditLogService->log(
+                'patient.guardian_access_ended_on_claim',
+                $user,
+                (int) $user->id,
+                [
+                    'guardian_user_id' => (int) $link->guardian_user_id,
+                    'patient_id' => (int) $link->patient_id,
+                    'relationship' => $link->relationship,
+                ],
+                ['account_claimed_at' => $claimedAt->toIso8601String()],
+            );
+        }
+
+        if ($guardianLinks->isNotEmpty()) {
+            GuardianPatient::query()
+                ->whereIn('patient_id', $patientIds)
+                ->delete();
         }
     }
 }

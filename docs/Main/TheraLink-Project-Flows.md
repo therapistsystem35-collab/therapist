@@ -9,7 +9,7 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: Jun 19, 2026 — Phase 1 Patient Portal implemented (login, dashboard, reports-access, change password, guardian model); see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
+> Last full review: Jun 20, 2026 — Phase 1 Patient Portal + Jun 20 activation hardening (token SMS, auto-send on create, resend UX, 1/hour rate limit, DDD service refactor, activation card styling); see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
 > Prior baseline (Jun 16): Income Statement category management + responsive layout;
 > Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
 > export; Finance 69 tests, Appointments + Analytics suites green.
@@ -1039,32 +1039,54 @@ Pages auto-discovered from `app/Filament/Patient/Pages/`:
 Shared panel chrome: `styles.blade.php`, `temp-password-banner.blade.php`,
 `sidebar-footer.blade.php`, `public/css/filament/Patient/patient-panel.css`.
 Domain layer (`app/Domains/PatientPortal/`):
-- `PatientPortalService` / `PatientPortalRepository` — reports-access approve/decline, admin
-`enablePortalAccess()` / `resendActivation()`
+- `PatientPortalService` / `PatientPortalRepository` — reports-access approve/decline,
+`sendActivationLink()`, activation context helpers
+- `AccountActivationService` — token issue/consume, phone validation, rate limit, guardian target
+user resolution, `activateAccountWithPassword()` (business logic home as of Jun 20)
+- `SendPatientActivationAction` — thin orchestrator (validate → prep → event → resend audit)
+- `ActivateAccountAction` — thin orchestrator (password validation → service)
 - `PatientPortalAccountCreated` event → `SendActivationSmsListener`
 - `AutoDeclineStalePendingReportsAccessJob` — scheduled every 30 min in `routes/console.php`
-SMS / activation (`app/Domains/Automation/`):
-- `PortalPasswordGenerator`, `NotificationDispatcher` (phone fallback + guardian credential sync),
+SMS / activation (`app/Domains/Automation/` + portal):
+- `AccountActivationService::issueActivationUrl()` — 48 h token on activation **target user**
+- `NotificationDispatcher::sendActivationSms()` (patient phone → guardian fallback),
 `SendPatientActivationSmsAction`, `SmsChannel`
-Creation paths dispatch `PatientPortalAccountCreated` from:
-- `PatientService::createForTherapist()` (therapist)
-- `AdminCreatePatientAction::execute()` (admin)
+- Public activation page: `GET/POST /activate/{token}` → `ActivateAccountController`
+Creation + manual resend paths call `PatientPortalService::sendActivationLink()` from:
+- `PatientService::createForTherapist()` — auto-send after new user create (Jun 20 restored)
+- `AdminCreatePatientAction::execute()` — same
+- `ManagesPatientPortalActivation::sendActivationLink()` — admin + physio B2 section
+- `ManagesPatientPortalActivation::resendActivationLinkFromMenu()` — physio 3-dot menu only
 Guardian model: `GuardianService`, `GuardianPatient` pivot (`guardian_patients` table).
 Login: shared `/login` via `FortifyServiceProvider` + `LoginResponse` (phone or email).
 First login flips `account_activated` and `not_applicable → pending` for non-first relationships.
 UI / Entry Points
 Patient: `/patient-dashboard` (home), `/patient-dashboard/reports`, `/patient-dashboard/change-password`.
-Admin: `PatientDetail` — `enablePortalAccess()`, `resendActivation()` (3/hour).
-Therapist: patient creation triggers activation SMS automatically on new `users` rows.
+Public: `/activate/{token}` — set password from SMS link (48 h expiry).
+Admin: `PatientDetail` — shared B2 activation section (`sendActivationLink()` via
+`ManagesPatientPortalActivation`).
+Therapist: `PatientProfile` — same B2 section + 3-dot overflow **Resend activation link**.
+Both panels: activation section uses BEM markup (`portal-activation__*`) + panel-scoped CSS
+(not Tailwind utilities in the partial).
+Therapist + admin creation: auto-send activation SMS on new `users` rows (after transaction commit).
 Key Business Rules & Patterns
 Dual ownership — direct (`patients.user_id = auth()->id()`) or guardian
 (`guardian_patients.guardian_user_id = auth()->id()`). Canonical check:
 `PatientPortalRepository::userOwnsPatient()`.
 Reports-access states: `not_applicable` → `pending` → `approved` / `declined`. Auto-decline
 after 24 h on `pending_since`. `declined` blocks reports only — not appointments or dashboard.
-`is_temporary_password` — set on creation/resend; cleared by `ChangePassword::savePassword()`.
-Guardian credential sync — `NotificationDispatcher::syncSmsRecipientCredentials()` copies temp
-password to guardian-only recipient before SMS send.
+Activation SMS — link-based, not plaintext password. Token stored hashed in
+`account_activation_tokens`; SMS body includes `/activate/{token}` URL (48 h).
+Guardian routing — `AccountActivationService::resolveActivationTargetUser()` issues token on
+guardian-only user when child has no phone; SMS goes to guardian phone via `resolvePhone()`.
+Rate limit — **1 send per activation target user per hour** (`AccountActivationService::MAX_SENDS_PER_HOUR`);
+key `portal-activation:{targetUser.id}`. Exceeded → inline error + warning toast on all resend surfaces.
+Claimed-account guard — resend blocked when target user has `account_claimed_at` set (toast:
+"This patient has already logged in."). Section hidden when activation complete.
+`account_claimed_at` — stamped on first successful portal login (`LoginResponse`); drives
+reports-access flip and guardian link removal on child claim.
+`is_temporary_password` — cleared by activation (`ActivateAccountAction`) and
+`ChangePassword::savePassword()`.
 Change Password wiring — blade must call `savePassword` (not `changePassword`).
 Implemented Features Checklist
 [x] Patient panel registration + auth middleware
@@ -1073,21 +1095,26 @@ Implemented Features Checklist
 [x] Reports page — pending/approved/declined sections, approve/decline actions
 [x] Change Password page — `savePassword()` updates password, clears `is_temporary_password`
 [x] Guardian model + credential sync at child-patient creation
-[x] SMS activation on new-user creation (event/listener path)
+[x] SMS activation on new-user creation (auto-send restored Jun 20)
+[x] Token-based activation link (`/activate/{token}`) + `account_activation_tokens` table
+[x] Manual resend — admin B2 section, physio B2 section, physio 3-dot menu
+[x] Rate limit 1/hour per target user + inline + toast UX on all resend entry points
+[x] Claimed-account guard on all manual resend paths
+[x] Activation section styling — BEM + panel CSS (admin `patient-detail.css`, physio `patientDetails.css`)
+[x] DDD refactor — activation business logic in `AccountActivationService` (Jun 20)
 [x] Reports-access state machine + auto-decline job
-[x] Admin `resendActivation()` (rate-limited) + `enablePortalAccess()` stamp
-[x] Security pass — ownership, cross-guardian isolation, no plaintext password in logs
+[x] Security pass — ownership, cross-guardian isolation, no activation secrets in logs
 [ ] Report generation — `reportsCount` hard-coded `0` (placeholder)
 [ ] Guardian-only password recovery if SMS lost
 Known Issues / Tech Debt
 `ChangePassword` logic in Filament page (not a dedicated Action) — minor DDD drift.
-`enablePortalAccess` admin toast says "Activation SMS sent" but method sends no SMS.
 Report content not built — Reports page shows consent UI only.
-Guardian-only users cannot use admin `resendActivation` (no `patients` row).
+Guardian-only users with no linked child patient row still lack a dedicated recovery path.
 Tests
-`PatientPortalSecurityPassTest` (21 tests), `ActivationScaffoldingTest`,
-`PatientDashboardTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`.
-Full-suite baseline after security pass: 1219 passed, 0 failed (see Architecture doc).
+`PatientPortalSecurityPassTest`, `PatientActivationRateLimitTest`, `PatientActivationResendTest`,
+`PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
+`PatientDashboardTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationSmsTest`.
+Full-suite baseline (Jun 20): **1316 passed, 0 failed** (8365 assertions).
 Related Flows
 Patient Management (§4) — creation paths, guardian linking
 Security & Access Control (§1) — phone normalization, `is_active` gate
@@ -1129,6 +1156,7 @@ Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hard
 Jun 15 follow-up 3	994 passed, 0 failed — Physio/Admin dashboard cache wiring; `countForDate` all-status alignment; `AppointmentsPageTest` drift fixed; `admin:storage:stats` reconcile invalidation
 Jun 16 follow-up	Income Statement — custom category rename/delete (Manage modal), expense breakdown top-4 + Other rollup, Utilities category consolidation, responsive CSS overhaul, chart `wire:ignore`; 69 Finance tests (29 feature + 40 unit), all passing. Appointments — guest/walk-in booking (`guest_patient_name`), nullable `patient_id`, AM/PM time picker, flexible duration 1–480 min. Analytics — inactive-patients table export (`InactivePatientsExport`), export-lock UX on PDF/Excel; 18 Analytics tests, all passing.
 Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, SMS activation, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20 and `TheraLink-Project-Flows.md` §15.
+Jun 20 follow-up	Portal activation hardening — token SMS flow, auto-send on create restored, physio 3-dot resend, claimed-account guard, rate limit tightened to 1/hour (target-user key), resend UX (inline + toast), activation card BEM/CSS styling, DDD refactor (`AccountActivationService`). Full suite: **1316 passed, 0 failed** (8365 assertions). See §15 and Architecture doc Part II §15 / §20.1.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

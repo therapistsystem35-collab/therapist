@@ -12,6 +12,7 @@
         $isGuardian      = $this->isViewingAsGuardian;
         $guardedName     = $this->guardedFirstName;
         $multiTherapist  = $visiblePatients->count() > 1;
+        $careTeamNotices = $this->unreadCareTeamNotifications;
     @endphp
 
     <link
@@ -26,6 +27,17 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
             </svg>
             Viewing: {{ $guardedName }}'s account
+        </div>
+    @endif
+
+    @if ($careTeamNotices->isNotEmpty())
+        <div class="pt-care-team-notices" role="status" aria-live="polite">
+            @foreach ($careTeamNotices as $notice)
+                <article class="pt-care-team-notice" wire:key="care-team-notice-{{ $notice->id }}">
+                    <p class="pt-care-team-notice-title">{{ $notice->title }}</p>
+                    <p class="pt-care-team-notice-message">{{ $notice->message }}</p>
+                </article>
+            @endforeach
         </div>
     @endif
 
@@ -170,7 +182,7 @@
 
             <div class="pt-quick-grid">
 
-                {{-- My Reports --}}
+                {{-- My Files --}}
                 <a href="{{ \App\Filament\Patient\Pages\Reports::getUrl(panel: 'patient') }}" class="pt-quick-card">
                     <span class="pt-quick-icon pt-quick-icon--sky">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -178,8 +190,8 @@
                         </svg>
                     </span>
                     <div class="pt-quick-copy">
-                        <p class="pt-quick-title">My Reports</p>
-                        <p class="pt-quick-sub">View &amp; download reports shared by your therapist</p>
+                        <p class="pt-quick-title">My Files</p>
+                        <p class="pt-quick-sub">View files shared by your therapists</p>
                     </div>
                     <svg class="pt-quick-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>

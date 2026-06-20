@@ -62,4 +62,11 @@ final class PatientPortalActivationService
             ->whereNotNull('consumed_at')
             ->exists();
     }
+
+    public function activationTargetHasClaimedAccount(User $patientUser): bool
+    {
+        return $this->activationService
+            ->resolveActivationTargetUser($patientUser)
+            ->hasClaimedAccount();
+    }
 }

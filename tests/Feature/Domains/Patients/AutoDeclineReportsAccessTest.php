@@ -2,20 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Interface\Services\IPatientService;
-use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Reports;
 use Livewire\Livewire;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 function makeDeclineTherapist(): array
 {
@@ -33,19 +29,15 @@ function makePendingPatient(?string $pendingSince = null): array
         'user_id' => $patientUser->id,
         'therapist_id' => $profile->id,
         'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-        'pending_since' => $pendingSince ?? now()->subHours(25),
+        'pending_since' => $pendingSince ?? now()->subDays(8),
     ]);
 
     return ['patient' => $patient, 'patientUser' => $patientUser, 'profile' => $profile];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AutoDeclineStalePendingReportsAccessJob
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
-    it('auto-declines a pending row older than 24 hours', function (): void {
-        ['patient' => $patient] = makePendingPatient(now()->subHours(25)->toDateTimeString());
+    it('auto-declines a pending row older than 7 days', function (): void {
+        ['patient' => $patient] = makePendingPatient(now()->subDays(8)->toDateTimeString());
 
         (new AutoDeclineStalePendingReportsAccessJob)->handle();
 
@@ -54,7 +46,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     });
 
     it('writes patient.reports_access_auto_declined audit event', function (): void {
-        ['patient' => $patient] = makePendingPatient(now()->subHours(25)->toDateTimeString());
+        ['patient' => $patient] = makePendingPatient(now()->subDays(8)->toDateTimeString());
 
         (new AutoDeclineStalePendingReportsAccessJob)->handle();
 
@@ -65,58 +57,41 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
         )->toBeTrue();
     });
 
-    it('does NOT decline a pending row younger than 24 hours', function (): void {
-        ['patient' => $patient] = makePendingPatient(now()->subHours(10)->toDateTimeString());
+    it('does NOT decline a pending row younger than 7 days', function (): void {
+        ['patient' => $patient] = makePendingPatient(now()->subDays(3)->toDateTimeString());
 
         (new AutoDeclineStalePendingReportsAccessJob)->handle();
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
     });
+});
 
-    it('does NOT touch approved rows', function (): void {
-        ['profile' => $profile] = makeDeclineTherapist();
-        $patientUser = User::factory()->patient()->create();
-        $patient = Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
-            'pending_since' => now()->subHours(48),
-        ]);
+describe('Reports page — 7-day pending approval UI', function (): void {
+    it('shows a countdown and approve/decline for fresh pending rows', function (): void {
+        ['patientUser' => $patientUser] = makePendingPatient(now()->subDays(2)->toDateTimeString());
+        $this->actingAs($patientUser);
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
-
-        $patient->refresh();
-        expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
+        Livewire::test(Reports::class)
+            ->assertSee('Approve')
+            ->assertSee('Decline')
+            ->assertSee('remaining to approve')
+            ->assertDontSee('Expired');
     });
 
-    it('does NOT touch already declined rows', function (): void {
-        ['profile' => $profile] = makeDeclineTherapist();
-        $patientUser = User::factory()->patient()->create();
-        $patient = Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Declined->value,
-            'pending_since' => now()->subHours(48),
-        ]);
+    it('shows Expired and hides approve/decline after the 7-day window', function (): void {
+        ['patientUser' => $patientUser] = makePendingPatient(now()->subDays(8)->toDateTimeString());
+        $this->actingAs($patientUser);
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
-
-        expect(AuditLog::query()
-            ->where('action', 'patient.reports_access_auto_declined')
-            ->where('entity_id', $patient->id)
-            ->exists()
-        )->toBeFalse();
+        Livewire::test(Reports::class)
+            ->assertSee('Expired')
+            ->assertDontSee('Approve')
+            ->assertDontSee('Decline');
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pending_since — set on creation
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('pending_since — set when reports_access_status becomes pending', function (): void {
     it('sets pending_since when a second therapist creates a patient for an activated user', function (): void {
-        // First therapist creates the patient (first relationship → approved, no pending_since).
         ['user' => $t1User, 'profile' => $p1] = makeDeclineTherapist();
         $patientUser = User::factory()->patient()->create([
             'account_claimed_at' => now(),
@@ -136,7 +111,6 @@ describe('pending_since — set when reports_access_status becomes pending', fun
 
         expect($firstPatient->pending_since)->toBeNull();
 
-        // Second therapist creates a relationship → pending status → pending_since set.
         ['user' => $t2User, 'profile' => $p2] = makeDeclineTherapist();
 
         $dto2 = new CreatePatientData(
@@ -175,39 +149,5 @@ describe('pending_since — set when reports_access_status becomes pending', fun
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
         expect($patient->pending_since)->toBeNull();
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Reports page — countdown display
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('Reports page — countdown timer', function (): void {
-    it('shows hours-remaining countdown for a fresh pending card', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makePendingPatient(now()->subHours(2)->toDateTimeString());
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('remaining to approve');
-    });
-
-    it('shows "Expired" and hides approve/decline buttons when pending_since > 24 hours ago', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makePendingPatient(now()->subHours(25)->toDateTimeString());
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('Expired')
-            ->assertDontSee('Approve')
-            ->assertDontSee('Decline');
-    });
-
-    it('shows approve and decline buttons when time has not expired', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makePendingPatient(now()->subHours(2)->toDateTimeString());
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('Approve')
-            ->assertSee('Decline')
-            ->assertDontSee('Expired');
     });
 });

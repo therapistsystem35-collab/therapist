@@ -269,15 +269,32 @@ class PatientRepository implements IPatientRepository
             self::PATIENT_USER_LIST_KEY,
             self::PATIENT_USER_LIST_TTL_SECONDS,
             function (): Collection {
-                $users = User::query()->whereHas('patient')->get();
+                // All patient-role accounts — includes guardian-only users
+                // created via GuardianService (role=patient, no patients
+                // row of their own). The previous whereHas('patient')
+                // scope excluded those rows; phone search still found them
+                // via userByNormalizedPhone() but name/email/DOB did not.
+                $users = User::query()
+                    ->where('role', UserRole::Patient)
+                    ->get();
 
-                if ($users->isEmpty()) {
-                    $userIds = DB::table('patients')
-                        ->whereNull('deleted_at')
-                        ->distinct()
-                        ->pluck('user_id');
+                $existingIds = $users->pluck('id');
 
-                    $users = User::query()->whereIn('id', $userIds)->get();
+                // Legacy fallback: users referenced by a non-deleted
+                // patients row but missing the patient role assignment.
+                $orphanUserIds = DB::table('patients')
+                    ->whereNull('deleted_at')
+                    ->when(
+                        $existingIds->isNotEmpty(),
+                        fn ($query) => $query->whereNotIn('user_id', $existingIds),
+                    )
+                    ->distinct()
+                    ->pluck('user_id');
+
+                if ($orphanUserIds->isNotEmpty()) {
+                    $users = $users->merge(
+                        User::query()->whereIn('id', $orphanUserIds)->get(),
+                    );
                 }
 
                 return $users;

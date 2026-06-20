@@ -23,6 +23,8 @@
     <div
         x-data="{
             disableModalOpen: @entangle('showDisableModal'),
+            removeGuardianModalOpen: @entangle('showRemoveGuardianModal'),
+            removeGuardianSubmitting: false,
             disableSubmitting: false,
             enableSubmitting: false,
             saveIdentitySubmitting: false,
@@ -44,9 +46,23 @@
                 this.enableSubmitting = true;
                 $wire.enableAccount().finally(() => { this.enableSubmitting = false; });
             },
+            closeRemoveGuardianModal() {
+                if (this.removeGuardianSubmitting) return;
+                this.removeGuardianModalOpen = false;
+                $wire.cancelRemoveGuardianRelationship();
+            },
+            async confirmRemoveGuardian() {
+                if (this.removeGuardianSubmitting) return;
+                this.removeGuardianSubmitting = true;
+                try {
+                    await $wire.confirmRemoveGuardianRelationship();
+                } finally {
+                    this.removeGuardianSubmitting = false;
+                }
+            },
         }"
         x-on:close-disable-patient-modal.window="disableModalOpen = false; disableSubmitting = false;"
-        x-effect="document.body.style.overflow = disableModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (disableModalOpen || removeGuardianModalOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell">
             <div class="admin-page-shell__card patient-detail">
@@ -363,7 +379,7 @@
                             </dl>
 
                             @include('filament.shared.patient-portal-activation-section', [
-                                'wrapperClass' => 'patient-detail__portal-activation mt-5',
+                                'wrapperClass' => 'patient-detail__portal-activation',
                             ])
 
                             <div class="patient-detail__account-actions">
@@ -390,6 +406,41 @@
                                 @endif
                             </div>
                         </article>
+
+                        @if (($guardianLinks ?? collect())->isNotEmpty())
+                            <article class="patient-detail__card mt-5">
+                                <header class="patient-detail__card-head">
+                                    <h2 class="patient-detail__card-title">Guardians</h2>
+                                </header>
+
+                                <ul class="patient-detail__guardian-list">
+                                    @foreach ($guardianLinks as $guardianLink)
+                                        @php
+                                            $guardianUser = $guardianLink->guardianUser;
+                                            $guardianName = trim(collect([$guardianUser?->first_name, $guardianUser?->last_name])->filter()->implode(' '));
+                                        @endphp
+                                        <li class="patient-detail__guardian-item" wire:key="guardian-link-{{ $guardianLink->id }}">
+                                            <div>
+                                                <p class="patient-detail__guardian-name">{{ $guardianName !== '' ? $guardianName : 'Guardian' }}</p>
+                                                <p class="patient-detail__guardian-meta">
+                                                    {{ ucfirst($guardianLink->relationship) }}
+                                                    @if ($guardianUser?->phone)
+                                                        · {{ $guardianUser->phone }}
+                                                    @endif
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                class="patient-detail__btn patient-detail__btn--danger patient-detail__btn--sm"
+                                                x-on:click="removeGuardianModalOpen = true; $wire.openRemoveGuardianModal({{ $guardianLink->id }})"
+                                            >
+                                                Remove
+                                            </button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </article>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -463,6 +514,59 @@
                         >
                             <span x-show="! disableSubmitting">Disable account</span>
                             <span x-show="disableSubmitting" x-cloak>Disabling…</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template x-teleport="body">
+            <div
+                class="tm-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="remove-guardian-modal-title"
+                x-bind:class="{ 'is-open': removeGuardianModalOpen }"
+                x-on:click.self="closeRemoveGuardianModal()"
+                x-on:keydown.escape.window="removeGuardianModalOpen && closeRemoveGuardianModal()"
+                x-cloak
+            >
+                <div class="tm-modal tm-modal--confirm" wire:click.stop x-on:click.stop>
+                    <div class="tm-modal__header">
+                        <div>
+                            <h2 id="remove-guardian-modal-title" class="tm-modal__title">Remove guardian?</h2>
+                            <p class="tm-modal__subtitle">This guardian will lose portal access to this patient. Clinical records are not affected.</p>
+                        </div>
+                        <button
+                            type="button"
+                            class="tm-modal__close"
+                            x-bind:disabled="removeGuardianSubmitting"
+                            x-on:click="closeRemoveGuardianModal()"
+                            aria-label="Close"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="tm-footer tm-footer--confirm">
+                        <button
+                            type="button"
+                            class="tm-btn tm-btn--cancel"
+                            x-bind:disabled="removeGuardianSubmitting"
+                            x-on:click="closeRemoveGuardianModal()"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            class="tm-btn tm-btn--danger"
+                            x-bind:disabled="removeGuardianSubmitting"
+                            x-on:click="confirmRemoveGuardian()"
+                        >
+                            <span x-show="! removeGuardianSubmitting">Remove guardian</span>
+                            <span x-show="removeGuardianSubmitting" x-cloak>Removing…</span>
                         </button>
                     </div>
                 </div>

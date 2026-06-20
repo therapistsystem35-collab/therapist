@@ -1,8 +1,8 @@
 # TheraLink — Patient Account & Portal Architecture
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
-> **Last Updated:** Jun 19, 2026  
-> **Verification status:** All Phase 1 portal claims verified against live migrations, models, services, actions, listeners, and Filament pages as of Jun 19, 2026.  
+> **Last Updated:** Jun 20, 2026  
+> **Verification status:** Phase 1 portal claims verified through Jun 19, 2026. Jun 20 activation work (token SMS, resend paths, rate limit, DDD refactor, UI styling) verified against live code and test suite (1316 passed).  
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
 
 ---
@@ -701,7 +701,7 @@ When a guardian is provided, `GuardianService::resolveOrCreateGuardian()` (path:
 
 The dedup is phone-only. Name mismatches are not surfaced to the admin.
 
-> **Guardian credential sync:** When a child patient is created with a guardian, the activation SMS is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). `NotificationDispatcher::syncSmsRecipientCredentials()` copies the temporary password to the guardian-only `users` row before send, so guardian login works. Guardian-only users who **lose the SMS** still have no self-serve recovery path (no `patients` row → admin `resendActivation` cannot target them). See §19 and [Part III §21](#part-iii--21-guardian-only-login).
+> **Guardian activation routing:** When a child patient has no phone, the activation SMS is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). The activation **token** is issued on the guardian-only target user via `AccountActivationService::resolveActivationTargetUser()` — the guardian sets their password through `/activate/{token}`. Guardian-only users who **lose the SMS** still have no self-serve recovery path. See §19 and [Part III §21](#part-iii--21-guardian-only-login).
 
 ---
 
@@ -735,26 +735,20 @@ Normalisation strips all non-digit characters before comparison, so `+961 71 234
 
 **No other column gates portal login.** `portal_enabled_at` is a UI-only timestamp (see §19).
 
-### `users.account_activated` — first-login marker only
+### `users.account_activated` — legacy column
 
-`account_activated` is a **one-way boolean** that flips from `false` → `true` exactly once: on the patient's first successful login, inside `LoginResponse::activatePatientOnFirstLogin()`.
-
-It is **not an access gate**. Its sole purpose is to drive two side-effects that run at that first-login moment:
-
-1. **`not_applicable → pending` flip** — any `patients` row for this user (beyond the oldest one) that still has `reports_access_status = not_applicable` is flipped to `pending` with `pending_since = now()`. "Oldest" is defined as the row with the lowest `patients.id`.
-2. **Session welcome flash** — if `is_temporary_password` is set, a one-time flash banner prompts the user to change their password.
+`account_activated` remains on `users` from earlier migrations. **Portal first-login side effects now use `account_claimed_at`** (stamped in `LoginResponse::claimPortalAccountOnFirstLogin()`). Reports-access auto-flip at creation uses `User::hasClaimedAccount()` (`account_claimed_at !== null`), not `account_activated`.
 
 ### SMS activation on new-user creation
 
-When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execute()` creates a **brand-new** `users` row (i.e. `existingUserId === null`):
+When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execute()` creates a **brand-new** `users` row (i.e. `existingUserId === null` and a `patients` row was created):
 
-1. `PortalPasswordGenerator::generate()` is called to produce a temporary password.
-2. The hashed password is persisted; `is_temporary_password = true` is set on the `users` row.
-3. After the DB transaction commits, `PatientPortalAccountCreated` event is dispatched, carrying the `User` model and the **plain-text** password (held only in memory).
-4. `SendActivationSmsListener` handles the event: delegates to `SendPatientActivationSmsAction` → `NotificationDispatcher::sendActivationSms()`.
-5. SMS is sent with the activation URL, phone number, and plain-text password. The plain-text value is never stored.
+1. After the DB transaction commits, the creation path calls `PatientPortalService::sendActivationLink()` with the resolved phone (patient phone, or guardian phone when the guardian set is complete).
+2. `SendPatientActivationAction` validates the phone, records it on the SMS destination user, checks rate limit, stamps `portal_enabled_at`, and dispatches `PatientPortalAccountCreated`.
+3. `SendActivationSmsListener` calls `AccountActivationService::issueActivationUrl()` — creates a hashed token row in `account_activation_tokens` (48 h expiry) on the **activation target user** and builds the `/activate/{token}` URL.
+4. SMS is sent with the activation link only — **no plaintext password** in the message body.
 
-**This flow fires exactly once per new `users` row.** Linking an existing user to a new therapist does not re-trigger it.
+**This flow fires exactly once per new `users` row** (when contact phone is available). Linking an existing user to a new therapist does not re-trigger it.
 
 **Phone resolution for SMS** (`NotificationDispatcher::resolvePhone()`):
 
@@ -762,46 +756,71 @@ When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execut
 2. Otherwise fall back to the first linked guardian's phone (oldest `guardian_patients` link for this patient).
 3. If neither is found, log a `SystemError` and skip the send silently.
 
-### `PortalPasswordGenerator` — entropy & format
+**Activation target user** (`AccountActivationService::resolveActivationTargetUser()`):
 
-Path: `app/Domains/Automation/Support/PortalPasswordGenerator.php`
+- Patient with own phone → token on patient user.
+- Phone-less child with guardian-only recipient → token on guardian user (when guardian has no own `patients` rows).
 
-- **Alphabet:** 55 unambiguous characters — uppercase A–Z minus I and O (24), lowercase a–z minus i, l, o (23), digits 2–9 (8). Visually confusable characters `0`, `O`, `I`, `l`, `1` are excluded.
-- **Length:** 12 characters, output as `XXXX-XXXX-XXXX` (14 characters including dashes).
-- **Entropy:** log₂(55¹²) ≈ 69.4 bits — above the 64-bit minimum.
-- **Bias elimination:** rejection sampling — bytes ≥ floor(256/55)×55 are discarded, avoiding modulo bias.
+### Manual resend (admin + physio)
 
-### `is_temporary_password` — lifecycle
+All manual sends funnel through the same path:
 
-| Event | Value |
+```
+ManagesPatientPortalActivation (trait)
+  → PatientPortalService::sendActivationLink()
+    → SendPatientActivationAction::execute()
+      → PatientPortalAccountCreated::dispatch()
+        → SendActivationSmsListener → issueActivationUrl() → SMS
+```
+
+| Entry point | Location | Method |
+|---|---|---|
+| Admin Patient Portal card | `PatientDetail` (B2 section) | `sendActivationLink()` |
+| Physio profile section | `PatientProfile` (B2 section) | `sendActivationLink()` |
+| Physio 3-dot overflow menu | `profile.blade.php` | `resendActivationLinkFromMenu()` |
+
+**Claimed-account guard:** `sendActivationLink()` returns `false` when the activation target user has `account_claimed_at` set. The trait shows toast *"This patient has already logged in."* and sends no SMS. The B2 section is also hidden when activation is complete.
+
+**Rate limit:** `AccountActivationService::assertActivationSendAllowed()` — **1 send per activation target user per hour** (`MAX_SENDS_PER_HOUR = 1`, window 3600 s). Key: `portal-activation:{targetUser.id}`. On exceed: `ActivationRateLimitException` with message *"Activation link already sent recently. Please wait before resending."* — surfaced as inline error in the activation section **and** a Filament warning toast on all three entry points.
+
+**Resend audit:** When a prior token existed for the target user, `SendPatientActivationAction` logs `patient.portal_activation_resent`.
+
+### Token activation page
+
+Public routes (`routes/web.php`):
+
+- `GET /activate/{token}` — show set-password form (`ActivateAccountController::show`)
+- `POST /activate/{token}` — consume token (`ActivateAccountController::store`)
+
+`ActivateAccountAction` validates password rules, then delegates to `AccountActivationService::activateAccountWithPassword()` (DB transaction: token lock, expiry/consumed checks, password write, token consumption). Sets `is_temporary_password = false`.
+
+### `account_claimed_at` — first-login marker
+
+`account_claimed_at` is stamped on the patient's **first successful portal login**, inside `LoginResponse::claimPortalAccountOnFirstLogin()`.
+
+It is **not an access gate** for day-to-day login. Its purposes:
+
+1. **`not_applicable → pending` flip** — non-first `patients` rows for this user flip to `pending` with `pending_since = now()`.
+2. **Resend guard** — activation SMS cannot be re-sent once the target user has claimed their account.
+3. **Guardian lifecycle** — when a child claims their account, linked `guardian_patients` rows are removed (Phase E).
+
+> **Legacy column:** `account_activated` / `activated_at` remain on `users` from earlier migrations but are superseded by `account_claimed_at` for portal first-login side effects (Jun 20).
+
+### `portal_enabled_at` — UI audit timestamp
+
+Set by `AccountActivationService::markPortalEnabled()` on first activation send. **Not a security gate** — not read by `canAccessPanel()` or login middleware.
+
+### DDD layer split (Jun 20 refactor)
+
+| Class | Role |
 |---|---|
-| New user created (new-row path) | `true` |
-| Existing user re-linked | unchanged (stays as previously set) |
-| `resendActivation()` called by admin | `true` |
-| Patient successfully changes password via `ChangePassword` page | `false` |
+| `SendPatientActivationAction` | Thin orchestrator — phone prep, event dispatch, resend audit |
+| `ActivateAccountAction` | Thin orchestrator — password validation at HTTP boundary |
+| `AccountActivationService` | Business logic — tokens, phone, rate limit, guardian routing, activation transaction |
+| `PatientPortalActivationService` | UI context only (`buildContext()`, `hasCompletedActivation()`) |
+| `ManagesPatientPortalActivation` | Filament/Livewire trait — toasts, inline errors, 3-dot resend |
 
-### `PatientPortalService::enablePortalAccess()` — current (reduced) scope
-
-Path: `app/Domains/PatientPortal/Services/PatientPortalService.php` (method `enablePortalAccess`)
-
-Post–Correction A, this method does exactly two things:
-
-1. **Stamps `users.portal_enabled_at = now()`** — a UI-only timestamp recording when admin acknowledged portal readiness.
-2. **Writes an audit log entry** (`patient.portal_access_enabled`).
-
-It does **not** generate a password, send an SMS, or modify `is_active`. It is idempotent: if `account_activated` is already `true` it returns immediately without stamping.
-
-> Note: The admin `PatientDetail` page shows a toast labelled "Activation SMS sent" when `enablePortalAccess()` is called. This label is inaccurate — no SMS is sent by this method. The SMS was already sent automatically at patient-creation time. The toast should read "Portal access recorded" or similar. This is a UI copy inconsistency, not a functional bug.
-
-### `PatientPortalService::resendActivation()` — admin re-trigger
-
-This is the correct method for re-sending an SMS. It:
-
-1. Verifies caller is admin.
-2. Refuses if `account_activated` is already `true` (account is live — no re-send needed).
-3. Rate-limits to **3 sends per hour** per patient user (Redis/cache key `portal-activation:{user.id}`).
-4. Generates a new `PortalPasswordGenerator` password, hashes and persists it, sets `is_temporary_password = true`, stamps `portal_enabled_at`.
-5. Sends the activation SMS directly (not via event).
+Constants live on `AccountActivationService`: `MAX_SENDS_PER_HOUR`, `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_MESSAGE`.
 
 ---
 
@@ -823,10 +842,10 @@ Enum: `App\Domains\Patients\Enums\PatientReportsAccessStatus`
 ```
 [new relationship created]
     → first relationship for this user_id          → approved   (auto)
-    → non-first, user.account_activated = true     → pending    (auto, pending_since = now())
-    → non-first, user.account_activated = false    → not_applicable
+    → non-first, user has claimed account (account_claimed_at set)  → pending    (auto, pending_since = now())
+    → non-first, account not yet claimed                           → not_applicable
 
-[patient's first successful login]
+[patient's first successful login — account_claimed_at stamped]
     → all non-first relationships still at not_applicable
       → pending  (pending_since = now())
       ("non-first" = patients.id != min(patients.id) for that user_id)
@@ -998,8 +1017,7 @@ All patient-portal entry points were audited in [Part III](#part-iii--security-p
 | `Reports::approveAccess()` / `declineAccess()` | ✅ via `userOwnsPatient` in service | Safe |
 | `Reports::pendingCountdown(Patient $patient)` | ✅ `userOwnsPatient()` | Fixed in A7 |
 | `ChangePassword::savePassword()` | ✅ `auth()->user()` only | Safe |
-| `PatientPortalService::enablePortalAccess()` | ✅ Admin role check | Not patient-facing |
-| `PatientPortalService::resendActivation()` | ✅ Admin role check + rate limit | Not patient-facing |
+| `PatientPortalService::sendActivationLink()` | ✅ Claimed guard + rate limit in service/action | Admin + physio resend |
 
 **Summary:** Dual ownership is consistently applied on all read and mutate paths. No URL route parameters carry `patients.id` — all scoping is via Livewire state + server-side checks.
 
@@ -1012,12 +1030,12 @@ All patient-portal entry points were audited in [Part III](#part-iii--security-p
 | 1 | **Report generation** — schema, generation trigger, storage, and display on the Reports page. `reportsCount` is hard-coded `0` as a placeholder. | ⏳ Not started |
 | 2 | **WhatsApp channel** — `WhatsAppChannel.php` exists but `send()` throws `RuntimeException('WhatsApp channel not yet implemented')`. `AutomationServiceProvider` binds `ISmsChannel` to `SmsChannel` only. SMS is the only live notification channel. | ⏳ Not started |
 | 3 | **"Change mind after decline"** — no transition from `declined` to any other state exists in the state machine, the service, or the UI. A declined relationship is permanently declined until a future task adds a re-consent flow. | ⏳ Not started |
-| 4 | **Guardian-only password recovery** — guardian login works when credentials are synced at child-patient creation (`NotificationDispatcher::syncSmsRecipientCredentials()`). Users with zero `patients` rows still cannot use admin `resendActivation` if they lose the SMS. | 🔶 Partial — login fixed, recovery deferred |
-| 5 | **Admin fallback for activation re-trigger** — the admin can call `resendActivation()` (rate-limited, 3/hour) from the `PatientDetail` page for any patient who has a `patients` row and has not yet activated. There is no separate "admin override" concept beyond this. The `resendActivation` method is the intended tool for cases where the patient did not receive the initial SMS. | ✅ Implemented (limited to 3/hour) |
-| 6 | **`portal_enabled_at` is not a security gate** — the column records when an admin pressed the "Enable Portal Access" button. It is not read by `canAccessPanel()`, `LoginResponse`, or any middleware. A patient can log in regardless of whether `portal_enabled_at` is set, as long as `is_active = true`. The column name is intentionally not renamed — it is a UI audit timestamp only. | Documented — not a gap, a design decision |
-| 7 | **`ChangePassword` business logic in Filament Page** — `ChangePassword::savePassword()` (path: `app/Filament/Patient/Pages/ChangePassword.php`) contains the password-change logic directly in the Livewire page method rather than delegating to a dedicated `ChangePasswordAction` or service. Minor convention drift; noted for future cleanup, not urgent. | 🔶 Known drift |
-| 8 | **`AdminCreatePatientAction` still writes `patient_therapist_visits`** — the therapist-side `PatientService::createForTherapist()` no longer writes to the legacy `patient_therapist_visits` pivot, but `AdminCreatePatientAction::execute()` still inserts a row into that table (lines 135–144). This inconsistency between the two creation paths should be reconciled in a future cleanup task. | 🔶 Known drift |
-| 9 | **`enablePortalAccess` UI toast is misleading** — the admin `PatientDetail` page displays "Activation SMS sent" after calling `enablePortalAccess()`, but that service method does not send an SMS. The SMS was already sent at patient-creation time. The toast copy should read something like "Portal access recorded". | 🔶 Known drift |
+| 4 | **Guardian-only password recovery** — token-based activation routes guardian SMS to guardian target user. Users who lose the SMS still have no self-serve recovery path. | 🔶 Partial — activation works; recovery deferred |
+| 5 | **Manual activation resend** — admin B2 section, physio B2 section, and physio 3-dot menu call `sendActivationLink()` (rate-limited **1/hour** per activation target user). Claimed accounts (`account_claimed_at` set) are blocked with a toast. | ✅ Implemented |
+| 6 | **`portal_enabled_at` is not a security gate** — stamped on first activation send. Not read by `canAccessPanel()`, `LoginResponse`, or any middleware. | Documented — design decision |
+| 7 | **`ChangePassword` business logic in Filament Page** — noted for future cleanup, not urgent. | 🔶 Known drift |
+| 8 | **`AdminCreatePatientAction` still writes `patient_therapist_visits`** — inconsistency with `PatientService::createForTherapist()`. | 🔶 Known drift |
+| 9 | **Activation section UI** — shared partial `patient-portal-activation-section.blade.php` uses BEM + panel-scoped CSS (Jun 20). Tailwind utilities in shared partials do not compile into Filament panel CSS. | ✅ Fixed Jun 20 |
 
 ---
 
@@ -1032,29 +1050,44 @@ End-to-end map of every file involved in Phase 1 patient-portal flows. Use this 
     └─► PatientService::createForTherapist()
             ├─► GuardianService::resolveOrCreateGuardian()   (if guardian fields present)
             ├─► GuardianService::linkGuardianToPatient()
-            ├─► PortalPasswordGenerator::generate()
-            ├─► users row: password hash + is_temporary_password = true
-            └─► event(PatientPortalAccountCreated { user, plainTextPassword })
-                    └─► SendActivationSmsListener
-                            └─► SendPatientActivationSmsAction
-                                    └─► NotificationDispatcher::sendActivationSms()
-                                            ├─► resolvePhone()          (patient phone → guardian fallback)
-                                            ├─► syncSmsRecipientCredentials()  (guardian-only credential sync)
-                                            └─► SmsChannel (ISmsChannel)
+            └─► (after commit) PatientPortalService::sendActivationLink()
+                    └─► SendPatientActivationAction
+                            ├─► AccountActivationService (phone, rate limit, portal_enabled_at)
+                            └─► event(PatientPortalAccountCreated)
+                                    └─► SendActivationSmsListener
+                                            ├─► AccountActivationService::issueActivationUrl()
+                                            └─► SendPatientActivationSmsAction
+                                                    └─► NotificationDispatcher::sendActivationSms()
+                                                            ├─► resolvePhone()
+                                                            └─► SmsChannel (ISmsChannel)
 
 [Admin UI] PatientDetail / Admin patients create
     └─► AdminCreatePatientAction::execute()
-            └─► (same event/listener/SMS path as above)
+            └─► (same sendActivationLink → action → event → SMS path as above)
+
+[Manual resend] Admin PatientDetail / Physio PatientProfile
+    └─► ManagesPatientPortalActivation::sendActivationLink()
+            or resendActivationLinkFromMenu()  (physio 3-dot only)
+            └─► (same PatientPortalService → SendPatientActivationAction path)
+
+[Patient activates] GET/POST /activate/{token}
+    └─► ActivateAccountController
+            └─► ActivateAccountAction
+                    └─► AccountActivationService::activateAccountWithPassword()
 ```
 
 | Layer | Files |
 |---|---|
 | Creation actions | `app/Domains/Patients/Services/PatientService.php`, `app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php` |
-| Guardian | `app/Domains/Patients/Services/GuardianService.php`, `app/Domains/Patients/Models/GuardianPatient.php`, `app/Domains/Patients/DTO/GuardianResolutionData.php` |
-| Password generation | `app/Domains/Automation/Support/PortalPasswordGenerator.php` |
-| Event / listener | `app/Domains/PatientPortal/Events/PatientPortalAccountCreated.php`, `app/Domains/PatientPortal/Listeners/SendActivationSmsListener.php` |
-| SMS dispatch | `app/Domains/Automation/Actions/SendPatientActivationSmsAction.php`, `app/Domains/Automation/Services/NotificationDispatcher.php`, `app/Domains/Automation/Channels/SmsChannel.php` |
-| Provider bindings | `app/Domains/Automation/AutomationServiceProvider.php`, `app/Providers/PatientPortalServiceProvider.php` |
+| Activation service | `app/Domains/PatientPortal/Services/AccountActivationService.php`, `IAccountActivationService.php` |
+| Actions | `SendPatientActivationAction.php`, `ActivateAccountAction.php` |
+| UI trait | `app/Filament/Concerns/ManagesPatientPortalActivation.php` |
+| Shared partial | `resources/views/filament/shared/patient-portal-activation-section.blade.php` |
+| Guardian | `app/Domains/Patients/Services/GuardianService.php`, `GuardianPatient.php` |
+| Token model | `app/Domains/PatientPortal/Models/AccountActivationToken.php` |
+| Event / listener | `PatientPortalAccountCreated.php`, `SendActivationSmsListener.php` |
+| SMS dispatch | `SendPatientActivationSmsAction.php`, `NotificationDispatcher.php`, `SmsChannel.php` |
+| Public controller | `app/Http/Controllers/Auth/ActivateAccountController.php` |
 
 ### 20.2 Login → first-activation flip
 
@@ -1063,7 +1096,7 @@ POST /login
     └─► FortifyServiceProvider::authenticateUsing()   (email or phone lookup)
             └─► LoginResponse::toResponse()
                     ├─► is_active gate (logout + error if false)
-                    ├─► activatePatientOnFirstLogin()   (account_activated flip)
+                    ├─► claimPortalAccountOnFirstLogin()   (account_claimed_at stamp)
                     │       ├─► not_applicable → pending for non-first patients rows
                     │       └─► session flash if is_temporary_password
                     └─► redirect → /patient-dashboard
@@ -1108,26 +1141,36 @@ routes/console.php
 | Job | `app/Domains/PatientPortal/Jobs/AutoDeclineStalePendingReportsAccessJob.php` |
 | Scheduler | `routes/console.php` |
 
-### 20.5 Admin portal actions (not patient-facing)
+### 20.5 Admin + physio portal activation (not patient-facing)
 
 ```
-Admin PatientDetail page
-    ├─► PatientPortalService::enablePortalAccess()   (stamp portal_enabled_at + audit)
-    └─► PatientPortalService::resendActivation()     (new password + SMS, 3/hour rate limit)
+Admin PatientDetail / Physio PatientProfile
+    └─► ManagesPatientPortalActivation::sendActivationLink()
+            or resendActivationLinkFromMenu()  (physio header 3-dot menu)
+                └─► PatientPortalService::sendActivationLink()
+                        └─► SendPatientActivationAction (1/hour rate limit per target user)
 ```
 
 | Layer | Files |
 |---|---|
 | Admin UI | `app/Filament/Admin/Pages/PatientDetail.php` |
-| Service | `app/Domains/PatientPortal/Services/PatientPortalService.php` |
-| Rate limit | `app/Domains/Automation/Exceptions/ActivationRateLimitException.php` |
+| Physio UI | `app/Filament/Physio/Patients/Pages/PatientProfile.php`, `profile.blade.php` |
+| Trait | `app/Filament/Concerns/ManagesPatientPortalActivation.php` |
+| Service / action | `PatientPortalService.php`, `SendPatientActivationAction.php`, `AccountActivationService.php` |
+| Rate limit exception | `app/Domains/Automation/Exceptions/ActivationRateLimitException.php` |
+| Admin CSS | `public/css/filament/Admin/Pages/patient-detail.css` (`.patient-detail__portal-activation`) |
+| Physio CSS | `public/css/filament/Physio/Patient/patientDetails.css` (`.portal-activation`) |
 
 ### 20.6 Tests
 
 | Suite | Path | Covers |
 |---|---|---|
 | Security pass | `tests/Feature/Domains/PatientPortal/PatientPortalSecurityPassTest.php` | Guardian login, cross-guardian isolation, ownership, rate limits |
-| Activation scaffolding | `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` | SMS dispatch, credential sync, `is_temporary_password` reset |
+| Activation rate limit | `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php` | 1/hour limit, target-user key, inline + toast on all entry points |
+| Activation resend | `tests/Feature/Domains/PatientPortal/PatientActivationResendTest.php` | 3-dot menu, claimed guard |
+| Activation link / token | `tests/Feature/Domains/PatientPortal/PatientActivationLinkTest.php` | Token issue, `/activate/{token}`, login after activation |
+| Creation auto-send | `tests/Feature/Domains/Patients/PatientCreationSmsTest.php` | SMS at create, guardian routing |
+| Activation scaffolding | `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` | End-to-end activation flows |
 | Dashboard feature | `tests/Feature/Filament/Patient/PatientDashboardTest.php` | Page access, relationship selector, appointments |
 | Phone login | `tests/Feature/Auth/PhoneLoginTest.php` | Patient redirect to `/patient-dashboard` |
 | Auto-decline | `tests/Feature/Domains/Patients/AutoDeclineReportsAccessTest.php` | 24h stale-pending job |
@@ -1136,10 +1179,10 @@ Admin PatientDetail page
 
 # Part III — Security Pass (Phase 1)
 
-> **Date:** Jun 19, 2026  
-> **Scope:** Adversarial security review of Guardian + Patient Portal (Tasks 1–8, Corrections A–D, A7 fix)  
-> **Verification:** Live code read + dedicated regression suite `tests/Feature/Domains/PatientPortal/PatientPortalSecurityPassTest.php`  
-> **Full suite after fixes:** **1219 passed, 0 failed** (7987 assertions)
+> **Date:** Jun 19, 2026 (initial pass) · **Updated:** Jun 20, 2026 (activation hardening)  
+> **Scope:** Adversarial security review of Guardian + Patient Portal  
+> **Verification:** `PatientPortalSecurityPassTest` + activation suite  
+> **Full suite (Jun 20):** **1316 passed · 0 failed · 8365 assertions**
 
 ---
 
@@ -1151,51 +1194,26 @@ Created the exact scenario: child patient with `users.phone = null`, new guardia
 
 Test: `PatientPortalSecurityPassTest` → `§1 guardian-only login via /login`.
 
-### What was found
+### What was found (Jun 19 pass)
 
-**Broken before this pass.**
+**Broken before the Jun 19 security pass** — plaintext-password activation targeted the guardian phone but password was hashed on the child user only.
 
-The activation SMS is addressed to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback), and the message body contains that phone plus the temporary password. However, login resolves the user by phone → the **guardian** `users` row — while the temporary password was hashed only onto the **child** `users` row during `PatientService::createForTherapist()`. The guardian row retained a random unusable `Str::password(40)` from `GuardianService::resolveOrCreateGuardian()`.
+**Current model (Jun 20):** Token-based activation. `AccountActivationService::resolveActivationTargetUser()` issues the token on the guardian-only user; the guardian sets their password via `/activate/{token}`. The Jun 19 `syncSmsRecipientCredentials()` workaround is **removed** — superseded by target-user token routing.
 
-Result: guardian received valid-looking credentials that could not authenticate.
+### Historical fix (Jun 19 — superseded Jun 20)
 
-### Fix applied
-
-`NotificationDispatcher::syncSmsRecipientCredentials()` — when the SMS recipient (matched by phone) is a different user than the child account and has **no own `patients` rows**, copy the temporary password to that guardian-only user before sending the SMS.
-
-```php
-// app/Domains/Automation/Services/NotificationDispatcher.php
-private function syncSmsRecipientCredentials(User $patientUser, string $phone, string $plainTextPassword): void
-{
-    $recipient = $this->patientSearchService->userByNormalizedPhone($phone);
-
-    if ($recipient === null || (int) $recipient->id === (int) $patientUser->id) {
-        return;
-    }
-
-    if (Patient::query()->where('user_id', $recipient->id)->exists()) {
-        return; // guardian who is also a direct patient — do not overwrite
-    }
-
-    $recipient->forceFill([
-        'password' => Hash::make($plainTextPassword),
-        'is_temporary_password' => true,
-    ])->save();
-}
-```
-
-Called from `sendActivationSms()` immediately before the SMS is sent.
+`NotificationDispatcher::syncSmsRecipientCredentials()` copied temporary passwords to guardian-only recipients. Removed when activation moved to token links.
 
 ### Test results after fix
 
 | Case | Result |
 |---|---|
-| Guardian-only user + SMS password → `POST /login` | ✅ Redirects to `/patient-dashboard`, session authenticated as guardian |
+| Guardian-only user + activation link → set password → `POST /login` | ✅ Authenticates as guardian |
 | Guardian-only user after login → `GET /patient-dashboard` | ✅ 200 OK |
 
 ### Remaining acceptable gap
 
-Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the SMS (no `patients` row → admin `resendActivation` cannot target them). Documented future item — not fixed in this pass. See [Part II §19](#part-ii--19-known-gaps--explicitly-deferred).
+Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the SMS. Documented future item. See [Part II §19](#part-ii--19-known-gaps--explicitly-deferred).
 
 ---
 
@@ -1225,9 +1243,7 @@ The patient panel (`PatientPanelProvider`) registers only discovered pages at `/
 
 | Action | Guard | Re-verified |
 |---|---|---|
-| `PatientPortalService::enablePortalAccess()` | `abort_unless($adminUser->role === Admin)` | ✅ 403 for non-admin (service test + security pass) |
-| `PatientPortalService::resendActivation()` | Same + rate limit | ✅ 403 for non-admin |
-| `PatientDetail` Livewire `enablePortalAccess()` | Delegates to service with `auth()->id()` | ✅ Admin-only via service |
+| `PatientDetail` Livewire `sendActivationLink()` | Policy + trait guard; service claimed check | ✅ Admin + physio via trait |
 
 Non-admin direct service calls throw `HttpException 403`. Confirmed.
 
@@ -1293,33 +1309,40 @@ None.
 
 ## Part III — 25. Password & Activation Security
 
-### Plaintext password logging
+### Plaintext password / activation secret logging
 
-Grepped all activation paths for `Log::`, `SystemError::create`, and `AuditLog::create` containing the plaintext password.
+Grepped all activation paths for persisted logs containing activation URLs or passwords.
 
-| Location | Plaintext in persisted log? |
+| Location | Secret in persisted log? |
 |---|---|
-| `NotificationDispatcher` → SMS body | In transit to Twilio only — not persisted |
-| `SystemError` on SMS skip/failure | Message contains `user_id` or exception text — **never the password** |
-| `AuditLog` (`patient.portal_sms_sent`, etc.) | **Never includes password** |
-| `PatientPortalAccountCreated` event | In-memory only during dispatch |
+| `NotificationDispatcher` → SMS body | Activation URL in transit to SMS provider only — not persisted |
+| `SystemError` on SMS skip/failure | Message contains `user_id` or exception text — **never the token or password** |
+| `AuditLog` (`patient.portal_sms_sent`, `patient.portal_activation_resent`, etc.) | **Never includes token or password** |
+| `account_activation_tokens` | Stores **SHA-256 hash** only — plain token never persisted |
 
-Security-pass tests assert no `system_errors` or `audit_logs` row contains the captured plaintext password after a full guardian-child creation flow. ✅
+Security-pass tests assert no `system_errors` or `audit_logs` row contains activation secrets after a full guardian-child creation flow. ✅
 
 ### `is_temporary_password` client toggling
 
 Only writable from:
 
-- Server-side creation/resend paths (`PatientService`, `AdminCreatePatientAction`, `PatientPortalService::resendActivation`, new `syncSmsRecipientCredentials`)
+- `AccountActivationService::activateAccountWithPassword()` (sets `false` on token activation)
 - `ChangePassword::savePassword()` on successful password change (sets `false`)
 
 No patient-portal Livewire property or method exposes a client-writable toggle. ✅
 
-### Resend activation rate limit (3/hour)
+### Resend activation rate limit (1/hour)
 
-Rate-limit key: `portal-activation:{user.id}` — keyed on the **patient user**, not the `patients.id`.
+Rate-limit enforcement: `AccountActivationService::assertActivationSendAllowed()`.
 
-Test: three successful resends alternating between two `patients` rows for the same user → fourth call throws `ActivationRateLimitException`. Varying `patientId` does **not** bypass the limit. ✅
+| Setting | Value |
+|---|---|
+| Max sends | `MAX_SENDS_PER_HOUR = 1` |
+| Window | `3600` seconds |
+| Key | `portal-activation:{targetUser.id}` where `targetUser = resolveActivationTargetUser(patientUser)` |
+| UX | Inline error in activation section + Filament warning toast on admin B2, physio B2, and physio 3-dot resend |
+
+Test: one successful send → second within the hour throws `ActivationRateLimitException`. Guardian-managed children share the guardian target user's bucket. ✅
 
 ### Fix required
 
@@ -1331,18 +1354,23 @@ None.
 
 ### Full-suite result
 
-**1219 passed · 0 failed · 7987 assertions**
+**1219 passed · 0 failed · 7987 assertions** (Jun 19 baseline)
 
-New/updated test files:
+**1316 passed · 0 failed · 8365 assertions** (Jun 20 — after activation hardening)
 
-- `tests/Feature/Domains/PatientPortal/PatientPortalSecurityPassTest.php` (new — 21 tests)
-- `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` (updated — guardian credential sync + constructor fix)
+New/updated test files (Jun 19–20):
+
+- `PatientPortalSecurityPassTest.php`
+- `PatientActivationRateLimitTest.php` (Jun 20)
+- `PatientActivationResendTest.php` (Jun 20)
+- `PatientActivationLinkTest.php`, `PatientActivationConfirmTest.php`
+- `PatientCreationSmsTest.php`, `ActivationScaffoldingTest.php`
 
 ### Issues found and fixed
 
 | # | Issue | Fix |
 |---|---|---|
-| 1 | **Guardian-only login broken** — SMS credentials targeted guardian phone but password was hashed on child user only | `NotificationDispatcher::syncSmsRecipientCredentials()` syncs temp password to guardian-only recipient |
+| 1 | **Guardian-only login broken** (Jun 19) | Superseded Jun 20 — token issued on guardian target user via `AccountActivationService` |
 | 2 | **`Dashboard::nextAppointmentForPatient()` ownership gap** (A7) | `visiblePatients->contains()` guard — fixed in prior pass, re-verified here |
 | 3 | **`Reports::pendingCountdown()` ownership gap** (A7) | `userOwnsPatient()` guard — fixed in prior pass, re-verified here |
 | 4 | **`ActivationScaffoldingTest` constructor drift** after `NotificationDispatcher` DI change | Tests updated to inject `IPatientSearchService` |
@@ -1357,9 +1385,9 @@ New/updated test files:
 - Cross-guardian isolation on Dashboard and Reports read/mutate paths
 - Reports-access approve/decline no-ops on invalid states; cross-guardian blocked at service layer
 - No client path to reset `pending_since`
-- Plaintext activation password never persisted to `system_errors` or `audit_logs`
+- Plaintext activation password / token never persisted to `system_errors` or `audit_logs`
 - `is_temporary_password` not client-togglable outside password change
-- Resend activation rate limit keyed per user — not bypassable by varying `patients.id`
+- Resend activation rate limit keyed per **activation target user** — 1/hour; inline + toast on all entry points (Jun 20)
 
 ### Flagged for a future pass (not fixed — no patient-portal HTTP exposure today)
 
@@ -1375,17 +1403,17 @@ New/updated test files:
 
 The following items in the task brief differed from the live code. Part II reflects reality, not the brief.
 
-### A1 — `EnablePortalAccessAction` does not exist as a standalone class
+### A1 — `EnablePortalAccessAction` / `enablePortalAccess()` removed
 
-The brief refers to "`EnablePortalAccessAction`'s current (reduced) scope post-Correction A". No class with this name exists. The functionality lives in `PatientPortalService::enablePortalAccess()` (a service method, not a dedicated Action class). This document uses the correct name throughout.
+The brief referred to admin "enable portal access" as a separate action. **`PatientPortalService::enablePortalAccess()` and `resendActivation()` were removed.** Portal activation is now exclusively via `sendActivationLink()` (auto on create + manual resend in admin/physio B2 sections and physio 3-dot menu). `portal_enabled_at` is stamped by `AccountActivationService::markPortalEnabled()` on send.
 
-### A2 — `enablePortalAccess` does not send an SMS
+### A2 — SMS is link-based, not plaintext password
 
-The brief implies `enablePortalAccess` previously sent an SMS and was later reduced in scope. In the live code, `enablePortalAccess()` only stamps `portal_enabled_at` and writes an audit log. The SMS fires via the `PatientPortalAccountCreated` event at patient-creation time — a completely separate code path. The admin `PatientDetail` UI toast saying "Activation SMS sent" after calling `enablePortalAccess` is inaccurate; no SMS is sent by that method call.
+Activation SMS contains a `/activate/{token}` URL (48 h expiry). The patient/guardian sets their password on the public activation page. No plaintext password is included in the SMS body.
 
-### A3 — SMS fires via event/listener, not inline
+### A3 — SMS fires via event/listener after `SendPatientActivationAction`
 
-The brief describes the SMS flow as firing from `PatientService`/`AdminCreatePatientAction` directly. In reality both creation paths dispatch `PatientPortalAccountCreated` after the transaction commits, and `SendActivationSmsListener` handles the actual SMS. The event also carries the plain-text password so the listener can include it in the message body without re-generating.
+The brief describes the SMS flow as firing from `PatientService`/`AdminCreatePatientAction` directly. In reality both paths call `PatientPortalService::sendActivationLink()` after commit, which runs `SendPatientActivationAction` and dispatches `PatientPortalAccountCreated`; `SendActivationSmsListener` issues the token URL and sends SMS.
 
 ### A4 — Phone fallback to guardian for SMS
 
@@ -1403,9 +1431,13 @@ The brief states "admin creation additionally requires a therapist to be assigne
 
 This document was originally written as documentation only (no code changes). Subsequent work added:
 
-- `NotificationDispatcher::syncSmsRecipientCredentials()` — guardian-only login fix ([Part III §21](#part-iii--21-guardian-only-login))
+- Token-based activation + `account_activation_tokens` table (Jun 20)
+- `AccountActivationService` DDD refactor — business logic moved out of actions (Jun 20)
+- Auto-send on create restored; physio 3-dot resend; claimed-account guard; 1/hour rate limit (Jun 20)
+- Activation section BEM/CSS styling fix (Jun 20)
+- `NotificationDispatcher::syncSmsRecipientCredentials()` — guardian login fix (Jun 19, **superseded** Jun 20)
 - `Dashboard::nextAppointmentForPatient()` and `Reports::pendingCountdown()` ownership guards (A7)
-- `change-password.blade.php` — `wire:submit.prevent="savePassword"` aligned to `ChangePassword::savePassword()` (was incorrectly calling `changePassword`)
+- `change-password.blade.php` — `wire:submit.prevent="savePassword"` aligned to `ChangePassword::savePassword()`
 
 See [Part III](#part-iii--security-pass-phase-1) for the full security-pass changelog.
 

@@ -2,12 +2,28 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients;
 use Livewire\Livewire;
+
+function confirmAdminPatientUnlink(Patient $patient, string $patientName = 'Test Patient', string $therapistName = '', int $relationshipCount = 1): void
+{
+    Livewire::test(Patients::class)
+        ->call(
+            'openDeleteModal',
+            EncryptedId::encode((int) $patient->id),
+            $patientName,
+            $therapistName,
+            $relationshipCount,
+        )
+        ->set('deleteConfirmText', 'DELETE')
+        ->call('confirmDelete');
+}
 
 describe('admin add patient modal — guardian capture', function (): void {
     it('requires all four guardian fields when the guardian checkbox is checked', function (): void {
@@ -189,5 +205,75 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->assertSet('addForm_guardianLastName', '')
             ->assertSet('addForm_guardianPhone', '')
             ->assertSet('addForm_guardianRelationship', '');
+    });
+});
+
+describe('admin confirmDelete — per-relationship unlink', function (): void {
+    it('unlinks one patients row without affecting a sibling relationship under another therapist', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist1 = makeTherapistProfile();
+        $therapist2 = makeTherapistProfile();
+        $patient1 = makePatient((int) $therapist1->user_id);
+        $userId = (int) $patient1->user_id;
+        $patient2Id = (int) Patient::factory()->create([
+            'user_id' => $userId,
+            'therapist_id' => $therapist2->id,
+        ])->id;
+
+        linkPatientToTherapist(
+            Patient::query()->findOrFail($patient2Id),
+            (int) $therapist2->user_id,
+        );
+
+        $this->actingAs($admin);
+
+        confirmAdminPatientUnlink($patient1, 'Shared Person', 'Therapist One', 2);
+
+        expect(Patient::find($patient1->id))->toBeNull()
+            ->and(Patient::withTrashed()->find($patient1->id)?->deleted_at)->not->toBeNull();
+
+        $patient2 = Patient::find($patient2Id);
+        expect($patient2)->not->toBeNull()
+            ->and($patient2->id)->toBe($patient2Id)
+            ->and($patient2->deleted_at)->toBeNull()
+            ->and(User::query()->find($userId))->not->toBeNull()
+            ->and(User::withTrashed()->find($userId)?->deleted_at)->toBeNull();
+    });
+
+    it('soft-deletes both the patients row and orphaned users row through the Livewire path', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = makeTherapistProfile();
+        $patient = makePatient((int) $therapist->user_id);
+        $userId = (int) $patient->user_id;
+
+        $this->actingAs($admin);
+
+        confirmAdminPatientUnlink($patient);
+
+        expect(Patient::find($patient->id))->toBeNull()
+            ->and(Patient::withTrashed()->find($patient->id)?->deleted_at)->not->toBeNull()
+            ->and(User::query()->find($userId))->toBeNull()
+            ->and(User::withTrashed()->find($userId)?->deleted_at)->not->toBeNull();
+    });
+
+    it('surfaces the blocked modal when relationship-scoped clinical data exists', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = makeTherapistProfile();
+        $patient = makePatient((int) $therapist->user_id);
+
+        Injury::factory()->forPatient($patient)->create();
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('openDeleteModal', EncryptedId::encode((int) $patient->id), 'Clinical Patient')
+            ->set('deleteConfirmText', 'DELETE')
+            ->call('confirmDelete')
+            ->assertSet('showDeleteModal', false)
+            ->assertSet('showBlockedModal', true)
+            ->assertSet('unlinkBlockedMessage', fn (string $message): bool => str_contains($message, '1 case'));
+
+        expect(Patient::find($patient->id))->not->toBeNull()
+            ->and(Patient::withTrashed()->find($patient->id)?->deleted_at)->toBeNull();
     });
 });

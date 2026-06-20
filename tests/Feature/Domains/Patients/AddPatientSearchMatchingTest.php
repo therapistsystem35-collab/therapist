@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\Patients as AdminPatients;
+use App\Filament\Physio\Pages\PatientsList;
+use Illuminate\Support\Facades\Cache;
+use Livewire\Livewire;
+
+/**
+ * Regression coverage for Add Patient modal search matching.
+ *
+ * Mirrors the production bug: guardian-only users (role=patient,
+ * zero patients rows) were findable by phone via userByNormalizedPhone()
+ * but invisible to name / email / DOB because allUsersWithPatients()
+ * previously scoped to whereHas('patient').
+ */
+function seedTherapistPair(): array
+{
+    $therapistAUser = User::factory()->therapist()->create();
+    $therapistAProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistAUser->id]);
+
+    $therapistBUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistBUser->id]);
+
+    return [$therapistAProfile, $therapistBUser];
+}
+
+function createGuardianOnlyAccount(array $overrides = []): User
+{
+    Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+    return User::factory()->patient()->create(array_merge([
+        'first_name' => 'guardain',
+        'last_name' => 'test',
+        'phone' => '+96181995013',
+        'email' => 'guardain.test@example.com',
+        'date_of_birth' => '1990-03-15',
+    ], $overrides));
+}
+
+describe('physio add patient search — guardian-only accounts', function (): void {
+    it('finds an existing account by exact first and last name when no patients row exists', function (): void {
+        [, $therapistBUser] = seedTherapistPair();
+        $existing = createGuardianOnlyAccount();
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'guardain')
+            ->set('addForm_lastName', 'test')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id);
+    });
+
+    it('finds an existing account by email when no patients row exists', function (): void {
+        [, $therapistBUser] = seedTherapistPair();
+        $existing = createGuardianOnlyAccount();
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_email', 'guardain.test@example.com')
+            ->set('addForm_dob', '1990-03-15')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id);
+    });
+
+    it('finds an existing account by exact date of birth when no patients row exists', function (): void {
+        [, $therapistBUser] = seedTherapistPair();
+        $existing = createGuardianOnlyAccount();
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'guardain')
+            ->set('addForm_dob', '1990-03-15')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id);
+    });
+
+    it('still finds an existing account by phone when no patients row exists', function (): void {
+        [, $therapistBUser] = seedTherapistPair();
+        $existing = createGuardianOnlyAccount();
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_phone', '+96181995013')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id);
+    });
+});
+
+describe('admin add patient search — guardian-only accounts', function (): void {
+    it('finds an existing account by exact first and last name when no patients row exists', function (): void {
+        $admin = User::factory()->admin()->create();
+        $existing = createGuardianOnlyAccount([
+            'first_name' => 'Admin',
+            'last_name' => 'Guardian',
+            'email' => 'admin.guardian@example.com',
+        ]);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(AdminPatients::class)
+            ->call('resetAddModal')
+            ->set('addForm_firstName', 'Admin')
+            ->set('addForm_lastName', 'Guardian')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and($results[0]['user_id'])->toBe((int) $existing->id);
+    });
+
+    it('finds an existing account by email when no patients row exists', function (): void {
+        $admin = User::factory()->admin()->create();
+        $existing = createGuardianOnlyAccount([
+            'first_name' => 'Email',
+            'last_name' => 'Only',
+            'email' => 'email.only@example.com',
+            'date_of_birth' => '1985-07-22',
+        ]);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(AdminPatients::class)
+            ->call('resetAddModal')
+            ->set('addForm_email', 'email.only@example.com')
+            ->set('addForm_dob', '1985-07-22')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and($results[0]['user_id'])->toBe((int) $existing->id);
+    });
+
+    it('finds an existing account by exact date of birth when no patients row exists', function (): void {
+        $admin = User::factory()->admin()->create();
+        $existing = createGuardianOnlyAccount([
+            'first_name' => 'Dob',
+            'last_name' => 'Match',
+            'email' => 'dob.match@example.com',
+            'date_of_birth' => '1978-11-30',
+        ]);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(AdminPatients::class)
+            ->call('resetAddModal')
+            ->set('addForm_firstName', 'Dob')
+            ->set('addForm_dob', '1978-11-30')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and($results[0]['user_id'])->toBe((int) $existing->id);
+    });
+
+    it('still finds an existing account by phone when no patients row exists', function (): void {
+        $admin = User::factory()->admin()->create();
+        $existing = createGuardianOnlyAccount([
+            'first_name' => 'Phone',
+            'last_name' => 'Regress',
+            'phone' => '+96170001234',
+        ]);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(AdminPatients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170001234')
+            ->set('addForm_firstName', 'Phone')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and($results[0]['user_id'])->toBe((int) $existing->id);
+    });
+});
+
+describe('physio add patient search — accounts with patients rows', function (): void {
+    it('finds a system user by name alone when phone is left blank', function (): void {
+        [$therapistAProfile, $therapistBUser] = seedTherapistPair();
+
+        $existing = User::factory()->patient()->create([
+            'first_name' => 'Mariam',
+            'last_name' => 'Khoury',
+            'date_of_birth' => '1987-09-04',
+            'phone' => '+96181000123',
+        ]);
+        Patient::factory()->create([
+            'user_id' => $existing->id,
+            'therapist_id' => $therapistAProfile->id,
+        ]);
+
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'mariam')
+            ->set('addForm_lastName', 'khoury')
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id)
+            ->and($results[0]['already_mine'])->toBeFalse();
+    });
+});

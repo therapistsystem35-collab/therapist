@@ -45,10 +45,10 @@ function makeB2Patient(?string $phone = null): array
     return compact('patientUser', 'patient', 'therapistUser', 'profile', 'patientPhone');
 }
 
-describe('B2 — creation does not auto-send activation', function (): void {
-    it('does not send SMS when physio creates a new patient', function (): void {
+describe('Auto-send activation on patient creation', function (): void {
+    it('sends SMS when physio creates a new patient', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeB2Therapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $dto = new CreatePatientData(
             therapistUserId: (int) $therapistUser->id,
@@ -61,15 +61,15 @@ describe('B2 — creation does not auto-send activation', function (): void {
             email: null,
         );
 
-        app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
 
-        expect(AuditLog::query()->where('action', 'patient.portal_sms_sent')->exists())->toBeFalse();
-        expect(AccountActivationToken::query()->count())->toBe(0);
+        expect(AuditLog::query()->where('action', 'patient.portal_sms_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
+        expect(AccountActivationToken::query()->count())->toBe(1);
     });
 
-    it('does not send SMS when admin creates a new patient', function (): void {
+    it('sends SMS when admin creates a new patient', function (): void {
         ['profile' => $profile] = makeB2Therapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $dto = new AdminCreatePatientData(
             phone: '+96171000099',
@@ -85,8 +85,8 @@ describe('B2 — creation does not auto-send activation', function (): void {
 
         app(AdminCreatePatientAction::class)->execute($dto);
 
-        expect(AuditLog::query()->where('action', 'patient.portal_sms_sent')->exists())->toBeFalse();
-        expect(AccountActivationToken::query()->count())->toBe(0);
+        expect(AuditLog::query()->where('action', 'patient.portal_sms_sent')->exists())->toBeTrue();
+        expect(AccountActivationToken::query()->count())->toBe(1);
     });
 });
 
@@ -125,26 +125,30 @@ describe('B2 — SendPatientActivationAction', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
         $admin = User::factory()->admin()->create();
 
+        RateLimiter::clear('portal-activation:'.$patientUser->id);
+
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->twice();
 
         $action = app(SendPatientActivationAction::class);
-        $action->execute(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id));
+        $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
+        $action->execute($data);
+
+        RateLimiter::clear('portal-activation:'.$patientUser->id);
+
         $action->execute(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $admin->id));
 
         expect(AuditLog::query()->where('action', 'patient.portal_activation_resent')->where('entity_id', $patient->id)->count())->toBe(1);
     });
 
-    it('throws ActivationRateLimitException after 3 sends per hour', function (): void {
+    it('throws ActivationRateLimitException after 1 send per hour', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->times(3);
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
 
-        $action->execute($data);
-        $action->execute($data);
         $action->execute($data);
 
         expect(fn () => $action->execute($data))->toThrow(ActivationRateLimitException::class);
@@ -264,5 +268,19 @@ describe('B2 — physio PatientProfile manual send', function (): void {
             ->test(PatientProfile::class)
             ->assertSee('Portal active')
             ->assertDontSee('Send activation link');
+    });
+
+    it('shows already logged in toast and sends nothing when sendActivationLink is invoked on claimed account', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
+        $patientUser->forceFill(['account_claimed_at' => now()])->save();
+        $this->actingAs($therapistUser);
+
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('activationSendPhone', (string) $patientUser->phone)
+            ->call('sendActivationLink')
+            ->assertNotified();
     });
 });

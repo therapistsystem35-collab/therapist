@@ -4,17 +4,31 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
+use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
+use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
+use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 final class AccountActivationService implements IAccountActivationService
 {
+    public const int MAX_SENDS_PER_HOUR = 1;
+
+    public const int RATE_LIMIT_WINDOW_SECONDS = 3600;
+
+    public const string RATE_LIMIT_MESSAGE = 'Activation link already sent recently. Please wait before resending.';
+
     private const int TOKEN_BYTES = 32;
 
     private const int EXPIRY_HOURS = 48;
@@ -113,6 +127,93 @@ final class AccountActivationService implements IAccountActivationService
         }
 
         return ActivationTokenStatus::Valid;
+    }
+
+    public function validateActivationPhone(string $phone): void
+    {
+        Validator::make(
+            ['phone' => $phone],
+            ['phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/']],
+            ['phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).'],
+        )->validate();
+    }
+
+    public function recordActivationPhone(User $patientUser, string $phone): User
+    {
+        $phone = trim($phone);
+        $phoneUser = $this->resolveSmsPhoneUser($patientUser);
+
+        if ($phoneUser === null) {
+            $patientUser->forceFill(['phone' => $phone])->save();
+            $phoneUser = $this->resolveSmsPhoneUser($patientUser->fresh());
+        }
+
+        if ($phoneUser === null) {
+            throw new RuntimeException('No phone destination available. Add a patient or guardian phone number first.');
+        }
+
+        $phoneUser->forceFill(['phone' => $phone])->save();
+
+        return $phoneUser;
+    }
+
+    public function assertActivationSendAllowed(User $targetUser): void
+    {
+        $rateLimitKey = 'portal-activation:'.$targetUser->id;
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_SENDS_PER_HOUR)) {
+            throw new ActivationRateLimitException(self::RATE_LIMIT_MESSAGE);
+        }
+
+        RateLimiter::hit($rateLimitKey, self::RATE_LIMIT_WINDOW_SECONDS);
+    }
+
+    public function markPortalEnabled(User $patientUser): void
+    {
+        if ($patientUser->portal_enabled_at === null) {
+            $patientUser->forceFill(['portal_enabled_at' => now()])->save();
+        }
+    }
+
+    public function hadPriorActivationSend(User $patientUser): bool
+    {
+        return AccountActivationToken::query()
+            ->where('user_id', $this->resolveActivationTargetUser($patientUser)->id)
+            ->exists();
+    }
+
+    public function activateAccountWithPassword(string $plainToken, string $password): User
+    {
+        return DB::transaction(function () use ($plainToken, $password): User {
+            $record = AccountActivationToken::query()
+                ->where('token_hash', $this->hashToken($plainToken))
+                ->lockForUpdate()
+                ->first();
+
+            if ($record === null) {
+                throw new ActivationTokenInvalidException('This activation link is not valid.');
+            }
+
+            if ($record->isConsumed()) {
+                throw new ActivationTokenConsumedException('This account has already been activated.');
+            }
+
+            if ($record->isExpired()) {
+                throw new ActivationTokenExpiredException('This activation link has expired.');
+            }
+
+            /** @var User $user */
+            $user = User::query()->lockForUpdate()->findOrFail($record->user_id);
+
+            $user->forceFill([
+                'password' => $password,
+                'is_temporary_password' => false,
+            ])->save();
+
+            $record->forceFill(['consumed_at' => now()])->save();
+
+            return $user;
+        });
     }
 
     public function findByPlainToken(string $plainToken): ?AccountActivationToken

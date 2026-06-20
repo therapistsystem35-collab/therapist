@@ -21,4 +21,8 @@ interface IPatientIdentityService
     public function canTherapistEditIdentityField(User $user, string $field): bool;
 
     public function therapistIdentityFieldLockNotice(User $user, string $field): ?string;
+
+    public function requiresGuardianHandoffConfirmation(User $user, string $submittedPhone): bool;
+
+    public function shouldSendHandoffActivation(User $user): bool;
 }

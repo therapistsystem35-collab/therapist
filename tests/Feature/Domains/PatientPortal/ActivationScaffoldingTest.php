@@ -389,13 +389,13 @@ describe('SendPatientActivationAction — manual send', function (): void {
         )->toBeTrue();
     });
 
-    it('throws ActivationRateLimitException after 3 sends', function (): void {
+    it('throws ActivationRateLimitException after 1 send per hour', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->times(3);
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -404,8 +404,6 @@ describe('SendPatientActivationAction — manual send', function (): void {
             actorUserId: (int) $admin->id,
         );
 
-        $action->execute($data);
-        $action->execute($data);
         $action->execute($data);
 
         expect(fn () => $action->execute($data))
@@ -448,7 +446,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->times(3);
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
@@ -458,10 +456,8 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         $component->call('sendActivationLink');
         $component->call('sendActivationLink');
-        $component->call('sendActivationLink');
-        $component->call('sendActivationLink');
 
-        $component->assertSet('portalActivationRateLimitError', 'Too many activation messages sent. Try again in an hour.');
+        $component->assertSet('portalActivationRateLimitError', \App\Domains\PatientPortal\Actions\SendPatientActivationAction::RATE_LIMIT_MESSAGE);
     });
 
     it('shows activation section for patients without legacy resend controls', function (): void {

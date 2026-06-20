@@ -27,4 +27,38 @@ interface IAccountActivationService
     public function lastActivationSentAt(User $patientUser): ?\Illuminate\Support\Carbon;
 
     public function inspectToken(string $plainToken): ActivationTokenStatus;
+
+    /**
+     * Validate E.164 activation phone input.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function validateActivationPhone(string $phone): void;
+
+    /**
+     * Persist the confirmed phone on the patient or guardian SMS destination row.
+     *
+     * @throws \RuntimeException when no phone destination is available
+     */
+    public function recordActivationPhone(User $patientUser, string $phone): User;
+
+    /**
+     * Enforce the per-target-user activation send rate limit and record the attempt.
+     *
+     * @throws \App\Domains\Automation\Exceptions\ActivationRateLimitException
+     */
+    public function assertActivationSendAllowed(User $targetUser): void;
+
+    public function markPortalEnabled(User $patientUser): void;
+
+    public function hadPriorActivationSend(User $patientUser): bool;
+
+    /**
+     * Consume a valid activation token and set the user's password.
+     *
+     * @throws \App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException
+     * @throws \App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException
+     * @throws \App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException
+     */
+    public function activateAccountWithPassword(string $plainToken, string $password): User;
 }

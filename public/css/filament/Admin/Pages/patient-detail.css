@@ -444,6 +444,150 @@
     margin-top: 0.25rem;
 }
 
+/* ── Patient portal activation (B2 section inside Account card) ─── */
+.patient-detail__portal-activation.portal-activation {
+    margin-top: 0.25rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid #f3f4f6;
+}
+
+.dark .patient-detail__portal-activation.portal-activation {
+    border-color: rgba(148, 163, 184, 0.12);
+}
+
+.patient-detail__portal-activation .portal-activation__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.patient-detail__portal-activation .portal-activation__eyebrow {
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.patient-detail__portal-activation .portal-activation__title {
+    margin: 0.15rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.01em;
+}
+
+.dark .patient-detail__portal-activation .portal-activation__title {
+    color: #f8fafc;
+}
+
+.patient-detail__portal-activation .portal-activation__desc {
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+    color: #6b7280;
+    line-height: 1.45;
+}
+
+.dark .patient-detail__portal-activation .portal-activation__desc {
+    color: #94a3b8;
+}
+
+.patient-detail__portal-activation .portal-activation__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.85rem;
+}
+
+.patient-detail__portal-activation .portal-activation__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.patient-detail__portal-activation .portal-activation__field-label {
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.patient-detail__portal-activation .portal-activation__input {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.45rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #111827;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.patient-detail__portal-activation .portal-activation__input:focus {
+    outline: none;
+    border-color: #3e6ab3;
+    box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
+}
+
+.patient-detail__portal-activation .portal-activation__input.is-invalid {
+    border-color: #fca5a5;
+}
+
+.dark .patient-detail__portal-activation .portal-activation__input {
+    background: rgba(15, 23, 42, 0.5);
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #e2e8f0;
+}
+
+.patient-detail__portal-activation .portal-activation__field-error {
+    margin: 0;
+    font-size: 0.6875rem;
+    color: #dc2626;
+}
+
+.patient-detail__portal-activation .portal-activation__field-note,
+.patient-detail__portal-activation .portal-activation__meta {
+    margin: 0;
+    font-size: 0.6875rem;
+    color: #9ca3af;
+    line-height: 1.45;
+}
+
+.patient-detail__portal-activation .portal-activation__actions {
+    margin-top: 0.15rem;
+}
+
+.patient-detail__portal-activation .portal-activation__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    border-radius: 0.55rem;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #185fa5;
+    background: #185fa5;
+    color: #ffffff;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.patient-detail__portal-activation .portal-activation__submit:hover:not(:disabled) {
+    background: #144a84;
+    border-color: #144a84;
+}
+
+.patient-detail__portal-activation .portal-activation__submit:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
 /* ── Empty state ────────────────────────────────────────────────── */
 .patient-detail__empty {
     text-align: center;
@@ -565,4 +709,45 @@
     padding: 8px 12px;
     margin-bottom: 8px;
     line-height: 1.5;
+}
+
+.patient-detail__guardian-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.patient-detail__guardian-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.patient-detail__guardian-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.patient-detail__guardian-name {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.patient-detail__guardian-meta {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.patient-detail__btn--sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
 }

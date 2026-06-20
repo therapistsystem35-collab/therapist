@@ -9,6 +9,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -21,7 +22,11 @@ class Reports extends Page
 
     protected string $view = 'filament.patient.pages.reports';
 
-    protected static ?string $title = 'My Reports';
+    protected static ?string $slug = 'files';
+
+    protected static ?string $title = 'My Files';
+
+    protected static ?string $navigationLabel = 'My Files';
 
     protected static ?int $navigationSort = 2;
 
@@ -102,10 +107,6 @@ class Reports extends Page
             ->get();
     }
 
-    /**
-     * Human-readable countdown label for a pending patient card.
-     * Returns null when pending_since is not set.
-     */
     public function pendingCountdown(Patient $patient): ?string
     {
         if (! app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id)) {
@@ -116,7 +117,7 @@ class Reports extends Page
             return null;
         }
 
-        $expiresAt = $patient->pending_since->copy()->addHours(24);
+        $expiresAt = $patient->pending_since->copy()->addDays(AutoDeclineStalePendingReportsAccessJob::STALE_AFTER_DAYS);
         $now = now();
 
         if ($now->greaterThanOrEqualTo($expiresAt)) {
@@ -127,19 +128,25 @@ class Reports extends Page
         $diffMinutes = (int) ceil($diffSeconds / 60);
 
         if ($diffMinutes < 60) {
-            return "{$diffMinutes} minute" . ($diffMinutes === 1 ? '' : 's') . ' remaining to approve';
+            return "{$diffMinutes} minute".($diffMinutes === 1 ? '' : 's').' remaining to approve';
         }
 
         $diffHours = (int) ceil($diffSeconds / 3600);
 
-        return "{$diffHours} hour" . ($diffHours === 1 ? '' : 's') . ' remaining to approve';
+        if ($diffHours < 48) {
+            return "{$diffHours} hour".($diffHours === 1 ? '' : 's').' remaining to approve';
+        }
+
+        $diffDays = (int) ceil($diffSeconds / 86400);
+
+        return "{$diffDays} day".($diffDays === 1 ? '' : 's').' remaining to approve';
     }
 
     public function approveAccess(int $patientId): void
     {
         app(IPatientPortalService::class)->approveReportsAccess($patientId, (int) auth()->id());
 
-        unset($this->pendingPatients);
+        unset($this->pendingPatients, $this->approvedPatients, $this->declinedPatients);
 
         Notification::make()
             ->title('Reports access approved')
@@ -151,7 +158,7 @@ class Reports extends Page
     {
         app(IPatientPortalService::class)->declineReportsAccess($patientId, (int) auth()->id());
 
-        unset($this->pendingPatients);
+        unset($this->pendingPatients, $this->approvedPatients, $this->declinedPatients);
 
         Notification::make()
             ->title('Reports access declined')

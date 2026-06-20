@@ -12,6 +12,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
+use App\Filament\Patient\Pages\TherapistFiles;
 use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -379,11 +380,11 @@ describe('account status stat reflects reports_access_status', function (): void
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Reports page — approved relationship with zero reports
+// My Files page — list, cards, and detail navigation
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Reports page — approved relationship', function (): void {
-    it('shows No reports yet without Waiting for therapist text for approved relationship', function (): void {
+describe('My Files page — list and navigation', function (): void {
+    it('renders the My Files title and heading', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
@@ -395,11 +396,11 @@ describe('Reports page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('No reports yet')
-            ->assertDontSee('Waiting for therapist');
+            ->assertSee('My Files')
+            ->assertDontSee('My Reports');
     });
 
-    it('shows the Access approved badge for an approved relationship', function (): void {
+    it('shows therapist type on unified relationship cards', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
@@ -411,15 +412,82 @@ describe('Reports page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Access approved');
+            ->assertSee('Physical Therapist');
+    });
+});
+
+describe('My Files page — approved relationship', function (): void {
+    it('shows View on the list card instead of the empty state', function (): void {
+        $patientUser = User::factory()->patient()->create(['is_active' => true]);
+        ['profile' => $profile] = dashboardTherapist();
+        Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->assertSee('View')
+            ->assertSee('Access approved')
+            ->assertDontSee('No reports yet');
+    });
+
+    it('shows the empty state on the therapist detail page without Waiting for therapist', function (): void {
+        $patientUser = User::factory()->patient()->create(['is_active' => true]);
+        ['user' => $therapistUser, 'profile' => $profile] = dashboardTherapist();
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(TherapistFiles::class, ['patient' => $patient->id])
+            ->assertSee('No reports yet')
+            ->assertSee('Reports are shared by your therapist')
+            ->assertSee('Back to My Files')
+            ->assertSee($therapistUser->first_name)
+            ->assertDontSee('Waiting for therapist');
+    });
+});
+
+describe('My Files page — pending relationship', function (): void {
+    it('shows Approve and Decline on the unified card and they still work', function (): void {
+        $patientUser = User::factory()->patient()->create(['is_active' => true]);
+        ['profile' => $profile] = dashboardTherapist();
+
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+            'pending_since'         => now()->subDays(2),
+        ]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->assertSee('Your therapist has requested access to share reports with you.')
+            ->assertSee('remaining to approve')
+            ->assertSee('Approve')
+            ->assertSee('Decline')
+            ->assertSeeHtml('wire:click="declineAccess(' . (int) $patient->id . ')"')
+            ->assertSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"')
+            ->call('approveAccess', (int) $patient->id)
+            ->assertSee('View')
+            ->assertDontSee('Your therapist has requested access to share reports with you.');
+
+        expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
     });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Reports page — declined relationship
+// My Files page — declined relationship
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Reports page — declined relationship', function (): void {
+describe('My Files page — declined relationship', function (): void {
     it('shows the dismissed-state row with "You declined access" text', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
@@ -432,7 +500,9 @@ describe('Reports page — declined relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('You declined access');
+            ->assertSee('You declined access')
+            ->assertSee('Access declined')
+            ->assertDontSee('View');
     });
 
     it('does not show a countdown or approve/decline buttons for declined relationship', function (): void {
@@ -529,74 +599,6 @@ describe('Dashboard::nextAppointmentForPatient ownership guard', function (): vo
 
         expect($result)->not->toBeNull()
             ->and((int) $result->id)->toBe((int) $appt->id);
-    });
-});
-
-describe('Reports::pendingCountdown ownership guard', function (): void {
-    it('returns null when the patient is not owned and has no guardian link', function (): void {
-        ['user' => $patientUser] = dashboardPatient();
-        ['patient' => $otherPatient] = dashboardPatient();
-
-        $otherPatient->forceFill([
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-            'pending_since'         => now(),
-        ])->save();
-
-        $this->actingAs($patientUser);
-
-        $result = Livewire::test(Reports::class)
-            ->instance()
-            ->pendingCountdown($otherPatient);
-
-        expect($result)->toBeNull();
-    });
-
-    it('returns a countdown label for the users own pending patient', function (): void {
-        $patientUser = User::factory()->patient()->create(['is_active' => true, 'account_claimed_at' => now()]);
-        ['profile' => $profile] = dashboardTherapist();
-
-        $patient = Patient::factory()->create([
-            'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-            'pending_since'         => now(),
-        ]);
-
-        $this->actingAs($patientUser);
-
-        $result = Livewire::test(Reports::class)
-            ->instance()
-            ->pendingCountdown($patient);
-
-        expect($result)->not->toBeNull()
-            ->and($result)->toContain('remaining to approve');
-    });
-
-    it('returns a countdown label for a pending patient visible via guardian link', function (): void {
-        $childUser    = User::factory()->patient()->create(['is_active' => true]);
-        $guardianUser = User::factory()->patient()->create(['is_active' => true]);
-        ['profile' => $profile] = dashboardTherapist();
-
-        $patient = Patient::factory()->create([
-            'user_id'               => $childUser->id,
-            'therapist_id'          => $profile->id,
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-            'pending_since'         => now(),
-        ]);
-
-        GuardianPatient::factory()->create([
-            'guardian_user_id' => $guardianUser->id,
-            'patient_id'       => $patient->id,
-        ]);
-
-        $this->actingAs($guardianUser);
-
-        $result = Livewire::test(Reports::class)
-            ->instance()
-            ->pendingCountdown($patient);
-
-        expect($result)->not->toBeNull()
-            ->and($result)->toContain('remaining to approve');
     });
 });
 

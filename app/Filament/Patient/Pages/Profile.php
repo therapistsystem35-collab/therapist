@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
+use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
+use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -66,6 +68,8 @@ class Profile extends Page
     public string $newPassword = '';
 
     public string $newPasswordConfirmation = '';
+
+    public bool $showRemoveGuardianModal = false;
 
     public function mount(): void
     {
@@ -165,6 +169,59 @@ class Profile extends Page
     public function showPasswordSection(): bool
     {
         return ! $this->isEditingAsGuardian;
+    }
+
+    #[Computed]
+    public function currentGuardianLink(): ?GuardianPatient
+    {
+        if (! $this->isEditingAsGuardian) {
+            return null;
+        }
+
+        $patient = $this->selectedPatient;
+        if ($patient === null) {
+            return null;
+        }
+
+        return GuardianPatient::query()
+            ->where('guardian_user_id', (int) auth()->id())
+            ->where('patient_id', $patient->id)
+            ->first();
+    }
+
+    public function openRemoveGuardianModal(): void
+    {
+        abort_unless($this->currentGuardianLink !== null, 403);
+
+        $this->showRemoveGuardianModal = true;
+    }
+
+    public function cancelRemoveGuardianAccess(): void
+    {
+        $this->showRemoveGuardianModal = false;
+    }
+
+    public function confirmRemoveGuardianAccess(): void
+    {
+        $link = $this->currentGuardianLink;
+        abort_unless($link !== null, 403);
+
+        app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
+            guardianPatientId: (int) $link->id,
+            actorUserId: (int) auth()->id(),
+        ));
+
+        $this->showRemoveGuardianModal = false;
+
+        $remaining = $this->visiblePatients;
+        $this->selectedPatientId = $remaining->first()?->id;
+        $this->fillFormFromSelection();
+
+        Notification::make()
+            ->title('Access ended')
+            ->body('You no longer have access to this profile.')
+            ->success()
+            ->send();
     }
 
     public function selectPatient(int $patientId): void

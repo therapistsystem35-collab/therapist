@@ -7,7 +7,9 @@ use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -49,10 +51,10 @@ function makeNewAdminPatientDto(int $therapistProfileId, ?int $existingUserId = 
     );
 }
 
-describe('PatientService::createForTherapist — no auto activation SMS (B2)', function (): void {
+describe('PatientService::createForTherapist — auto activation SMS on creation', function (): void {
     it('leaves an unusable password and does not set is_temporary_password on new patient user', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
@@ -65,13 +67,39 @@ describe('PatientService::createForTherapist — no auto activation SMS (B2)', f
         expect(Hash::check('wrong-password', (string) $user->password))->toBeFalse();
     });
 
-    it('does not send activation SMS at creation time', function (): void {
+    it('sends activation SMS immediately at creation time', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+
+        expect(AccountActivationToken::query()->where('user_id', $patient->user_id)->count())->toBe(1)
+            ->and(AuditLog::query()->where('action', 'patient.portal_sms_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
+    });
+
+    it('routes auto-send at creation to guardian for phone-less child', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
+        $guardianPhone = '+96178112233';
+
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+
+        $dto = therapistCreatePatientData(
+            (int) $therapistUser->id,
+            guardianPatientData((int) $therapistUser->id, [
+                'phone' => null,
+                'guardianPhone' => $guardianPhone,
+            ]),
+        );
+
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+
+        $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+        $token = AccountActivationToken::query()->sole();
+
+        expect((int) $token->user_id)->toBe((int) $guardianLink->guardian_user_id)
+            ->and((int) $token->user_id)->not->toBe((int) $patient->user_id);
     });
 
     it('does NOT send SMS or change password when linking an existing user', function (): void {
@@ -94,10 +122,10 @@ describe('PatientService::createForTherapist — no auto activation SMS (B2)', f
     });
 });
 
-describe('AdminCreatePatientAction — no auto activation SMS (B2)', function (): void {
+describe('AdminCreatePatientAction — auto activation SMS on creation', function (): void {
     it('leaves an unusable password and does not set is_temporary_password for a new admin-created patient', function (): void {
         ['profile' => $profile] = makeSmsTherapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $dto = makeNewAdminPatientDto((int) $profile->id);
         $patientUser = app(AdminCreatePatientAction::class)->execute($dto);
@@ -107,13 +135,16 @@ describe('AdminCreatePatientAction — no auto activation SMS (B2)', function ()
         expect(strlen((string) $patientUser->password))->toBeGreaterThan(30);
     });
 
-    it('does not send activation SMS at creation time', function (): void {
+    it('sends activation SMS immediately at creation time', function (): void {
         ['profile' => $profile] = makeSmsTherapist();
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
 
         $dto = makeNewAdminPatientDto((int) $profile->id);
         app(AdminCreatePatientAction::class)->execute($dto);
+
+        expect(AccountActivationToken::query()->count())->toBe(1)
+            ->and(AuditLog::query()->where('action', 'patient.portal_sms_sent')->exists())->toBeTrue();
     });
 
     it('does NOT send SMS or change password when re-linking an existing user', function (): void {

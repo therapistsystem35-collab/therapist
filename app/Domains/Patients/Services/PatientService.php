@@ -13,6 +13,8 @@ use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
@@ -28,6 +30,7 @@ class PatientService implements IPatientService
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
+        private readonly IPatientPortalService $patientPortalService,
     ) {}
 
     public function createForTherapist(
@@ -54,8 +57,9 @@ class PatientService implements IPatientService
         //      create a patients row. Identity fields on users are NEVER
         //      modified by the therapist here.
         $auditContext = null;
+        $linkNotificationContext = null;
 
-        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext): Patient {
+        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext, &$linkNotificationContext): Patient {
             $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
             if ($resolvedTherapistId <= 0) {
@@ -140,6 +144,13 @@ class PatientService implements IPatientService
                 'reports_status' => $reportsStatus,
             ];
 
+            if ($existingUserId !== null && ! $isFirstRelationship) {
+                $linkNotificationContext = [
+                    'patient_user_id' => (int) $patientUser->id,
+                    'therapist_profile_id' => $resolvedTherapistId,
+                ];
+            }
+
             return $this->patientRepository->findWithUser((int) $patient->id);
         });
 
@@ -159,6 +170,25 @@ class PatientService implements IPatientService
                 $this->auditLogService->log(
                     'patient.reports_access_auto_approved',
                     $auditContext['patient'],
+                );
+            }
+        }
+
+        if ($linkNotificationContext !== null) {
+            app(NotifyPatientTherapistLinkedAction::class)->execute(
+                $linkNotificationContext['patient_user_id'],
+                $linkNotificationContext['therapist_profile_id'],
+            );
+        }
+
+        if ($existingUserId === null && $auditContext !== null) {
+            $activationPhone = $this->resolveActivationPhoneForCreation($data);
+
+            if ($activationPhone !== null) {
+                $this->patientPortalService->sendActivationLink(
+                    (int) $patient->id,
+                    $activationPhone,
+                    (int) $data->therapistUserId,
                 );
             }
         }
@@ -436,5 +466,20 @@ class PatientService implements IPatientService
                 ],
             );
         }
+    }
+
+    private function resolveActivationPhoneForCreation(CreatePatientData $data): ?string
+    {
+        $phone = trim((string) ($data->phone ?? ''));
+
+        if ($phone !== '') {
+            return $phone;
+        }
+
+        if ($this->hasCompleteGuardianSet($data)) {
+            return trim((string) $data->guardianPhone);
+        }
+
+        return null;
     }
 }

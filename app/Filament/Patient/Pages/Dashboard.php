@@ -6,6 +6,7 @@ namespace App\Filament\Patient\Pages;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -122,6 +123,30 @@ class Dashboard extends Page
             PatientReportsAccessStatus::Declined => 'Limited access',
             default                              => 'Active',
         };
+    }
+
+    /**
+     * Unread in-portal notices when a new therapist joins the care team.
+     *
+     * @return Collection<int, Notification>
+     */
+    #[Computed]
+    public function unreadCareTeamNotifications(): Collection
+    {
+        $recipientUserIds = $this->visiblePatients
+            ->pluck('user_id')
+            ->map(fn ($id): int => (int) $id)
+            ->push((int) auth()->id())
+            ->unique()
+            ->values()
+            ->all();
+
+        return Notification::query()
+            ->whereIn('to_user_id', $recipientUserIds)
+            ->where('type', 'therapist_linked')
+            ->where('status', 'unread')
+            ->orderByDesc('created_at')
+            ->get();
     }
 
     /**

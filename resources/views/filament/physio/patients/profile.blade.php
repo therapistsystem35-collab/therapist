@@ -37,6 +37,8 @@
             createCaseModalOpen: false,
             createCaseSubmitting: false,
             deletePatientModalOpen: false,
+            guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
+            guardianHandoffSubmitting: false,
             unlinkBlockedModalOpen: @entangle('showUnlinkBlockedModal'),
             deletePatientSubmitting: false,
             deletePatientConfirmText: '',
@@ -80,12 +82,26 @@
                     this.deletePatientSubmitting = false;
                 }
             },
+            closeGuardianHandoffModal() {
+                if (this.guardianHandoffSubmitting) return;
+                this.guardianHandoffModalOpen = false;
+                $wire.cancelGuardianHandoffSave();
+            },
+            async confirmGuardianHandoff() {
+                if (this.guardianHandoffSubmitting) return;
+                this.guardianHandoffSubmitting = true;
+                try {
+                    await $wire.confirmGuardianHandoffSave();
+                } finally {
+                    this.guardianHandoffSubmitting = false;
+                }
+            },
         }"
         @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
         x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || guardianHandoffModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -215,6 +231,9 @@
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
                                 <i class="ti ti-download" style="font-size:14px;" aria-hidden="true"></i> Export record
                             </button>
+                            <button type="button" class="pp-dropdown-item" x-on:click="open = false; $wire.resendActivationLinkFromMenu()">
+                                <i class="ti ti-send" style="font-size:14px;" aria-hidden="true"></i> Resend activation link
+                            </button>
                             <hr class="pp-dropdown-sep">
                             <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
                                 <i class="ti ti-unlink" style="font-size:14px;" aria-hidden="true"></i> Remove from list
@@ -318,7 +337,6 @@
 
                 @include('filament.shared.patient-portal-activation-section', [
                     'portalActivation' => $portalActivation,
-                    'wrapperClass' => 'mt-6',
                 ])
 
                 <hr class="pp-divider" style="margin:22px 0 18px;">
@@ -998,6 +1016,7 @@
 
         @include('filament.physio.patients.partials.create-case-modal')
         @include('filament.physio.patients.partials.delete-patient-confirm-modal')
+        @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
         @include('filament.physio.patients.partials.unlink-blocked-modal')
 
         @include('filament.physio.patients.partials.export-modal', [

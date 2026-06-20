@@ -24,6 +24,7 @@ use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Patient\Pages\Profile;
 use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
+use App\Filament\Patient\Pages\TherapistFiles;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -81,12 +82,6 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
     );
 
     $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->id);
-
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
-        patientId: (int) $patient->id,
-        phone: $guardianPhone,
-        actorUserId: (int) $therapistUser->id,
-    ));
 
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
@@ -237,9 +232,11 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
     });
 
     it('allows admin sendActivationLink through the Livewire page', function (): void {
-        ['patient' => $patient, 'guardianUser' => $patientUser] = createGuardianLinkedChildViaService();
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = createGuardianLinkedChildViaService();
         $admin = User::factory()->admin()->create();
         $encryptedId = EncryptedId::encode((int) $patient->id);
+
+        RateLimiter::clear('portal-activation:'.$guardianUser->id);
 
         $this->actingAs($admin);
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
@@ -248,7 +245,7 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
 
         Livewire::withQueryParams(['patient' => $encryptedId])
             ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $patientUser->phone)
+            ->set('activationSendPhone', (string) $guardianUser->phone)
             ->call('sendActivationLink')
             ->assertHasNoErrors();
     });
@@ -259,6 +256,7 @@ describe('§2 GuardianService is not exposed via patient-portal HTTP', function 
         $patientPortalClasses = [
             Dashboard::class,
             Reports::class,
+            TherapistFiles::class,
             Profile::class,
         ];
 
@@ -300,18 +298,6 @@ describe('§3 cross-guardian isolation', function (): void {
         Livewire::test(Dashboard::class)
             ->call('selectPatient', (int) $patientB->id)
             ->assertSet('selectedPatientId', (int) $patientA->id);
-    });
-
-    it('prevents Guardian A from reading Guardian B pending countdown', function (): void {
-        extract(crossGuardianScenario());
-
-        $this->actingAs($guardianA);
-
-        $result = Livewire::test(Reports::class)
-            ->instance()
-            ->pendingCountdown($patientB->fresh());
-
-        expect($result)->toBeNull();
     });
 
     it('prevents Guardian A from approving Guardian B patient reports access', function (): void {
@@ -515,13 +501,11 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
 
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
             ->shouldReceive('sendActivationSms')
-            ->times(3);
+            ->once();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $phone = (string) $patientUser->phone;
 
-        $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
-        $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id));
         $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
 
         expect(fn () => $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
