@@ -23,14 +23,15 @@ class PatientFactory extends Factory
         return [
             'user_id' => User::factory()->patient()->state(fn (): array => [
                 'phone' => fake()->unique()->e164PhoneNumber(),
+                'nationality' => null,
+                'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
+                'address' => fake()->boolean(50) ? fake()->address() : null,
             ]),
             'therapist_id' => \App\Domains\Therapists\Models\TherapistProfile::factory(),
             'file_no' => 'P-'.fake()->unique()->numerify('####'),
             'mother_name' => null,
             'father_name' => null,
-            'nationality' => null,
             'family_tel' => null,
-            'address' => fake()->boolean(50) ? fake()->address() : null,
             'profession' => null,
             'educational_level' => null,
             'marital_status' => null,
@@ -40,7 +41,6 @@ class PatientFactory extends Factory
             'diagnosis' => null,
             'first_visit_date' => null,
             'note' => null,
-            'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
             'is_active' => true,
         ];
     }

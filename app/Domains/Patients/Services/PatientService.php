@@ -116,8 +116,6 @@ class PatientService implements IPatientService
                 'therapist_id' => $resolvedTherapistId,
                 'file_no' => $fileNo,
                 'mother_name' => null,
-                'nationality' => null,
-                'address' => null,
                 'profession' => null,
                 'educational_level' => null,
                 'marital_status' => null,
@@ -211,13 +209,14 @@ class PatientService implements IPatientService
         return $patient;
     }
 
-    public function updateProfileDetails(Patient $patient, UpdatePatientProfileDetailsData $data): Patient
-    {
+    public function updateProfileDetails(
+        Patient $patient,
+        UpdatePatientProfileDetailsData $data,
+        bool $skipUserIdentity = false,
+    ): Patient {
         $attributes = [
             'file_no' => $data->fileNo,
             'mother_name' => $data->motherName,
-            'nationality' => $data->nationality,
-            'address' => $data->address,
             'profession' => $data->profession,
             'educational_level' => $data->educationalLevel,
             'marital_status' => $data->maritalStatus,
@@ -230,7 +229,6 @@ class PatientService implements IPatientService
             'father_name' => $data->fatherName,
             'diagnosis' => $data->diagnosis,
             'referred_date' => $data->referredDate,
-            'blood_type' => $data->bloodType,
             'emergency_contact_name' => $data->emergencyContactName,
             'emergency_contact_relation' => $data->emergencyContactRelation,
             'workplace' => $data->workplace,
@@ -249,52 +247,54 @@ class PatientService implements IPatientService
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
 
         $user = $updated->user;
-        if ($user !== null) {
-            $userUpdates = [
-                'first_name' => $data->firstName,
-                'middle_name' => $data->middleName,
-                'last_name' => $data->lastName,
-            ];
-
-            $phone = trim($data->phone);
-            if ($phone !== '') {
-                $userUpdates['phone'] = $phone;
-            }
-
-            $dateOfBirth = trim($data->dateOfBirth);
-            if ($dateOfBirth !== '') {
-                $userUpdates['date_of_birth'] = $dateOfBirth;
-            }
-
-            $gender = trim($data->gender);
-            if ($gender !== '') {
-                $userUpdates['gender'] = $gender;
-            }
-
-            // users.email guard — therapists may ADD an email when one is
-            // missing, but they must never overwrite an existing email
-            // (which may already be in use as a login credential in Phase 2).
-            //
-            // Rules enforced here, in order:
-            //   1. The DTO must carry a non-blank email string.
-            //   2. The current users.email must be null. Any non-null value
-            //      is owned by the patient or admin flow; silently ignore.
-            //   3. No other users row may already use that email
-            //      (uniqueness). On violation, silently skip the write —
-            //      this is the server-side defense in depth. The Livewire
-            //      validation layer surfaces this case as a form error
-            //      before the request ever reaches the service.
-            $candidateEmail = trim((string) ($data->email ?? ''));
-            if (
-                $candidateEmail !== ''
-                && $user->email === null
-                && ! $this->emailTakenByAnotherUser($candidateEmail, (int) $user->id)
-            ) {
-                $userUpdates['email'] = $candidateEmail;
-            }
-
-            $user->update($userUpdates);
+        if ($skipUserIdentity || $user === null) {
+            return $updated->fresh(['user']);
         }
+
+        $userUpdates = [
+            'first_name' => $data->firstName,
+            'middle_name' => $data->middleName,
+            'last_name' => $data->lastName,
+        ];
+
+        $phone = trim($data->phone);
+        if ($phone !== '') {
+            $userUpdates['phone'] = $phone;
+        }
+
+        $dateOfBirth = trim($data->dateOfBirth);
+        if ($dateOfBirth !== '') {
+            $userUpdates['date_of_birth'] = $dateOfBirth;
+        }
+
+        $gender = trim($data->gender);
+        if ($gender !== '') {
+            $userUpdates['gender'] = $gender;
+        }
+
+        // users.email guard — therapists may ADD an email when one is
+        // missing, but they must never overwrite an existing email
+        // (which may already be in use as a login credential in Phase 2).
+        //
+        // Rules enforced here, in order:
+        //   1. The DTO must carry a non-blank email string.
+        //   2. The current users.email must be null. Any non-null value
+        //      is owned by the patient or admin flow; silently ignore.
+        //   3. No other users row may already use that email
+        //      (uniqueness). On violation, silently skip the write —
+        //      this is the server-side defense in depth. The Livewire
+        //      validation layer surfaces this case as a form error
+        //      before the request ever reaches the service.
+        $candidateEmail = trim((string) ($data->email ?? ''));
+        if (
+            $candidateEmail !== ''
+            && $user->email === null
+            && ! $this->emailTakenByAnotherUser($candidateEmail, (int) $user->id)
+        ) {
+            $userUpdates['email'] = $candidateEmail;
+        }
+
+        $user->update($userUpdates);
 
         return $updated->fresh(['user']);
     }

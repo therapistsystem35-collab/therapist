@@ -163,6 +163,8 @@ class AnalyticsTestSeeder extends Seeder
                         'date_of_birth' => $dob,
                         'gender' => $gender,
                         'phone' => '+9613'.fake()->numerify('#######'),
+                        'nationality' => fake()->randomElement($nationalities),
+                        'address' => fake()->optional(0.7)->streetAddress(),
                         'is_active' => true,
                     ]);
 
@@ -176,9 +178,7 @@ class AnalyticsTestSeeder extends Seeder
                         'user_id' => $user->id,
                         'therapist_id' => $therapist->id,
                         'file_no' => $this->generateFileNo(),
-                        'nationality' => fake()->randomElement($nationalities),
                         'profession' => fake()->randomElement($professions),
-                        'address' => fake()->optional(0.7)->streetAddress(),
                         'reffered_by' => fake()->optional(0.5)->name(),
                         'referred_date' => fake()->optional(0.5)->dateTimeBetween('2026-01-01', $createdAt),
                         'first_visit_date' => $createdAt,

@@ -6,9 +6,11 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 function physioTherapistWithProfile(): User
@@ -78,24 +80,20 @@ it('returns not found when the encrypted patient id is invalid', function (): vo
 it('updates patient info from the profile page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
+    $originalFirstName = $patient->user->first_name;
 
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientProfile::class)
-        ->set('profileForm_first_name', 'UpdatedFirst')
-        ->set('profileForm_last_name', 'UpdatedLast')
-        ->set('profileForm_date_of_birth', '1990-06-15')
-        ->set('profileForm_gender', 'female')
-        ->set('profileForm_phone', '+96171234567')
+        ->set('profileForm_profession', 'UpdatedProfession')
         ->call('savePatientInfo')
         ->assertHasNoErrors();
 
     $patient->refresh()->load('user');
 
-    expect($patient->user->first_name)->toBe('UpdatedFirst')
-        ->and($patient->user->last_name)->toBe('UpdatedLast')
-        ->and($patient->phone)->toBe('+96171234567');
+    expect($patient->profession)->toBe('UpdatedProfession')
+        ->and($patient->user->first_name)->toBe($originalFirstName);
 });
 
 it('adds a medication from the patient profile page', function (): void {
@@ -187,4 +185,120 @@ it('saves referral and diagnosis from the profile page', function (): void {
 
     expect($patient->reffered_by)->toBe('Dr. Referrer')
         ->and($patient->diagnosis)->toBe('Chronic low back pain');
+});
+
+describe('Physio PatientProfile — creation-time identity lock', function (): void {
+    it('shows identity lock notice and no portal identity edit affordance', function (): void {
+        Carbon::setTestNow('2026-06-19 15:00:00');
+
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 12:00:00')])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSee('Portal identity')
+            ->assertSee('Identity and contact details can only be set at creation')
+            ->assertDontSee('Edit phone')
+            ->assertSet('canEditPhone', false);
+
+        Carbon::setTestNow();
+    });
+
+    it('allows phone edit within the 2-hour grace window', function (): void {
+        Carbon::setTestNow('2026-06-19 12:00:00');
+
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 11:00:00')])->save();
+        $patientUser = $patient->user;
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSet('canEditPhone', true)
+            ->assertSee('Edit phone')
+            ->set('profileForm_phone', '+96171234567')
+            ->call('savePhone')
+            ->assertHasNoErrors();
+
+        expect($patientUser->fresh()->phone)->toBe('+96171234567');
+
+        Carbon::setTestNow();
+    });
+
+    it('locks phone after the grace window expires', function (): void {
+        Carbon::setTestNow('2026-06-19 15:00:00');
+
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 12:00:00')])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSet('canEditPhone', false)
+            ->assertSet('isPhoneGraceExpired', true)
+            ->assertSee('Phone number can only be edited within 2 hours of patient creation');
+
+        Carbon::setTestNow();
+    });
+
+    it('forbids phone saves after the grace window', function (): void {
+        Carbon::setTestNow('2026-06-19 15:00:00');
+
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 12:00:00')])->save();
+        $originalPhone = $patient->user->phone;
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_phone', '+96179999999')
+            ->call('savePhone')
+            ->assertForbidden();
+
+        expect($patient->user->fresh()->phone)->toBe($originalPhone);
+
+        Carbon::setTestNow();
+    });
+
+    it('allows emergency contact updates regardless of portal status', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill(['account_activated' => true])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_emergency_contact_name', 'Emergency Person')
+            ->call('savePatientContact')
+            ->assertHasNoErrors();
+
+        expect($patient->fresh()->emergency_contact_name)->toBe('Emergency Person');
+    });
+
+    it('still allows social field updates without changing shared identity', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patientUser = $patient->user;
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_profession', 'Architect')
+            ->call('savePatientInfo')
+            ->assertHasNoErrors();
+
+        expect($patient->fresh()->profession)->toBe('Architect')
+            ->and($patientUser->fresh()->first_name)->toBe($patientUser->first_name);
+    });
 });

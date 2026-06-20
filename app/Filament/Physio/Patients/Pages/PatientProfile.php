@@ -18,14 +18,19 @@ use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
+use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
@@ -35,6 +40,7 @@ use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 class PatientProfile extends Page
@@ -135,12 +141,7 @@ class PatientProfile extends Page
     public ?string $form_blood_type = null;
 
     /**
-     * Bound to the Patient Info edit-mode email input.
-     *
-     * Empty string when there is no email yet on `users.email` (therapist
-     * is allowed to add one). When `users.email` is already set, this
-     * field is never rendered as an input — the value lives unchanged on
-     * `users.email` and is shown read-only. See `canEditEmail` below.
+     * Bound to the Patient Info edit-mode email input (display only).
      */
     public string $profileForm_email = '';
 
@@ -277,8 +278,10 @@ class PatientProfile extends Page
 
     private function fillPatientInfoPropertiesFromPatient(Patient $patient): void
     {
+        $user = $patient->user;
+
         $presets = ['L', 'Syr', 'Pal'];
-        $nat = $patient->nationality;
+        $nat = $user?->nationality;
         if ($nat === null || $nat === '') {
             $this->profileForm_nationality = null;
             $this->profileForm_nationality_other = '';
@@ -290,15 +293,15 @@ class PatientProfile extends Page
             $this->profileForm_nationality_other = (string) $nat;
         }
 
-        $this->profileForm_first_name = $patient->user?->first_name ?? '';
-        $this->profileForm_middle_name = $patient->user?->middle_name ?? '';
-        $this->profileForm_last_name = $patient->user?->last_name ?? '';
-        $this->profileForm_date_of_birth = $patient->user?->date_of_birth?->format('Y-m-d');
-        $gender = strtolower((string) ($patient->user?->gender ?? ''));
+        $this->profileForm_first_name = $user?->first_name ?? '';
+        $this->profileForm_middle_name = $user?->middle_name ?? '';
+        $this->profileForm_last_name = $user?->last_name ?? '';
+        $this->profileForm_date_of_birth = $user?->date_of_birth?->format('Y-m-d');
+        $gender = strtolower((string) ($user?->gender ?? ''));
         $this->profileForm_gender = in_array($gender, ['male', 'female'], true) ? $gender : null;
         $this->profileForm_phone = $patient->phone;
         $this->profileForm_family_tel = $patient->family_tel;
-        $this->profileForm_address = $patient->address;
+        $this->profileForm_address = $user?->address;
         $this->profileForm_profession = $patient->profession;
         $this->profileForm_educational_level = $patient->educational_level;
         $this->profileForm_marital_status = $patient->marital_status;
@@ -306,7 +309,7 @@ class PatientProfile extends Page
         $this->profileForm_mother_name = $patient->mother_name;
         $this->profileForm_father_name = $patient->father_name;
         $this->profileForm_first_visit_date = $patient->first_visit_date?->format('Y-m-d');
-        $this->form_blood_type = $patient->blood_type;
+        $this->form_blood_type = $user?->blood_type;
         $this->profileForm_emergency_contact_name = $patient->emergency_contact_name;
         $this->profileForm_emergency_contact_relation = $patient->emergency_contact_relation;
         $this->profileForm_workplace = $patient->workplace;
@@ -318,9 +321,6 @@ class PatientProfile extends Page
         $this->profileForm_activities_work = $patient->activities_work;
         $this->profileForm_activities_devices = $patient->activities_devices;
 
-        // Email is editable only when `users.email` is null. When already
-        // set we still leave the form property empty — the input is never
-        // rendered, and the canonical value is read directly off the model.
         $this->profileForm_email = '';
     }
 
@@ -394,17 +394,20 @@ class PatientProfile extends Page
         return $patient;
     }
 
-    /**
-     * Whether the email input should be rendered as editable on the
-     * Patient Info section.
-     *
-     * Allowed (true) only when `users.email` is currently null —
-     * therapists may add an email but never overwrite one. Mirrors the
-     * authoritative guard in PatientService.
-     */
-    public function getCanEditEmailProperty(): bool
+    public function getCanEditPhoneProperty(): bool
     {
-        return $this->patient?->user?->email === null;
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return false;
+        }
+
+        return app(IPatientIdentityService::class)->isWithinTherapistPhoneGraceWindow($patient);
+    }
+
+    public function getIsPhoneGraceExpiredProperty(): bool
+    {
+        return ! $this->canEditPhone;
     }
 
     public function getMedicationsProperty(): Collection
@@ -656,8 +659,66 @@ class PatientProfile extends Page
 
         $this->fillProfileFormFromPatient($patient);
         $this->editingPatientInfo = false;
-        $emailUserId = $patient->user?->email === null ? (int) $patient->user_id : null;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id, $emailUserId)));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
+    }
+
+    public function savePhone(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        if (! $this->canEditPhone) {
+            abort(403);
+        }
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->normalizeOptionalInternationalPhone('phone');
+
+        $this->validate(
+            [
+                'profileForm.phone' => UpdatePhysioPatientProfileRequest::personalRules()['profileForm.phone'],
+            ],
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        try {
+            $this->persistPhone($patient);
+        } catch (ValidationException $exception) {
+            $this->mapSharedIdentityValidationErrors($exception);
+
+            return;
+        }
+
+        $this->fillProfileFormFromPatient($patient->fresh(['user']));
+
+        $this->dispatch('notify', message: 'Phone saved successfully.');
+    }
+
+    public function savePatientContact(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeNationalityPresetForForm();
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::patientContactRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistPatientContactOnly($patient);
+
+        $this->dispatch('notify', message: 'Contact details saved successfully.');
     }
 
     public function savePatientInfo(): void
@@ -677,14 +738,8 @@ class PatientProfile extends Page
         $this->normalizeOptionalInternationalPhone('work_phone');
         $this->normalizeNationalityPresetForForm();
 
-        // Email rule is conditional: only enforced when the existing
-        // users.email is null. When it is non-null the field is not
-        // rendered, so no rule is needed (and `Rule::unique` would need
-        // an ignored id we should not expose at all).
-        $emailUserId = $this->canEditEmail ? (int) $patient->user_id : null;
-
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id, $emailUserId),
+            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -1032,8 +1087,126 @@ class PatientProfile extends Page
     private function persistProfileDetails(Patient $patient): void
     {
         $dto = $this->buildProfileDetailsDto();
-        $updated = app(UpdatePatientProfileDetailsAction::class)->execute($patient, $dto);
+        $dto = $this->preserveLockedUserIdentityInDto($patient, $dto);
+
+        $updated = app(UpdatePatientProfileDetailsAction::class)->execute(
+            $patient,
+            $dto,
+            skipUserIdentity: true,
+        );
         $this->fillProfileFormFromPatient($updated);
+    }
+
+    private function persistPatientContactOnly(Patient $patient): void
+    {
+        $dto = $this->buildProfileDetailsDto();
+        $dto = $this->preserveLockedUserIdentityInDto($patient, $dto);
+
+        $updated = app(UpdatePatientProfileDetailsAction::class)->execute(
+            $patient,
+            $dto,
+            skipUserIdentity: true,
+        );
+        $this->fillProfileFormFromPatient($updated);
+    }
+
+    private function mapSharedIdentityValidationErrors(ValidationException $exception): void
+    {
+        foreach ($exception->errors() as $field => $messages) {
+            $formKey = match ($field) {
+                'phone' => 'profileForm.phone',
+                'email' => 'profileForm.email',
+                'first_name' => 'profileForm.first_name',
+                'last_name' => 'profileForm.last_name',
+                'middle_name' => 'profileForm.middle_name',
+                'date_of_birth' => 'profileForm.date_of_birth',
+                'gender' => 'profileForm.gender',
+                default => 'profileForm.'.$field,
+            };
+
+            $this->addError($formKey, $messages[0] ?? 'Invalid value.');
+        }
+    }
+
+    private function persistPhone(Patient $patient): void
+    {
+        $user = $patient->user;
+
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->buildChangedPhoneData($user);
+
+        if ($data->phone === null) {
+            return;
+        }
+
+        app(UpdateSharedPatientIdentityAction::class)->execute(
+            (int) $user->id,
+            $data,
+            (int) auth()->id(),
+            UserRole::Therapist->value,
+            therapistPatientRecordId: (int) $patient->id,
+        );
+    }
+
+    private function buildChangedPhoneData(User $user): UpdateSharedPatientIdentityData
+    {
+        return new UpdateSharedPatientIdentityData(
+            phone: $this->sharedFieldChanged($user->phone, (string) ($this->profileForm_phone ?? ''))
+                ? (string) ($this->profileForm_phone ?? '')
+                : null,
+        );
+    }
+
+    private function preserveLockedUserIdentityInDto(
+        Patient $patient,
+        UpdatePatientProfileDetailsData $dto,
+    ): UpdatePatientProfileDetailsData {
+        $user = $patient->user;
+
+        return new UpdatePatientProfileDetailsData(
+            firstName: (string) ($user?->first_name ?? ''),
+            middleName: $user?->middle_name,
+            lastName: (string) ($user?->last_name ?? ''),
+            fileNo: $dto->fileNo,
+            dateOfBirth: $user?->date_of_birth?->format('Y-m-d') ?? '',
+            gender: strtolower((string) ($user?->gender ?? '')),
+            phone: (string) ($user?->phone ?? ''),
+            motherName: $dto->motherName,
+            profession: $dto->profession,
+            educationalLevel: $dto->educationalLevel,
+            maritalStatus: $dto->maritalStatus,
+            nbChildren: $dto->nbChildren,
+            refferedBy: $dto->refferedBy,
+            firstVisitDate: $dto->firstVisitDate,
+            note: $dto->note,
+            familyTel: $dto->familyTel,
+            fatherName: $dto->fatherName,
+            diagnosis: $dto->diagnosis,
+            referredDate: $dto->referredDate,
+            email: $user?->email,
+            emergencyContactName: $dto->emergencyContactName,
+            emergencyContactRelation: $dto->emergencyContactRelation,
+            workplace: $dto->workplace,
+            workPhone: $dto->workPhone,
+            insuranceProvider: $dto->insuranceProvider,
+            insuranceHolderName: $dto->insuranceHolderName,
+            insurancePhone: $dto->insurancePhone,
+            pmh: $dto->pmh,
+            familyHistory: $dto->familyHistory,
+            generalHealthStatus: $dto->generalHealthStatus,
+            activitiesPersonal: $dto->activitiesPersonal,
+            activitiesWork: $dto->activitiesWork,
+            activitiesDevices: $dto->activitiesDevices,
+            clinicalNote: $dto->clinicalNote,
+        );
+    }
+
+    private function sharedFieldChanged(?string $original, string $submitted): bool
+    {
+        return trim((string) ($original ?? '')) !== trim($submitted);
     }
 
     private function buildProfileDetailsDto(): UpdatePatientProfileDetailsData
@@ -1049,8 +1222,6 @@ class PatientProfile extends Page
             gender: trim((string) ($f['gender'] ?? '')),
             phone: trim((string) ($f['phone'] ?? '')),
             motherName: $this->emptyToNullString($f['mother_name'] ?? null),
-            nationality: $this->resolvedNationalityForDto($f),
-            address: $this->emptyToNullString($f['address'] ?? null),
             profession: $this->emptyToNullString($f['profession'] ?? null),
             educationalLevel: $this->emptyToNullString($f['educational_level'] ?? null),
             maritalStatus: $this->emptyToNullString($f['marital_status'] ?? null),
@@ -1062,12 +1233,6 @@ class PatientProfile extends Page
             fatherName: $this->emptyToNullString($f['father_name'] ?? null),
             diagnosis: $this->emptyToNullString($f['diagnosis'] ?? null),
             referredDate: $this->emptyToNullString($f['referred_date'] ?? null),
-            bloodType: $this->emptyToNullString($this->form_blood_type),
-            // Belt-and-braces: even if profileForm_email is somehow set,
-            // never forward it when the field is not editable. The Service
-            // also enforces this — the two layers stack so neither alone
-            // is a single point of failure.
-            email: $this->canEditEmail ? $this->emptyToNullString($f['email'] ?? null) : null,
             emergencyContactName: $this->emptyToNullString($f['emergency_contact_name'] ?? null),
             emergencyContactRelation: $this->emptyToNullString($f['emergency_contact_relation'] ?? null),
             workplace: $this->emptyToNullString($f['workplace'] ?? null),
@@ -1083,23 +1248,6 @@ class PatientProfile extends Page
             activitiesDevices: $this->emptyToNullString($f['activities_devices'] ?? null),
             clinicalNote: $this->emptyToNullString($f['clinical_note'] ?? null),
         );
-    }
-
-    /**
-     * @param  array<string, mixed>  $f
-     */
-    private function resolvedNationalityForDto(array $f): ?string
-    {
-        $preset = trim((string) ($f['nationality'] ?? ''));
-        if ($preset === '') {
-            return null;
-        }
-
-        if ($preset === 'Other') {
-            return $this->emptyToNullString($f['nationality_other'] ?? null);
-        }
-
-        return $preset;
     }
 
     private function normalizedNbChildren(): ?int

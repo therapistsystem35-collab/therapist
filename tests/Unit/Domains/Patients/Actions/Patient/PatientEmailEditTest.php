@@ -10,10 +10,6 @@ use App\Domains\Users\Models\User;
 /**
  * Build a fully-populated UpdatePatientProfileDetailsData mirroring the
  * existing patient/user values, with only the email candidate varying.
- *
- * The DTO has many required identity/demographic fields; tests only care
- * about the email field's behaviour, so the rest is mirrored from the
- * existing row to make the save a no-op for everything except email.
  */
 function buildEmailDto(Patient $patient, ?string $candidateEmail): UpdatePatientProfileDetailsData
 {
@@ -28,8 +24,6 @@ function buildEmailDto(Patient $patient, ?string $candidateEmail): UpdatePatient
         gender: (string) ($user?->gender ?? 'male'),
         phone: (string) ($user?->phone ?? '+96100000000'),
         motherName: $patient->mother_name,
-        nationality: $patient->nationality,
-        address: $patient->address,
         profession: $patient->profession,
         educationalLevel: $patient->educational_level,
         maritalStatus: $patient->marital_status,
@@ -41,7 +35,6 @@ function buildEmailDto(Patient $patient, ?string $candidateEmail): UpdatePatient
         fatherName: $patient->father_name,
         diagnosis: $patient->diagnosis,
         referredDate: $patient->referred_date?->format('Y-m-d'),
-        bloodType: $patient->blood_type,
         email: $candidateEmail,
     );
 }

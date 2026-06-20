@@ -187,15 +187,15 @@
                 </a>
 
                 {{-- Security --}}
-                <a href="{{ \App\Filament\Patient\Pages\ChangePassword::getUrl(panel: 'patient') }}" class="pt-quick-card">
+                <a href="{{ \App\Filament\Patient\Pages\Profile::getUrl(panel: 'patient') }}#change-password" class="pt-quick-card">
                     <span class="pt-quick-icon pt-quick-icon--emerald">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
                         </svg>
                     </span>
                     <div class="pt-quick-copy">
-                        <p class="pt-quick-title">Security</p>
-                        <p class="pt-quick-sub">Update your account password</p>
+                        <p class="pt-quick-title">Profile</p>
+                        <p class="pt-quick-sub">Manage identity &amp; password</p>
                     </div>
                     <svg class="pt-quick-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>

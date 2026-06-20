@@ -65,6 +65,9 @@ class User extends Authenticatable implements FilamentUser, HasName
         'blocked_at',
         'date_of_birth',
         'gender',
+        'nationality',
+        'blood_type',
+        'address',
     ];
 
     /**
@@ -96,6 +99,7 @@ class User extends Authenticatable implements FilamentUser, HasName
             'login_attempts' => 'integer',
             'last_login_at' => 'datetime',
             'date_of_birth' => 'date',
+            'address' => 'encrypted',
         ];
     }
 

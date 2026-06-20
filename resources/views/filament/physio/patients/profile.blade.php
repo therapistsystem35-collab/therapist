@@ -86,7 +86,12 @@
             @php
                 $cases = $this->cases;
                 $injuryIds = $cases->pluck('id')->filter()->values();
-                $natRead = $patient->nationality;
+                $portalContact = [
+                    'nationality' => $patient->user?->nationality,
+                    'blood_type' => $patient->user?->blood_type,
+                    'address' => $patient->user?->address,
+                ];
+                $natRead = $portalContact['nationality'];
                 $natDisplay = match ($natRead) {
                     'L' => 'L',
                     'Syr' => 'Syr.',
@@ -264,18 +269,16 @@
             </div>
 
             {{-- ═══ A. Identity & Contact ═══ --}}
-            <div id="section-patient-info" class="pp-card"
-                 x-data="{ editing: false }"
-                 x-on:notify.window="if ($event.detail.message === 'Patient info saved successfully.') editing = false">
+            <div id="section-patient-info" class="pp-card">
+                @php
+                    $portalUser = $patient->user;
+                    $portalActivated = (bool) ($portalUser?->account_activated);
+                    $portalEnabled = $portalUser?->portal_enabled_at !== null;
+                @endphp
 
                 <div class="pp-card-head">
                     <p class="pp-section-label">Identity &amp; Contact</p>
                     <div style="display:flex;align-items:center;gap:10px;">
-                        @php
-                            $portalUser = $patient->user;
-                            $portalActivated = (bool) ($portalUser?->account_activated);
-                            $portalEnabled = $portalUser?->portal_enabled_at !== null;
-                        @endphp
                         @if ($portalActivated)
                             <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
                                 <span class="pp-portal-badge__dot"></span>
@@ -291,14 +294,25 @@
                                 Portal not activated
                             </span>
                         @endif
-                        <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
-                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
-                        </button>
                     </div>
                 </div>
 
-                {{-- ── VIEW MODE ── --}}
-                <div x-show="!editing">
+                {{-- ── A1. Portal identity (`users` fields) ── --}}
+                <div id="section-user-identity"
+                     x-data="{ editingPhone: false }"
+                     x-on:notify.window="if ($event.detail.message === 'Phone saved successfully.') editingPhone = false">
+
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+                        <p class="pp-section-label" style="margin:0;">Portal identity</p>
+                        @if ($this->canEditPhone)
+                            <button type="button" class="pp-btn-edit" x-show="!editingPhone" x-on:click="editingPhone = true">
+                                <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit phone
+                            </button>
+                        @endif
+                    </div>
+
+                    <p class="pp-notice" style="margin-bottom:16px;">Identity and contact details can only be set at creation. Contact an admin for corrections.</p>
+
                     <div class="pp-grid-2">
                         <div>
                             <p class="pp-field-label">First name</p>
@@ -322,7 +336,7 @@
                         </div>
                         <div>
                             <p class="pp-field-label">Blood type</p>
-                            <p class="{{ $patient->blood_type ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->blood_type ?: '—' }}</p>
+                            <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Date of birth</p>
@@ -334,128 +348,102 @@
                                 @endif
                             </p>
                         </div>
-                        <div>
-                            <p class="pp-field-label">Tel.</p>
-                            <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
-                        </div>
-                        <div style="grid-column:1/-1;">
-                            <p class="pp-field-label">Address <span style="font-size:10px;font-weight:400;color:#d1d5db;">(Town · District / Caza · Street · Building · Floor)</span></p>
-                            <p class="{{ $patient->address ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $patient->address ?: '—' }}</p>
-                        </div>
-                    </div>
-                    <hr class="pp-divider" style="margin:18px 0 14px;">
-                    <p class="pp-section-label" style="margin-bottom:12px;">Emergency contact</p>
-                    <div class="pp-grid-3">
-                        <div>
-                            <p class="pp-field-label">Contact name</p>
-                            <p class="{{ $patient->emergency_contact_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->emergency_contact_name ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Relationship</p>
-                            <p class="{{ $patient->emergency_contact_relation ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->emergency_contact_relation ?: '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="pp-field-label">Family tel.</p>
-                            <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->family_tel ?: '—' }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- ── EDIT MODE ── --}}
-                <div x-show="editing" x-cloak>
-                    <div class="pp-grid-2">
-                        <div>
-                            <label class="pp-inp-label" for="pi-first">First name <span style="color:#dc2626;">*</span></label>
-                            <input id="pi-first" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name">
-                            @error('profileForm.first_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-last">Last name <span style="color:#dc2626;">*</span></label>
-                            <input id="pi-last" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name">
-                            @error('profileForm.last_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                        </div>
-                        <div style="grid-column:1/-1;">
-                            <label class="pp-inp-label" for="pi-middle">Middle name</label>
-                            <input id="pi-middle" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name (optional)">
-                        </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-nationality">Nationality</label>
-                            <select id="pi-nationality" class="pp-inp" wire:model.live="profileForm_nationality">
-                                <option value="">— Select —</option>
-                                <option value="L">L</option>
-                                <option value="Syr">Syr.</option>
-                                <option value="Pal">Pal.</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-gender">Gender <span style="color:#dc2626;">*</span></label>
-                            <select id="pi-gender" class="pp-inp" wire:model="profileForm_gender">
-                                <option value="">— Select —</option>
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
-                                <option value="other">Other</option>
-                            </select>
-                            @error('profileForm.gender')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-blood-type">Blood type</label>
-                            <select id="pi-blood-type" class="pp-inp" wire:model="form_blood_type">
-                                <option value="">— Select —</option>
-                                @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'] as $bt)
-                                    <option value="{{ $bt }}">{{ $bt }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        @if ($this->profileForm_nationality === 'Other')
-                            <div style="grid-column:1/-1;">
-                                <label class="pp-inp-label" for="pi-nationality-other">Specify nationality</label>
-                                <input id="pi-nationality-other" type="text" class="pp-inp" wire:model="profileForm_nationality_other" placeholder="e.g. French">
+                        @if ($patient->user?->email)
+                            <div>
+                                <p class="pp-field-label">Email</p>
+                                <p class="pp-field-value">{{ $patient->user->email }}</p>
                             </div>
                         @endif
                         <div>
-                            <label class="pp-inp-label" for="pi-dob">Date of birth <span style="color:#dc2626;">*</span></label>
-                            <input id="pi-dob" type="date" class="pp-inp" wire:model="profileForm_date_of_birth">
-                            @error('profileForm.date_of_birth')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-phone">Tel. <span style="color:#dc2626;">*</span></label>
-                            <input id="pi-phone" type="tel" class="pp-inp" wire:model="profileForm_phone" placeholder="+961…">
-                            @error('profileForm.phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                            <p class="pp-field-label">Tel.</p>
+                            <div x-show="!editingPhone">
+                                <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
+                                @if ($this->isPhoneGraceExpired)
+                                    <p class="pp-notice" style="margin-top:8px;">Phone number can only be edited within 2 hours of patient creation. Contact an admin to correct it.</p>
+                                @endif
+                            </div>
+                            @if ($this->canEditPhone)
+                                <div x-show="editingPhone" x-cloak>
+                                    <label class="pp-inp-label" for="pi-phone">Tel. <span style="color:#dc2626;">*</span></label>
+                                    <input id="pi-phone" type="tel" class="pp-inp" wire:model="profileForm_phone" placeholder="+961…">
+                                    @error('profileForm.phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                                </div>
+                            @endif
                         </div>
                         <div style="grid-column:1/-1;">
-                            <label class="pp-inp-label" for="pi-address">
-                                Address
-                                <span style="font-size:10px;font-weight:400;color:#9ca3af;text-transform:none;letter-spacing:0;">— Town, District / Caza, Street, Building, Floor</span>
-                            </label>
-                            <textarea id="pi-address" rows="3" class="pp-inp" wire:model="profileForm_address" placeholder="e.g. Tripoli, Mina District, Corniche St, Building Nour, Floor 2"></textarea>
+                            <p class="pp-field-label">Address <span style="font-size:10px;font-weight:400;color:#d1d5db;">(Town · District / Caza · Street · Building · Floor)</span></p>
+                            <p class="{{ ($portalContact['address'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $portalContact['address'] ?: '—' }}</p>
                         </div>
                     </div>
 
-                    {{-- Emergency contact sub-section --}}
-                    <p class="pp-section-label" style="margin:20px 0 12px;">Emergency contact</p>
-                    <div class="pp-grid-3">
-                        <div>
-                            <label class="pp-inp-label" for="pi-emer-name">Contact name</label>
-                            <input id="pi-emer-name" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_name" placeholder="Full name">
-                            @error('profileForm.emergency_contact_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                    @if ($this->canEditPhone)
+                        <div class="pp-form-actions" x-show="editingPhone" x-cloak>
+                            <button type="button" class="pp-btn-cancel" x-on:click="editingPhone = false; $wire.cancelPatientInfo()">Cancel</button>
+                            <button type="button" class="pp-btn-primary" wire:click="savePhone" wire:loading.attr="disabled" wire:target="savePhone">
+                                <x-loading.busy-button wire-target="savePhone" idle-label="Save phone" busy-label="Saving…" />
+                            </button>
                         </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-emer-relation">Relationship</label>
-                            <input id="pi-emer-relation" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_relation" placeholder="e.g. Father, Sibling">
-                            @error('profileForm.emergency_contact_relation')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
-                            <input id="pi-fam-tel" type="tel" class="pp-inp" wire:model="profileForm_family_tel" placeholder="+961…">
-                        </div>
-                    </div>
+                    @endif
+                </div>
 
-                    <div class="pp-form-actions">
-                        <button type="button" class="pp-btn-cancel" x-on:click="editing = false; $wire.cancelPatientInfo()">Cancel</button>
-                        <button type="button" class="pp-btn-primary" wire:click="savePatientInfo" wire:loading.attr="disabled" wire:target="savePatientInfo">
-                            <x-loading.busy-button wire-target="savePatientInfo" idle-label="Save changes" busy-label="Saving…" />
+                <hr class="pp-divider" style="margin:22px 0 18px;">
+
+                {{-- ── A2. Emergency contact (always therapist-editable) ── --}}
+                <div id="section-patient-contact"
+                     x-data="{ editing: false }"
+                     x-on:notify.window="if ($event.detail.message === 'Contact details saved successfully.') editing = false">
+
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+                        <p class="pp-section-label" style="margin:0;">Emergency contact</p>
+                        <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
+                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
                         </button>
+                    </div>
+
+                    {{-- VIEW --}}
+                    <div x-show="!editing">
+                        <div class="pp-grid-3">
+                            <div>
+                                <p class="pp-field-label">Contact name</p>
+                                <p class="{{ $patient->emergency_contact_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->emergency_contact_name ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="pp-field-label">Relationship</p>
+                                <p class="{{ $patient->emergency_contact_relation ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->emergency_contact_relation ?: '—' }}</p>
+                            </div>
+                            <div>
+                                <p class="pp-field-label">Family tel.</p>
+                                <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->family_tel ?: '—' }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- EDIT --}}
+                    <div x-show="editing" x-cloak>
+                        <div class="pp-grid-3">
+                            <div>
+                                <label class="pp-inp-label" for="pi-emer-name">Contact name</label>
+                                <input id="pi-emer-name" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_name" placeholder="Full name">
+                                @error('profileForm.emergency_contact_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="pp-inp-label" for="pi-emer-relation">Relationship</label>
+                                <input id="pi-emer-relation" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_relation" placeholder="e.g. Father, Sibling">
+                                @error('profileForm.emergency_contact_relation')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
+                                <input id="pi-fam-tel" type="tel" class="pp-inp" wire:model="profileForm_family_tel" placeholder="+961…">
+                                @error('profileForm.family_tel')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+
+                        <div class="pp-form-actions">
+                            <button type="button" class="pp-btn-cancel" x-on:click="editing = false; $wire.cancelPatientInfo()">Cancel</button>
+                            <button type="button" class="pp-btn-primary" wire:click="savePatientContact" wire:loading.attr="disabled" wire:target="savePatientContact">
+                                <x-loading.busy-button wire-target="savePatientContact" idle-label="Save changes" busy-label="Saving…" />
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -578,17 +566,17 @@
                             <input id="so-work-phone" type="tel" class="pp-inp" wire:model="profileForm_work_phone" placeholder="+961…">
                             @error('profileForm.work_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
-                        @if ($this->canEditEmail)
-                            <div>
-                                <label class="pp-inp-label" for="so-email">Patient email</label>
-                                <input id="so-email" type="email" class="pp-inp" wire:model="profileForm_email" placeholder="patient@example.com" autocomplete="off">
-                                @error('profileForm.email')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                            </div>
-                        @else
+                        @if ($patient->user?->email)
                             <div>
                                 <label class="pp-inp-label">Patient email</label>
                                 <p class="pp-field-value" style="padding:9px 0 2px;">{{ $patient->user->email }}</p>
                                 <p class="pp-notice">Email can only be changed by the patient or admin.</p>
+                            </div>
+                        @else
+                            <div>
+                                <label class="pp-inp-label">Patient email</label>
+                                <p class="pp-field-empty" style="padding:9px 0 2px;">—</p>
+                                <p class="pp-notice">Email can only be set at creation or by the patient or admin.</p>
                             </div>
                         @endif
                     </div>

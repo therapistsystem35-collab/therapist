@@ -128,13 +128,6 @@ class AdminPatientRepository implements IAdminPatientRepository
             ->update($data);
     }
 
-    public function updatePatientNationality(int $patientId, ?string $nationality): void
-    {
-        Patient::withoutGlobalScopes()
-            ->where('id', $patientId)
-            ->update(['nationality' => $nationality]);
-    }
-
     private function filteredUsersQuery(AdminPatientFilterData $filters): Builder
     {
         $query = User::query()

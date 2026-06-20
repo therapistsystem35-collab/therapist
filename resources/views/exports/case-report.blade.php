@@ -143,7 +143,7 @@
         @if ($age !== null) &middot; Age {{ $age }} @endif
         &middot; {{ $genderDisplay }}
         @if ($user?->phone) &middot; {{ $user->phone }} @endif
-        @if ($patient->blood_type) &middot; Blood type: {{ $patient->blood_type }} @endif
+        @if ($patient->user?->blood_type) &middot; Blood type: {{ $patient->user->blood_type }} @endif
     </div>
 
     {{-- Personal info (kept lightweight on the case report) --}}
@@ -154,7 +154,7 @@
                 <tr>
                     <td>
                         <div class="lbl">Nationality</div>
-                        <div class="val">{{ $patient->nationality ?: '—' }}</div>
+                        <div class="val">{{ $patient->user?->nationality ?: '—' }}</div>
                     </td>
                     <td>
                         <div class="lbl">Profession</div>

@@ -6,13 +6,14 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Schema;
 
-it('stores address encrypted in the database', function () {
+it('stores address encrypted on users', function () {
     $plaintext = 'Hamra Street, Beirut';
-    $patient = Patient::factory()->create(['address' => $plaintext]);
+    $user = User::factory()->patient()->create(['address' => $plaintext]);
+    $patient = Patient::factory()->for($user)->create();
 
-    expect($patient->fresh()->address)->toBe($plaintext);
+    expect($user->fresh()->address)->toBe($plaintext);
 
-    assertRawColumnEncrypted('patients', (int) $patient->id, 'address', $plaintext);
+    assertRawColumnEncrypted('users', (int) $user->id, 'address', $plaintext);
 });
 
 it('stores family_tel encrypted in the database', function () {

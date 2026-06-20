@@ -582,7 +582,8 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->assertSee('Portal active');
+            ->assertSee('Portal active')
+            ->assertSee('Identity and contact details can only be set at creation');
     });
 
     it('has no action buttons on the therapist profile page under any state', function (): void {
@@ -691,17 +692,17 @@ describe('Patient first login — account_activated flip', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ChangePassword — clears is_temporary_password
+// Profile::savePassword — clears is_temporary_password
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('ChangePassword page — is_temporary_password reset', function (): void {
+describe('Profile page — is_temporary_password reset', function (): void {
     it('sets is_temporary_password to false on successful password change', function (): void {
         $patientUser = User::factory()->patient()->create([
             'is_temporary_password' => true,
         ]);
         $this->actingAs($patientUser);
 
-        Livewire::test(\App\Filament\Patient\Pages\ChangePassword::class)
+        Livewire::test(\App\Filament\Patient\Pages\Profile::class)
             ->set('currentPassword', 'password')
             ->set('newPassword', 'NewSecurePass1!')
             ->set('newPasswordConfirmation', 'NewSecurePass1!')
@@ -719,7 +720,7 @@ describe('ChangePassword page — is_temporary_password reset', function (): voi
         ]);
         $this->actingAs($patientUser);
 
-        Livewire::test(\App\Filament\Patient\Pages\ChangePassword::class)
+        Livewire::test(\App\Filament\Patient\Pages\Profile::class)
             ->set('currentPassword', 'wrong-password')
             ->set('newPassword', 'NewSecurePass1!')
             ->set('newPasswordConfirmation', 'NewSecurePass1!')

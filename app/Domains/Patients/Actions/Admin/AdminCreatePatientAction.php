@@ -97,8 +97,6 @@ class AdminCreatePatientAction
                 'therapist_id' => $therapistProfileId,
                 'file_no' => $fileNo,
                 'mother_name' => null,
-                'nationality' => null,
-                'address' => null,
                 'profession' => null,
                 'educational_level' => null,
                 'marital_status' => null,

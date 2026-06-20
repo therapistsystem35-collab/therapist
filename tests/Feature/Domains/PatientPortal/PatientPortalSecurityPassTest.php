@@ -19,7 +19,7 @@ use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Patient\Pages\ChangePassword;
+use App\Filament\Patient\Pages\Profile;
 use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
 use Illuminate\Support\Facades\Hash;
@@ -168,7 +168,7 @@ describe('§1 guardian-only login via /login', function (): void {
 // §2 — Ownership inventory re-verification
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('§2 ChangePassword operates only on auth user', function (): void {
+describe('§2 Profile savePassword operates only on auth user', function (): void {
     it('does not accept a user id parameter and only updates the authenticated user password', function (): void {
         $actor = User::factory()->patient()->create([
             'password' => bcrypt('current-pass'),
@@ -182,7 +182,7 @@ describe('§2 ChangePassword operates only on auth user', function (): void {
 
         $this->actingAs($actor);
 
-        Livewire::test(ChangePassword::class)
+        Livewire::test(Profile::class)
             ->set('currentPassword', 'current-pass')
             ->set('newPassword', 'NewSecurePass1!')
             ->set('newPasswordConfirmation', 'NewSecurePass1!')
@@ -234,7 +234,7 @@ describe('§2 GuardianService is not exposed via patient-portal HTTP', function 
         $patientPortalClasses = [
             Dashboard::class,
             Reports::class,
-            ChangePassword::class,
+            Profile::class,
         ];
 
         foreach ($patientPortalClasses as $class) {
