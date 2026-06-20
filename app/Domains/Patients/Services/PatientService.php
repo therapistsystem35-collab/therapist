@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -22,6 +29,8 @@ class PatientService implements IPatientService
 {
     public function __construct(
         private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
+        private readonly IGuardianService $guardianService,
     ) {}
 
     public function createForTherapist(
@@ -29,6 +38,13 @@ class PatientService implements IPatientService
         ?int $therapistId = null,
         ?int $existingUserId = null,
     ): Patient {
+        // Contact validation only applies when creating a brand-new user row.
+        // When linking to an existing user the patient already has stored contact
+        // info — re-validating would incorrectly block phone-less linking DTOs.
+        if ($existingUserId === null) {
+            $this->assertPatientContactPresent($data);
+        }
+
         // Transaction boundary for patient onboarding (users + patients).
         // Ownership is expressed directly via patients.therapist_id; the
         // patient_therapist_visits pivot is no longer written for new records.
@@ -40,7 +56,10 @@ class PatientService implements IPatientService
         //      the search dropdown; reuse that users row untouched and only
         //      create a patients row. Identity fields on users are NEVER
         //      modified by the therapist here.
-        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId): Patient {
+        $auditContext = null;
+        $smsContext = null;
+
+        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext, &$smsContext): Patient {
             $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
             if ($resolvedTherapistId <= 0) {
@@ -57,7 +76,7 @@ class PatientService implements IPatientService
                     'middle_name' => $data->middleName,
                     'last_name' => $data->lastName,
                     'email' => $email !== '' ? $email : null,
-                    'phone' => $data->phone,
+                    'phone' => $this->nullableNonEmptyString($data->phone),
                     'date_of_birth' => $data->dateOfBirth,
                     'gender' => $data->gender,
                     'password' => Str::password(40),
@@ -67,19 +86,30 @@ class PatientService implements IPatientService
                 ]);
             }
 
-            // Defensive: respect the (user_id, therapist_id) unique constraint
-            // even if the UI somehow bypasses the "My patient" routing. Returning
-            // the existing row keeps the action idempotent.
-            $alreadyLinked = Patient::query()
+            // Respect the (user_id, therapist_id) unique constraint even if
+            // the UI somehow bypasses the "My patient" routing. Must use
+            // withTrashed() so a previously-unlinked (soft-deleted) patients
+            // row is found: without it Patient::query() skips it, then the
+            // INSERT below hits the unique constraint and throws.
+            $alreadyLinked = Patient::withTrashed()
                 ->where('user_id', (int) $patientUser->id)
                 ->where('therapist_id', $resolvedTherapistId)
                 ->first();
 
             if ($alreadyLinked !== null) {
+                if ($alreadyLinked->trashed()) {
+                    $alreadyLinked->restore();
+                }
+
                 return $this->patientRepository->findWithUser((int) $alreadyLinked->id);
             }
 
             $fileNo = $this->generateFileNo();
+
+            // Capture first-relationship flag before the new row is inserted.
+            $isFirstRelationship = ! Patient::query()
+                ->where('user_id', (int) $patientUser->id)
+                ->exists();
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
@@ -97,8 +127,69 @@ class PatientService implements IPatientService
                 'note' => null,
             ]);
 
+            $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
+
+            if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
+                $patient->forceFill([
+                    'reports_access_status' => $reportsStatus->value,
+                    'pending_since' => $reportsStatus === PatientReportsAccessStatus::Pending ? now() : null,
+                ])->save();
+            }
+
+            // On the new-user path, generate a temporary password and capture
+            // the plain-text value so an activation SMS can be sent after the
+            // transaction commits.  Existing-user re-links keep their credentials
+            // untouched.
+            if ($existingUserId === null) {
+                $plain = PortalPasswordGenerator::generate();
+                $patientUser->forceFill([
+                    'password'             => Hash::make($plain),
+                    'is_temporary_password' => true,
+                ])->save();
+                $smsContext = ['user' => $patientUser, 'plain' => $plain];
+            }
+
+            if ($this->hasCompleteGuardianSet($data)) {
+                $this->linkGuardianForPatient($data, $patient);
+            }
+
+            $auditContext = [
+                'patient' => $patient,
+                'file_no' => $fileNo,
+                'therapist_profile_id' => $resolvedTherapistId,
+                'reports_status' => $reportsStatus,
+            ];
+
             return $this->patientRepository->findWithUser((int) $patient->id);
         });
+
+        if ($auditContext !== null) {
+            $this->auditLogService->log(
+                'patient.created',
+                $auditContext['patient'],
+                null,
+                [],
+                [
+                    'file_no' => $auditContext['file_no'],
+                    'therapist_profile_id' => $auditContext['therapist_profile_id'],
+                ],
+            );
+
+            if ($auditContext['reports_status'] === PatientReportsAccessStatus::Approved) {
+                $this->auditLogService->log(
+                    'patient.reports_access_auto_approved',
+                    $auditContext['patient'],
+                );
+            }
+        }
+
+        // Fire portal activation event after the transaction commits.
+        // The PatientPortal listener (SendActivationSmsListener) handles
+        // the SMS send and audit log — keeping cross-domain logic out of
+        // the Patients domain service.
+        if ($smsContext !== null) {
+            PatientPortalAccountCreated::dispatch($smsContext['user'], $smsContext['plain']);
+        }
 
         // Cache invalidation lives AFTER the transaction commits — a
         // rollback must never wipe a still-correct cached value.
@@ -231,9 +322,16 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
         abort_unless($patient !== null, 403);
 
-        // Admin-only column — not mass-assignable on the model; therapist
-        // UI derives status from open cases via Patient::getIsActiveAttribute.
+        // Set patients.is_active (drives the admin patient list display).
         $patient->forceFill(['is_active' => false])->save();
+
+        // Set users.is_active — this is the column that LoginResponse and
+        // panel middleware check. Without it, a deactivated patient can
+        // still log in. Mirrors TherapistService::toggleTherapistStatus().
+        $patient->load('user');
+        $patient->user?->update(['is_active' => false]);
+
+        $this->auditLogService->log('patient.deactivated', $patient);
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -242,6 +340,11 @@ class PatientService implements IPatientService
         abort_unless($patient !== null, 403);
 
         $patient->forceFill(['is_active' => true])->save();
+
+        $patient->load('user');
+        $patient->user?->update(['is_active' => true]);
+
+        $this->auditLogService->log('patient.reactivated', $patient);
     }
 
     public function hasClinicalData(int $patientId): bool
@@ -277,5 +380,82 @@ class PatientService implements IPatientService
         $next = $number + 1;
 
         return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function assertPatientContactPresent(CreatePatientData $data): void
+    {
+        if ($this->hasPatientPhone($data->phone) || $this->hasCompleteGuardianSet($data)) {
+            return;
+        }
+
+        throw new PatientContactRequiredException();
+    }
+
+    private function hasPatientPhone(?string $phone): bool
+    {
+        return trim((string) ($phone ?? '')) !== '';
+    }
+
+    private function hasCompleteGuardianSet(CreatePatientData $data): bool
+    {
+        return $this->guardianFieldFilled($data->guardianFirstName)
+            && $this->guardianFieldFilled($data->guardianLastName)
+            && $this->guardianFieldFilled($data->guardianPhone)
+            && $this->guardianFieldFilled($data->guardianRelationship);
+    }
+
+    private function guardianFieldFilled(?string $value): bool
+    {
+        return trim((string) ($value ?? '')) !== '';
+    }
+
+    private function nullableNonEmptyString(?string $value): ?string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function resolveInitialReportsAccessStatus(bool $isFirstRelationship, User $patientUser): PatientReportsAccessStatus
+    {
+        if ($isFirstRelationship) {
+            return PatientReportsAccessStatus::Approved;
+        }
+
+        if ((bool) $patientUser->account_activated) {
+            return PatientReportsAccessStatus::Pending;
+        }
+
+        return PatientReportsAccessStatus::NotApplicable;
+    }
+
+    private function linkGuardianForPatient(CreatePatientData $data, Patient $patient): void
+    {
+        $resolution = $this->guardianService->resolveOrCreateGuardian(
+            trim((string) $data->guardianFirstName),
+            trim((string) $data->guardianLastName),
+            trim((string) $data->guardianPhone),
+        );
+
+        $link = $this->guardianService->linkGuardianToPatient(
+            $resolution->userId,
+            (int) $patient->id,
+            trim((string) $data->guardianRelationship),
+        );
+
+        if ($link->wasRecentlyCreated) {
+            $this->auditLogService->log(
+                'patient.guardian_linked',
+                $patient,
+                null,
+                [],
+                [
+                    'patient_id' => (int) $patient->id,
+                    'guardian_user_id' => $resolution->userId,
+                    'relationship' => trim((string) $data->guardianRelationship),
+                    'guardian_was_existing' => $resolution->wasExisting,
+                ],
+            );
+        }
     }
 }

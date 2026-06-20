@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Panel;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
@@ -63,6 +67,119 @@ class Dashboard extends Page
         }
 
         return app(IPatientRepository::class)->countActiveForTherapist($therapistProfileId);
+    }
+
+    /**
+     * Every appointment on today's date — shares the 30s cache key with the
+     * Appointments page stat card (`countForDate` semantics).
+     */
+    public function getTodayAppointmentCountProperty(): int
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return 0;
+        }
+
+        $today = Carbon::now()->format('Y-m-d');
+
+        return (int) cache()->remember(
+            "therapist:{$therapistProfileId}:appt_today_count",
+            Carbon::now()->addSeconds(30),
+            fn (): int => app(IAppointmentRepository::class)->countForDate($therapistProfileId, $today),
+        );
+    }
+
+    /**
+     * Scheduled appointments from today through Saturday (matches calendar week).
+     */
+    public function getRemainingWeekCountProperty(): int
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return 0;
+        }
+
+        $today   = Carbon::now()->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+
+        return (int) cache()->remember(
+            "therapist:{$therapistProfileId}:appt_remaining_week",
+            Carbon::now()->addSeconds(30),
+            fn (): int => app(IAppointmentRepository::class)->countForRange(
+                therapistId: $therapistProfileId,
+                start:       $today,
+                end:         $weekEnd,
+                status:      AppointmentStatus::Scheduled->value,
+            ),
+        );
+    }
+
+    /**
+     * Missed appointments in the current Sun–Sat week (cached for dashboard parity).
+     */
+    public function getMissedWeekCountProperty(): int
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return 0;
+        }
+
+        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
+        $weekEnd   = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+
+        return (int) cache()->remember(
+            "therapist:{$therapistProfileId}:appt_missed_week",
+            Carbon::now()->addSeconds(30),
+            fn (): int => app(IAppointmentRepository::class)->countByStatusForWeek(
+                therapistId: $therapistProfileId,
+                status:      AppointmentStatus::Missed,
+                start:       $weekStart,
+                end:         $weekEnd,
+            ),
+        );
+    }
+
+    /**
+     * Today's appointments for the schedule panel — live query, not cached
+     * (same pattern as recentForTherapist: small bounded list per request).
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function getTodayScheduleProperty(): Collection
+    {
+        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+
+        if ($therapistProfileId === 0) {
+            return new Collection();
+        }
+
+        return app(IAppointmentRepository::class)->getForDate(
+            therapistId: $therapistProfileId,
+            date:        Carbon::now()->format('Y-m-d'),
+        );
+    }
+
+    /**
+     * First five rows for the dashboard schedule preview.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function getTodaySchedulePreviewProperty(): Collection
+    {
+        return $this->todaySchedule->take(5);
+    }
+
+    public function getTodayScheduleHasMoreProperty(): bool
+    {
+        return $this->todaySchedule->count() > 5;
+    }
+
+    public function getRecentPatientsHasMoreProperty(): bool
+    {
+        return $this->recentPatients->isNotEmpty();
     }
 
     public static function getRoutePath(Panel $panel): string

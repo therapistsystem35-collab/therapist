@@ -84,13 +84,6 @@ class AdminPatientRepository implements IAdminPatientRepository
             ->first();
     }
 
-    public function updateActiveStatus(int $patientId, bool $active): void
-    {
-        Patient::withoutGlobalScopes()
-            ->where('id', $patientId)
-            ->update(['is_active' => $active]);
-    }
-
     public function deletePatient(int $userId): void
     {
         DB::transaction(function () use ($userId): void {

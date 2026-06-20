@@ -62,8 +62,12 @@
                                 <td>{{ (int) $appt->duration }}m</td>
                                 <td>
                                     <strong>
-                                        {{ $appt->patient?->user?->first_name }}
-                                        {{ $appt->patient?->user?->last_name }}
+                                        @if(filled($appt->guest_patient_name))
+                                            {{ trim($appt->guest_patient_name) }}
+                                        @else
+                                            {{ $appt->patient?->user?->first_name }}
+                                            {{ $appt->patient?->user?->last_name }}
+                                        @endif
                                     </strong>
                                     @if($appt->injury)
                                         <br>

@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exports\AdminPatientsExport;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
@@ -23,12 +24,23 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use UnitEnum;
 
 class Patients extends Page
 {
+    /** @var list<string> */
+    private const GUARDIAN_RELATIONSHIPS = [
+        'mother',
+        'father',
+        'legal guardian',
+        'grandparent',
+        'sibling',
+        'other',
+    ];
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
     protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
@@ -88,6 +100,16 @@ class Patients extends Page
     public string $addForm_gender = '';
 
     public string $addForm_email = '';
+
+    public bool $addForm_hasGuardian = false;
+
+    public string $addForm_guardianFirstName = '';
+
+    public string $addForm_guardianLastName = '';
+
+    public string $addForm_guardianPhone = '';
+
+    public string $addForm_guardianRelationship = '';
 
     public string $addTherapistSearch = '';
 
@@ -228,6 +250,11 @@ class Patients extends Page
         $this->addForm_dob = '';
         $this->addForm_gender = '';
         $this->addForm_email = '';
+        $this->addForm_hasGuardian = false;
+        $this->addForm_guardianFirstName = '';
+        $this->addForm_guardianLastName = '';
+        $this->addForm_guardianPhone = '';
+        $this->addForm_guardianRelationship = '';
         $this->addTherapistSearch = '';
         $this->addTherapistProfileId = 0;
         $this->addExistingUserId = 0;
@@ -243,6 +270,18 @@ class Patients extends Page
     {
         $this->resetAddModal();
         $this->dispatch('close-admin-add-patient-modal');
+    }
+
+    public function updatedAddFormHasGuardian(bool $value): void
+    {
+        if ($value) {
+            return;
+        }
+
+        $this->addForm_guardianFirstName = '';
+        $this->addForm_guardianLastName = '';
+        $this->addForm_guardianPhone = '';
+        $this->addForm_guardianRelationship = '';
     }
 
     public function searchPatient(): void
@@ -348,42 +387,30 @@ class Patients extends Page
                 return;
             }
 
-            $this->validate([
-                'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
-                'addForm_firstName' => ['required', 'string', 'max:100'],
-                'addForm_lastName' => ['required', 'string', 'max:100'],
-                'addForm_middleName' => ['nullable', 'string', 'max:100'],
-                'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-                'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
-                'addForm_email' => ['nullable', 'email', 'max:255'],
-            ], [
-                'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
-                'addForm_firstName.required' => 'First name is required.',
-                'addForm_lastName.required' => 'Last name is required.',
-                'addForm_dob.required' => 'Date of birth is required.',
-                'addForm_dob.before' => 'Date of birth must be in the past.',
-                'addForm_gender.required' => 'Gender is required.',
-                'addForm_gender.in' => 'Gender must be either Male or Female.',
-            ]);
+            $this->validate(
+                $this->adminPatientCreationValidationRules(),
+                $this->adminPatientCreationValidationMessages(),
+            );
         }
 
-        $email = trim($this->addForm_email);
-        $middleName = trim($this->addForm_middleName);
-        $phone = trim($this->addForm_phone);
-        $dob = trim($this->addForm_dob);
-        $gender = trim($this->addForm_gender);
+        try {
+            app(AdminCreatePatientAction::class)->execute(
+                $this->buildAdminCreatePatientData(existingUserId: $isExisting ? $this->addExistingUserId : null),
+            );
+        } catch (PatientContactRequiredException) {
+            $this->addError(
+                'addForm_phone',
+                'Add the patient\'s phone number, or check Guardian and fill in their contact details.',
+            );
 
-        app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
-            phone: $phone !== '' ? $phone : null,
-            firstName: $this->addForm_firstName,
-            lastName: $this->addForm_lastName,
-            middleName: $middleName !== '' ? $middleName : null,
-            dateOfBirth: $dob !== '' ? $dob : '1990-01-01',
-            gender: $gender !== '' ? $gender : 'male',
-            email: $email !== '' ? $email : null,
-            therapistProfileId: $this->addTherapistProfileId > 0 ? $this->addTherapistProfileId : null,
-            existingUserId: $isExisting ? $this->addExistingUserId : null,
-        ));
+            Notification::make()
+                ->title('Contact details required')
+                ->body('Add the patient\'s phone number, or check Guardian and fill in their contact details.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $this->closeAddModal();
         $this->resetCursor();
@@ -397,45 +424,33 @@ class Patients extends Page
 
     public function createPatientDirectly(): void
     {
-        $this->validate([
-            'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
-            'addForm_firstName' => ['required', 'string', 'max:100'],
-            'addForm_lastName' => ['required', 'string', 'max:100'],
-            'addForm_middleName' => ['nullable', 'string', 'max:100'],
-            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
-            'addForm_email' => ['nullable', 'email', 'max:255'],
-        ], [
-            'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
-            'addForm_firstName.required' => 'First name is required.',
-            'addForm_lastName.required' => 'Last name is required.',
-            'addForm_dob.required' => 'Date of birth is required.',
-            'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_gender.required' => 'Gender is required.',
-            'addForm_gender.in' => 'Gender must be either Male or Female.',
-        ]);
+        $this->validate(
+            $this->adminPatientCreationValidationRules(),
+            $this->adminPatientCreationValidationMessages(),
+        );
 
         if ($this->checkPhoneDuplicate(forDirectCreate: true)) {
             return;
         }
 
-        $email = trim($this->addForm_email);
-        $middleName = trim($this->addForm_middleName);
-        $phone = trim($this->addForm_phone);
-        $dob = trim($this->addForm_dob);
-        $gender = trim($this->addForm_gender);
+        try {
+            app(AdminCreatePatientAction::class)->execute(
+                $this->buildAdminCreatePatientData(existingUserId: null),
+            );
+        } catch (PatientContactRequiredException) {
+            $this->addError(
+                'addForm_phone',
+                'Add the patient\'s phone number, or check Guardian and fill in their contact details.',
+            );
 
-        app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
-            phone: $phone !== '' ? $phone : null,
-            firstName: $this->addForm_firstName,
-            lastName: $this->addForm_lastName,
-            middleName: $middleName !== '' ? $middleName : null,
-            dateOfBirth: $dob,
-            gender: $gender !== '' ? $gender : 'male',
-            email: $email !== '' ? $email : null,
-            therapistProfileId: $this->addTherapistProfileId > 0 ? $this->addTherapistProfileId : null,
-            existingUserId: null,
-        ));
+            Notification::make()
+                ->title('Contact details required')
+                ->body('Add the patient\'s phone number, or check Guardian and fill in their contact details.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $this->closeAddModal();
         $this->resetCursor();
@@ -445,6 +460,93 @@ class Patients extends Page
             ->success()
             ->duration(3000)
             ->send();
+    }
+
+    /**
+     * @return array<string, list<\Illuminate\Contracts\Validation\ValidationRule|string>>
+     */
+    private function adminPatientCreationValidationRules(): array
+    {
+        $rules = [
+            'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'addForm_firstName' => ['required', 'string', 'max:100'],
+            'addForm_lastName' => ['required', 'string', 'max:100'],
+            'addForm_middleName' => ['nullable', 'string', 'max:100'],
+            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
+            'addForm_email' => ['nullable', 'email', 'max:255'],
+        ];
+
+        if ($this->addForm_hasGuardian) {
+            $rules['addTherapistProfileId'] = ['required', 'integer', 'min:1'];
+            $rules['addForm_guardianFirstName'] = ['required', 'string', 'max:100'];
+            $rules['addForm_guardianLastName'] = ['required', 'string', 'max:100'];
+            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'];
+            $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function adminPatientCreationValidationMessages(): array
+    {
+        return [
+            'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_firstName.required' => 'First name is required.',
+            'addForm_lastName.required' => 'Last name is required.',
+            'addForm_dob.required' => 'Date of birth is required.',
+            'addForm_dob.before' => 'Date of birth must be in the past.',
+            'addForm_gender.required' => 'Gender is required.',
+            'addForm_gender.in' => 'Gender must be either Male or Female.',
+            'addForm_guardianFirstName.required' => 'Guardian first name is required.',
+            'addForm_guardianLastName.required' => 'Guardian last name is required.',
+            'addForm_guardianPhone.required' => 'Guardian phone is required.',
+            'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
+            'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
+            'addTherapistProfileId.required' => 'Select a therapist before adding a guardian — a guardian can only be linked once the patient is assigned to a therapist.',
+            'addTherapistProfileId.min' => 'Select a therapist before adding a guardian — a guardian can only be linked once the patient is assigned to a therapist.',
+        ];
+    }
+
+    private function buildAdminCreatePatientData(?int $existingUserId): AdminCreatePatientData
+    {
+        $email = trim($this->addForm_email);
+        $middleName = trim($this->addForm_middleName);
+        $phone = trim($this->addForm_phone);
+        $dob = trim($this->addForm_dob);
+        $gender = trim($this->addForm_gender);
+
+        $guardianFirstName = null;
+        $guardianLastName = null;
+        $guardianPhone = null;
+        $guardianRelationship = null;
+
+        if ($this->addForm_hasGuardian && $existingUserId === null) {
+            $guardianFirstName = trim($this->addForm_guardianFirstName);
+            $guardianLastName = trim($this->addForm_guardianLastName);
+            $guardianPhone = trim($this->addForm_guardianPhone);
+            $guardianRelationship = trim($this->addForm_guardianRelationship);
+        }
+
+        return new AdminCreatePatientData(
+            phone: $phone !== '' ? $phone : null,
+            firstName: $this->addForm_firstName,
+            lastName: $this->addForm_lastName,
+            middleName: $middleName !== '' ? $middleName : null,
+            dateOfBirth: $dob !== '' ? $dob : '1990-01-01',
+            gender: $gender !== '' ? $gender : 'male',
+            email: $email !== '' ? $email : null,
+            therapistProfileId: $this->addTherapistProfileId > 0 ? $this->addTherapistProfileId : null,
+            existingUserId: $existingUserId,
+            guardianFirstName: $guardianFirstName,
+            guardianLastName: $guardianLastName,
+            guardianPhone: $guardianPhone,
+            guardianRelationship: $guardianRelationship,
+        );
     }
 
     private function checkPhoneDuplicate(bool $forDirectCreate): bool

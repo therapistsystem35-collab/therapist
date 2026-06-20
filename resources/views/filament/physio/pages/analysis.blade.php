@@ -321,7 +321,21 @@
                 <div class="analytics-inactive-header">
                     <h2 class="analytics-chart-title">Inactive patients</h2>
                     @if (($inactivePatients['flagged_count'] ?? 0) > 0)
-                        <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
+                        <div class="analytics-inactive-header-actions">
+                            <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
+                            <button
+                                type="button"
+                                class="analytics-btn-outline analytics-btn-outline--compact"
+                                wire:click="exportInactivePatients"
+                                wire:loading.attr="disabled"
+                                wire:target="exportInactivePatients"
+                            >
+                                <i class="ti ti-file-spreadsheet" aria-hidden="true" wire:loading.remove wire:target="exportInactivePatients"></i>
+                                <i class="ti ti-loader-2 analytics-btn-spinner" aria-hidden="true" wire:loading wire:target="exportInactivePatients"></i>
+                                <span wire:loading.remove wire:target="exportInactivePatients">Export</span>
+                                <span wire:loading wire:target="exportInactivePatients">Exporting…</span>
+                            </button>
+                        </div>
                     @endif
                 </div>
 

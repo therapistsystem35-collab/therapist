@@ -30,31 +30,44 @@ final class AppointmentService implements IAppointmentService
 
     public function create(CreateAppointmentData $data): AppointmentSchedule
     {
-        $patient = Patient::query()
-            ->where('id', $data->patientId)
-            ->where('therapist_id', $data->therapistId)
-            ->first();
+        if ($data->patientId !== null) {
+            $patient = Patient::query()
+                ->where('id', $data->patientId)
+                ->where('therapist_id', $data->therapistId)
+                ->first();
 
-        abort_if($patient === null, 403);
+            abort_if($patient === null, 403);
 
-        if ($data->injuryId !== null) {
-            $injuryBelongsToPatient = Injury::query()
-                ->where('id', $data->injuryId)
-                ->where('user_id', $patient->user_id)
-                ->exists();
+            if ($data->injuryId !== null) {
+                $injuryBelongsToPatient = Injury::query()
+                    ->where('id', $data->injuryId)
+                    ->where('user_id', $patient->user_id)
+                    ->exists();
 
-            abort_if(! $injuryBelongsToPatient, 403);
+                abort_if(! $injuryBelongsToPatient, 403);
+            }
+        } else {
+            abort_if(
+                blank($data->guestPatientName),
+                422,
+                'A patient name is required when no profile is selected.',
+            );
+
+            abort_if($data->injuryId !== null, 403);
         }
 
         $appointment = $this->repository->create([
-            'therapist_id'   => $data->therapistId,
-            'patient_id'     => $data->patientId,
-            'injury_id'      => $data->injuryId,
-            'date'           => $data->date,
-            'time'           => $data->time,
-            'duration'       => $data->duration,
-            'type'           => $data->type->value,
-            'notes'          => $data->notes,
+            'therapist_id'        => $data->therapistId,
+            'patient_id'          => $data->patientId,
+            'guest_patient_name'  => $data->guestPatientName !== null
+                ? trim($data->guestPatientName)
+                : null,
+            'injury_id'           => $data->injuryId,
+            'date'                => $data->date,
+            'time'                => $data->time,
+            'duration'            => $data->duration,
+            'type'                => $data->type->value,
+            'notes'               => $data->notes,
         ]);
 
         $this->scheduleAutoClose($appointment);

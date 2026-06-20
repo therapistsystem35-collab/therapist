@@ -15,12 +15,15 @@ abstract class TestCase extends BaseTestCase
 
         // Safety guard — abort if tests are about to run against the dev database.
         // Tests must ONLY run against therapist_testing, never therapist.
-        $currentDb = config('database.connections.pgsql.database');
-        if ($currentDb !== 'therapist_testing') {
-            throw new RuntimeException(
-                "DANGER: Tests are running against the '{$currentDb}' database, not 'therapist_testing'. ".
-                'Run tests with: docker compose exec app php artisan test'
-            );
+        // Skipped on CI where phpunit.xml + the workflow Postgres service are authoritative.
+        if (! getenv('GITHUB_ACTIONS')) {
+            $currentDb = config('database.connections.pgsql.database');
+            if ($currentDb !== 'therapist_testing') {
+                throw new RuntimeException(
+                    "DANGER: Tests are running against the '{$currentDb}' database, not 'therapist_testing'. ".
+                    'Run tests with: docker compose exec app php artisan test'
+                );
+            }
         }
 
         // The test environment now uses Redis for cache (see .env.testing),
@@ -42,5 +45,16 @@ abstract class TestCase extends BaseTestCase
             ValidateCsrfToken::class,
             VerifyCsrfToken::class,
         ]);
+
+        // Prevent real Twilio SDK calls in tests.
+        // Tests that assert SMS behaviour mock INotificationDispatcher directly,
+        // which overrides this binding. All other tests get a no-op channel
+        // so patient creation does not try to initialise the Twilio client.
+        $this->app->bind(
+            \App\Domains\Automation\Interface\Channels\ISmsChannel::class,
+            fn () => new class implements \App\Domains\Automation\Interface\Channels\ISmsChannel {
+                public function send(\App\Domains\Automation\DTO\SmsMessageData $data): void {}
+            }
+        );
     }
 }

@@ -53,7 +53,9 @@
                         $phone = $appt->patient?->user?->phone;
                         $first = $appt->patient?->user?->first_name ?? '';
                         $last  = $appt->patient?->user?->last_name ?? '';
-                        $name  = trim($first . ' ' . $last);
+                        $name  = filled($appt->guest_patient_name)
+                            ? trim($appt->guest_patient_name)
+                            : trim($first . ' ' . $last);
                     @endphp
                     <tr>
                         <td>{{ $start->format('H:i') }}–{{ $end->format('H:i') }}</td>

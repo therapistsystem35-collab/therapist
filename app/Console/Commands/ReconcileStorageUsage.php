@@ -44,6 +44,10 @@ class ReconcileStorageUsage extends Command
 
         $this->info("Reconciled {$fixed} therapist(s).");
 
+        if ($fixed > 0) {
+            cache()->forget('admin:storage:stats');
+        }
+
         return self::SUCCESS;
     }
 }

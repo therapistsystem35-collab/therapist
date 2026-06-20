@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════════════════════════
+   TheraLink — Patient Portal · Shared panel primitives
+   Design: Premium healthcare SaaS · Sky-500 primary system
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Design tokens ───────────────────────────────────────────── */
+:root {
+    --pt-primary:        #0EA5E9;
+    --pt-primary-dark:   #0284C7;
+    --pt-primary-deeper: #0369A1;
+    --pt-primary-soft:   #F0F9FF;
+    --pt-primary-ring:   rgba(14,165,233,0.18);
+    --pt-primary-border: #BAE6FD;
+
+    --pt-surface:        #FFFFFF;
+    --pt-surface-muted:  #F8FAFC;
+    --pt-surface-subtle: #F1F5F9;
+
+    --pt-border:         #E2E8F0;
+    --pt-border-strong:  #CBD5E1;
+
+    --pt-text:           #0F172A;
+    --pt-text-secondary: #475569;
+    --pt-text-muted:     #94A3B8;
+
+    --pt-success:        #10B981;
+    --pt-success-soft:   #ECFDF5;
+    --pt-success-border: #A7F3D0;
+
+    --pt-radius-sm:  0.625rem;   /* 10px */
+    --pt-radius-md:  0.875rem;   /* 14px */
+    --pt-radius-lg:  1.125rem;   /* 18px */
+    --pt-radius-xl:  1.5rem;     /* 24px */
+
+    --pt-shadow-xs:  0 1px 2px rgba(15,23,42,0.04);
+    --pt-shadow-sm:  0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+    --pt-shadow-md:  0 4px 12px rgba(15,23,42,0.08), 0 2px 4px rgba(15,23,42,0.04);
+    --pt-shadow-lg:  0 10px 28px rgba(15,23,42,0.1), 0 4px 8px rgba(15,23,42,0.06);
+    --pt-shadow-primary: 0 4px 14px rgba(14,165,233,0.28);
+}
+
+/* ── Sidebar footer ──────────────────────────────────────────── */
+.pt-sidebar-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-top: 1px solid rgba(14, 165, 233, 0.12);
+    background: rgba(14, 165, 233, 0.03);
+    flex-shrink: 0;
+}
+
+.pt-sidebar-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pt-primary) 0%, var(--pt-primary-dark) 100%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(14, 165, 233, 0.3);
+}
+
+.pt-sidebar-info {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pt-sidebar-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pt-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.pt-sidebar-role {
+    font-size: 11px;
+    color: var(--pt-text-muted);
+    margin: 0;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pt-sidebar-logout-form { flex-shrink: 0; }
+
+.pt-sidebar-logout-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--pt-border);
+    background: var(--pt-surface);
+    color: var(--pt-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.pt-sidebar-logout-btn:hover {
+    background: #FEF2F2;
+    color: #DC2626;
+    border-color: #FECACA;
+}
+
+/* ── Shared page layout ──────────────────────────────────────── */
+.pt-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    max-width: 52rem;     /* 832px — comfortable reading width */
+    margin: 0 auto;
+    padding: 0.25rem 0 3rem;
+}
+
+/* ── Section wrapper ─────────────────────────────────────────── */
+.pt-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+/* ── Section label ───────────────────────────────────────────── */
+.pt-section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--pt-text-muted);
+}
+
+.pt-section-label svg { flex-shrink: 0; }
+
+/* ── Section title (larger) ──────────────────────────────────── */
+.pt-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--pt-text);
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.pt-section-title svg {
+    color: var(--pt-primary);
+    flex-shrink: 0;
+}
+
+/* ── Info banner ─────────────────────────────────────────────── */
+.pt-info-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem 0.875rem 1.125rem;
+    background: var(--pt-primary-soft);
+    border: 1px solid var(--pt-primary-border);
+    border-left: 3px solid var(--pt-primary);
+    border-radius: var(--pt-radius-md);
+    font-size: 0.8125rem;
+    color: #0369A1;
+    line-height: 1.55;
+}
+
+.pt-info-banner svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--pt-primary);
+}
+
+/* ── Card base ───────────────────────────────────────────────── */
+.pt-card {
+    background: var(--pt-surface);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-lg);
+    box-shadow: var(--pt-shadow-sm);
+}

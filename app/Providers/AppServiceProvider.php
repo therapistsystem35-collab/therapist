@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
+use App\Domains\PatientPortal\Listeners\SendActivationSmsListener;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
@@ -11,6 +13,7 @@ use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
+use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
@@ -56,6 +59,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository::class,
             \App\Domains\System_Loggings\Repositories\AuditLogRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Services\IAuditLogService::class,
+            \App\Domains\System_Loggings\Services\AuditLogService::class,
         );
 
         $this->app->bind(
@@ -132,7 +140,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
 
-        Event::listen(Login::class, [RecordLoginAuditLogs::class, 'handleLoginSuccess']);
+        Event::listen(PatientPortalAccountCreated::class, SendActivationSmsListener::class);
+
+        Event::listen(Login::class, UpdateLastLoginAt::class);
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);
         Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
         Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);

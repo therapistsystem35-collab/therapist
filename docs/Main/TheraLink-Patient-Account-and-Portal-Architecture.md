@@ -1,0 +1,1430 @@
+# TheraLink — Patient Account & Portal Architecture
+
+> **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
+> **Last Updated:** Jun 19, 2026  
+> **Verification status:** All Phase 1 portal claims verified against live migrations, models, services, actions, listeners, and Filament pages as of Jun 19, 2026.  
+> **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
+
+---
+
+## Table of Contents
+
+### Part I — Identity & Account Foundation (Phase 2)
+
+1. [Final Decisions Summary](#part-i--1-final-decisions-summary)
+2. [Core Problem — Identity vs Relationship](#part-i--2-core-problem--identity-vs-relationship)
+3. [Patient Account Model](#part-i--3-patient-account-model)
+4. [Data Architecture — Option B Isolated](#part-i--4-data-architecture--option-b-isolated)
+5. [Database Schema Changes](#part-i--5-database-schema-changes)
+6. [therapist_id Placement Rule](#part-i--6-therapist_id-placement-rule)
+7. [Patient Creation Flow — Phase 2](#part-i--7-patient-creation-flow--phase-2)
+8. [Patient Portal UX (Full Phase 2 Vision)](#part-i--8-patient-portal-ux-full-phase-2-vision)
+9. [No Approval Gate](#part-i--9-no-approval-gate)
+10. [Shared Field Edit Rules](#part-i--10-shared-field-edit-rules)
+11. [Children and Guardian Accounts](#part-i--11-children-and-guardian-accounts)
+12. [Account Recovery](#part-i--12-account-recovery)
+
+### Part II — Patient Portal (Phase 1 — Implemented)
+
+13. [Identity Model (Portal)](#part-ii--13-identity-model-portal)
+14. [Patient Creation — Contact Requirement](#part-ii--14-patient-creation--contact-requirement)
+15. [Login & Access](#part-ii--15-login--access)
+16. [Reports-Access State Machine](#part-ii--16-reports-access-state-machine)
+17. [Patient Portal Pages](#part-ii--17-patient-portal-pages)
+18. [Ownership & Security Model](#part-ii--18-ownership--security-model)
+19. [Known Gaps / Explicitly Deferred](#part-ii--19-known-gaps--explicitly-deferred)
+20. [File Flow Reference](#part-ii--20-file-flow-reference)
+
+### Part III — Security Pass (Phase 1)
+
+21. [Guardian-only Login](#part-iii--21-guardian-only-login)
+22. [Ownership Check Inventory](#part-iii--22-ownership-check-inventory)
+23. [Cross-Guardian Isolation](#part-iii--23-cross-guardian-isolation)
+24. [Reports-Access Adversarial Checks](#part-iii--24-reports-access-adversarial-checks)
+25. [Password & Activation Security](#part-iii--25-password--activation-security)
+26. [Security Pass Summary](#part-iii--26-security-pass-summary)
+
+### Appendices
+
+- [Appendix A — Corrections to Task Brief](#appendix-a--corrections-to-task-brief)
+- [Appendix B — Known DB Column Typos](#appendix-b--known-db-column-typos)
+
+---
+
+# Part I — Identity & Account Foundation (Phase 2)
+
+> **Session Date:** May 22, 2026 · **Last Updated:** Jun 16, 2026 (foundation) / Jun 19, 2026 (status notes)  
+> **Scope:** Phase 2 patient account model, identity design, data isolation strategy
+
+> **Scope revision (Jun 16, 2026):** A limited, read-only patient account (login, next appointment, reports-access, password change) was pulled forward into **Phase 1** and is now **implemented** (Jun 19, 2026). See [Part II §20](#part-ii--20-file-flow-reference) and `TheraLink-Project-Flows.md` §15. Full booking, online payment, messaging, and the complete Option B isolation model described in this part remain **Phase 2**.
+
+> **Implementation status (Jun 19, 2026):** Identity split (`users` vs `patients`), `therapist_id` on `patients`, `(user_id, therapist_id)` uniqueness, shared-field columns on `users`, activation columns, `guardian_patients` pivot, existing-user reuse in patient creation, and **Phase 1 patient portal UI** are **implemented**. `user_identity_log`, OTP login flow, and full Option B isolation via `patient_id` on all clinical tables are **not yet implemented**.
+
+---
+
+## Part I — 1. Final Decisions Summary
+
+| Decision | Choice | Reason | Status |
+|---|---|---|---|
+| Patient accounts | One login per phone number | 3 passwords = patients abandon portal | **Phase 1 implemented** — see [Part II](#part-ii--patient-portal-phase-1--implemented) |
+| Data isolation | **Option B — fully isolated** | Zero leakage between therapists | **Partial** — see §4 |
+| Shared fields | name · DOB · gender · phone · email on `users` | Minimum identity, nothing clinical | **Implemented** |
+| `therapist_id` placement | On `patients` only (target) | Clinical tables scope through `patient_id` | **Partial** — see §6 |
+| Patient approval gate | None | Therapist verifies in person — stronger than SMS | **Design locked** |
+| Login method (Phase 2 full account) | OTP for activation/recovery; password for day-to-day login | Revised Jun 16, 2026 — password-based daily login is needed for the Phase 1 limited account's "change password" feature; OTP is retained for activation and account recovery (still works for elderly, no password needed for those steps) | **Revised** — Phase 1's limited account will implement this model first |
+| Children | Guardian account — parent logs in | Child has no login, `patients.user_id` is null | **Phase 1 partial** — guardian login + ward visibility implemented; child `users.phone = null` model live — see [Part II §13](#part-ii--13-identity-model-portal) |
+
+> **Note:** The original "OTP only, no password, ever" decision (May 22, 2026) is revised as of Jun 16, 2026. This table reflects the current decision.
+
+---
+
+## Part I — 2. Core Problem — Identity vs Relationship
+
+### Legacy Phase 1 (pre–May 2026)
+
+Every time a therapist created a patient, the system created:
+
+- 1 row in `users`
+- 1 row in `patients`
+- 1 row in `patient_therapist_visits`
+
+The same real-world person could end up with multiple `users` rows — one per therapist. That was acceptable in Phase 1 because patients had no login.
+
+### Phase 2 fix (implemented foundation)
+
+Separate identity from clinical relationship:
+
+```
+users     = the real human being (one row per phone number)
+patients  = the clinical relationship with one therapist (one row per therapist)
+```
+
+One `users` row → many `patients` rows (enforced by `unique(user_id, therapist_id)`).
+
+Same phone number = same `users` row = same future login = one portal showing all therapists.
+
+### Current transitional state
+
+- Identity fields live on `users`; profile/clinical fields live on `patients`.
+- Physio patient creation (`PatientService`) writes `users` + `patients` only — **no** `patient_therapist_visits` row.
+- Admin patient creation (`AdminCreatePatientAction`) still writes all three tables including `patient_therapist_visits`.
+- `patient_therapist_visits` remains for invite/unlink legacy flows; primary scoping uses `patients.therapist_id`.
+
+---
+
+## Part I — 3. Patient Account Model
+
+### One login, multiple therapist cards
+
+```
+Patient logs in once (phone OTP)          ← planned
+        ↓
+Portal home shows therapist cards
+   ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+   │  Dr. Hanna      │  │  Dr. Khoury     │  │  Dr. Saad       │
+   │  Physiotherapy  │  │  Nutrition      │  │  Psychology     │
+   │  Next: Mon 10am │  │  Last: 2wk ago  │  │  Last: 1mo ago  │
+   └─────────────────┘  └─────────────────┘  └─────────────────┘
+        ↓ tap card
+   Opens that therapist's isolated record page
+   Only that therapist's data is visible
+```
+
+### Key rules
+
+- One `users` row per real human (keyed on `phone`, DB unique constraint)
+- One `patients` row per therapist — profile fields isolated per card
+- Patient logs in once and sees all their therapists as cards (**Phase 1 partial** — dashboard + relationship selector implemented; full record pages planned)
+- Tapping a card loads only that `patients` row and its relations (**planned**)
+- Therapist A's data must never be visible when viewing Therapist B's card
+
+---
+
+## Part I — 4. Data Architecture — Option B Isolated
+
+**Decision: Option B — fully isolated** (target architecture).
+
+### What lives on `users` (shared across all therapists) — **implemented**
+
+```
+first_name
+last_name
+middle_name
+date_of_birth
+gender
+phone          ← plain text, DB unique constraint (NOT encrypted)
+email          ← nullable
+```
+
+These fields represent the person's identity — not their clinical record. Phone must remain queryable for uniqueness checks and OTP delivery.
+
+Activation columns (for future portal): `account_activated`, `activated_at`, `otp_code`, `otp_expires_at`, `otp_attempts`.
+
+### What lives on `patients` (isolated per therapist) — **implemented**
+
+```
+user_id
+therapist_id       FK → therapist_profiles.id
+file_no
+mother_name
+father_name
+nationality
+family_tel         ← encrypted (typo: intended family_phone)
+address            ← encrypted
+profession
+educational_level
+marital_status
+nb_children
+reffered_by        ← note: existing typo, do not fix
+referred_date
+diagnosis
+clinical_note
+first_visit_date
+note
+blood_type
+emergency_contact_name / emergency_contact_relation
+workplace / work_phone
+insurance_provider / insurance_holder_name / insurance_phone
+pmh / family_history / general_health_status
+activities_personal / activities_work / activities_devices
+is_active          ← admin override column (see DB Reference)
+deleted_at         ← SoftDeletes
+reports_access_status / pending_since  ← Phase 1 portal columns (see Part II §16)
+```
+
+### Clinical tables — target vs current
+
+**Target (Option B — not yet fully implemented):**
+
+```
+injuries / cases     → patient_id
+medication_history   → patient_id
+medical_history      → patient_id
+surgical_history     → patient_id
+rehabilitation       → patient_id
+documents            → patient_id
+workout_sessions     → injury_id → patient_id
+```
+
+**Current implementation (Jun 2026):**
+
+| Table | FK | Isolation |
+|---|---|---|
+| `medical_history` | `user_id` | **Shared** across all therapist cards for same user |
+| `medication_history` | `user_id` | **Shared** |
+| `surgical_history` | `user_id` | **Shared** |
+| `previous_rehabilation` | `user_id` | **Shared** |
+| `patient_document` | `user_id` | **Shared** |
+| `injuries` | `user_id` + `therapist_id` → `users.id` | **Isolated** per therapist |
+| `appointment_schedules` | `patient_id` | **Isolated** per therapist card |
+| `workout_sessions` | `injury_id` | **Isolated** via injury chain |
+
+> ⚠️ **Gap:** History/document tables still keyed on `user_id`, not `patient_id`. Migrating these to `patient_id` is required before portal launch to achieve full Option B isolation.
+
+> **Rule (target):** `therapist_id` appears **only on `patients`**. All other tables scope through `patient_id`. See Section 6 for current exceptions.
+
+### Why Option B
+
+- Zero clinical data leakage between therapists
+- Matches real Lebanese clinic behavior — every doctor collects their own record
+- No conflict over who owns medications, address, diagnosis
+- Therapist B re-fills all clinical/personal info themselves — clinically correct, each therapist verifies patient info independently
+- Simplest scoping logic — one global scope on `Patient` model covers everything (target)
+
+---
+
+## Part I — 5. Database Schema Changes
+
+### ✅ Implemented — `users` table
+
+```php
+// Migrations: 2026_05_22_000001, 2026_05_17_100001, 2026_05_22_000007
+Schema::table('users', function (Blueprint $table) {
+    $table->date('date_of_birth')->nullable();
+    $table->string('gender')->nullable();
+    $table->string('phone', 20)->nullable()->unique();  // plain text
+    // email made nullable
+    // first_name, last_name, middle_name already exist
+});
+
+// Phase 2 activation (2026_05_17_000001):
+$table->boolean('account_activated')->default(false);
+$table->timestamp('activated_at')->nullable();
+$table->string('otp_code', 255)->nullable();
+$table->timestamp('otp_expires_at')->nullable();
+$table->unsignedInteger('otp_attempts')->default(0);
+// phone_number column was added then replaced by users.phone via consolidate migration
+```
+
+### ✅ Implemented — `patients` table
+
+```php
+// Migrations: 2026_05_22_000003–000004, 2026_05_22_000008, 2026_05_17_000001
+Schema::table('patients', function (Blueprint $table) {
+    // Identity cols dropped: first_name, last_name, middle_name, date_of_birth, gender, phone, email
+    $table->foreignId('therapist_id')->constrained('therapist_profiles');
+    $table->unique(['user_id', 'therapist_id'], 'patients_user_therapist_unique');
+    $table->softDeletes();
+});
+```
+
+### 🔲 Planned — `user_identity_log` table
+
+```php
+Schema::create('user_identity_log', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained('users');
+    $table->foreignId('changed_by_therapist_id')
+          ->nullable()
+          ->constrained('therapist_profiles');
+    $table->string('field_name');
+    $table->text('old_value')->nullable();  // encrypted
+    $table->text('new_value')->nullable();  // encrypted
+    $table->timestamp('changed_at');
+    // append-only — no soft deletes, no updates
+});
+```
+
+### ✅ Implemented — `guardian_patients` table
+
+See [Part II §13](#part-ii--13-identity-model-portal) for live schema and model paths.
+
+---
+
+## Part I — 6. therapist_id Placement Rule
+
+### Target rule: `therapist_id` lives on `patients` only. Never on clinical tables.
+
+**Target — scope through patients:**
+
+```sql
+SELECT i.* FROM injuries i
+JOIN patients p ON p.id = i.patient_id
+WHERE p.therapist_id = :tid
+```
+
+### Current implementation
+
+**Patient list scoping** — repository-level, not a global Eloquent scope:
+
+```php
+// PatientRepository — all physio queries filter by patients.therapist_id
+Patient::query()
+    ->where('patients.therapist_id', $therapistProfileId)
+    ->whereNull('patients.deleted_at');
+```
+
+**Injuries exception (current):** `injuries.therapist_id` → `users.id` (therapist user, not profile). `Patient::injuries()` adds a therapist filter so cases from other therapists are never returned:
+
+```php
+// Patient.php — injuries relation scoped to this card's therapist
+$relation->where('injuries.therapist_id', $therapistUserId);
+```
+
+**Clinical history (current):** scoped via `user_id` on history tables. When accessed through `$patient->medicalHistory()`, the relation matches `patients.user_id` — data is shared across therapist cards until migrated to `patient_id`.
+
+**Appointments (current):** `appointment_schedules.patient_id` → `patients.id` and `therapist_id` → `therapist_profiles.id`.
+
+---
+
+## Part I — 7. Patient Creation Flow — Phase 2
+
+### When Therapist B finds an existing patient — **implemented**
+
+```
+Step 1 — Search
+  Therapist types name or phone
+  System queries users table (cached list)
+  Shows matches: name + DOB preview
+
+Step 2 — Select existing user
+  Pre-fills from users: name · DOB · gender · phone · email
+  Everything else: blank (Therapist B fills themselves)
+
+Step 3 — Create
+  Reuses existing users.id (identity fields NOT modified by therapist)
+  Creates new patients row:
+    user_id      = existing users.id
+    therapist_id = auth therapist profile id
+    file_no      = next in Therapist B's own sequence
+    [all other fields null]
+  Idempotent: if (user_id, therapist_id) already exists → returns existing row
+```
+
+### Service layer — actual implementation
+
+```php
+// PatientService::createForTherapist()
+
+public function createForTherapist(
+    CreatePatientData $data,
+    ?int $therapistId = null,
+    ?int $existingUserId = null,
+): Patient {
+    return DB::transaction(function () use ($data, $therapistId, $existingUserId): Patient {
+        if ($existingUserId !== null) {
+            // Path 2: reuse existing user — identity untouched
+            $patientUser = User::query()->findOrFail($existingUserId);
+        } else {
+            // Path 1: create fresh users row
+            $patientUser = $this->patientRepository->createPatientUser([...]);
+        }
+
+        // Idempotent guard on (user_id, therapist_id)
+        $alreadyLinked = Patient::query()
+            ->where('user_id', $patientUser->id)
+            ->where('therapist_id', $resolvedTherapistId)
+            ->first();
+
+        if ($alreadyLinked !== null) {
+            return $this->patientRepository->findWithUser($alreadyLinked->id);
+        }
+
+        return $this->patientRepository->createPatientRecord([
+            'user_id'      => $patientUser->id,
+            'therapist_id' => $resolvedTherapistId,
+            'file_no'      => $this->generateFileNo(),
+            // remaining profile fields null
+        ]);
+    });
+}
+```
+
+> **Note:** Does not use `User::firstOrCreate(['phone' => ...])` — phone duplicate detection is handled in the UI layer before submission. Reuse is explicit via `$existingUserId` from the search dropdown.
+
+### Livewire — existing user selection (Admin panel)
+
+```php
+// Patients.php — passes existingUserId when therapist picks from search
+app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
+    // ...
+    existingUserId: $isExisting ? $this->addExistingUserId : null,
+));
+```
+
+---
+
+## Part I — 8. Patient Portal UX (Full Phase 2 Vision)
+
+> **Status:** Full vision planned. **Phase 1 limited portal implemented** — see [Part II §17](#part-ii--17-patient-portal-pages).
+
+### Authentication
+
+> **Revised Jun 16, 2026:** A limited read-only version of this account moved to Phase 1, which requires day-to-day password login (for the "change password" feature). Updated model: OTP is used for activation and account recovery; password is used for regular login. The bullets below describe the original Phase-2-only design and are partially superseded. The actual Phase 1 flow is documented in [Part II §15](#part-ii--15-login--access).
+
+- ~~OTP only — no password, ever~~ (superseded — see note above)
+- Patient enters phone number → receives 6-digit SMS → in (now: activation/recovery step only)
+- Works for elderly patients, no password to forget or lose (now: applies to the recovery path)
+- Biometric (Face ID / fingerprint) available after first login on mobile
+- DB columns ready on `users`: `otp_code`, `otp_expires_at`, `otp_attempts`, `account_activated`
+
+### Home screen — therapist cards
+
+```
+Good morning, Sara
+
+┌─────────────────────────────┐
+│ Dr. Hanna · Physiotherapy   │
+│ Next appointment: Mon 10am  │  → tap → opens Physio record
+└─────────────────────────────┘
+
+┌─────────────────────────────┐
+│ Dr. Khoury · Nutrition      │
+│ Last visit: 2 weeks ago     │  → tap → opens Nutrition record
+└─────────────────────────────┘
+```
+
+### Record page (per therapist)
+
+Each card opens a completely isolated page showing only that therapist's:
+
+- Active cases
+- Session history
+- Assigned exercises
+- Documents
+- Upcoming appointments
+
+### Portal is opt-in
+
+Patients who never claim their portal account are unaffected. The therapist's workflow is identical to Phase 1. The portal is a convenience layer added on top — not a requirement.
+
+---
+
+## Part I — 9. No Approval Gate
+
+### Decision: therapist does not need patient approval to create or access a record.
+
+**Why approval gates fail in Lebanese clinics:**
+
+- Elderly patients have no smartphone
+- Children cannot approve
+- Patient may have no internet in the clinic
+- Patient may be in post-surgery recovery
+- Therapist creates the record while the patient is physically present
+
+**The verification already happened in person.** The therapist checked the patient's ID card, confirmed their name, took their phone number. Physical verification is stronger than any SMS approval flow.
+
+### How second therapist linking works without approval — **implemented**
+
+```php
+// Therapist B creates "Ahmad Khalil, 03-123456"
+// System finds users row already exists (Therapist A created it)
+// Creates new patients row: user_id = same, therapist_id = B
+// Done. No approval. No notification. Therapist B works immediately.
+```
+
+If `phone + DOB` match an existing `users` row → silent reuse, high confidence.
+If phone matches but DOB differs → warn therapist: *"A patient with this phone exists but with a different date of birth. Create anyway?"*
+
+Patient finds the new therapist card in their portal next time they log in. No action required from them.
+
+---
+
+## Part I — 10. Shared Field Edit Rules
+
+> **Status: Planned — `UpdateSharedPatientIdentityAction` and `user_identity_log` not yet built.**
+
+### Who can edit `users` fields (name, DOB, gender, phone, email)
+
+| Actor | Can edit | Notes |
+|---|---|---|
+| Patient (portal) | Yes | Highest priority — always wins |
+| Any linked therapist | Yes | Must be linked via `patients` table |
+| Unlinked therapist | No | 403 enforced at service layer |
+| Admin | Yes | For corrections only |
+
+### Guard — therapist must be linked (planned)
+
+```php
+// UpdateSharedPatientIdentityAction.php — not yet implemented
+
+public function execute(int $userId, array $data, int $therapistId): void
+{
+    $isLinked = DB::table('patients')
+        ->where('user_id', $userId)
+        ->where('therapist_id', $therapistId)
+        ->exists();
+
+    abort_unless($isLinked, 403);
+
+    $user = User::findOrFail($userId);
+
+    foreach ($data as $field => $newValue) {
+        if ($user->$field !== $newValue) {
+            DB::table('user_identity_log')->insert([...]);
+        }
+    }
+
+    $user->update($data);
+}
+```
+
+### Behavior when Therapist A edits name/phone
+
+- Change applies to `users` table immediately
+- Therapist B sees the updated name/phone on their next load
+- This is correct — it's the same real person, corrections propagate
+- Every change is logged permanently in `user_identity_log`
+- Admin can see and revert any change
+
+---
+
+## Part I — 11. Children and Guardian Accounts
+
+> **Status:** `guardian_patients` pivot **implemented** (Jun 2026). Live behaviour documented in [Part II §13](#part-ii--13-identity-model-portal) and [Part II §14](#part-ii--14-patient-creation--contact-requirement).
+
+### Children have no login (target model)
+
+- Child's `patients.user_id` is `null` (target)
+- No `users` row created for the child (target)
+- Parent / guardian logs in and sees the child's record under that therapist
+
+**Current Phase 1 implementation:** Child has a `users` row with `phone = null`; guardian receives activation SMS. See Part II for details.
+
+### Guardian account
+
+- Parent has their own `users` row (phone, DOB, email)
+- `guardian_patients` pivot connects parent `user_id` to child `patient_id`
+- Parent logs in → sees guardian card → taps child name → sees that therapist's record for the child
+
+### Schema (implemented)
+
+```php
+Schema::create('guardian_patients', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('guardian_user_id')->constrained('users');
+    $table->foreignId('patient_id')->constrained('patients');
+    $table->string('relationship'); // 'mother', 'father', 'legal guardian'
+    $table->timestamps();
+    $table->unique(['guardian_user_id', 'patient_id']);
+});
+```
+
+### Two parents, same child
+
+Both parents have separate `users` rows, both linked to the same `patient_id` via `guardian_patients`. Each logs in independently and sees the same child's records.
+
+### Child turns 18
+
+Patient visits `/claim-account` → enters their name + DOB → sets their own phone + receives OTP → `patients.user_id` is set → all `guardian_patients` links for this patient are revoked. Full clinical history is preserved.
+
+---
+
+## Part I — 12. Account Recovery
+
+> **Status: Planned — no recovery flow built yet.** Guardian-only recovery gap documented in [Part II §19](#part-ii--19-known-gaps--explicitly-deferred) and [Part III §21](#part-iii--21-guardian-only-login).
+
+### Three tiers
+
+**Tier 1 — OTP to current phone** (standard)
+Patient still has their registered phone number. OTP sent, 6 digits, expires 10 minutes, max 3 attempts then lockout.
+
+**Tier 2 — Identity challenge** (phone number changed or lost)
+Patient enters: full name + Lebanese National ID + DOB + new phone number.
+System checks all three match → OTP sent to new number → account updated.
+Requires `national_id` (encrypted) stored on `users` at registration time.
+
+**Tier 3 — Therapist vouch** (no ID, elderly, no smartphone)
+
+1. Therapist logs in → navigates to patient → "Initiate recovery"
+2. Therapist receives OTP → verifies → opens 24-hour recovery window for patient
+3. Patient visits recovery page → enters name + DOB → sets new phone
+4. Recovery closes
+
+> Guardian recovery uses the same 3 tiers against the guardian's own `users` row. Recovering the guardian account restores access to all linked children automatically.
+
+---
+
+# Part II — Patient Portal (Phase 1 — Implemented)
+
+> **Scope:** Guardian model, patient-portal login, SMS activation, reports-access state machine, Dashboard and Reports pages, ownership model.
+
+---
+
+## Part II — 13. Identity Model (Portal)
+
+### Core tables
+
+| Table | Purpose |
+|---|---|
+| `users` | One row per real human being. Holds all identity fields (`first_name`, `middle_name`, `last_name`, `date_of_birth`, `gender`, `phone`, `email`) and all auth/portal columns. |
+| `patients` | One row per **therapist relationship** — a single user may have multiple `patients` rows, one for each therapist who has treated them. |
+| `guardian_patients` | Pivot linking a guardian `users` row to a child `patients` row. |
+
+> `users` and `patients` were separated in the Phase 2 identity split (migration series `2026_05_22_*`). This part covers the Phase 1 portal built on top of that foundation.
+
+### `patients` table (portal-relevant columns)
+
+| Column | Type | Notes |
+|---|---|---|
+| `user_id` | `bigint FK → users.id` | The patient/child user. May be `null` in a future guardian-child model (child with no direct login), but currently always set. |
+| `therapist_id` | `bigint FK → therapist_profiles.id` | Owning therapist relationship. |
+| `reports_access_status` | `string` (default `not_applicable`) | Enum: `not_applicable`, `pending`, `approved`, `declined`. See §16. |
+| `pending_since` | `timestamp nullable` | Set when status enters `pending`; drives the 24-hour auto-decline job. |
+
+### `guardian_patients` table
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint PK` | |
+| `guardian_user_id` | `bigint FK → users.id` | The parent/guardian's `users` row. |
+| `patient_id` | `bigint FK → patients.id` | The child's specific therapist-relationship row. |
+| `relationship` | `string` | Free-text: "Mother", "Father", etc. |
+| `created_at` / `updated_at` | timestamps | |
+
+Unique constraint: `(guardian_user_id, patient_id)`.
+
+Model path: `app/Domains/Patients/Models/GuardianPatient.php`
+
+### Guardian user — no discriminator column (deliberate design decision)
+
+A guardian user has `role = patient` — the same role value as a directly-treated patient. **There is no `is_guardian` flag or any other discriminator column.** A guardian-only user is identified at runtime solely by the fact that they have rows in `guardian_patients` but zero rows in `patients`:
+
+```
+guardian-only user  → guardian_patients rows > 0, patients rows = 0
+direct patient      → patients rows > 0
+guardian + patient  → guardian_patients rows > 0, patients rows > 0 (treated by some therapist independently)
+```
+
+This was a deliberate decision to avoid a parallel user type and keep the role enumeration stable.
+
+A child patient's `users` row has `phone = null` because the guardian supplies the contact phone. The guardian has their own separate `users` row with their phone. The guardian user receives the child's activation SMS via a fallback in `NotificationDispatcher::resolvePhone()` (see §15).
+
+### Model relationships
+
+```
+User (guardian) ──┐ dependentLinks (HasMany GuardianPatient via guardian_user_id)
+                  │
+              GuardianPatient ── patient (BelongsTo Patient)
+                                 └── user (BelongsTo User — the child)
+
+Patient ── guardianLinks (HasMany GuardianPatient via patient_id)
+Patient ── user        (BelongsTo User — the child / direct patient)
+```
+
+---
+
+## Part II — 14. Patient Creation — Contact Requirement
+
+### Contact validation rule
+
+`PatientContactRequiredException` (path: `app/Domains/Patients/Exceptions/PatientContactRequiredException.php`) is thrown by both creation paths when a new `users` row is being created and neither of the following is true:
+
+1. **Patient phone is present** — `users.phone` will be non-empty after creation.
+2. **Complete guardian set is provided** — all four guardian fields must be non-blank:
+   - `guardianFirstName`
+   - `guardianLastName`
+   - `guardianPhone`
+   - `guardianRelationship`
+
+In other words: **every new patient user row must have either a direct phone or a fully-specified guardian**. Partial guardian data (e.g. guardian name only) is not sufficient and does not substitute for the patient's own phone.
+
+This rule is enforced in:
+
+- `PatientService::assertPatientContactPresent()` — therapist creation path
+- `AdminCreatePatientAction::assertPatientContactPresent()` — admin creation path
+
+Contact validation is **skipped** when linking to an existing user row (`existingUserId !== null`), because the user already has stored contact information.
+
+### Admin creation — therapist assignment requirement
+
+`AdminCreatePatientAction::execute()` creates the `users` row first, then checks `therapistProfileId`. If no therapist has been assigned (`therapistProfileId <= 0`), the action **returns early**: no `patients` row is created, no guardian is linked, and no activation SMS is sent. Guardian data cannot be persisted without a `patients` row to attach it to. Therefore:
+
+> **Admin patient creation requires a therapist to be assigned before any guardian data, `patients` record, or activation SMS is produced.** Submitting the form with guardian fields filled but without a therapist selection will create a `users` row only, and guardian data will be silently discarded.
+
+### Guardian phone deduplication
+
+When a guardian is provided, `GuardianService::resolveOrCreateGuardian()` (path: `app/Domains/Patients/Services/GuardianService.php`) calls `PatientSearchService::userByNormalizedPhone()` before creating:
+
+- **Phone matches an existing `users` row** → reuses that row silently. No name comparison, no warning UI. The existing user's name is not updated.
+- **No match** → creates a new `users` row with `role = patient`, `is_active = true`, `account_activated = false`, and a random unusable password (`Str::password(40)`).
+
+The dedup is phone-only. Name mismatches are not surfaced to the admin.
+
+> **Guardian credential sync:** When a child patient is created with a guardian, the activation SMS is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). `NotificationDispatcher::syncSmsRecipientCredentials()` copies the temporary password to the guardian-only `users` row before send, so guardian login works. Guardian-only users who **lose the SMS** still have no self-serve recovery path (no `patients` row → admin `resendActivation` cannot target them). See §19 and [Part III §21](#part-iii--21-guardian-only-login).
+
+---
+
+## Part II — 15. Login & Access
+
+### Single `/login` endpoint — email or phone
+
+All three roles (admin, therapist, patient) use the same `/login` page. `FortifyServiceProvider::authenticateUsing()` (path: `app/Providers/FortifyServiceProvider.php`) detects the credential type:
+
+```
+input matches /^\+?[\d\s\-]{7,20}$/   →  phone-based lookup
+otherwise                              →  email-based lookup (exact match on users.email)
+```
+
+**Phone lookup logic** (method `findUserByPhone`):
+
+1. Try three fast exact-match variants: stored as-typed, digits-only, `+` + digits.
+2. If no match, fall back to a full normalised scan: strips all non-digits from every `users.phone` and compares. (Acceptable at clinic scale.)
+
+Normalisation strips all non-digit characters before comparison, so `+961 71 234 567`, `+96171234567`, and `96171234567` all resolve to the same user.
+
+### `users.is_active` — the only access gate
+
+`User::canAccessPanel()` (path: `app/Domains/Users/Models/User.php`):
+
+```php
+'patient' => $this->isPatient() && (bool) $this->is_active,
+```
+
+`LoginResponse::toResponse()` additionally checks `is_active` immediately after Fortify validates credentials and redirects to `/login` with an error if false.
+
+**No other column gates portal login.** `portal_enabled_at` is a UI-only timestamp (see §19).
+
+### `users.account_activated` — first-login marker only
+
+`account_activated` is a **one-way boolean** that flips from `false` → `true` exactly once: on the patient's first successful login, inside `LoginResponse::activatePatientOnFirstLogin()`.
+
+It is **not an access gate**. Its sole purpose is to drive two side-effects that run at that first-login moment:
+
+1. **`not_applicable → pending` flip** — any `patients` row for this user (beyond the oldest one) that still has `reports_access_status = not_applicable` is flipped to `pending` with `pending_since = now()`. "Oldest" is defined as the row with the lowest `patients.id`.
+2. **Session welcome flash** — if `is_temporary_password` is set, a one-time flash banner prompts the user to change their password.
+
+### SMS activation on new-user creation
+
+When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execute()` creates a **brand-new** `users` row (i.e. `existingUserId === null`):
+
+1. `PortalPasswordGenerator::generate()` is called to produce a temporary password.
+2. The hashed password is persisted; `is_temporary_password = true` is set on the `users` row.
+3. After the DB transaction commits, `PatientPortalAccountCreated` event is dispatched, carrying the `User` model and the **plain-text** password (held only in memory).
+4. `SendActivationSmsListener` handles the event: delegates to `SendPatientActivationSmsAction` → `NotificationDispatcher::sendActivationSms()`.
+5. SMS is sent with the activation URL, phone number, and plain-text password. The plain-text value is never stored.
+
+**This flow fires exactly once per new `users` row.** Linking an existing user to a new therapist does not re-trigger it.
+
+**Phone resolution for SMS** (`NotificationDispatcher::resolvePhone()`):
+
+1. Use `users.phone` if non-empty.
+2. Otherwise fall back to the first linked guardian's phone (oldest `guardian_patients` link for this patient).
+3. If neither is found, log a `SystemError` and skip the send silently.
+
+### `PortalPasswordGenerator` — entropy & format
+
+Path: `app/Domains/Automation/Support/PortalPasswordGenerator.php`
+
+- **Alphabet:** 55 unambiguous characters — uppercase A–Z minus I and O (24), lowercase a–z minus i, l, o (23), digits 2–9 (8). Visually confusable characters `0`, `O`, `I`, `l`, `1` are excluded.
+- **Length:** 12 characters, output as `XXXX-XXXX-XXXX` (14 characters including dashes).
+- **Entropy:** log₂(55¹²) ≈ 69.4 bits — above the 64-bit minimum.
+- **Bias elimination:** rejection sampling — bytes ≥ floor(256/55)×55 are discarded, avoiding modulo bias.
+
+### `is_temporary_password` — lifecycle
+
+| Event | Value |
+|---|---|
+| New user created (new-row path) | `true` |
+| Existing user re-linked | unchanged (stays as previously set) |
+| `resendActivation()` called by admin | `true` |
+| Patient successfully changes password via `ChangePassword` page | `false` |
+
+### `PatientPortalService::enablePortalAccess()` — current (reduced) scope
+
+Path: `app/Domains/PatientPortal/Services/PatientPortalService.php` (method `enablePortalAccess`)
+
+Post–Correction A, this method does exactly two things:
+
+1. **Stamps `users.portal_enabled_at = now()`** — a UI-only timestamp recording when admin acknowledged portal readiness.
+2. **Writes an audit log entry** (`patient.portal_access_enabled`).
+
+It does **not** generate a password, send an SMS, or modify `is_active`. It is idempotent: if `account_activated` is already `true` it returns immediately without stamping.
+
+> Note: The admin `PatientDetail` page shows a toast labelled "Activation SMS sent" when `enablePortalAccess()` is called. This label is inaccurate — no SMS is sent by this method. The SMS was already sent automatically at patient-creation time. The toast should read "Portal access recorded" or similar. This is a UI copy inconsistency, not a functional bug.
+
+### `PatientPortalService::resendActivation()` — admin re-trigger
+
+This is the correct method for re-sending an SMS. It:
+
+1. Verifies caller is admin.
+2. Refuses if `account_activated` is already `true` (account is live — no re-send needed).
+3. Rate-limits to **3 sends per hour** per patient user (Redis/cache key `portal-activation:{user.id}`).
+4. Generates a new `PortalPasswordGenerator` password, hashes and persists it, sets `is_temporary_password = true`, stamps `portal_enabled_at`.
+5. Sends the activation SMS directly (not via event).
+
+---
+
+## Part II — 16. Reports-Access State Machine
+
+### States
+
+| Value | Meaning |
+|---|---|
+| `not_applicable` | Patient has never logged in; no decision needed yet. Default for all non-first relationships at creation time. |
+| `pending` | Patient has logged in at least once and must now decide whether to grant this therapist's reports visibility. |
+| `approved` | Patient has approved reports access for this relationship. |
+| `declined` | Patient has declined (or the 24 h window lapsed). Only reports visibility is blocked — see below. |
+
+Enum: `App\Domains\Patients\Enums\PatientReportsAccessStatus`
+
+### Transition rules
+
+```
+[new relationship created]
+    → first relationship for this user_id          → approved   (auto)
+    → non-first, user.account_activated = true     → pending    (auto, pending_since = now())
+    → non-first, user.account_activated = false    → not_applicable
+
+[patient's first successful login]
+    → all non-first relationships still at not_applicable
+      → pending  (pending_since = now())
+      ("non-first" = patients.id != min(patients.id) for that user_id)
+
+[patient approves on Reports page]    pending → approved
+[patient declines on Reports page]    pending → declined
+[AutoDeclineStalePendingReportsAccessJob runs]
+    pending, pending_since < now() - 24h  → declined
+```
+
+No transition exists from `declined` back to any other state (see §19).
+
+### What `declined` blocks — and what it does not
+
+> **Design decision (confirmed, deliberate):** `declined` blocks **only** the reports visibility for that one therapist relationship. It does not affect:
+>
+> - The patient's dashboard — the therapist card still appears via `visiblePatients`.
+> - Next-appointment data — queries run normally for that `patients` row.
+> - Account-status display — the `accountStatusLabel` computed property maps `declined` to `"Limited access"`, not a hard block.
+>
+> This is intentional. A patient who declines reports sharing still needs to see their upcoming appointments and therapist contact. `declined` is a consent decision about data visibility, not a relationship termination.
+
+### `pending_since` and the auto-decline job
+
+- Column: `patients.pending_since` (nullable timestamp, migration `2026_06_19_000004`).
+- Set to `now()` whenever a row transitions into `pending` (at creation or at first-login flip).
+- Cleared implicitly by the next status transition (approve or decline).
+
+**Scheduler:** `AutoDeclineStalePendingReportsAccessJob` (path: `app/Domains/PatientPortal/Jobs/AutoDeclineStalePendingReportsAccessJob.php`)
+
+Scheduled in `routes/console.php`:
+
+```
+->everyThirtyMinutes()->withoutOverlapping()
+```
+
+The job selects all `patients` rows where `reports_access_status = pending` AND `pending_since < now() - 24 hours`, flips each to `declined`, and writes an audit log row with `user_id = null` (system-triggered).
+
+Maximum latency between a 24-hour expiry and the actual decline flip: **30 minutes**.
+
+---
+
+## Part II — 17. Patient Portal Pages
+
+### Panel registration
+
+| Layer | Path | Role |
+|---|---|---|
+| Panel provider | `app/Providers/Filament/PatientPanelProvider.php` | Registers `/patient-dashboard`, discovers pages, auth middleware, render hooks |
+| Service provider | `app/Providers/PatientPortalServiceProvider.php` | Binds `IPatientPortalService` / `IPatientPortalRepository` |
+| Auth middleware | `app/Core/Auth/Middleware/EnsureUserIsPatient.php` | Blocks non-patient roles from the panel |
+| Shared styles | `resources/views/filament/patient/styles.blade.php` | Injected via `PanelsRenderHook::STYLES_AFTER` |
+| Temp-password banner | `resources/views/filament/patient/temp-password-banner.blade.php` | Shown when `users.is_temporary_password = true`; links to Change Password |
+| Sidebar footer | `resources/views/filament/patient/sidebar-footer.blade.php` | Panel chrome |
+| Panel CSS | `public/css/filament/Patient/patient-panel.css` | Global patient-panel tokens |
+
+### Multi-therapist relationship model
+
+Both pages are built around the concept of **visible patients** — all `patients` rows accessible to the authenticated user:
+
+```
+own rows:      patients WHERE user_id = auth()->id()
+guardian rows: patients WHERE id IN (
+                   guardian_patients.patient_id
+                   WHERE guardian_user_id = auth()->id()
+               )
+```
+
+If only one row is visible, no relationship selector is shown. If more than one row is visible, a card-based selector renders each therapist relationship so the user can scope the page to a single one.
+
+### Dashboard page
+
+| Layer | Path |
+|---|---|
+| Page class | `app/Filament/Patient/Pages/Dashboard.php` |
+| Blade view | `resources/views/filament/patient/pages/dashboard.blade.php` |
+| Scoped CSS | `public/css/filament/Patient/Pages/dashboard.css` |
+| Route | `/patient-dashboard` (panel home) |
+
+| Computed property | Source | Notes |
+|---|---|---|
+| `visiblePatients` | `patients` + `guardian_patients` join | Eager-loads `therapist.user` and `user`. |
+| `selectedPatient` | `visiblePatients->firstWhere('id', selectedPatientId)` | Defaults to first in collection on mount. |
+| `nextAppointment` | `appointment_schedules` for selected patient | Status `scheduled`, date ≥ today, ordered by date+time. |
+| `reportsCount` | **Hard-coded `return 0`** | Placeholder. Report generation is not yet built — see §19. |
+| `accountStatusLabel` | derived from `reports_access_status` | `pending` → "Pending approval"; `declined` → "Limited access"; all others → "Active". |
+| `isViewingAsGuardian` | `selectedPatient->user_id !== auth()->id()` | True when logged-in user is a guardian viewing a ward. |
+| `guardedFirstName` | `selectedPatient->user->first_name` | First name of the child being viewed; only meaningful when `isViewingAsGuardian = true`. |
+
+`visiblePatients` applies **no filter on `reports_access_status`**. All relationships appear in the dashboard regardless of reports approval state.
+
+### Reports page
+
+| Layer | Path |
+|---|---|
+| Page class | `app/Filament/Patient/Pages/Reports.php` |
+| Blade view | `resources/views/filament/patient/pages/reports.blade.php` |
+| Scoped CSS | `public/css/filament/Patient/Pages/reports.css` |
+| Route | `/patient-dashboard/reports` |
+
+The page renders three sections, each backed by its own computed collection:
+
+| Section | Filter | Purpose |
+|---|---|---|
+| `pendingPatients` | `reports_access_status = pending` | Shows countdown and approve/decline actions. |
+| `approvedPatients` | `reports_access_status = approved` | Shows therapist card; actual report content will render here once report generation is built. Currently shows an empty-state card. |
+| `declinedPatients` | `reports_access_status = declined` | Shows a dismissed-state row so the patient has a record of the decision. No re-approve action is available. |
+
+Each collection uses the same dual-ownership filter as `visiblePatients`.
+
+**Approve/decline actions:**
+
+`approveAccess(int $patientId)` and `declineAccess(int $patientId)` delegate to `IPatientPortalService` methods, which call `PatientPortalRepository::userOwnsPatient()` before mutating. Guardians can approve or decline on behalf of a ward — ownership includes guardian links.
+
+**`reportsCount` on the Dashboard:** This is always `0` — confirmed in source as an intentional placeholder (`return 0` with a doc comment "Always 0 until report generation is built in a future task"). This is not a bug; the report-generation feature has not been built.
+
+### Change Password page
+
+| Layer | Path |
+|---|---|
+| Page class | `app/Filament/Patient/Pages/ChangePassword.php` |
+| Blade view | `resources/views/filament/patient/pages/change-password.blade.php` |
+| Scoped CSS | `public/css/filament/Patient/Pages/change-password.css` |
+| Route | `/patient-dashboard/change-password` |
+| Navigation group | `Account` |
+
+**Livewire wiring:** the form submits via `wire:submit.prevent="savePassword"`. The page method is `savePassword()` — there is no `changePassword()` method on the component.
+
+**Behaviour:**
+
+1. `mount()` aborts unless `auth()->user()->isPatient()`.
+2. `savePassword()` validates `currentPassword`, `newPassword` (min 8 via `Password` rule), and `newPasswordConfirmation` (`same:newPassword`).
+3. Verifies current password with `Hash::check()` against `auth()->user()->password`.
+4. Updates `users.password` (hashed via model cast) and sets `is_temporary_password = false`.
+5. Resets form fields and sends a Filament success notification.
+
+Ownership scope: operates on `auth()->user()` only — no `patients.id` parameter. See [Part III §22](#part-iii--22-ownership-check-inventory).
+
+> **Known drift:** password-change logic lives directly in the Filament page rather than a dedicated `ChangePasswordAction` or service. Not urgent — see §19.
+
+---
+
+## Part II — 18. Ownership & Security Model
+
+### Dual ownership check
+
+Throughout the patient portal, a user may access a `patients` row's data if either condition is true:
+
+1. `patients.user_id = auth()->id()` — direct ownership
+2. A row exists in `guardian_patients` where `guardian_user_id = auth()->id()` AND `patient_id = patients.id` — guardian ownership
+
+The canonical implementation of this check lives in `PatientPortalRepository::userOwnsPatient()` (path: `app/Domains/PatientPortal/Repositories/PatientPortalRepository.php`). It is used by `PatientPortalService::approveReportsAccess()` and `declineReportsAccess()`.
+
+The same pattern is applied inline in the `visiblePatients`, `pendingPatients`, `approvedPatients`, and `declinedPatients` computed properties (Eloquent `where` + `orWhereIn`).
+
+### Security pass status (Jun 19, 2026)
+
+All patient-portal entry points were audited in [Part III](#part-iii--security-pass-phase-1). Summary:
+
+| Location | Check applied? | Status |
+|---|---|---|
+| `Dashboard::visiblePatients()` | ✅ Dual check inline | Safe |
+| `Dashboard::nextAppointment()` | ✅ Implicit (uses `selectedPatient` from `visiblePatients`) | Safe |
+| `Dashboard::selectPatient()` | ✅ `visiblePatients->contains('id', patientId)` | Safe |
+| `Dashboard::nextAppointmentForPatient(int $patientId)` | ✅ `visiblePatients->contains()` | Fixed in A7 |
+| `Reports::pendingPatients()` | ✅ Dual check inline | Safe |
+| `Reports::approvedPatients()` | ✅ Dual check inline | Safe |
+| `Reports::declinedPatients()` | ✅ Dual check inline | Safe |
+| `Reports::approveAccess()` / `declineAccess()` | ✅ via `userOwnsPatient` in service | Safe |
+| `Reports::pendingCountdown(Patient $patient)` | ✅ `userOwnsPatient()` | Fixed in A7 |
+| `ChangePassword::savePassword()` | ✅ `auth()->user()` only | Safe |
+| `PatientPortalService::enablePortalAccess()` | ✅ Admin role check | Not patient-facing |
+| `PatientPortalService::resendActivation()` | ✅ Admin role check + rate limit | Not patient-facing |
+
+**Summary:** Dual ownership is consistently applied on all read and mutate paths. No URL route parameters carry `patients.id` — all scoping is via Livewire state + server-side checks.
+
+---
+
+## Part II — 19. Known Gaps / Explicitly Deferred
+
+| # | Item | Status |
+|---|---|---|
+| 1 | **Report generation** — schema, generation trigger, storage, and display on the Reports page. `reportsCount` is hard-coded `0` as a placeholder. | ⏳ Not started |
+| 2 | **WhatsApp channel** — `WhatsAppChannel.php` exists but `send()` throws `RuntimeException('WhatsApp channel not yet implemented')`. `AutomationServiceProvider` binds `ISmsChannel` to `SmsChannel` only. SMS is the only live notification channel. | ⏳ Not started |
+| 3 | **"Change mind after decline"** — no transition from `declined` to any other state exists in the state machine, the service, or the UI. A declined relationship is permanently declined until a future task adds a re-consent flow. | ⏳ Not started |
+| 4 | **Guardian-only password recovery** — guardian login works when credentials are synced at child-patient creation (`NotificationDispatcher::syncSmsRecipientCredentials()`). Users with zero `patients` rows still cannot use admin `resendActivation` if they lose the SMS. | 🔶 Partial — login fixed, recovery deferred |
+| 5 | **Admin fallback for activation re-trigger** — the admin can call `resendActivation()` (rate-limited, 3/hour) from the `PatientDetail` page for any patient who has a `patients` row and has not yet activated. There is no separate "admin override" concept beyond this. The `resendActivation` method is the intended tool for cases where the patient did not receive the initial SMS. | ✅ Implemented (limited to 3/hour) |
+| 6 | **`portal_enabled_at` is not a security gate** — the column records when an admin pressed the "Enable Portal Access" button. It is not read by `canAccessPanel()`, `LoginResponse`, or any middleware. A patient can log in regardless of whether `portal_enabled_at` is set, as long as `is_active = true`. The column name is intentionally not renamed — it is a UI audit timestamp only. | Documented — not a gap, a design decision |
+| 7 | **`ChangePassword` business logic in Filament Page** — `ChangePassword::savePassword()` (path: `app/Filament/Patient/Pages/ChangePassword.php`) contains the password-change logic directly in the Livewire page method rather than delegating to a dedicated `ChangePasswordAction` or service. Minor convention drift; noted for future cleanup, not urgent. | 🔶 Known drift |
+| 8 | **`AdminCreatePatientAction` still writes `patient_therapist_visits`** — the therapist-side `PatientService::createForTherapist()` no longer writes to the legacy `patient_therapist_visits` pivot, but `AdminCreatePatientAction::execute()` still inserts a row into that table (lines 135–144). This inconsistency between the two creation paths should be reconciled in a future cleanup task. | 🔶 Known drift |
+| 9 | **`enablePortalAccess` UI toast is misleading** — the admin `PatientDetail` page displays "Activation SMS sent" after calling `enablePortalAccess()`, but that service method does not send an SMS. The SMS was already sent at patient-creation time. The toast copy should read something like "Portal access recorded". | 🔶 Known drift |
+
+---
+
+## Part II — 20. File Flow Reference
+
+End-to-end map of every file involved in Phase 1 patient-portal flows. Use this section before adding or changing portal features.
+
+### 20.1 Patient creation → SMS activation
+
+```
+[Therapist UI] PatientsList / PatientProfile modal
+    └─► PatientService::createForTherapist()
+            ├─► GuardianService::resolveOrCreateGuardian()   (if guardian fields present)
+            ├─► GuardianService::linkGuardianToPatient()
+            ├─► PortalPasswordGenerator::generate()
+            ├─► users row: password hash + is_temporary_password = true
+            └─► event(PatientPortalAccountCreated { user, plainTextPassword })
+                    └─► SendActivationSmsListener
+                            └─► SendPatientActivationSmsAction
+                                    └─► NotificationDispatcher::sendActivationSms()
+                                            ├─► resolvePhone()          (patient phone → guardian fallback)
+                                            ├─► syncSmsRecipientCredentials()  (guardian-only credential sync)
+                                            └─► SmsChannel (ISmsChannel)
+
+[Admin UI] PatientDetail / Admin patients create
+    └─► AdminCreatePatientAction::execute()
+            └─► (same event/listener/SMS path as above)
+```
+
+| Layer | Files |
+|---|---|
+| Creation actions | `app/Domains/Patients/Services/PatientService.php`, `app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php` |
+| Guardian | `app/Domains/Patients/Services/GuardianService.php`, `app/Domains/Patients/Models/GuardianPatient.php`, `app/Domains/Patients/DTO/GuardianResolutionData.php` |
+| Password generation | `app/Domains/Automation/Support/PortalPasswordGenerator.php` |
+| Event / listener | `app/Domains/PatientPortal/Events/PatientPortalAccountCreated.php`, `app/Domains/PatientPortal/Listeners/SendActivationSmsListener.php` |
+| SMS dispatch | `app/Domains/Automation/Actions/SendPatientActivationSmsAction.php`, `app/Domains/Automation/Services/NotificationDispatcher.php`, `app/Domains/Automation/Channels/SmsChannel.php` |
+| Provider bindings | `app/Domains/Automation/AutomationServiceProvider.php`, `app/Providers/PatientPortalServiceProvider.php` |
+
+### 20.2 Login → first-activation flip
+
+```
+POST /login
+    └─► FortifyServiceProvider::authenticateUsing()   (email or phone lookup)
+            └─► LoginResponse::toResponse()
+                    ├─► is_active gate (logout + error if false)
+                    ├─► activatePatientOnFirstLogin()   (account_activated flip)
+                    │       ├─► not_applicable → pending for non-first patients rows
+                    │       └─► session flash if is_temporary_password
+                    └─► redirect → /patient-dashboard
+```
+
+| Layer | Files |
+|---|---|
+| Auth | `app/Providers/FortifyServiceProvider.php`, `app/Core/Auth/Responses/LoginResponse.php` |
+| Panel access | `app/Domains/Users/Models/User.php` (`canAccessPanel()`, `isPatient()`) |
+| Middleware | `app/Core/Auth/Middleware/EnsureUserIsPatient.php`, `app/Core/Auth/Middleware/FilamentRedirectToLogin.php` |
+
+### 20.3 Patient portal UI (read paths)
+
+```
+GET /patient-dashboard[/*]
+    └─► PatientPanelProvider (page discovery)
+            ├─► Dashboard.php  → dashboard.blade.php  → dashboard.css
+            ├─► Reports.php    → reports.blade.php    → reports.css
+            └─► ChangePassword.php → change-password.blade.php → change-password.css
+                    wire:submit.prevent="savePassword"   ← must match page method name
+```
+
+| Page | Livewire public methods | Delegates to |
+|---|---|---|
+| `Dashboard` | `selectPatient()`, `nextAppointmentForPatient()` | Inline ownership via `visiblePatients` |
+| `Reports` | `approveAccess()`, `declineAccess()`, `pendingCountdown()` | `IPatientPortalService` → `PatientPortalRepository::userOwnsPatient()` |
+| `ChangePassword` | `savePassword()` | `auth()->user()` only (no service) |
+
+### 20.4 Reports-access state machine (background)
+
+```
+routes/console.php
+    └─► Schedule::job(AutoDeclineStalePendingReportsAccessJob)  every 30 min
+            └─► pending + pending_since < now()-24h  →  declined + audit log
+```
+
+| Layer | Files |
+|---|---|
+| Service | `app/Domains/PatientPortal/Services/PatientPortalService.php` |
+| Repository | `app/Domains/PatientPortal/Repositories/PatientPortalRepository.php` |
+| Enum | `app/Domains/Patients/Enums/PatientReportsAccessStatus.php` |
+| Job | `app/Domains/PatientPortal/Jobs/AutoDeclineStalePendingReportsAccessJob.php` |
+| Scheduler | `routes/console.php` |
+
+### 20.5 Admin portal actions (not patient-facing)
+
+```
+Admin PatientDetail page
+    ├─► PatientPortalService::enablePortalAccess()   (stamp portal_enabled_at + audit)
+    └─► PatientPortalService::resendActivation()     (new password + SMS, 3/hour rate limit)
+```
+
+| Layer | Files |
+|---|---|
+| Admin UI | `app/Filament/Admin/Pages/PatientDetail.php` |
+| Service | `app/Domains/PatientPortal/Services/PatientPortalService.php` |
+| Rate limit | `app/Domains/Automation/Exceptions/ActivationRateLimitException.php` |
+
+### 20.6 Tests
+
+| Suite | Path | Covers |
+|---|---|---|
+| Security pass | `tests/Feature/Domains/PatientPortal/PatientPortalSecurityPassTest.php` | Guardian login, cross-guardian isolation, ownership, rate limits |
+| Activation scaffolding | `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` | SMS dispatch, credential sync, `is_temporary_password` reset |
+| Dashboard feature | `tests/Feature/Filament/Patient/PatientDashboardTest.php` | Page access, relationship selector, appointments |
+| Phone login | `tests/Feature/Auth/PhoneLoginTest.php` | Patient redirect to `/patient-dashboard` |
+| Auto-decline | `tests/Feature/Domains/Patients/AutoDeclineReportsAccessTest.php` | 24h stale-pending job |
+
+---
+
+# Part III — Security Pass (Phase 1)
+
+> **Date:** Jun 19, 2026  
+> **Scope:** Adversarial security review of Guardian + Patient Portal (Tasks 1–8, Corrections A–D, A7 fix)  
+> **Verification:** Live code read + dedicated regression suite `tests/Feature/Domains/PatientPortal/PatientPortalSecurityPassTest.php`  
+> **Full suite after fixes:** **1219 passed, 0 failed** (7987 assertions)
+
+---
+
+## Part III — 21. Guardian-only Login
+
+### What was tested
+
+Created the exact scenario: child patient with `users.phone = null`, new guardian-only user (zero `patients` rows), full patient-creation path with real SMS dispatch (mocked `ISmsChannel` only), then a real `POST /login` using the guardian phone + plaintext password captured from the SMS body.
+
+Test: `PatientPortalSecurityPassTest` → `§1 guardian-only login via /login`.
+
+### What was found
+
+**Broken before this pass.**
+
+The activation SMS is addressed to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback), and the message body contains that phone plus the temporary password. However, login resolves the user by phone → the **guardian** `users` row — while the temporary password was hashed only onto the **child** `users` row during `PatientService::createForTherapist()`. The guardian row retained a random unusable `Str::password(40)` from `GuardianService::resolveOrCreateGuardian()`.
+
+Result: guardian received valid-looking credentials that could not authenticate.
+
+### Fix applied
+
+`NotificationDispatcher::syncSmsRecipientCredentials()` — when the SMS recipient (matched by phone) is a different user than the child account and has **no own `patients` rows**, copy the temporary password to that guardian-only user before sending the SMS.
+
+```php
+// app/Domains/Automation/Services/NotificationDispatcher.php
+private function syncSmsRecipientCredentials(User $patientUser, string $phone, string $plainTextPassword): void
+{
+    $recipient = $this->patientSearchService->userByNormalizedPhone($phone);
+
+    if ($recipient === null || (int) $recipient->id === (int) $patientUser->id) {
+        return;
+    }
+
+    if (Patient::query()->where('user_id', $recipient->id)->exists()) {
+        return; // guardian who is also a direct patient — do not overwrite
+    }
+
+    $recipient->forceFill([
+        'password' => Hash::make($plainTextPassword),
+        'is_temporary_password' => true,
+    ])->save();
+}
+```
+
+Called from `sendActivationSms()` immediately before the SMS is sent.
+
+### Test results after fix
+
+| Case | Result |
+|---|---|
+| Guardian-only user + SMS password → `POST /login` | ✅ Redirects to `/patient-dashboard`, session authenticated as guardian |
+| Guardian-only user after login → `GET /patient-dashboard` | ✅ 200 OK |
+
+### Remaining acceptable gap
+
+Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the SMS (no `patients` row → admin `resendActivation` cannot target them). Documented future item — not fixed in this pass. See [Part II §19](#part-ii--19-known-gaps--explicitly-deferred).
+
+---
+
+## Part III — 22. Ownership Check Inventory
+
+### Patient panel pages audited
+
+| File | Public methods accepting ID-like input | Ownership check | Status |
+|---|---|---|---|
+| `Dashboard.php` | `selectPatient(int $patientId)` | `visiblePatients->contains()` | ✅ Safe (pre-A7) |
+| `Dashboard.php` | `nextAppointmentForPatient(int $patientId)` | `visiblePatients->contains()` | ✅ Fixed in A7 |
+| `Reports.php` | `approveAccess(int $patientId)` | `PatientPortalService` → `userOwnsPatient()` → 403 | ✅ Safe |
+| `Reports.php` | `declineAccess(int $patientId)` | Same | ✅ Safe |
+| `Reports.php` | `pendingCountdown(Patient $patient)` | `IPatientPortalRepository::userOwnsPatient()` | ✅ Fixed in A7 |
+| `ChangePassword.php` | `savePassword()` | Operates on `auth()->user()` only — re-verified | ✅ Safe |
+
+Blade wiring: `resources/views/filament/patient/pages/change-password.blade.php` must call
+`wire:submit.prevent="savePassword"` (not `changePassword`). Documented in [Part II §17](#part-ii--17-patient-portal-pages) and [§20.3](#203-patient-portal-ui-read-paths).
+
+No other pages exist under `app/Filament/Patient/Pages/`.
+
+### Patient-portal route parameters
+
+The patient panel (`PatientPanelProvider`) registers only discovered pages at `/patient-dashboard` with **no encrypted or plain `patients.id` route parameters**. All scoping is via Livewire component state + server-side ownership checks. `EncryptedId::decode()` is not used in the patient panel — N/A.
+
+### Admin Patient Detail portal actions
+
+| Action | Guard | Re-verified |
+|---|---|---|
+| `PatientPortalService::enablePortalAccess()` | `abort_unless($adminUser->role === Admin)` | ✅ 403 for non-admin (service test + security pass) |
+| `PatientPortalService::resendActivation()` | Same + rate limit | ✅ 403 for non-admin |
+| `PatientDetail` Livewire `enablePortalAccess()` | Delegates to service with `auth()->id()` | ✅ Admin-only via service |
+
+Non-admin direct service calls throw `HttpException 403`. Confirmed.
+
+### GuardianService exposure
+
+`resolveOrCreateGuardian()` and `linkGuardianToPatient()` are **not referenced** from any patient-portal page (static source audit). They are only invoked from `PatientService::createForTherapist()` and `AdminCreatePatientAction::execute()` — both behind authenticated therapist/admin flows.
+
+**Note for future hardening (not a patient-portal HTTP gap):** `IGuardianService` remains callable from PHP/console without an authorization wrapper. No web route exposes it today.
+
+### Fix required in this section
+
+None beyond the guardian login fix in §21 (same root cause).
+
+---
+
+## Part III — 23. Cross-Guardian Isolation
+
+### What was tested
+
+Two unrelated children (`patientA`, `patientB`), each with their own guardian (`guardianA`, `guardianB`). Guardian A's session attempted, with crafted IDs, to:
+
+- Read appointments (`nextAppointmentForPatient`)
+- Select dashboard scope (`selectPatient`)
+- Read pending countdown (`pendingCountdown`)
+- Approve/decline reports access (service layer — Livewire swallows 403)
+- View dashboard HTML for the other child's name
+
+Test: `PatientPortalSecurityPassTest` → `§3 cross-guardian isolation`.
+
+### What was found
+
+All checks passed. Guardian A cannot read or mutate Guardian B's data through any tested patient-portal path.
+
+### Fix required
+
+None.
+
+---
+
+## Part III — 24. Reports-Access Adversarial Checks
+
+### Direct approve/decline on invalid states
+
+| Invocation | Expected | Result |
+|---|---|---|
+| `approveAccess` on `not_applicable` | No-op, status unchanged | ✅ |
+| `approveAccess` on `approved` | No-op, status unchanged | ✅ |
+| `declineAccess` on `declined` | No-op, status unchanged | ✅ |
+| `approveReportsAccess` cross-guardian (service) | 403 | ✅ |
+| `declineReportsAccess` cross-guardian (service) | 403 | ✅ |
+
+### `pending_since` manipulation
+
+Searched all patient-portal pages for writes to `pending_since`. **No client-reachable Livewire method mutates this column.** Only server paths set it: patient creation, first-login flip (`LoginResponse`), and the auto-decline job.
+
+Adversarial test: approve a pending relationship via Livewire — `pending_since` timestamp unchanged (only `reports_access_status` moves to `approved`).
+
+### Fix required
+
+None.
+
+---
+
+## Part III — 25. Password & Activation Security
+
+### Plaintext password logging
+
+Grepped all activation paths for `Log::`, `SystemError::create`, and `AuditLog::create` containing the plaintext password.
+
+| Location | Plaintext in persisted log? |
+|---|---|
+| `NotificationDispatcher` → SMS body | In transit to Twilio only — not persisted |
+| `SystemError` on SMS skip/failure | Message contains `user_id` or exception text — **never the password** |
+| `AuditLog` (`patient.portal_sms_sent`, etc.) | **Never includes password** |
+| `PatientPortalAccountCreated` event | In-memory only during dispatch |
+
+Security-pass tests assert no `system_errors` or `audit_logs` row contains the captured plaintext password after a full guardian-child creation flow. ✅
+
+### `is_temporary_password` client toggling
+
+Only writable from:
+
+- Server-side creation/resend paths (`PatientService`, `AdminCreatePatientAction`, `PatientPortalService::resendActivation`, new `syncSmsRecipientCredentials`)
+- `ChangePassword::savePassword()` on successful password change (sets `false`)
+
+No patient-portal Livewire property or method exposes a client-writable toggle. ✅
+
+### Resend activation rate limit (3/hour)
+
+Rate-limit key: `portal-activation:{user.id}` — keyed on the **patient user**, not the `patients.id`.
+
+Test: three successful resends alternating between two `patients` rows for the same user → fourth call throws `ActivationRateLimitException`. Varying `patientId` does **not** bypass the limit. ✅
+
+### Fix required
+
+None.
+
+---
+
+## Part III — 26. Security Pass Summary
+
+### Full-suite result
+
+**1219 passed · 0 failed · 7987 assertions**
+
+New/updated test files:
+
+- `tests/Feature/Domains/PatientPortal/PatientPortalSecurityPassTest.php` (new — 21 tests)
+- `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` (updated — guardian credential sync + constructor fix)
+
+### Issues found and fixed
+
+| # | Issue | Fix |
+|---|---|---|
+| 1 | **Guardian-only login broken** — SMS credentials targeted guardian phone but password was hashed on child user only | `NotificationDispatcher::syncSmsRecipientCredentials()` syncs temp password to guardian-only recipient |
+| 2 | **`Dashboard::nextAppointmentForPatient()` ownership gap** (A7) | `visiblePatients->contains()` guard — fixed in prior pass, re-verified here |
+| 3 | **`Reports::pendingCountdown()` ownership gap** (A7) | `userOwnsPatient()` guard — fixed in prior pass, re-verified here |
+| 4 | **`ActivationScaffoldingTest` constructor drift** after `NotificationDispatcher` DI change | Tests updated to inject `IPatientSearchService` |
+| 5 | **`change-password.blade.php` method mismatch** — form called `changePassword` but page defines `savePassword()` | Blade updated to `wire:submit.prevent="savePassword"` |
+
+### Checked and confirmed safe
+
+- `ChangePassword` operates only on `auth()->user()` — no ID parameter
+- Patient panel has no URL route parameters requiring `EncryptedId` + ownership
+- Admin portal actions enforce admin role at service layer (403 for non-admin)
+- `GuardianService` not exposed via patient-portal HTTP/Livewire
+- Cross-guardian isolation on Dashboard and Reports read/mutate paths
+- Reports-access approve/decline no-ops on invalid states; cross-guardian blocked at service layer
+- No client path to reset `pending_since`
+- Plaintext activation password never persisted to `system_errors` or `audit_logs`
+- `is_temporary_password` not client-togglable outside password change
+- Resend activation rate limit keyed per user — not bypassable by varying `patients.id`
+
+### Flagged for a future pass (not fixed — no patient-portal HTTP exposure today)
+
+| Item | Notes |
+|---|---|
+| `IGuardianService::linkGuardianToPatient()` callable from PHP without auth wrapper | No web route; therapist/admin creation paths only today |
+| Guardian-only password recovery / admin re-send | No `patients` row to anchor admin resend — documented deferred item |
+| Livewire `approveAccess`/`declineAccess` swallows 403 | Service layer blocks the mutation; UI may not surface the error — UX gap, not a data leak |
+
+---
+
+## Appendix A — Corrections to Task Brief
+
+The following items in the task brief differed from the live code. Part II reflects reality, not the brief.
+
+### A1 — `EnablePortalAccessAction` does not exist as a standalone class
+
+The brief refers to "`EnablePortalAccessAction`'s current (reduced) scope post-Correction A". No class with this name exists. The functionality lives in `PatientPortalService::enablePortalAccess()` (a service method, not a dedicated Action class). This document uses the correct name throughout.
+
+### A2 — `enablePortalAccess` does not send an SMS
+
+The brief implies `enablePortalAccess` previously sent an SMS and was later reduced in scope. In the live code, `enablePortalAccess()` only stamps `portal_enabled_at` and writes an audit log. The SMS fires via the `PatientPortalAccountCreated` event at patient-creation time — a completely separate code path. The admin `PatientDetail` UI toast saying "Activation SMS sent" after calling `enablePortalAccess` is inaccurate; no SMS is sent by that method call.
+
+### A3 — SMS fires via event/listener, not inline
+
+The brief describes the SMS flow as firing from `PatientService`/`AdminCreatePatientAction` directly. In reality both creation paths dispatch `PatientPortalAccountCreated` after the transaction commits, and `SendActivationSmsListener` handles the actual SMS. The event also carries the plain-text password so the listener can include it in the message body without re-generating.
+
+### A4 — Phone fallback to guardian for SMS
+
+The brief does not mention it, but `NotificationDispatcher::resolvePhone()` falls back to the first linked guardian's phone when the patient user has no phone. This is how child-patient (phone = null) activations work: the guardian receives the SMS.
+
+### A5 — `AutoDeclineStalePendingReportsAccessJob` runs every 30 minutes, not hourly
+
+The brief implies an hourly or "24h" schedule. The job is scheduled `->everyThirtyMinutes()` in `routes/console.php`. The **threshold** for stale pending records is 24 hours (set on `pending_since`); the **scheduler frequency** is every 30 minutes. Maximum auto-decline latency is 30 minutes after the 24-hour window expires.
+
+### A6 — Admin creation: user row created even without therapist assignment
+
+The brief states "admin creation additionally requires a therapist to be assigned before guardian data can be submitted". More precisely: the `users` row **is** created even if no therapist is assigned. What requires a therapist is the `patients` row, the guardian link, and the activation SMS. The action returns early after creating the `users` row if `therapistProfileId <= 0`.
+
+### A7 — Documentation-only vs live fixes
+
+This document was originally written as documentation only (no code changes). Subsequent work added:
+
+- `NotificationDispatcher::syncSmsRecipientCredentials()` — guardian-only login fix ([Part III §21](#part-iii--21-guardian-only-login))
+- `Dashboard::nextAppointmentForPatient()` and `Reports::pendingCountdown()` ownership guards (A7)
+- `change-password.blade.php` — `wire:submit.prevent="savePassword"` aligned to `ChangePassword::savePassword()` (was incorrectly calling `changePassword`)
+
+See [Part III](#part-iii--security-pass-phase-1) for the full security-pass changelog.
+
+---
+
+## Appendix B — Known DB Column Typos
+
+These exist in the current schema and must stay as-is:
+
+| Table | Column (as-is) | Intended |
+|---|---|---|
+| `patients` | `reffered_by` | `referred_by` |
+| `patients` | `family_tel` | `family_phone` |
+| `medication_history` | `medicationm_name` | `medication_name` |
+| `session_exercise` | `eequipment` | `equipment` |
+| `exercise` | `target_munscle` | `target_muscle` |
+| `exercise` | `difficulety_klevel` | `difficulty_level` |
+| `injuries` | `diagnose` | `diagnosis` |
+
+---
+
+*TheraLink — Patient Account & Portal Architecture · Confidential · Jun 2026*

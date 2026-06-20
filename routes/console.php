@@ -11,6 +11,11 @@ Artisan::command('inspire', function () {
 
 Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
+Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob)
+    ->everyThirtyMinutes()
+    ->name('auto-decline-stale-pending-reports')
+    ->withoutOverlapping();
+
 Schedule::call(function (): void {
     $disk = (string) config('livewire.temporary_file_upload.disk', 'local');
     $files = Storage::disk($disk)->allFiles('livewire-tmp');

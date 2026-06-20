@@ -46,16 +46,16 @@
                 <input type="hidden" name="screen_resolution" id="deviceScreenResolution">
 
                 <div class="form-group">
-                    <label class="form-label" for="email">Email</label>
+                    <label class="form-label" for="email">Email or Phone Number</label>
                     <div class="form-input-wrap">
                         <input
-                            type="email"
+                            type="text"
                             id="email"
                             name="email"
                             value="{{ old('email') }}"
                             class="form-input @error('email') form-input--error @enderror"
-                            placeholder="you@example.com"
-                            autocomplete="email"
+                            placeholder="Email or phone number (+961...)"
+                            autocomplete="username"
                             required
                         >
                     </div>

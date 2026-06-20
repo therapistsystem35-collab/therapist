@@ -9,6 +9,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Models\Reminder;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Sessions\Models\SessionDocument;
@@ -56,7 +57,10 @@ class User extends Authenticatable implements FilamentUser, HasName
         'is_active',
         'account_activated',
         'activated_at',
+        'portal_enabled_at',
+        'is_temporary_password',
         'login_attempts',
+        'last_login_at',
         'locked_until',
         'blocked_at',
         'date_of_birth',
@@ -83,11 +87,14 @@ class User extends Authenticatable implements FilamentUser, HasName
             'is_active' => 'boolean',
             'account_activated' => 'boolean',
             'activated_at' => 'datetime',
+            'portal_enabled_at' => 'datetime',
+            'is_temporary_password' => 'boolean',
             'otp_expires_at' => 'datetime',
             'otp_attempts' => 'integer',
             'blocked_at' => 'datetime',
             'locked_until' => 'datetime',
             'login_attempts' => 'integer',
+            'last_login_at' => 'datetime',
             'date_of_birth' => 'date',
         ];
     }
@@ -146,9 +153,10 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function canAccessPanel(Panel $panel): bool
     {
         return match ($panel->getId()) {
-            'admin' => $this->isAdmin() && (bool) $this->is_active,
-            'physio' => $this->isPhysioTherapist() && (bool) $this->is_active,
-            default => false,
+            'admin'   => $this->isAdmin() && (bool) $this->is_active,
+            'physio'  => $this->isPhysioTherapist() && (bool) $this->is_active,
+            'patient' => $this->isPatient() && (bool) $this->is_active,
+            default   => false,
         };
     }
 
@@ -185,6 +193,11 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function patients(): HasMany
     {
         return $this->hasMany(Patient::class);
+    }
+
+    public function dependentLinks(): HasMany
+    {
+        return $this->hasMany(GuardianPatient::class, 'guardian_user_id');
     }
 
     public function sentNotifications(): HasMany

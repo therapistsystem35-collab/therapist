@@ -1,5 +1,6 @@
 <x-filament::page>
     @include('filament.physio.patients._responsive-utils')
+    @include('filament.shared.loading-assets')
     <link
         href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
         rel="stylesheet"
@@ -23,22 +24,33 @@
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
             runWire(flag, callback) {
-                return window.tlRunWire(this, flag, callback);
+                if (this[flag]) {
+                    return undefined;
+                }
+
+                this[flag] = true;
+
+                const invoke = () => Promise.resolve(callback());
+                const wire = this.$wire;
+                const pending = wire && typeof wire.$commit === 'function'
+                    ? wire.$commit().then(invoke)
+                    : invoke();
+
+                return pending.finally(() => {
+                    this[flag] = false;
+                });
             },
             submitPatientSearch() {
-                if (this.patientSearchSubmitting) return;
-                this.patientSearchSubmitting = true;
-                $wire.searchPatient().finally(() => { this.patientSearchSubmitting = false; });
+                return this.runWire('patientSearchSubmitting', () => $wire.searchPatient());
             },
             submitCreatePatient() {
-                if (this.patientCreateSubmitting) return;
-                this.patientCreateSubmitting = true;
-                $wire.createNewPatient().finally(() => { this.patientCreateSubmitting = false; });
+                return this.runWire('patientCreateSubmitting', () => $wire.createNewPatient());
+            },
+            submitCreatePatientDirectly() {
+                return this.runWire('createPatientDirectlySubmitting', () => $wire.createPatientDirectly());
             },
             resetPatientSearchState() {
-                if (this.patientStateSubmitting) return;
-                this.patientStateSubmitting = true;
-                $wire.set('searchState', 'idle').finally(() => { this.patientStateSubmitting = false; });
+                return this.runWire('patientStateSubmitting', () => $wire.set('searchState', 'idle'));
             },
             clearPatientModalBusyState() {
                 this.patientSearchSubmitting = false;

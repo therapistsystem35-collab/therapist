@@ -7,7 +7,7 @@ namespace App\Domains\Storage\Services;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
@@ -26,6 +26,7 @@ final class StorageService implements IStorageService
 
     public function __construct(
         private readonly IStorageRepository $repository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function getStats(int $therapistProfileId): array
@@ -56,17 +57,26 @@ final class StorageService implements IStorageService
             );
         }
 
+        $oldQuotaMb = $this->repository->getQuotaMb($data->therapistProfileId);
+
         $this->repository->updateQuotaMb($data->therapistProfileId, $data->quotaMb);
 
         cache()->forget("therapist:{$data->therapistProfileId}:storage_used_bytes");
         cache()->forget(self::ADMIN_STATS_CACHE_KEY);
 
-        AuditLog::create([
-            'user_id' => auth()->id(),
-            'action' => 'therapist.storage_quota_updated',
-            'entity_type' => TherapistProfile::class,
-            'entity_id' => $data->therapistProfileId,
-        ]);
+        if ($oldQuotaMb !== $data->quotaMb) {
+            $profile = TherapistProfile::query()->find($data->therapistProfileId);
+
+            if ($profile !== null) {
+                $this->auditLogService->log(
+                    'therapist.storage_quota_changed',
+                    $profile,
+                    null,
+                    ['quota_mb' => $oldQuotaMb],
+                    ['quota_mb' => $data->quotaMb],
+                );
+            }
+        }
     }
 
     public function usedPercent(int $therapistProfileId): float

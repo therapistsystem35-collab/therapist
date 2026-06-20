@@ -21,14 +21,19 @@ it('deletes the matching pivot row when the therapist unlinks the patient', func
     )->toBeFalse();
 });
 
-it('does not soft delete the patient row when unlinking', function (): void {
+it('soft-deletes the patient row when unlinking so it disappears from the therapist list', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
     app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
 
-    expect(Patient::find($patient->id))->not->toBeNull()
-        ->and(Patient::find($patient->id)?->deleted_at)->toBeNull();
+    // Row is gone from the default (scoped) query the list uses.
+    expect(Patient::find($patient->id))->toBeNull();
+
+    // Row still exists; it was soft-deleted, not hard-deleted.
+    $restored = Patient::withTrashed()->find($patient->id);
+    expect($restored)->not->toBeNull()
+        ->and($restored->deleted_at)->not->toBeNull();
 });
 
 it('does not deactivate the user account when unlinking', function (): void {
@@ -50,23 +55,30 @@ it('keeps other therapists pivot rows intact when one therapist unlinks', functi
 
     app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist1->user_id);
 
+    // Therapist2's legacy pivot row is untouched.
     expect(
         DB::table('patient_therapist_visits')
             ->where('patient_id', $patient->id)
             ->where('therapist_id', (int) $therapist2->id)
             ->exists()
     )->toBeTrue();
-    expect(Patient::find($patient->id))->not->toBeNull();
-    expect(Patient::find($patient->id)?->deleted_at)->toBeNull();
+
+    // The patients row is soft-deleted (therapist1 unlinked it).
+    expect(Patient::find($patient->id))->toBeNull();
+    expect(Patient::withTrashed()->find($patient->id)?->deleted_at)->not->toBeNull();
 });
 
-it('keeps patients.therapist_id intact after unlink', function (): void {
+it('keeps patients.therapist_id intact on the soft-deleted row after unlink', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
     app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
 
-    expect((int) Patient::find($patient->id)?->therapist_id)->toBe((int) $therapist->id);
+    // The row is soft-deleted; withTrashed is required to read it.
+    $row = Patient::withTrashed()->find($patient->id);
+    expect($row)->not->toBeNull()
+        ->and((int) $row->therapist_id)->toBe((int) $therapist->id)
+        ->and($row->deleted_at)->not->toBeNull();
 });
 
 it('does not return patients belonging to another therapist', function (): void {

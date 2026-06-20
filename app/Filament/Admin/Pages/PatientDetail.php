@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Users\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -36,6 +38,8 @@ class PatientDetail extends Page
     public bool $disableSubmitting = false;
 
     public bool $editingIdentity = false;
+
+    public string $portalRateLimitError = '';
 
     public string $editFirstName = '';
 
@@ -88,6 +92,38 @@ class PatientDetail extends Page
             Patients::getUrl(panel: 'admin') => 'Patients',
             null => 'Details',
         ];
+    }
+
+    public function enablePortalAccess(): void
+    {
+        $patientId = EncryptedId::decode($this->encryptedPatientId);
+        $this->portalRateLimitError = '';
+
+        app(IPatientPortalService::class)->enablePortalAccess($patientId, (int) auth()->id());
+
+        Notification::make()
+            ->title('Activation SMS sent')
+            ->success()
+            ->duration(4000)
+            ->send();
+    }
+
+    public function resendActivation(): void
+    {
+        $patientId = EncryptedId::decode($this->encryptedPatientId);
+        $this->portalRateLimitError = '';
+
+        try {
+            app(IPatientPortalService::class)->resendActivation($patientId, (int) auth()->id());
+
+            Notification::make()
+                ->title('Activation SMS re-sent')
+                ->success()
+                ->duration(4000)
+                ->send();
+        } catch (ActivationRateLimitException $e) {
+            $this->portalRateLimitError = $e->getMessage();
+        }
     }
 
     public function disableAccount(): void
@@ -245,6 +281,9 @@ class PatientDetail extends Page
                 'portal_access' => 'Not yet activated',
                 'created_by' => $createdByName !== '' ? $createdByName : null,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
+                'account_activated' => (bool) ($user?->account_activated),
+                'portal_enabled_at' => $user?->portal_enabled_at,
+                'has_phone' => $this->resolvePatientHasPhone($user),
             ],
         ];
     }
@@ -308,6 +347,26 @@ class PatientDetail extends Page
             'female' => 'Female',
             default => '',
         };
+    }
+
+    private function resolvePatientHasPhone(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if (trim((string) ($user->phone ?? '')) !== '') {
+            return true;
+        }
+
+        // Check if a guardian has a phone (fallback for SMS delivery).
+        return \App\Domains\Patients\Models\GuardianPatient::query()
+            ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->join('users as gu', 'guardian_patients.guardian_user_id', '=', 'gu.id')
+            ->where('patients.user_id', $user->id)
+            ->whereNotNull('gu.phone')
+            ->where('gu.phone', '!=', '')
+            ->exists();
     }
 
     private function userInitials(?User $user): string

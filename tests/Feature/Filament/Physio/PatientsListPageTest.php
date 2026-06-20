@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -78,18 +79,16 @@ it('blocks searchPatient when no identifying fields are filled', function (): vo
         ->assertSet('searchState', 'idle');
 });
 
-it('blocks searchPatient when only one identifying field is filled', function (): void {
-    // The new guard demands ≥ 2 identifying fields. Each of these
-    // single-field submissions is one short of the threshold and
-    // must therefore be rejected — even a perfectly formatted phone
-    // on its own is too thin a query.
+it('blocks searchPatient when only one non-phone identifying field is filled', function (): void {
+    // Phone alone is now allowed (unique system-wide).
+    // Every other single-field submission is still rejected because
+    // name, DOB, or email alone fans out too broadly.
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     $this->actingAs($user);
 
     $singleFieldCombinations = [
-        ['addForm_phone' => '+96170000000'],
         ['addForm_firstName' => 'Sara'],
         ['addForm_lastName' => 'Khoury'],
         ['addForm_dob' => '1990-01-01'],
@@ -109,12 +108,9 @@ it('blocks searchPatient when only one identifying field is filled', function ()
     }
 });
 
-it('does not count middle name or gender toward the at-least-2-fields guard', function (): void {
-    // Middle name and gender are NOT identifying enough on their own
-    // to be eligible — a clinic can have many "Mohamed" middle names
-    // and only two gender values. Letting them count would let the
-    // therapist clear the guard by filling fields that give the
-    // search engine nothing to match on.
+it('allows searchPatient with phone number alone', function (): void {
+    // Phone is unique, so a single well-formed phone is sufficient
+    // to search without requiring a second field.
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -122,7 +118,27 @@ it('does not count middle name or gender toward the at-least-2-fields guard', fu
 
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
-        ->set('addForm_phone', '+96170000000')
+        ->set('addForm_phone', '+96170000001')
+        ->call('searchPatient')
+        ->assertHasNoErrors()
+        ->assertSet('searchState', 'notfound');
+});
+
+it('does not count middle name or gender toward the at-least-2-fields guard', function (): void {
+    // Middle name and gender are NOT identifying enough on their own
+    // to be eligible — a clinic can have many "Mohamed" middle names
+    // and only two gender values. Letting them count would let the
+    // therapist clear the guard by filling fields that give the
+    // search engine nothing to match on.
+    // No phone is set here: phone alone now passes (it's unique), so
+    // including one would mask whether middle/gender are the cause.
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
         ->set('addForm_middleName', 'Hassan')
         ->set('addForm_gender', 'male')
         ->call('searchPatient')
@@ -860,6 +876,56 @@ it('redirects to patient profile after creating a brand-new patient', function (
         ->and($redirectUrl)->toContain('patient_id=');
 });
 
+it('creates a patient directly from the idle modal without requiring dob or gender', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_phone', '+96170999111')
+        ->set('addForm_firstName', 'Direct')
+        ->set('addForm_lastName', 'Create')
+        ->call('createPatientDirectly')
+        ->assertHasNoErrors()
+        ->assertRedirect()
+        ->assertDispatched('close-add-patient-modal');
+
+    $patient = Patient::query()
+        ->whereHas('user', fn ($query) => $query
+            ->where('first_name', 'Direct')
+            ->where('last_name', 'Create')
+            ->where('phone', '+96170999111')
+            ->where('date_of_birth', '1990-01-01')
+            ->where('gender', 'male'))
+        ->first();
+
+    expect($patient)->not->toBeNull();
+});
+
+it('redirects to patient profile after direct-create from the idle modal', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_phone', '+96170111222')
+        ->set('addForm_firstName', 'Direct')
+        ->set('addForm_lastName', 'Profile')
+        ->set('addForm_dob', '1992-06-15')
+        ->set('addForm_gender', 'female')
+        ->call('createPatientDirectly')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $redirectUrl = $component->effects['redirect'] ?? '';
+    expect($redirectUrl)->toContain('/physio-dashboard/patients/profile')
+        ->and($redirectUrl)->toContain('patient_id=');
+});
+
 it('keeps the table filter search completely separate from the modal', function (): void {
     // Regression guard for the bug this refactor was created to fix:
     // typing into the table filter must never affect the Add Patient
@@ -1092,4 +1158,151 @@ it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with cu
     expect($component->get('totalCount'))->toBe(0)
         ->and($component->get('totalPages'))->toBe(0)
         ->and($component->get('currentPage'))->toBe(1);
+});
+
+describe('add patient modal — guardian capture', function (): void {
+    it('requires all four guardian fields when the guardian checkbox is checked', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_firstName', 'Minor')
+            ->set('addForm_lastName', 'Patient')
+            ->call('createPatientDirectly')
+            ->assertHasErrors([
+                'addForm_guardianFirstName',
+                'addForm_guardianLastName',
+                'addForm_guardianPhone',
+                'addForm_guardianRelationship',
+            ]);
+    });
+
+    it('creates a patient with guardian details when patient phone is left blank', function (): void {
+        $user = User::factory()->therapist()->create();
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'Minor')
+            ->set('addForm_lastName', 'Child')
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianFirstName', 'Mary')
+            ->set('addForm_guardianLastName', 'Guardian')
+            ->set('addForm_guardianPhone', '+96170111555')
+            ->set('addForm_guardianRelationship', 'mother')
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertRedirect()
+            ->assertDispatched('close-add-patient-modal');
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapistProfile->id)
+            ->whereHas('user', fn ($query) => $query
+                ->where('first_name', 'Minor')
+                ->where('last_name', 'Child'))
+            ->first();
+
+        expect($patient)->not->toBeNull()
+            ->and($patient->user?->phone)->toBeNull();
+
+        $link = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+
+        expect($link->relationship)->toBe('mother')
+            ->and(User::query()->find($link->guardian_user_id)?->phone)->toBe('+96170111555');
+    });
+
+    it('surfaces a friendly error when neither patient phone nor guardian details are provided', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'No')
+            ->set('addForm_lastName', 'Contact')
+            ->call('createPatientDirectly')
+            ->assertHasErrors(['addForm_phone'])
+            ->assertNotDispatched('close-add-patient-modal');
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'No')
+                    ->where('last_name', 'Contact'))
+                ->exists()
+        )->toBeFalse();
+    });
+
+    it('still creates a patient with phone only when guardian is not checked', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_phone', '+96170999222')
+            ->set('addForm_firstName', 'Phone')
+            ->set('addForm_lastName', 'Only')
+            ->set('addForm_hasGuardian', false)
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $patient = Patient::query()
+            ->whereHas('user', fn ($query) => $query
+                ->where('first_name', 'Phone')
+                ->where('last_name', 'Only')
+                ->where('phone', '+96170999222'))
+            ->first();
+
+        expect($patient)->not->toBeNull()
+            ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
+    });
+
+    it('resetAddModal clears all guardian properties', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianFirstName', 'Mary')
+            ->set('addForm_guardianLastName', 'Guardian')
+            ->set('addForm_guardianPhone', '+96170111555')
+            ->set('addForm_guardianRelationship', 'mother')
+            ->call('resetAddModal')
+            ->assertSet('addForm_hasGuardian', false)
+            ->assertSet('addForm_guardianFirstName', '')
+            ->assertSet('addForm_guardianLastName', '')
+            ->assertSet('addForm_guardianPhone', '')
+            ->assertSet('addForm_guardianRelationship', '');
+    });
+
+    it('clears guardian field values when the guardian checkbox is unchecked', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianFirstName', 'Mary')
+            ->set('addForm_guardianLastName', 'Guardian')
+            ->set('addForm_guardianPhone', '+96170111555')
+            ->set('addForm_guardianRelationship', 'mother')
+            ->set('addForm_hasGuardian', false)
+            ->assertSet('addForm_guardianFirstName', '')
+            ->assertSet('addForm_guardianLastName', '')
+            ->assertSet('addForm_guardianPhone', '')
+            ->assertSet('addForm_guardianRelationship', '');
+    });
 });

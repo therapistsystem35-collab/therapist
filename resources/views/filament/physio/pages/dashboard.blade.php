@@ -1,5 +1,5 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/dashboard.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/dashboard.css')) }}" rel="stylesheet">
     <div class="dashboard-container">
         <div class="dashboard-header">
             <h1 class="dashboard-title">
@@ -13,12 +13,12 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <p class="stat-title">Today's Appointments</p>
-                <p class="stat-number">4</p>
-                <p class="stat-sub">Scheduled sessions</p>
+                <p class="stat-number">{{ $this->todayAppointmentCount }}</p>
+                <p class="stat-sub">All statuses</p>
             </div>
             <div class="stat-card">
                 <p class="stat-title">Upcoming Sessions</p>
-                <p class="stat-number">4</p>
+                <p class="stat-number">{{ $this->remainingWeekCount }}</p>
                 <p class="stat-sub">This week</p>
             </div>
             <div class="stat-card">
@@ -48,21 +48,30 @@
         <div class="dashboard-bottom">
             <div class="schedule-card">
                 <h2 class="section-title">Today's Schedule</h2>
-                <div class="schedule-item">
-                    <span class="time">09:00</span>
-                    <span class="patient">John Anderson</span>
-                    <span class="status scheduled">Scheduled</span>
-                </div>
-                <div class="schedule-item">
-                    <span class="time">11:30</span>
-                    <span class="patient">Sarah Ahmed</span>
-                    <span class="status scheduled">Scheduled</span>
-                </div>
-                <div class="schedule-item">
-                    <span class="time">14:00</span>
-                    <span class="patient">Michael Brown</span>
-                    <span class="status scheduled">Scheduled</span>
-                </div>
+                @forelse ($this->todaySchedulePreview as $appointment)
+                    <div class="schedule-item" wire:key="dashboard-schedule-{{ $appointment->id }}">
+                        <span class="time">{{ substr((string) $appointment->time, 0, 5) }}</span>
+                        <span class="patient">{{ $appointment->patient?->fullName() ?? '—' }}</span>
+                        <span class="status {{ $appointment->status->value }}">
+                            {{ $appointment->type->label() }} · {{ $appointment->status->label() }}
+                        </span>
+                    </div>
+                @empty
+                    <p class="patients-card-empty">No appointments scheduled for today.</p>
+                @endforelse
+                @if ($this->todayScheduleHasMore)
+                    <div class="panel-footer">
+                        <a
+                            href="{{ \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio') }}"
+                            class="panel-view-all"
+                        >
+                            <span>View all schedule</span>
+                            <svg class="panel-view-all__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
+                    </div>
+                @endif
             </div>
             <div class="patients-card">
                 <h2 class="section-title">Recent Patients</h2>
@@ -81,6 +90,19 @@
                         <a href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}">Add a patient</a>
                     </p>
                 @endforelse
+                @if ($this->recentPatientsHasMore)
+                    <div class="panel-footer">
+                        <a
+                            href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}"
+                            class="panel-view-all"
+                        >
+                            <span>View all patients</span>
+                            <svg class="panel-view-all__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Services\AnalyticsService;
-use ReflectionClass;
 
 /**
  * @param  list<string>  $labels

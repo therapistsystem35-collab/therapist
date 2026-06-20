@@ -429,6 +429,11 @@ class AnalyticsRepository implements IAnalyticsRepository
         );
     }
 
+    public function getInactivePatientsForExport(int $therapistId): array
+    {
+        return $this->fetchInactivePatients($therapistId);
+    }
+
     private function fetchInactivePatients(int $therapistId): array
     {
         $cutoff = Carbon::today()->subDays(30);
@@ -464,7 +469,6 @@ class AnalyticsRepository implements IAnalyticsRepository
 
                 return $lastActivity;
             })
-            ->take(10)
             ->map(function (Patient $patient): array {
                 $lastCompleted = $patient->last_session_date !== null
                     ? Carbon::parse((string) $patient->last_session_date)->startOfDay()
@@ -478,7 +482,8 @@ class AnalyticsRepository implements IAnalyticsRepository
                     'full_name' => $patient->fullName(),
                     'initials' => $patient->initials(),
                     'file_no' => $patient->file_no !== null ? (string) $patient->file_no : null,
-                    'last_session_date' => $lastCompleted?->format('M j, Y'),
+                    'phone' => filled($patient->phone) ? (string) $patient->phone : null,
+                    'last_session_date' => $lastCompleted?->format('M d, Y'),
                     'days_inactive' => (int) $lastActivity->diffInDays(Carbon::today()),
                     'open_cases_count' => (int) $patient->open_cases_count,
                 ];

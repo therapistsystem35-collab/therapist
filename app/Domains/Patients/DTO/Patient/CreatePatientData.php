@@ -13,7 +13,11 @@ final readonly class CreatePatientData
         public string $lastName,
         public string $dateOfBirth,
         public string $gender,
-        public string $phone,
+        public ?string $phone,
         public ?string $email = null,
+        public ?string $guardianFirstName = null,
+        public ?string $guardianLastName = null,
+        public ?string $guardianPhone = null,
+        public ?string $guardianRelationship = null,
     ) {}
 }

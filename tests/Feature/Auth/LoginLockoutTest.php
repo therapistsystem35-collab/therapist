@@ -103,15 +103,17 @@ it('throttles credential spraying by IP across non-existent emails', function ()
     ]);
 });
 
-it('rejects invalid email format before credential lookup', function (): void {
-    Event::fake([Failed::class]);
-
+it('rejects a string that is neither a valid email nor a phone number', function (): void {
+    // Since the login field now accepts email OR phone, 'notanemail' is not a
+    // valid email and does not match the phone pattern.  The authenticating
+    // callback returns null (no user found), Fortify adds an error to the
+    // 'email' session key, and the user remains a guest.
     $this->post(route('login.store'), [
         'email' => 'notanemail',
         'password' => 'any-password',
     ])->assertSessionHasErrors('email');
 
-    Event::assertNotDispatched(Failed::class);
+    $this->assertGuest();
 });
 
 it('counts distinct password guesses within the idempotency window', function (): void {

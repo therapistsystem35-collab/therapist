@@ -10,7 +10,7 @@ readonly class UpdateAppointmentData
         public int             $appointmentId,
         public string          $date,      // YYYY-MM-DD
         public string          $time,      // HH:MM or HH:MM:SS
-        public int             $duration,  // minutes: 30 | 45 | 60 | 90
+        public int             $duration,  // minutes — therapist-defined (validated in UI/service)
         public AppointmentType $type,
         public ?int            $injuryId,  // nullable — null explicitly unlinks case
         public ?string         $notes,     // nullable — null explicitly clears notes

@@ -27,11 +27,19 @@
         x-data="{
             editModalOpen: false,
             deleteModalOpen: false,
+            manageCategoriesOpen: false,
             transactionCreateSubmitting: false,
             transactionEditSubmitting: false,
             transactionDeleteSubmitting: false,
+            manageCategoriesSubmitting: false,
 
             editingIdLocal: null,
+            manageCategoriesList: [],
+            manageCategoriesType: 'income',
+            editingCategoryId: null,
+            editingCategoryName: '',
+            pendingDeleteCategory: null,
+            categoryDeleteBlockedMessage: null,
             editDraft: {
                 type: 'income',
                 transactionCategoryId: '',
@@ -113,7 +121,117 @@
                 if (ev && ev.type && ev.id && ev.name) {
                     if (!this.allCategoriesByType[ev.type]) this.allCategoriesByType[ev.type] = [];
                     this.allCategoriesByType[ev.type].push({ id: ev.id, name: ev.name });
+                    window.financeAllCategoriesByType = this.allCategoriesByType;
                 }
+            },
+            onFinanceCategoriesChanged(ev) {
+                if (ev && ev.allCategoriesByType) {
+                    window.financeAllCategoriesByType = ev.allCategoriesByType;
+                    this.allCategoriesByType = ev.allCategoriesByType;
+                }
+                if (ev && ev.deletedCategoryId) {
+                    var deletedId = String(ev.deletedCategoryId);
+                    if (String(this.editDraft.transactionCategoryId) === deletedId) {
+                        this.editDraft.transactionCategoryId = '';
+                    }
+                }
+                if (this.manageCategoriesOpen) {
+                    this.syncManageCategoriesFromWire();
+                }
+            },
+            get manageCategoriesTypeLabel() {
+                return this.manageCategoriesType === 'expense' ? 'Expense' : 'Income';
+            },
+            get manageCategoriesSystem() {
+                return (this.manageCategoriesList || []).filter(function (c) { return c.isSystem; });
+            },
+            get manageCategoriesCustom() {
+                return (this.manageCategoriesList || []).filter(function (c) { return !c.isSystem; });
+            },
+            openManageCategories() {
+                var self = this;
+                this.manageCategoriesType = $wire.createData.type || 'income';
+                this.editingCategoryId = null;
+                this.editingCategoryName = '';
+                this.pendingDeleteCategory = null;
+                this.categoryDeleteBlockedMessage = null;
+                $wire.loadManageCategories().then(function () {
+                    self.syncManageCategoriesFromWire();
+                    self.manageCategoriesOpen = true;
+                });
+            },
+            syncManageCategoriesFromWire() {
+                this.manageCategoriesList = Array.isArray($wire.manageCategories)
+                    ? JSON.parse(JSON.stringify($wire.manageCategories))
+                    : [];
+            },
+            closeManageCategories() {
+                if (this.manageCategoriesSubmitting) return;
+                this.manageCategoriesOpen = false;
+                this.editingCategoryId = null;
+                this.editingCategoryName = '';
+                this.pendingDeleteCategory = null;
+                this.categoryDeleteBlockedMessage = null;
+                $wire.resetManageCategories();
+            },
+            closeManageCategoriesFromServer() {
+                this.manageCategoriesOpen = false;
+                this.editingCategoryId = null;
+                this.editingCategoryName = '';
+                this.pendingDeleteCategory = null;
+                this.categoryDeleteBlockedMessage = null;
+                $wire.resetManageCategories();
+            },
+            onFinanceCategoryDeleteBlocked(ev) {
+                if (ev && ev.message) {
+                    this.categoryDeleteBlockedMessage = ev.message;
+                    this.pendingDeleteCategory = null;
+                }
+            },
+            startCategoryRename(cat) {
+                this.editingCategoryId = cat.id;
+                this.editingCategoryName = cat.name;
+            },
+            cancelCategoryRename() {
+                this.editingCategoryId = null;
+                this.editingCategoryName = '';
+            },
+            saveCategoryRename(categoryId) {
+                if (this.manageCategoriesSubmitting) return;
+                var name = (this.editingCategoryName || '').trim();
+                if (!name) return;
+                this.manageCategoriesSubmitting = true;
+                var self = this;
+                $wire.renameCustomCategory(Number(categoryId), name)
+                    .finally(function () { self.manageCategoriesSubmitting = false; });
+            },
+            requestDeleteCategory(cat) {
+                if (this.manageCategoriesSubmitting) return;
+                this.pendingDeleteCategory = null;
+                if (cat.transactionCount > 0) {
+                    this.categoryDeleteBlockedMessage = 'Cannot be deleted — this category has transactions.';
+                    return;
+                }
+                this.categoryDeleteBlockedMessage = null;
+                this.pendingDeleteCategory = { id: cat.id, name: cat.name };
+            },
+            cancelDeleteCategory() {
+                if (this.manageCategoriesSubmitting) return;
+                this.pendingDeleteCategory = null;
+            },
+            confirmDeleteCategory() {
+                if (this.manageCategoriesSubmitting || !this.pendingDeleteCategory) return;
+                var self = this;
+                var categoryId = Number(this.pendingDeleteCategory.id);
+                this.manageCategoriesSubmitting = true;
+                this.categoryDeleteBlockedMessage = null;
+                $wire.deleteCustomCategory(categoryId)
+                    .finally(function () {
+                        self.manageCategoriesSubmitting = false;
+                        if (!self.categoryDeleteBlockedMessage) {
+                            self.pendingDeleteCategory = null;
+                        }
+                    });
             },
             submitCreateTransaction(formEl) {
                 if (this.transactionCreateSubmitting) return;
@@ -126,9 +244,13 @@
         x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
         x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
         x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
+        x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
+        x-on:close-manage-categories-modal.window="closeManageCategoriesFromServer()"
+        x-on:finance-category-delete-blocked.window="onFinanceCategoryDeleteBlocked($event.detail)"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || manageCategoriesOpen) ? 'hidden' : ''"
     >
         <div class="is-toolbar">
+            <div class="is-toolbar-main">
             <div class="is-period-pills">
                 <button
                     type="button"
@@ -156,6 +278,7 @@
                     <button type="button" class="is-btn-clear" wire:click="clearDateRange">✕ Clear</button>
                 @endif
             </div>
+            </div>
 
             <div class="is-toolbar-actions">
                 <button
@@ -173,7 +296,11 @@
         </div>
 
         {{-- Stat cards — totals served from getCachedStatCardTotals() only --}}
-        <div class="is-stat-grid" wire:loading.class="opacity-60">
+        <div
+            class="is-stat-grid"
+            wire:loading.class="opacity-60"
+            wire:target="setPeriod, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, dateFrom, dateTo"
+        >
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#eaf3de;">
                     <i class="ti ti-trending-up" style="color:#3b6d11;" aria-hidden="true"></i>
@@ -214,7 +341,7 @@
             <form x-on:submit.prevent="submitCreateTransaction($el)">
                 <fieldset class="is-form-grid" x-bind:disabled="transactionCreateSubmitting" style="border:none;padding:0;margin:0;">
                     {{-- Type --}}
-                    <div class="is-field">
+                    <div class="is-field is-field--type">
                         <label for="is-create-type">Type <span style="color:#dc2626">*</span></label>
                         <select
                             id="is-create-type"
@@ -229,8 +356,18 @@
                     </div>
 
                     {{-- Category --}}
-                    <div class="is-field">
-                        <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
+                    <div @class([
+                        'is-field is-field--category',
+                        'is-field--category-expanded' => $createData['transactionCategoryId'] === 'new' || ($createData['showNewCategory'] ?? false),
+                    ])>
+                        <div class="is-field-label-row">
+                            <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
+                            <button
+                                type="button"
+                                class="is-category-footer-btn"
+                                x-on:click="openManageCategories()"
+                            >Manage</button>
+                        </div>
                         <select
                             id="is-create-cat"
                             class="is-input @error('createData.transactionCategoryId') is-invalid @enderror"
@@ -245,28 +382,32 @@
                         </select>
                         @error('createData.transactionCategoryId')<span class="is-error">{{ $message }}</span>@enderror
                         @if ($createData['transactionCategoryId'] === 'new' || ($createData['showNewCategory'] ?? false))
-                            <div class="is-new-category-row">
-                                <input
-                                    type="text"
-                                    class="is-input"
-                                    placeholder="New category name"
-                                    wire:model.blur="createData.newCategoryName"
-                                    maxlength="100"
-                                >
-                                <button
-                                    type="button"
-                                    class="is-btn-add-cat"
-                                    wire:click="addNewCategoryInCreate"
-                                    wire:loading.attr="disabled"
-                                    wire:target="addNewCategoryInCreate"
-                                >Add</button>
+                            <div class="is-form-extra-row is-form-extra-row--inline">
+                                <label for="is-create-new-cat" class="is-form-extra-row__label">New category name</label>
+                                <div class="is-new-category-row">
+                                    <input
+                                        id="is-create-new-cat"
+                                        type="text"
+                                        class="is-input"
+                                        placeholder="Enter category name"
+                                        wire:model.blur="createData.newCategoryName"
+                                        maxlength="100"
+                                    >
+                                    <button
+                                        type="button"
+                                        class="is-btn-add-cat"
+                                        wire:click="addNewCategoryInCreate"
+                                        wire:loading.attr="disabled"
+                                        wire:target="addNewCategoryInCreate"
+                                    >Add</button>
+                                </div>
+                                @error('newCategoryName')<span class="is-error">{{ $message }}</span>@enderror
                             </div>
-                            @error('newCategoryName')<span class="is-error">{{ $message }}</span>@enderror
                         @endif
                     </div>
 
                     {{-- Description --}}
-                    <div class="is-field">
+                    <div class="is-field is-field--desc">
                         <label for="is-create-desc">Description</label>
                         <input
                             id="is-create-desc"
@@ -280,7 +421,7 @@
                     </div>
 
                     {{-- Amount --}}
-                    <div class="is-field">
+                    <div class="is-field is-field--amount">
                         <label for="is-create-amount">Amount <span style="color:#dc2626">*</span></label>
                         <input
                             id="is-create-amount"
@@ -295,7 +436,7 @@
                     </div>
 
                     {{-- Date --}}
-                    <div class="is-field">
+                    <div class="is-field is-field--date">
                         <label for="is-create-date">Date <span style="color:#dc2626">*</span></label>
                         <input
                             id="is-create-date"
@@ -308,7 +449,7 @@
                     </div>
 
                     {{-- Submit --}}
-                    <div class="is-field" style="display:flex;align-items:flex-end;">
+                    <div class="is-field is-field--submit">
                         <button type="submit" class="is-btn-submit" x-bind:disabled="transactionCreateSubmitting">
                             <x-loading.busy-button alpine-busy="transactionCreateSubmitting" idle-label="Save" busy-label="Saving…" />
                         </button>
@@ -329,11 +470,11 @@
                     <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
                 </div>
                 @if (!empty($series))
-                    <div style="position:relative;height:220px;" wire:key="chart-series-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}">
+                    <div class="is-chart-series-wrap" wire:ignore>
                         <canvas id="is-chart-series"></canvas>
                     </div>
                 @else
-                    <div class="is-chart-empty" style="height:220px;">
+                    <div class="is-chart-empty is-chart-series-wrap">
                         <div class="is-empty-state">
                             <i class="ti ti-chart-line-off" aria-hidden="true"></i>
                             <p>No data yet.</p>
@@ -347,8 +488,10 @@
                 <span class="is-card-eyebrow">Breakdown</span>
                 <h2 class="is-card-title">Expense Breakdown</h2>
                 @if (!empty($breakdown))
-                    <div class="is-donut-wrap" style="position:relative;height:180px;">
-                        <canvas id="is-chart-donut"></canvas>
+                    <div class="is-chart-donut-wrap">
+                        <div class="is-chart-donut-canvas" wire:ignore>
+                            <canvas id="is-chart-donut"></canvas>
+                        </div>
                         <div class="is-donut-center">
                             <span class="is-donut-center-label">Total Expenses</span>
                             <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</span>
@@ -364,7 +507,7 @@
                         @endforeach
                     </div>
                 @else
-                    <div class="is-empty-state" style="height:220px;">
+                    <div class="is-empty-state is-chart-donut-empty">
                         <i class="ti ti-chart-donut-off" aria-hidden="true"></i>
                         <p>No expense data yet.</p>
                         <p class="sub">Add expense transactions to see the breakdown.</p>
@@ -389,6 +532,7 @@
                     <p class="sub">Add a transaction using the form above or change the period filter.</p>
                 </div>
             @else
+                <p class="is-table-scroll-hint">Swipe horizontally to see all columns</p>
                 <div class="is-table-scroll">
                 <table class="is-table" aria-label="Transactions">
                     <thead>
@@ -413,28 +557,28 @@
                                 $txAmount = (float) $tx->amount;
                             @endphp
                             <tr>
-                                <td>{{ $txDate }}</td>
-                                <td>
+                                <td data-label="Date">{{ $txDate }}</td>
+                                <td data-label="Description">
                                     <span>{{ $txDesc }}</span>
                                     @if ($tx->description && $tx->category)
-                                        <br><span style="font-size:11px;color:#9ca3af;">{{ $tx->category->name }}</span>
+                                        <br><span class="is-table-category-sub">{{ $tx->category->name }}</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td data-label="Credit">
                                     @if ($txType === 'income')
                                         <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td data-label="Debit">
                                     @if ($txType === 'expense')
                                         <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td data-label="Actions">
                                     <div class="is-table-actions">
                                         <button
                                             type="button"
@@ -479,6 +623,8 @@
         <div wire:ignore>
             @include('filament.physio.pages.finance.partials.edit-transaction-modal')
         </div>
+
+        @include('filament.physio.pages.finance.partials.manage-categories-modal')
 
         {{-- ── Delete Transaction Confirm Modal ──────────────────────────── --}}
         <x-confirm-modal

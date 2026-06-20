@@ -26,7 +26,7 @@
         <div class="tm-grid">
             <div class="tm-field tm-field--full">
                 <label for="ap-phone" class="tm-label">
-                    Phone number <span class="tm-hint">(optional)</span>
+                    Phone number <span class="tm-hint">(optional if guardian info provided below)</span>
                 </label>
                 <input
                     id="ap-phone"
@@ -148,6 +148,105 @@
                 @enderror
             </div>
         </div>
+    </div>
+
+    <div class="tm-section">
+        <div class="tm-field tm-field--full">
+            <label for="ap-has-guardian" class="tm-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-weight:400; cursor:pointer;">
+                <input
+                    id="ap-has-guardian"
+                    name="has_guardian"
+                    type="checkbox"
+                    wire:model.live="addForm_hasGuardian"
+                    style="margin-top:0.2rem; flex-shrink:0;"
+                />
+                <span>This patient has a guardian or someone responsible for them</span>
+            </label>
+        </div>
+
+        @if ($addForm_hasGuardian)
+            <div class="tm-grid" style="margin-top:0.75rem;">
+                <div class="tm-field">
+                    <label for="ap-guardian-first-name" class="tm-label">
+                        Guardian first name <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="ap-guardian-first-name"
+                        name="guardian_first_name"
+                        type="text"
+                        wire:model="addForm_guardianFirstName"
+                        placeholder="Guardian first name"
+                        autocomplete="off"
+                        maxlength="100"
+                        class="tm-input @error('addForm_guardianFirstName') is-invalid @enderror"
+                    />
+                    @error('addForm_guardianFirstName')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="tm-field">
+                    <label for="ap-guardian-last-name" class="tm-label">
+                        Guardian last name <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="ap-guardian-last-name"
+                        name="guardian_last_name"
+                        type="text"
+                        wire:model="addForm_guardianLastName"
+                        placeholder="Guardian last name"
+                        autocomplete="off"
+                        maxlength="100"
+                        class="tm-input @error('addForm_guardianLastName') is-invalid @enderror"
+                    />
+                    @error('addForm_guardianLastName')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="tm-field tm-field--full">
+                    <label for="ap-guardian-phone" class="tm-label">
+                        Guardian phone <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="ap-guardian-phone"
+                        name="guardian_phone"
+                        type="tel"
+                        wire:model="addForm_guardianPhone"
+                        placeholder="+961..."
+                        autocomplete="off"
+                        maxlength="16"
+                        class="tm-input @error('addForm_guardianPhone') is-invalid @enderror"
+                    />
+                    @error('addForm_guardianPhone')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="tm-field tm-field--full">
+                    <label for="ap-guardian-relationship" class="tm-label">
+                        Guardian relationship <span class="tm-required">*</span>
+                    </label>
+                    <select
+                        id="ap-guardian-relationship"
+                        name="guardian_relationship"
+                        wire:model="addForm_guardianRelationship"
+                        class="tm-input @error('addForm_guardianRelationship') is-invalid @enderror"
+                    >
+                        <option value="">— Select —</option>
+                        <option value="mother">Mother</option>
+                        <option value="father">Father</option>
+                        <option value="legal guardian">Legal Guardian</option>
+                        <option value="grandparent">Grandparent</option>
+                        <option value="sibling">Sibling</option>
+                        <option value="other">Other</option>
+                    </select>
+                    @error('addForm_guardianRelationship')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+            </div>
+        @endif
     </div>
 
     {{--
@@ -403,7 +502,7 @@
                 type="button"
                 class="tm-btn"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
-                x-on:click="runWire('createPatientDirectlySubmitting', () => $wire.createPatientDirectly())"
+                x-on:click="submitCreatePatientDirectly()"
                 style="background:#ffffff;color:#3e6ab3;border:1px solid #3e6ab3;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />

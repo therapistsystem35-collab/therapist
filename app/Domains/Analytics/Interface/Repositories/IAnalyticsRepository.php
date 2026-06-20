@@ -102,10 +102,25 @@ interface IAnalyticsRepository
      *     full_name: string,
      *     initials: string,
      *     file_no: string|null,
+     *     phone: string|null,
      *     last_session_date: string|null,
      *     days_inactive: int,
      *     open_cases_count: int,
      * }>
      */
     public function getInactivePatients(int $therapistId): array;
+
+    /**
+     * @return list<array{
+     *     patient_id: int,
+     *     full_name: string,
+     *     initials: string,
+     *     file_no: string|null,
+     *     phone: string|null,
+     *     last_session_date: string|null,
+     *     days_inactive: int,
+     *     open_cases_count: int,
+     * }>
+     */
+    public function getInactivePatientsForExport(int $therapistId): array;
 }

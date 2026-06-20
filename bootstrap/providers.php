@@ -3,6 +3,7 @@
 return [
     App\Providers\AppServiceProvider::class,
     App\Providers\PatientServiceProvider::class,
+    App\Providers\PatientPortalServiceProvider::class,
     App\Providers\StorageServiceProvider::class,
     App\Providers\InjuryServiceProvider::class,
     App\Providers\SessionServiceProvider::class,
@@ -12,6 +13,8 @@ return [
     App\Providers\FinanceServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
+    App\Providers\Filament\PatientPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,
     App\Providers\VoltServiceProvider::class,
+    App\Domains\Automation\AutomationServiceProvider::class,
 ];

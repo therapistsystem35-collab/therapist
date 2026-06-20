@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Exports\AnalyticsExport;
+use App\Domains\Analytics\Exports\InactivePatientsExport;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Domains\Patients\Models\Patient;
 use BackedEnum;
@@ -174,6 +175,18 @@ class Analysis extends Page
                 inactivePatients: $data['inactivePatients'],
             ),
             $this->exportFilename('xlsx'),
+        );
+    }
+
+    public function exportInactivePatients(): BinaryFileResponse
+    {
+        $this->authorize('viewAny', Patient::class);
+
+        $therapistId = $this->resolveTherapistId();
+
+        return Excel::download(
+            new InactivePatientsExport($therapistId),
+            'inactive-patients-'.now()->format('Y-m-d').'.xlsx',
         );
     }
 

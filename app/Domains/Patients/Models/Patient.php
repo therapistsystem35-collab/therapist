@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -69,7 +70,14 @@ class Patient extends Model
             'nb_children' => 'integer',
             'family_tel' => 'encrypted',
             'address' => 'encrypted',
+            'reports_access_status' => PatientReportsAccessStatus::class,
+            'pending_since' => 'datetime',
         ];
+    }
+
+    public function guardianLinks(): HasMany
+    {
+        return $this->hasMany(GuardianPatient::class, 'patient_id');
     }
 
     public function user(): BelongsTo

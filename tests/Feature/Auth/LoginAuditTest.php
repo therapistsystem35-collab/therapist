@@ -37,8 +37,10 @@ function assertAuditRowExcludesSecrets(AuditLog $log, string $password, string $
         ->not->toContain($screenResolution);
 }
 
-it('writes an auth.login.success audit row on successful login', function (): void {
-    $user = User::factory()->create();
+it('updates last_login_at on successful login without writing an audit row', function (): void {
+    $user = User::factory()->create([
+        'last_login_at' => null,
+    ]);
 
     $password = 'password';
     $timezone = 'America/New_York';
@@ -51,18 +53,8 @@ it('writes an auth.login.success audit row on successful login', function (): vo
         'screen_resolution' => $screenResolution,
     ])->assertRedirect('/physio-dashboard');
 
-    $log = AuditLog::query()
-        ->where('action', 'auth.login.success')
-        ->where('entity_id', $user->id)
-        ->first();
-
-    expect($log)->not->toBeNull()
-        ->and($log->user_id)->toBe($user->id)
-        ->and($log->entity_type)->toBe(User::class)
-        ->and($log->new_values)->toBe(['email' => $user->email])
-        ->and(AuditLog::query()->where('action', 'auth.login.success')->where('entity_id', $user->id)->count())->toBe(1);
-
-    assertAuditRowExcludesSecrets($log, $password, $timezone, $screenResolution);
+    expect($user->fresh()->last_login_at)->not->toBeNull()
+        ->and(AuditLog::query()->where('action', 'auth.login.success')->where('entity_id', $user->id)->exists())->toBeFalse();
 });
 
 it('writes an auth.login.failed audit row for a known account', function (): void {

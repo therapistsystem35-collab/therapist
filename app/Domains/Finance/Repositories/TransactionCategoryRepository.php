@@ -6,8 +6,10 @@ namespace App\Domains\Finance\Repositories;
 
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
+use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class TransactionCategoryRepository implements ITransactionCategoryRepository
 {
@@ -20,6 +22,11 @@ class TransactionCategoryRepository implements ITransactionCategoryRepository
             ->get();
     }
 
+    public function findById(int $id): ?TransactionCategory
+    {
+        return TransactionCategory::query()->find($id);
+    }
+
     public function nameExistsForTherapist(int $therapistId, TransactionType $type, string $name): bool
     {
         return TransactionCategory::query()
@@ -29,8 +36,49 @@ class TransactionCategoryRepository implements ITransactionCategoryRepository
             ->exists();
     }
 
+    public function nameExistsForTherapistExcept(
+        int $therapistId,
+        TransactionType $type,
+        string $name,
+        int $exceptCategoryId,
+    ): bool {
+        return TransactionCategory::query()
+            ->where('therapist_id', $therapistId)
+            ->where('type', $type->value)
+            ->where('id', '!=', $exceptCategoryId)
+            ->whereRaw('LOWER(name) = LOWER(?)', [$name])
+            ->exists();
+    }
+
+    public function transactionCountsForCategories(array $categoryIds): array
+    {
+        if ($categoryIds === []) {
+            return [];
+        }
+
+        return Transaction::query()
+            ->select('transaction_category_id', DB::raw('COUNT(*) as aggregate'))
+            ->whereIn('transaction_category_id', $categoryIds)
+            ->groupBy('transaction_category_id')
+            ->pluck('aggregate', 'transaction_category_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+    }
+
     public function create(array $data): TransactionCategory
     {
         return TransactionCategory::create($data);
+    }
+
+    public function update(TransactionCategory $category, array $data): TransactionCategory
+    {
+        $category->update($data);
+
+        return $category->fresh() ?? $category;
+    }
+
+    public function delete(TransactionCategory $category): void
+    {
+        $category->delete();
     }
 }

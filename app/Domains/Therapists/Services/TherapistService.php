@@ -6,6 +6,8 @@ namespace App\Domains\Therapists\Services;
 
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
@@ -25,6 +27,7 @@ class TherapistService implements ITherapistService
 
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
@@ -62,6 +65,19 @@ class TherapistService implements ITherapistService
             return $profile;
         });
 
+        $this->auditLogService->log(
+            'therapist.created',
+            $profile,
+            null,
+            [],
+            [
+                'type' => $dto->type->value,
+                'license_nb' => $dto->licenseNb,
+            ],
+        );
+
+        $this->logPlanChange($profile, null, $dto->planId);
+
         $this->forgetStatsCache();
 
         return $profile;
@@ -98,6 +114,8 @@ class TherapistService implements ITherapistService
                 ->latest('id')
                 ->first();
 
+            $previousPlanId = $latestSubscription !== null ? (int) $latestSubscription->plan_id : null;
+
             if ($latestSubscription !== null) {
                 $subscriptionUpdates = [];
 
@@ -112,6 +130,10 @@ class TherapistService implements ITherapistService
                 }
 
                 $latestSubscription->update($subscriptionUpdates);
+
+                if ($dto->planId !== null) {
+                    $this->logPlanChange($profile, $previousPlanId, $dto->planId);
+                }
             } elseif ($dto->planId !== null) {
                 $months = $dto->durationMonths ?? 1;
 
@@ -124,6 +146,8 @@ class TherapistService implements ITherapistService
                     'renewal_date' => now()->addMonths($months),
                     'auto_renew' => false,
                 ]);
+
+                $this->logPlanChange($profile, null, $dto->planId);
             }
         }
 
@@ -152,6 +176,11 @@ class TherapistService implements ITherapistService
                     ? SubscriptionStatus::Active->value
                     : SubscriptionStatus::Suspended->value,
             ]);
+
+        $this->auditLogService->log(
+            $isActive ? 'therapist.reactivated' : 'therapist.suspended',
+            $profile,
+        );
 
         $this->forgetStatsCache();
     }
@@ -191,5 +220,34 @@ class TherapistService implements ITherapistService
     private function forgetStatsCache(): void
     {
         cache()->forget(self::STATS_CACHE_KEY);
+    }
+
+    private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void
+    {
+        if ($oldPlanId !== null && $oldPlanId === $newPlanId) {
+            return;
+        }
+
+        $oldValues = [];
+        if ($oldPlanId !== null) {
+            $oldPlan = SubscriptionPlan::query()->find($oldPlanId);
+            $oldValues = [
+                'plan_id' => $oldPlanId,
+                'plan_name' => $oldPlan?->name,
+            ];
+        }
+
+        $newPlan = SubscriptionPlan::query()->find($newPlanId);
+
+        $this->auditLogService->log(
+            'therapist.plan_changed',
+            $profile,
+            null,
+            $oldValues,
+            [
+                'plan_id' => $newPlanId,
+                'plan_name' => $newPlan?->name,
+            ],
+        );
     }
 }

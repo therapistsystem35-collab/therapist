@@ -592,7 +592,7 @@
                                         wire:click="openDetail({{ $appt->id }})"
                                         x-on:click="showDetail = true"
                                     >
-                                        <div class="w-evt-name">{{ $appt->patient?->user?->first_name ?? '—' }}</div>
+                                        <div class="w-evt-name">{{ filled($appt->guest_patient_name) ? strtok(trim($appt->guest_patient_name), ' ') : ($appt->patient?->user?->first_name ?? '—') }}</div>
                                         <div class="w-evt-meta">{{ substr((string) $appt->time, 0, 5) }} · {{ (int) $appt->duration }}m</div>
                                         {{-- Type label only renders when the block is tall
                                              enough to swallow another line — short 30-min
@@ -619,7 +619,7 @@
                                             x-transition:leave-start="opacity-100 scale-100"
                                             x-transition:leave-end="opacity-0 scale-95"
                                         >
-                                            <div class="appt-week-tooltip-name">{{ $appt->patient?->user?->first_name ?? '' }} {{ $appt->patient?->user?->last_name ?? '' }}</div>
+                                            <div class="appt-week-tooltip-name">{{ filled($appt->guest_patient_name) ? trim($appt->guest_patient_name) : trim(($appt->patient?->user?->first_name ?? '') . ' ' . ($appt->patient?->user?->last_name ?? '')) }}</div>
                                             <div class="appt-week-tooltip-meta">{{ \Carbon\Carbon::parse($appt->time)->format('g:i A') }} · {{ (int) $appt->duration }}min</div>
                                             <div class="appt-week-tooltip-meta">{{ $appt->type->label() }}</div>
                                             <div class="appt-week-tooltip-arrow"></div>
@@ -770,7 +770,9 @@
                                 $pos        = $this->getApptPosition($apptHHMM, (int) $appt->duration);
                                 $firstName  = $appt->patient?->user?->first_name ?? '';
                                 $lastName   = $appt->patient?->user?->last_name ?? '';
-                                $fullName   = trim($firstName . ' ' . $lastName);
+                                $fullName   = filled($appt->guest_patient_name)
+                                    ? trim($appt->guest_patient_name)
+                                    : trim($firstName . ' ' . $lastName);
                                 $typeClass  = match($appt->type) {
                                     \App\Domains\Appointments\Enums\AppointmentType::Initial      => 'initial',
                                     \App\Domains\Appointments\Enums\AppointmentType::FollowUp     => 'follow-up',
@@ -900,7 +902,9 @@
                     };
                     $patientFirst = $detail->patient?->user?->first_name ?? '';
                     $patientLast  = $detail->patient?->user?->last_name ?? '';
-                    $patientName  = trim($patientFirst . ' ' . $patientLast);
+                    $patientName  = filled($detail->guest_patient_name)
+                        ? trim($detail->guest_patient_name)
+                        : trim($patientFirst . ' ' . $patientLast);
                     $statusValue  = $detail->status->value;
                     $editEncryptedId = \App\Core\Support\EncryptedId::encode($detail->id);
                 @endphp
@@ -1059,15 +1063,17 @@
                             {{-- SECONDARY ACTIONS --}}
                             <div class="appt-detail-secondary-row">
 
-                                <a
-                                    href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl([
-                                        'patient_id' => \App\Core\Support\EncryptedId::encode((int) $detail->patient_id),
-                                    ], panel: 'physio') }}"
-                                    class="appt-detail-secondary-btn"
-                                >
-                                    <i class="ti ti-user" aria-hidden="true" style="font-size:13px;"></i>
-                                    View Patient
-                                </a>
+                                @if($detail->patient_id !== null && blank($detail->guest_patient_name))
+                                    <a
+                                        href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl([
+                                            'patient_id' => \App\Core\Support\EncryptedId::encode((int) $detail->patient_id),
+                                        ], panel: 'physio') }}"
+                                        class="appt-detail-secondary-btn"
+                                    >
+                                        <i class="ti ti-user" aria-hidden="true" style="font-size:13px;"></i>
+                                        View Patient
+                                    </a>
+                                @endif
 
                                 @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled)
                                     <button

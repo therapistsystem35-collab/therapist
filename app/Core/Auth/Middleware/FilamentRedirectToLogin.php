@@ -72,9 +72,10 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
         }
 
         $wouldHaveAccessIfActive = match ($panel->getId()) {
-            'physio' => $user->isPhysioTherapist(),
-            'admin' => $user->isAdmin(),
-            default => false,
+            'physio'  => $user->isPhysioTherapist(),
+            'admin'   => $user->isAdmin(),
+            'patient' => $user->isPatient(),
+            default   => false,
         };
 
         if (! $wouldHaveAccessIfActive) {

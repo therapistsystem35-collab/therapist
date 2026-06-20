@@ -4,26 +4,46 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Domains\Automation\Support\PortalPasswordGenerator;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class AdminCreatePatientAction
 {
     public function __construct(
         private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
+        private readonly IGuardianService $guardianService,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
     {
-        return DB::transaction(function () use ($data): User {
+        // Contact validation only applies when creating a brand-new user row.
+        // When re-linking an existing user via existingUserId the contact info
+        // is already stored on the users row — the DTO phone may legitimately
+        // be null and should not block the operation.
+        if ($data->existingUserId === null) {
+            $this->assertPatientContactPresent($data);
+        }
+
+        $auditContext = null;
+        $smsContext = null;
+
+        $patientUser = DB::transaction(function () use ($data, &$auditContext, &$smsContext): User {
             if ($data->existingUserId !== null) {
                 $patientUser = User::query()->findOrFail($data->existingUserId);
             } else {
@@ -34,7 +54,7 @@ class AdminCreatePatientAction
                     'middle_name' => $data->middleName,
                     'last_name' => $data->lastName,
                     'email' => $email !== '' ? $email : null,
-                    'phone' => $data->phone,
+                    'phone' => $this->nullableNonEmptyString($data->phone),
                     'date_of_birth' => $data->dateOfBirth,
                     'gender' => strtolower($data->gender),
                     'password' => Str::password(40),
@@ -56,13 +76,26 @@ class AdminCreatePatientAction
                 ->first();
 
             if ($alreadyLinked !== null) {
+                // If this patients row was previously soft-deleted (therapist
+                // unlinked then re-adds), restore it so it reappears in lists.
+                if ($alreadyLinked->deleted_at !== null) {
+                    $alreadyLinked->restore();
+                }
+
                 return $patientUser;
             }
+
+            $fileNo = $this->generateFileNo();
+
+            // Capture first-relationship flag before the new row is inserted.
+            $isFirstRelationship = ! Patient::query()
+                ->where('user_id', (int) $patientUser->id)
+                ->exists();
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
                 'therapist_id' => $therapistProfileId,
-                'file_no' => $this->generateFileNo(),
+                'file_no' => $fileNo,
                 'mother_name' => null,
                 'nationality' => null,
                 'address' => null,
@@ -74,6 +107,30 @@ class AdminCreatePatientAction
                 'first_visit_date' => null,
                 'note' => null,
             ]);
+
+            $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
+
+            if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
+                $patient->forceFill([
+                    'reports_access_status' => $reportsStatus->value,
+                    'pending_since' => $reportsStatus === PatientReportsAccessStatus::Pending ? now() : null,
+                ])->save();
+            }
+
+            // New-user path: generate a temporary password and capture for SMS
+            // dispatch after the transaction commits.
+            if ($data->existingUserId === null) {
+                $plain = PortalPasswordGenerator::generate();
+                $patientUser->forceFill([
+                    'password'             => Hash::make($plain),
+                    'is_temporary_password' => true,
+                ])->save();
+                $smsContext = ['user' => $patientUser, 'plain' => $plain];
+            }
+
+            if ($this->hasCompleteGuardianSet($data)) {
+                $this->linkGuardianForPatient($data, $patient);
+            }
 
             DB::table('patient_therapist_visits')->insert([
                 'patient_id' => $patient->id,
@@ -92,8 +149,56 @@ class AdminCreatePatientAction
             cache()->forget(AdminPatientService::STATS_CACHE_KEY);
             cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
 
+            $auditContext = [
+                'patient' => $patient,
+                'file_no' => $fileNo,
+                'therapist_profile_id' => $therapistProfileId,
+                'reports_status' => $reportsStatus,
+            ];
+
             return $patientUser;
         });
+
+        if ($auditContext !== null) {
+            $this->auditLogService->log(
+                'patient.created',
+                $auditContext['patient'],
+                null,
+                [],
+                [
+                    'file_no' => $auditContext['file_no'],
+                    'therapist_profile_id' => $auditContext['therapist_profile_id'],
+                ],
+            );
+
+            if ($auditContext['reports_status'] === PatientReportsAccessStatus::Approved) {
+                $this->auditLogService->log(
+                    'patient.reports_access_auto_approved',
+                    $auditContext['patient'],
+                );
+            }
+        }
+
+        // Fire portal activation event after the transaction commits.
+        // SendActivationSmsListener in PatientPortal handles the SMS + audit.
+        if ($smsContext !== null) {
+            PatientPortalAccountCreated::dispatch($smsContext['user'], $smsContext['plain']);
+        }
+
+        return $patientUser;
+    }
+
+    private function resolveInitialReportsAccessStatus(bool $isFirstRelationship, User $patientUser): PatientReportsAccessStatus
+    {
+        if ($isFirstRelationship) {
+            return PatientReportsAccessStatus::Approved;
+        }
+
+        if ((bool) $patientUser->account_activated) {
+            return PatientReportsAccessStatus::Pending;
+        }
+
+        return PatientReportsAccessStatus::NotApplicable;
     }
 
     private function generateFileNo(): string
@@ -117,5 +222,69 @@ class AdminCreatePatientAction
         $next = $number + 1;
 
         return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function assertPatientContactPresent(AdminCreatePatientData $data): void
+    {
+        if ($this->hasPatientPhone($data->phone) || $this->hasCompleteGuardianSet($data)) {
+            return;
+        }
+
+        throw new PatientContactRequiredException();
+    }
+
+    private function hasPatientPhone(?string $phone): bool
+    {
+        return trim((string) ($phone ?? '')) !== '';
+    }
+
+    private function hasCompleteGuardianSet(AdminCreatePatientData $data): bool
+    {
+        return $this->guardianFieldFilled($data->guardianFirstName)
+            && $this->guardianFieldFilled($data->guardianLastName)
+            && $this->guardianFieldFilled($data->guardianPhone)
+            && $this->guardianFieldFilled($data->guardianRelationship);
+    }
+
+    private function guardianFieldFilled(?string $value): bool
+    {
+        return trim((string) ($value ?? '')) !== '';
+    }
+
+    private function nullableNonEmptyString(?string $value): ?string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function linkGuardianForPatient(AdminCreatePatientData $data, Patient $patient): void
+    {
+        $resolution = $this->guardianService->resolveOrCreateGuardian(
+            trim((string) $data->guardianFirstName),
+            trim((string) $data->guardianLastName),
+            trim((string) $data->guardianPhone),
+        );
+
+        $link = $this->guardianService->linkGuardianToPatient(
+            $resolution->userId,
+            (int) $patient->id,
+            trim((string) $data->guardianRelationship),
+        );
+
+        if ($link->wasRecentlyCreated) {
+            $this->auditLogService->log(
+                'patient.guardian_linked',
+                $patient,
+                null,
+                [],
+                [
+                    'patient_id' => (int) $patient->id,
+                    'guardian_user_id' => $resolution->userId,
+                    'relationship' => trim((string) $data->guardianRelationship),
+                    'guardian_was_existing' => $resolution->wasExisting,
+                ],
+            );
+        }
     }
 }

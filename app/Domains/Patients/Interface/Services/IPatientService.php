@@ -34,4 +34,5 @@ interface IPatientService
     public function reactivatePatient(int $patientId, int $therapistProfileId): void;
 
     public function hasClinicalData(int $patientId): bool;
+
 }
