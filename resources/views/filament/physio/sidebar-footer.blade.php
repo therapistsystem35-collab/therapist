@@ -6,9 +6,7 @@
     $user = filament()->auth()->user();
     $roleLabel = $user
         ? match ($user->role) {
-            UserRole::Therapist => $user->therapistProfile?->type !== null
-                ? Str::of($user->therapistProfile->type->value)->headline()->toString()
-                : 'Therapist',
+            UserRole::Therapist => (string) ($user->therapistProfile?->type?->value ?? 'Therapist'),
             default => Str::of($user->role->value)->headline()->toString(),
         }
         : null;

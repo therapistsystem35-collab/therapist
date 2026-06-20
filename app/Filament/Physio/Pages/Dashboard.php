@@ -13,6 +13,7 @@ use BackedEnum;
 use Carbon\Carbon;
 use Filament\Panel;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 
 class Dashboard extends Page
@@ -190,5 +191,15 @@ class Dashboard extends Page
     public static function getSlug(?Panel $panel = null): string
     {
         return '';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): ?string
+    {
+        return null;
     }
 }
