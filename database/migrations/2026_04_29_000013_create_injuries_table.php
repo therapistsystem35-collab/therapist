@@ -16,11 +16,11 @@ return new class extends Migration
             $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('template_id')->nullable()->constrained('templates')->nullOnDelete();
             $table->string('title')->nullable();
-            $table->string('diagnose')->nullable();
+            $table->text('diagnose')->nullable();
             $table->string('injury_type')->nullable();
             $table->string('body_area')->nullable();
             $table->string('severity')->nullable();
-            $table->string('cause')->nullable();
+            $table->text('cause')->nullable();
             $table->date('injury_date')->nullable();
             $table->date('end_date')->nullable();
             $table->string('status')->nullable();
@@ -29,6 +29,7 @@ return new class extends Migration
 
             $table->index(['user_id', 'therapist_id']);
             $table->index(['template_id', 'status']);
+            $table->index(['user_id', 'status'], 'idx_injuries_user_status');
         });
     }
 

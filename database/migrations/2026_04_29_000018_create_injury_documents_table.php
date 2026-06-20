@@ -13,9 +13,12 @@ return new class extends Migration
         Schema::create('injury_documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('injury_id')->constrained('injuries')->cascadeOnDelete();
-            $table->string('file_url');
+            $table->string('file_path');
             $table->string('file_name')->nullable();
             $table->string('file_type');
+            $table->unsignedBigInteger('file_size')->nullable();
+            $table->string('formatted_file_size', 32)->nullable();
+            $table->string('file_hash', 64)->nullable();
             $table->string('category')->nullable();
             $table->foreignId('uploaded_by')->constrained('users')->cascadeOnDelete();
             $table->timestamps();

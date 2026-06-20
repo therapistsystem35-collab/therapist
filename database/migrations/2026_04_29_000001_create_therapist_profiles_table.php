@@ -15,9 +15,10 @@ return new class extends Migration
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->enum('type', ['Physical Therapist']);
             $table->string('license_nb')->nullable();
-            $table->string('phone');
-            $table->date('dob');
             $table->string('clinic_address')->nullable();
+            $table->unsignedBigInteger('storage_quota_mb')->default(5120);
+            $table->unsignedBigInteger('storage_used_bytes')->default(0);
+            $table->string('currency')->default('USD');
             $table->timestamps();
         });
     }
