@@ -8,7 +8,7 @@
     const NAME_PATTERN = /^[\p{L}\p{M}\s'\-.]+$/u;
     const LICENSE_PATTERN = /^[A-Za-z0-9\-]+$/;
 
-    window.therapistCreateFormValidator = function () {
+    window.therapistCreateFormValidator = function (plansPayload) {
         const validator = window.TheraLinkFormValidator({
             rules: {
                 email: { required: true, email: true, maxLength: 255 },
@@ -47,7 +47,6 @@
                 plan_id: { required: true },
                 duration_months: {
                     required: true,
-                    in: ['3', '6', '12', 3, 6, 12],
                 },
             },
             messages: {
@@ -111,6 +110,64 @@
             submitting: false,
             showPassword: false,
             submitAttempted: false,
+
+            // Subscription (plan-driven duration + discount)
+            plans: plansPayload || {},
+            selectedPlanId: '',
+            durationValue: '',
+            availableDurations: [],
+            planDiscount: null,
+            includeDiscount: false,
+
+            onPlanChange(value) {
+                this.selectedPlanId = value || '';
+                const plan = this.plans[String(this.selectedPlanId)];
+                this.availableDurations = plan ? (plan.durations || []) : [];
+                this.planDiscount = plan ? (plan.discount || null) : null;
+                this.durationValue = '';
+                this.includeDiscount = false;
+                validator.clearFieldError('duration_months');
+                this.syncErrors();
+            },
+
+            resetSubscription() {
+                this.selectedPlanId = '';
+                this.durationValue = '';
+                this.availableDurations = [];
+                this.planDiscount = null;
+                this.includeDiscount = false;
+            },
+
+            durationLabel(months) {
+                return months === 1 ? '1 month' : months + ' months';
+            },
+
+            formatMoney(amount) {
+                const value = Number(amount) || 0;
+                return Number.isInteger(value)
+                    ? value.toLocaleString('en-US')
+                    : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            },
+
+            estimatedTotal() {
+                const plan = this.plans[String(this.selectedPlanId)];
+                if (!plan) {
+                    return null;
+                }
+                const months = parseInt(this.durationValue, 10);
+                if (!months) {
+                    return null;
+                }
+                let total = plan.price * months;
+                if (this.includeDiscount && this.planDiscount) {
+                    if (this.planDiscount.type === 'percentage') {
+                        total -= total * (this.planDiscount.value / 100);
+                    } else {
+                        total -= this.planDiscount.value;
+                    }
+                }
+                return Math.max(total, 0);
+            },
 
             syncErrors() {
                 this.clientErrors = { ...validator.clientErrors };
@@ -195,6 +252,19 @@
                 const data = this.readFormData();
 
                 if (!validator.validateAll(data)) {
+                    this.syncErrors();
+                    this.focusFirstInvalid();
+
+                    return;
+                }
+
+                // Duration must be one of the durations the chosen plan offers.
+                const months = parseInt(data.duration_months, 10);
+                if (!this.availableDurations.includes(months)) {
+                    validator.clientErrors = {
+                        ...validator.clientErrors,
+                        duration_months: ['The selected duration is not available for this plan.'],
+                    };
                     this.syncErrors();
                     this.focusFirstInvalid();
 

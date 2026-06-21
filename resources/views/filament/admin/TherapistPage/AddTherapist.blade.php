@@ -8,9 +8,9 @@
 >
     <form
         id="at-form"
-        x-data="therapistCreateFormValidator()"
-        x-on:close-create-therapist-modal.window="clearErrors()"
-        x-on:reset-therapist-create-client-errors.window="clearErrors()"
+        x-data="therapistCreateFormValidator(@js($this->plansPayload))"
+        x-on:close-create-therapist-modal.window="clearErrors(); resetSubscription()"
+        x-on:reset-therapist-create-client-errors.window="clearErrors(); resetSubscription()"
     >
         <fieldset class="tm-form-body" x-bind:disabled="submitting">
         <div class="tm-section">
@@ -264,7 +264,7 @@
                         required
                         wire:model="createData.plan_id"
                         x-on:blur="onFieldBlur('plan_id', $event)"
-                        x-on:change="onFieldInput('plan_id', $event); onFieldBlur('plan_id', $event)"
+                        x-on:change="onFieldInput('plan_id', $event); onFieldBlur('plan_id', $event); onPlanChange($event.target.value)"
                         class="tm-input @error('createData.plan_id') is-invalid @enderror"
                         x-bind:class="{ 'is-invalid': fieldInvalid('plan_id') }"
                     >
@@ -286,21 +286,45 @@
                         id="at-duration"
                         name="duration_months"
                         required
-                        wire:model="createData.duration_months"
+                        x-model="durationValue"
+                        x-bind:disabled="!selectedPlanId"
                         x-on:blur="onFieldBlur('duration_months', $event)"
                         x-on:change="onFieldInput('duration_months', $event); onFieldBlur('duration_months', $event)"
                         class="tm-input @error('createData.duration_months') is-invalid @enderror"
                         x-bind:class="{ 'is-invalid': fieldInvalid('duration_months') }"
                     >
-                        <option value="" disabled @selected($createData['duration_months'] === '')>Select duration…</option>
-                        <option value="3">3 months</option>
-                        <option value="6">6 months</option>
-                        <option value="12">12 months</option>
+                        <option value="" disabled x-text="selectedPlanId ? 'Select duration…' : 'Choose a plan first…'"></option>
+                        <template x-for="m in availableDurations" :key="m">
+                            <option :value="m" x-text="durationLabel(m)"></option>
+                        </template>
                     </select>
                     <x-form-field-error field="duration_months" wire-key="createData.duration_months" />
                 </div>
+
+                {{-- Discount: only rendered when the chosen plan has an active, non-expired discount --}}
+                <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount" x-cloak>
+                    <label class="tm-label">Discount</label>
+                    <div class="at-discount">
+                        <div class="at-discount__info">
+                            <span class="at-discount__desc" x-text="planDiscount?.desc"></span>
+                            <span class="at-discount__hint">Toggle to include this discount in the subscription price.</span>
+                        </div>
+                        <label class="at-switch">
+                            <input type="checkbox" class="at-switch__input" x-model="includeDiscount" x-bind:disabled="!selectedPlanId">
+                            <span class="at-switch__track" aria-hidden="true"><span class="at-switch__thumb"></span></span>
+                            <span class="at-switch__label" x-text="includeDiscount ? 'Included' : 'Not included'"></span>
+                        </label>
+                    </div>
+                    <p class="at-estimate" x-show="estimatedTotal() !== null" x-cloak>
+                        Estimated total: <strong x-text="'$' + formatMoney(estimatedTotal())"></strong>
+                    </p>
+                </div>
             </div>
         </div>
+
+        {{-- Hidden fields resolved by Alpine and read on submit --}}
+        <input type="hidden" name="include_discount" x-bind:value="(selectedPlanId && planDiscount && includeDiscount) ? '1' : '0'">
+        <input type="hidden" name="discount_id" x-bind:value="(selectedPlanId && planDiscount && includeDiscount) ? planDiscount.id : ''">
 
         </fieldset>
 
@@ -309,7 +333,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="submitting"
-                x-on:click="if (!submitting) { clearErrors(); createModalOpen = false; $wire.resetCreateForm(); }"
+                x-on:click="if (!submitting) { clearErrors(); resetSubscription(); createModalOpen = false; $wire.resetCreateForm(); }"
             >
                 Cancel
             </button>

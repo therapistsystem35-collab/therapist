@@ -24,4 +24,6 @@ interface IDiscountSubscriptionPlanRepository
     public function countForPlan(int $planId): int;
 
     public function hasActiveDiscount(int $planId, ?int $exceptId = null): bool;
+
+    public function findActiveForPlan(int $planId): ?DiscountSubscriptionPlan;
 }

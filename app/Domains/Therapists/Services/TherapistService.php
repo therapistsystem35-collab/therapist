@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -27,6 +30,7 @@ class TherapistService implements ITherapistService
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
@@ -53,13 +57,23 @@ class TherapistService implements ITherapistService
 
             $plan = SubscriptionPlan::query()->find($dto->planId);
 
+            // Re-validate the discount server-side: only an active, non-expired
+            // discount that belongs to the chosen plan may be applied.
+            $discount = null;
+            if ($dto->discountId !== null) {
+                $eligible = $this->discountRepository->findActiveForPlan($dto->planId);
+                if ($eligible !== null && (int) $eligible->id === $dto->discountId) {
+                    $discount = $eligible;
+                }
+            }
+
             Subscription::create([
                 'therapist_id' => $user->id,
                 'plan_id' => $dto->planId,
                 'plan_json' => $plan !== null ? $this->buildPlanSnapshot($plan) : null,
-                'discount_json' => null,
-                'discount_id' => null,
-                'total_price' => $plan !== null ? (float) $plan->price : 0.0,
+                'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
+                'discount_id' => $discount?->id,
+                'total_price' => $this->computeTotalPrice($plan, $dto->durationMonths, $discount),
                 'start_date' => now(),
                 'end_date' => now()->addMonths($dto->durationMonths),
             ]);
@@ -233,6 +247,47 @@ class TherapistService implements ITherapistService
             'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildDiscountSnapshot(DiscountSubscriptionPlan $discount): array
+    {
+        return [
+            'id' => (int) $discount->id,
+            'discount_type' => $discount->discount_type instanceof DiscountType
+                ? $discount->discount_type->value
+                : (string) $discount->discount_type,
+            'discount_value' => (float) $discount->discount_value,
+            'is_active' => (bool) $discount->is_active,
+            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
+            'has_1_month' => (bool) $discount->has_1_month,
+            'has_3_month' => (bool) $discount->has_3_month,
+            'has_6_month' => (bool) $discount->has_6_month,
+            'has_12_month' => (bool) $discount->has_12_month,
+        ];
+    }
+
+    private function computeTotalPrice(?SubscriptionPlan $plan, int $months, ?DiscountSubscriptionPlan $discount): float
+    {
+        if ($plan === null) {
+            return 0.0;
+        }
+
+        $total = (float) $plan->price * $months;
+
+        if ($discount !== null) {
+            $value = (float) $discount->discount_value;
+
+            if ($discount->discount_type === DiscountType::Percentage) {
+                $total -= $total * ($value / 100);
+            } else {
+                $total -= $value;
+            }
+        }
+
+        return round(max($total, 0.0), 2);
     }
 
     private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void

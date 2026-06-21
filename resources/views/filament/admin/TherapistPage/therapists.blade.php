@@ -176,9 +176,11 @@
                                         <td><span class="therapists-page__phone">{{ $profile->phone }}</span></td>
                                         <td>{{ $profile->user->email }}</td>
                                         <td>
-                                            @if ($profile->user->subscriptions->first())
-                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $profile->user->subscriptions->first()->status->value === 'active' ? 'success' : ($profile->user->subscriptions->first()->status->value === 'trial' ? 'neutral' : 'danger') }}">
-                                                    {{ ucfirst($profile->user->subscriptions->first()->status->value) }}
+                                            @php $sub = $profile->user->subscriptions->first(); @endphp
+                                            @if ($sub)
+                                                @php $subActive = $sub->end_date === null || $sub->end_date->isFuture(); @endphp
+                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subActive ? 'success' : 'danger' }}">
+                                                    {{ $sub->plan?->name ? ucfirst($sub->plan->name) : ($subActive ? 'Active' : 'Expired') }}
                                                 </span>
                                             @else
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--neutral">None</span>

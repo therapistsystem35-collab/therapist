@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
+use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
@@ -58,6 +60,8 @@ class Therapists extends Page
         'clinic_address' => '',
         'plan_id' => '',
         'duration_months' => '',
+        'include_discount' => '0',
+        'discount_id' => '',
     ];
 
     // ── Injected via constructor ──
@@ -71,18 +75,22 @@ class Therapists extends Page
 
     protected ITherapistService $therapistService;
 
+    protected IDiscountSubscriptionPlanRepository $discountRepository;
+
     public function boot(
         CreateTherapistAction $createAction,
         UpdateTherapistAction $updateAction,
         DeleteTherapistAction $deleteAction,
         ToggleTherapistStatusAction $toggleAction,
         ITherapistService $therapistService,
+        IDiscountSubscriptionPlanRepository $discountRepository,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->deleteAction = $deleteAction;
         $this->toggleAction = $toggleAction;
         $this->therapistService = $therapistService;
+        $this->discountRepository = $discountRepository;
     }
 
     public function updatedSearch(): void
@@ -174,7 +182,16 @@ class Therapists extends Page
             'createData.duration_months' => [
                 'required',
                 'integer',
-                'in:3,6,12',
+                'in:1,3,6,12',
+            ],
+            'createData.include_discount' => [
+                'nullable',
+                'in:0,1',
+            ],
+            'createData.discount_id' => [
+                'nullable',
+                'integer',
+                'exists:discount_subscription_plans,id',
             ],
         ];
     }
@@ -206,6 +223,7 @@ class Therapists extends Page
             'createData.plan_id.exists' => 'Selected plan is invalid.',
             'createData.duration_months.required' => 'Please select a subscription duration.',
             'createData.duration_months.in' => 'Invalid duration selected.',
+            'createData.discount_id.exists' => 'The selected discount is invalid.',
         ];
     }
 
@@ -234,6 +252,42 @@ class Therapists extends Page
             $this->closeCreateTherapistModal();
 
             return;
+        }
+
+        $planId = (int) $this->createData['plan_id'];
+        $plan = SubscriptionPlanModel::query()->find($planId);
+
+        if ($plan === null) {
+            $this->notifyCreateTherapistFailed('Selected plan is invalid.');
+            $this->closeCreateTherapistModal();
+
+            return;
+        }
+
+        $allowedDurations = self::planDurations($plan);
+
+        if (! in_array((int) $this->createData['duration_months'], $allowedDurations, true)) {
+            $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
+            $this->closeCreateTherapistModal();
+
+            return;
+        }
+
+        // Resolve the discount server-side so a client cannot inject an arbitrary id.
+        $this->createData['discount_id'] = '';
+        $includeDiscount = in_array((string) ($this->createData['include_discount'] ?? '0'), ['1', 'true'], true);
+
+        if ($includeDiscount) {
+            $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
+
+            if ($eligibleDiscount === null) {
+                $this->notifyCreateTherapistFailed('No active discount is available for this plan.');
+                $this->closeCreateTherapistModal();
+
+                return;
+            }
+
+            $this->createData['discount_id'] = (string) $eligibleDiscount->id;
         }
 
         try {
@@ -348,6 +402,71 @@ class Therapists extends Page
             ->orderBy('name')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function planDurations(SubscriptionPlanModel $plan): array
+    {
+        $durations = [];
+
+        if ($plan->has_1_month) {
+            $durations[] = 1;
+        }
+        if ($plan->has_3_month) {
+            $durations[] = 3;
+        }
+        if ($plan->has_6_month) {
+            $durations[] = 6;
+        }
+        if ($plan->has_12_month) {
+            $durations[] = 12;
+        }
+
+        return $durations;
+    }
+
+    /**
+     * Plan options for the create form: available durations + the single
+     * active, non-expired discount (if any) per plan.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getPlansPayloadProperty(): array
+    {
+        $payload = [];
+
+        foreach ($this->selectableSubscriptionPlans as $plan) {
+            $discount = $this->discountRepository->findActiveForPlan((int) $plan->id);
+            $discountPayload = null;
+
+            if ($discount !== null) {
+                $isPercentage = $discount->discount_type === DiscountType::Percentage;
+                $value = (float) $discount->discount_value;
+                $valueLabel = $isPercentage
+                    ? rtrim(rtrim(number_format($value, 2), '0'), '.').'%'
+                    : '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
+
+                $discountPayload = [
+                    'id' => (int) $discount->id,
+                    'type' => $isPercentage ? 'percentage' : 'fixed',
+                    'value' => $value,
+                    'label' => $valueLabel.' off',
+                    'desc' => $valueLabel.' off'
+                        .($discount->expiry_date !== null ? ' · valid until '.$discount->expiry_date->format('Y-m-d') : ''),
+                ];
+            }
+
+            $payload[(string) $plan->id] = [
+                'id' => (int) $plan->id,
+                'price' => (float) $plan->price,
+                'durations' => self::planDurations($plan),
+                'discount' => $discountPayload,
+            ];
+        }
+
+        return $payload;
     }
 
     protected function getViewData(): array

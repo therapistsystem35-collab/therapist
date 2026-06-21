@@ -63,4 +63,17 @@ class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRep
             ->when($exceptId !== null, static fn ($query) => $query->where('id', '!=', $exceptId))
             ->exists();
     }
+
+    public function findActiveForPlan(int $planId): ?DiscountSubscriptionPlan
+    {
+        return DiscountSubscriptionPlan::query()
+            ->where('subscription_plan_id', $planId)
+            ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->whereNull('expiry_date')
+                    ->orWhereDate('expiry_date', '>=', now()->toDateString());
+            })
+            ->orderByDesc('id')
+            ->first();
+    }
 }

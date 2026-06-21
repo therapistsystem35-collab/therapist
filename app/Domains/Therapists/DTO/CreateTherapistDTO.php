@@ -26,6 +26,7 @@ class CreateTherapistDTO
         // Subscription
         public readonly int $planId,
         public readonly int $durationMonths,
+        public readonly ?int $discountId = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -43,6 +44,9 @@ class CreateTherapistDTO
             clinicAddress: self::optionalString($data, 'clinic_address'),
             planId: (int) $data['plan_id'],
             durationMonths: (int) $data['duration_months'],
+            discountId: isset($data['discount_id']) && $data['discount_id'] !== '' && $data['discount_id'] !== null
+                ? (int) $data['discount_id']
+                : null,
         );
     }
 
