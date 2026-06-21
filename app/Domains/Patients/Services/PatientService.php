@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
@@ -15,13 +13,14 @@ use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -31,6 +30,7 @@ class PatientService implements IPatientService
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
+        private readonly IPatientPortalService $patientPortalService,
     ) {}
 
     public function createForTherapist(
@@ -57,9 +57,9 @@ class PatientService implements IPatientService
         //      create a patients row. Identity fields on users are NEVER
         //      modified by the therapist here.
         $auditContext = null;
-        $smsContext = null;
+        $linkNotificationContext = null;
 
-        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext, &$smsContext): Patient {
+        $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext, &$linkNotificationContext): Patient {
             $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
 
             if ($resolvedTherapistId <= 0) {
@@ -82,7 +82,6 @@ class PatientService implements IPatientService
                     'password' => Str::password(40),
                     'role' => UserRole::Patient,
                     'is_active' => true,
-                    'account_activated' => false,
                 ]);
             }
 
@@ -134,19 +133,6 @@ class PatientService implements IPatientService
                 ])->save();
             }
 
-            // On the new-user path, generate a temporary password and capture
-            // the plain-text value so an activation SMS can be sent after the
-            // transaction commits.  Existing-user re-links keep their credentials
-            // untouched.
-            if ($existingUserId === null) {
-                $plain = PortalPasswordGenerator::generate();
-                $patientUser->forceFill([
-                    'password'             => Hash::make($plain),
-                    'is_temporary_password' => true,
-                ])->save();
-                $smsContext = ['user' => $patientUser, 'plain' => $plain];
-            }
-
             if ($this->hasCompleteGuardianSet($data)) {
                 $this->linkGuardianForPatient($data, $patient);
             }
@@ -157,6 +143,13 @@ class PatientService implements IPatientService
                 'therapist_profile_id' => $resolvedTherapistId,
                 'reports_status' => $reportsStatus,
             ];
+
+            if ($existingUserId !== null && ! $isFirstRelationship) {
+                $linkNotificationContext = [
+                    'patient_user_id' => (int) $patientUser->id,
+                    'therapist_profile_id' => $resolvedTherapistId,
+                ];
+            }
 
             return $this->patientRepository->findWithUser((int) $patient->id);
         });
@@ -181,12 +174,23 @@ class PatientService implements IPatientService
             }
         }
 
-        // Fire portal activation event after the transaction commits.
-        // The PatientPortal listener (SendActivationSmsListener) handles
-        // the SMS send and audit log — keeping cross-domain logic out of
-        // the Patients domain service.
-        if ($smsContext !== null) {
-            PatientPortalAccountCreated::dispatch($smsContext['user'], $smsContext['plain']);
+        if ($linkNotificationContext !== null) {
+            app(NotifyPatientTherapistLinkedAction::class)->execute(
+                $linkNotificationContext['patient_user_id'],
+                $linkNotificationContext['therapist_profile_id'],
+            );
+        }
+
+        if ($existingUserId === null && $auditContext !== null) {
+            $activationPhone = $this->resolveActivationPhoneForCreation($data);
+
+            if ($activationPhone !== null) {
+                $this->patientPortalService->sendActivationLink(
+                    (int) $patient->id,
+                    $activationPhone,
+                    (int) $data->therapistUserId,
+                );
+            }
         }
 
         // Cache invalidation lives AFTER the transaction commits — a
@@ -352,6 +356,11 @@ class PatientService implements IPatientService
         return $this->patientRepository->hasClinicalData($patientId);
     }
 
+    public function describeRelationshipClinicalData(int $patientId): \App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts
+    {
+        return $this->patientRepository->describeRelationshipClinicalData($patientId);
+    }
+
     private function resolveTherapistProfileId(int $therapistUserId): int
     {
         return (int) TherapistProfile::query()
@@ -422,7 +431,7 @@ class PatientService implements IPatientService
             return PatientReportsAccessStatus::Approved;
         }
 
-        if ((bool) $patientUser->account_activated) {
+        if ($patientUser->hasClaimedAccount()) {
             return PatientReportsAccessStatus::Pending;
         }
 
@@ -457,5 +466,20 @@ class PatientService implements IPatientService
                 ],
             );
         }
+    }
+
+    private function resolveActivationPhoneForCreation(CreatePatientData $data): ?string
+    {
+        $phone = trim((string) ($data->phone ?? ''));
+
+        if ($phone !== '') {
+            return $phone;
+        }
+
+        if ($this->hasCompleteGuardianSet($data)) {
+            return trim((string) $data->guardianPhone);
+        }
+
+        return null;
     }
 }

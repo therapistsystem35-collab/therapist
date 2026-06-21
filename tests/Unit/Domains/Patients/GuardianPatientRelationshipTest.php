@@ -110,7 +110,7 @@ it('cascades deletion when the linked patient is hard deleted', function (): voi
     expect(GuardianPatient::query()->find($link->id))->toBeNull();
 });
 
-it('cascades deletion when the linked guardian user is deleted', function (): void {
+it('keeps guardian links when the guardian user is soft-deleted', function (): void {
     $guardian = User::factory()->patient()->create();
     $patient = Patient::factory()->create();
 
@@ -121,6 +121,22 @@ it('cascades deletion when the linked guardian user is deleted', function (): vo
     ]);
 
     $guardian->delete();
+
+    expect(GuardianPatient::query()->find($link->id))->not->toBeNull()
+        ->and(User::withTrashed()->find($guardian->id)?->deleted_at)->not->toBeNull();
+});
+
+it('cascades deletion when the linked guardian user is hard deleted', function (): void {
+    $guardian = User::factory()->patient()->create();
+    $patient = Patient::factory()->create();
+
+    $link = GuardianPatient::factory()->create([
+        'guardian_user_id' => $guardian->id,
+        'patient_id' => $patient->id,
+        'relationship' => 'father',
+    ]);
+
+    $guardian->forceDelete();
 
     expect(GuardianPatient::query()->find($link->id))->toBeNull();
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Interface\Repositories;
 
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -66,11 +67,12 @@ interface IPatientRepository
     public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection;
 
     /**
-     * Full system list of users that own (or have owned) a patients
-     * row. Backs the Add Patient search modal — needs the entire set
-     * up-front because the modal filters in-memory across phone /
-     * name / DOB / email with fuzzy matching the database cannot
-     * express cleanly.
+     * Full system list of patient accounts eligible for Add Patient
+     * search. Includes every non-deleted user with role=patient (e.g.
+     * guardian-only accounts without their own patients row) plus any
+     * orphan user_id still referenced by a non-deleted patients row.
+     * Backs the physio modal — filters in-memory across phone / name /
+     * DOB / email with fuzzy matching the database cannot express cleanly.
      *
      * Implementations MUST cache this result and the cache MUST be
      * invalidated whenever a new patient is created (see
@@ -123,4 +125,10 @@ interface IPatientRepository
     public function searchForTherapist(int $therapistId, string $term, int $limit = 10): SupportCollection;
 
     public function hasClinicalData(int $patientId): bool;
+
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts;
+
+    public function userHasAnyRelationshipClinicalData(int $userId): bool;
+
+    public function userHasActivePatientLinks(int $userId): bool;
 }

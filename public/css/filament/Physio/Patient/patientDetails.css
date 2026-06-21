@@ -73,8 +73,117 @@
 /* form action row */
 .pp-form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f3f4f6; }
 
-/* notice banner */
+/* notice banner (legacy — prefer pp-callout) */
 .pp-notice { font-size: 11px; color: #9ca3af; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
+
+/* nested subsection (portal identity, etc.) */
+.pp-subsection {
+    --color-surface: #f8fafc;
+    --color-border: #e2e8f0;
+    --color-muted: #64748b;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+.pp-subsection-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.pp-subsection-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+.pp-subsection-desc {
+    font-size: 12px;
+    color: var(--color-muted);
+    margin: 3px 0 0;
+    line-height: 1.45;
+}
+.pp-subsection-pill {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #207fbf;
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+}
+
+/* info / warning callouts */
+.pp-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+}
+.pp-callout__icon {
+    flex-shrink: 0;
+    font-size: 15px;
+    line-height: 1.35;
+    margin-top: 1px;
+}
+.pp-callout--info {
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1e40af;
+}
+.pp-callout--info .pp-callout__icon { color: #3b82f6; }
+.pp-callout--warning {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+.pp-callout--warning .pp-callout__icon { color: #d97706; }
+.pp-callout--muted {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+}
+.pp-callout--muted .pp-callout__icon { color: #94a3b8; }
+
+/* field cells inside subsection grid */
+.pp-field-cell {
+    min-height: 100%;
+}
+.pp-field-cell--locked {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+.pp-field-cell--locked .pp-field-value {
+    font-weight: 500;
+    color: #0f172a;
+}
+.pp-field-cell--editable .pp-field-label {
+    margin-bottom: 5px;
+}
+.pp-field-cell--empty .pp-field-empty {
+    font-style: italic;
+}
+.pp-field-lock-icon {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    color: #cbd5e1;
+    vertical-align: middle;
+}
+.pp-field-lock-icon .ti { font-size: 11px; }
 
 /* overflow menu */
 .pp-overflow-menu { position: relative; }
@@ -534,4 +643,401 @@
     border-radius: 50%;
     background: currentColor;
     flex-shrink: 0;
+}
+
+.pp-portal-head-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.pp-reports-access-badge--declined {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.pp-reports-access-resend {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pp-reports-access-resend:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #207fbf;
+    color: #207fbf;
+}
+
+.pp-reports-access-resend:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ── Patient portal activation (shared partial) ─────────────────── */
+.pp-page .portal-activation {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #f3f4f6;
+}
+
+.pp-page .portal-activation__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pp-page .portal-activation__head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.pp-page .portal-activation__eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.pp-page .portal-activation__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111827;
+    letter-spacing: -0.01em;
+}
+
+.pp-page .portal-activation__desc {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7280;
+    line-height: 1.45;
+}
+
+.pp-page .portal-activation__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+
+.pp-page .portal-activation__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.pp-page .portal-activation__field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pp-page .portal-activation__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+@media (max-width: 640px) {
+    .pp-page .portal-activation__row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pp-page .portal-activation__actions {
+        width: 100%;
+    }
+
+    .pp-page .portal-activation__submit {
+        width: 100%;
+    }
+}
+
+.pp-page .portal-activation__field-label {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.pp-page .portal-activation__input {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #111827;
+    background: #fff;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pp-page .portal-activation__input:focus {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+}
+
+.pp-page .portal-activation__input.is-invalid {
+    border-color: #fca5a5;
+}
+
+.pp-page .portal-activation__field-error {
+    margin: 0;
+    font-size: 11px;
+    color: #dc2626;
+}
+
+.pp-page .portal-activation__field-note,
+.pp-page .portal-activation__meta {
+    margin: 0;
+    font-size: 11px;
+    color: #9ca3af;
+    line-height: 1.45;
+}
+
+.pp-page .portal-activation__actions {
+    flex-shrink: 0;
+}
+
+.pp-page .portal-activation__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #207fbf;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 18px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+.pp-page .portal-activation__submit:hover:not(:disabled) {
+    background: #1a6b9e;
+}
+
+.pp-page .portal-activation__submit:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* ── Linked guardian details ───────────────────────────────────── */
+.pp-page .patient-guardian-details {
+    margin-top: 1.25rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #f8fbff 0%, #f3f8ff 100%);
+}
+
+.pp-page .patient-guardian-details__head {
+    margin-bottom: 0.85rem;
+}
+
+.pp-page .patient-guardian-details__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.pp-page .patient-guardian-details__badge-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.pp-page .patient-guardian-details__title {
+    margin: 0.45rem 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.pp-page .patient-guardian-details__desc {
+    margin: 0.25rem 0 0;
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.45;
+}
+
+.pp-page .patient-guardian-details__callout {
+    margin-bottom: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+}
+
+.pp-page .pp-field-hint {
+    margin: 0.35rem 0 0;
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.4;
+}
+
+.pp-page .patient-guardian-details__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.pp-page .patient-guardian-details__card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+}
+
+.pp-page .patient-guardian-details__avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+}
+
+.pp-page .patient-guardian-details__meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.pp-page .patient-guardian-details__name-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.pp-page .patient-guardian-details__name {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.pp-page .patient-guardian-details__relationship {
+    display: inline-flex;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: #eff6ff;
+}
+
+.pp-page .patient-guardian-details__sub {
+    margin: 0.2rem 0 0;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.pp-page .patient-guardian-details__divider {
+    margin: 0 0.25rem;
+}
+
+.pp-page .portal-activation--guardian {
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    background: #ffffff;
+}
+
+.pp-page .portal-activation__guardian-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid #dbeafe;
+    background: #f8fbff;
+}
+
+.pp-page .portal-activation__guardian-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.pp-page .portal-activation__guardian-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.pp-page .portal-activation__guardian-label {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.pp-page .portal-activation__guardian-name {
+    margin: 0.15rem 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.pp-page .portal-activation__guardian-relationship {
+    margin-left: 0.35rem;
+    font-size: 11px;
+    font-weight: 600;
+    color: #1d4ed8;
+}
+
+.pp-page .portal-activation__guardian-phone {
+    margin: 0.15rem 0 0;
+    font-size: 12px;
+    color: #6b7280;
 }

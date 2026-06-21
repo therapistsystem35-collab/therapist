@@ -36,15 +36,18 @@ it('soft-deletes the patient row when unlinking so it disappears from the therap
         ->and($restored->deleted_at)->not->toBeNull();
 });
 
-it('does not deactivate the user account when unlinking', function (): void {
+it('preserves user account state when orphan cleanup soft-deletes the user', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
-    User::query()->where('id', $patient->user_id)->update(['account_activated' => true]);
+    User::query()->where('id', $patient->user_id)->update(['account_claimed_at' => now()]);
 
     app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
 
-    expect((bool) User::query()->find($patient->user_id)?->account_activated)->toBeTrue();
+    $user = User::withTrashed()->find($patient->user_id);
+    expect($user)->not->toBeNull()
+        ->and($user?->hasClaimedAccount())->toBeTrue()
+        ->and($user?->deleted_at)->not->toBeNull();
 });
 
 it('keeps other therapists pivot rows intact when one therapist unlinks', function (): void {

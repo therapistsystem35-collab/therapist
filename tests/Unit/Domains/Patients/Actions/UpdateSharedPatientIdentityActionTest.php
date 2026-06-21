@@ -10,6 +10,7 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 function sharedIdentityData(array $overrides = []): UpdateSharedPatientIdentityData
@@ -33,21 +34,33 @@ function runSharedIdentityUpdate(
     UpdateSharedPatientIdentityData $data,
     int $actorUserId,
     string $actorRole,
-    ?int $therapistPatientRecordId = null,
 ): User {
     return app(UpdateSharedPatientIdentityAction::class)->execute(
         $userId,
         $data,
         $actorUserId,
         $actorRole,
-        $therapistPatientRecordId,
     );
+}
+
+function linkedTherapistPatient(array $userOverrides = []): array
+{
+    $therapist = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->create(['user_id' => $therapist->id]);
+    $user = User::factory()->patient()->create($userOverrides);
+    $patient = Patient::factory()->create([
+        'user_id' => $user->id,
+        'therapist_id' => $therapistProfile->id,
+    ]);
+
+    return compact('therapist', 'therapistProfile', 'user', 'patient');
 }
 
 it('allows a patient to edit their own identity', function (): void {
     $user = User::factory()->patient()->create([
         'first_name' => 'Jane',
         'last_name' => 'Doe',
+        'account_claimed_at' => now(),
     ]);
 
     $updated = runSharedIdentityUpdate(
@@ -81,17 +94,32 @@ it('allows a guardian to edit their ward identity', function (): void {
     expect($updated->first_name)->toBe('UpdatedChild');
 });
 
-it('blocks a therapist from editing non-phone identity fields post-creation', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->create(['user_id' => $therapist->id]);
-
-    $user = User::factory()->patient()->create([
+it('allows a therapist to fill a blank field on an unclaimed account', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
         'first_name' => 'Before',
+        'account_claimed_at' => null,
     ]);
 
-    $patient = Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $therapistProfile->id,
+    $updated = runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['bloodType' => 'A+']),
+        (int) $therapist->id,
+        UserRole::Therapist->value,
+    );
+
+    expect($updated->blood_type)->toBe('A+');
+
+    expect(AuditLog::query()
+        ->where('action', 'patient.identity_field_updated')
+        ->where('entity_id', $user->id)
+        ->where('new_values->field', 'blood_type')
+        ->exists())->toBeTrue();
+});
+
+it('blocks a therapist from editing a field that already has a value', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'first_name' => 'Before',
+        'account_claimed_at' => null,
     ]);
 
     expect(fn () => runSharedIdentityUpdate(
@@ -99,22 +127,62 @@ it('blocks a therapist from editing non-phone identity fields post-creation', fu
         sharedIdentityData(['firstName' => 'TherapistEdit']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-        (int) $patient->id,
     ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 });
 
-it('allows a therapist to edit phone within the 2-hour grace window', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->create(['user_id' => $therapist->id]);
-
-    $user = User::factory()->patient()->create([
-        'phone' => '+96170000001',
+it('allows a therapist to fill a blank field on a claimed account', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'blood_type' => null,
+        'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
     ]);
 
-    $patient = Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $therapistProfile->id,
-        'created_at' => now()->subHour(),
+    $updated = runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['bloodType' => 'A+']),
+        (int) $therapist->id,
+        UserRole::Therapist->value,
+    );
+
+    expect($updated->blood_type)->toBe('A+');
+});
+
+it('blocks a therapist from editing a set field on a claimed account', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'first_name' => 'Before',
+        'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
+    ]);
+
+    expect(fn () => runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['firstName' => 'TherapistEdit']),
+        (int) $therapist->id,
+        UserRole::Therapist->value,
+    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+});
+
+it('blocks an unlinked therapist regardless of blank or claimed state', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->create(['user_id' => $therapist->id]);
+
+    $user = User::factory()->patient()->create([
+        'blood_type' => null,
+        'account_claimed_at' => null,
+    ]);
+
+    Patient::factory()->create(['user_id' => $user->id]);
+
+    expect(fn () => runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['bloodType' => 'A+']),
+        (int) $therapist->id,
+        UserRole::Therapist->value,
+    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+});
+
+it('allows a therapist to fill phone while it is blank on an unclaimed account', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'phone' => null,
+        'account_claimed_at' => null,
     ]);
 
     $updated = runSharedIdentityUpdate(
@@ -122,24 +190,15 @@ it('allows a therapist to edit phone within the 2-hour grace window', function (
         sharedIdentityData(['phone' => '+96171111111']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-        (int) $patient->id,
     );
 
     expect($updated->phone)->toBe('+96171111111');
 });
 
-it('blocks a therapist from editing phone after the grace window', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->create(['user_id' => $therapist->id]);
-
-    $user = User::factory()->patient()->create([
+it('blocks a therapist from changing phone once it has a value', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
         'phone' => '+96170000001',
-    ]);
-
-    $patient = Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $therapistProfile->id,
-        'created_at' => now()->subHours(3),
+        'account_claimed_at' => null,
     ]);
 
     expect(fn () => runSharedIdentityUpdate(
@@ -147,59 +206,30 @@ it('blocks a therapist from editing phone after the grace window', function (): 
         sharedIdentityData(['phone' => '+96171111111']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-        (int) $patient->id,
     ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 });
 
-it('gives each therapist relationship its own phone grace window', function (): void {
-    $therapistA = User::factory()->therapist()->create();
-    $profileA = TherapistProfile::factory()->create(['user_id' => $therapistA->id]);
-    $therapistB = User::factory()->therapist()->create();
-    $profileB = TherapistProfile::factory()->create(['user_id' => $therapistB->id]);
-
-    $user = User::factory()->patient()->create([
-        'phone' => '+96170000001',
-    ]);
-
-    Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $profileA->id,
-        'created_at' => now()->subDays(5),
-    ]);
-
-    $patientB = Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $profileB->id,
-        'created_at' => now()->subMinutes(30),
-    ]);
-
-    $updated = runSharedIdentityUpdate(
-        (int) $user->id,
-        sharedIdentityData(['phone' => '+96172222222']),
-        (int) $therapistB->id,
-        UserRole::Therapist->value,
-        (int) $patientB->id,
-    );
-
-    expect($updated->phone)->toBe('+96172222222');
-});
-
-it('blocks a therapist from editing nationality post-creation', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->create(['user_id' => $therapist->id]);
-    $user = User::factory()->patient()->create();
-    $patient = Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $therapistProfile->id,
+it('rejects the whole call when a therapist mixes one blank field and one set field', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'first_name' => 'AlreadySet',
+        'blood_type' => null,
+        'account_claimed_at' => null,
     ]);
 
     expect(fn () => runSharedIdentityUpdate(
         (int) $user->id,
-        sharedIdentityData(['nationality' => 'L']),
+        sharedIdentityData([
+            'firstName' => 'NewName',
+            'bloodType' => 'A+',
+        ]),
         (int) $therapist->id,
         UserRole::Therapist->value,
-        (int) $patient->id,
     ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+
+    $user->refresh();
+
+    expect($user->first_name)->toBe('AlreadySet')
+        ->and($user->blood_type)->toBeNull();
 });
 
 it('allows a patient to update nationality blood type and address on users', function (): void {
@@ -226,7 +256,7 @@ it('allows an admin to edit identity at any time', function (): void {
 
     $user = User::factory()->patient()->create([
         'first_name' => 'Locked',
-        'account_activated' => true,
+        'account_claimed_at' => now(),
     ]);
 
     $updated = runSharedIdentityUpdate(
@@ -261,21 +291,6 @@ it('blocks an unrelated actor from editing identity', function (): void {
         sharedIdentityData(['firstName' => 'Hacked']),
         (int) $stranger->id,
         UserRole::Patient->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
-});
-
-it('blocks an unlinked therapist from editing identity', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->create(['user_id' => $therapist->id]);
-
-    $user = User::factory()->patient()->create(['account_activated' => false]);
-    Patient::factory()->create(['user_id' => $user->id]);
-
-    expect(fn () => runSharedIdentityUpdate(
-        (int) $user->id,
-        sharedIdentityData(['firstName' => 'Hacked']),
-        (int) $therapist->id,
-        UserRole::Therapist->value,
     ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 });
 
@@ -374,24 +389,50 @@ it('allows a patient to overwrite their own email', function (): void {
     expect($updated->email)->toBe('new@example.com');
 });
 
-it('blocks a therapist from changing email post-creation', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->create(['user_id' => $therapist->id]);
-
-    $user = User::factory()->patient()->create([
+it('allows a therapist to fill email while it is blank on an unclaimed account', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
         'email' => null,
+        'account_claimed_at' => null,
     ]);
 
-    $patient = Patient::factory()->create([
-        'user_id' => $user->id,
-        'therapist_id' => $therapistProfile->id,
-    ]);
-
-    expect(fn () => runSharedIdentityUpdate(
+    $updated = runSharedIdentityUpdate(
         (int) $user->id,
         sharedIdentityData(['email' => 'new@example.com']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-        (int) $patient->id,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    );
+
+    expect($updated->email)->toBe('new@example.com');
+});
+
+it('treats encrypted address as blank when null and allows therapist fill', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'address' => null,
+        'account_claimed_at' => null,
+    ]);
+
+    $updated = runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['address' => 'Tripoli']),
+        (int) $therapist->id,
+        UserRole::Therapist->value,
+    );
+
+    expect($updated->address)->toBe('Tripoli');
+});
+
+it('allows a patient to edit identity after claiming their account', function (): void {
+    $user = User::factory()->patient()->create([
+        'first_name' => 'Before',
+        'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
+    ]);
+
+    $updated = runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['firstName' => 'AfterClaim']),
+        (int) $user->id,
+        UserRole::Patient->value,
+    );
+
+    expect($updated->first_name)->toBe('AfterClaim');
 });

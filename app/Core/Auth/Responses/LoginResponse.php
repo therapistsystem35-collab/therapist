@@ -6,11 +6,13 @@ namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
@@ -103,9 +105,15 @@ class LoginResponse implements LoginResponseContract
             }
         }
 
-        // First-login activation flip for patients who have never logged in.
-        if ($user instanceof User && $user->role === UserRole::Patient && ! $user->account_activated) {
-            $this->activatePatientOnFirstLogin($user, $request);
+        if ($user instanceof User && $user->role === UserRole::Patient) {
+            $this->claimPortalAccountOnFirstLogin($user, $request);
+
+            try {
+                app(IPatientPortalService::class)
+                    ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
+            } catch (\Throwable) {
+                // Must never block the login redirect.
+            }
         }
 
         $path = self::redirectPathForUser($user);
@@ -122,58 +130,94 @@ class LoginResponse implements LoginResponseContract
     }
 
     /**
-     * Flip account_activated on the patient's first successful login.
-     * Also flips any not_applicable reports_access_status rows that belong
-     * to non-first therapist relationships to pending (Task 6 hook).
+     * First successful portal login: stamp account_claimed_at and run one-time side effects.
+     * Guardians share role=patient; no separate role check is required.
      */
-    private function activatePatientOnFirstLogin(User $user, \Illuminate\Http\Request $request): void
+    private function claimPortalAccountOnFirstLogin(User $user, Request $request): void
     {
         try {
-            $user->forceFill([
-                'account_activated' => true,
-                'activated_at' => now(),
-            ])->save();
+            $claimedAt = now();
 
-            // Flip not_applicable → pending for all non-first relationships.
-            // "Non-first" = any patients row beyond the one with the lowest id
-            // for this user_id.
-            $firstPatientId = Patient::query()
-                ->where('user_id', $user->id)
-                ->orderBy('id')
-                ->value('id');
+            $affected = User::query()
+                ->whereKey($user->id)
+                ->whereNull('account_claimed_at')
+                ->update(['account_claimed_at' => $claimedAt]);
 
-            if ($firstPatientId !== null) {
-                Patient::query()
-                    ->where('user_id', $user->id)
-                    ->where('id', '!=', $firstPatientId)
-                    ->where('reports_access_status', PatientReportsAccessStatus::NotApplicable->value)
-                    ->update([
-                        'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-                        'pending_since' => now(),
-                    ]);
+            if ($affected !== 1) {
+                return;
             }
 
-            AuditLog::create([
-                'user_id' => $user->id,
-                'action' => 'patient.portal_activated',
-                'entity_type' => User::class,
-                'entity_id' => $user->id,
-                'old_values' => ['account_activated' => false],
-                'new_values' => ['account_activated' => true],
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
+            $user->account_claimed_at = $claimedAt;
 
-            // Session flash used for one-time welcome; persistent banner
-            // driven by is_temporary_password column (set at patient-creation time).
+            $auditLogService = app(IAuditLogService::class);
+
+            $auditLogService->log(
+                'patient.account_claimed',
+                $user,
+                (int) $user->id,
+                ['account_claimed_at' => null],
+                ['account_claimed_at' => $claimedAt->toIso8601String()],
+            );
+
+            $auditLogService->log(
+                'patient.portal_activated',
+                $user,
+                (int) $user->id,
+                ['account_claimed_at' => null],
+                ['account_claimed_at' => $claimedAt->toIso8601String()],
+            );
+
             if ($user->is_temporary_password) {
                 $request->session()->flash(
                     'portal_welcome',
                     'Welcome — you are using a temporary password. Change it in Account Settings.',
                 );
             }
+
+            $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
+
+            app(IPatientPortalService::class)
+                ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
         } catch (\Throwable) {
-            // Activation flip must never block the login redirect.
+            // First-claim side effects must never block the login redirect.
+        }
+    }
+
+    private function endGuardianAccessOnChildClaim(
+        User $user,
+        \Illuminate\Support\Carbon $claimedAt,
+        IAuditLogService $auditLogService,
+    ): void {
+        $patientIds = Patient::query()
+            ->where('user_id', $user->id)
+            ->pluck('id');
+
+        if ($patientIds->isEmpty()) {
+            return;
+        }
+
+        $guardianLinks = GuardianPatient::query()
+            ->whereIn('patient_id', $patientIds)
+            ->get();
+
+        foreach ($guardianLinks as $link) {
+            $auditLogService->log(
+                'patient.guardian_access_ended_on_claim',
+                $user,
+                (int) $user->id,
+                [
+                    'guardian_user_id' => (int) $link->guardian_user_id,
+                    'patient_id' => (int) $link->patient_id,
+                    'relationship' => $link->relationship,
+                ],
+                ['account_claimed_at' => $claimedAt->toIso8601String()],
+            );
+        }
+
+        if ($guardianLinks->isNotEmpty()) {
+            GuardianPatient::query()
+                ->whereIn('patient_id', $patientIds)
+                ->delete();
         }
     }
 }

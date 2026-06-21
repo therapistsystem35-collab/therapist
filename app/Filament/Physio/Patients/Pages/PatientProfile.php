@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentType;
@@ -19,6 +22,7 @@ use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
@@ -26,15 +30,21 @@ use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientIdentityService;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Enums\NationalityPreset;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Models\FormEntry;
+use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
@@ -47,6 +57,7 @@ class PatientProfile extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use DecryptsRouteIds;
+    use ManagesPatientPortalActivation;
 
     public string $encryptedPatientId = '';
 
@@ -66,7 +77,11 @@ class PatientProfile extends Page
 
     public bool $editingPatientInfo = false;
 
-    public bool $patientHasClinicalData = false;
+    public bool $showUnlinkBlockedModal = false;
+
+    public bool $showGuardianHandoffConfirmModal = false;
+
+    public string $unlinkBlockedMessage = '';
 
     public string $profileForm_first_name = '';
 
@@ -246,6 +261,18 @@ class PatientProfile extends Page
         $this->assessmentsCount = FormEntry::query()
             ->where('patient_user_id', $patient->user_id)
             ->count();
+
+        $this->syncActivationSendPhoneFromPatient();
+    }
+
+    protected function resolvePatientForPortalActivation(): ?Patient
+    {
+        return $this->patient;
+    }
+
+    protected function authorizePortalActivationSend(Patient $patient): void
+    {
+        $this->authorize('update', $patient);
     }
 
     private function resolvePatientId(): int
@@ -280,7 +307,7 @@ class PatientProfile extends Page
     {
         $user = $patient->user;
 
-        $presets = ['L', 'Syr', 'Pal'];
+        $presets = NationalityPreset::storedValues();
         $nat = $user?->nationality;
         if ($nat === null || $nat === '') {
             $this->profileForm_nationality = null;
@@ -321,7 +348,7 @@ class PatientProfile extends Page
         $this->profileForm_activities_work = $patient->activities_work;
         $this->profileForm_activities_devices = $patient->activities_devices;
 
-        $this->profileForm_email = '';
+        $this->profileForm_email = $user?->email ?? '';
     }
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
@@ -394,20 +421,146 @@ class PatientProfile extends Page
         return $patient;
     }
 
-    public function getCanEditPhoneProperty(): bool
+    public function getReportsAccessStatusLabelProperty(): string
     {
         $patient = $this->patient;
 
         if ($patient === null) {
+            return '—';
+        }
+
+        return match ($patient->reports_access_status) {
+            PatientReportsAccessStatus::Approved => 'Accepted',
+            PatientReportsAccessStatus::Pending => 'Pending',
+            PatientReportsAccessStatus::Declined => 'Declined',
+            PatientReportsAccessStatus::NotApplicable => 'Not requested',
+        };
+    }
+
+    public function getCanResendReportsAccessProperty(): bool
+    {
+        $patient = $this->patient;
+
+        return $patient !== null
+            && $patient->reports_access_status === PatientReportsAccessStatus::Declined
+            && $patient->user?->hasClaimedAccount() === true;
+    }
+
+    public function resendReportsAccessRequest(): void
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return;
+        }
+
+        $this->authorize('update', $patient);
+
+        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+            (int) $patient->id,
+            $this->therapistUserId(),
+        );
+
+        if (! $sent) {
+            Notification::make()
+                ->title('Unable to resend request')
+                ->body('Reports access can only be resent after the patient has declined and logged into the portal.')
+                ->warning()
+                ->duration(5000)
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Access request sent')
+            ->body('The patient will see Approve and Decline on their My Files page.')
+            ->success()
+            ->duration(4000)
+            ->send();
+
+        unset($this->patient);
+    }
+
+    public function getGuardianLinksProperty(): \Illuminate\Support\Collection
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return collect();
+        }
+
+        return GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->with('guardianUser')
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    public function canTherapistEditIdentityField(string $field): bool
+    {
+        if (auth()->user()?->isAdmin()) {
+            return in_array($field, PatientIdentityService::SHARED_IDENTITY_FIELDS, true);
+        }
+
+        $user = $this->patient?->user;
+
+        if ($user === null) {
             return false;
         }
 
-        return app(IPatientIdentityService::class)->isWithinTherapistPhoneGraceWindow($patient);
+        return app(IPatientIdentityService::class)->canTherapistEditIdentityField($user, $field);
     }
 
-    public function getIsPhoneGraceExpiredProperty(): bool
+    public function therapistIdentityFieldLockNotice(string $field): ?string
     {
-        return ! $this->canEditPhone;
+        $user = $this->patient?->user;
+
+        if ($user === null) {
+            return null;
+        }
+
+        return app(IPatientIdentityService::class)->therapistIdentityFieldLockNotice($user, $field);
+    }
+
+    public function getHasEditablePortalIdentityFieldsProperty(): bool
+    {
+        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
+            if ($this->canTherapistEditIdentityField($field)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function getPortalIdentitySectionLockNoticeProperty(): ?string
+    {
+        $user = $this->patient?->user;
+
+        if ($user === null) {
+            return null;
+        }
+
+        $hasLockedField = false;
+
+        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
+            if ($this->therapistIdentityFieldLockNotice($field) !== null) {
+                $hasLockedField = true;
+
+                break;
+            }
+        }
+
+        if (! $hasLockedField) {
+            return null;
+        }
+
+        if (! $this->hasEditablePortalIdentityFields) {
+            return 'Already set — only the patient or an admin can change this.';
+        }
+
+        return 'Filled fields are locked. Blank fields below can still be edited.';
     }
 
     public function getMedicationsProperty(): Collection
@@ -460,9 +613,16 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
-        app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
+        try {
+            app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
+        } catch (PatientHasClinicalDataException $exception) {
+            $this->unlinkBlockedMessage = $exception->getMessage();
+            $this->showUnlinkBlockedModal = true;
 
-        session()->flash('success', 'Patient removed successfully.');
+            return;
+        }
+
+        session()->flash('success', 'Patient removed from your list.');
 
         $this->redirect(PatientsList::getUrl(panel: 'physio'));
     }
@@ -472,8 +632,23 @@ class PatientProfile extends Page
         $patientId = $this->resolvePatientId();
         $this->authorizePatientOwnership($patientId);
 
-        $this->patientHasClinicalData = app(IPatientService::class)
-            ->hasClinicalData($patientId);
+        $counts = app(IPatientService::class)->describeRelationshipClinicalData($patientId);
+
+        if (! $counts->isEmpty()) {
+            $this->unlinkBlockedMessage = $counts->toBlockingMessage();
+            $this->showUnlinkBlockedModal = true;
+
+            return;
+        }
+
+        $this->showUnlinkBlockedModal = false;
+        $this->unlinkBlockedMessage = '';
+    }
+
+    public function closeUnlinkBlockedModal(): void
+    {
+        $this->showUnlinkBlockedModal = false;
+        $this->unlinkBlockedMessage = '';
     }
 
     public function resetExportForm(): void
@@ -659,43 +834,176 @@ class PatientProfile extends Page
 
         $this->fillProfileFormFromPatient($patient);
         $this->editingPatientInfo = false;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id)));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules(
+            $patient->id,
+            phoneRequired: ! $this->patientHasLinkedGuardian(),
+        )));
+    }
+
+    public function getGuardianHandoffConfirmMessageProperty(): string
+    {
+        return 'Saving a patient phone number transfers portal sign-in from the guardian to the patient.';
+    }
+
+    public function getGuardianHandoffGuardianNameProperty(): string
+    {
+        return $this->resolveGuardianHandoffLink()?->guardianUser?->fullName() ?? 'Guardian';
+    }
+
+    public function getGuardianHandoffRelationshipProperty(): string
+    {
+        $relationship = $this->resolveGuardianHandoffLink()?->relationship;
+
+        return $relationship !== null && $relationship !== ''
+            ? ucfirst($relationship)
+            : 'Guardian';
+    }
+
+    public function getGuardianHandoffPatientNameProperty(): string
+    {
+        $user = $this->patient?->user;
+
+        if ($user === null) {
+            return 'This patient';
+        }
+
+        $name = trim($user->fullName());
+
+        return $name !== '' ? $name : 'This patient';
+    }
+
+    private function resolveGuardianHandoffLink(): ?GuardianPatient
+    {
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            return null;
+        }
+
+        return GuardianPatient::query()
+            ->where('patient_id', $patient->id)
+            ->with('guardianUser')
+            ->orderBy('created_at')
+            ->first();
+    }
+
+    public function confirmGuardianHandoffSave(): void
+    {
+        $this->executePortalIdentitySave(skipHandoffConfirm: true);
+        $this->showGuardianHandoffConfirmModal = false;
+    }
+
+    public function cancelGuardianHandoffSave(): void
+    {
+        $this->showGuardianHandoffConfirmModal = false;
     }
 
     public function savePhone(): void
+    {
+        $this->savePortalIdentity();
+    }
+
+    public function savePortalIdentity(): void
+    {
+        $this->executePortalIdentitySave(skipHandoffConfirm: false);
+    }
+
+    private function executePortalIdentitySave(bool $skipHandoffConfirm): void
     {
         $patient = $this->patient;
         if ($patient === null) {
             abort(404);
         }
 
-        $this->authorize('update', $patient);
-
-        if (! $this->canEditPhone) {
-            abort(403);
+        $user = $patient->user;
+        if ($user === null) {
+            return;
         }
+
+        $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
         $this->normalizeOptionalInternationalPhone('phone');
+        $this->normalizeNationalityPresetForForm();
+
+        $this->assertNoLockedPortalIdentitySubmission($user);
+
+        $data = $this->buildPortalIdentitySaveData($user);
+
+        if ($this->portalIdentityDataIsEmpty($data)) {
+            $this->dispatch('portal-identity-edit-close');
+
+            return;
+        }
 
         $this->validate(
-            [
-                'profileForm.phone' => UpdatePhysioPatientProfileRequest::personalRules()['profileForm.phone'],
-            ],
+            $this->portalIdentityValidationRules($user, ! $this->patientHasLinkedGuardian()),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
+        $submittedPhone = trim((string) ($this->profileForm_phone ?? ''));
+
+        if (
+            ! $skipHandoffConfirm
+            && app(IPatientIdentityService::class)->requiresGuardianHandoffConfirmation($user, $submittedPhone)
+        ) {
+            $this->showGuardianHandoffConfirmModal = true;
+
+            return;
+        }
+
         try {
-            $this->persistPhone($patient);
+            $actorRole = auth()->user()?->isAdmin()
+                ? UserRole::Admin->value
+                : UserRole::Therapist->value;
+
+            app(UpdateSharedPatientIdentityAction::class)->execute(
+                (int) $user->id,
+                $data,
+                (int) auth()->id(),
+                $actorRole,
+            );
         } catch (ValidationException $exception) {
             $this->mapSharedIdentityValidationErrors($exception);
 
             return;
         }
 
-        $this->fillProfileFormFromPatient($patient->fresh(['user']));
+        $this->maybeDispatchHandoffActivation($patient, $user->fresh() ?? $user, $data);
 
-        $this->dispatch('notify', message: 'Phone saved successfully.');
+        $this->refreshPatientDisplayState();
+
+        $this->dispatch('notify', message: 'Portal identity saved successfully.');
+        $this->dispatch('portal-identity-edit-close');
+    }
+
+    private function maybeDispatchHandoffActivation(
+        Patient $patient,
+        User $user,
+        UpdateSharedPatientIdentityData $data,
+    ): void {
+        if ($data->phone === null || trim($data->phone) === '') {
+            return;
+        }
+
+        if (! app(IPatientIdentityService::class)->shouldSendHandoffActivation($user)) {
+            return;
+        }
+
+        try {
+            app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+                patientId: (int) $patient->id,
+                phone: trim($data->phone),
+                actorUserId: (int) auth()->id(),
+            ));
+        } catch (ActivationRateLimitException $exception) {
+            Notification::make()
+                ->title('Phone saved')
+                ->body($exception->getMessage())
+                ->warning()
+                ->duration(6000)
+                ->send();
+        }
     }
 
     public function savePatientContact(): void
@@ -739,7 +1047,10 @@ class PatientProfile extends Page
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientInfoRules($patient->id),
+            UpdatePhysioPatientProfileRequest::patientInfoRules(
+                $patient->id,
+                phoneRequired: ! $this->patientHasLinkedGuardian(),
+            ),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -1094,7 +1405,7 @@ class PatientProfile extends Page
             $dto,
             skipUserIdentity: true,
         );
-        $this->fillProfileFormFromPatient($updated);
+        $this->refreshPatientDisplayState($updated);
     }
 
     private function persistPatientContactOnly(Patient $patient): void
@@ -1107,7 +1418,23 @@ class PatientProfile extends Page
             $dto,
             skipUserIdentity: true,
         );
-        $this->fillProfileFormFromPatient($updated);
+        $this->refreshPatientDisplayState($updated);
+    }
+
+    /**
+     * Livewire memoizes {@see getPatientProperty()} for the component lifecycle.
+     * Bust that cache after any save so view-mode fields reflect the latest DB state.
+     */
+    private function refreshPatientDisplayState(?Patient $patient = null): void
+    {
+        unset($this->patient);
+
+        $fresh = $patient ?? $this->patient;
+
+        if ($fresh !== null) {
+            $fresh->loadMissing('user');
+            $this->fillProfileFormFromPatient($fresh);
+        }
     }
 
     private function mapSharedIdentityValidationErrors(ValidationException $exception): void
@@ -1128,36 +1455,140 @@ class PatientProfile extends Page
         }
     }
 
-    private function persistPhone(Patient $patient): void
+    private function buildPortalIdentitySaveData(User $user): UpdateSharedPatientIdentityData
     {
-        $user = $patient->user;
+        $nationality = $this->resolvedNationalityForSave();
 
-        if ($user === null) {
-            return;
-        }
-
-        $data = $this->buildChangedPhoneData($user);
-
-        if ($data->phone === null) {
-            return;
-        }
-
-        app(UpdateSharedPatientIdentityAction::class)->execute(
-            (int) $user->id,
-            $data,
-            (int) auth()->id(),
-            UserRole::Therapist->value,
-            therapistPatientRecordId: (int) $patient->id,
+        return new UpdateSharedPatientIdentityData(
+            firstName: $this->portalFieldPayload($user, 'first_name', (string) ($this->profileForm_first_name ?? '')),
+            lastName: $this->portalFieldPayload($user, 'last_name', (string) ($this->profileForm_last_name ?? '')),
+            middleName: $this->portalFieldPayload($user, 'middle_name', (string) ($this->profileForm_middle_name ?? '')),
+            dateOfBirth: $this->portalFieldPayload($user, 'date_of_birth', (string) ($this->profileForm_date_of_birth ?? '')),
+            gender: $this->portalFieldPayload($user, 'gender', strtolower((string) ($this->profileForm_gender ?? ''))),
+            phone: $this->portalFieldPayload($user, 'phone', (string) ($this->profileForm_phone ?? '')),
+            email: $this->portalFieldPayload($user, 'email', (string) ($this->profileForm_email ?? '')),
+            nationality: $this->portalFieldPayload($user, 'nationality', $nationality),
+            bloodType: $this->portalFieldPayload($user, 'blood_type', (string) ($this->form_blood_type ?? '')),
+            address: $this->portalFieldPayload($user, 'address', (string) ($this->profileForm_address ?? '')),
         );
     }
 
-    private function buildChangedPhoneData(User $user): UpdateSharedPatientIdentityData
+    private function portalFieldPayload(User $user, string $field, string $submitted): ?string
     {
-        return new UpdateSharedPatientIdentityData(
-            phone: $this->sharedFieldChanged($user->phone, (string) ($this->profileForm_phone ?? ''))
-                ? (string) ($this->profileForm_phone ?? '')
-                : null,
+        if (! $this->canTherapistEditIdentityField($field)) {
+            return null;
+        }
+
+        return $this->portalFieldWouldChange($user, $field, $submitted)
+            ? $submitted
+            : null;
+    }
+
+    private function portalFieldWouldChange(User $user, string $field, string $submitted): bool
+    {
+        $original = match ($field) {
+            'date_of_birth' => $user->date_of_birth?->format('Y-m-d') ?? '',
+            'nationality' => (string) ($user->nationality ?? ''),
+            default => (string) ($user->{$field} ?? ''),
+        };
+
+        if ($field === 'nationality') {
+            $submitted = $this->resolvedNationalityForSave();
+        }
+
+        return $this->sharedFieldChanged($original !== '' ? $original : null, $submitted);
+    }
+
+    private function assertNoLockedPortalIdentitySubmission(User $user): void
+    {
+        $submittedByField = [
+            'first_name' => (string) ($this->profileForm_first_name ?? ''),
+            'last_name' => (string) ($this->profileForm_last_name ?? ''),
+            'middle_name' => (string) ($this->profileForm_middle_name ?? ''),
+            'date_of_birth' => (string) ($this->profileForm_date_of_birth ?? ''),
+            'gender' => strtolower((string) ($this->profileForm_gender ?? '')),
+            'phone' => (string) ($this->profileForm_phone ?? ''),
+            'email' => (string) ($this->profileForm_email ?? ''),
+            'nationality' => $this->resolvedNationalityForSave(),
+            'blood_type' => (string) ($this->form_blood_type ?? ''),
+            'address' => (string) ($this->profileForm_address ?? ''),
+        ];
+
+        foreach (PatientIdentityService::SHARED_IDENTITY_FIELDS as $field) {
+            if (! $this->portalFieldWouldChange($user, $field, $submittedByField[$field])) {
+                continue;
+            }
+
+            if (! $this->canTherapistEditIdentityField($field)) {
+                abort(403);
+            }
+        }
+    }
+
+    private function resolvedNationalityForSave(): string
+    {
+        $nationality = $this->profileForm_nationality ?? '';
+
+        if ($nationality === 'Other') {
+            return trim($this->profileForm_nationality_other);
+        }
+
+        return trim((string) $nationality);
+    }
+
+    private function portalIdentityDataIsEmpty(UpdateSharedPatientIdentityData $data): bool
+    {
+        return $data->firstName === null
+            && $data->lastName === null
+            && $data->middleName === null
+            && $data->dateOfBirth === null
+            && $data->gender === null
+            && $data->phone === null
+            && $data->email === null
+            && $data->nationality === null
+            && $data->bloodType === null
+            && $data->address === null;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function patientHasLinkedGuardian(): bool
+    {
+        return $this->guardianLinks->isNotEmpty();
+    }
+
+    private function portalIdentityValidationRules(User $user, bool $phoneRequired = true): array
+    {
+        $allRules = array_merge(
+            UpdatePhysioPatientProfileRequest::userIdentityRules($phoneRequired),
+            UpdatePhysioPatientProfileRequest::portalPatientIdentityRules(),
         );
+
+        $rules = [];
+
+        foreach ($allRules as $key => $rule) {
+            $field = match ($key) {
+                'profileForm.first_name' => 'first_name',
+                'profileForm.middle_name' => 'middle_name',
+                'profileForm.last_name' => 'last_name',
+                'profileForm.date_of_birth' => 'date_of_birth',
+                'profileForm.gender' => 'gender',
+                'profileForm.phone' => 'phone',
+                'profileForm.email' => 'email',
+                'profileForm.nationality' => 'nationality',
+                'profileForm.nationality_other' => 'nationality',
+                'profileForm.address' => 'address',
+                'form_blood_type' => 'blood_type',
+                default => null,
+            };
+
+            if ($field !== null && $this->canTherapistEditIdentityField($field)) {
+                $rules[$key] = $rule;
+            }
+        }
+
+        return $rules;
     }
 
     private function preserveLockedUserIdentityInDto(

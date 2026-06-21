@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
-use App\Domains\Automation\Actions\SendPatientActivationSmsAction;
-use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Support\PortalPasswordGenerator;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Users\Enums\UserRole;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientPortalService implements IPatientPortalService
 {
-    private const int MAX_RESENDS_PER_HOUR = 3;
-
     public function __construct(
         private readonly IPatientPortalRepository $repository,
         private readonly IAuditLogService $auditLogService,
-        private readonly SendPatientActivationSmsAction $smsAction,
+        private readonly PatientPortalActivationService $activationService,
+        private readonly SendPatientActivationAction $sendActivationAction,
     ) {}
 
     public function approveReportsAccess(int $patientId, int $userId): void
@@ -61,77 +61,131 @@ final class PatientPortalService implements IPatientPortalService
         $this->auditLogService->log('patient.reports_access_declined', $patient);
     }
 
-    public function enablePortalAccess(int $patientId, int $adminUserId): void
+    public function activationContext(int $patientId): PatientPortalActivationContextData
     {
-        $adminUser = User::query()->findOrFail($adminUserId);
-        abort_unless($adminUser->role === UserRole::Admin, Response::HTTP_FORBIDDEN);
-
-        $patient = $this->repository->findWithUser($patientId);
-        $user = $patient->user;
-
-        if ($user === null) {
-            return;
-        }
-
-        // Idempotent — do not re-stamp if patient has already logged in.
-        if ((bool) $user->account_activated) {
-            return;
-        }
-
-        $user->forceFill(['portal_enabled_at' => now()])->save();
-
-        $this->auditLogService->log(
-            'patient.portal_access_enabled',
-            $patient,
-            $adminUserId,
-            [],
-            ['patient_id' => $patientId, 'admin_user_id' => $adminUserId],
+        return $this->activationService->buildContext(
+            $this->repository->findWithUser($patientId),
         );
     }
 
-    public function resendActivation(int $patientId, int $adminUserId): void
+    public function hasCompletedActivation(int $patientId): bool
     {
-        $adminUser = User::query()->findOrFail($adminUserId);
-        abort_unless($adminUser->role === UserRole::Admin, Response::HTTP_FORBIDDEN);
-
         $patient = $this->repository->findWithUser($patientId);
-        $user = $patient->user;
+        $patientUser = $patient->user;
 
-        if ($user === null) {
+        if ($patientUser === null) {
+            return true;
+        }
+
+        return $this->activationService->hasCompletedActivation($patientUser);
+    }
+
+    public function activationTargetHasClaimedAccount(int $patientId): bool
+    {
+        $patient = $this->repository->findWithUser($patientId);
+        $patientUser = $patient->user;
+
+        if ($patientUser === null) {
+            return true;
+        }
+
+        return $this->activationService->activationTargetHasClaimedAccount($patientUser);
+    }
+
+    public function sendActivationLink(int $patientId, string $phone, int $actorUserId): bool
+    {
+        $patient = $this->repository->findWithUser($patientId);
+        $patientUser = $patient->user;
+
+        if ($patientUser === null) {
+            return false;
+        }
+
+        if ($this->activationService->activationTargetHasClaimedAccount($patientUser)) {
+            return false;
+        }
+
+        $this->sendActivationAction->execute(new SendPatientActivationData(
+            patientId: $patientId,
+            phone: $phone,
+            actorUserId: $actorUserId,
+        ));
+
+        return true;
+    }
+
+    public function promoteNotApplicableReportsAccessForPortalViewer(int $viewerUserId): void
+    {
+        $clinicalUserIds = collect([$viewerUserId]);
+
+        $wardUserIds = Patient::query()
+            ->whereIn('id', GuardianPatient::query()
+                ->where('guardian_user_id', $viewerUserId)
+                ->pluck('patient_id'))
+            ->pluck('user_id');
+
+        $clinicalUserIds
+            ->merge($wardUserIds)
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->each(function (int $clinicalUserId): void {
+                $this->promoteNotApplicableForClaimedUser($clinicalUserId);
+            });
+    }
+
+    private function promoteNotApplicableForClaimedUser(int $clinicalUserId): void
+    {
+        $user = User::query()->find($clinicalUserId);
+
+        if ($user === null || ! $user->hasClaimedAccount()) {
             return;
         }
 
-        // Only callable when portal is not yet activated.
-        if ((bool) $user->account_activated) {
-            return;
+        Patient::query()
+            ->where('user_id', $clinicalUserId)
+            ->where('reports_access_status', PatientReportsAccessStatus::NotApplicable->value)
+            ->update([
+                'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+                'pending_since' => now(),
+            ]);
+    }
+
+    public function resendReportsAccessRequest(int $patientId, int $therapistUserId): bool
+    {
+        $patient = $this->repository->findWithUser($patientId);
+
+        $therapistProfileId = (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
+
+        abort_unless($therapistProfileId > 0 && (int) $patient->therapist_id === $therapistProfileId, Response::HTTP_FORBIDDEN);
+
+        if ($patient->reports_access_status !== PatientReportsAccessStatus::Declined) {
+            return false;
         }
 
-        $rateLimitKey = 'portal-activation:'.$user->id;
+        $patientUser = $patient->user;
 
-        if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_RESENDS_PER_HOUR)) {
-            throw new ActivationRateLimitException(
-                'Too many activation messages sent. Try again in an hour.'
-            );
+        if ($patientUser === null || ! $patientUser->hasClaimedAccount()) {
+            return false;
         }
 
-        RateLimiter::hit($rateLimitKey, 3600);
-
-        $plainPassword = PortalPasswordGenerator::generate();
-
-        $user->forceFill([
-            'password'             => Hash::make($plainPassword),
-            'portal_enabled_at'    => now(),
-            'is_temporary_password' => true,
+        $patient->forceFill([
+            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+            'pending_since' => now(),
         ])->save();
 
-        $this->smsAction->execute($user, $plainPassword);
+        $this->auditLogService->log('patient.reports_access_resent', $patient);
 
-        $this->auditLogService->log(
-            'patient.portal_activation_resent',
-            $patient,
-            $adminUserId,
-            [],
-            ['patient_id' => $patientId, 'admin_user_id' => $adminUserId],
-        );
+        Notification::query()->create([
+            'from_user_id' => $therapistUserId,
+            'to_user_id'   => (int) $patientUser->id,
+            'title'        => 'Reports access request',
+            'message'      => 'Your therapist has requested access to share reports with you.',
+            'type'         => 'reports_access_request',
+            'status'       => 'unread',
+        ]);
+
+        return true;
     }
 }

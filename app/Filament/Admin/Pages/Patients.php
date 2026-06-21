@@ -81,11 +81,17 @@ class Patients extends Page
     public bool $showBlockedModal = false;
 
     #[Locked]
-    public string $deletingEncryptedId = '';
+    public string $deletingEncryptedPatientId = '';
 
     public string $deleteConfirmText = '';
 
     public string $deletingPatientName = '';
+
+    public string $deletingTherapistName = '';
+
+    public int $deletingRelationshipCount = 1;
+
+    public string $unlinkBlockedMessage = '';
 
     public string $addForm_phone = '';
 
@@ -193,42 +199,53 @@ class Patients extends Page
         $this->setAccountActive($encryptedId, true);
     }
 
-    public function openDeleteModal(string $encryptedUserId, string $patientName): void
+    public function openDeleteModal(string $encryptedPatientId, string $patientName, string $therapistName = '', int $relationshipCount = 1): void
     {
-        $this->deletingEncryptedId = $encryptedUserId;
+        $this->deletingEncryptedPatientId = $encryptedPatientId;
         $this->deletingPatientName = $patientName;
+        $this->deletingTherapistName = $therapistName;
+        $this->deletingRelationshipCount = max(1, $relationshipCount);
         $this->deleteConfirmText = '';
+        $this->unlinkBlockedMessage = '';
         $this->showDeleteModal = true;
     }
 
     public function confirmDelete(): void
     {
-        if ($this->deleteConfirmText !== 'DELETE' || $this->deletingEncryptedId === '') {
+        if ($this->deleteConfirmText !== 'DELETE' || $this->deletingEncryptedPatientId === '') {
             return;
         }
 
         try {
-            $userId = EncryptedId::decode($this->deletingEncryptedId);
-            $this->service->deletePatient($userId);
+            $patientId = EncryptedId::decode($this->deletingEncryptedPatientId);
+            $adminUserId = (int) auth()->id();
+
+            $this->service->unlinkPatientRelationship($patientId, $adminUserId);
 
             $this->showDeleteModal = false;
-            $this->deletingEncryptedId = '';
+            $this->deletingEncryptedPatientId = '';
             $this->deleteConfirmText = '';
             $this->deletingPatientName = '';
+            $this->deletingTherapistName = '';
+            $this->deletingRelationshipCount = 1;
 
             $this->resetCursor();
             $this->dispatch('$refresh');
 
             Notification::make()
-                ->title('Patient removed')
+                ->title('Patient unlinked')
+                ->body('The patient was removed from this therapist relationship.')
                 ->success()
                 ->duration(3000)
                 ->send();
-        } catch (PatientHasClinicalDataException) {
+        } catch (PatientHasClinicalDataException $exception) {
             $this->showDeleteModal = false;
             $this->deleteConfirmText = '';
-            $this->deletingEncryptedId = '';
+            $this->unlinkBlockedMessage = $exception->getMessage();
+            $this->deletingEncryptedPatientId = '';
             $this->deletingPatientName = '';
+            $this->deletingTherapistName = '';
+            $this->deletingRelationshipCount = 1;
             $this->showBlockedModal = true;
         }
     }
@@ -236,9 +253,11 @@ class Patients extends Page
     public function closeDeleteModal(): void
     {
         $this->showDeleteModal = false;
-        $this->deletingEncryptedId = '';
+        $this->deletingEncryptedPatientId = '';
         $this->deleteConfirmText = '';
         $this->deletingPatientName = '';
+        $this->deletingTherapistName = '';
+        $this->deletingRelationshipCount = 1;
     }
 
     public function resetAddModal(): void

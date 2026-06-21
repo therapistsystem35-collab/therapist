@@ -7,8 +7,6 @@ namespace App\Domains\Patients\Repositories;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\Cursor;
@@ -82,43 +80,6 @@ class AdminPatientRepository implements IAdminPatientRepository
                 fn (Builder $q) => $q->withoutGlobalScopes()->where('patients.id', $patientId),
             )
             ->first();
-    }
-
-    public function deletePatient(int $userId): void
-    {
-        DB::transaction(function () use ($userId): void {
-            Patient::withoutGlobalScopes()
-                ->where('user_id', $userId)
-                ->delete();
-
-            User::query()
-                ->where('id', $userId)
-                ->delete();
-        });
-    }
-
-    public function hasClinicalData(int $userId): bool
-    {
-        $hasPatientRecords = Patient::withoutGlobalScopes()
-            ->where('user_id', $userId)
-            ->exists();
-
-        if (! $hasPatientRecords) {
-            return false;
-        }
-
-        $hasCases = Injury::query()
-            ->where('user_id', $userId)
-            ->exists();
-
-        $hasSessions = WorkoutSession::query()
-            ->whereIn(
-                'injury_id',
-                Injury::query()->where('user_id', $userId)->select('id'),
-            )
-            ->exists();
-
-        return $hasCases || $hasSessions;
     }
 
     public function updateUserIdentity(int $userId, array $data): void

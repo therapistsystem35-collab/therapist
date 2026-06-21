@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 16, 2026
+> **Last Updated:** Jun 20, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL
 
@@ -32,10 +32,18 @@
 
 > Storage tracking: `storage_quota_mb` (default 5120), `storage_used_bytes` (default 0). Phone is read via `$profile->phone` → `users.phone`. Display currency for Income Statement: `currency` (default `USD`, migration `2026_06_15_000003`).
 
+### Patient Portal Domain
+| Model | Path |
+|---|---|
+| `AccountActivationToken` | `app/Domains/PatientPortal/Models/AccountActivationToken.php` |
+
+> Portal activation tokens: SHA-256 hash stored in `account_activation_tokens`; plain token only in SMS URL. Target user resolved via `AccountActivationService::resolveActivationTargetUser()` (patient or guardian-only user).
+
 ### Patients Domain
 | Model | Path |
 |---|---|
 | `Patient` | `app/Domains/Patients/Models/Patient.php` |
+| `GuardianPatient` | `app/Domains/Patients/Models/GuardianPatient.php` |
 | `PatientDocument` | `app/Domains/Patients/Models/PatientDocument.php` |
 | `MedicalHistory` | `app/Domains/Patients/Models/MedicalHistory.php` |
 | `MedicationHistory` | `app/Domains/Patients/Models/MedicationHistory.php` |
@@ -278,6 +286,15 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 > **Deploy note:** After running Jun 16 migrations, re-run `TransactionCategorySeeder` so new
 > environments pick up the consolidated system category list (especially **Utilities**).
 
+#### Jun 20 — Patient portal activation
+| File | Purpose |
+|---|---|
+| `2026_06_20_000002_add_account_claimed_at_to_users_table.php` | Adds nullable `account_claimed_at` on `users` (first portal login marker) |
+| `2026_06_20_000003_backfill_account_claimed_at_for_activated_patients.php` | Backfills `account_claimed_at` from legacy `activated_at` |
+| `2026_06_20_000005_create_account_activation_tokens_table.php` | `account_activation_tokens` — hashed token, expiry, consumption |
+
+> **`account_activation_tokens` schema:** `user_id` FK → `users`, `token_hash` (unique, SHA-256), `expires_at`, `consumed_at` nullable, index on `(user_id, consumed_at)`.
+
 ### injury_physical_assessments Table Schema (for reference)
 ```sql
 id
@@ -370,7 +387,7 @@ If any step fails → full rollback.
 - `patients` = one row per therapist relationship (`unique user_id + therapist_id`)
 - Shared identity on `users`: `first_name`, `last_name`, `middle_name`, `date_of_birth`, `gender`, `phone`, `email`
 - All clinical/profile fields stay on `patients` and related tables keyed by `user_id`
-- `patients` uses SoftDeletes; invite/activation columns on `users` (`account_activated`, `activated_at`, OTP fields)
+- `patients` uses SoftDeletes; portal columns on `users`: `portal_enabled_at`, `account_claimed_at`, legacy `account_activated` / `activated_at`, OTP fields; activation tokens in `account_activation_tokens`
 
 ### Patient Active Status (dual model)
 - **Computed accessor** (`Patient::is_active`): derived from open cases — true when ≥1 injury with `status = 'active'` for this patient's therapist scope. Used for UI display and active-patient counts.

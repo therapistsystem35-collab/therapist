@@ -187,42 +187,131 @@ it('saves referral and diagnosis from the profile page', function (): void {
         ->and($patient->diagnosis)->toBe('Chronic low back pain');
 });
 
-describe('Physio PatientProfile — creation-time identity lock', function (): void {
-    it('shows identity lock notice and no portal identity edit affordance', function (): void {
+describe('Physio PatientProfile — portal identity field locks', function (): void {
+    it('renders an editable input for a blank field on an unclaimed account', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill([
+            'blood_type' => null,
+            'account_claimed_at' => null,
+        ])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSee('Edit portal identity')
+            ->assertSee('Save portal identity')
+            ->assertSet('hasEditablePortalIdentityFields', true)
+            ->assertSeeHtml('wire:model="form_blood_type"');
+    });
+
+    it('renders read-only with already-set notice when field has a value on unclaimed account', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill([
+            'first_name' => 'LockedName',
+            'last_name' => 'LockedLast',
+            'account_claimed_at' => null,
+        ])->save();
+
+        $this->actingAs($user);
+
+        $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class);
+
+        $component
+            ->assertSee('LockedName')
+            ->assertSee('Edit portal identity')
+            ->assertSee('Filled fields are locked. Blank fields below can still be edited.')
+            ->assertDontSeeHtml('wire:model="profileForm_first_name"');
+
+        expect(substr_count(
+            $component->html(),
+            'Filled fields are locked. Blank fields below can still be edited.',
+        ))->toBe(1);
+    });
+
+    it('renders editable inputs for blank fields on a claimed account', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill([
+            'blood_type' => null,
+            'phone' => null,
+            'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
+        ])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSet('hasEditablePortalIdentityFields', true)
+            ->assertSee('Edit portal identity')
+            ->assertSee('Save portal identity')
+            ->assertSeeHtml('wire:model="form_blood_type"')
+            ->assertDontSee('This patient has claimed their account — only they or an admin can update these fields.');
+    });
+
+    it('renders read-only with already-set notice when field has a value on a claimed account', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill([
+            'first_name' => 'LockedName',
+            'last_name' => 'LockedLast',
+            'middle_name' => 'M',
+            'date_of_birth' => '1990-01-01',
+            'gender' => 'female',
+            'phone' => '+96170000001',
+            'email' => 'locked@example.com',
+            'nationality' => 'L',
+            'blood_type' => 'A+',
+            'address' => 'Tripoli',
+            'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
+        ])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSet('hasEditablePortalIdentityFields', false)
+            ->assertSee('Already set — only the patient or an admin can change this.')
+            ->assertDontSee('Edit portal identity')
+            ->assertDontSeeHtml('wire:model="profileForm_first_name"');
+    });
+
+    it('shows saved middle name in view mode immediately after portal identity save', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill(['middle_name' => null])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_middle_name', 'ali')
+            ->call('savePortalIdentity')
+            ->assertHasNoErrors()
+            ->assertSet('profileForm_middle_name', 'ali')
+            ->assertSee('ali');
+    });
+
+    it('allows saving a blank phone on a claimed account', function (): void {
         Carbon::setTestNow('2026-06-19 15:00:00');
 
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
-        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 12:00:00')])->save();
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
-            ->assertSee('Portal identity')
-            ->assertSee('Identity and contact details can only be set at creation')
-            ->assertDontSee('Edit phone')
-            ->assertSet('canEditPhone', false);
-
-        Carbon::setTestNow();
-    });
-
-    it('allows phone edit within the 2-hour grace window', function (): void {
-        Carbon::setTestNow('2026-06-19 12:00:00');
-
-        $user = physioTherapistWithProfile();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 11:00:00')])->save();
         $patientUser = $patient->user;
+        $patientUser->forceFill([
+            'phone' => null,
+            'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
+        ])->save();
 
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->assertSet('canEditPhone', true)
-            ->assertSee('Edit phone')
             ->set('profileForm_phone', '+96171234567')
-            ->call('savePhone')
+            ->call('savePortalIdentity')
             ->assertHasNoErrors();
 
         expect($patientUser->fresh()->phone)->toBe('+96171234567');
@@ -230,49 +319,58 @@ describe('Physio PatientProfile — creation-time identity lock', function (): v
         Carbon::setTestNow();
     });
 
-    it('locks phone after the grace window expires', function (): void {
+    it('allows saving a blank phone on an unclaimed account regardless of patient created_at', function (): void {
         Carbon::setTestNow('2026-06-19 15:00:00');
 
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
         $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 12:00:00')])->save();
+        $patientUser = $patient->user;
+        $patientUser->forceFill([
+            'phone' => null,
+            'account_claimed_at' => null,
+        ])->save();
 
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->assertSet('canEditPhone', false)
-            ->assertSet('isPhoneGraceExpired', true)
-            ->assertSee('Phone number can only be edited within 2 hours of patient creation');
+            ->set('profileForm_phone', '+96171234567')
+            ->call('savePortalIdentity')
+            ->assertHasNoErrors();
+
+        expect($patientUser->fresh()->phone)->toBe('+96171234567');
 
         Carbon::setTestNow();
     });
 
-    it('forbids phone saves after the grace window', function (): void {
-        Carbon::setTestNow('2026-06-19 15:00:00');
-
+    it('returns forbidden when saving a field that became locked after render', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
-        $patient->forceFill(['created_at' => Carbon::parse('2026-06-19 12:00:00')])->save();
-        $originalPhone = $patient->user->phone;
+        $patient->user->forceFill([
+            'blood_type' => null,
+            'account_claimed_at' => null,
+        ])->save();
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
-            ->set('profileForm_phone', '+96179999999')
-            ->call('savePhone')
-            ->assertForbidden();
+            ->set('form_blood_type', 'A+');
 
-        expect($patient->user->fresh()->phone)->toBe($originalPhone);
+        $patient->user->forceFill(['blood_type' => 'B+'])->save();
 
-        Carbon::setTestNow();
+        $component->call('savePortalIdentity')->assertForbidden();
+
+        expect($patient->user->fresh()->blood_type)->toBe('B+');
     });
 
-    it('allows emergency contact updates regardless of portal status', function (): void {
+    it('allows emergency contact updates regardless of portal claim status', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
-        $patient->user->forceFill(['account_activated' => true])->save();
+        $patient->user->forceFill([
+            'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
+        ])->save();
 
         $this->actingAs($user);
 
@@ -300,5 +398,42 @@ describe('Physio PatientProfile — creation-time identity lock', function (): v
 
         expect($patient->fresh()->profession)->toBe('Architect')
             ->and($patientUser->fresh()->first_name)->toBe($patientUser->first_name);
+    });
+});
+
+describe('Physio PatientProfile — reports file access status', function (): void {
+    it('shows declined files access status and a resend button when the patient has claimed their account', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill([
+            'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Declined->value,
+        ])->save();
+        $patient->user->forceFill(['account_claimed_at' => now()])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSee('Files access: Declined')
+            ->assertSee('Resend access request')
+            ->call('resendReportsAccessRequest')
+            ->assertSee('Files access: Pending');
+
+        expect($patient->fresh()->reports_access_status)->toBe(\App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending);
+    });
+
+    it('shows accepted files access status without a resend button when approved', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->forceFill([
+            'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved->value,
+        ])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSee('Files access: Accepted')
+            ->assertDontSee('Resend access request');
     });
 });

@@ -22,43 +22,28 @@
 
     <div
         x-data="{
-            disableModalOpen: @entangle('showDisableModal'),
-            disableSubmitting: false,
-            enableSubmitting: false,
+            removeGuardianModalOpen: @entangle('showRemoveGuardianModal'),
+            removeGuardianSubmitting: false,
             saveIdentitySubmitting: false,
-            portalSubmitting: false,
-            resendSubmitting: false,
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
             },
-            openDisableModal() { this.disableModalOpen = true; },
-            closeDisableModal() {
-                if (this.disableSubmitting) return;
-                this.disableModalOpen = false;
+            closeRemoveGuardianModal() {
+                if (this.removeGuardianSubmitting) return;
+                this.removeGuardianModalOpen = false;
+                $wire.cancelRemoveGuardianRelationship();
             },
-            confirmDisable() {
-                if (this.disableSubmitting) return;
-                this.disableSubmitting = true;
-                $wire.disableAccount().finally(() => { this.disableSubmitting = false; });
-            },
-            triggerEnable() {
-                if (this.enableSubmitting) return;
-                this.enableSubmitting = true;
-                $wire.enableAccount().finally(() => { this.enableSubmitting = false; });
-            },
-            triggerPortalEnable() {
-                if (this.portalSubmitting) return;
-                this.portalSubmitting = true;
-                $wire.enablePortalAccess().finally(() => { this.portalSubmitting = false; });
-            },
-            triggerResend() {
-                if (this.resendSubmitting) return;
-                this.resendSubmitting = true;
-                $wire.resendActivation().finally(() => { this.resendSubmitting = false; });
+            async confirmRemoveGuardian() {
+                if (this.removeGuardianSubmitting) return;
+                this.removeGuardianSubmitting = true;
+                try {
+                    await $wire.confirmRemoveGuardianRelationship();
+                } finally {
+                    this.removeGuardianSubmitting = false;
+                }
             },
         }"
-        x-on:close-disable-patient-modal.window="disableModalOpen = false; disableSubmitting = false;"
-        x-effect="document.body.style.overflow = disableModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = removeGuardianModalOpen ? 'hidden' : ''"
     >
         <div class="admin-page-shell">
             <div class="admin-page-shell__card patient-detail">
@@ -104,27 +89,16 @@
                             </div>
 
                             <div class="patient-detail__header-actions">
-                                @if (! empty($patient['is_active']))
-                                    <button
-                                        type="button"
-                                        class="patient-detail__btn patient-detail__btn--danger"
-                                        x-on:click="openDisableModal()"
-                                        x-bind:disabled="disableSubmitting"
-                                    >
-                                        <span x-show="! disableSubmitting">Disable account</span>
-                                        <span x-show="disableSubmitting" x-cloak>Disabling…</span>
-                                    </button>
-                                @else
-                                    <button
-                                        type="button"
-                                        class="patient-detail__btn patient-detail__btn--secondary"
-                                        x-on:click="triggerEnable()"
-                                        x-bind:disabled="enableSubmitting"
-                                    >
-                                        <span x-show="! enableSubmitting">Enable account</span>
-                                        <span x-show="enableSubmitting" x-cloak>Enabling…</span>
-                                    </button>
-                                @endif
+                                <div class="patient-detail__account-toggle">
+                                    <span class="patient-detail__account-toggle-label">Account active</span>
+                                    <x-therapist-active-toggle
+                                        :is-active="$this->isAccountActive"
+                                        wire:click="togglePatientActive"
+                                        wire-target="togglePatientActive"
+                                        activate-label="Activate patient account"
+                                        deactivate-label="Deactivate patient account"
+                                    />
+                                </div>
                                 @if ($contextPatient?->therapist !== null)
                                     <a
                                         href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->id)]) }}"
@@ -147,7 +121,7 @@
                             <header class="patient-detail__card-head patient-detail__card-head--split">
                                 <div>
                                     <h2 class="patient-detail__card-title">Identity &amp; contact</h2>
-                                    <p class="patient-detail__card-hint">Identity fields are editable. Clinical data belongs to the therapist record.</p>
+                                    <p class="patient-detail__card-hint">Admins can update all portal identity fields. Clinical data belongs to the therapist record.</p>
                                 </div>
                                 @if (! $this->editingIdentity)
                                     <button type="button" class="patient-detail__edit-btn" wire:click="startEditIdentity">Edit</button>
@@ -197,8 +171,46 @@
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">
                                         <label for="edit-nationality" class="patient-detail__kv-label">Nationality</label>
-                                        <input id="edit-nationality" type="text" wire:model="editNationality" class="patient-detail__input @error('editNationality') is-invalid @enderror" />
+                                        <select id="edit-nationality" wire:model.live="editNationality" class="patient-detail__input @error('editNationality') is-invalid @enderror">
+                                            <option value="">— Select —</option>
+                                            @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
+                                                <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
+                                            @endforeach
+                                            <option value="Other">Other</option>
+                                        </select>
                                         @error('editNationality')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                        @if ($editNationality === 'Other')
+                                            <input
+                                                id="edit-nationality-other"
+                                                type="text"
+                                                wire:model="editNationalityOther"
+                                                placeholder="Specify nationality"
+                                                class="patient-detail__input @error('editNationalityOther') is-invalid @enderror"
+                                                style="margin-top: 0.5rem;"
+                                            />
+                                            @error('editNationalityOther')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                        @endif
+                                    </div>
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-blood-type" class="patient-detail__kv-label">Blood type</label>
+                                        <select id="edit-blood-type" wire:model="editBloodType" class="patient-detail__input @error('editBloodType') is-invalid @enderror">
+                                            <option value="">— Select —</option>
+                                            @foreach (\App\Domains\Patients\Enums\BloodType::cases() as $bloodTypeOption)
+                                                <option value="{{ $bloodTypeOption->value }}">{{ $bloodTypeOption->value }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('editBloodType')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                                        <label for="edit-address" class="patient-detail__kv-label">Address</label>
+                                        <textarea
+                                            id="edit-address"
+                                            wire:model="editAddress"
+                                            rows="3"
+                                            placeholder="Town · District · Street · Building · Floor"
+                                            class="patient-detail__input @error('editAddress') is-invalid @enderror"
+                                        ></textarea>
+                                        @error('editAddress')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                 </div>
                                 <div class="patient-detail__edit-actions">
@@ -221,6 +233,10 @@
                                                 —
                                             @endif
                                         </dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Middle name</dt>
+                                        <dd class="patient-detail__kv-value">{{ $user?->middle_name ?? '—' }}</dd>
                                     </div>
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Date of birth</dt>
@@ -250,11 +266,30 @@
                                     </div>
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Nationality</dt>
-                                        <dd class="patient-detail__kv-value">{{ $patient['nationality'] ?? '—' }}</dd>
+                                        <dd class="patient-detail__kv-value">{{ \App\Domains\Patients\Enums\NationalityPreset::displayFor($user?->nationality) ?? '—' }}</dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Blood type</dt>
+                                        <dd class="patient-detail__kv-value">{{ $user?->blood_type ?? '—' }}</dd>
+                                    </div>
+                                    <div class="patient-detail__kv patient-detail__kv--full">
+                                        <dt class="patient-detail__kv-label">Address</dt>
+                                        <dd class="patient-detail__kv-value">{{ $user?->address ?? '—' }}</dd>
                                     </div>
                                 </dl>
                             @endif
                         </article>
+
+                        @if (($guardianLinks ?? collect())->isNotEmpty())
+                            <article class="patient-detail__card patient-detail__card--guardian">
+                                @include('filament.shared.patient-guardian-details-section', [
+                                    'guardianLinks' => $guardianLinks,
+                                    'wrapperClass' => 'patient-detail__guardian-details',
+                                    'allowRemove' => true,
+                                    'patientPhone' => trim((string) ($patient['phone'] ?? '')),
+                                ])
+                            </article>
+                        @endif
 
                         <article class="patient-detail__card" id="assigned-therapists">
                             <header class="patient-detail__card-head">
@@ -355,9 +390,9 @@
                                 <div class="patient-detail__kv-row">
                                     <dt class="patient-detail__kv-label">Portal access</dt>
                                     <dd class="patient-detail__kv-value">
-                                        @if ($account['account_activated'])
+                                        @if ($account['has_claimed_account'])
                                             <span class="admin-dashboard__badge admin-dashboard__badge--success">Active</span>
-                                        @elseif ($account['portal_enabled_at'] !== null)
+                                        @elseif ($account['portal_pending'] ?? false)
                                             <span class="admin-dashboard__badge admin-dashboard__badge--warning">Activation pending</span>
                                         @else
                                             <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Not activated</span>
@@ -374,102 +409,37 @@
                                 </div>
                             </dl>
 
-                            <div class="patient-detail__account-actions">
-                                @if (! empty($patient['is_active']))
-                                    <button
-                                        type="button"
-                                        class="patient-detail__btn patient-detail__btn--danger patient-detail__btn--block"
-                                        x-on:click="openDisableModal()"
-                                        x-bind:disabled="disableSubmitting"
-                                    >
-                                        <span x-show="! disableSubmitting">Disable account</span>
-                                        <span x-show="disableSubmitting" x-cloak>Disabling…</span>
-                                    </button>
-                                @else
-                                    <button
-                                        type="button"
-                                        class="patient-detail__btn patient-detail__btn--secondary patient-detail__btn--block"
-                                        x-on:click="triggerEnable()"
-                                        x-bind:disabled="enableSubmitting"
-                                    >
-                                        <span x-show="! enableSubmitting">Enable account</span>
-                                        <span x-show="enableSubmitting" x-cloak>Enabling…</span>
-                                    </button>
-                                @endif
-                                {{-- ── Portal Access actions ─────────────────────────── --}}
-                                @if (! $account['account_activated'])
-                                    @if (! $account['has_phone'])
-                                        <p class="patient-detail__portal-notice">
-                                            No phone on file — add a guardian or phone number to enable portal access.
-                                        </p>
-                                    @elseif ($account['portal_enabled_at'] === null)
-                                        {{-- Enable for the first time --}}
-                                        <button
-                                            type="button"
-                                            class="patient-detail__btn patient-detail__btn--primary patient-detail__btn--block"
-                                            x-bind:disabled="portalSubmitting"
-                                            x-on:click="triggerPortalEnable()"
-                                        >
-                                            <span x-show="! portalSubmitting">Enable Portal Access</span>
-                                            <span x-show="portalSubmitting" x-cloak>Sending SMS…</span>
-                                        </button>
-                                    @else
-                                        {{-- Re-send activation --}}
-                                        <button
-                                            type="button"
-                                            class="patient-detail__btn patient-detail__btn--secondary patient-detail__btn--block"
-                                            x-bind:disabled="resendSubmitting"
-                                            x-on:click="triggerResend()"
-                                        >
-                                            <span x-show="! resendSubmitting">Re-send Activation</span>
-                                            <span x-show="resendSubmitting" x-cloak>Sending…</span>
-                                        </button>
-                                        @if ($this->portalRateLimitError !== '')
-                                            <p class="patient-detail__field-error" style="margin-top:6px;">
-                                                {{ $this->portalRateLimitError }}
-                                            </p>
-                                        @endif
-                                    @endif
-                                @endif
-                            </div>
+                            @include('filament.shared.patient-portal-activation-section', [
+                                'wrapperClass' => 'patient-detail__portal-activation',
+                            ])
                         </article>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- ─── Disable account confirmation modal ──────────────────── --}}
-        {{-- Always-in-DOM. Alpine drives `.is-open` and `.tm-overlay`
-             CSS handles display:none / display:flex (no x-show needed —
-             mirrors components/confirm-modal.blade.php). Teleport keeps
-             it centered above Filament's chrome. wire:confirm is forbidden
-             — see theralink-form-modal-pattern. --}}
         <template x-teleport="body">
             <div
                 class="tm-overlay"
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="disable-patient-modal-title"
-                x-bind:class="{ 'is-open': disableModalOpen }"
-                x-on:click.self="closeDisableModal()"
-                x-on:keydown.escape.window="disableModalOpen && closeDisableModal()"
+                aria-labelledby="remove-guardian-modal-title"
+                x-bind:class="{ 'is-open': removeGuardianModalOpen }"
+                x-on:click.self="closeRemoveGuardianModal()"
+                x-on:keydown.escape.window="removeGuardianModalOpen && closeRemoveGuardianModal()"
                 x-cloak
             >
-                <div class="tm-modal tm-modal--confirm" x-on:click.stop>
+                <div class="tm-modal tm-modal--confirm" wire:click.stop x-on:click.stop>
                     <div class="tm-modal__header">
                         <div>
-                            <h2 id="disable-patient-modal-title" class="tm-modal__title">
-                                Disable account
-                            </h2>
-                            <p class="tm-modal__subtitle">
-                                This change can be reverted by an admin.
-                            </p>
+                            <h2 id="remove-guardian-modal-title" class="tm-modal__title">Remove guardian?</h2>
+                            <p class="tm-modal__subtitle">This guardian will lose portal access to this patient. Clinical records are not affected.</p>
                         </div>
                         <button
                             type="button"
                             class="tm-modal__close"
-                            x-on:click="closeDisableModal()"
-                            x-bind:disabled="disableSubmitting"
+                            x-bind:disabled="removeGuardianSubmitting"
+                            x-on:click="closeRemoveGuardianModal()"
                             aria-label="Close"
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -478,34 +448,23 @@
                         </button>
                     </div>
 
-                    <div class="tm-confirm-body">
-                        <p class="tm-confirm-text">
-                            Disabling this account will prevent
-                            <strong class="tm-confirm-name">{{ $patient['name'] ?? 'this patient' }}</strong>
-                            from accessing the patient portal (Phase 2).
-                        </p>
-                        <p class="tm-confirm-hint">
-                            The therapist&rsquo;s records and sessions are not affected.
-                        </p>
-                    </div>
-
                     <div class="tm-footer tm-footer--confirm">
                         <button
                             type="button"
                             class="tm-btn tm-btn--cancel"
-                            x-bind:disabled="disableSubmitting"
-                            x-on:click="closeDisableModal()"
+                            x-bind:disabled="removeGuardianSubmitting"
+                            x-on:click="closeRemoveGuardianModal()"
                         >
                             Cancel
                         </button>
                         <button
                             type="button"
                             class="tm-btn tm-btn--danger"
-                            x-bind:disabled="disableSubmitting"
-                            x-on:click="confirmDisable()"
+                            x-bind:disabled="removeGuardianSubmitting"
+                            x-on:click="confirmRemoveGuardian()"
                         >
-                            <span x-show="! disableSubmitting">Disable account</span>
-                            <span x-show="disableSubmitting" x-cloak>Disabling…</span>
+                            <span x-show="! removeGuardianSubmitting">Remove guardian</span>
+                            <span x-show="removeGuardianSubmitting" x-cloak>Removing…</span>
                         </button>
                     </div>
                 </div>

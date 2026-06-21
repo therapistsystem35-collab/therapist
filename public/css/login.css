@@ -264,6 +264,7 @@ body {
 }
 
 /* Button — primary blue */
+.login-btn,
 .login-button {
     position: relative;
     width: 100%;
@@ -281,20 +282,24 @@ body {
     margin-top: 20px;
 }
 
+.login-btn:hover,
 .login-button:hover {
     background: #1a6b9e;
     transform: translateY(-1px);
 }
 
+.login-btn:active,
 .login-button:active {
     transform: translateY(0);
 }
 
+.login-btn:focus,
 .login-button:focus {
     outline: none;
     box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.25);
 }
 
+.login-btn:disabled,
 .login-button:disabled {
     background: #9CA3AF;
     cursor: not-allowed;

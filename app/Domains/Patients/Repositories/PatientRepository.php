@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -266,15 +269,32 @@ class PatientRepository implements IPatientRepository
             self::PATIENT_USER_LIST_KEY,
             self::PATIENT_USER_LIST_TTL_SECONDS,
             function (): Collection {
-                $users = User::query()->whereHas('patient')->get();
+                // All patient-role accounts — includes guardian-only users
+                // created via GuardianService (role=patient, no patients
+                // row of their own). The previous whereHas('patient')
+                // scope excluded those rows; phone search still found them
+                // via userByNormalizedPhone() but name/email/DOB did not.
+                $users = User::query()
+                    ->where('role', UserRole::Patient)
+                    ->get();
 
-                if ($users->isEmpty()) {
-                    $userIds = DB::table('patients')
-                        ->whereNull('deleted_at')
-                        ->distinct()
-                        ->pluck('user_id');
+                $existingIds = $users->pluck('id');
 
-                    $users = User::query()->whereIn('id', $userIds)->get();
+                // Legacy fallback: users referenced by a non-deleted
+                // patients row but missing the patient role assignment.
+                $orphanUserIds = DB::table('patients')
+                    ->whereNull('deleted_at')
+                    ->when(
+                        $existingIds->isNotEmpty(),
+                        fn ($query) => $query->whereNotIn('user_id', $existingIds),
+                    )
+                    ->distinct()
+                    ->pluck('user_id');
+
+                if ($orphanUserIds->isNotEmpty()) {
+                    $users = $users->merge(
+                        User::query()->whereIn('id', $orphanUserIds)->get(),
+                    );
                 }
 
                 return $users;
@@ -469,10 +489,15 @@ class PatientRepository implements IPatientRepository
 
     public function hasClinicalData(int $patientId): bool
     {
+        return ! $this->describeRelationshipClinicalData($patientId)->isEmpty();
+    }
+
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
+    {
         $patient = Patient::query()->find($patientId);
 
         if ($patient === null) {
-            return false;
+            return new RelationshipClinicalDataCounts;
         }
 
         $therapistUserId = (int) TherapistProfile::query()
@@ -480,20 +505,56 @@ class PatientRepository implements IPatientRepository
             ->value('user_id');
 
         if ($therapistUserId === 0) {
-            return false;
+            return new RelationshipClinicalDataCounts;
         }
 
         $injuryQuery = Injury::query()
             ->where('user_id', $patient->user_id)
             ->where('therapist_id', $therapistUserId);
 
-        $hasCases = (clone $injuryQuery)->exists();
+        $caseCount = (clone $injuryQuery)->count();
 
-        $hasSessions = WorkoutSession::query()
+        $sessionCount = WorkoutSession::query()
             ->whereIn('injury_id', (clone $injuryQuery)->select('id'))
-            ->exists();
+            ->count();
 
-        return $hasCases || $hasSessions;
+        $appointmentCount = AppointmentSchedule::query()
+            ->where('patient_id', $patient->id)
+            ->count();
+
+        $formEntryCount = FormEntry::query()
+            ->where('patient_user_id', $patient->user_id)
+            ->where('therapist_id', $therapistUserId)
+            ->count();
+
+        return new RelationshipClinicalDataCounts(
+            cases: $caseCount,
+            sessions: $sessionCount,
+            appointments: $appointmentCount,
+            formEntries: $formEntryCount,
+        );
+    }
+
+    public function userHasAnyRelationshipClinicalData(int $userId): bool
+    {
+        $patientIds = Patient::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->pluck('id');
+
+        foreach ($patientIds as $patientId) {
+            if ($this->hasClinicalData((int) $patientId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function userHasActivePatientLinks(int $userId): bool
+    {
+        return Patient::query()
+            ->where('user_id', $userId)
+            ->exists();
     }
 
     private function resolveTherapistProfileId(int $therapistUserId): int

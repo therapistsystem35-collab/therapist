@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Interface\Services;
 
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Users\Models\User;
 use Illuminate\Pagination\Cursor;
@@ -27,9 +28,9 @@ interface IAdminPatientService
 
     public function setActiveStatus(int $patientId, bool $active): void;
 
-    public function deletePatient(int $userId): void;
+    public function unlinkPatientRelationship(int $patientId, int $adminUserId): void;
 
-    public function hasClinicalData(int $userId): bool;
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts;
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void;
 

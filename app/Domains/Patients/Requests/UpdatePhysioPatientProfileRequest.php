@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
+use App\Domains\Patients\Enums\BloodType;
+use App\Domains\Patients\Enums\NationalityPreset;
 use Illuminate\Validation\Rule;
 
 final class UpdatePhysioPatientProfileRequest
@@ -13,7 +15,7 @@ final class UpdatePhysioPatientProfileRequest
      *
      * @return array<string, array<int, mixed>>
      */
-    public static function userIdentityRules(): array
+    public static function userIdentityRules(bool $phoneRequired = true): array
     {
         return array_merge(
             [
@@ -21,7 +23,7 @@ final class UpdatePhysioPatientProfileRequest
                 'profileForm.middle_name' => ['nullable', 'string', 'max:100'],
                 'profileForm.last_name' => ['required', 'string', 'max:100'],
             ],
-            self::personalRules(),
+            self::personalRules($phoneRequired),
             self::portalPatientIdentityRules(),
         );
     }
@@ -35,10 +37,10 @@ final class UpdatePhysioPatientProfileRequest
     public static function portalPatientIdentityRules(): array
     {
         return [
-            'profileForm.nationality' => ['nullable', 'string', Rule::in(['L', 'Syr', 'Pal', 'Other'])],
+            'profileForm.nationality' => ['nullable', 'string', Rule::in(NationalityPreset::formSelectValues())],
             'profileForm.nationality_other' => ['nullable', 'string', 'max:255', 'required_if:profileForm.nationality,Other'],
             'profileForm.address' => ['nullable', 'string', 'max:500'],
-            'form_blood_type' => ['nullable', 'string', 'max:20'],
+            'form_blood_type' => ['nullable', 'string', Rule::in(BloodType::values())],
         ];
     }
 
@@ -64,9 +66,9 @@ final class UpdatePhysioPatientProfileRequest
     public static function patientPortalContactRules(): array
     {
         return [
-            'nationality' => ['nullable', 'string', Rule::in(['L', 'Syr', 'Pal', 'Other'])],
+            'nationality' => ['nullable', 'string', Rule::in(NationalityPreset::formSelectValues())],
             'nationalityOther' => ['nullable', 'string', 'max:255', 'required_if:nationality,Other'],
-            'bloodType' => ['nullable', 'string', 'max:20'],
+            'bloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
             'address' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -87,12 +89,16 @@ final class UpdatePhysioPatientProfileRequest
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function personalRules(): array
+    public static function personalRules(bool $phoneRequired = true): array
     {
+        $phoneRules = $phoneRequired
+            ? ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/']
+            : ['nullable', 'string', 'regex:/^\+961[0-9]{6,10}$/'];
+
         return [
             'profileForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'profileForm.gender' => ['required', 'string', 'in:male,female'],
-            'profileForm.phone' => ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/'],
+            'profileForm.phone' => $phoneRules,
         ];
     }
 
@@ -106,14 +112,14 @@ final class UpdatePhysioPatientProfileRequest
      *                                            no validation should run on it.
      * @return array<string, array<int, mixed>>
      */
-    public static function patientInfoRules(int $patientId, ?int $emailEditableForUserId = null): array
+    public static function patientInfoRules(int $patientId, ?int $emailEditableForUserId = null, bool $phoneRequired = true): array
     {
         $rules = array_merge(
             self::identityRules($patientId),
-            self::personalRules(),
+            self::personalRules($phoneRequired),
             [
                 'profileForm.mother_name' => ['nullable', 'string', 'max:255'],
-                'profileForm.nationality' => ['nullable', 'string', Rule::in(['L', 'Syr', 'Pal', 'Other'])],
+                'profileForm.nationality' => ['nullable', 'string', Rule::in(NationalityPreset::formSelectValues())],
                 'profileForm.nationality_other' => ['nullable', 'string', 'max:255', 'required_if:profileForm.nationality,Other'],
                 'profileForm.address' => ['nullable', 'string', 'max:500'],
                 'profileForm.profession' => ['nullable', 'string', 'max:255'],
@@ -209,10 +215,10 @@ final class UpdatePhysioPatientProfileRequest
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(int $patientId, ?int $emailEditableForUserId = null): array
+    public static function rules(int $patientId, ?int $emailEditableForUserId = null, bool $phoneRequired = true): array
     {
         return array_merge(
-            self::patientInfoRules($patientId, $emailEditableForUserId),
+            self::patientInfoRules($patientId, $emailEditableForUserId, $phoneRequired),
             self::referralRules(),
             self::clinicalNoteRules(),
         );

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set your password — TheraLink</title>
+    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <header class="login-card__header">
+                <div class="login-card__logo-wrap">
+                    <img
+                        src="{{ asset('Images/Logo.png') }}"
+                        alt="TheraLink Logo"
+                        class="login-card__logo"
+                        loading="eager"
+                    >
+                </div>
+                <p class="login-card__tagline">Patient Portal</p>
+                <p class="login-card__context">Create a password to activate your account</p>
+            </header>
+
+            @if ($errors->any())
+                <div class="login-error">{{ $errors->first() }}</div>
+            @endif
+
+            <form class="login-form" action="{{ url('/activate/'.$token) }}" method="POST">
+                @csrf
+
+                <div class="form-group">
+                    <label class="form-label" for="password">New password</label>
+                    <div class="form-input-wrap form-input-wrap--password">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="form-input @error('password') form-input--error @enderror"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+                    @error('password')
+                        <span class="form-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password_confirmation">Confirm password</label>
+                    <div class="form-input-wrap form-input-wrap--password">
+                        <input
+                            type="password"
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            class="form-input"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <button type="submit" class="login-btn">Set password &amp; continue</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

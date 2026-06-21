@@ -1,0 +1,295 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Automation\DTO\SmsMessageData;
+use App\Domains\Automation\Interface\Channels\ISmsChannel;
+use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
+use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
+use App\Domains\Patients\Interface\Services\IPatientIdentityService;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\PatientDetail;
+use App\Filament\Patient\Pages\Reports;
+use App\Filament\Patient\Pages\Profile;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
+
+function phaseEPhysioTherapist(): array
+{
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    return ['therapistUser' => $user, 'profile' => $profile];
+}
+
+function phaseECaptureSms(): \stdClass
+{
+    $state = new \stdClass;
+    $state->url = null;
+    $state->count = 0;
+
+    test()->instance(ISmsChannel::class, new class ($state) implements ISmsChannel {
+        public function __construct(private \stdClass $state) {}
+
+        public function send(SmsMessageData $data): void
+        {
+            $this->state->count++;
+            if (preg_match('#(https?://[^\s]+/activate/[A-Za-z0-9]+)#', $data->body, $matches) === 1) {
+                $this->state->url = $matches[1];
+            }
+        }
+    });
+
+    return $state;
+}
+
+function phaseECreateGuardianManagedChild(): array
+{
+    ['therapistUser' => $therapistUser, 'profile' => $profile] = phaseEPhysioTherapist();
+
+    $patient = app(IPatientService::class)->createForTherapist(
+        therapistCreatePatientData((int) $therapistUser->id, guardianPatientData((int) $therapistUser->id, [
+            'phone' => null,
+            'guardianFirstName' => 'Rana',
+            'guardianLastName' => 'Haddad',
+            'guardianPhone' => '+96178111111',
+        ])),
+        (int) $profile->id,
+    );
+
+    $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+    $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
+
+    return [
+        'patient' => $patient->fresh(['user']),
+        'guardianUser' => $guardianUser,
+        'guardianLink' => $guardianLink,
+        'therapistUser' => $therapistUser,
+    ];
+}
+
+function phaseEHandoffPhoneViaProfile(User $therapistUser, $patient, string $phone, bool $confirm = true): void
+{
+    $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->actingAs($therapistUser)
+        ->test(PatientProfile::class)
+        ->set('profileForm_phone', $phone)
+        ->call('savePortalIdentity');
+
+    if ($confirm) {
+        $component->call('confirmGuardianHandoffSave');
+    }
+
+    auth()->logout();
+}
+
+describe('Phase E — therapist phone handoff confirmation', function (): void {
+    it('allows saving other portal identity fields without a patient phone when guardian-managed', function (): void {
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->actingAs($therapistUser)
+            ->test(PatientProfile::class)
+            ->set('profileForm_middle_name', 'Karim')
+            ->call('savePortalIdentity')
+            ->assertHasNoErrors();
+
+        expect($patient->user?->fresh()->middle_name)->toBe('Karim')
+            ->and($patient->user?->phone)->toBeNull();
+    });
+
+    it('requires confirmation before saving a blank phone on a guardian-managed child', function (): void {
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->actingAs($therapistUser)
+            ->test(PatientProfile::class)
+            ->set('profileForm_phone', '+96171234567')
+            ->call('savePortalIdentity')
+            ->assertSet('showGuardianHandoffConfirmModal', true);
+
+        expect($patient->user?->fresh()->phone)->toBeNull()
+            ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
+    });
+
+    it('does nothing on cancel — no phone saved, no SMS, guardian relationship intact', function (): void {
+        $smsCapture = phaseECaptureSms();
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->actingAs($therapistUser)
+            ->test(PatientProfile::class)
+            ->set('profileForm_phone', '+96171234567')
+            ->call('savePortalIdentity')
+            ->assertSet('showGuardianHandoffConfirmModal', true)
+            ->call('cancelGuardianHandoffSave')
+            ->assertSet('showGuardianHandoffConfirmModal', false);
+
+        expect($patient->user?->fresh()->phone)->toBeNull()
+            ->and($smsCapture->count)->toBe(1)
+            ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
+    });
+
+    it('on confirm saves phone, sends SMS, and keeps guardian relationship intact', function (): void {
+        $smsCapture = phaseECaptureSms();
+        ['patient' => $patient, 'therapistUser' => $therapistUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
+
+        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+
+        $patient->user?->refresh();
+
+        expect($patient->user?->phone)->toBe('+96171234567')
+            ->and($smsCapture->url)->not->toBeNull()
+            ->and($smsCapture->url)->toContain('/activate/')
+            ->and(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeTrue()
+            ->and(AccountActivationToken::query()->where('user_id', $patient->user_id)->exists())->toBeTrue();
+    });
+
+    it('allows therapist to re-edit phone before the child claims — no time lock', function (): void {
+        $smsCapture = phaseECaptureSms();
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+
+        Carbon::setTestNow(now()->addDays(3));
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->actingAs($therapistUser)
+            ->test(PatientProfile::class)
+            ->set('profileForm_phone', '+96179876543')
+            ->call('savePortalIdentity')
+            ->assertSet('showGuardianHandoffConfirmModal', false)
+            ->assertHasNoErrors();
+
+        expect($patient->user?->fresh()->phone)->toBe('+96179876543')
+            ->and($smsCapture->count)->toBe(2);
+
+        Carbon::setTestNow();
+    });
+});
+
+describe('Phase E — guardian removal on child claim', function (): void {
+    it('removes guardian_patients, audits, and drops child from guardian visiblePatients on first login', function (): void {
+        $smsCapture = phaseECaptureSms();
+        ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+
+        $token = (string) str($smsCapture->url)->afterLast('/activate/');
+
+        test()->post('/activate/'.$token, [
+            'password' => 'SecurePass1!',
+            'password_confirmation' => 'SecurePass1!',
+        ])->assertRedirect('/login');
+
+        $childUser = $patient->user?->fresh();
+        expect($childUser?->phone)->toBe('+96171234567');
+
+        test()->post('/login', [
+            'email' => '+96171234567',
+            'password' => 'SecurePass1!',
+        ])->assertRedirect('/patient-dashboard');
+
+        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+            ->and(AuditLog::query()
+                ->where('action', 'patient.guardian_access_ended_on_claim')
+                ->where('entity_id', $childUser?->id)
+                ->exists()
+            )->toBeTrue();
+
+        test()->actingAs($guardianUser);
+
+        $visibleIds = Livewire::test(Reports::class)
+            ->get('visiblePatients')
+            ->pluck('id')
+            ->all();
+
+        expect($visibleIds)->not->toContain($patient->id);
+    });
+
+    it('locks phone for therapist after the child has claimed', function (): void {
+        $smsCapture = phaseECaptureSms();
+        ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
+
+        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+
+        $token = (string) str($smsCapture->url)->afterLast('/activate/');
+        test()->post('/activate/'.$token, [
+            'password' => 'SecurePass1!',
+            'password_confirmation' => 'SecurePass1!',
+        ]);
+        test()->post('/login', [
+            'email' => '+96171234567',
+            'password' => 'SecurePass1!',
+        ]);
+
+        $patient->user?->refresh();
+        expect($patient->user?->account_claimed_at)->not->toBeNull()
+            ->and(app(IPatientIdentityService::class)->canTherapistEditIdentityField($patient->user, 'phone'))->toBeFalse();
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->actingAs($therapistUser)
+            ->test(PatientProfile::class)
+            ->assertDontSeeHtml('wire:model="profileForm_phone"');
+    });
+});
+
+describe('Phase E — standalone guardian removal', function (): void {
+    it('allows a guardian to remove their own relationship', function (): void {
+        ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->call('confirmRemoveGuardianAccess');
+
+        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+            ->and(AuditLog::query()
+                ->where('action', 'patient.guardian_relationship_removed')
+                ->where('entity_id', $patient->id)
+                ->exists()
+            )->toBeTrue();
+    });
+
+    it('allows admin to remove any guardian relationship', function (): void {
+        ['patient' => $patient, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
+        $admin = User::factory()->admin()->create();
+
+        Livewire::actingAs($admin)
+            ->withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientDetail::class)
+            ->call('openRemoveGuardianModal', (int) $guardianLink->id)
+            ->call('confirmRemoveGuardianRelationship');
+
+        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+            ->and(AuditLog::query()
+                ->where('action', 'patient.guardian_relationship_removed')
+                ->where('entity_id', $patient->id)
+                ->exists()
+            )->toBeTrue();
+    });
+
+    it('forbids a guardian from removing another guardian relationship', function (): void {
+        ['patient' => $patient, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
+
+        $otherGuardian = User::factory()->patient()->create([
+            'phone' => '+96179990000',
+            'password' => Hash::make('password'),
+        ]);
+
+        expect(fn () => app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
+            guardianPatientId: (int) $guardianLink->id,
+            actorUserId: (int) $otherGuardian->id,
+        )))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+
+        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeTrue();
+    });
+});

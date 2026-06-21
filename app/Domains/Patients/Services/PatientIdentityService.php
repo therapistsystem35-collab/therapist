@@ -20,29 +20,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class PatientIdentityService implements IPatientIdentityService
 {
-    private const PHONE_GRACE_HOURS = 2;
-
     /** @var list<string> */
-    private const SHARED_IDENTITY_FIELDS = [
+    public const SHARED_IDENTITY_FIELDS = [
         'first_name',
         'last_name',
         'middle_name',
         'date_of_birth',
         'gender',
         'phone',
-        'email',
-        'nationality',
-        'blood_type',
-        'address',
-    ];
-
-    /** @var list<string> */
-    private const THERAPIST_POST_CREATION_LOCKED_FIELDS = [
-        'first_name',
-        'last_name',
-        'middle_name',
-        'date_of_birth',
-        'gender',
         'email',
         'nationality',
         'blood_type',
@@ -59,23 +44,20 @@ final class PatientIdentityService implements IPatientIdentityService
         UpdateSharedPatientIdentityData $data,
         int $actorUserId,
         string $actorRole,
-        ?int $therapistPatientRecordId = null,
     ): User {
         $user = User::query()->findOrFail($userId);
 
         $candidateUpdates = $this->buildCandidateUpdates($data, $user, $actorRole);
+        $changedFields = $this->resolveChangedFields($user, $candidateUpdates);
 
-        if ($candidateUpdates !== []) {
+        if ($changedFields !== []) {
             $this->assertActorAuthorized(
                 $user,
                 $actorUserId,
                 $actorRole,
-                $candidateUpdates,
-                $therapistPatientRecordId,
+                array_keys($changedFields),
             );
         }
-
-        $changedFields = $this->resolveChangedFields($user, $candidateUpdates);
 
         if ($changedFields === []) {
             return $user;
@@ -122,26 +104,79 @@ final class PatientIdentityService implements IPatientIdentityService
         });
     }
 
-    public function isWithinTherapistPhoneGraceWindow(Patient $patient): bool
+    public function isSharedIdentityFieldBlank(User $user, string $field): bool
     {
-        $createdAt = $patient->created_at;
-
-        if ($createdAt === null) {
+        if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
             return false;
         }
 
-        return now()->lte($createdAt->copy()->addHours(self::PHONE_GRACE_HOURS));
+        return $this->fieldIsBlank($user, $field);
+    }
+
+    public function canTherapistEditIdentityField(User $user, string $field): bool
+    {
+        if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
+            return false;
+        }
+
+        if ($this->fieldIsBlank($user, $field)) {
+            return true;
+        }
+
+        if ($field === 'phone' && $this->isGuardianHandoffPhoneEditable($user)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function requiresGuardianHandoffConfirmation(User $user, string $submittedPhone): bool
+    {
+        if ($user->hasClaimedAccount()) {
+            return false;
+        }
+
+        if (! $this->fieldIsBlank($user, 'phone')) {
+            return false;
+        }
+
+        if (trim($submittedPhone) === '') {
+            return false;
+        }
+
+        return $this->userHasGuardianLink($user);
+    }
+
+    public function shouldSendHandoffActivation(User $user): bool
+    {
+        if ($user->hasClaimedAccount()) {
+            return false;
+        }
+
+        return $this->userHasGuardianLink($user);
+    }
+
+    public function therapistIdentityFieldLockNotice(User $user, string $field): ?string
+    {
+        if ($this->canTherapistEditIdentityField($user, $field)) {
+            return null;
+        }
+
+        if (! $this->fieldIsBlank($user, $field)) {
+            return 'Already set — only the patient or an admin can change this.';
+        }
+
+        return null;
     }
 
     /**
-     * @param  array<string, mixed>  $candidateUpdates
+     * @param  list<string>  $fieldsBeingChanged
      */
     private function assertActorAuthorized(
         User $user,
         int $actorUserId,
         string $actorRole,
-        array $candidateUpdates,
-        ?int $therapistPatientRecordId,
+        array $fieldsBeingChanged,
     ): void {
         $role = UserRole::tryFrom($actorRole);
 
@@ -153,8 +188,7 @@ final class PatientIdentityService implements IPatientIdentityService
             UserRole::Therapist => $this->therapistCanUpdateFields(
                 $user,
                 $actorUserId,
-                $candidateUpdates,
-                $therapistPatientRecordId,
+                $fieldsBeingChanged,
             ),
             default => false,
         };
@@ -163,42 +197,29 @@ final class PatientIdentityService implements IPatientIdentityService
     }
 
     /**
-     * @param  array<string, mixed>  $candidateUpdates
+     * Therapist may fill blank identity fields for a linked patient.
+     *
+     * @param  list<string>  $fieldsBeingChanged
      */
     private function therapistCanUpdateFields(
         User $user,
         int $actorUserId,
-        array $candidateUpdates,
-        ?int $therapistPatientRecordId,
+        array $fieldsBeingChanged,
     ): bool {
         if (! $this->therapistLinkedToUser($actorUserId, (int) $user->id)) {
             return false;
         }
 
-        foreach (array_keys($candidateUpdates) as $field) {
-            if ($field === 'phone') {
-                if ($therapistPatientRecordId === null) {
-                    return false;
-                }
+        foreach ($fieldsBeingChanged as $field) {
+            if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
+                return false;
+            }
 
-                $patient = Patient::query()->find($therapistPatientRecordId);
-
-                if ($patient === null || (int) $patient->user_id !== (int) $user->id) {
-                    return false;
-                }
-
-                if (! $this->therapistOwnsPatientRecord($actorUserId, $patient)) {
-                    return false;
-                }
-
-                if (! $this->isWithinTherapistPhoneGraceWindow($patient)) {
-                    return false;
-                }
-
+            if ($field === 'phone' && $this->isGuardianHandoffPhoneEditable($user)) {
                 continue;
             }
 
-            if (in_array($field, self::THERAPIST_POST_CREATION_LOCKED_FIELDS, true)) {
+            if (! $this->isSharedIdentityFieldBlank($user, $field)) {
                 return false;
             }
         }
@@ -206,13 +227,15 @@ final class PatientIdentityService implements IPatientIdentityService
         return true;
     }
 
-    private function therapistOwnsPatientRecord(int $therapistUserId, Patient $patient): bool
+    private function fieldIsBlank(User $user, string $field): bool
     {
-        $therapistProfileId = (int) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
-            ->value('id');
+        $value = $user->{$field};
 
-        return $therapistProfileId > 0 && (int) $patient->therapist_id === $therapistProfileId;
+        if ($field === 'date_of_birth') {
+            return $value === null;
+        }
+
+        return $value === null || $value === '';
     }
 
     private function patientActorAuthorized(User $user, int $actorUserId): bool
@@ -224,6 +247,23 @@ final class PatientIdentityService implements IPatientIdentityService
         return GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
             ->where('guardian_patients.guardian_user_id', $actorUserId)
+            ->where('patients.user_id', $user->id)
+            ->exists();
+    }
+
+    private function isGuardianHandoffPhoneEditable(User $user): bool
+    {
+        if ($user->hasClaimedAccount()) {
+            return false;
+        }
+
+        return $this->userHasGuardianLink($user);
+    }
+
+    private function userHasGuardianLink(User $user): bool
+    {
+        return GuardianPatient::query()
+            ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
             ->where('patients.user_id', $user->id)
             ->exists();
     }

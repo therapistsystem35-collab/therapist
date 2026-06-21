@@ -224,6 +224,9 @@
                                     $detailPatientId = $firstPatient !== null
                                         ? \App\Core\Support\EncryptedId::encode((int) $firstPatient->id)
                                         : null;
+                                    $firstTherapist = $firstPatient?->therapist;
+                                    $firstTherapistUser = $firstTherapist?->user;
+                                    $therapistName = trim(($firstTherapistUser?->first_name ?? '').' '.($firstTherapistUser?->last_name ?? ''));
                                     $isActive = $user->patients->contains('is_active', true);
                                     $statusVariant = $isActive ? 'success' : 'neutral';
                                     $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
@@ -255,23 +258,17 @@
                                         </div>
                                     </td>
                                     <td class="patients-page__col-therapist">
-                                        @php $firstRecord = $user->patients->first(); @endphp
-                                        @if ($firstRecord !== null)
-                                            @php
-                                                $therapist = $firstRecord->therapist;
-                                                $therapistUser = $therapist?->user;
-                                                $therapistName = trim(($therapistUser?->first_name ?? '').' '.($therapistUser?->last_name ?? ''));
-                                            @endphp
+                                        @if ($firstPatient !== null)
                                             @if ($therapistName !== '')
                                                 <a
-                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $therapist->id)]) }}"
+                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $firstTherapist->id)]) }}"
                                                     class="patients-page__link"
                                                     target="_blank"
                                                     rel="noopener"
                                                 >
-                                                    {{ $therapistUser?->first_name }} {{ $therapistUser?->last_name }}
+                                                    {{ $firstTherapistUser?->first_name }} {{ $firstTherapistUser?->last_name }}
                                                 </a>
-                                                <p class="patients-page__sub">{{ $therapist?->type?->value ?? '—' }}</p>
+                                                <p class="patients-page__sub">{{ $firstTherapist?->type?->value ?? '—' }}</p>
                                                 @if ($user->patients->count() > 1 && $detailPatientId !== null)
                                                     <a
                                                         href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}#assigned-therapists"
@@ -322,21 +319,21 @@
                                                         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
                                                     </svg>
                                                 </a>
+                                                <button
+                                                    type="button"
+                                                    class="patients-page__action-btn patients-page__action-btn--trash"
+                                                    wire:click="openDeleteModal(@js($detailPatientId), @js($patientName), @js($therapistName), @js($user->patients->count()))"
+                                                    aria-label="Unlink from therapist"
+                                                >
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M3 6h18"/>
+                                                        <path d="M8 6V4h8v2"/>
+                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                                                        <path d="M10 11v6"/>
+                                                        <path d="M14 11v6"/>
+                                                    </svg>
+                                                </button>
                                             @endif
-                                            <button
-                                                type="button"
-                                                class="patients-page__action-btn patients-page__action-btn--trash"
-                                                wire:click="openDeleteModal(@js(\App\Core\Support\EncryptedId::encode((int) $user->id)), @js($patientName))"
-                                                aria-label="Delete patient"
-                                            >
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                    <path d="M3 6h18"/>
-                                                    <path d="M8 6V4h8v2"/>
-                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
-                                                    <path d="M10 11v6"/>
-                                                    <path d="M14 11v6"/>
-                                                </svg>
-                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -403,10 +400,10 @@
                                 @endif
                                 <button
                                     type="button"
-                                    wire:click="openDeleteModal(@js(\App\Core\Support\EncryptedId::encode((int) $user->id)), @js($patientName))"
+                                    wire:click="openDeleteModal(@js($detailPatientId), @js($patientName), @js($therapistName ?? ''), @js($user->patients->count()))"
                                     style="display:flex;align-items:center;gap:5px;padding:6px 14px;font-size:12px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#dc2626;cursor:pointer"
                                 >
-                                    <span>🗑</span> Delete
+                                    <span>🗑</span> Unlink
                                 </button>
                             </div>
                         </div>
@@ -457,12 +454,22 @@
                 <div class="tm-modal tm-modal--confirm" x-on:click.stop>
                     <div class="tm-modal__header">
                         <div>
-                            <h2 id="delete-patient-admin-title" class="tm-modal__title">Delete patient</h2>
+                            <h2 id="delete-patient-admin-title" class="tm-modal__title">Unlink from therapist</h2>
                             <p class="tm-modal__subtitle">
                                 You are about to remove
                                 <strong>{{ $deletingPatientName !== '' ? $deletingPatientName : 'this patient' }}</strong>
-                                from the system.
+                                @if ($deletingTherapistName !== '')
+                                    from <strong>{{ $deletingTherapistName }}</strong>'s patient list
+                                @else
+                                    from this therapist's patient list
+                                @endif
+                                . Their user account and clinical history are preserved unless this was their last therapist link.
                             </p>
+                            @if ($deletingRelationshipCount > 1)
+                                <p class="tm-modal__subtitle" style="margin-top:0.5rem;color:#6b7280;">
+                                    This person has {{ $deletingRelationshipCount }} therapist relationships. Only this one will be unlinked. Use patient details to manage other relationships.
+                                </p>
+                            @endif
                         </div>
                         <button type="button" class="tm-modal__close" x-on:click="closeDeleteModal()" aria-label="Close">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -493,7 +500,7 @@
                             wire:click="confirmDelete"
                             x-bind:disabled="deleteConfirmText !== 'DELETE'"
                         >
-                            Delete patient
+                            Unlink from therapist
                         </button>
                     </div>
                 </div>
@@ -514,11 +521,9 @@
                 <div class="tm-modal tm-modal--confirm" x-on:click.stop>
                     <div class="tm-modal__header">
                         <div>
-                            <h2 id="blocked-delete-patient-admin-title" class="tm-modal__title">Cannot delete patient</h2>
+                            <h2 id="blocked-delete-patient-admin-title" class="tm-modal__title">Cannot unlink patient</h2>
                             <p class="tm-modal__subtitle">
-                                This patient has clinical records (cases or sessions) on file.
-                                Deleting them would destroy medical data that may be legally
-                                required to retain.
+                                {{ $unlinkBlockedMessage !== '' ? $unlinkBlockedMessage : 'This patient has clinical records linked to this therapist relationship and cannot be removed.' }}
                             </p>
                         </div>
                         <button type="button" class="tm-modal__close" wire:click="$set('showBlockedModal', false)" aria-label="Close">

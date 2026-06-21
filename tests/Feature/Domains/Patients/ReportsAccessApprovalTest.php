@@ -89,13 +89,13 @@ describe('PatientService::createForTherapist — reports_access_status', functio
 
         $service = app(IPatientService::class);
 
-        // First relationship — creates user row with account_activated = false by default.
+        // First relationship — creates user row with account_claimed_at null by default.
         $first = $service->createForTherapist(
             makeCreatePatientData((int) $t1User->id, $patientPhone1),
         );
 
         // Simulate patient activating their portal account.
-        $first->user?->update(['account_activated' => true]);
+        $first->user?->update(['account_claimed_at' => now()]);
 
         // Second relationship to a different therapist.
         // The phone is required by the contact-presence guard; when existingUserId
@@ -127,8 +127,8 @@ describe('PatientService::createForTherapist — reports_access_status', functio
             makeCreatePatientData((int) $t1User->id, fake()->unique()->e164PhoneNumber()),
         );
 
-        // account_activated stays false (the default on creation).
-        expect($first->user?->account_activated)->toBeFalsy();
+        // account_claimed_at stays null (the default on creation).
+        expect($first->user?->account_claimed_at)->toBeNull();
 
         $phone1 = fake()->unique()->e164PhoneNumber();
         $second = $service->createForTherapist(
@@ -189,7 +189,7 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
         );
 
         // Activate the patient's account.
-        $patientUser->update(['account_activated' => true]);
+        $patientUser->update(['account_claimed_at' => now()]);
 
         // Second relationship via admin using existingUserId.
         // Phone is required by the contact-presence guard even when reusing an existing user.
@@ -224,7 +224,7 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
             makeAdminCreatePatientData(fake()->unique()->e164PhoneNumber(), (int) $profile1->id),
         );
 
-        // account_activated stays false.
+        // account_claimed_at stays null.
         $action->execute(new AdminCreatePatientData(
             phone: fake()->unique()->e164PhoneNumber(),
             firstName: 'Test',
@@ -466,7 +466,7 @@ describe('IPatientPortalService::declineReportsAccess', function (): void {
 describe('Reports page — pending-approval card UI', function (): void {
     it('shows a pending card for a pending relationship', function (): void {
         $patientUser = User::factory()->patient()->create([
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
         ['profile' => $profile] = makeTherapist();
 
@@ -479,7 +479,8 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('Pending approval')
+            ->assertSee('Approve');
     });
 
     it('does not show a pending card when status is not_applicable', function (): void {
@@ -495,12 +496,13 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertDontSee('Pending approval')
+            ->assertDontSeeHtml('wire:click="approveAccess');
     });
 
     it('approve button transitions to approved and card disappears', function (): void {
         $patientUser = User::factory()->patient()->create([
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
         ['profile' => $profile] = makeTherapist();
 
@@ -513,9 +515,11 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.')
+            ->assertSee('Pending approval')
+            ->assertSee('Approve')
             ->call('approveAccess', (int) $patient->id)
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('Access approved')
+            ->assertDontSee('Pending approval');
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -523,7 +527,7 @@ describe('Reports page — pending-approval card UI', function (): void {
 
     it('decline button transitions to declined and card disappears', function (): void {
         $patientUser = User::factory()->patient()->create([
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
         ['profile' => $profile] = makeTherapist();
 
@@ -536,9 +540,11 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.')
+            ->assertSee('Pending approval')
+            ->assertSee('Decline')
             ->call('declineAccess', (int) $patient->id)
-            ->assertDontSee('Your therapist has requested access to share reports with you.');
+            ->assertDontSee('Pending approval')
+            ->assertDontSee('Approve');
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -546,10 +552,10 @@ describe('Reports page — pending-approval card UI', function (): void {
 
     it('shows the pending card for a guardian-linked patient', function (): void {
         $patientUser = User::factory()->patient()->create([
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
         $guardianUser = User::factory()->patient()->create([
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
         ['profile' => $profile] = makeTherapist();
 
@@ -568,7 +574,8 @@ describe('Reports page — pending-approval card UI', function (): void {
         $this->actingAs($guardianUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapist has requested access to share reports with you.');
+            ->assertSee('Pending approval')
+            ->assertSee('Approve');
     });
 });
 
@@ -603,5 +610,53 @@ describe('declined status isolation', function (): void {
             ->where('id', $patient->id)
             ->value('is_active');
         expect((bool) $rawIsActive)->toBeTrue();
+    });
+});
+
+describe('IPatientPortalService::resendReportsAccessRequest', function (): void {
+    it('transitions declined → pending for a claimed patient and notifies them', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeTherapist();
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
+
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Declined->value,
+        ]);
+
+        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+            (int) $patient->id,
+            (int) $therapistUser->id,
+        );
+
+        $patient->refresh();
+
+        expect($sent)->toBeTrue()
+            ->and($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending)
+            ->and($patient->pending_since)->not->toBeNull();
+
+        expect(\App\Domains\Notifications\Models\Notification::query()
+            ->where('to_user_id', $patientUser->id)
+            ->where('type', 'reports_access_request')
+            ->exists()
+        )->toBeTrue();
+    });
+
+    it('returns false when status is not declined', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeTherapist();
+        $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
+
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+
+        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+            (int) $patient->id,
+            (int) $therapistUser->id,
+        );
+
+        expect($sent)->toBeFalse();
     });
 });

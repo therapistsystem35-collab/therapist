@@ -19,14 +19,12 @@ final class UpdateSharedPatientIdentityAction
         UpdateSharedPatientIdentityData $data,
         int $actorUserId,
         string $actorRole,
-        ?int $therapistPatientRecordId = null,
     ): User {
         return $this->patientIdentityService->updateSharedIdentity(
             $userId,
             $data,
             $actorUserId,
             $actorRole,
-            $therapistPatientRecordId,
         );
     }
 }

@@ -17,12 +17,14 @@ class AutoDeclineStalePendingReportsAccessJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public const STALE_AFTER_DAYS = 7;
+
     public function handle(): void
     {
         $stale = Patient::query()
             ->where('reports_access_status', PatientReportsAccessStatus::Pending->value)
             ->whereNotNull('pending_since')
-            ->where('pending_since', '<', now()->subHours(24))
+            ->where('pending_since', '<', now()->subDays(self::STALE_AFTER_DAYS))
             ->get();
 
         foreach ($stale as $patient) {

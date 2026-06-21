@@ -11,6 +11,32 @@
         href="{{ asset('css/filament/Patient/Pages/profile.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/profile.css')) ? filemtime(public_path('css/filament/Patient/Pages/profile.css')) : 1 }}"
         rel="stylesheet"
     >
+    <link
+        href="{{ asset('css/filament/form-modal.css') }}?v={{ file_exists(public_path('css/filament/form-modal.css')) ? filemtime(public_path('css/filament/form-modal.css')) : 1 }}"
+        rel="stylesheet"
+    >
+
+    <div
+        x-data="{
+            removeGuardianModalOpen: @entangle('showRemoveGuardianModal'),
+            removeGuardianSubmitting: false,
+            closeRemoveGuardianModal() {
+                if (this.removeGuardianSubmitting) return;
+                this.removeGuardianModalOpen = false;
+                $wire.cancelRemoveGuardianAccess();
+            },
+            async confirmRemoveGuardian() {
+                if (this.removeGuardianSubmitting) return;
+                this.removeGuardianSubmitting = true;
+                try {
+                    await $wire.confirmRemoveGuardianAccess();
+                } finally {
+                    this.removeGuardianSubmitting = false;
+                }
+            },
+        }"
+        x-effect="document.body.style.overflow = removeGuardianModalOpen ? 'hidden' : ''"
+    >
 
     @if ($isGuardian && $guardedName)
         <div class="pt-prof-guardian-banner">
@@ -175,9 +201,9 @@
                                 class="pt-input pt-input--plain @error('nationality') pt-input--error @enderror"
                             >
                                 <option value="">— Select —</option>
-                                <option value="L">L</option>
-                                <option value="Syr">Syr.</option>
-                                <option value="Pal">Pal.</option>
+                                @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
+                                    <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
+                                @endforeach
                                 <option value="Other">Other</option>
                             </select>
                             @error('nationality')<p class="pt-field-error">{{ $message }}</p>@enderror
@@ -191,8 +217,8 @@
                                 class="pt-input pt-input--plain @error('bloodType') pt-input--error @enderror"
                             >
                                 <option value="">— Select —</option>
-                                @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'] as $bt)
-                                    <option value="{{ $bt }}">{{ $bt }}</option>
+                                @foreach (\App\Domains\Patients\Enums\BloodType::cases() as $bloodTypeOption)
+                                    <option value="{{ $bloodTypeOption->value }}">{{ $bloodTypeOption->value }}</option>
                                 @endforeach
                             </select>
                             @error('bloodType')<p class="pt-field-error">{{ $message }}</p>@enderror
@@ -371,5 +397,53 @@
                 </div>
             </div>
         @endif
+
+        @if ($isGuardian && $this->currentGuardianLink)
+            <div class="pt-prof-card pt-prof-card--danger-zone">
+                <h3 class="pt-prof-danger-title">Guardian access</h3>
+                <p class="pt-prof-danger-desc">
+                    You can end your access to {{ $guardedName ?? 'this profile' }}&rsquo;s account at any time.
+                    Their records with their therapist are not affected.
+                </p>
+                <button
+                    type="button"
+                    class="pt-prof-danger-btn"
+                    x-on:click="removeGuardianModalOpen = true; $wire.openRemoveGuardianModal()"
+                >
+                    End my access to this profile
+                </button>
+            </div>
+        @endif
+    </div>
+
+    @if ($isGuardian && $this->currentGuardianLink)
+        <x-confirm-modal
+            title="End your access?"
+            :subtitle="'You will no longer be able to view or manage '.($guardedName ?? 'this profile').'\'s account.'"
+            alpine-show="removeGuardianModalOpen"
+            lock-when="removeGuardianSubmitting"
+            dialog-id="remove-guardian-modal"
+        >
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="removeGuardianSubmitting"
+                    x-on:click="closeRemoveGuardianModal()"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    x-bind:disabled="removeGuardianSubmitting"
+                    x-on:click="confirmRemoveGuardian()"
+                >
+                    <span x-show="! removeGuardianSubmitting">End access</span>
+                    <span x-show="removeGuardianSubmitting" x-cloak>Ending…</span>
+                </button>
+            </x-slot>
+        </x-confirm-modal>
+    @endif
     </div>
 </x-filament::page>

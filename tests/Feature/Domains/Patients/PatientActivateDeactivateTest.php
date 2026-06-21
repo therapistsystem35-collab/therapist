@@ -118,7 +118,7 @@ describe('LoginResponse — deactivated patient cannot log in', function (): voi
             'email' => 'active-patient@test.theralink',
             'is_active' => true,
             'password' => bcrypt('password'),
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
 
         $response = $this->post('/login', [

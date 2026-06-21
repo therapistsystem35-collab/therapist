@@ -3,25 +3,12 @@
 @endphp
 
 <x-confirm-modal
-    title="Remove patient"
-    :subtitle="$patientName.' will be removed from your patient list. This cannot be undone from this panel.'"
+    title="Remove from your list"
+    :subtitle="$patientName.' will be removed from your patient list. Their account and records with other therapists are not affected.'"
     alpine-show="deletePatientModalOpen"
     lock-when="deletePatientSubmitting"
     dialog-id="delete-patient-modal"
 >
-    @if ($patientHasClinicalData)
-        <div style="background:#fef9c3;border:1px solid #fde047;border-radius:8px;padding:12px 14px;margin-bottom:14px">
-            <div style="font-size:12px;font-weight:500;color:#854d0e;margin-bottom:4px">
-                ⚠ This patient has clinical records
-            </div>
-            <div style="font-size:12px;color:#92400e;line-height:1.6">
-                This patient has cases and/or sessions linked to your account.
-                Removing them will not delete these records from the database,
-                but you will lose access to them from your panel.
-            </div>
-        </div>
-    @endif
-
     <p class="tm-confirm-text">
         Type <strong class="tm-required">DELETE</strong> to confirm.
     </p>
@@ -55,7 +42,7 @@
             x-bind:disabled="deletePatientSubmitting || deletePatientConfirmText !== 'DELETE'"
             x-on:click="confirmDeletePatient()"
         >
-            <span x-show="! deletePatientSubmitting">Remove patient</span>
+            <span x-show="! deletePatientSubmitting">Remove from list</span>
             <span x-show="deletePatientSubmitting" x-cloak>Removing…</span>
         </button>
     </x-slot>

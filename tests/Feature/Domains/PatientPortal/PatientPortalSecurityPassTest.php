@@ -13,6 +13,8 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\System_Loggings\Models\SystemError;
@@ -20,8 +22,8 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Patient\Pages\Profile;
-use App\Filament\Patient\Pages\Dashboard;
 use App\Filament\Patient\Pages\Reports;
+use App\Filament\Patient\Pages\TherapistFiles;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -55,24 +57,27 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
 {
     ['user' => $therapistUser, 'profile' => $profile] = securityTherapist();
 
-    $plainPassword = null;
+    $activationUrl = null;
 
-    $mockChannel = new class ($plainPassword) implements ISmsChannel {
-        public function __construct(private mixed &$capturedPassword) {}
+    $mockChannel = new class ($activationUrl) implements ISmsChannel {
+        public function __construct(private mixed &$capturedUrl) {}
 
         public function send(SmsMessageData $data): void
         {
-            if (preg_match('/Password: (.+)/', $data->body, $matches) === 1) {
-                $this->capturedPassword = trim($matches[1]);
+            if (preg_match('#(https?://[^\s]+/activate/[A-Za-z0-9]+)#', $data->body, $matches) === 1) {
+                $this->capturedUrl = $matches[1];
             }
         }
     };
 
     test()->instance(ISmsChannel::class, $mockChannel);
 
+    $guardianOverrides = guardianPatientData((int) $therapistUser->id, $overrides);
+    $guardianPhone = (string) ($guardianOverrides['guardianPhone'] ?? '+96178111111');
+
     $data = therapistCreatePatientData(
         (int) $therapistUser->id,
-        guardianPatientData((int) $therapistUser->id, $overrides),
+        $guardianOverrides,
     );
 
     $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->id);
@@ -85,8 +90,18 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
         'childUser' => $patient->user,
         'guardianUser' => $guardianUser,
         'profile' => $profile,
-        'plainPassword' => $plainPassword,
+        'activationUrl' => $activationUrl,
     ];
+}
+
+function activateGuardianFromCapturedUrl(string $activationUrl, string $password = 'GuardianPass1!'): void
+{
+    $token = (string) str($activationUrl)->afterLast('/activate/');
+
+    test()->post('/activate/'.$token, [
+        'password' => $password,
+        'password_confirmation' => $password,
+    ])->assertRedirect('/login');
 }
 
 function crossGuardianScenario(): array
@@ -135,17 +150,19 @@ function crossGuardianScenario(): array
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§1 guardian-only login via /login', function (): void {
-    it('allows a guardian-only user to log in with the SMS temporary password', function (): void {
+    it('allows a guardian-only user to log in after activating via the SMS link', function (): void {
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96179998888',
         ]);
 
-        expect($context['plainPassword'])->not->toBeNull()
+        expect($context['activationUrl'])->not->toBeNull()
             ->and(Patient::query()->where('user_id', $context['guardianUser']->id)->exists())->toBeFalse();
+
+        activateGuardianFromCapturedUrl($context['activationUrl']);
 
         $response = $this->post('/login', [
             'email' => '+96179998888',
-            'password' => $context['plainPassword'],
+            'password' => 'GuardianPass1!',
         ]);
 
         $response->assertRedirect('/patient-dashboard');
@@ -157,9 +174,11 @@ describe('§1 guardian-only login via /login', function (): void {
             'guardianPhone' => '+96178887777',
         ]);
 
+        activateGuardianFromCapturedUrl($context['activationUrl']);
+
         $this->post('/login', [
             'email' => '+96178887777',
-            'password' => $context['plainPassword'],
+            'password' => 'GuardianPass1!',
         ])->assertRedirect('/patient-dashboard');
     });
 });
@@ -197,34 +216,36 @@ describe('§2 Profile savePassword operates only on auth user', function (): voi
     });
 });
 
-describe('§2 admin portal actions reject non-admin callers', function (): void {
-    it('blocks a patient from calling enablePortalAccess on PatientDetail', function (): void {
+describe('§2 admin portal activation send rejects non-admin callers', function (): void {
+    it('blocks a patient from calling sendActivationLink on PatientDetail', function (): void {
         ['patient' => $patient, 'guardianUser' => $patientUser] = createGuardianLinkedChildViaService();
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
         $this->actingAs($patientUser);
 
-        expect(fn () => app(IPatientPortalService::class)->enablePortalAccess((int) $patient->id, (int) $patientUser->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        Livewire::withQueryParams(['patient' => $encryptedId])
+            ->test(PatientDetail::class)
+            ->set('activationSendPhone', '+96171111111')
+            ->call('sendActivationLink')
+            ->assertForbidden();
     });
 
-    it('blocks a patient from calling resendActivation on PatientDetail', function (): void {
-        ['patient' => $patient, 'guardianUser' => $patientUser] = createGuardianLinkedChildViaService();
-
-        expect(fn () => app(IPatientPortalService::class)->resendActivation((int) $patient->id, (int) $patientUser->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
-    });
-
-    it('allows admin enablePortalAccess through the Livewire page', function (): void {
-        ['patient' => $patient] = createGuardianLinkedChildViaService();
+    it('allows admin sendActivationLink through the Livewire page', function (): void {
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = createGuardianLinkedChildViaService();
         $admin = User::factory()->admin()->create();
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
+        RateLimiter::clear('portal-activation:'.$guardianUser->id);
+
         $this->actingAs($admin);
+        $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
+            ->shouldReceive('sendActivationSms')
+            ->once();
 
         Livewire::withQueryParams(['patient' => $encryptedId])
             ->test(PatientDetail::class)
-            ->call('enablePortalAccess')
+            ->set('activationSendPhone', (string) $guardianUser->phone)
+            ->call('sendActivationLink')
             ->assertHasNoErrors();
     });
 });
@@ -232,8 +253,8 @@ describe('§2 admin portal actions reject non-admin callers', function (): void 
 describe('§2 GuardianService is not exposed via patient-portal HTTP', function (): void {
     it('has no patient-portal page method that invokes IGuardianService', function (): void {
         $patientPortalClasses = [
-            Dashboard::class,
             Reports::class,
+            TherapistFiles::class,
             Profile::class,
         ];
 
@@ -255,38 +276,15 @@ describe('§2 GuardianService is not exposed via patient-portal HTTP', function 
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§3 cross-guardian isolation', function (): void {
-    it('prevents Guardian A from reading Guardian B patient appointment data', function (): void {
+    it('does not dismiss care-team notices for another guardians patient relationship', function (): void {
         extract(crossGuardianScenario());
 
         $this->actingAs($guardianA);
 
-        $result = Livewire::test(Dashboard::class)
-            ->instance()
-            ->nextAppointmentForPatient((int) $patientB->id);
+        Livewire::test(Reports::class)
+            ->call('dismissCareTeamNotice', (int) $patientB->id);
 
-        expect($result)->toBeNull();
-    });
-
-    it('prevents Guardian A from selecting Guardian B patient on the dashboard', function (): void {
-        extract(crossGuardianScenario());
-
-        $this->actingAs($guardianA);
-
-        Livewire::test(Dashboard::class)
-            ->call('selectPatient', (int) $patientB->id)
-            ->assertSet('selectedPatientId', (int) $patientA->id);
-    });
-
-    it('prevents Guardian A from reading Guardian B pending countdown', function (): void {
-        extract(crossGuardianScenario());
-
-        $this->actingAs($guardianA);
-
-        $result = Livewire::test(Reports::class)
-            ->instance()
-            ->pendingCountdown($patientB->fresh());
-
-        expect($result)->toBeNull();
+        expect($patientB->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });
 
     it('prevents Guardian A from approving Guardian B patient reports access', function (): void {
@@ -318,7 +316,7 @@ describe('§3 cross-guardian isolation', function (): void {
 
         $this->actingAs($guardianA);
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(Reports::class)
             ->assertDontSee('ChildB');
     });
 });
@@ -397,9 +395,6 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $this->actingAs($patientUser);
 
-        Livewire::test(Dashboard::class)
-            ->call('selectPatient', (int) $patient->id);
-
         Livewire::test(Reports::class)
             ->call('approveAccess', (int) $patient->id);
 
@@ -414,30 +409,34 @@ describe('§4 reports-access adversarial transitions', function (): void {
 // §5 — Password & activation security
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('§5 plaintext password is never persisted to logs', function (): void {
-    it('does not write the plaintext password to system_errors during SMS dispatch', function (): void {
+describe('§5 activation tokens are never persisted to logs', function (): void {
+    it('does not write the raw activation token to system_errors during SMS dispatch', function (): void {
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96176665555',
         ]);
 
-        expect($context['plainPassword'])->not->toBeNull();
+        expect($context['activationUrl'])->not->toBeNull();
+
+        $rawToken = (string) str($context['activationUrl'])->afterLast('/activate/');
 
         $leaked = SystemError::query()
-            ->where('message_stack_trace', 'like', '%'.$context['plainPassword'].'%')
+            ->where('message_stack_trace', 'like', '%'.$rawToken.'%')
             ->exists();
 
         expect($leaked)->toBeFalse();
     });
 
-    it('does not write the plaintext password to audit_logs during SMS dispatch', function (): void {
+    it('does not write the raw activation token to audit_logs during SMS dispatch', function (): void {
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96175554444',
         ]);
 
+        $rawToken = (string) str($context['activationUrl'])->afterLast('/activate/');
+
         $leaked = AuditLog::query()
-            ->where(function ($q) use ($context): void {
-                $q->where('old_values', 'like', '%'.$context['plainPassword'].'%')
-                    ->orWhere('new_values', 'like', '%'.$context['plainPassword'].'%');
+            ->where(function ($q) use ($rawToken): void {
+                $q->where('old_values', 'like', '%'.$rawToken.'%')
+                    ->orWhere('new_values', 'like', '%'.$rawToken.'%');
             })
             ->exists();
 
@@ -446,7 +445,7 @@ describe('§5 plaintext password is never persisted to logs', function (): void 
 });
 
 describe('§5 is_temporary_password cannot be toggled from client-facing pages except password change', function (): void {
-    it('does not expose a Livewire setter on Dashboard for is_temporary_password', function (): void {
+    it('does not expose a Livewire setter on Reports for is_temporary_password', function (): void {
         $user = User::factory()->patient()->create(['is_temporary_password' => true]);
         ['profile' => $profile] = securityTherapist();
         Patient::factory()->create([
@@ -456,16 +455,18 @@ describe('§5 is_temporary_password cannot be toggled from client-facing pages e
 
         $this->actingAs($user);
 
-        Livewire::test(Dashboard::class)
-            ->call('selectPatient', (int) Patient::query()->where('user_id', $user->id)->value('id'));
+        Livewire::test(Reports::class);
 
         expect((bool) $user->fresh()->is_temporary_password)->toBeTrue();
     });
 });
 
-describe('§5 resend activation rate limit cannot be bypassed by varying patient id', function (): void {
-    it('rate limits by patient user id regardless of which patients row triggers resend', function (): void {
-        $patientUser = User::factory()->patient()->create(['account_activated' => false]);
+describe('§5 send activation rate limit cannot be bypassed by varying patient id', function (): void {
+    it('rate limits by patient user id regardless of which patients row triggers send', function (): void {
+        $patientUser = User::factory()->patient()->create([
+            'account_claimed_at' => null,
+            'phone' => '+96179999999',
+        ]);
         ['profile' => $p1] = securityTherapist();
         ['profile' => $p2] = securityTherapist();
 
@@ -481,15 +482,16 @@ describe('§5 resend activation rate limit cannot be bypassed by varying patient
         $admin = User::factory()->admin()->create();
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->times(3);
+        $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
+            ->shouldReceive('sendActivationSms')
+            ->once();
 
-        $service = app(IPatientPortalService::class);
+        $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
+        $phone = (string) $patientUser->phone;
 
-        $service->resendActivation((int) $patient1->id, (int) $admin->id);
-        $service->resendActivation((int) $patient2->id, (int) $admin->id);
-        $service->resendActivation((int) $patient1->id, (int) $admin->id);
+        $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
 
-        expect(fn () => $service->resendActivation((int) $patient2->id, (int) $admin->id))
+        expect(fn () => $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
             ->toThrow(\App\Domains\Automation\Exceptions\ActivationRateLimitException::class);
     });
 });

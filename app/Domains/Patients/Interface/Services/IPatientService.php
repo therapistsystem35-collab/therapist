@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Interface\Services;
 
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Models\Patient;
 
@@ -38,5 +39,7 @@ interface IPatientService
     public function reactivatePatient(int $patientId, int $therapistProfileId): void;
 
     public function hasClinicalData(int $patientId): bool;
+
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts;
 
 }

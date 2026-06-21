@@ -13,5 +13,5 @@ interface INotificationDispatcher
      * first linked guardian (fallback). If no phone is available on either,
      * the failure is logged to system_errors but never thrown.
      */
-    public function sendActivationSms(User $patient, string $plainTextPassword): void;
+    public function sendActivationSms(User $patient, string $activationUrl): void;
 }

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Already activated — TheraLink</title>
+    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <header class="login-card__header">
+                <div class="login-card__logo-wrap">
+                    <img
+                        src="{{ asset('Images/Logo.png') }}"
+                        alt="TheraLink Logo"
+                        class="login-card__logo"
+                        loading="eager"
+                    >
+                </div>
+                <p class="login-card__tagline">Account already activated</p>
+            </header>
+
+            <p class="login-card__context" style="text-align: center; margin-bottom: 1.5rem;">
+                You have already activated your account. Log in to continue.
+            </p>
+
+            <a href="{{ url('/login') }}" class="login-btn" style="display: block; text-align: center; text-decoration: none;">
+                Go to login
+            </a>
+        </div>
+    </div>
+</body>
+</html>

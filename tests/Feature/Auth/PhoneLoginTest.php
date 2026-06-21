@@ -11,7 +11,7 @@ describe('Phone number login', function (): void {
             'email' => null,
             'password' => bcrypt('password'),
             'is_active' => true,
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
 
         $response = $this->post('/login', [
@@ -28,7 +28,7 @@ describe('Phone number login', function (): void {
             'email' => null,
             'password' => bcrypt('password'),
             'is_active' => true,
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
 
         $response = $this->post('/login', [
@@ -44,7 +44,7 @@ describe('Phone number login', function (): void {
             'email' => 'patient@theralink.test',
             'password' => bcrypt('password'),
             'is_active' => true,
-            'account_activated' => true,
+            'account_claimed_at' => now(),
         ]);
 
         $response = $this->post('/login', [

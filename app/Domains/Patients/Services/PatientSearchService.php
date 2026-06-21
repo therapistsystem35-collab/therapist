@@ -126,17 +126,17 @@ class PatientSearchService implements IPatientSearchService
             //
             // The cached candidate set above (`allUsersWithPatients`,
             // 2 min TTL keyed by PATIENT_USER_LIST_KEY) is the fast
-            // path, but it can miss real rows in two ways:
+            // path, but it can miss real rows when:
             //
-            //   1. Cache drift — a patient row was created outside the
-            //      Add Patient flow (seeder, console script, future
-            //      backfill job) and the explicit `Cache::forget` in
+            //   1. Cache drift — a row was created outside the Add
+            //      Patient flow and the explicit `Cache::forget` in
             //      PatientService::createForTherapist did not fire.
             //   2. Normalisation drift — a stored phone has formatting
-            //      that the cached candidate's in-memory comparison
-            //      still matches correctly, but a future schema tweak
-            //      to the encrypted-cast or phone format could regress
-            //      silently. The fallback is the regression net.
+            //      that the in-memory comparison still matches, but a
+            //      future schema tweak could regress silently.
+            //   3. Role/orphan edge cases — a user_id exists on
+            //      patients but the account no longer has role=patient.
+            //      The fallback is the regression net for phone only.
             //
             // We only run this when the therapist supplied a phone
             // with ≥ MIN_PHONE_DIGITS digits — otherwise the User::all()

@@ -26,9 +26,5 @@ interface IAdminPatientRepository
 
     public function findWithIdentity(int $patientId): ?User;
 
-    public function deletePatient(int $userId): void;
-
-    public function hasClinicalData(int $userId): bool;
-
     public function updateUserIdentity(int $userId, array $data): void;
 }

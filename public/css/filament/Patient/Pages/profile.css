@@ -374,3 +374,44 @@
 .pt-eye-btn:hover {
     color: #475569;
 }
+
+.pt-prof-card--danger-zone {
+    margin-top: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.875rem;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+}
+
+.pt-prof-danger-title {
+    margin: 0 0 0.35rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #991b1b;
+}
+
+.pt-prof-danger-desc {
+    margin: 0 0 1rem;
+    font-size: 0.8125rem;
+    color: #7f1d1d;
+    line-height: 1.5;
+}
+
+.pt-prof-danger-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #fca5a5;
+    background: #fff;
+    color: #b91c1c;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.pt-prof-danger-btn:hover {
+    background: #fee2e2;
+    border-color: #f87171;
+}
