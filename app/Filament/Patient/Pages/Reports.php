@@ -10,9 +10,11 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use BackedEnum;
 use Filament\Notifications\Notification as FilamentNotification;
 use Filament\Panel;
@@ -20,6 +22,7 @@ use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Reports extends Page
 {
@@ -306,6 +309,60 @@ class Reports extends Page
         $diffDays = (int) ceil($diffSeconds / 86400);
 
         return "{$diffDays} day".($diffDays === 1 ? '' : 's').' remaining to approve';
+    }
+
+    /**
+     * @return Collection<int, Injury>
+     */
+    public function reportableCasesForPatient(Patient $patient): Collection
+    {
+        if (! app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id)) {
+            return collect();
+        }
+
+        if ($patient->reports_access_status !== PatientReportsAccessStatus::Approved) {
+            return collect();
+        }
+
+        return $patient->injuries()
+            ->where('status', 'closed')
+            ->whereNotNull('report_generated_at')
+            ->orderByDesc('end_date')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function downloadCaseReport(int $injuryId): StreamedResponse
+    {
+        $injury = Injury::query()->find($injuryId);
+        abort_unless($injury instanceof Injury, 404);
+
+        $patient = $this->visiblePatients->first(
+            fn (Patient $relationship): bool => $relationship->reports_access_status === PatientReportsAccessStatus::Approved
+                && (int) $relationship->user_id === (int) $injury->user_id
+                && (int) ($relationship->therapist?->user?->id ?? 0) === (int) $injury->therapist_id,
+        );
+
+        abort_unless(
+            $patient !== null
+            && app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id)
+            && $injury->status === 'closed'
+            && $injury->hasReport()
+            && $this->reportableCasesForPatient($patient)->contains('id', $injury->id),
+            403,
+        );
+
+        $pdf = app(RenderPatientCaseReportAction::class)->execute($injury);
+
+        app(IAuditLogService::class)->log('patient.case_report_downloaded', $injury);
+
+        $filename = 'case-report-'.$injury->id.'-'.now()->format('Y-m-d').'.pdf';
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf->output();
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function approveAccess(int $patientId): void

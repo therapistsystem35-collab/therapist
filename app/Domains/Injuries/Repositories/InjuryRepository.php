@@ -58,7 +58,7 @@ class InjuryRepository implements IInjuryRepository
      */
     public function updateCase(Injury $injury, array $attributes): Injury
     {
-        $injury->update($attributes);
+        $injury->update($this->withReportAvailabilityFlag($injury, $attributes));
 
         return $injury->fresh([
             'workoutSessions.therapist',
@@ -71,10 +71,10 @@ class InjuryRepository implements IInjuryRepository
 
     public function closeCase(Injury $injury): Injury
     {
-        $injury->update([
+        $injury->update($this->withReportAvailabilityFlag($injury, [
             'status' => 'closed',
             'end_date' => now(),
-        ]);
+        ]));
 
         return $injury->fresh([
             'workoutSessions.therapist',
@@ -83,5 +83,20 @@ class InjuryRepository implements IInjuryRepository
             'lifestyles',
             'psychologicalRecords',
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function withReportAvailabilityFlag(Injury $injury, array $attributes): array
+    {
+        $newStatus = $attributes['status'] ?? $injury->status;
+
+        if ($newStatus === 'closed' && $injury->report_generated_at === null) {
+            $attributes['report_generated_at'] = now();
+        }
+
+        return $attributes;
     }
 }

@@ -38,6 +38,7 @@ class Injury extends Model
         'end_date',
         'status',
         'notes',
+        'report_generated_at',
     ];
 
     protected function casts(): array
@@ -45,6 +46,7 @@ class Injury extends Model
         return [
             'injury_date' => 'date',
             'end_date' => 'date',
+            'report_generated_at' => 'datetime',
             'diagnose' => 'encrypted',
             'notes' => 'encrypted',
             'cause' => 'encrypted',
@@ -99,5 +101,10 @@ class Injury extends Model
     public function psychologicalRecords(): HasMany
     {
         return $this->hasMany(InjuryPsychological::class);
+    }
+
+    public function hasReport(): bool
+    {
+        return $this->report_generated_at !== null;
     }
 }

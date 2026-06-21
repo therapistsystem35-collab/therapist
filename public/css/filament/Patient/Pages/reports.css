@@ -861,3 +861,70 @@
         width: 100%;
     }
 }
+
+/* ── Case report cards (approved relationships) ───────────────── */
+.pt-case-reports {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--pt-border, #E2E8F0);
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.pt-case-reports-label {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.pt-case-report-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--pt-border, #E2E8F0);
+    border-radius: var(--pt-radius-sm, 0.625rem);
+    background: var(--pt-surface-muted, #F8FAFC);
+}
+
+.pt-case-report-card-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.pt-case-report-card-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--pt-text-primary, #0F172A);
+    line-height: 1.35;
+}
+
+.pt-case-report-card-meta {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.pt-case-reports-empty {
+    margin: 0.875rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+@media (max-width: 640px) {
+    .pt-case-report-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pt-case-report-card .pt-therapist-card-btn {
+        width: 100%;
+    }
+}
