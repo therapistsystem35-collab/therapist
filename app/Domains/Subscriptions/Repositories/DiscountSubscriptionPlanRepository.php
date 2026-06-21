@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\Repositories;
+
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRepository
+{
+    public function create(array $data): DiscountSubscriptionPlan
+    {
+        return DiscountSubscriptionPlan::query()->create($data);
+    }
+
+    public function findById(int $id): DiscountSubscriptionPlan
+    {
+        return DiscountSubscriptionPlan::query()->findOrFail($id);
+    }
+
+    public function update(DiscountSubscriptionPlan $discount, array $data): DiscountSubscriptionPlan
+    {
+        $discount->update($data);
+
+        return $discount->fresh();
+    }
+
+    public function paginateForPlan(int $planId, array $filters, int $perPage): LengthAwarePaginator
+    {
+        $query = DiscountSubscriptionPlan::query()
+            ->where('subscription_plan_id', $planId)
+            ->orderByDesc('id');
+
+        $type = $filters['type'] ?? 'all';
+        if ($type !== 'all' && $type !== '') {
+            $query->where('discount_type', $type);
+        }
+
+        $status = $filters['status'] ?? 'all';
+        if ($status === 'active') {
+            $query->where('is_active', true);
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
+        }
+
+        return $query->paginate($perPage);
+    }
+
+    public function countForPlan(int $planId): int
+    {
+        return DiscountSubscriptionPlan::query()
+            ->where('subscription_plan_id', $planId)
+            ->count();
+    }
+
+    public function hasActiveDiscount(int $planId, ?int $exceptId = null): bool
+    {
+        return DiscountSubscriptionPlan::query()
+            ->where('subscription_plan_id', $planId)
+            ->where('is_active', true)
+            ->when($exceptId !== null, static fn ($query) => $query->where('id', '!=', $exceptId))
+            ->exists();
+    }
+}

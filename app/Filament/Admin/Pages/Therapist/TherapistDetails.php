@@ -458,13 +458,16 @@ class TherapistDetails extends Page
             $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
             $this->verificationStatus = 'Verified';
 
-            $this->subscriptionPlan = $subscription?->plan?->name ?? 'None';
-            $this->subscriptionStatus = $subscription !== null
-                ? ucfirst($subscription->status instanceof BackedEnum ? $subscription->status->value : (string) $subscription->status)
-                : 'None';
-            $this->paymentStatus = $subscription?->status instanceof BackedEnum
-                ? ucfirst($subscription->status->value)
-                : ucfirst((string) ($subscription?->status ?? 'None'));
+            $this->subscriptionPlan = $subscription?->plan?->name
+                ?? (is_array($subscription?->plan_json) ? ($subscription->plan_json['name'] ?? 'None') : 'None');
+
+            $subscriptionExpired = $subscription !== null
+                && $subscription->end_date !== null
+                && $subscription->end_date->isPast();
+            $this->subscriptionStatus = $subscription === null
+                ? 'None'
+                : ($subscriptionExpired ? 'Expired' : 'Active');
+            $this->paymentStatus = $this->subscriptionStatus;
 
             $this->totalPatients = Patient::query()
                 ->where('therapist_id', (int) $profile->id)
@@ -484,7 +487,7 @@ class TherapistDetails extends Page
             $this->dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
             $this->planId = $subscription?->plan_id ?? '';
 
-            $this->renewalDate = $subscription?->renewal_date?->format('Y-m-d') ?? 'N/A';
+            $this->renewalDate = $subscription?->end_date?->format('Y-m-d') ?? 'N/A';
             $this->licenseReviewNotes = 'No notes available.';
 
             $this->editData = [

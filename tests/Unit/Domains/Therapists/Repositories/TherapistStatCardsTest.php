@@ -39,7 +39,6 @@ it('countByStatus returns expiring soon count correctly', function (): void {
         'therapist_id' => $therapist1->user_id,
         'plan_id' => $plan->id,
         'end_date' => now()->addDays(15),
-        'renewal_date' => now()->addDays(15),
     ]);
 
     $therapist2 = TherapistProfile::factory()->active()->create();
@@ -47,7 +46,6 @@ it('countByStatus returns expiring soon count correctly', function (): void {
         'therapist_id' => $therapist2->user_id,
         'plan_id' => $plan->id,
         'end_date' => now()->addDays(60),
-        'renewal_date' => now()->addDays(60),
     ]);
 
     $therapist3 = TherapistProfile::factory()->suspended()->create();
@@ -55,7 +53,6 @@ it('countByStatus returns expiring soon count correctly', function (): void {
         'therapist_id' => $therapist3->user_id,
         'plan_id' => $plan->id,
         'end_date' => now()->addDays(10),
-        'renewal_date' => now()->addDays(10),
     ]);
 
     $result = app(ITherapistRepository::class)->countByStatus();

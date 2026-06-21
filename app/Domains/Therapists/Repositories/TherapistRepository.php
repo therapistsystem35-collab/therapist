@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
-use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -95,8 +94,7 @@ class TherapistRepository implements ITherapistRepository
                     ->whereBetween('end_date', [
                         now()->toDateString(),
                         now()->addDays(30)->toDateString(),
-                    ])
-                    ->where('status', '!=', SubscriptionStatus::Expired->value);
+                    ]);
             })
             ->count();
 

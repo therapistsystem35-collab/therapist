@@ -234,7 +234,6 @@ it('refuses to delete a plan that still has subscriptions and writes no delete a
     Subscription::query()->create([
         'therapist_id' => $therapist->id,
         'plan_id' => $plan->id,
-        'status' => 'trial',
     ]);
 
     $before = AuditLog::query()->count();

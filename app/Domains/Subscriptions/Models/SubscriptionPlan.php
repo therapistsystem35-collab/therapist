@@ -49,4 +49,9 @@ class SubscriptionPlan extends Model
     {
         return $this->hasMany(Subscription::class, 'plan_id');
     }
+
+    public function discounts(): HasMany
+    {
+        return $this->hasMany(DiscountSubscriptionPlan::class, 'subscription_plan_id');
+    }
 }

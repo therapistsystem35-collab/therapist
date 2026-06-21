@@ -14,11 +14,8 @@ it('updates therapist profile and user email', function () {
     \App\Domains\Subscriptions\Models\Subscription::query()->create([
         'therapist_id' => $profile->user_id,
         'plan_id' => $plan->id,
-        'status' => 'trial',
         'start_date' => now(),
         'end_date' => now()->addMonth(),
-        'renewal_date' => now()->addMonth(),
-        'auto_renew' => false,
     ]);
 
     $dto = new UpdateTherapistDTO(

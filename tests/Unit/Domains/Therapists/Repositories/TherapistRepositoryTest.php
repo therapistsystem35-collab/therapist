@@ -39,21 +39,15 @@ it('filters therapists by subscription plan', function () {
     Subscription::query()->create([
         'therapist_id' => $match->user_id,
         'plan_id' => $planA->id,
-        'status' => 'trial',
         'start_date' => now(),
         'end_date' => now()->addMonth(),
-        'renewal_date' => now()->addMonth(),
-        'auto_renew' => false,
     ]);
 
     Subscription::query()->create([
         'therapist_id' => $other->user_id,
         'plan_id' => $planB->id,
-        'status' => 'trial',
         'start_date' => now(),
         'end_date' => now()->addMonth(),
-        'renewal_date' => now()->addMonth(),
-        'auto_renew' => false,
     ]);
 
     $dto = new FilterTherapistsDTO(search: null, status: null, planId: (int) $planA->id);
