@@ -167,6 +167,38 @@
                                         <span class="pt-therapist-tag pt-therapist-tag--muted">Access declined</span>
                                     @endif
                                 </div>
+
+                                @if ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved)
+                                    @php
+                                        $reportableCases = $this->reportableCasesForPatient($relationship);
+                                    @endphp
+                                    @if ($reportableCases->isNotEmpty())
+                                        <div class="pt-case-reports">
+                                            <p class="pt-case-reports-label">Case reports</p>
+                                            @foreach ($reportableCases as $case)
+                                                <article class="pt-case-report-card" wire:key="case-report-{{ $relationship->id }}-{{ $case->id }}">
+                                                    <div class="pt-case-report-card-main">
+                                                        <p class="pt-case-report-card-title">{{ $case->title ?: 'Untitled case' }}</p>
+                                                        <p class="pt-case-report-card-meta">
+                                                            Closed {{ $case->end_date ? \Illuminate\Support\Carbon::parse($case->end_date)->format('M d, Y') : '—' }}
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                                        wire:click="downloadCaseReport({{ $case->id }})"
+                                                        wire:loading.attr="disabled"
+                                                        wire:target="downloadCaseReport({{ $case->id }})"
+                                                    >
+                                                        Download report
+                                                    </button>
+                                                </article>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <p class="pt-case-reports-empty">No closed case reports available yet.</p>
+                                    @endif
+                                @endif
                             </div>
 
                             <div class="pt-therapist-card-actions">
