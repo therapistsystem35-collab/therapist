@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\Services;
+
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+
+class SubscriptionPlanPreviewService
+{
+    public function __construct(
+        private readonly ISubscriptionPlanRepository $planRepository,
+        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+    ) {}
+
+    /**
+     * @return array{
+     *     periods: list<int>,
+     *     plans: list<array<string, mixed>>
+     * }
+     */
+    public function buildPreviewPayload(?bool $activeOnly = true): array
+    {
+        $plans = $this->planRepository->listAll($activeOnly);
+
+        return [
+            'periods' => SubscriptionPlanPricing::billingPeriodMonths(),
+            'plans' => $plans
+                ->map(fn (SubscriptionPlan $plan): array => $this->buildPlanCard($plan))
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPlanCard(SubscriptionPlan $plan): array
+    {
+        $activeDiscount = $this->discountRepository->findActiveForPlan((int) $plan->id);
+        $periodPricing = [];
+
+        foreach (SubscriptionPlanPricing::billingPeriodMonths() as $months) {
+            $periodPricing[(string) $months] = $this->buildPeriodPricing($plan, $months, $activeDiscount);
+        }
+
+        return [
+            'id' => (int) $plan->id,
+            'name' => (string) $plan->name,
+            'desc' => (string) ($plan->desc ?? ''),
+            'monthly_price' => (float) $plan->price,
+            'monthly_price_label' => SubscriptionPlanPricing::formatMoney((float) $plan->price),
+            'max_patients' => (int) $plan->max_patients,
+            'max_storage_mb' => (int) $plan->max_storage_mb,
+            'max_storage_label' => SubscriptionPlanPricing::formatStorage((int) $plan->max_storage_mb),
+            'is_active' => (bool) $plan->is_active,
+            'periods' => $periodPricing,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPeriodPricing(
+        SubscriptionPlan $plan,
+        int $months,
+        ?DiscountSubscriptionPlan $activeDiscount,
+    ): array {
+        $available = SubscriptionPlanPricing::planSupportsPeriod($plan, $months);
+        $baseTotal = round((float) $plan->price * $months, 2);
+        $applicableDiscount = $this->resolveDiscountForPeriod($activeDiscount, $months);
+        $discountedTotal = SubscriptionPlanPricing::computeTotal((float) $plan->price, $months, $applicableDiscount);
+        $hasDiscount = $applicableDiscount !== null && $discountedTotal < $baseTotal;
+
+        $discountPayload = null;
+        if ($hasDiscount && $applicableDiscount !== null) {
+            $discountPayload = [
+                'label' => SubscriptionPlanPricing::formatDiscountLabel($applicableDiscount),
+                'expiry_date' => $applicableDiscount->expiry_date?->format('Y-m-d'),
+                'expiry_label' => $applicableDiscount->expiry_date !== null
+                    ? 'Valid until '.$applicableDiscount->expiry_date->format('M j, Y')
+                    : 'No expiry date',
+            ];
+        }
+
+        return [
+            'available' => $available,
+            'months' => $months,
+            'period_label' => SubscriptionPlanPricing::periodLabel($months),
+            'base_total' => $baseTotal,
+            'base_total_label' => SubscriptionPlanPricing::formatMoney($baseTotal),
+            'discounted_total' => $discountedTotal,
+            'discounted_total_label' => SubscriptionPlanPricing::formatMoney($discountedTotal),
+            'has_discount' => $hasDiscount,
+            'discount' => $discountPayload,
+        ];
+    }
+
+    private function resolveDiscountForPeriod(?DiscountSubscriptionPlan $discount, int $months): ?DiscountSubscriptionPlan
+    {
+        if ($discount === null) {
+            return null;
+        }
+
+        if (! SubscriptionPlanPricing::isDiscountCurrentlyValid($discount)) {
+            return null;
+        }
+
+        if (! SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months)) {
+            return null;
+        }
+
+        return $discount;
+    }
+}
