@@ -8,9 +8,11 @@ use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
@@ -225,6 +227,31 @@ it('deletes a plan when no subscriptions reference it', function () {
         ->and($log->new_values)->toBeNull()
         ->and($log->old_values)->toBeArray()
         ->and($log->old_values['name'] ?? null)->toBe('Audit Delete Target');
+});
+
+it('deletes all related discounts before removing the plan', function () {
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Discount Cleanup Target']);
+
+    DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'discount_type' => DiscountType::Percentage,
+        'discount_value' => 10,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'discount_type' => DiscountType::Fixed,
+        'discount_value' => 5,
+        'is_active' => false,
+        'has_3_month' => true,
+    ]);
+
+    app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
+
+    $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
+    expect(DiscountSubscriptionPlan::query()->where('subscription_plan_id', $plan->id)->count())->toBe(0);
 });
 
 it('refuses to delete a plan that still has subscriptions and writes no delete audit log', function () {

@@ -10,16 +10,19 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 class SubscriptionPlanService implements ISubscriptionPlanService
 {
     public function __construct(
         private readonly ISubscriptionPlanRepository $planRepository,
+        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
     ) {}
 
     public function createPlan(CreateSubscriptionPlanDTO $dto): SubscriptionPlan
@@ -59,7 +62,10 @@ class SubscriptionPlanService implements ISubscriptionPlanService
         $snapshot = SubscriptionPlanAuditSerializer::serialize($plan);
         $id = (int) $plan->getKey();
 
-        $this->planRepository->delete($plan);
+        DB::transaction(function () use ($plan, $planId): void {
+            $this->discountRepository->deleteAllForPlan($planId);
+            $this->planRepository->delete($plan);
+        });
 
         Event::dispatch(new SubscriptionPlanDeleted($id, $snapshot));
     }

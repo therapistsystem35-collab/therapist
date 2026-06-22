@@ -76,4 +76,11 @@ class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRep
             ->orderByDesc('id')
             ->first();
     }
+
+    public function deleteAllForPlan(int $planId): void
+    {
+        DiscountSubscriptionPlan::query()
+            ->where('subscription_plan_id', $planId)
+            ->delete();
+    }
 }
