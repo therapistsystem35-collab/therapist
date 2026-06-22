@@ -8,7 +8,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Reports;
+use App\Filament\Patient\Pages\CaseDetail;
 use Livewire\Livewire;
 
 function caseReportTherapist(): array
@@ -31,7 +31,7 @@ function caseReportPatient(TherapistProfile $profile, array $overrides = []): ar
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('lists and downloads a reportable closed case for an approved relationship', function (): void {
+it('downloads a case report for an approved closed case via CaseDetail', function (): void {
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = caseReportPatient($profile);
 
@@ -42,16 +42,15 @@ it('lists and downloads a reportable closed case for an approved relationship', 
 
     $this->actingAs($patientUser);
 
-    $component = Livewire::test(Reports::class);
-
-    expect($component->instance()->reportableCasesForPatient($patient))->toHaveCount(1)
-        ->and($component->instance()->reportableCasesForPatient($patient)->first()->id)->toBe($case->id);
+    $component = Livewire::test(CaseDetail::class, ['injuryId' => $case->id]);
 
     $component
         ->assertSee('Verify Case Report Download')
-        ->assertSee('Download report');
+        ->assertSee('Case report available')
+        ->assertSee('View')
+        ->assertSee('Download');
 
-    $component->call('downloadCaseReport', $case->id);
+    $component->call('downloadCaseReport');
 
     expect(AuditLog::query()
         ->where('action', 'patient.case_report_downloaded')
@@ -60,24 +59,22 @@ it('lists and downloads a reportable closed case for an approved relationship', 
         ->exists())->toBeTrue();
 });
 
-it('shows an unobtrusive empty note when approved but no reportable cases exist', function (): void {
+it('does not show the case report banner for an active case', function (): void {
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = caseReportPatient($profile);
 
-    Injury::factory()->forPatient($patient)->create([
+    $case = Injury::factory()->forPatient($patient)->create([
         'status' => 'active',
         'report_generated_at' => null,
     ]);
 
     $this->actingAs($patientUser);
 
-    Livewire::test(Reports::class)
-        ->assertSee('No closed case reports available yet');
-
-    expect(Livewire::test(Reports::class)->instance()->reportableCasesForPatient($patient))->toHaveCount(0);
+    Livewire::test(CaseDetail::class, ['injuryId' => $case->id])
+        ->assertDontSee('Case report available');
 });
 
-it('rejects download for an injury outside the viewer visible approved relationships', function (): void {
+it('rejects download for an injury outside the viewer approved relationships', function (): void {
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $ownerUser, 'patient' => $ownerPatient] = caseReportPatient($profile);
     ['user' => $otherUser] = caseReportPatient($profile);
@@ -88,12 +85,11 @@ it('rejects download for an injury outside the viewer visible approved relations
 
     $this->actingAs($otherUser);
 
-    Livewire::test(Reports::class)
-        ->call('downloadCaseReport', $case->id)
+    $this->get('/patient-dashboard/case/' . $case->id)
         ->assertForbidden();
 });
 
-it('never exposes download for pending or declined relationships even when the case is closed', function (): void {
+it('rejects download for pending or declined relationships', function (): void {
     ['profile' => $profile] = caseReportTherapist();
 
     $pendingUser = User::factory()->patient()->create(['is_active' => true]);
@@ -118,22 +114,16 @@ it('never exposes download for pending or declined relationships even when the c
 
     $this->actingAs($pendingUser);
 
-    expect(Livewire::test(Reports::class)->instance()->reportableCasesForPatient($pendingPatient))->toHaveCount(0);
-
-    Livewire::test(Reports::class)
-        ->call('downloadCaseReport', $pendingCase->id)
+    $this->get('/patient-dashboard/case/' . $pendingCase->id)
         ->assertForbidden();
 
     $this->actingAs($declinedUser);
 
-    expect(Livewire::test(Reports::class)->instance()->reportableCasesForPatient($declinedPatient))->toHaveCount(0);
-
-    Livewire::test(Reports::class)
-        ->call('downloadCaseReport', $declinedCase->id)
+    $this->get('/patient-dashboard/case/' . $declinedCase->id)
         ->assertForbidden();
 });
 
-it('scopes reportable cases to the therapist on the patient relationship', function (): void {
+it('scopes case detail access to the therapist on the patient relationship', function (): void {
     ['profile' => $profileA] = caseReportTherapist();
     ['profile' => $profileB] = caseReportTherapist();
 
@@ -144,22 +134,15 @@ it('scopes reportable cases to the therapist on the patient relationship', funct
         'therapist_id' => $profileA->id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ]);
-    Patient::factory()->create([
-        'user_id' => $patientUser->id,
-        'therapist_id' => $profileB->id,
-        'reports_access_status' => PatientReportsAccessStatus::Approved->value,
-    ]);
 
-    $caseA = Injury::factory()->forPatient($patientA)->closed()->create(['report_generated_at' => now()]);
-    Injury::factory()->forPatient($patientA)->closed()->create([
+    $caseA = Injury::factory()->forPatient($patientA)->closed()->create([
         'report_generated_at' => now(),
-        'therapist_id' => $profileB->user_id,
+        'title' => 'Therapist A Case',
     ]);
 
     $this->actingAs($patientUser);
 
-    $reportable = Livewire::test(Reports::class)->instance()->reportableCasesForPatient($patientA);
-
-    expect($reportable)->toHaveCount(1)
-        ->and($reportable->first()->id)->toBe($caseA->id);
+    Livewire::test(CaseDetail::class, ['injuryId' => $caseA->id])
+        ->assertSee('Therapist A Case')
+        ->assertSee('Case report available');
 });

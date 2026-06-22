@@ -9,7 +9,7 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: Jun 20, 2026 — Phase 1 Patient Portal + Jun 20 activation hardening (token SMS, auto-send on create, resend UX, 1/hour rate limit, DDD service refactor, activation card styling); see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
+> Last full review: Jun 22, 2026 — Patient report generation (case + session on-demand PDFs, Session Updates page); see §15 report flows and `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19.1.
 > Prior baseline (Jun 16): Income Statement category management + responsive layout;
 > Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
 > export; Finance 69 tests, Appointments + Analytics suites green.
@@ -1021,26 +1021,44 @@ Finance — Income Statement (§10) — complete
 Patient Portal — Phase 1 (§15) — implemented limited account
 ---
 15. Patient Portal — Phase 1
-Status: ✅ Complete for locked scope (login, dashboard, reports-access, change password).
+Status: ✅ Complete for locked scope (login, My Files landing, reports-access, case + session reports, change password).
 Roles: Patient (including guardian-only users with synced credentials)
-Domain path(s): `app/Domains/PatientPortal/`, `app/Domains/Automation/`, `app/Domains/Patients/Services/GuardianService.php`, `app/Filament/Patient/`
+Domain path(s): `app/Domains/PatientPortal/`, `app/Domains/Injuries/Repositories/InjuryRepository.php`, `app/Domains/Automation/`, `app/Domains/Patients/Services/GuardianService.php`, `app/Filament/Patient/`
 Purpose
-PRD §2.3 — limited read-only patient account: phone/email login, next appointment per
-therapist relationship, reports-access consent state machine, password change. No booking, no
-payment, no messaging.
+PRD §2.3 — limited read-only patient account: phone/email login, therapist relationship cards,
+reports-access consent state machine, on-demand case and session PDF downloads, password change.
+No booking, no payment, no messaging.
 Architecture
 Panel: `app/Providers/Filament/PatientPanelProvider.php` → `/patient-dashboard`.
-Pages auto-discovered from `app/Filament/Patient/Pages/`:
+Pages auto-discovered from `app/Filament/Patient/Pages/` plus `authenticatedRoutes()` for inline PDF viewing:
 | Page | Class | Blade | CSS | Route |
 |---|---|---|---|---|
-| Dashboard | `Dashboard.php` | `pages/dashboard.blade.php` | `Pages/dashboard.css` | `/patient-dashboard` |
-| My Reports | `Reports.php` | `pages/reports.blade.php` | `Pages/reports.css` | `/patient-dashboard/reports` |
-| Change Password | `ChangePassword.php` | `pages/change-password.blade.php` | `Pages/change-password.css` | `/patient-dashboard/change-password` |
+| My Files (home) | `Reports.php` | `pages/reports.blade.php` | `Pages/reports.css` | `/patient-dashboard` |
+| Therapist detail | `TherapistDetail.php` | `pages/therapist-detail.blade.php` | `Pages/therapist-detail.css` | `/patient-dashboard/therapist/{patientId}` |
+| Case detail | `CaseDetail.php` | `pages/case-detail.blade.php` | `Pages/case-detail.css` | `/patient-dashboard/case/{injuryId}` |
+| Profile | `Profile.php` | `pages/profile.blade.php` | `Pages/profile.css` | `/patient-dashboard/profile` |
+| Inline case PDF view | *(Filament route)* | — | — | `/patient-dashboard/view/case/{injuryId}` |
+| Inline session PDF view | *(Filament route)* | — | — | `/patient-dashboard/view/session/{sessionId}` |
+
+Navigation: only **My Files** and **Profile** appear in the sidebar. Therapist Detail and Case Detail are drill-down pages (`shouldRegisterNavigation = false`).
+
 Shared panel chrome: `styles.blade.php`, `temp-password-banner.blade.php`,
 `sidebar-footer.blade.php`, `public/css/filament/Patient/patient-panel.css`.
+
+Report render actions (`app/Domains/PatientPortal/Actions/`):
+- `RenderPatientCaseReportAction` → `exports/patient-case-report.blade.php` — on-demand case PDF
+- `RenderPatientSessionReportAction` → `exports/patient-session-report.blade.php` — on-demand session PDF
+
+Inline view service: `IPatientReportViewService` / `PatientReportViewService` — authorization + audit for GET view routes; returns PDF for `Content-Disposition: inline`.
+
+Nothing written to R2 or disk — download uses `streamDownload()`; inline view uses panel GET routes.
+Case report availability: `injuries.report_generated_at` set on first close via
+`InjuryRepository::withReportAvailabilityFlag()` (synchronous, no queue). Portal gate:
+`approved` + `status = closed` + `hasReport()`.
 Domain layer (`app/Domains/PatientPortal/`):
 - `PatientPortalService` / `PatientPortalRepository` — reports-access approve/decline,
 `sendActivationLink()`, activation context helpers
+- `PatientReportViewService` — inline PDF view authorization + audit (`patient.*_viewed`)
 - `AccountActivationService` — token issue/consume, phone validation, rate limit, guardian target
 user resolution, `activateAccountWithPassword()` (business logic home as of Jun 20)
 - `SendPatientActivationAction` — thin orchestrator (validate → prep → event → resend audit)
@@ -1061,8 +1079,27 @@ Guardian model: `GuardianService`, `GuardianPatient` pivot (`guardian_patients` 
 Login: shared `/login` via `FortifyServiceProvider` + `LoginResponse` (phone or email).
 First login flips `account_activated` and `not_applicable → pending` for non-first relationships.
 UI / Entry Points
-Patient: `/patient-dashboard` (home), `/patient-dashboard/reports`, `/patient-dashboard/change-password`.
+Patient: `/patient-dashboard` (My Files home), `/patient-dashboard/therapist/{patientId}`,
+`/patient-dashboard/case/{injuryId}`, `/patient-dashboard/profile`,
+`/patient-dashboard/view/case/{injuryId}` and `/patient-dashboard/view/session/{sessionId}` (inline PDF).
 Public: `/activate/{token}` — set password from SMS link (48 h expiry).
+
+Drill-down UX (Jun 22): **My Files** (therapist cards + consent) → **Therapist Detail** (case list) → **Case Detail** (session table + report actions).
+
+Case report flow:
+```
+[Case closes] → InjuryRepository sets report_generated_at (first close only)
+[Patient — Case Detail] → approved + closed + hasReport()
+    → View: GET /patient-dashboard/view/case/{injuryId} (inline; audit: patient.case_report_viewed)
+    → Download: CaseDetail::downloadCaseReport() → streamDownload (audit: patient.case_report_downloaded)
+```
+
+Session report flow:
+```
+[Patient — Case Detail] → session history table per case
+    → View: GET /patient-dashboard/view/session/{sessionId} (inline; audit: patient.session_report_viewed)
+    → Download: CaseDetail::downloadSessionReport() → streamDownload (audit: patient.session_report_downloaded)
+```
 Admin: `PatientDetail` — shared B2 activation section (`sendActivationLink()` via
 `ManagesPatientPortalActivation`).
 Therapist: `PatientProfile` — same B2 section + 3-dot overflow **Resend activation link**.
@@ -1086,14 +1123,15 @@ Claimed-account guard — resend blocked when target user has `account_claimed_a
 `account_claimed_at` — stamped on first successful portal login (`LoginResponse`); drives
 reports-access flip and guardian link removal on child claim.
 `is_temporary_password` — cleared by activation (`ActivateAccountAction`) and
-`ChangePassword::savePassword()`.
-Change Password wiring — blade must call `savePassword` (not `changePassword`).
+`Profile::savePassword()`.
+Change Password wiring — profile blade must call `savePassword` (not `changePassword`).
 Implemented Features Checklist
 [x] Patient panel registration + auth middleware
 [x] Phone/email login → `/patient-dashboard`
-[x] Dashboard — multi-therapist selector, next appointment, account status label
-[x] Reports page — pending/approved/declined sections, approve/decline actions
-[x] Change Password page — `savePassword()` updates password, clears `is_temporary_password`
+[x] Dashboard — multi-therapist stats strip, therapist cards, guardian banner (My Files landing)
+[x] Reports page — pending/approved/declined sections, approve/decline actions, View details drill-down
+[x] Therapist Detail + Case Detail — three-screen navigation (Jun 22)
+[x] Profile — identity editing + `savePassword()` clears `is_temporary_password`
 [x] Guardian model + credential sync at child-patient creation
 [x] SMS activation on new-user creation (auto-send restored Jun 20)
 [x] Token-based activation link (`/activate/{token}`) + `account_activation_tokens` table
@@ -1104,24 +1142,28 @@ Implemented Features Checklist
 [x] DDD refactor — activation business logic in `AccountActivationService` (Jun 20)
 [x] Reports-access state machine + auto-decline job
 [x] Security pass — ownership, cross-guardian isolation, no activation secrets in logs
-[ ] Report generation — `reportsCount` hard-coded `0` (placeholder)
+[x] Case report — `report_generated_at` auto-flag; View + Download on Case Detail
+[x] Session report — on-demand PDF per session row on Case Detail (View + Download)
+[x] Inline PDF view routes — Filament `authenticatedRoutes()` + `PatientReportViewService`
+[x] Report security pass — encrypted-field render, audit payload, ownership on view routes (Jun 22)
 [ ] Guardian-only password recovery if SMS lost
 Known Issues / Tech Debt
-`ChangePassword` logic in Filament page (not a dedicated Action) — minor DDD drift.
-Report content not built — Reports page shows consent UI only.
+`Profile` password-change logic in Filament page (not a dedicated Action) — minor DDD drift.
 Guardian-only users with no linked child patient row still lack a dedicated recovery path.
 Tests
 `PatientPortalSecurityPassTest`, `PatientActivationRateLimitTest`, `PatientActivationResendTest`,
 `PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
-`PatientDashboardTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationSmsTest`.
-Full-suite baseline (Jun 20): **1316 passed, 0 failed** (8365 assertions).
+`PatientDashboardTest`, `PatientCaseReportDownloadTest`, `PatientReportViewTest`,
+`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationSmsTest`.
+Full-suite baseline (Jun 22): **1331 passed, 5 failed** (8451 assertions; 5 pre-existing activation failures).
 Related Flows
-Patient Management (§4) — creation paths, guardian linking
+Patient Management (§4) — creation paths, guardian linking, case close → report flag
 Security & Access Control (§1) — phone normalization, `is_active` gate
 Background Jobs & Automation (§13) — `AutoDeclineStalePendingReportsAccessJob`
 Admin — Therapists, Billing, Settings & Logs (§12) — `PatientDetail` portal actions
 Roadmap (§14) — Phase 2 full portal deferred
-Detailed reference: `TheraLink-Patient-Account-and-Portal-Architecture.md` (Part II §20 file flows, Part III security audit).
+Detailed reference: `TheraLink-Patient-Account-and-Portal-Architecture.md` (Part II §19.1 report generation, §20 file flows, Part III security audit).
+> **Follow-up:** `TheraLink-DB-Reference.md` documents `injuries.report_generated_at` (Jun 22).
 ---
 Appendix A — Known DB Column Typos & Stale Index Names
 > ⚠️ These typos exist in the live schema. **Do NOT correct via migration.** Use these exact

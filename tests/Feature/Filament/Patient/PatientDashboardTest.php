@@ -10,7 +10,7 @@ use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Reports;
-use App\Filament\Patient\Pages\TherapistFiles;
+use App\Filament\Patient\Pages\TherapistDetail;
 use Livewire\Livewire;
 
 function dashboardTherapist(): array
@@ -367,24 +367,27 @@ describe('My Files page — list and navigation', function (): void {
 });
 
 describe('My Files page — approved relationship', function (): void {
-    it('shows View details on the list card instead of the empty state', function (): void {
+    it('shows View details and case count on the approved card', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
-        Patient::factory()->create([
+        $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
             'therapist_id'          => $profile->id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
+        Injury::factory()->forPatient($patient)->create();
+
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
             ->assertSee('View details')
+            ->assertSee('1 case on record')
             ->assertSee('Access approved')
-            ->assertDontSee('No reports yet');
+            ->assertDontSee('Waiting for therapist');
     });
 
-    it('shows the empty state on the therapist detail page without Waiting for therapist', function (): void {
+    it('shows cases on the therapist detail page', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['user' => $therapistUser, 'profile' => $profile] = dashboardTherapist();
         $patient = Patient::factory()->create([
@@ -393,12 +396,15 @@ describe('My Files page — approved relationship', function (): void {
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
+        Injury::factory()->forPatient($patient)->create(['title' => 'Knee rehab']);
+
         $this->actingAs($patientUser);
 
-        Livewire::test(TherapistFiles::class, ['patient' => $patient->id])
-            ->assertSee('No reports yet')
-            ->assertSee('Reports are shared by your therapist')
-            ->assertSee('Back to My Files')
+        Livewire::test(TherapistDetail::class, ['patientId' => $patient->id])
+            ->assertSee('Cases')
+            ->assertSee('Knee rehab')
+            ->assertSee('View case')
+            ->assertSee('My Files')
             ->assertSee($therapistUser->first_name)
             ->assertDontSee('Waiting for therapist');
     });

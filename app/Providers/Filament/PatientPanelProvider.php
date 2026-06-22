@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -18,6 +19,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class PatientPanelProvider extends PanelProvider
@@ -57,6 +59,27 @@ class PatientPanelProvider extends PanelProvider
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPatient::class,
             ])
+            ->authenticatedRoutes(function (): void {
+                Route::get('/view/case/{injuryId}', function (int $injuryId) {
+                    $result = app(IPatientReportViewService::class)
+                        ->getCaseReportForViewing($injuryId, (int) auth()->id());
+
+                    return response($result['pdf']->output(), 200, [
+                        'Content-Type' => 'application/pdf',
+                        'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
+                    ]);
+                })->where('injuryId', '[0-9]+')->name('report.case.view');
+
+                Route::get('/view/session/{sessionId}', function (int $sessionId) {
+                    $result = app(IPatientReportViewService::class)
+                        ->getSessionReportForViewing($sessionId, (int) auth()->id());
+
+                    return response($result['pdf']->output(), 200, [
+                        'Content-Type' => 'application/pdf',
+                        'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
+                    ]);
+                })->where('sessionId', '[0-9]+')->name('report.session.view');
+            })
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => view('filament.patient.styles')->render(),

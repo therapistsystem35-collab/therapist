@@ -399,6 +399,7 @@
     border-radius: 14px;
     padding: 16px;
     min-height: 100%;
+    overflow: hidden;
     transition: box-shadow 0.22s ease, border-color 0.22s ease, transform 0.18s ease;
 }
 
@@ -519,6 +520,35 @@
     gap: 0;
 }
 
+.pt-therapist-card-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--pt-border, #E2E8F0);
+    background: var(--pt-surface-muted, #F8FAFC);
+    gap: 0;
+}
+
+.pt-therapist-card-panel--detail {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    margin-top: 0;
+    border-top: none;
+}
+
+.pt-therapist-card-identity {
+    display: flex;
+    flex-direction: column;
+}
+
+.pt-therapist-card-header--detail {
+    border-radius: 12px 12px 0 0;
+    margin: 0;
+}
+
 .pt-therapist-card-name {
     margin: 0;
     font-size: 1.125rem;
@@ -620,7 +650,9 @@
 .pt-therapist-card-actions {
     display: flex;
     gap: 8px;
-    margin-top: 16px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--pt-border, #E2E8F0);
 }
 
 .pt-therapist-card-btn {
@@ -862,10 +894,25 @@
     }
 }
 
+.pt-files-detail-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--pt-surface, #fff);
+    border: 1px solid var(--pt-border, #E2E8F0);
+    border-radius: 14px;
+    padding: 16px;
+    overflow: hidden;
+    box-shadow: var(--pt-shadow-sm, 0 1px 3px rgba(15,23,42,0.06));
+}
+
+.pt-therapist-card-name--detail {
+    font-size: 1.375rem;
+}
+
 /* ── Case report cards (approved relationships) ───────────────── */
 .pt-case-reports {
-    margin-top: 1rem;
-    padding-top: 1rem;
+    margin-top: 14px;
+    padding-top: 14px;
     border-top: 1px solid var(--pt-border, #E2E8F0);
     display: flex;
     flex-direction: column;
@@ -912,9 +959,31 @@
 }
 
 .pt-case-reports-empty {
-    margin: 0.875rem 0 0;
+    margin: 0;
+    padding: 0.75rem 0.875rem;
     font-size: 0.8125rem;
     line-height: 1.5;
+    color: var(--pt-text-muted, #94A3B8);
+    border: 1px dashed var(--pt-border, #E2E8F0);
+    border-radius: var(--pt-radius-sm, 0.625rem);
+    background: var(--pt-surface, #fff);
+}
+
+/* ── My Files case count row ──────────────────────────────────── */
+.mf-case-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--pt-border, #E2E8F0);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--pt-text-secondary, #475569);
+}
+
+.mf-case-count svg {
+    flex-shrink: 0;
     color: var(--pt-text-muted, #94A3B8);
 }
 

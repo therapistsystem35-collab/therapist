@@ -23,7 +23,8 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Patient\Pages\Profile;
 use App\Filament\Patient\Pages\Reports;
-use App\Filament\Patient\Pages\TherapistFiles;
+use App\Filament\Patient\Pages\CaseDetail;
+use App\Filament\Patient\Pages\TherapistDetail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -254,7 +255,8 @@ describe('§2 GuardianService is not exposed via patient-portal HTTP', function 
     it('has no patient-portal page method that invokes IGuardianService', function (): void {
         $patientPortalClasses = [
             Reports::class,
-            TherapistFiles::class,
+            TherapistDetail::class,
+            CaseDetail::class,
             Profile::class,
         ];
 
