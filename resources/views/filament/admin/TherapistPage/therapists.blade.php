@@ -7,6 +7,7 @@
         class="admin-page-shell"
         x-data="{
             createModalOpen: false,
+            therapistCreateSubmitting: false,
             deleteModalOpen: false,
             deleteConfirming: false,
             pendingDeleteTherapistId: null,
@@ -34,7 +35,7 @@
                 }
             },
         }"
-        x-on:close-create-therapist-modal.window="createModalOpen = false; $wire.resetCreateForm()"
+        x-on:close-create-therapist-modal.window="createModalOpen = false; therapistCreateSubmitting = false; $wire.resetCreateForm()"
         x-on:close-delete-therapist-modal.window="closeDeleteModal()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
@@ -258,9 +259,6 @@
 
         @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>
-
-    <script src="{{ asset('js/filament/form-modal-validation.js') }}"></script>
-    <script src="{{ asset('js/filament/Therapist/therapist-create-form.js') }}"></script>
 
     <script>
         // Scroll to top of table after Livewire page change

@@ -8,6 +8,7 @@
     dialog-id="edit-therapist-modal"
 >
         <form id="et-form" x-on:submit.prevent="submitEditTherapist($el)">
+            <fieldset class="tm-form-body" x-bind:disabled="editSubmitting">
 
             {{-- hidden therapist id --}}
             <input type="hidden" name="therapist_id" wire:model="editData.therapist_id"/>
@@ -84,32 +85,6 @@
                             required
                         />
                         @error('editData.email')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="tm-field tm-field--full" x-data="{ showPassword: false }">
-                        <label for="et-password" class="tm-label">
-                            New password <span class="tm-hint">(leave blank to keep current)</span>
-                        </label>
-                        <div class="tm-input-wrap">
-                            <input
-                                id="et-password"
-                                name="password"
-                                x-bind:type="showPassword ? 'text' : 'password'"
-                                class="tm-input tm-input--password @error('editData.password') border-red-500 @enderror"
-                                wire:model.blur="editData.password"
-                                placeholder="Min. 8 characters"
-                                autocomplete="new-password"
-                            />
-                            <button type="button" class="tm-input-toggle" x-on:click="showPassword = ! showPassword" aria-label="Toggle password visibility">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
-                                    <circle cx="12" cy="12" r="3"/>
-                                </svg>
-                            </button>
-                        </div>
-                        @error('editData.password')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
@@ -228,76 +203,15 @@
                 </div>
             </div>
 
-            <div class="tm-divider"></div>
-
-            {{-- ── SECTION 4: Subscription ── --}}
-            <div class="tm-section">
-                <p class="tm-section__title">Subscription</p>
-                <div class="tm-grid">
-
-                    <div class="tm-field">
-                        <label for="et-plan" class="tm-label">
-                            Plan <span class="tm-required">*</span>
-                        </label>
-                        <select
-                            id="et-plan"
-                            name="plan_id"
-                            class="tm-input @error('editData.plan_id') border-red-500 @enderror"
-                            wire:model.blur="editData.plan_id"
-                            required
-                        >
-                            <option value="">Select plan…</option>
-                            @foreach($this->selectableSubscriptionPlans as $plan)
-                                <option value="{{ $plan->id }}">
-                                    {{ ucfirst($plan->name) }} — ${{ number_format((float) $plan->price, 0) }} / mo
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('editData.plan_id')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="tm-field">
-                        <label for="et-duration" class="tm-label">
-                            Duration <span class="tm-hint">(optional)</span>
-                        </label>
-                        <select
-                            id="et-duration"
-                            name="duration_months"
-                            class="tm-input @error('editData.duration_months') border-red-500 @enderror"
-                            wire:model.blur="editData.duration_months"
-                        >
-                            <option value="">Don't change</option>
-                            <option value="3">3 months</option>
-                            <option value="6">6 months</option>
-                            <option value="12">12 months</option>
-                        </select>
-                        @error('editData.duration_months')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                </div>
-            </div>
+            </fieldset>
 
             {{-- FOOTER --}}
             <div class="tm-footer">
                 <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="editSubmitting" x-on:click="closeEditTherapistModal()">
                     Cancel
                 </button>
-                <button
-                    type="submit"
-                    class="tm-btn tm-btn--primary"
-                    x-bind:disabled="editSubmitting"
-                >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/>
-                        <polyline points="17 21 17 13 7 13 7 21"/>
-                        <polyline points="7 3 7 8 15 8"/>
-                    </svg>
-                    <span x-show="! editSubmitting">Save changes</span>
-                    <span x-show="editSubmitting" x-cloak>Saving…</span>
+                <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="editSubmitting">
+                    <x-loading.busy-button alpine-busy="editSubmitting" idle-label="Save changes" busy-label="Saving…" />
                 </button>
             </div>
 

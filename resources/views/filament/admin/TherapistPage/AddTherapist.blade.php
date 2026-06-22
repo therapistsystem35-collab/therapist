@@ -3,7 +3,7 @@
     subtitle="Fill in the details below to create a new therapist account."
     alpine-show="createModalOpen"
     wire-reset-method="resetCreateForm"
-    lock-when="submitting"
+    lock-when="therapistCreateSubmitting"
     dialog-id="at"
 >
     <form
@@ -333,7 +333,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="submitting"
-                x-on:click="if (!submitting) { clearErrors(); resetSubscription(); createModalOpen = false; $wire.resetCreateForm(); }"
+                x-on:click="if (!submitting) { clearErrors(); resetSubscription(); $dispatch('close-create-therapist-modal') }"
             >
                 Cancel
             </button>

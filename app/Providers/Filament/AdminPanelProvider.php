@@ -62,6 +62,7 @@ class AdminPanelProvider extends PanelProvider
             ->spa()
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render());
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.form-modal-scripts')->render());
     }
 }

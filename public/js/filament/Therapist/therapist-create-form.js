@@ -107,9 +107,18 @@
 
         return {
             clientErrors: {},
-            submitting: false,
             showPassword: false,
             submitAttempted: false,
+
+            get submitting() {
+                return Boolean(this.$parent?.therapistCreateSubmitting);
+            },
+
+            setSubmitting(value) {
+                if (this.$parent && 'therapistCreateSubmitting' in this.$parent) {
+                    this.$parent.therapistCreateSubmitting = value;
+                }
+            },
 
             // Subscription (plan-driven duration + discount)
             plans: plansPayload || {},
@@ -216,7 +225,7 @@
                 validator.clearErrors();
                 this.syncErrors();
                 this.submitAttempted = false;
-                this.submitting = false;
+                this.setSubmitting(false);
             },
 
             onFieldInput(field, event) {
@@ -272,12 +281,14 @@
                 }
 
                 this.syncErrors();
-                this.submitting = true;
+                this.setSubmitting(true);
 
                 try {
                     await this.$wire.submitNewTherapist(data);
                 } catch (error) {
                     this.clearErrors();
+                } finally {
+                    this.setSubmitting(false);
                 }
             },
         };

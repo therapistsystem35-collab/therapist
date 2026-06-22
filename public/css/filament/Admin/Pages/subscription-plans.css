@@ -34,7 +34,7 @@
     border: 1px solid rgba(62, 106, 179, 0.6);
     color: #ffffff;
     font-size: 0.93rem;
-    font-weight: 900;
+    font-weight: 600;
     cursor: pointer;
     user-select: none;
     transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
@@ -97,7 +97,7 @@
     background: transparent;
     padding: 0.58rem 0.72rem;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 500;
     letter-spacing: 0.03em;
     text-transform: capitalize;
     cursor: pointer;
@@ -150,7 +150,7 @@
 .subscription-plans-page__label {
     display: block;
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #6b7280;
@@ -206,7 +206,7 @@
 .subscription-plans-page__section-title {
     margin: 0;
     font-size: 0.82rem;
-    font-weight: 950;
+    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #6b7280;
@@ -317,7 +317,7 @@
 .subscription-plans-page__plan-name {
     margin: 0;
     font-size: 1.15rem;
-    font-weight: 950;
+    font-weight: 600;
     letter-spacing: -0.01em;
     color: #111827;
     line-height: 1.2;
@@ -334,6 +334,7 @@
     margin-top: 0.35rem;
     color: #6b7280;
     font-size: 0.9rem;
+    font-weight: 400;
     line-height: 1.35;
     overflow: hidden;
     display: -webkit-box;
@@ -356,7 +357,7 @@
 
 .subscription-plans-page__price-amount {
     font-size: 1.75rem;
-    font-weight: 950;
+    font-weight: 600;
     letter-spacing: -0.03em;
     color: #111827;
     flex: 1 1 auto;
@@ -373,7 +374,7 @@
 .subscription-plans-page__price-period {
     color: #6b7280;
     font-size: 0.95rem;
-    font-weight: 800;
+    font-weight: 400;
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -406,7 +407,7 @@
 
 .subscription-plans-page__meta-label {
     font-size: 0.72rem;
-    font-weight: 950;
+    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #6b7280;
@@ -422,7 +423,7 @@
 
 .subscription-plans-page__meta-value {
     color: #111827;
-    font-weight: 900;
+    font-weight: 400;
     line-height: 1.25;
     font-size: 0.95rem;
     overflow: hidden;
@@ -533,7 +534,7 @@
 
 .subscription-plans-page__period-label {
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 400;
     color: #6b7280;
     white-space: nowrap;
     overflow: hidden;
@@ -554,7 +555,7 @@
 
 .subscription-plans-page__features-head {
     font-size: 0.82rem;
-    font-weight: 950;
+    font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #3e6ab3;
@@ -581,7 +582,7 @@
     align-items: flex-start;
     gap: 0.6rem;
     color: #111827;
-    font-weight: 750;
+    font-weight: 400;
     font-size: 0.92rem;
     line-height: 1.35;
     min-width: 0;
@@ -643,7 +644,7 @@
     border: 1px solid rgba(62, 106, 179, 0.45);
     background: #ffffff;
     color: #3e6ab3;
-    font-weight: 900;
+    font-weight: 600;
     font-size: 0.93rem;
     text-decoration: none;
     cursor: pointer;
@@ -681,7 +682,7 @@
     border: 1px solid #e5e7eb;
     background: #ffffff;
     color: #111827;
-    font-weight: 900;
+    font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
 }
@@ -762,7 +763,7 @@
     font-size: 0.72rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    font-weight: 950;
+    font-weight: 600;
     color: #6b7280;
     background: #fafbfc;
     border-bottom: 1px solid #e5e7eb;
@@ -785,11 +786,15 @@
     border-bottom: 1px solid #f1f5f9;
     font-size: 0.93rem;
     color: #111827;
-    font-weight: 800;
+    font-weight: 400;
     overflow: hidden;
     max-width: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.subscription-plans-page__table tbody td:first-child {
+    font-weight: 600;
 }
 
 .subscription-plans-page__table thead th:first-child,
@@ -877,7 +882,7 @@
 
 .subscription-plans-page__filter-empty-title {
     margin: 0;
-    font-weight: 700;
+    font-weight: 600;
     color: #374151;
     font-size: 0.95rem;
 }

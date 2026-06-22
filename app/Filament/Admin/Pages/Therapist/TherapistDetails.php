@@ -7,7 +7,6 @@ namespace App\Filament\Admin\Pages\Therapist;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Services\IStorageService;
-use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
@@ -18,7 +17,6 @@ use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 use Throwable;
 
@@ -90,14 +88,11 @@ class TherapistDetails extends Page
         'middle_name' => '',
         'last_name' => '',
         'email' => '',
-        'password' => '',
         'phone' => '',
         'date_of_birth' => '',
         'type' => '',
         'license_nb' => '',
         'clinic_address' => '',
-        'plan_id' => '',
-        'duration_months' => '',
     ];
 
     protected static ?string $slug = 'therapist-details';
@@ -168,11 +163,6 @@ class TherapistDetails extends Page
                     ? [Rule::unique('users', 'email')->ignore($this->therapistUserId)]
                     : [Rule::unique('users', 'email')]),
             ],
-            'editData.password' => [
-                'nullable',
-                'string',
-                'min:8',
-            ],
             'editData.phone' => [
                 'required',
                 'string',
@@ -202,16 +192,6 @@ class TherapistDetails extends Page
                 'string',
                 'max:255',
             ],
-            'editData.plan_id' => [
-                'required',
-                'integer',
-                'exists:subscription_plans,id',
-            ],
-            'editData.duration_months' => [
-                'nullable',
-                'integer',
-                'in:3,6,12',
-            ],
         ];
     }
 
@@ -221,7 +201,6 @@ class TherapistDetails extends Page
             'editData.email.required' => 'Email address is required.',
             'editData.email.email' => 'Please enter a valid email address.',
             'editData.email.unique' => 'This email is already registered.',
-            'editData.password.min' => 'Password must be at least 8 characters.',
             'editData.first_name.required' => 'First name is required.',
             'editData.first_name.min' => 'First name must be at least 1 character.',
             'editData.first_name.max' => 'First name must not exceed 100 characters.',
@@ -237,9 +216,6 @@ class TherapistDetails extends Page
             'editData.date_of_birth.after' => 'Please enter a valid date of birth.',
             'editData.type.required' => 'Please select a therapist type.',
             'editData.type.in' => 'Invalid therapist type selected.',
-            'editData.plan_id.required' => 'Please select a subscription plan.',
-            'editData.plan_id.exists' => 'Selected plan is invalid.',
-            'editData.duration_months.in' => 'Invalid duration selected.',
         ];
     }
 
@@ -265,14 +241,11 @@ class TherapistDetails extends Page
             'middle_name' => $this->editData['middle_name'],
             'last_name' => $this->editData['last_name'],
             'email' => $this->editData['email'],
-            'password' => $this->editData['password'],
             'type' => $this->editData['type'],
             'license_nb' => $this->editData['license_nb'],
             'phone' => $this->editData['phone'],
             'date_of_birth' => $this->editData['date_of_birth'],
             'clinic_address' => $this->editData['clinic_address'],
-            'plan_id' => $this->editData['plan_id'],
-            'duration_months' => $this->editData['duration_months'],
         ]);
 
         $this->updateAction->execute(
@@ -319,18 +292,6 @@ class TherapistDetails extends Page
             ->title($isActive ? 'Therapist activated' : 'Therapist deactivated')
             ->status($isActive ? 'success' : 'warning')
             ->send();
-    }
-
-    /**
-     * @return Collection<int, SubscriptionPlanModel>
-     */
-    public function getSelectableSubscriptionPlansProperty(): Collection
-    {
-        return SubscriptionPlanModel::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
     }
 
     public function getTitle(): string
@@ -496,7 +457,6 @@ class TherapistDetails extends Page
                 'middle_name' => $user->middle_name ?? '',
                 'last_name' => $user->last_name,
                 'email' => $this->therapistEmail,
-                'password' => '',
                 'phone' => $this->phone,
                 'date_of_birth' => $this->dateOfBirth,
                 'type' => $profile->type instanceof BackedEnum
@@ -504,8 +464,6 @@ class TherapistDetails extends Page
                     : (string) ($profile->type ?? ''),
                 'license_nb' => $this->licenseNb,
                 'clinic_address' => $this->clinicAddress,
-                'plan_id' => $this->planId,
-                'duration_months' => '',
             ];
         } finally {
             $this->suppressEditRealtimeValidation = false;

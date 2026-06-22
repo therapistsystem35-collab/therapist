@@ -218,7 +218,7 @@
                         "
                         aria-label="No subscription plans"
                     >
-                        <p style="margin:0;font-weight:700;color:#374151;">No subscription plans yet</p>
+                        <p style="margin:0;font-weight:600;color:#374151;">No subscription plans yet</p>
                         <p style="margin:0.35rem 0 0;font-size:0.9rem;">
                             Click <strong>Add plan</strong> to create the first tier.
                         </p>
