@@ -64,23 +64,23 @@
             <p class="pt-hero-sub">Reports and documents your therapists have made available to you.</p>
 
             <div class="pt-hero-stats pt-hero-stats--triple">
-                <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">{{ $this->connectedTherapistCount }}</p>
-                    <p class="pt-hero-stat-label">Connected therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
+                <div class="pt-hero-stat" role="img" aria-label="{{ $this->connectedTherapistCount }} connected therapists">
+                    <p class="pt-hero-stat-value" aria-hidden="true">{{ $this->connectedTherapistCount }}</p>
+                    <p class="pt-hero-stat-label" aria-hidden="true">Connected therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
                 </div>
-                <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">{{ $this->activeTherapistCount }}</p>
-                    <p class="pt-hero-stat-label">Active therapist{{ $this->activeTherapistCount === 1 ? '' : 's' }}</p>
+                <div class="pt-hero-stat" role="img" aria-label="{{ $this->activeTherapistCount }} active {{ $this->activeTherapistCount === 1 ? 'therapist' : 'therapists' }}">
+                    <p class="pt-hero-stat-value" aria-hidden="true">{{ $this->activeTherapistCount }}</p>
+                    <p class="pt-hero-stat-label" aria-hidden="true">{{ $this->activeTherapistCount === 1 ? 'Active therapist' : 'Active therapists' }}</p>
                 </div>
-                <div class="pt-hero-stat">
-                    <p class="pt-hero-stat-value">{{ $this->totalFilesCount }}</p>
-                    <p class="pt-hero-stat-label">Total files</p>
+                <div class="pt-hero-stat" role="img" aria-label="{{ $this->totalFilesCount }} total files">
+                    <p class="pt-hero-stat-value" aria-hidden="true">{{ $this->totalFilesCount }}</p>
+                    <p class="pt-hero-stat-label" aria-hidden="true">Total files</p>
                 </div>
             </div>
         </div>
 
         @if ($hasAnyVisible)
-            <section class="pt-section">
+            <section class="pt-section therapists-section">
                 <p class="pt-section-label">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>
@@ -115,13 +115,11 @@
                             wire:key="file-card-{{ $relationship->id }}-{{ $status->value }}"
                         >
                             <div class="pt-therapist-card-header">
-                                <span @class([
-                                    'pt-therapist-card-watermark',
-                                    'pt-therapist-card-watermark--active' => $isCaseActive,
-                                    'pt-therapist-card-watermark--inactive' => ! $isCaseActive,
-                                ])>
-                                    {{ $isCaseActive ? 'Active' : 'Inactive' }}
-                                </span>
+                                @if ($isCaseActive)
+                                    <span class="badge-active">Active</span>
+                                @else
+                                    <span class="badge-inactive">Inactive</span>
+                                @endif
                                 <div class="pt-therapist-card-avatar" aria-hidden="true">
                                     {{ $initials !== '' ? $initials : '?' }}
                                 </div>
@@ -135,18 +133,36 @@
                                     <ul class="pt-therapist-card-contact">
                                         @if ($therapistUser?->phone)
                                             <li>
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.023c-.37-.089-.77.036-1.004.29l-1.492 1.838a11.042 11.042 0 0 1-5.516-5.516l1.838-1.492a1.125 1.125 0 0 0 .29-1.004L8.091 4.852C7.966 4.351 7.516 4 7 4H5.75A2.25 2.25 0 0 0 3.5 6.25v.75Z"/>
-                                                </svg>
-                                                <span>{{ $therapistUser->phone }}</span>
+                                                <a href="tel:{{ $therapistUser->phone }}"
+                                                   class="contact-link">
+                                                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
+                                                         width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07
+                                                                 A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.61 4.93
+                                                                 2 2 0 0 1 3.59 3h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81
+                                                                 a2 2 0 0 1-.45 2.11L7.91 10.91
+                                                                 a16 16 0 0 0 6 6l1.06-1.06
+                                                                 a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7
+                                                                 A2 2 0 0 1 22 16.92z"/>
+                                                    </svg>
+                                                    {{ $therapistUser->phone }}
+                                                </a>
                                             </li>
                                         @endif
                                         @if ($therapistUser?->email)
                                             <li>
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
-                                                </svg>
-                                                <span>{{ $therapistUser->email }}</span>
+                                                <a href="mailto:{{ $therapistUser->email }}"
+                                                   class="contact-link">
+                                                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
+                                                         width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path d="M4 4h16c1.1 0 2 .9 2 2v12
+                                                                 c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                                                        <polyline points="22,6 12,12 2,6"/>
+                                                    </svg>
+                                                    {{ $therapistUser->email }}
+                                                </a>
                                             </li>
                                         @endif
                                     </ul>
@@ -183,12 +199,23 @@
                                     </div>
 
                                     <div class="pt-therapist-card-actions">
-                                        <a
-                                            href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
-                                            class="pt-therapist-card-btn pt-therapist-card-btn--primary"
-                                        >
-                                            View details
-                                        </a>
+                                        @if ($isCaseActive)
+                                            <a
+                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
+                                                class="pt-therapist-card-btn pt-therapist-card-btn--primary"
+                                                aria-label="View files and details for {{ $therapistName }}"
+                                            >
+                                                View files &amp; details
+                                            </a>
+                                        @else
+                                            <a
+                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
+                                                class="pt-therapist-card-btn btn-outline-muted"
+                                                aria-label="View past record for {{ $therapistName }}"
+                                            >
+                                                View past record
+                                            </a>
+                                        @endif
                                     </div>
                                 @else
                                     <div class="pt-therapist-card-actions">
@@ -244,6 +271,19 @@
                         </article>
                     @endforeach
                 </div>
+
+                @if ($this->totalFilesCount === 0)
+                    <div class="empty-state-card">
+                        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
+                             width="48" height="48" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        <p><strong>No files shared yet</strong></p>
+                        <p>Files will appear here once your therapist uploads documents or closes a case with a report.
+                           If you are expecting a file, please contact your clinic.</p>
+                    </div>
+                @endif
             </section>
         @else
             <section class="pt-section">

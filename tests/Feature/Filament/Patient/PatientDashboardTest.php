@@ -381,7 +381,7 @@ describe('My Files page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('View details')
+            ->assertSee('View files & details')
             ->assertSee('1 case on record')
             ->assertSee('Access approved')
             ->assertDontSee('Waiting for therapist');
@@ -431,7 +431,7 @@ describe('My Files page — pending relationship', function (): void {
             ->assertSeeHtml('wire:click="declineAccess(' . (int) $patient->id . ')"')
             ->assertSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"')
             ->call('approveAccess', (int) $patient->id)
-            ->assertSee('View details')
+            ->assertSee('View past record')
             ->assertDontSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"');
 
         expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -479,7 +479,7 @@ describe('My Files page — declined relationship', function (): void {
         Livewire::test(Reports::class)
             ->assertSet('connectedTherapistCount', 2)
             ->assertSee($approvedUser->first_name)
-            ->assertSee('View details')
+            ->assertSee('View past record')
             ->assertDontSee($declinedUser->first_name);
     });
 

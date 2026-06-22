@@ -313,7 +313,6 @@
     border-radius: 10px;
     background: var(--pt-surface, #fff);
 }
-
 @media (max-width: 640px) {
     .td-case-card {
         flex-direction: column;
@@ -325,3 +324,4 @@
         text-align: center;
     }
 }
+
