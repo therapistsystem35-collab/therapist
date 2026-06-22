@@ -2,15 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
-use App\Filament\Admin\Pages\Therapist\Therapists;
 use Illuminate\Support\Facades\Validator;
-use Livewire\Livewire;
 
 it('blocks login for a soft-deleted therapist using email', function () {
     $user = User::factory()->therapist()->create([
@@ -67,66 +63,36 @@ it('logs out a soft-deleted user with an active session', function () {
     $this->assertGuest();
 });
 
-it('treats soft-deleted email as reserved for new therapist validation', function () {
+it('treats soft-deleted email as reserved for new accounts', function () {
     $deleted = User::factory()->therapist()->create([
         'email' => 'reserved.email@theralink.test',
         'phone' => '+96170111001',
     ]);
     $deleted->delete();
 
-    $validator = Validator::make([
-        'createData' => [
-            'email' => 'reserved.email@theralink.test',
-            'phone' => '+96170111002',
-            'password' => 'SecurePass123!',
-            'first_name' => 'New',
-            'middle_name' => null,
-            'last_name' => 'Therapist',
-            'date_of_birth' => '1990-01-01',
-            'type' => TherapistType::PhysicalTherapist->value,
-            'license_nb' => 'LB-1',
-            'clinic_address' => 'Beirut',
-            'plan_id' => '1',
-            'duration_months' => '1',
-            'include_discount' => '0',
-            'discount_id' => '',
-        ],
-    ], (new Therapists)->rules());
+    $validator = Validator::make(
+        ['email' => 'reserved.email@theralink.test'],
+        ['email' => UserCredentialGuard::uniqueEmailRule()],
+    );
 
     expect($validator->fails())->toBeTrue()
-        ->and($validator->errors()->has('createData.email'))->toBeTrue();
+        ->and($validator->errors()->has('email'))->toBeTrue();
 });
 
-it('treats soft-deleted phone as reserved for new therapist validation', function () {
-    SubscriptionPlan::factory()->create(['id' => 1]);
-
+it('treats soft-deleted phone as reserved for new accounts', function () {
     $deleted = User::factory()->therapist()->create([
         'email' => 'other.email@theralink.test',
         'phone' => '+96170222002',
     ]);
     $deleted->delete();
 
-    $validator = Validator::make([
-        'createData' => [
-            'email' => 'fresh.email@theralink.test',
-            'phone' => '+96170222002',
-            'password' => 'SecurePass123!',
-            'first_name' => 'New',
-            'middle_name' => null,
-            'last_name' => 'Therapist',
-            'date_of_birth' => '1990-01-01',
-            'type' => TherapistType::PhysicalTherapist->value,
-            'license_nb' => 'LB-1',
-            'clinic_address' => 'Beirut',
-            'plan_id' => '1',
-            'duration_months' => '1',
-            'include_discount' => '0',
-            'discount_id' => '',
-        ],
-    ], (new Therapists)->rules());
+    $validator = Validator::make(
+        ['phone' => '+96170222002'],
+        ['phone' => UserCredentialGuard::uniquePhoneRule()],
+    );
 
     expect($validator->fails())->toBeTrue()
-        ->and($validator->errors()->has('createData.phone'))->toBeTrue();
+        ->and($validator->errors()->has('phone'))->toBeTrue();
 });
 
 it('reports reserved credentials through UserCredentialGuard helpers', function () {
