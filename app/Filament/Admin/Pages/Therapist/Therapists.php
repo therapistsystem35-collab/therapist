@@ -16,11 +16,13 @@ use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Users\Support\UserCredentialGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Livewire\WithPagination;
@@ -121,7 +123,7 @@ class Therapists extends Page
             'createData.email' => [
                 'required',
                 'email:rfc',
-                'unique:users,email',
+                UserCredentialGuard::uniqueEmailRule(),
             ],
             'createData.password' => [
                 'required',
@@ -149,6 +151,7 @@ class Therapists extends Page
                 'required',
                 'string',
                 'regex:/^\+[1-9]\d{6,14}$/',
+                UserCredentialGuard::uniquePhoneRule(),
             ],
             'createData.date_of_birth' => [
                 'required',
@@ -213,6 +216,7 @@ class Therapists extends Page
             'createData.last_name.max' => 'Last name must not exceed 100 characters.',
             'createData.phone.required' => 'Phone number is required.',
             'createData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+            'createData.phone.unique' => 'This phone number is already registered.',
             'createData.date_of_birth.required' => 'Date of birth is required.',
             'createData.date_of_birth.date' => 'Please enter a valid date.',
             'createData.date_of_birth.before' => 'Date of birth cannot be in the future.',
@@ -249,7 +253,6 @@ class Therapists extends Page
 
         if ($validator->fails()) {
             $this->notifyCreateTherapistFailed($validator->errors()->first());
-            $this->closeCreateTherapistModal();
 
             return;
         }
@@ -259,7 +262,6 @@ class Therapists extends Page
 
         if ($plan === null) {
             $this->notifyCreateTherapistFailed('Selected plan is invalid.');
-            $this->closeCreateTherapistModal();
 
             return;
         }
@@ -268,7 +270,6 @@ class Therapists extends Page
 
         if (! in_array((int) $this->createData['duration_months'], $allowedDurations, true)) {
             $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
-            $this->closeCreateTherapistModal();
 
             return;
         }
@@ -282,7 +283,6 @@ class Therapists extends Page
 
             if ($eligibleDiscount === null) {
                 $this->notifyCreateTherapistFailed('No active discount is available for this plan.');
-                $this->closeCreateTherapistModal();
 
                 return;
             }
@@ -294,14 +294,18 @@ class Therapists extends Page
             $dto = CreateTherapistDTO::fromArray($this->createData);
 
             $this->createAction->execute($dto);
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->notifyCreateTherapistFailed($this->duplicateUserFieldMessage($exception));
+
+            return;
         } catch (Throwable $throwable) {
+            report($throwable);
+
             $this->notifyCreateTherapistFailed(
                 'An unexpected error occurred while creating the therapist. Please try again.',
             );
 
-            $this->closeCreateTherapistModal();
-
-            throw $throwable;
+            return;
         }
 
         $this->resetPage();
@@ -326,6 +330,21 @@ class Therapists extends Page
             ->body($message ?? 'Please correct the errors and try again.')
             ->danger()
             ->send();
+    }
+
+    private function duplicateUserFieldMessage(UniqueConstraintViolationException $exception): string
+    {
+        $message = $exception->getMessage();
+
+        if (str_contains($message, 'users_phone_unique') || str_contains($message, '(phone)')) {
+            return 'This phone number is already registered.';
+        }
+
+        if (str_contains($message, 'users_email_unique') || str_contains($message, '(email)')) {
+            return 'This email is already registered.';
+        }
+
+        return 'A therapist with these account details already exists.';
     }
 
     // ── Called from edit form submit ──

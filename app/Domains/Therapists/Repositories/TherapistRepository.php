@@ -25,12 +25,16 @@ class TherapistRepository implements ITherapistRepository
 
     public function getAll(): Collection
     {
-        return TherapistProfile::with('user')->get();
+        return TherapistProfile::query()
+            ->withLinkedUser()
+            ->with('user')
+            ->get();
     }
 
     public function filterTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator
     {
         return TherapistProfile::query()
+            ->withLinkedUser()
             ->with([
                 'user',
                 'user.subscriptions.plan',
@@ -81,13 +85,15 @@ class TherapistRepository implements ITherapistRepository
 
     public function countByStatus(): array
     {
-        $total = TherapistProfile::query()->count();
+        $total = TherapistProfile::query()->withLinkedUser()->count();
 
         $active = TherapistProfile::query()
+            ->withLinkedUser()
             ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true))
             ->count();
 
         $expiringSoon = TherapistProfile::query()
+            ->withLinkedUser()
             ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true))
             ->whereHas('user.subscriptions', function ($subscriptionQuery): void {
                 $subscriptionQuery

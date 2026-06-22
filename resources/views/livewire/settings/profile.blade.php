@@ -1,9 +1,9 @@
 <?php
 
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Validation\Rule;
 use Livewire\Volt\Component;
 
 new class extends Component {
@@ -47,7 +47,7 @@ new class extends Component {
                 'lowercase',
                 'email',
                 'max:255',
-                Rule::unique(User::class)->ignore($user->id)
+                UserCredentialGuard::uniqueEmailRule((int) $user->id),
             ],
         ]);
 

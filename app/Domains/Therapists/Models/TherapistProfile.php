@@ -42,6 +42,15 @@ class TherapistProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<self>
+     */
+    public function scopeWithLinkedUser($query)
+    {
+        return $query->whereHas('user');
+    }
+
     public function getPhoneAttribute(): ?string
     {
         return $this->user?->phone;

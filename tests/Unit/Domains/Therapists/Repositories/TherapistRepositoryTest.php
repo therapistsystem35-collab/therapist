@@ -71,3 +71,16 @@ it('returns all therapist profiles', function () {
 
     expect(app(ITherapistRepository::class)->getAll())->toHaveCount(2);
 });
+
+it('excludes therapist profiles whose user was soft-deleted from listings', function () {
+    $visible = TherapistProfile::factory()->create();
+    $orphan = TherapistProfile::factory()->create();
+    $orphan->user->delete();
+
+    $dto = new FilterTherapistsDTO(search: null, status: null, planId: null);
+    $results = app(ITherapistRepository::class)->filterTherapists($dto);
+
+    expect(collect($results->items())->pluck('id'))->toContain($visible->id)
+        ->and(collect($results->items())->pluck('id'))->not->toContain($orphan->id)
+        ->and(app(ITherapistRepository::class)->getAll())->toHaveCount(1);
+});

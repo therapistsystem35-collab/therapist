@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Auth\Middleware;
 
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
 use Filament\Models\Contracts\FilamentUser;
@@ -45,6 +46,23 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
 
         /** @var Model $user */
         $user = $guard->user();
+
+        if ($user instanceof User) {
+            $freshUser = User::withTrashed()->find($user->getKey());
+
+            if ($freshUser !== null && $freshUser->trashed()) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                throw new HttpResponseException(
+                    redirect('/login')->with(
+                        'error',
+                        'This account has been deactivated. Contact your administrator if you need help.',
+                    )
+                );
+            }
+        }
 
         $panel = Filament::getCurrentOrDefaultPanel();
 

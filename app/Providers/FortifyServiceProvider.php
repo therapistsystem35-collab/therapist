@@ -8,6 +8,7 @@ use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -64,13 +65,12 @@ class FortifyServiceProvider extends ServiceProvider
             // Admins and therapists always use email; patients log in with phone.
             $isPhone = (bool) preg_match('/^\+?[\d\s\-]{7,20}$/', $input);
 
-            if ($isPhone) {
-                $user = $this->findUserByPhone($input);
-            } else {
-                $user = User::query()->where('email', $input)->first();
-            }
+            $user = $isPhone
+                ? UserCredentialGuard::findAuthenticatableByPhone($input)
+                : UserCredentialGuard::findAuthenticatableByEmail($input);
 
-            if ($user === null || ! Hash::check((string) $request->input('password'), (string) $user->password)) {
+            // Soft-deleted accounts are excluded from authenticatable queries and cannot log in.
+            if ($user === null || $user->trashed() || ! Hash::check((string) $request->input('password'), (string) $user->password)) {
                 return null;
             }
 
@@ -84,41 +84,6 @@ class FortifyServiceProvider extends ServiceProvider
 
             return $user;
         });
-    }
-
-    /**
-     * Look up a user by phone number.  Both the stored value and the input are
-     * stripped to digits-only before comparison so formatting differences
-     * (+961 71 234 567 vs +96171234567 vs 96171234567) never block a valid login.
-     */
-    private function findUserByPhone(string $input): ?User
-    {
-        $normalized = (string) preg_replace('/\D+/', '', $input);
-
-        if ($normalized === '') {
-            return null;
-        }
-
-        // Try the three most common storage formats before falling back to
-        // a full-table normalised scan (which is acceptable at clinic scale).
-        $user = User::query()
-            ->where(function ($q) use ($input, $normalized): void {
-                $q->where('phone', $input)            // stored exactly as typed
-                  ->orWhere('phone', $normalized)     // stored digits-only
-                  ->orWhere('phone', '+'.$normalized); // stored with leading +
-            })
-            ->first();
-
-        if ($user !== null) {
-            return $user;
-        }
-
-        // Normalised fallback: strip non-digits from every stored number and
-        // compare.  Covers edge cases like stored "(961) 71-234-567".
-        return User::query()
-            ->whereNotNull('phone')
-            ->get()
-            ->first(fn (User $u) => preg_replace('/\D+/', '', (string) $u->phone) === $normalized);
     }
 
     /**

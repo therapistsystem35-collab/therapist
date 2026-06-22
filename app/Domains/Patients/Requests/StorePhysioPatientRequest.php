@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
-use Illuminate\Validation\Rule;
+use App\Domains\Users\Support\UserCredentialGuard;
 
 final class StorePhysioPatientRequest
 {
@@ -31,7 +31,13 @@ final class StorePhysioPatientRequest
         $emailRules = ['nullable', 'email', 'max:255'];
 
         if (! $linkingExistingUser) {
-            $emailRules[] = Rule::unique('users', 'email');
+            $emailRules[] = UserCredentialGuard::uniqueEmailRule();
+        }
+
+        $phoneRules = ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'];
+
+        if (! $linkingExistingUser) {
+            $phoneRules[] = UserCredentialGuard::uniquePhoneRule();
         }
 
         return [
@@ -40,7 +46,7 @@ final class StorePhysioPatientRequest
             'createForm.last_name' => ['required', 'string', 'max:100'],
             'createForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'createForm.gender' => ['required', 'string', 'in:male,female'],
-            'createForm.phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'createForm.phone' => $phoneRules,
             'createForm.email' => $emailRules,
         ];
     }
@@ -58,6 +64,7 @@ final class StorePhysioPatientRequest
             'createForm.gender.required' => 'Gender is required.',
             'createForm.phone.required' => 'Phone number is required.',
             'createForm.phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'createForm.phone.unique' => 'This phone number is already registered.',
             'createForm.email.email' => 'Please enter a valid email address.',
             'createForm.email.unique' => 'This email address is already registered.',
         ];

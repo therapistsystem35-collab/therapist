@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Auth\Services;
 
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -29,7 +29,7 @@ class CreateNewUser implements CreatesNewUsers
                 'string',
                 'email',
                 'max:255',
-                Rule::unique(User::class),
+                UserCredentialGuard::uniqueEmailRule(),
             ],
             'password' => $this->passwordRules(),
         ])->validate();

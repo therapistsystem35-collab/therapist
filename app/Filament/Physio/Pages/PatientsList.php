@@ -13,6 +13,7 @@ use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -841,11 +842,24 @@ class PatientsList extends Page
             return false;
         }
 
+        if (! UserCredentialGuard::phoneIsReserved($this->addForm_phone)) {
+            return false;
+        }
+
         $existingUser = app(IPatientSearchService::class)
             ->userByNormalizedPhone($this->addForm_phone);
 
         if ($existingUser === null) {
-            return false;
+            Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+            $this->addError(
+                'addForm_phone',
+                'This phone number is already registered.',
+            );
+            $this->searchState = 'idle';
+            $this->searchResults = [];
+
+            return true;
         }
 
         if ($forDirectCreate) {

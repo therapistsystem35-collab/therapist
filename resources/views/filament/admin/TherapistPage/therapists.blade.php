@@ -157,17 +157,23 @@
                             </thead>
                             <tbody>
                                 @forelse ($this->therapists as $profile)
+                                    @php
+                                        $user = $profile->user;
+                                    @endphp
+                                    @if ($user === null)
+                                        @continue
+                                    @endif
                                     <tr>
                                         <td class="therapists-page__col-name">
                                             <div class="therapists-page__name">
                                                 <span class="therapists-page__avatar" aria-hidden="true">
-                                                    {{ strtoupper($profile->user->initials()) }}
+                                                    {{ strtoupper($user->initials()) }}
                                                 </span>
                                                 <div class="therapists-page__name-meta">
                                                     <p class="therapists-page__name-title">
                                                         <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
                                                            class="therapists-page__name-link">
-                                                            {{ $profile->user->fullName() }}
+                                                            {{ $user->fullName() }}
                                                         </a>
                                                     </p>
                                                     <p class="therapists-page__name-sub">{{ $profile->type->value }}</p>
@@ -175,9 +181,9 @@
                                             </div>
                                         </td>
                                         <td><span class="therapists-page__phone">{{ $profile->phone }}</span></td>
-                                        <td>{{ $profile->user->email }}</td>
+                                        <td>{{ $user->email }}</td>
                                         <td>
-                                            @php $sub = $profile->user->subscriptions->first(); @endphp
+                                            @php $sub = $user->subscriptions->first(); @endphp
                                             @if ($sub)
                                                 @php $subActive = $sub->end_date === null || $sub->end_date->isFuture(); @endphp
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subActive ? 'success' : 'danger' }}">
@@ -188,14 +194,14 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $profile->user->is_active ? 'success' : 'danger' }}">
-                                                {{ $profile->user->is_active ? 'Active' : 'Suspended' }}
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $user->is_active ? 'success' : 'danger' }}">
+                                                {{ $user->is_active ? 'Active' : 'Suspended' }}
                                             </span>
                                         </td>
                                         <td class="therapists-page__col-active">
                                             <x-therapist-active-toggle
-                                                :is-active="(bool) $profile->user->is_active"
-                                                wire:click="setTherapistActive({{ $profile->id }}, {{ json_encode(! (bool) $profile->user->is_active) }})"
+                                                :is-active="(bool) $user->is_active"
+                                                wire:click="setTherapistActive({{ $profile->id }}, {{ json_encode(! (bool) $user->is_active) }})"
                                             />
                                         </td>
                                         <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
@@ -211,7 +217,7 @@
                                                 <button
                                                     type="button"
                                                     class="therapists-page__action-btn therapists-page__action-btn--danger"
-                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($profile->user->fullName()))"
+                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($user->fullName()))"
                                                     aria-label="Delete">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                         <path d="M3 6h18"/><path d="M8 6V4h8v2"/>

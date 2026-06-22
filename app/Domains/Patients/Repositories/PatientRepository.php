@@ -14,6 +14,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
@@ -397,6 +398,10 @@ class PatientRepository implements IPatientRepository
 
         if ($existing !== null) {
             return $existing;
+        }
+
+        if ($phone !== null && UserCredentialGuard::phoneIsReserved($phone)) {
+            throw new \RuntimeException('This phone number is already registered.');
         }
 
         $attributes['password'] = Hash::make((string) $attributes['password']);

@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
             $path = LoginResponse::redirectPathForUser($request->user());
             return $path ?? '/login';
         });
+
+        $middleware->web(append: [
+            \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Persist every uncaught exception into `system_errors` so the admin Errors page

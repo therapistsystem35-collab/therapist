@@ -344,11 +344,11 @@
                 x-bind:disabled="submitDisabled()"
                 x-bind:aria-disabled="submitDisabled()"
             >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" x-show="!submitting">
-                    <path d="M12 5v14M5 12h14"/>
-                </svg>
-                <span x-show="!submitting">Create therapist</span>
-                <span x-show="submitting" x-cloak>Creating…</span>
+                <x-loading.busy-button
+                    alpine-busy="submitting"
+                    idle-label="Create therapist"
+                    busy-label="Creating…"
+                />
             </button>
         </div>
     </form>

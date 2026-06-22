@@ -110,13 +110,27 @@
             showPassword: false,
             submitAttempted: false,
 
+            pageScope() {
+                const pageShell = this.$el?.closest('.admin-page-shell');
+
+                if (pageShell && typeof Alpine !== 'undefined') {
+                    return Alpine.$data(pageShell);
+                }
+
+                return this.$root ?? null;
+            },
+
             get submitting() {
-                return Boolean(this.$parent?.therapistCreateSubmitting);
+                const scope = this.pageScope();
+
+                return Boolean(scope?.therapistCreateSubmitting);
             },
 
             setSubmitting(value) {
-                if (this.$parent && 'therapistCreateSubmitting' in this.$parent) {
-                    this.$parent.therapistCreateSubmitting = value;
+                const scope = this.pageScope();
+
+                if (scope && 'therapistCreateSubmitting' in scope) {
+                    scope.therapistCreateSubmitting = value;
                 }
             },
 
@@ -286,7 +300,7 @@
                 try {
                     await this.$wire.submitNewTherapist(data);
                 } catch (error) {
-                    this.clearErrors();
+                    // Keep form data; server toast handles the failure message.
                 } finally {
                     this.setSubmitting(false);
                 }

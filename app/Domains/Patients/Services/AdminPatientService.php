@@ -19,6 +19,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
@@ -121,29 +122,15 @@ class AdminPatientService implements IAdminPatientService
         $email = $data->email !== null ? trim($data->email) : null;
         $email = $email === '' ? null : $email;
 
-        if ($email !== null) {
-            $conflict = User::query()
-                ->where('email', $email)
-                ->where('id', '!=', $userId)
-                ->exists();
-
-            if ($conflict) {
-                throw new RuntimeException('Email already in use by another account.');
-            }
+        if ($email !== null && UserCredentialGuard::emailIsReserved($email, $userId)) {
+            throw new RuntimeException('Email already in use by another account.');
         }
 
         $phone = $data->phone !== null ? trim($data->phone) : null;
         $phone = $phone === '' ? null : $phone;
 
-        if ($phone !== null) {
-            $conflict = User::query()
-                ->where('phone', $phone)
-                ->where('id', '!=', $userId)
-                ->exists();
-
-            if ($conflict) {
-                throw new RuntimeException('Phone already in use by another account.');
-            }
+        if ($phone !== null && UserCredentialGuard::phoneIsReserved($phone, $userId)) {
+            throw new RuntimeException('Phone already in use by another account.');
         }
 
         $gender = strtolower(trim($data->gender));
