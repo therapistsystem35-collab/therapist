@@ -1,8 +1,8 @@
 # TheraLink — Patient Account & Portal Architecture
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
-> **Last Updated:** Jun 20, 2026  
-> **Verification status:** Phase 1 portal claims verified through Jun 19, 2026. Jun 20 activation work (token SMS, resend paths, rate limit, DDD refactor, UI styling) verified against live code and test suite (1316 passed).  
+> **Last Updated:** Jun 22, 2026  
+> **Verification status:** Phase 1 portal claims verified through Jun 22, 2026. Report generation (case + session PDFs, Session Updates page) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented). Full test suite baseline: **1326 passed, 5 failed** (pre-existing activation failures).  
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
 
 ---
@@ -32,7 +32,9 @@
 16. [Reports-Access State Machine](#part-ii--16-reports-access-state-machine)
 17. [Patient Portal Pages](#part-ii--17-patient-portal-pages)
 18. [Ownership & Security Model](#part-ii--18-ownership--security-model)
-19. [Known Gaps / Explicitly Deferred](#part-ii--19-known-gaps--explicitly-deferred)
+19. [Patient Report Generation (Implemented)](#part-ii--19-patient-reports)
+    - [19.1 Report Generation (Implemented)](#part-ii--191-patient-report-generation-implemented)
+    - [19.2 Known Gaps / Explicitly Deferred](#part-ii--192-known-gaps--explicitly-deferred)
 20. [File Flow Reference](#part-ii--20-file-flow-reference)
 
 ### Part III — Security Pass (Phase 1)
@@ -572,7 +574,7 @@ Patient visits `/claim-account` → enters their name + DOB → sets their own p
 
 ## Part I — 12. Account Recovery
 
-> **Status: Planned — no recovery flow built yet.** Guardian-only recovery gap documented in [Part II §19](#part-ii--19-known-gaps--explicitly-deferred) and [Part III §21](#part-iii--21-guardian-only-login).
+> **Status: Planned — no recovery flow built yet.** Guardian-only recovery gap documented in [Part II §19.2](#part-ii--192-known-gaps--explicitly-deferred) and [Part III §21](#part-iii--21-guardian-only-login).
 
 ### Three tiers
 
@@ -597,7 +599,7 @@ Requires `national_id` (encrypted) stored on `users` at registration time.
 
 # Part II — Patient Portal (Phase 1 — Implemented)
 
-> **Scope:** Guardian model, patient-portal login, SMS activation, reports-access state machine, Dashboard and Reports pages, ownership model.
+> **Scope:** Guardian model, patient-portal login, SMS activation, reports-access state machine, My Files drill-down pages, ownership model.
 
 ---
 
@@ -701,7 +703,7 @@ When a guardian is provided, `GuardianService::resolveOrCreateGuardian()` (path:
 
 The dedup is phone-only. Name mismatches are not surfaced to the admin.
 
-> **Guardian activation routing:** When a child patient has no phone, the activation SMS is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). The activation **token** is issued on the guardian-only target user via `AccountActivationService::resolveActivationTargetUser()` — the guardian sets their password through `/activate/{token}`. Guardian-only users who **lose the SMS** still have no self-serve recovery path. See §19 and [Part III §21](#part-iii--21-guardian-only-login).
+> **Guardian activation routing:** When a child patient has no phone, the activation SMS is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). The activation **token** is issued on the guardian-only target user via `AccountActivationService::resolveActivationTargetUser()` — the guardian sets their password through `/activate/{token}`. Guardian-only users who **lose the SMS** still have no self-serve recovery path. See [§19.2](#part-ii--192-known-gaps--explicitly-deferred) and [Part III §21](#part-iii--21-guardian-only-login).
 
 ---
 
@@ -733,7 +735,7 @@ Normalisation strips all non-digit characters before comparison, so `+961 71 234
 
 `LoginResponse::toResponse()` additionally checks `is_active` immediately after Fortify validates credentials and redirects to `/login` with an error if false.
 
-**No other column gates portal login.** `portal_enabled_at` is a UI-only timestamp (see §19).
+**No other column gates portal login.** `portal_enabled_at` is a UI-only timestamp (see [§19.2](#part-ii--192-known-gaps--explicitly-deferred)).
 
 ### `users.account_activated` — legacy column
 
@@ -856,7 +858,7 @@ Enum: `App\Domains\Patients\Enums\PatientReportsAccessStatus`
     pending, pending_since < now() - 24h  → declined
 ```
 
-No transition exists from `declined` back to any other state (see §19).
+No transition exists from `declined` back to any other state (see [§19.2](#part-ii--192-known-gaps--explicitly-deferred)).
 
 ### What `declined` blocks — and what it does not
 
@@ -894,17 +896,17 @@ Maximum latency between a 24-hour expiry and the actual decline flip: **30 minut
 
 | Layer | Path | Role |
 |---|---|---|
-| Panel provider | `app/Providers/Filament/PatientPanelProvider.php` | Registers `/patient-dashboard`, discovers pages, auth middleware, render hooks |
-| Service provider | `app/Providers/PatientPortalServiceProvider.php` | Binds `IPatientPortalService` / `IPatientPortalRepository` |
+| Panel provider | `app/Providers/Filament/PatientPanelProvider.php` | Registers `/patient-dashboard`, discovers pages, auth middleware, `authenticatedRoutes()` for inline PDF view GET routes, render hooks |
+| Service provider | `app/Providers/PatientPortalServiceProvider.php` | Binds `IPatientPortalService`, `IPatientPortalRepository`, `IPatientReportViewService` |
 | Auth middleware | `app/Core/Auth/Middleware/EnsureUserIsPatient.php` | Blocks non-patient roles from the panel |
 | Shared styles | `resources/views/filament/patient/styles.blade.php` | Injected via `PanelsRenderHook::STYLES_AFTER` |
-| Temp-password banner | `resources/views/filament/patient/temp-password-banner.blade.php` | Shown when `users.is_temporary_password = true`; links to Change Password |
+| Temp-password banner | `resources/views/filament/patient/temp-password-banner.blade.php` | Shown when `users.is_temporary_password = true`; links to Profile `#change-password` |
 | Sidebar footer | `resources/views/filament/patient/sidebar-footer.blade.php` | Panel chrome |
 | Panel CSS | `public/css/filament/Patient/patient-panel.css` | Global patient-panel tokens |
 
 ### Multi-therapist relationship model
 
-Both pages are built around the concept of **visible patients** — all `patients` rows accessible to the authenticated user:
+Patient portal pages are built around **visible patients** — all `patients` rows accessible to the authenticated user:
 
 ```
 own rows:      patients WHERE user_id = auth()->id()
@@ -914,77 +916,101 @@ guardian rows: patients WHERE id IN (
                )
 ```
 
-If only one row is visible, no relationship selector is shown. If more than one row is visible, a card-based selector renders each therapist relationship so the user can scope the page to a single one.
+All visible relationships render as therapist cards on the My Files landing (`Reports.php`). Drill-down navigation: **My Files → Therapist Detail → Case Detail**. `visiblePatients` applies **no filter on `reports_access_status`** — pending, approved, and declined relationships all appear on the landing page.
 
-### Dashboard page
-
-| Layer | Path |
-|---|---|
-| Page class | `app/Filament/Patient/Pages/Dashboard.php` |
-| Blade view | `resources/views/filament/patient/pages/dashboard.blade.php` |
-| Scoped CSS | `public/css/filament/Patient/Pages/dashboard.css` |
-| Route | `/patient-dashboard` (panel home) |
-
-| Computed property | Source | Notes |
-|---|---|---|
-| `visiblePatients` | `patients` + `guardian_patients` join | Eager-loads `therapist.user` and `user`. |
-| `selectedPatient` | `visiblePatients->firstWhere('id', selectedPatientId)` | Defaults to first in collection on mount. |
-| `nextAppointment` | `appointment_schedules` for selected patient | Status `scheduled`, date ≥ today, ordered by date+time. |
-| `reportsCount` | **Hard-coded `return 0`** | Placeholder. Report generation is not yet built — see §19. |
-| `accountStatusLabel` | derived from `reports_access_status` | `pending` → "Pending approval"; `declined` → "Limited access"; all others → "Active". |
-| `isViewingAsGuardian` | `selectedPatient->user_id !== auth()->id()` | True when logged-in user is a guardian viewing a ward. |
-| `guardedFirstName` | `selectedPatient->user->first_name` | First name of the child being viewed; only meaningful when `isViewingAsGuardian = true`. |
-
-`visiblePatients` applies **no filter on `reports_access_status`**. All relationships appear in the dashboard regardless of reports approval state.
-
-### Reports page
+### My Files landing (`Reports.php`)
 
 | Layer | Path |
 |---|---|
 | Page class | `app/Filament/Patient/Pages/Reports.php` |
 | Blade view | `resources/views/filament/patient/pages/reports.blade.php` |
 | Scoped CSS | `public/css/filament/Patient/Pages/reports.css` |
-| Route | `/patient-dashboard/reports` |
+| Route | `/patient-dashboard` (panel home — `getRoutePath()` = `/`) |
 
-The page renders three sections, each backed by its own computed collection:
+| Computed property | Source | Notes |
+|---|---|---|
+| `visiblePatients` | `patients` + `guardian_patients` join | Eager-loads `therapist.user` and `user`. |
+| `displayablePatients` | filtered `visiblePatients` | Excludes declined rows when the patient has at least one approved relationship. |
+| `connectedTherapistCount` / `activeTherapistCount` / `totalFilesCount` | stats strip | Hero metrics on landing. |
+| `isViewingAsGuardian` / `guardedFirstName` | guardian context | Banner when viewing a ward's account. |
+| `pendingPatients` / `approvedPatients` / `declinedPatients` | `reports_access_status` slices | Section filters for consent UI. |
+| `caseCountForPatient(Patient)` | `injuries` count | Shown on approved therapist cards. |
+
+The page renders therapist cards in three consent sections:
 
 | Section | Filter | Purpose |
 |---|---|---|
-| `pendingPatients` | `reports_access_status = pending` | Shows countdown and approve/decline actions. |
-| `approvedPatients` | `reports_access_status = approved` | Shows therapist card; actual report content will render here once report generation is built. Currently shows an empty-state card. |
-| `declinedPatients` | `reports_access_status = declined` | Shows a dismissed-state row so the patient has a record of the decision. No re-approve action is available. |
+| `pendingPatients` | `reports_access_status = pending` | Countdown and approve/decline actions. |
+| `approvedPatients` | `reports_access_status = approved` | Therapist card with case count + **View details** → `TherapistDetail`. |
+| `declinedPatients` | `reports_access_status = declined` | Dismissed-state row; no re-approve in portal. |
 
-Each collection uses the same dual-ownership filter as `visiblePatients`.
+**Approve/decline actions:** `approveAccess(int $patientId)` and `declineAccess(int $patientId)` delegate to `IPatientPortalService`, which calls `PatientPortalRepository::userOwnsPatient()` before mutating. Guardians can approve or decline on behalf of a ward.
 
-**Approve/decline actions:**
-
-`approveAccess(int $patientId)` and `declineAccess(int $patientId)` delegate to `IPatientPortalService` methods, which call `PatientPortalRepository::userOwnsPatient()` before mutating. Guardians can approve or decline on behalf of a ward — ownership includes guardian links.
-
-**`reportsCount` on the Dashboard:** This is always `0` — confirmed in source as an intentional placeholder (`return 0` with a doc comment "Always 0 until report generation is built in a future task"). This is not a bug; the report-generation feature has not been built.
-
-### Change Password page
+### Therapist Detail page (Screen 2)
 
 | Layer | Path |
 |---|---|
-| Page class | `app/Filament/Patient/Pages/ChangePassword.php` |
-| Blade view | `resources/views/filament/patient/pages/change-password.blade.php` |
-| Scoped CSS | `public/css/filament/Patient/Pages/change-password.css` |
-| Route | `/patient-dashboard/change-password` |
+| Page class | `app/Filament/Patient/Pages/TherapistDetail.php` |
+| Blade view | `resources/views/filament/patient/pages/therapist-detail.blade.php` |
+| Scoped CSS | `public/css/filament/Patient/Pages/therapist-detail.css` |
+| Route | `/patient-dashboard/therapist/{patientId}` |
+| Navigation | Hidden (`shouldRegisterNavigation = false`) |
+
+Lists all cases (`injuries`) for one therapist–patient relationship. `mount(int $patientId)` loads the row and aborts unless `userOwnsPatient()` and `reports_access_status = approved`. Each case card links to **View case** → `CaseDetail`.
+
+### Case Detail page (Screen 3)
+
+| Layer | Path |
+|---|---|
+| Page class | `app/Filament/Patient/Pages/CaseDetail.php` |
+| Blade view | `resources/views/filament/patient/pages/case-detail.blade.php` |
+| Scoped CSS | `public/css/filament/Patient/Pages/case-detail.css` |
+| Route | `/patient-dashboard/case/{injuryId}` |
+| Navigation | Hidden (`shouldRegisterNavigation = false`) |
+
+Shows case title/status, conditional closed-case report banner (View + Download), and session history table. `mount(int $injuryId)` resolves the matching `patients` row (`user_id` + therapist profile) and aborts unless `userOwnsPatient()` and approved access.
+
+| Livewire method | Purpose | Audit action |
+|---|---|---|
+| `downloadCaseReport()` | Force-save case PDF (`streamDownload`) | `patient.case_report_downloaded` |
+| `downloadSessionReport(int $sessionId)` | Force-save session PDF; session must belong to mounted injury | `patient.session_report_downloaded` |
+
+Inline **View** actions use GET routes (not Livewire) — see [§19.1](#part-ii--191-patient-report-generation-implemented).
+
+### Profile page
+
+| Layer | Path |
+|---|---|
+| Page class | `app/Filament/Patient/Pages/Profile.php` |
+| Blade view | `resources/views/filament/patient/pages/profile.blade.php` |
+| Scoped CSS | `public/css/filament/Patient/Pages/profile.css` |
+| Route | `/patient-dashboard/profile` |
 | Navigation group | `Account` |
 
-**Livewire wiring:** the form submits via `wire:submit.prevent="savePassword"`. The page method is `savePassword()` — there is no `changePassword()` method on the component.
+Identity editing (scoped to visible `patients.id` rows) and password change live on one page.
 
-**Behaviour:**
+**Password change — Livewire wiring:** form submits via `wire:submit.prevent="savePassword"`. Method is `savePassword()` — there is no `changePassword()` on the component.
 
-1. `mount()` aborts unless `auth()->user()->isPatient()`.
-2. `savePassword()` validates `currentPassword`, `newPassword` (min 8 via `Password` rule), and `newPasswordConfirmation` (`same:newPassword`).
-3. Verifies current password with `Hash::check()` against `auth()->user()->password`.
-4. Updates `users.password` (hashed via model cast) and sets `is_temporary_password = false`.
-5. Resets form fields and sends a Filament success notification.
+**Password behaviour:**
 
-Ownership scope: operates on `auth()->user()` only — no `patients.id` parameter. See [Part III §22](#part-iii--22-ownership-check-inventory).
+1. `savePassword()` validates `currentPassword`, `newPassword` (min 8), and `newPasswordConfirmation`.
+2. Verifies current password with `Hash::check()` against `auth()->user()->password`.
+3. Updates `users.password` and sets `is_temporary_password = false`.
 
-> **Known drift:** password-change logic lives directly in the Filament page rather than a dedicated `ChangePasswordAction` or service. Not urgent — see §19.
+Ownership scope for password change: `auth()->user()` only — no `patients.id` parameter. See [Part III §22](#part-iii--22-ownership-check-inventory).
+
+> **Known drift:** password-change logic lives in the Filament page rather than a dedicated Action/service. See [§19.2](#part-ii--192-known-gaps--explicitly-deferred).
+
+### Inline report view routes (Filament panel)
+
+Registered via `PatientPanelProvider::authenticatedRoutes()` — same auth middleware as the panel (`FilamentRedirectToLogin`, `EnsureUserIsPatient`). Thin closures delegate to `IPatientReportViewService`; response uses `Content-Disposition: inline`.
+
+| Route | Route name | Service method |
+|---|---|---|
+| `GET /patient-dashboard/view/case/{injuryId}` | `filament.patient.report.case.view` | `getCaseReportForViewing()` |
+| `GET /patient-dashboard/view/session/{sessionId}` | `filament.patient.report.session.view` | `getSessionReportForViewing()` |
+
+Service: `app/Domains/PatientPortal/Services/PatientReportViewService.php` (interface: `IPatientReportViewService`).
 
 ---
 
@@ -1007,35 +1033,116 @@ All patient-portal entry points were audited in [Part III](#part-iii--security-p
 
 | Location | Check applied? | Status |
 |---|---|---|
-| `Dashboard::visiblePatients()` | ✅ Dual check inline | Safe |
-| `Dashboard::nextAppointment()` | ✅ Implicit (uses `selectedPatient` from `visiblePatients`) | Safe |
-| `Dashboard::selectPatient()` | ✅ `visiblePatients->contains('id', patientId)` | Safe |
-| `Dashboard::nextAppointmentForPatient(int $patientId)` | ✅ `visiblePatients->contains()` | Fixed in A7 |
-| `Reports::pendingPatients()` | ✅ Dual check inline | Safe |
-| `Reports::approvedPatients()` | ✅ Dual check inline | Safe |
-| `Reports::declinedPatients()` | ✅ Dual check inline | Safe |
+| `Reports::visiblePatients()` / consent sections | ✅ Dual check inline | Safe |
 | `Reports::approveAccess()` / `declineAccess()` | ✅ via `userOwnsPatient` in service | Safe |
 | `Reports::pendingCountdown(Patient $patient)` | ✅ `userOwnsPatient()` | Fixed in A7 |
-| `ChangePassword::savePassword()` | ✅ `auth()->user()` only | Safe |
+| `Reports::dismissCareTeamNotice(int $patientId)` | ✅ ownership guard | Safe |
+| `TherapistDetail::mount(int $patientId)` | ✅ `userOwnsPatient()` + approved | Safe |
+| `CaseDetail::mount(int $injuryId)` | ✅ relationship resolution + `userOwnsPatient()` + approved | Safe |
+| `CaseDetail::downloadCaseReport()` | ✅ closed + `hasReport()` on mounted injury | Safe |
+| `CaseDetail::downloadSessionReport(int $sessionId)` | ✅ session belongs to mounted injury | Safe |
+| `PatientReportViewService::getCaseReportForViewing()` | ✅ `userOwnsPatient()` + approved + closed + `hasReport()` | Safe |
+| `PatientReportViewService::getSessionReportForViewing()` | ✅ `userOwnsPatient()` + approved | Safe |
+| `Profile::savePassword()` | ✅ `auth()->user()` only | Safe |
 | `PatientPortalService::sendActivationLink()` | ✅ Claimed guard + rate limit in service/action | Admin + physio resend |
 
-**Summary:** Dual ownership is consistently applied on all read and mutate paths. No URL route parameters carry `patients.id` — all scoping is via Livewire state + server-side checks.
+**Summary:** Dual ownership is consistently applied on all read and mutate paths. Drill-down pages use route parameters (`patientId`, `injuryId`, `sessionId`) with server-side ownership checks — never trust client state alone.
 
 ---
 
-## Part II — 19. Known Gaps / Explicitly Deferred
+## Part II — 19. Patient Reports
+
+### 19.1 Patient Report Generation (Implemented)
+
+> **Status: ✅ Implemented (Jun 22, 2026).** Replaces the former §19 gap: *"Report generation — hardcoded 0, no schema/trigger/storage decided."* Updated Jun 22: three-screen drill-down UX + inline View routes via `PatientReportViewService`.
+
+#### Schema (`injuries` table)
+
+| Column | Type | Purpose |
+|---|---|---|
+| `report_generated_at` | nullable timestamp | Set automatically when a case **first** transitions to `closed` status. Permanent availability marker — **not** overwritten on reopen/re-close. |
+
+Backfill migration applied: **851** historical closed cases populated via `COALESCE(end_date, updated_at)`.
+
+`workout_sessions` — **no schema changes** (existing columns sufficient for session reports).
+
+#### Auto-flag on case close
+
+Two close paths exist:
+
+1. `CloseCaseAction` — dedicated close button
+2. `UpdateCaseAction` — edit modal status dropdown
+
+Flag-set consolidated in `InjuryRepository` via private `withReportAvailabilityFlag()` helper. Called from both `closeCase()` and `updateCase()` when the resulting status is `'closed'` and `report_generated_at` is currently `null`.
+
+- Synchronous — same DB write as the close
+- No queue job, no observer
+
+#### Case report flow (on-demand PDF)
+
+| Layer | Path |
+|---|---|
+| Render action | `app/Domains/PatientPortal/Actions/RenderPatientCaseReportAction.php` |
+| PDF view | `resources/views/exports/patient-case-report.blade.php` |
+| Download entry point | `CaseDetail::downloadCaseReport()` (Livewire — `streamDownload`) |
+| Inline view entry point | `GET /patient-dashboard/view/case/{injuryId}` → `IPatientReportViewService::getCaseReportForViewing()` |
+| Audit actions | `patient.case_report_downloaded` (download), `patient.case_report_viewed` (inline view) |
+
+**Availability gate (all must pass):**
+
+- `reports_access_status = approved` (patient relationship)
+- `injury.status = 'closed'` *(current status — if a case reopens, download/view disappears until re-closed)*
+- `injury.hasReport() === true` (`report_generated_at IS NOT NULL`)
+
+`Injury::hasReport()` mirrors `User::hasClaimedAccount()` null-check pattern.
+
+**Storage:** Nothing written to R2 or any disk — on-demand DomPDF render. Download uses `response()->streamDownload()`; inline view uses `Content-Disposition: inline` via Filament `authenticatedRoutes()`.
+
+#### Session history + session report (Case Detail)
+
+Session list and per-session reports live on **Case Detail** (`CaseDetail.php`) — the standalone Session Updates page was removed (Jun 22, 2026).
+
+| Layer | Path |
+|---|---|
+| Page | `app/Filament/Patient/Pages/CaseDetail.php` |
+| Session table | `injury.workoutSessions` ordered by `session_date`, eager-loaded with `sessionExercises.exercise` |
+| Download entry point | `CaseDetail::downloadSessionReport(int $sessionId)` (Livewire — `streamDownload`) |
+| Inline view entry point | `GET /patient-dashboard/view/session/{sessionId}` → `IPatientReportViewService::getSessionReportForViewing()` |
+| Render action | `app/Domains/PatientPortal/Actions/RenderPatientSessionReportAction.php` |
+| PDF view | `resources/views/exports/patient-session-report.blade.php` |
+| View service | `app/Domains/PatientPortal/Services/PatientReportViewService.php` |
+| Audit actions | `patient.session_report_downloaded` (download), `patient.session_report_viewed` (inline view) |
+
+**Ownership chain:** `WorkoutSession → Injury → Patient` (matched on `user_id` + `therapist_id`) → `reports_access_status = approved` → `IPatientPortalRepository::userOwnsPatient()`. Download additionally requires `session.injury_id === CaseDetail.injuryId`.
+
+**Storage:** Nothing written to R2 — on-demand render, same pattern as case report.
+
+#### Design decisions
+
+1. **No stored artifacts** — both reports render on demand; storage write cost deferred entirely to the patient's explicit download action.
+2. **Case report gated to `status = closed` (current)** — if a case reopens, download disappears from the portal until re-closed. `report_generated_at` is not cleared on reopen.
+3. **Session notes visible by default** — "share with patient" toggle was considered and explicitly dropped; all `workout_sessions.notes` are patient-visible.
+4. **No medications section in case report** — out of scope by design decision.
+5. **No clinic name column in schema** — `therapist_profiles.clinic_address` and therapist full name used as PDF header. Dedicated clinic-name field flagged as a future schema gap if needed.
+
+#### Security pass (Jun 22, 2026)
+
+Unified audit across both flows — no code changes required. See `docs/sweid/tests/[04] 2026-06-22-task-7-security-pass-results.md`.
+
+---
+
+### 19.2 Known Gaps / Explicitly Deferred
 
 | # | Item | Status |
 |---|---|---|
-| 1 | **Report generation** — schema, generation trigger, storage, and display on the Reports page. `reportsCount` is hard-coded `0` as a placeholder. | ⏳ Not started |
-| 2 | **WhatsApp channel** — `WhatsAppChannel.php` exists but `send()` throws `RuntimeException('WhatsApp channel not yet implemented')`. `AutomationServiceProvider` binds `ISmsChannel` to `SmsChannel` only. SMS is the only live notification channel. | ⏳ Not started |
-| 3 | **"Change mind after decline"** — no transition from `declined` to any other state exists in the state machine, the service, or the UI. A declined relationship is permanently declined until a future task adds a re-consent flow. | ⏳ Not started |
-| 4 | **Guardian-only password recovery** — token-based activation routes guardian SMS to guardian target user. Users who lose the SMS still have no self-serve recovery path. | 🔶 Partial — activation works; recovery deferred |
-| 5 | **Manual activation resend** — admin B2 section, physio B2 section, and physio 3-dot menu call `sendActivationLink()` (rate-limited **1/hour** per activation target user). Claimed accounts (`account_claimed_at` set) are blocked with a toast. | ✅ Implemented |
-| 6 | **`portal_enabled_at` is not a security gate** — stamped on first activation send. Not read by `canAccessPanel()`, `LoginResponse`, or any middleware. | Documented — design decision |
-| 7 | **`ChangePassword` business logic in Filament Page** — noted for future cleanup, not urgent. | 🔶 Known drift |
-| 8 | **`AdminCreatePatientAction` still writes `patient_therapist_visits`** — inconsistency with `PatientService::createForTherapist()`. | 🔶 Known drift |
-| 9 | **Activation section UI** — shared partial `patient-portal-activation-section.blade.php` uses BEM + panel-scoped CSS (Jun 20). Tailwind utilities in shared partials do not compile into Filament panel CSS. | ✅ Fixed Jun 20 |
+| 1 | **WhatsApp channel** — `WhatsAppChannel.php` exists but `send()` throws `RuntimeException('WhatsApp channel not yet implemented')`. `AutomationServiceProvider` binds `ISmsChannel` to `SmsChannel` only. SMS is the only live notification channel. | ⏳ Not started |
+| 2 | **"Change mind after decline"** — no transition from `declined` to any other state exists in the state machine, the service, or the UI. A declined relationship is permanently declined until a future task adds a re-consent flow. | ⏳ Not started |
+| 3 | **Guardian-only password recovery** — token-based activation routes guardian SMS to guardian target user. Users who lose the SMS still have no self-serve recovery path. | 🔶 Partial — activation works; recovery deferred |
+| 4 | **Manual activation resend** — admin B2 section, physio B2 section, and physio 3-dot menu call `sendActivationLink()` (rate-limited **1/hour** per activation target user). Claimed accounts (`account_claimed_at` set) are blocked with a toast. | ✅ Implemented |
+| 5 | **`portal_enabled_at` is not a security gate** — stamped on first activation send. Not read by `canAccessPanel()`, `LoginResponse`, or any middleware. | Documented — design decision |
+| 6 | **`Profile::savePassword()` business logic in Filament Page** — noted for future cleanup, not urgent. | 🔶 Known drift |
+| 7 | **`AdminCreatePatientAction` still writes `patient_therapist_visits`** — inconsistency with `PatientService::createForTherapist()`. | 🔶 Known drift |
+| 8 | **Activation section UI** — shared partial `patient-portal-activation-section.blade.php` uses BEM + panel-scoped CSS (Jun 20). Tailwind utilities in shared partials do not compile into Filament panel CSS. | ✅ Fixed Jun 20 |
 
 ---
 
@@ -1112,18 +1219,23 @@ POST /login
 
 ```
 GET /patient-dashboard[/*]
-    └─► PatientPanelProvider (page discovery)
-            ├─► Dashboard.php  → dashboard.blade.php  → dashboard.css
-            ├─► Reports.php    → reports.blade.php    → reports.css
-            └─► ChangePassword.php → change-password.blade.php → change-password.css
-                    wire:submit.prevent="savePassword"   ← must match page method name
+    └─► PatientPanelProvider (page discovery + authenticatedRoutes)
+            ├─► Reports.php          → reports.blade.php          → reports.css           (panel home — My Files)
+            ├─► TherapistDetail.php  → therapist-detail.blade.php → therapist-detail.css (hidden nav)
+            ├─► CaseDetail.php       → case-detail.blade.php      → case-detail.css       (hidden nav)
+            └─► Profile.php          → profile.blade.php          → profile.css
+                    (identity + password change)
+
+GET /patient-dashboard/view/case/{injuryId}     → IPatientReportViewService (inline case PDF)
+GET /patient-dashboard/view/session/{sessionId} → IPatientReportViewService (inline session PDF)
 ```
 
 | Page | Livewire public methods | Delegates to |
 |---|---|---|
-| `Dashboard` | `selectPatient()`, `nextAppointmentForPatient()` | Inline ownership via `visiblePatients` |
-| `Reports` | `approveAccess()`, `declineAccess()`, `pendingCountdown()` | `IPatientPortalService` → `PatientPortalRepository::userOwnsPatient()` |
-| `ChangePassword` | `savePassword()` | `auth()->user()` only (no service) |
+| `Reports` | `approveAccess()`, `declineAccess()`, `pendingCountdown()`, `dismissCareTeamNotice()`, `caseCountForPatient()` | `IPatientPortalService` |
+| `TherapistDetail` | *(read-only)* | Eloquent via `patient()` computed |
+| `CaseDetail` | `downloadCaseReport()`, `downloadSessionReport(int $sessionId)` | `RenderPatientCaseReportAction` / `RenderPatientSessionReportAction` |
+| `Profile` | `savePassword()`, `saveProfile()`, guardian/identity actions | `auth()->user()` / identity actions |
 
 ### 20.4 Reports-access state machine (background)
 
@@ -1171,9 +1283,55 @@ Admin PatientDetail / Physio PatientProfile
 | Activation link / token | `tests/Feature/Domains/PatientPortal/PatientActivationLinkTest.php` | Token issue, `/activate/{token}`, login after activation |
 | Creation auto-send | `tests/Feature/Domains/Patients/PatientCreationSmsTest.php` | SMS at create, guardian routing |
 | Activation scaffolding | `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` | End-to-end activation flows |
-| Dashboard feature | `tests/Feature/Filament/Patient/PatientDashboardTest.php` | Page access, relationship selector, appointments |
+| Dashboard feature | `tests/Feature/Filament/Patient/PatientDashboardTest.php` | My Files landing, therapist cards, drill-down navigation, guardian banner |
+| Case report download | `tests/Feature/Filament/Patient/PatientCaseReportDownloadTest.php` | Closed-case PDF gate on `CaseDetail`, cross-therapist scoping |
+| Case/session inline view | `tests/Feature/Filament/Patient/PatientReportViewTest.php` | Inline PDF headers, cross-ownership 403, audit `*_viewed` |
+| Session report download | `tests/Feature/Filament/Patient/PatientSessionReportDownloadTest.php` | On-demand session PDF on `CaseDetail`, audit log |
 | Phone login | `tests/Feature/Auth/PhoneLoginTest.php` | Patient redirect to `/patient-dashboard` |
 | Auto-decline | `tests/Feature/Domains/Patients/AutoDeclineReportsAccessTest.php` | 24h stale-pending job |
+
+### 20.7 Patient report generation (case + session PDFs)
+
+```
+[Case closes]
+    └─► InjuryRepository::withReportAvailabilityFlag()
+            └─► injuries.report_generated_at = now()   (first close only)
+
+[Patient — Case Detail — download]
+    └─► CaseDetail::downloadCaseReport()
+            ├─► ownership: approved relationship + userOwnsPatient + closed + hasReport()
+            ├─► RenderPatientCaseReportAction::execute($injury)
+            └─► audit: patient.case_report_downloaded
+
+[Patient — Case Detail — inline view]
+    └─► GET /patient-dashboard/view/case/{injuryId}
+            ├─► PatientReportViewService::getCaseReportForViewing()
+            └─► audit: patient.case_report_viewed
+
+[Patient — Case Detail — session download]
+    └─► CaseDetail::downloadSessionReport(int $sessionId)
+            ├─► ownership: session.injury_id = mounted injury + approved Patient + userOwnsPatient
+            ├─► RenderPatientSessionReportAction::execute($session)
+            └─► audit: patient.session_report_downloaded
+
+[Patient — Case Detail — session inline view]
+    └─► GET /patient-dashboard/view/session/{sessionId}
+            ├─► PatientReportViewService::getSessionReportForViewing()
+            └─► audit: patient.session_report_viewed
+```
+
+| Layer | Files |
+|---|---|
+| Schema | `injuries.report_generated_at` (migration + backfill) |
+| Auto-flag | `app/Domains/Injuries/Repositories/InjuryRepository.php` (`withReportAvailabilityFlag`) |
+| Case render | `RenderPatientCaseReportAction.php`, `exports/patient-case-report.blade.php` |
+| Session render | `RenderPatientSessionReportAction.php`, `exports/patient-session-report.blade.php` |
+| Inline view service | `PatientReportViewService.php`, `IPatientReportViewService.php` |
+| UI | `CaseDetail.php`, `case-detail.blade.php`; routes in `PatientPanelProvider::authenticatedRoutes()` |
+| Model helper | `Injury::hasReport()` |
+| Tests | `PatientCaseReportDownloadTest.php`, `PatientSessionReportDownloadTest.php`, `PatientReportViewTest.php` |
+
+Nothing is written to R2 or disk — download uses `streamDownload()`; inline view uses `Content-Disposition: inline`.
 
 ---
 
@@ -1213,7 +1371,7 @@ Test: `PatientPortalSecurityPassTest` → `§1 guardian-only login via /login`.
 
 ### Remaining acceptable gap
 
-Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the SMS. Documented future item. See [Part II §19](#part-ii--19-known-gaps--explicitly-deferred).
+Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the SMS. Documented future item. See [Part II §19.2](#part-ii--192-known-gaps--explicitly-deferred).
 
 ---
 
@@ -1223,21 +1381,21 @@ Guardian-only users still have **no self-serve password re-send/recovery path** 
 
 | File | Public methods accepting ID-like input | Ownership check | Status |
 |---|---|---|---|
-| `Dashboard.php` | `selectPatient(int $patientId)` | `visiblePatients->contains()` | ✅ Safe (pre-A7) |
-| `Dashboard.php` | `nextAppointmentForPatient(int $patientId)` | `visiblePatients->contains()` | ✅ Fixed in A7 |
-| `Reports.php` | `approveAccess(int $patientId)` | `PatientPortalService` → `userOwnsPatient()` → 403 | ✅ Safe |
-| `Reports.php` | `declineAccess(int $patientId)` | Same | ✅ Safe |
+| `Reports.php` | `approveAccess(int $patientId)`, `declineAccess(int $patientId)`, `dismissCareTeamNotice(int $patientId)` | `PatientPortalService` / `userOwnsPatient()` → 403 | ✅ Safe |
 | `Reports.php` | `pendingCountdown(Patient $patient)` | `IPatientPortalRepository::userOwnsPatient()` | ✅ Fixed in A7 |
-| `ChangePassword.php` | `savePassword()` | Operates on `auth()->user()` only — re-verified | ✅ Safe |
+| `TherapistDetail.php` | `mount(int $patientId)` | `userOwnsPatient()` + approved | ✅ Safe |
+| `CaseDetail.php` | `mount(int $injuryId)` | relationship resolution + `userOwnsPatient()` + approved | ✅ Safe |
+| `CaseDetail.php` | `downloadSessionReport(int $sessionId)` | session belongs to mounted injury | ✅ Safe |
+| `Profile.php` | `savePassword()` | Operates on `auth()->user()` only | ✅ Safe |
+| Inline view routes | `injuryId` / `sessionId` URL params | `PatientReportViewService` → `userOwnsPatient()` | ✅ Safe |
 
-Blade wiring: `resources/views/filament/patient/pages/change-password.blade.php` must call
-`wire:submit.prevent="savePassword"` (not `changePassword`). Documented in [Part II §17](#part-ii--17-patient-portal-pages) and [§20.3](#203-patient-portal-ui-read-paths).
+Blade wiring: profile password form must call `wire:submit.prevent="savePassword"` (not `changePassword`). Documented in [Part II §17](#part-ii--17-patient-portal-pages).
 
-No other pages exist under `app/Filament/Patient/Pages/`.
+Patient panel pages under `app/Filament/Patient/Pages/`: `Reports`, `TherapistDetail`, `CaseDetail`, `Profile`.
 
 ### Patient-portal route parameters
 
-The patient panel (`PatientPanelProvider`) registers only discovered pages at `/patient-dashboard` with **no encrypted or plain `patients.id` route parameters**. All scoping is via Livewire component state + server-side ownership checks. `EncryptedId::decode()` is not used in the patient panel — N/A.
+The patient panel registers discovered pages plus two authenticated GET routes for inline PDF viewing (`/view/case/{injuryId}`, `/view/session/{sessionId}`). Ownership is enforced in `mount()` or `PatientReportViewService` — never trust URL IDs without `userOwnsPatient()`. `EncryptedId::decode()` is not used in the patient panel — N/A.
 
 ### Admin Patient Detail portal actions
 
@@ -1265,11 +1423,8 @@ None beyond the guardian login fix in §21 (same root cause).
 
 Two unrelated children (`patientA`, `patientB`), each with their own guardian (`guardianA`, `guardianB`). Guardian A's session attempted, with crafted IDs, to:
 
-- Read appointments (`nextAppointmentForPatient`)
-- Select dashboard scope (`selectPatient`)
-- Read pending countdown (`pendingCountdown`)
-- Approve/decline reports access (service layer — Livewire swallows 403)
-- View dashboard HTML for the other child's name
+- Read or mutate another guardian's reports-access state (service layer)
+- View another guardian's ward name on My Files HTML
 
 Test: `PatientPortalSecurityPassTest` → `§3 cross-guardian isolation`.
 
@@ -1327,7 +1482,7 @@ Security-pass tests assert no `system_errors` or `audit_logs` row contains activ
 Only writable from:
 
 - `AccountActivationService::activateAccountWithPassword()` (sets `false` on token activation)
-- `ChangePassword::savePassword()` on successful password change (sets `false`)
+- `Profile::savePassword()` on successful password change (sets `false`)
 
 No patient-portal Livewire property or method exposes a client-writable toggle. ✅
 
@@ -1371,18 +1526,17 @@ New/updated test files (Jun 19–20):
 | # | Issue | Fix |
 |---|---|---|
 | 1 | **Guardian-only login broken** (Jun 19) | Superseded Jun 20 — token issued on guardian target user via `AccountActivationService` |
-| 2 | **`Dashboard::nextAppointmentForPatient()` ownership gap** (A7) | `visiblePatients->contains()` guard — fixed in prior pass, re-verified here |
-| 3 | **`Reports::pendingCountdown()` ownership gap** (A7) | `userOwnsPatient()` guard — fixed in prior pass, re-verified here |
-| 4 | **`ActivationScaffoldingTest` constructor drift** after `NotificationDispatcher` DI change | Tests updated to inject `IPatientSearchService` |
-| 5 | **`change-password.blade.php` method mismatch** — form called `changePassword` but page defines `savePassword()` | Blade updated to `wire:submit.prevent="savePassword"` |
+| 2 | **`Reports::pendingCountdown()` ownership gap** (A7) | `userOwnsPatient()` guard — fixed in prior pass, re-verified here |
+| 3 | **`ActivationScaffoldingTest` constructor drift** after `NotificationDispatcher` DI change | Tests updated to inject `IPatientSearchService` |
+| 4 | **`profile.blade.php` password form method mismatch** — form called `changePassword` but page defines `savePassword()` | Blade updated to `wire:submit.prevent="savePassword"` |
 
 ### Checked and confirmed safe
 
-- `ChangePassword` operates only on `auth()->user()` — no ID parameter
+- `Profile::savePassword()` operates only on `auth()->user()` — no ID parameter
 - Patient panel has no URL route parameters requiring `EncryptedId` + ownership
 - Admin portal actions enforce admin role at service layer (403 for non-admin)
 - `GuardianService` not exposed via patient-portal HTTP/Livewire
-- Cross-guardian isolation on Dashboard and Reports read/mutate paths
+- Cross-guardian isolation on My Files and drill-down read/mutate paths
 - Reports-access approve/decline no-ops on invalid states; cross-guardian blocked at service layer
 - No client path to reset `pending_since`
 - Plaintext activation password / token never persisted to `system_errors` or `audit_logs`
@@ -1436,8 +1590,9 @@ This document was originally written as documentation only (no code changes). Su
 - Auto-send on create restored; physio 3-dot resend; claimed-account guard; 1/hour rate limit (Jun 20)
 - Activation section BEM/CSS styling fix (Jun 20)
 - `NotificationDispatcher::syncSmsRecipientCredentials()` — guardian login fix (Jun 19, **superseded** Jun 20)
-- `Dashboard::nextAppointmentForPatient()` and `Reports::pendingCountdown()` ownership guards (A7)
-- `change-password.blade.php` — `wire:submit.prevent="savePassword"` aligned to `ChangePassword::savePassword()`
+- `Reports::pendingCountdown()` ownership guard (A7)
+- `profile.blade.php` — `wire:submit.prevent="savePassword"` aligned to `Profile::savePassword()`
+- Portal UX drill-down (My Files → Therapist Detail → Case Detail) + inline PDF view routes (Jun 22)
 
 See [Part III](#part-iii--security-pass-phase-1) for the full security-pass changelog.
 

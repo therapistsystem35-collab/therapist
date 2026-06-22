@@ -293,6 +293,11 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | `2026_06_20_000003_backfill_account_claimed_at_for_activated_patients.php` | Backfills `account_claimed_at` from legacy `activated_at` |
 | `2026_06_20_000005_create_account_activation_tokens_table.php` | `account_activation_tokens` — hashed token, expiry, consumption |
 
+#### Jun 21–22 — Patient portal case reports
+| File | Purpose |
+|---|---|
+| `2026_06_21_000002_add_case_report_columns_to_injuries_table.php` | Adds nullable `report_generated_at` on `injuries` — set on first case close; gates patient-portal case PDF availability (`Injury::hasReport()`) |
+
 > **`account_activation_tokens` schema:** `user_id` FK → `users`, `token_hash` (unique, SHA-256), `expires_at`, `consumed_at` nullable, index on `(user_id, consumed_at)`.
 
 ### injury_physical_assessments Table Schema (for reference)
@@ -351,7 +356,7 @@ INDEX: injury_id
 **Fields NOT encrypted** (used in WHERE / ORDER / filter):
 - `users`: `first_name`, `last_name`, `date_of_birth`, `gender`, `phone`, `email`
 - `patients`: `file_no`, `blood_type`, `is_active`, `therapist_id`
-- `injuries`: `title`, `body_area`, `severity`, `status`, `injury_date`
+- `injuries`: `title`, `body_area`, `severity`, `status`, `injury_date`, `report_generated_at`, `end_date`
 - `workout_sessions`: `session_date`, `duration_minutes`, `pain_level_before`, `pain_level_after`
 
 **Phone lives on `users.phone`** — plain text with a DB unique constraint. No PHP-only uniqueness check needed for therapists/admins.

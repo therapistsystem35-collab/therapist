@@ -1,0 +1,327 @@
+/* ═══════════════════════════════════════════════════════════════
+   TheraLink — Patient Portal · Therapist Detail (Screen 2)
+   Shared layout tokens live in patient-panel.css
+   ═══════════════════════════════════════════════════════════════ */
+
+.fi-page:has(.td-page) .fi-page-header-main-ctn > header.fi-header {
+    display: none !important;
+}
+
+/* ── Back link ──────────────────────────────────────────────── */
+.td-back-row {
+    margin-bottom: -0.5rem;
+}
+
+.td-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--pt-primary, #0EA5E9);
+    text-decoration: none;
+    transition: color 0.14s;
+}
+
+.td-back-link:hover {
+    color: var(--pt-primary-dark, #0284C7);
+}
+
+.td-back-link svg {
+    flex-shrink: 0;
+}
+
+/* ── Therapist card ─────────────────────────────────────────── */
+.td-therapist-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--pt-surface, #fff);
+    border: 1px solid var(--pt-border, #E2E8F0);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--pt-shadow-sm, 0 1px 3px rgba(15,23,42,0.06));
+}
+
+.td-therapist-header {
+    position: relative;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #E0F2FE 0%, #7DD3FC 55%, #38BDF8 100%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    overflow: hidden;
+}
+
+.td-therapist-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+    background-size: 18px 18px;
+    pointer-events: none;
+}
+
+.td-watermark {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.td-watermark--active {
+    background: rgba(4, 120, 87, 0.94);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(4, 120, 87, 0.28);
+}
+
+.td-watermark--inactive {
+    background: rgba(71, 85, 105, 0.94);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(71, 85, 105, 0.24);
+}
+
+.td-avatar {
+    position: relative;
+    z-index: 1;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: #0369A1;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.5px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+.td-therapist-body {
+    padding: 16px;
+}
+
+.td-therapist-name {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+}
+
+.td-therapist-role {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #0284C7;
+    line-height: 1.4;
+}
+
+.td-contact {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.td-contact li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: #475569;
+}
+
+.td-contact li svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #94A3B8;
+}
+
+.td-contact li span {
+    word-break: break-word;
+    min-width: 0;
+}
+
+.td-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F5F9;
+}
+
+.td-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.td-tag--sky {
+    background: #F0F9FF;
+    color: #0369A1;
+    border: 1px solid #BAE6FD;
+}
+
+/* ── Cases section ──────────────────────────────────────────── */
+.td-cases-section {
+    margin-top: 1.5rem;
+}
+
+.td-section-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 0.75rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.td-section-label svg {
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.td-cases-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.td-case-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.125rem;
+    background: var(--pt-surface, #fff);
+    border: 1px solid var(--pt-border, #E2E8F0);
+    border-radius: 12px;
+    box-shadow: var(--pt-shadow-xs, 0 1px 2px rgba(15,23,42,0.04));
+    transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.td-case-card:hover {
+    border-color: #BAE6FD;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.08);
+}
+
+.td-case-card-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.td-case-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.td-case-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1.35;
+}
+
+.td-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.td-status-badge--active {
+    background: #F0F9FF;
+    color: #0369A1;
+    border: 1px solid #BAE6FD;
+}
+
+.td-status-badge--closed {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #E2E8F0;
+}
+
+.td-case-meta {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.td-case-sessions {
+    margin: 2px 0 0;
+    font-size: 0.75rem;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.td-case-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--pt-primary, #0EA5E9) 0%, var(--pt-primary-dark, #0284C7) 100%);
+    color: #fff;
+    border: 1px solid var(--pt-primary-dark, #0284C7);
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
+    transition: background 0.15s, transform 0.12s;
+}
+
+.td-case-btn:hover {
+    background: linear-gradient(135deg, var(--pt-primary-dark, #0284C7) 0%, var(--pt-primary-deeper, #0369A1) 100%);
+    transform: translateY(-1px);
+}
+
+.td-cases-empty {
+    margin: 0;
+    padding: 0.75rem 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--pt-text-muted, #94A3B8);
+    border: 1px dashed var(--pt-border, #E2E8F0);
+    border-radius: 10px;
+    background: var(--pt-surface, #fff);
+}
+
+@media (max-width: 640px) {
+    .td-case-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .td-case-btn {
+        width: 100%;
+        text-align: center;
+    }
+}
