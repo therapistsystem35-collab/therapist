@@ -586,8 +586,30 @@ class TherapistDetails extends Page
             ->send();
     }
 
-    public function updateTherapistData(): void
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateTherapistData(array $data = []): void
     {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            Notification::make()
+                ->title('Could not update therapist')
+                ->body('Therapist context is missing. Please reload the page and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        // Accept the values pushed straight from the form so the update does not depend on
+        // wire:model sync timing; only known keys are merged (therapist_id stays server-trusted).
+        if ($data !== []) {
+            $this->editData = array_merge(
+                $this->editData,
+                array_intersect_key($data, $this->editData),
+            );
+        }
+
         $this->validate();
 
         $dto = UpdateTherapistDTO::fromArray([
@@ -603,18 +625,20 @@ class TherapistDetails extends Page
         ]);
 
         $this->updateAction->execute(
-            (int) $this->editData['therapist_id'],
+            (int) $this->therapistId,
             $dto,
         );
-
-        $this->loadTherapist((int) $this->editData['therapist_id']);
-
-        $this->dispatch('close-edit-therapist-modal');
 
         Notification::make()
             ->title('Therapist updated successfully')
             ->success()
             ->send();
+
+        // Reload the page so every info section reflects the freshly saved data.
+        $this->redirect(
+            static::getUrl(['therapist_id' => encrypt((int) $this->therapistId)]),
+            navigate: true,
+        );
     }
 
     public function resetEditForm(): void

@@ -83,8 +83,11 @@
             submitEditTherapist(formEl) {
                 if (this.editSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
+                const wire = this.livewire();
+                if (!wire) { return; }
+                const payload = Object.fromEntries(new FormData(formEl).entries());
                 this.editSubmitting = true;
-                this.livewire().updateTherapistData().finally(() => { this.editSubmitting = false; });
+                wire.updateTherapistData(payload).finally(() => { this.editSubmitting = false; });
             },
             closeEditTherapistModal() {
                 if (this.editSubmitting) return;
