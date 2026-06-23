@@ -367,7 +367,7 @@ describe('My Files page — list and navigation', function (): void {
 });
 
 describe('My Files page — approved relationship', function (): void {
-    it('shows View details and case count on the approved card', function (): void {
+    it('shows View files and details and case count on the approved card', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
         $patient = Patient::factory()->create([
@@ -381,7 +381,7 @@ describe('My Files page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('View files & details')
+            ->assertSee('View files and details')
             ->assertSee('1 case on record')
             ->assertSee('Access approved')
             ->assertDontSee('Waiting for therapist');

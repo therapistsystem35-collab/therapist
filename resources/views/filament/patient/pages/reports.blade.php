@@ -205,7 +205,7 @@
                                                 class="pt-therapist-card-btn pt-therapist-card-btn--primary"
                                                 aria-label="View files and details for {{ $therapistName }}"
                                             >
-                                                View files &amp; details
+                                                View files and details
                                             </a>
                                         @else
                                             <a
