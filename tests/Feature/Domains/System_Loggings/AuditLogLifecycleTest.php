@@ -5,9 +5,8 @@ declare(strict_types=1);
 use App\Console\Commands\ReconcileStorageUsage;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
-use App\Domains\Patients\Actions\Patient\DeactivatePatientAction;
-use App\Domains\Patients\Actions\Patient\ReactivatePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
@@ -95,11 +94,11 @@ it('writes patient.deactivated and patient.reactivated once per action', functio
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
-    app(DeactivatePatientAction::class)->execute($patient->id, (int) $therapist->id);
+    app(IPatientService::class)->deactivatePatient($patient->id, (int) $therapist->id);
 
     expect(AuditLog::query()->where('action', 'patient.deactivated')->count())->toBe(1);
 
-    app(ReactivatePatientAction::class)->execute($patient->id, (int) $therapist->id);
+    app(IPatientService::class)->reactivatePatient($patient->id, (int) $therapist->id);
 
     expect(AuditLog::query()->where('action', 'patient.reactivated')->count())->toBe(1);
 });
