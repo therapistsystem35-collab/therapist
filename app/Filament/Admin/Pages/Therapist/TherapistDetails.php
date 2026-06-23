@@ -454,6 +454,31 @@ class TherapistDetails extends Page
     }
 
     /**
+     * Human-readable list of the durations a discount applies to (e.g. "1, 3 & 6 months").
+     *
+     * @param  list<int>  $months
+     */
+    private function formatDiscountDurations(array $months): string
+    {
+        if ($months === []) {
+            return 'No durations';
+        }
+
+        $labels = array_map(
+            static fn (int $value): string => $value === 1 ? '1 month' : $value.' months',
+            $months,
+        );
+
+        if (count($labels) === 1) {
+            return $labels[0];
+        }
+
+        $last = array_pop($labels);
+
+        return implode(', ', $labels).' & '.$last;
+    }
+
+    /**
      * @return array<string, array<string, mixed>>
      */
     public function getPlansPayloadProperty(): array
@@ -471,6 +496,14 @@ class TherapistDetails extends Page
                     ? rtrim(rtrim(number_format($value, 2), '0'), '.').'%'
                     : '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
 
+                $discountDurations = [];
+
+                foreach (SubscriptionPlanPricing::billingPeriodMonths() as $months) {
+                    if (SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months)) {
+                        $discountDurations[] = $months;
+                    }
+                }
+
                 $discountPayload = [
                     'id' => (int) $discount->id,
                     'type' => $isPercentage ? 'percentage' : 'fixed',
@@ -478,6 +511,8 @@ class TherapistDetails extends Page
                     'label' => $valueLabel.' off',
                     'desc' => $valueLabel.' off'
                         .($discount->expiry_date !== null ? ' · valid until '.$discount->expiry_date->format('Y-m-d') : ''),
+                    'durations' => $discountDurations,
+                    'durations_label' => $this->formatDiscountDurations($discountDurations),
                 ];
             }
 

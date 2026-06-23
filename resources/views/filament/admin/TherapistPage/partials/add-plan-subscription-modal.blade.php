@@ -72,7 +72,20 @@
                         <label class="tm-label">Discount</label>
                         <div class="at-discount">
                             <div class="at-discount__info">
-                                <span class="at-discount__desc" x-text="planDiscount?.desc"></span>
+                                <div class="at-discount__desc-row">
+                                    <span class="at-discount__desc" x-text="planDiscount?.desc"></span>
+                                    <span
+                                        class="at-discount__durations"
+                                        x-show="planDiscount?.durations_label"
+                                        x-cloak
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <rect x="3" y="4.5" width="18" height="16" rx="2.5"/>
+                                            <path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
+                                        </svg>
+                                        <span x-text="'Applies to ' + planDiscount?.durations_label"></span>
+                                    </span>
+                                </div>
                                 <span class="at-discount__hint">Toggle to include this discount in the subscription price.</span>
                             </div>
                             <label class="at-switch">
