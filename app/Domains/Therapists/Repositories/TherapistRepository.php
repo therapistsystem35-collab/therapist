@@ -10,6 +10,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 class TherapistRepository implements ITherapistRepository
 {
@@ -62,8 +63,35 @@ class TherapistRepository implements ITherapistRepository
                     $subQuery->where('plan_id', $dto->planId);
                 });
             })
+            ->when($dto->endingWithin !== null && $dto->endingWithin !== '', function ($query) use ($dto): void {
+                [$from, $to] = $this->subscriptionEndingRange($dto->endingWithin);
+
+                $query->whereNotNull('subscription_ends_at')
+                    ->whereBetween('subscription_ends_at', [$from, $to]);
+            })
             ->orderBy('id', 'desc')
             ->paginate(10);
+    }
+
+    /**
+     * Resolve the [from, to] datetime window for a subscription-ending filter.
+     * The window always starts at the beginning of today so already-expired
+     * rows from earlier in the period are excluded.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function subscriptionEndingRange(string $endingWithin): array
+    {
+        $from = Carbon::now()->startOfDay();
+
+        $to = match ($endingWithin) {
+            'today' => Carbon::now()->endOfDay(),
+            'week' => Carbon::now()->endOfWeek(),
+            'month' => Carbon::now()->endOfMonth(),
+            default => Carbon::now()->endOfDay(),
+        };
+
+        return [$from, $to];
     }
 
     public function create(User $user, array $profileData): TherapistProfile

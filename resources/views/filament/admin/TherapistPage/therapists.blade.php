@@ -114,6 +114,16 @@
                                 @endforeach
                             </select>
                         </div>
+
+                        <div class="therapists-page__filter therapists-page__filterbar-filter">
+                            <label class="therapists-page__label" for="filter-ending">Ending</label>
+                            <select id="filter-ending" class="therapists-page__select" wire:model.live="endingWithin">
+                                <option value="">Any time</option>
+                                <option value="today">Ends today</option>
+                                <option value="week">Ends this week</option>
+                                <option value="month">Ends this month</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="therapists-page__filterbar-right" aria-label="Top action">
@@ -139,7 +149,7 @@
             >
                 <div class="therapists-page__table-container tl-loading-table-anchor">
 
-                    <x-loading.table-overlay target="gotoPage,search,status,planId,setTherapistActive" />
+                    <x-loading.table-overlay target="gotoPage,search,status,planId,endingWithin,setTherapistActive" />
 
                     {{-- Only this wrapper scrolls horizontally — table is direct child --}}
                     <div class="therapists-page__table-scroller">
