@@ -841,9 +841,7 @@ class TherapistDetails extends Page
             $this->dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
             $this->planId = $subscription?->plan_id ?? '';
 
-            $this->renewalDate = $profile->subscription_ends_at?->format('Y-m-d')
-                ?? $subscription?->end_date?->format('Y-m-d')
-                ?? 'N/A';
+            $this->renewalDate = $profile->subscription_ends_at?->format('Y-m-d') ?? 'N/A';
             $this->licenseReviewNotes = 'No notes available.';
 
             $this->editData = [

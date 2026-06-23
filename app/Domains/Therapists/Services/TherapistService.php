@@ -82,8 +82,6 @@ class TherapistService implements ITherapistService
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,
                 'total_price' => $this->computeTotalPrice($plan, $dto->durationMonths, $discount),
-                'start_date' => now(),
-                'end_date' => now()->addMonths($dto->durationMonths),
             ]);
 
             return $profile;
@@ -134,6 +132,8 @@ class TherapistService implements ITherapistService
             $profile->user->update($userUpdates);
         }
 
+        $profileExtraUpdates = [];
+
         if ($dto->planId !== null || $dto->durationMonths !== null) {
             $latestSubscription = $profile->user
                 ->subscriptions()
@@ -155,11 +155,9 @@ class TherapistService implements ITherapistService
                     }
                 }
 
-                if ($dto->durationMonths !== null) {
-                    $subscriptionUpdates['end_date'] = now()->addMonths($dto->durationMonths);
+                if ($subscriptionUpdates !== []) {
+                    $latestSubscription->update($subscriptionUpdates);
                 }
-
-                $latestSubscription->update($subscriptionUpdates);
 
                 if ($dto->planId !== null) {
                     $this->logPlanChange($profile, $previousPlanId, $dto->planId);
@@ -175,15 +173,30 @@ class TherapistService implements ITherapistService
                     'discount_json' => null,
                     'discount_id' => null,
                     'total_price' => $plan !== null ? (float) $plan->price : 0.0,
-                    'start_date' => now(),
-                    'end_date' => now()->addMonths($months),
                 ]);
 
                 $this->logPlanChange($profile, null, $dto->planId);
+
+                if ($dto->durationMonths === null) {
+                    $profileExtraUpdates['subscription_ends_at'] = SubscriptionDurationCalculator::extendFromCurrent(
+                        $profile->subscription_ends_at,
+                        SubscriptionDurationCalculator::daysFromMonths($months),
+                    );
+                }
+            }
+
+            if ($dto->durationMonths !== null) {
+                $profileExtraUpdates['subscription_ends_at'] = SubscriptionDurationCalculator::extendFromCurrent(
+                    $profile->subscription_ends_at,
+                    SubscriptionDurationCalculator::daysFromMonths($dto->durationMonths),
+                );
             }
         }
 
-        $updated = $this->therapistRepository->update($profile, $dto->toArray());
+        $updated = $this->therapistRepository->update(
+            $profile,
+            array_merge($dto->toArray(), $profileExtraUpdates),
+        );
 
         $this->forgetStatsCache();
 

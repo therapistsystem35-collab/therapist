@@ -95,13 +95,11 @@ class TherapistRepository implements ITherapistRepository
         $expiringSoon = TherapistProfile::query()
             ->withLinkedUser()
             ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true))
-            ->whereHas('user.subscriptions', function ($subscriptionQuery): void {
-                $subscriptionQuery
-                    ->whereBetween('end_date', [
-                        now()->toDateString(),
-                        now()->addDays(30)->toDateString(),
-                    ]);
-            })
+            ->whereNotNull('subscription_ends_at')
+            ->whereBetween('subscription_ends_at', [
+                now()->startOfDay(),
+                now()->addDays(30)->endOfDay(),
+            ])
             ->count();
 
         return [

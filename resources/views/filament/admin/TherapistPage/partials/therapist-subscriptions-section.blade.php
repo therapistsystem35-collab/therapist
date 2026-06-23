@@ -44,8 +44,7 @@
             <span class="plan-details-page__filter-label">Status</span>
             <select class="plan-details-page__filter-input" wire:model.live="subscriptionStatusFilter">
                 <option value="all">All</option>
-                <option value="active">Active</option>
-                <option value="expired">Expired</option>
+                <option value="active">Recorded</option>
                 <option value="cancelled">Cancelled</option>
             </select>
         </label>
@@ -72,43 +71,35 @@
             <table class="plan-details-page__table therapist-details__subscriptions-table">
                 <thead>
                     <tr>
-                        <th class="plan-details-page__col-type">Plan</th>
-                        <th class="plan-details-page__col-value">Total price</th>
-                        <th class="plan-details-page__col-type">Discount</th>
-                        <th class="plan-details-page__col-date">Start</th>
-                        <th class="plan-details-page__col-date">End</th>
-                        <th class="plan-details-page__col-status">Status</th>
+                        <th class="therapist-details__col-plan">Plan</th>
+                        <th class="therapist-details__col-price">Total price</th>
+                        <th class="therapist-details__col-discount">Discount</th>
+                        <th class="therapist-details__col-status">Status</th>
                         <th class="therapist-details__col-notes">Notes</th>
-                        <th class="plan-details-page__col-date">Created</th>
+                        <th class="therapist-details__col-created">Created</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($subscriptionRows as $row)
                         <tr wire:key="therapist-subscription-{{ $row['id'] }}">
-                            <td class="plan-details-page__col-type">
+                            <td class="therapist-details__col-plan">
                                 <span
                                     class="plan-details-page__cell-text"
                                     @if ($row['plan_name']['title'] !== '') title="{{ $row['plan_name']['title'] }}" @endif
                                 >{{ $row['plan_name']['text'] }}</span>
                             </td>
-                            <td class="plan-details-page__col-value">
+                            <td class="therapist-details__col-price">
                                 <span class="plan-details-page__cell-text" title="{{ $row['total_price'] }}">
                                     {{ $row['total_price'] }}
                                 </span>
                             </td>
-                            <td class="plan-details-page__col-type">
+                            <td class="therapist-details__col-discount">
                                 <span
                                     class="plan-details-page__cell-text"
                                     @if ($row['discount']['title'] !== '') title="{{ $row['discount']['title'] }}" @endif
                                 >{{ $row['discount']['text'] }}</span>
                             </td>
-                            <td class="plan-details-page__col-date">
-                                <span class="plan-details-page__cell-text">{{ $row['start_date'] }}</span>
-                            </td>
-                            <td class="plan-details-page__col-date">
-                                <span class="plan-details-page__cell-text">{{ $row['end_date'] }}</span>
-                            </td>
-                            <td class="plan-details-page__col-status">
+                            <td class="therapist-details__col-status">
                                 @php
                                     $statusVariant = match ($row['status_variant']) {
                                         'success' => 'success',
@@ -128,8 +119,8 @@
                                     @if ($row['notes']['title'] !== '') title="{{ $row['notes']['title'] }}" @endif
                                 >{{ $row['notes']['text'] }}</span>
                             </td>
-                            <td class="plan-details-page__col-date">
-                                <span class="plan-details-page__cell-text">{{ $row['created_at'] }}</span>
+                            <td class="therapist-details__col-created">
+                                <span class="plan-details-page__cell-datetime">{{ $row['created_at'] }}</span>
                             </td>
                         </tr>
                     @endforeach

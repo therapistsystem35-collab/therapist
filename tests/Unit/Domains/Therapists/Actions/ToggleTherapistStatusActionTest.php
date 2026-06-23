@@ -14,8 +14,6 @@ it('deactivates the therapist user', function () {
     Subscription::query()->create([
         'therapist_id' => $profile->user_id,
         'plan_id' => $plan->id,
-        'start_date' => now(),
-        'end_date' => now()->addMonth(),
     ]);
 
     app(ToggleTherapistStatusAction::class)->execute((int) $profile->id, false);
@@ -31,8 +29,6 @@ it('reactivates the therapist user', function () {
     Subscription::query()->create([
         'therapist_id' => $profile->user_id,
         'plan_id' => $plan->id,
-        'start_date' => now(),
-        'end_date' => now()->addMonth(),
     ]);
 
     app(ToggleTherapistStatusAction::class)->execute((int) $profile->id, true);

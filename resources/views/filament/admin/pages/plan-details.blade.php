@@ -103,8 +103,7 @@
                 'plan_name' => $planName !== '' ? $planName : '—',
                 'total_price' => $formatMoney($sub->total_price),
                 'discount' => $formatDiscountSnapshot($sub->discount_json),
-                'start_date' => $formatDate($sub->start_date),
-                'end_date' => $formatDate($sub->end_date),
+                'created_at' => $formatDateTime($sub->created_at),
                 'cancelled_at' => $formatDateTime($sub->cancelled_at),
                 'notes' => ($sub->notes !== null && $sub->notes !== '') ? $sub->notes : '—',
             ];
@@ -333,8 +332,7 @@
                                 <tr>
                                     <th class="plan-details-page__col-therapist">Therapist</th>
                                     <th class="plan-details-page__col-status">Total price</th>
-                                    <th class="plan-details-page__col-date">Start date</th>
-                                    <th class="plan-details-page__col-date">End date</th>
+                                    <th class="plan-details-page__col-date">Created</th>
                                     <th class="plan-details-page__col-actions">Details</th>
                                 </tr>
                             </thead>
@@ -363,10 +361,7 @@
                                             <span class="plan-details-page__cell-text">{{ $formatMoney($sub->total_price) }}</span>
                                         </td>
                                         <td class="plan-details-page__col-date">
-                                            <span class="plan-details-page__cell-text">{{ $formatDate($sub->start_date) }}</span>
-                                        </td>
-                                        <td class="plan-details-page__col-date">
-                                            <span class="plan-details-page__cell-text">{{ $formatDate($sub->end_date) }}</span>
+                                            <span class="plan-details-page__cell-text">{{ $formatDateTime($sub->created_at) }}</span>
                                         </td>
                                         <td class="plan-details-page__col-actions">
                                             <button

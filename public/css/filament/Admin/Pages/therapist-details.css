@@ -913,10 +913,70 @@
 }
 
 .therapist-details__subscriptions-table {
-    min-width: 920px;
+    min-width: 900px;
 }
 
-.therapist-details__col-notes {
-    max-width: 12rem;
+.therapist-details__subscriptions-table thead th,
+.therapist-details__subscriptions-table tbody td {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    padding-right: 0.85rem;
+    padding-left: 1.1rem;
+}
+
+.therapist-details__subscriptions-table thead th:first-child,
+.therapist-details__subscriptions-table tbody td:first-child {
+    padding-left: 1.35rem;
+}
+
+.therapist-details__subscriptions-table thead th:last-child,
+.therapist-details__subscriptions-table tbody td:last-child {
+    padding-right: 1.35rem;
+}
+
+.therapist-details__subscriptions-table thead th:not(:first-child),
+.therapist-details__subscriptions-table tbody td:not(:first-child) {
+    padding-left: 1.65rem;
+}
+
+.therapist-details__subscriptions-table .therapist-details__col-plan {
+    width: 22%;
+}
+
+.therapist-details__subscriptions-table .therapist-details__col-price {
+    width: 11%;
+}
+
+.therapist-details__subscriptions-table .therapist-details__col-discount {
+    width: 14%;
+}
+
+.therapist-details__subscriptions-table .therapist-details__col-status {
+    width: 11%;
+}
+
+.therapist-details__subscriptions-table .therapist-details__col-notes {
+    width: 27%;
+    max-width: none;
+}
+
+.therapist-details__subscriptions-table .therapist-details__col-created {
+    width: 15%;
+    min-width: 8.75rem;
+}
+
+.therapist-details__subscriptions-table tbody td.therapist-details__col-created {
+    max-width: none;
+}
+
+.therapist-details__subscriptions-table .plan-details-page__cell-datetime {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    vertical-align: top;
 }
 

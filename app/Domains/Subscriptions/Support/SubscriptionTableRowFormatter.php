@@ -32,13 +32,11 @@ final class SubscriptionTableRowFormatter
             'plan_name' => self::truncate($planName, self::PLAN_NAME_LIMIT),
             'total_price' => self::formatMoney($subscription->total_price),
             'discount' => self::truncate(self::formatDiscountSnapshot($subscription->discount_json), self::DISCOUNT_LIMIT),
-            'start_date' => $subscription->start_date?->format('Y-m-d') ?? '—',
-            'end_date' => $subscription->end_date?->format('Y-m-d') ?? '—',
             'cancelled_at' => $subscription->cancelled_at?->format('Y-m-d H:i') ?? '—',
             'notes' => self::truncate($notes, self::NOTES_LIMIT),
             'status_label' => $status['label'],
             'status_variant' => $status['variant'],
-            'created_at' => $subscription->created_at?->format('Y-m-d H:i') ?? '—',
+            'created_at' => self::formatCreatedAt($subscription),
         ];
     }
 
@@ -51,11 +49,7 @@ final class SubscriptionTableRowFormatter
             return ['label' => 'Cancelled', 'variant' => 'danger'];
         }
 
-        if ($subscription->end_date !== null && $subscription->end_date->isPast()) {
-            return ['label' => 'Expired', 'variant' => 'danger'];
-        }
-
-        return ['label' => 'Active', 'variant' => 'success'];
+        return ['label' => 'Recorded', 'variant' => 'success'];
     }
 
     /**
@@ -100,6 +94,15 @@ final class SubscriptionTableRowFormatter
             'text' => $display,
             'title' => $display !== $full ? $full : '',
         ];
+    }
+
+    private static function formatCreatedAt(Subscription $subscription): string
+    {
+        if ($subscription->created_at === null) {
+            return '—';
+        }
+
+        return $subscription->created_at->format('Y-m-d')."\u{00a0}".$subscription->created_at->format('H:i');
     }
 
     private static function resolvePlanName(Subscription $subscription): string

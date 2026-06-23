@@ -185,9 +185,12 @@
                                         <td>
                                             @php $sub = $user->subscriptions->first(); @endphp
                                             @if ($sub)
-                                                @php $subActive = $sub->end_date === null || $sub->end_date->isFuture(); @endphp
-                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subActive ? 'success' : 'danger' }}">
-                                                    {{ $sub->plan?->name ? ucfirst($sub->plan->name) : ($subActive ? 'Active' : 'Expired') }}
+                                                @php
+                                                    $subscriptionActive = $profile->subscription_ends_at === null
+                                                        || $profile->subscription_ends_at->isFuture();
+                                                @endphp
+                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionActive ? 'success' : 'danger' }}">
+                                                    {{ $sub->plan?->name ? ucfirst($sub->plan->name) : ($subscriptionActive ? 'Active' : 'Expired') }}
                                                 </span>
                                             @else
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--neutral">None</span>

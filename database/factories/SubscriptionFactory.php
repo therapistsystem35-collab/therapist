@@ -21,8 +21,6 @@ class SubscriptionFactory extends Factory
      */
     public function definition(): array
     {
-        $start = now();
-
         return [
             'therapist_id' => User::factory()->therapist(),
             'plan_id' => SubscriptionPlan::factory(),
@@ -30,8 +28,6 @@ class SubscriptionFactory extends Factory
             'discount_json' => null,
             'discount_id' => null,
             'total_price' => fake()->randomFloat(2, 10, 200),
-            'start_date' => $start,
-            'end_date' => $start->copy()->addMonth(),
         ];
     }
 }

@@ -27,8 +27,6 @@ class Subscription extends Model
         'discount_json',
         'discount_id',
         'total_price',
-        'start_date',
-        'end_date',
         'cancelled_at',
         'notes',
     ];
@@ -40,8 +38,6 @@ class Subscription extends Model
             'discount_json' => 'array',
             'discount_id' => 'integer',
             'total_price' => 'decimal:2',
-            'start_date' => 'date',
-            'end_date' => 'date',
             'cancelled_at' => 'datetime',
         ];
     }

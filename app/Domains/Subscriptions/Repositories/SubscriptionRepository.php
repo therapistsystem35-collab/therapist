@@ -20,17 +20,7 @@ class SubscriptionRepository implements ISubscriptionRepository
         $status = (string) ($filters['status'] ?? 'all');
 
         if ($status === 'active') {
-            $query
-                ->whereNull('cancelled_at')
-                ->where(function ($inner): void {
-                    $inner->whereNull('end_date')
-                        ->orWhereDate('end_date', '>=', now()->toDateString());
-                });
-        } elseif ($status === 'expired') {
-            $query
-                ->whereNull('cancelled_at')
-                ->whereNotNull('end_date')
-                ->whereDate('end_date', '<', now()->toDateString());
+            $query->whereNull('cancelled_at');
         } elseif ($status === 'cancelled') {
             $query->whereNotNull('cancelled_at');
         }

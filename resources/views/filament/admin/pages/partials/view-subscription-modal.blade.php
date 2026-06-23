@@ -30,12 +30,8 @@
                 <span class="plan-details-page__view-value" x-text="viewingSubscription?.discount ?? '—'"></span>
             </div>
             <div class="plan-details-page__view-field">
-                <span class="plan-details-page__view-label">Start date</span>
-                <span class="plan-details-page__view-value" x-text="viewingSubscription?.start_date ?? '—'"></span>
-            </div>
-            <div class="plan-details-page__view-field">
-                <span class="plan-details-page__view-label">End date</span>
-                <span class="plan-details-page__view-value" x-text="viewingSubscription?.end_date ?? '—'"></span>
+                <span class="plan-details-page__view-label">Created</span>
+                <span class="plan-details-page__view-value" x-text="viewingSubscription?.created_at ?? '—'"></span>
             </div>
             <div class="plan-details-page__view-field">
                 <span class="plan-details-page__view-label">Cancelled at</span>

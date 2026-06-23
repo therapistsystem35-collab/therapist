@@ -66,8 +66,6 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                     $data->durationMonths,
                     $discount,
                 ),
-                'start_date' => now()->toDateString(),
-                'end_date' => $newEndsAt->toDateString(),
             ]);
 
             $this->therapistRepository->update($profile, [
@@ -117,8 +115,6 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'discount_json' => null,
                 'discount_id' => null,
                 'total_price' => 0,
-                'start_date' => now()->toDateString(),
-                'end_date' => $newEndsAt->toDateString(),
                 'notes' => $data->notes,
             ]);
 

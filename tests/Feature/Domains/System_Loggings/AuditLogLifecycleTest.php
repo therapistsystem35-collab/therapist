@@ -176,8 +176,6 @@ it('writes therapist.plan_changed when admin edits plan on TherapistDetails path
     \App\Domains\Subscriptions\Models\Subscription::query()->create([
         'therapist_id' => $profile->user_id,
         'plan_id' => $planA->id,
-        'start_date' => now(),
-        'end_date' => now()->addMonth(),
     ]);
 
     app(UpdateTherapistAction::class)->execute(
