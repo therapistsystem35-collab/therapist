@@ -2,7 +2,7 @@
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
 > **Last Updated:** Jun 22, 2026  
-> **Verification status:** Phase 1 portal claims verified through Jun 22, 2026. Report generation (case + session PDFs, Session Updates page) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented). Full test suite baseline: **1326 passed, 5 failed** (pre-existing activation failures).  
+> **Verification status:** Phase 1 portal claims verified through Jun 22, 2026. On-demand patient report generation (case + session PDFs on Case Detail) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented). Full test suite baseline: **1326 passed, 5 failed** (pre-existing activation failures).
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
 
 ---
@@ -58,7 +58,7 @@
 > **Session Date:** May 22, 2026 · **Last Updated:** Jun 16, 2026 (foundation) / Jun 19, 2026 (status notes)  
 > **Scope:** Phase 2 patient account model, identity design, data isolation strategy
 
-> **Scope revision (Jun 16, 2026):** A limited, read-only patient account (login, next appointment, reports-access, password change) was pulled forward into **Phase 1** and is now **implemented** (Jun 19, 2026). See [Part II §20](#part-ii--20-file-flow-reference) and `TheraLink-Project-Flows.md` §15. Full booking, online payment, messaging, and the complete Option B isolation model described in this part remain **Phase 2**.
+> **Scope revision (Jun 16, 2026):** A limited, read-only patient portal (login, My Files, reports-access, password change) was pulled forward into **Phase 1** and is now **implemented** (Jun 19, 2026; on-demand case + session PDF reports Jun 22). See [Part II §19–§20](#part-ii--20-file-flow-reference) and `TheraLink-Project-Flows.md` §15. Full booking, online payment, messaging, and the complete Option B isolation model described in this part remain **Phase 2**.
 
 > **Implementation status (Jun 19, 2026):** Identity split (`users` vs `patients`), `therapist_id` on `patients`, `(user_id, therapist_id)` uniqueness, shared-field columns on `users`, activation columns, `guardian_patients` pivot, existing-user reuse in patient creation, and **Phase 1 patient portal UI** are **implemented**. `user_identity_log`, OTP login flow, and full Option B isolation via `patient_id` on all clinical tables are **not yet implemented**.
 
@@ -916,7 +916,7 @@ guardian rows: patients WHERE id IN (
                )
 ```
 
-All visible relationships render as therapist cards on the My Files landing (`Reports.php`). Drill-down navigation: **My Files → Therapist Detail → Case Detail**. `visiblePatients` applies **no filter on `reports_access_status`** — pending, approved, and declined relationships all appear on the landing page.
+All visible relationships drive hero stats (`visiblePatients`). The **Your therapists** card grid uses `displayablePatients`, which **always excludes `declined`** relationships. Drill-down navigation: **My Files → Therapist Detail → Case Detail**.
 
 ### My Files landing (`Reports.php`)
 
@@ -929,20 +929,22 @@ All visible relationships render as therapist cards on the My Files landing (`Re
 
 | Computed property | Source | Notes |
 |---|---|---|
-| `visiblePatients` | `patients` + `guardian_patients` join | Eager-loads `therapist.user` and `user`. |
-| `displayablePatients` | filtered `visiblePatients` | Excludes declined rows when the patient has at least one approved relationship. |
-| `connectedTherapistCount` / `activeTherapistCount` / `totalFilesCount` | stats strip | Hero metrics on landing. |
+| `visiblePatients` | `patients` + `guardian_patients` join | Eager-loads `therapist.user` and `user`. Used for hero stats and consent mutations. |
+| `displayablePatients` | filtered `visiblePatients` | Excludes `declined` rows from the therapist card grid. |
+| `connectedTherapistCount` / `activeTherapistCount` | stats strip | Hero metrics on landing (from `visiblePatients`). |
+| `totalFilesCount` | `patient_document` row count | Therapist-uploaded documents for visible clinical user ids — **not** on-demand PDF reports. |
 | `isViewingAsGuardian` / `guardedFirstName` | guardian context | Banner when viewing a ward's account. |
 | `pendingPatients` / `approvedPatients` / `declinedPatients` | `reports_access_status` slices | Section filters for consent UI. |
 | `caseCountForPatient(Patient)` | `injuries` count | Shown on approved therapist cards. |
 
-The page renders therapist cards in three consent sections:
+The page renders therapist cards in a **single grid** (`displayablePatients`). Each card shows status-specific tags and actions:
 
-| Section | Filter | Purpose |
-|---|---|---|
-| `pendingPatients` | `reports_access_status = pending` | Countdown and approve/decline actions. |
-| `approvedPatients` | `reports_access_status = approved` | Therapist card with case count + **View details** → `TherapistDetail`. |
-| `declinedPatients` | `reports_access_status = declined` | Dismissed-state row; no re-approve in portal. |
+| Status | Card behaviour |
+|---|---|
+| `pending` | Countdown + Approve / Decline buttons (disabled when expired). |
+| `approved` | Case count + **View files and details** (or **View past record**) → `TherapistDetail`. |
+| `not_applicable` | “Waiting for therapist” / **Awaiting access** (disabled). |
+| `declined` | Hidden from grid (`displayablePatients` filter). |
 
 **Approve/decline actions:** `approveAccess(int $patientId)` and `declineAccess(int $patientId)` delegate to `IPatientPortalService`, which calls `PatientPortalRepository::userOwnsPatient()` before mutating. Guardians can approve or decline on behalf of a ward.
 

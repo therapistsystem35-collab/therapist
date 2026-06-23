@@ -36,42 +36,8 @@
                     />
                     <x-form-field-error field="email" wire-key="createData.email" />
                 </div>
-
-                <div class="tm-field">
-                    <label for="at-password" class="tm-label">
-                        Password <span class="tm-required">*</span>
-                    </label>
-                    <div class="tm-input-wrap">
-                        <input
-                            id="at-password"
-                            name="password"
-                            x-bind:type="showPassword ? 'text' : 'password'"
-                            wire:model="createData.password"
-                            placeholder="Min. 8 characters"
-                            required
-                            minlength="8"
-                            maxlength="255"
-                            autocomplete="new-password"
-                            x-on:blur="onFieldBlur('password', $event)"
-                            x-on:input="onFieldInput('password', $event)"
-                            class="tm-input tm-input--password @error('createData.password') is-invalid @enderror"
-                            x-bind:class="{ 'is-invalid': fieldInvalid('password') }"
-                        />
-                        <button
-                            type="button"
-                            class="tm-input-toggle"
-                            x-on:click="showPassword = ! showPassword"
-                            aria-label="Toggle password visibility"
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
-                                <circle cx="12" cy="12" r="3"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <x-form-field-error field="password" wire-key="createData.password" />
-                </div>
             </div>
+            <p class="tm-hint">An SMS activation link will be sent so the therapist can set their password.</p>
         </div>
 
         <div class="tm-divider"></div>

@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\SendActivationSmsListener;
+use App\Domains\Therapists\Events\TherapistAccountCreated;
+use App\Domains\Therapists\Listeners\SendTherapistActivationSmsListener;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
@@ -161,6 +163,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
 
         Event::listen(PatientPortalAccountCreated::class, SendActivationSmsListener::class);
+
+        Event::listen(TherapistAccountCreated::class, SendTherapistActivationSmsListener::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);

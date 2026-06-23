@@ -1,6 +1,6 @@
 # Storage & Documents Flow
 
-**Last Updated:** June 10, 2026
+**Last Updated:** June 23, 2026
 
 > This document describes the implemented system. Update it whenever storage logic changes.
 
@@ -9,6 +9,8 @@
 ## Overview
 
 TheraLink stores patient and case documents in private cloud object storage. Therapists upload medical files (PDFs, images) from the Physio dashboard; the system tracks metadata in the database, enforces per-therapist storage quotas, and serves downloads only through authenticated Laravel routes.
+
+> **Patient portal PDF reports are out of scope here.** Case and session reports shown in the patient portal (`/patient-dashboard`) are rendered on demand with DomPDF — they are **not** uploaded to R2, do not create `patient_document` rows, and do not affect therapist storage quotas. See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19.1.
 
 The storage layer is built on **Cloudflare R2** (S3-compatible API) accessed via Laravel's **Storage** facade with the **S3 driver**. All file I/O goes through the `r2` disk defined in `config/filesystems.php`. Business logic lives in the `App\Domains\Storage` domain and in upload/delete actions under `App\Domains\Patients` and `App\Domains\Injuries`.
 

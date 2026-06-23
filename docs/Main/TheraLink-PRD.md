@@ -26,7 +26,7 @@ TheraLink is a web-based clinic management system designed specifically for Leba
 
 The system is built for a multi-therapist environment and supports multiple therapy disciplines. However, **Phase 1 focuses exclusively on physiotherapy**, with subsequent phases extending to nutrition, psychology, occupational therapy, and speech-language pathology.
 
-> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy, plus a limited, read-only patient account (therapist-enabled login; view next appointment, view reports, change password). Full patient-facing features — online booking, online payment, messaging, mobile app — remain Phase 2.
+> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy, plus a limited, read-only patient portal (SMS activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change). Full patient-facing features — online booking, online payment, messaging, mobile app — remain Phase 2.
 
 ### 1.1 Problem Statement
 
@@ -55,7 +55,7 @@ TheraLink operates on a three-tier role system. Each role has a distinct portal 
 |---|---|---|
 | **Admin** | System owner — manages all therapists and platform settings | Phase 1 |
 | **Therapist** | Clinic practitioner — manages their own patients, sessions, and records | Phase 1 |
-| **Patient** | End user — limited read-only account in Phase 1 (next appointment, reports, password); booking, online payment, and messaging in Phase 2 | Phase 1 (limited) / Phase 2 (full) |
+| **Patient** | End user — limited read-only account in Phase 1 (My Files, reports-access consent, on-demand PDF reports, password); booking, online payment, and messaging in Phase 2 | Phase 1 (limited) / Phase 2 (full) |
 
 ### 2.1 Admin
 
@@ -86,12 +86,18 @@ The Therapist is the primary user of the system. They operate within their own s
 
 Patients are created by therapists as part of clinical record-keeping.
 
-**Phase 1 — limited account (read-only).** A therapist can enable portal access for a patient. The patient logs in and can:
-- View their next upcoming appointment.
-- View and download reports the therapist has made available.
-- Change their own password.
+**Phase 1 — limited account (read-only).** A therapist can enable portal access for a patient (SMS activation link). The patient logs in at `/patient-dashboard` and can:
 
-The patient cannot book, cancel, or pay for anything, and cannot edit any clinical or profile data. **Activation and portal UX are specified in `TheraLink-Patient-Account-and-Portal-Architecture.md`** (token SMS link, `/activate/{token}`, admin/physio resend surfaces).
+- Browse **My Files** — therapist relationship cards with reports-access consent (approve / decline within 24 hours).
+- Drill down **My Files → Therapist Detail → Case Detail** once access is approved for that therapist.
+- **View and download PDF reports** rendered on demand (nothing stored in patient storage):
+  - **Case report** — available after the therapist closes a case (first close sets `injuries.report_generated_at`; report hidden again if the case reopens).
+  - **Session report** — one PDF per completed session row on Case Detail.
+- Change their own password (Profile page).
+
+Patient portal reports are **not** the same as therapist-uploaded documents in the Documents folder (`PatientDocument` on R2). Portal PDFs are generated at view/download time via DomPDF.
+
+The patient cannot book, cancel, or pay for anything, and cannot edit any clinical or profile data. **Activation, consent state machine, drill-down UX, and PDF flows are specified in `TheraLink-Patient-Account-and-Portal-Architecture.md`** (Part II §19–§20) and `TheraLink-Project-Flows.md` §15.
 
 **Phase 2 — full account.** Web and mobile accounts gain:
 - Online appointment booking and cancellation.
@@ -355,6 +361,7 @@ A "Case" represents a single injury or rehabilitation episode for a patient. The
 | Status | Active 🟢 / On Hold 🟡 / Closed ⚫ |
 | Start Date | Date the case was opened |
 | End Date | Date the case was closed (nullable) |
+| Report Generated At | Set automatically on **first** close (`report_generated_at`); gates patient-portal case PDF availability |
 | Diagnosis | Clinical diagnosis text |
 | Cause | How the injury occurred |
 | Notes | Case-level notes |
@@ -470,6 +477,49 @@ Manage the therapist's own TheraLink subscription:
 - Toggle email notifications on/off per event type.
 - Set patient inactivity alert threshold (days).
 
+### 4.13 Patient Portal *(Phase 1 — read-only)*
+
+> **Implementation status (June 2026):** ✅ Implemented — panel at `/patient-dashboard`; case + session on-demand PDF reports (Jun 22). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19–§20.
+
+The patient panel is a separate Filament portal (`PatientPanelProvider`, primary `#0EA5E9`). Sidebar navigation: **My Files** (home) and **Profile**. Therapist Detail and Case Detail are drill-down pages (hidden from sidebar).
+
+#### 4.13.1 My Files landing
+
+Route: `/patient-dashboard` (`Reports.php`).
+
+- Hero stats: connected therapists, active therapists (relationships with an open case), total uploaded documents (`patient_document` row count — not generated PDFs).
+- **Your therapists** grid — one card per therapist–patient relationship (declined relationships hidden from the grid).
+- Per-card actions depend on `reports_access_status`:
+  - `pending` — Approve / Decline (24 h countdown; auto-decline via scheduled job).
+  - `approved` — **View files and details** → Therapist Detail.
+  - `not_applicable` — awaiting therapist / activation.
+- Guardian banner when a guardian is viewing a ward's account.
+
+#### 4.13.2 Drill-down pages
+
+| Screen | Route | Purpose |
+|---|---|---|
+| Therapist Detail | `/patient-dashboard/therapist/{patientId}` | Case list for one approved relationship |
+| Case Detail | `/patient-dashboard/case/{injuryId}` | Case summary, closed-case report banner, session history with report actions |
+| Profile | `/patient-dashboard/profile` | Identity display + password change |
+
+Requires `reports_access_status = approved` and ownership (`userOwnsPatient` — direct patient or guardian).
+
+#### 4.13.3 On-demand PDF reports
+
+Reports are rendered on demand with DomPDF — **nothing is written to R2 or disk**. Each view/download is audit-logged.
+
+| Report | Availability gate | View (inline) | Download |
+|---|---|---|---|
+| **Case report** | Approved access + case `status = closed` + `hasReport()` | `GET /patient-dashboard/view/case/{injuryId}` | `CaseDetail::downloadCaseReport()` |
+| **Session report** | Approved access + session belongs to mounted case | `GET /patient-dashboard/view/session/{sessionId}` | `CaseDetail::downloadSessionReport()` |
+
+**Case report trigger:** when a therapist closes a case (`CloseCaseAction` or status dropdown), `InjuryRepository` sets `report_generated_at` on the **first** close only. Reopening hides the portal report until the case is closed again; the timestamp is not cleared.
+
+**Render actions:** `RenderPatientCaseReportAction`, `RenderPatientSessionReportAction` → Blade views under `resources/views/exports/patient-*-report.blade.php`.
+
+**Inline view authorization:** `PatientReportViewService` (registered GET routes in `PatientPanelProvider::authenticatedRoutes()`).
+
 ---
 
 ## 5. Technical Architecture
@@ -533,7 +583,7 @@ App/Domains/Patients/
     └── MedicationService.php
 ```
 
-**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments, Finance.
+**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments, Finance, PatientPortal.
 
 ### 5.4 Service Provider Bindings
 
@@ -579,7 +629,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 | Subscription Expiry Warning | 7 days and 1 day before expiry | Email therapist and admin |
 | Storage Alert | Usage exceeds 80% and 95% | Email therapist and admin |
 | Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | Email therapist with patient list |
-| Session Report Generation | End of week (configurable) | Generate weekly summary for therapist |
+| Session Report Generation | End of week (configurable) | Generate weekly summary for therapist *(therapist analytics — not patient portal PDFs)* |
 
 ---
 
@@ -590,7 +640,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 - Admin panel: therapist management, exercises, billing, logs, settings.
 - Therapist panel: patients, cases, sessions, medications, appointments.
 - Physiotherapy discipline only.
-- Limited, read-only patient account: therapist-enabled login, next appointment, reports-access consent, password change. (**Implemented** Jun 19, 2026 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20, `TheraLink-Project-Flows.md` §15.)
+- Limited, read-only patient portal: SMS activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change. (**Implemented** Jun 19–22, 2026 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19–§20, `TheraLink-Project-Flows.md` §15.)
 
 ### Phase 2 — Patient Accounts (Web + Mobile) *(Planned)*
 
@@ -600,7 +650,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 - Secure patient–therapist messaging.
 - Guardian/child accounts, account recovery tiers, full data-isolation model (see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part I).
 
-> Note: a limited, read-only patient web account (next appointment, reports, password change) moved to Phase 1 — see §2.3 and §1.
+> Note: a limited, read-only patient web portal (My Files, on-demand PDF reports, password change) moved to Phase 1 — see §2.3, §4.13, and §1.
 
 ### Phase 3 — Multi-Discipline & AI Plan *(Future)*
 
@@ -623,13 +673,89 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 | Task 6 | Session creation inside a case | 🔲 Pending |
 | Task 7 | Medical History folder | 🔲 Pending |
 | Task 8 | Template Forms (custom clinical forms) | 🔲 Future |
-| Task 9 | Patient limited portal — login, dashboard, reports (Phase 1) | ✅ Implemented (Jun 19); activation hardening Jun 20 — see Architecture doc |
+| Task 9 | Patient limited portal — My Files, consent, case + session PDF reports (Phase 1) | ✅ Implemented (Jun 19–22); activation Jun 20, PDF reports Jun 22 — see Architecture doc |
 
 ---
 
 ## 8. UI / UX Design Standards
 
-All therapist-facing interfaces follow a consistent design language for a calm, professional clinical environment.
+All portals follow a consistent design language for a calm, professional clinical environment. Each panel uses its own primary brand color; semantic colors (success, danger, muted) are shared where noted.
+
+### 8.1 Color System
+
+TheraLink uses **panel-specific primary colors** so Admin, Physio, and Patient portals are visually distinct while sharing the same layout patterns.
+
+#### Panel primaries (Filament)
+
+Configured via `->colors([...])` in each panel provider:
+
+| Portal | Role | Primary | Success | Source |
+|---|---|---|---|---|
+| **Admin** | System owner | `#3E6AB3` | `#4CAF93` | `app/Providers/Filament/AdminPanelProvider.php` |
+| **Physio** | Therapist workspace | `#207FBF` | `#4CAF93` | `app/Providers/Filament/PhysioPanelProvider.php` |
+| **Patient** | Patient portal | `#0EA5E9` | — | `app/Providers/Filament/PatientPanelProvider.php` |
+
+#### Shared semantic colors
+
+| Role | Hex | Usage |
+|---|---|---|
+| Success | `#4CAF93` | Filament success state (Admin & Physio); login accents |
+| Danger | `#DC2626` | Destructive actions, validation errors |
+| Muted text | `#6B7280` | Secondary labels, helper copy |
+| Null / placeholder | `#9CA3AF` | Empty table cells (`—`) |
+
+#### Patient portal tokens
+
+Defined in `public/css/filament/Patient/patient-panel.css`:
+
+| Token | Hex | Role |
+|---|---|---|
+| `--pt-primary` | `#0EA5E9` | Primary actions, links, hero gradients |
+| `--pt-primary-dark` | `#0284C7` | Hover states, gradient mid-tone |
+| `--pt-primary-deeper` | `#0369A1` | Gradient end, pressed states |
+| `--pt-primary-soft` | `#F0F9FF` | Tinted backgrounds |
+| `--pt-primary-border` | `#BAE6FD` | Primary-tinted borders |
+| `--pt-success` | `#10B981` | Success badges and status |
+| `--pt-text` | `#0F172A` | Primary body text |
+| `--pt-text-secondary` | `#475569` | Secondary body text |
+| `--pt-text-muted` | `#94A3B8` | Captions, labels |
+| `--pt-surface` | `#FFFFFF` | Card / panel background |
+| `--pt-border` | `#E2E8F0` | Default borders |
+
+#### Admin custom pages
+
+Defined in `public/css/filament/Admin/Pages/admin-dashboard.css`:
+
+| Token | Hex |
+|---|---|
+| `--admin-dash-primary` | `#3E6AB3` |
+| `--admin-dash-primary-soft` | `#EAF0F8` |
+| `--admin-dash-muted` | `#6B7280` |
+| `--admin-dash-border` | `#E5E7EB` |
+
+#### Login & shared entry
+
+Defined in `public/css/login.css`:
+
+| Role | Hex |
+|---|---|
+| Primary | `#207FBF` |
+| Secondary / accent | `#4CAF93` |
+| Page background | `#EBF5EE` |
+| Card surface | `#FFFFFF` |
+| Text dark | `#1F2A37` |
+| Text secondary | `#6B7280` |
+| Input border | `#D1D5DB` |
+
+#### Layout surfaces (all panels)
+
+| Role | Hex |
+|---|---|
+| Card background | `#FFFFFF` |
+| Card border | `#E5E7EB` |
+| Card radius | `12px` (`0.75rem` / `--pt-radius-md`) |
+
+### 8.2 UI Rules
 
 | Rule | Standard |
 |---|---|

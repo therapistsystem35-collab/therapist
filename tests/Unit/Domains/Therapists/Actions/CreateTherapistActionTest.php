@@ -17,7 +17,6 @@ it('creates a therapist profile with linked user and subscription', function () 
         middleName: null,
         lastName: 'Hassan',
         email: 'rami.therapist@example.com',
-        password: 'SecurePass123!',
         type: TherapistType::PhysicalTherapist,
         licenseNb: 'LIC-100',
         phone: '+96170001111',
@@ -32,6 +31,7 @@ it('creates a therapist profile with linked user and subscription', function () 
     expect($profile)->toBeInstanceOf(TherapistProfile::class)
         ->and($profile->user->email)->toBe('rami.therapist@example.com')
         ->and($profile->user->phone)->toBe('+96170001111')
+        ->and($profile->user->is_temporary_password)->toBeTrue()
         ->and($profile->license_nb)->toBe('LIC-100')
         ->and($profile->subscription_ends_at)->not->toBeNull()
         ->and($profile->subscription_ends_at->toDateTimeString())
@@ -48,7 +48,6 @@ it('persists therapist user and profile in the database', function () {
         middleName: 'A',
         lastName: 'Saleh',
         email: 'maya.therapist@example.com',
-        password: 'SecurePass123!',
         type: TherapistType::PhysicalTherapist,
         licenseNb: null,
         phone: '+96170002222',
@@ -71,7 +70,6 @@ it('returns a TherapistProfile model instance', function () {
         middleName: null,
         lastName: 'Karam',
         email: 'nadim.therapist@example.com',
-        password: 'SecurePass123!',
         type: TherapistType::PhysicalTherapist,
         licenseNb: null,
         phone: '+96170003333',

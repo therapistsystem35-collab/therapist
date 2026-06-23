@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 20, 2026
+> **Last Updated:** Jun 23, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL
 

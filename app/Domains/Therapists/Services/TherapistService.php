@@ -14,6 +14,7 @@ use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -23,6 +24,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class TherapistService implements ITherapistService
 {
@@ -45,9 +47,10 @@ class TherapistService implements ITherapistService
                 'email' => $dto->email,
                 'phone' => $dto->phone,
                 'date_of_birth' => $dto->dateOfBirth,
-                'password' => Hash::make($dto->password),
+                'password' => Hash::make(Str::password(40)),
                 'role' => UserRole::Therapist->value,
                 'is_active' => true,
+                'is_temporary_password' => true,
             ]);
 
             $profile = $this->therapistRepository->create($user, [
@@ -100,6 +103,8 @@ class TherapistService implements ITherapistService
         $this->logPlanChange($profile, null, $dto->planId);
 
         $this->forgetStatsCache();
+
+        TherapistAccountCreated::dispatch($profile->user);
 
         return $profile;
     }

@@ -205,7 +205,7 @@
                                                 class="pt-therapist-card-btn pt-therapist-card-btn--primary"
                                                 aria-label="View files and details for {{ $therapistName }}"
                                             >
-                                                View files &amp; details
+                                                View files and details
                                             </a>
                                         @else
                                             <a
@@ -271,19 +271,6 @@
                         </article>
                     @endforeach
                 </div>
-
-                @if ($this->totalFilesCount === 0)
-                    <div class="empty-state-card">
-                        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
-                             width="48" height="48" viewBox="0 0 24 24" fill="none"
-                             stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                        </svg>
-                        <p><strong>No files shared yet</strong></p>
-                        <p>Files will appear here once your therapist uploads documents or closes a case with a report.
-                           If you are expecting a file, please contact your clinic.</p>
-                    </div>
-                @endif
             </section>
         @else
             <section class="pt-section">
