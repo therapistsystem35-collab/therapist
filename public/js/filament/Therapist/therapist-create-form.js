@@ -12,7 +12,6 @@
         const validator = window.TheraLinkFormValidator({
             rules: {
                 email: { required: true, email: true, maxLength: 255 },
-                password: { required: true, minLength: 8, maxLength: 255 },
                 first_name: {
                     required: true,
                     minLength: 1,
@@ -54,11 +53,6 @@
                     required: 'Email address is required.',
                     email: 'Please enter a valid email address.',
                     maxLength: 'Email must not exceed 255 characters.',
-                },
-                password: {
-                    required: 'Password is required.',
-                    minLength: 'Password must be at least 8 characters.',
-                    maxLength: 'Password must not exceed 255 characters.',
                 },
                 first_name: {
                     required: 'First name is required.',
@@ -107,7 +101,6 @@
 
         return {
             clientErrors: {},
-            showPassword: false,
             submitAttempted: false,
 
             pageScope() {

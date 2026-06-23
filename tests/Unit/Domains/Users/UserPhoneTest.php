@@ -55,7 +55,6 @@ it('saves phone to users table when creating a therapist', function () {
         middleName: null,
         lastName: 'Saad',
         email: 'lara.phone@example.com',
-        password: 'SecurePass123!',
         type: TherapistType::PhysicalTherapist,
         licenseNb: 'LB-12345',
         phone: '+96170555444',

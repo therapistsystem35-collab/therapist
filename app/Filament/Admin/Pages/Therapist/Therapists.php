@@ -51,7 +51,6 @@ class Therapists extends Page
 
     public array $createData = [
         'email' => '',
-        'password' => '',
         'first_name' => '',
         'middle_name' => '',
         'last_name' => '',
@@ -124,11 +123,6 @@ class Therapists extends Page
                 'required',
                 'email:rfc',
                 UserCredentialGuard::uniqueEmailRule(),
-            ],
-            'createData.password' => [
-                'required',
-                'string',
-                'min:8',
             ],
             'createData.first_name' => [
                 'required',
@@ -205,8 +199,6 @@ class Therapists extends Page
             'createData.email.required' => 'Email address is required.',
             'createData.email.email' => 'Please enter a valid email address.',
             'createData.email.unique' => 'This email is already registered.',
-            'createData.password.required' => 'Password is required.',
-            'createData.password.min' => 'Password must be at least 8 characters.',
             'createData.first_name.required' => 'First name is required.',
             'createData.first_name.min' => 'First name must be at least 1 character.',
             'createData.first_name.max' => 'First name must not exceed 100 characters.',

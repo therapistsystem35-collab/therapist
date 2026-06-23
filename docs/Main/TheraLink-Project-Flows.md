@@ -9,7 +9,7 @@ TheraLink — Project Flows Reference
 > mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
 > open items are listed in **Appendix C**.
 >
-> Last full review: Jun 22, 2026 — Patient report generation (case + session on-demand PDFs, Session Updates page); see §15 report flows and `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19.1.
+> Last full review: Jun 22, 2026 — Patient report generation (on-demand case + session PDFs on Case Detail); see §15 report flows and `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19.1.
 > Prior baseline (Jun 16): Income Statement category management + responsive layout;
 > Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
 > export; Finance 69 tests, Appointments + Analytics suites green.
@@ -998,10 +998,10 @@ Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` 
 is confirmed to include the storage widget section (§8). Whether it also covers Account
 settings, Scheduling Preferences, and Notification Preferences from PRD §4.12 is
 unconfirmed (Appendix C #5).
-- **Patient Portal — Phase 1 (limited, read-only).** ✅ Implemented (Jun 19, 2026).
-Moved to §15. Scope: therapist-enabled login, next appointment, reports-access consent,
-password change — no booking, no payment. Full file-flow reference:
-`TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20.
+- **Patient Portal — Phase 1 (limited, read-only).** ✅ Implemented (Jun 19–22, 2026).
+Moved to §15. Scope: SMS activation, My Files drill-down, reports-access consent,
+on-demand case + session PDF reports, password change — no booking, no payment. Full file-flow reference:
+`TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19–§20.
 - **Patient Portal — Phase 2 (full).** ❌ Not started. No `user_identity_log`; full booking,
 payment, messaging, and complete Option B isolation remain deferred. `guardian_patients` and
 Phase 1 portal UI are implemented — see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
@@ -1010,7 +1010,7 @@ Implemented Features Checklist
 [ ] Therapist Billing view
 [🔶] Notifications — page linked, functional status unknown
 [🔶] Settings — page exists with storage section; other §4.12 sections unconfirmed
-[x] Patient Portal — Phase 1 limited account (see §15)
+[x] Patient Portal — Phase 1 limited account + on-demand PDF reports (see §15)
 [ ] Patient Portal — Phase 2 full account (not started, as expected)
 Related Flows
 Therapist Dashboard — Notifications link

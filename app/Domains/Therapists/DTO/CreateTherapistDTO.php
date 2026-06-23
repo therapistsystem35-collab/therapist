@@ -14,7 +14,6 @@ class CreateTherapistDTO
         public readonly ?string $middleName,
         public readonly string $lastName,
         public readonly string $email,
-        public readonly string $password,
 
         // Therapist profile
         public readonly TherapistType $type,
@@ -36,7 +35,6 @@ class CreateTherapistDTO
             middleName: self::optionalString($data, 'middle_name'),
             lastName: trim((string) $data['last_name']),
             email: $data['email'],
-            password: $data['password'],
             type: TherapistType::from($data['type']),
             licenseNb: self::optionalString($data, 'license_nb'),
             phone: $data['phone'],

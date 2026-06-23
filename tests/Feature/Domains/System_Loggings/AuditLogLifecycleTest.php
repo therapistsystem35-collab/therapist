@@ -126,14 +126,12 @@ it('writes patient.unlinked with therapist metadata', function (): void {
 
 it('writes therapist.created without password in metadata', function (): void {
     $plan = SubscriptionPlan::factory()->create();
-    $password = 'SuperSecretTherapistPass!';
 
     $dto = new CreateTherapistDTO(
         firstName: 'Audit',
         middleName: null,
         lastName: 'Therapist',
         email: 'audit.therapist@example.com',
-        password: $password,
         type: TherapistType::PhysicalTherapist,
         licenseNb: 'LIC-AUDIT',
         phone: '+96173333333',
@@ -155,7 +153,7 @@ it('writes therapist.created without password in metadata', function (): void {
         $log->old_values,
     ], JSON_THROW_ON_ERROR);
 
-    expect($serialized)->not->toContain($password)
+    expect($serialized)->not->toContain('password')
         ->and($log->new_values)->toMatchArray([
             'type' => TherapistType::PhysicalTherapist->value,
             'license_nb' => 'LIC-AUDIT',
