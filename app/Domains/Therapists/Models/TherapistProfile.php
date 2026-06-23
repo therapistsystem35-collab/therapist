@@ -28,12 +28,14 @@ class TherapistProfile extends Model
         'storage_quota_mb',
         'storage_used_bytes',
         'currency',
+        'subscription_ends_at',
     ];
 
     protected function casts(): array
     {
         return [
             'type' => \App\Domains\Therapists\Enums\TherapistType::class,
+            'subscription_ends_at' => 'datetime',
         ];
     }
 

@@ -51,12 +51,18 @@
 
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <div
         x-data="{
             adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
             editModalOpen: false,
             editSubmitting: false,
+            planSubscriptionModalOpen: false,
+            manualDaysModalOpen: false,
+            planSubscriptionSubmitting: false,
+            manualDaysSubmitting: false,
             init() {
                 if (!Alpine.store('therapistQuotaModal')) {
                     Alpine.store('therapistQuotaModal', {
@@ -85,7 +91,9 @@
             },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen) ? 'hidden' : ''"
+        x-on:close-plan-subscription-modal.window="planSubscriptionModalOpen = false; planSubscriptionSubmitting = false; $wire.resetPlanSubscriptionForm()"
+        x-on:close-manual-days-subscription-modal.window="manualDaysModalOpen = false; manualDaysSubmitting = false; $wire.resetManualDaysForm()"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen) ? 'hidden' : ''"
     >
     <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
@@ -265,6 +273,8 @@
                     </div>
                 </div>
             </div>
+
+            @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
         </div>
     </div>
 
@@ -281,6 +291,15 @@
         'currentMb' => (int) $storageStats['quota_mb'],
         'therapistName' => $therapistName,
     ])
+
+    @include('filament.admin.TherapistPage.partials.add-plan-subscription-modal')
+    @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
+
+    @php
+        $planSubscriptionJsPath = public_path('js/filament/Therapist/therapist-plan-subscription-form.js');
+        $planSubscriptionJsVer = is_file($planSubscriptionJsPath) ? (string) filemtime($planSubscriptionJsPath) : (string) time();
+    @endphp
+    <script src="{{ asset('js/filament/Therapist/therapist-plan-subscription-form.js') }}?v={{ $planSubscriptionJsVer }}"></script>
 
     </div>
 </x-filament::page>

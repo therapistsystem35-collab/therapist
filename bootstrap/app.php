@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
+            \App\Core\Auth\Middleware\RejectExpiredTherapistSubscription::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -10,6 +10,7 @@ use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
@@ -92,6 +93,16 @@ class LoginResponse implements LoginResponseContract
             return redirect('/login')
                 ->withInput($request->only('email'))
                 ->with('error', 'Your account is suspended. Contact your administrator.');
+        }
+
+        if ($user instanceof User && TherapistSubscriptionGuard::isExpired($user)) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')
+                ->withInput($request->only('email'))
+                ->with('error', TherapistSubscriptionGuard::blockedMessage());
         }
 
         if ($user && $user->isTherapist()) {

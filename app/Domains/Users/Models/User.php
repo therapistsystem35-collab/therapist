@@ -20,6 +20,7 @@ use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -162,7 +163,9 @@ class User extends Authenticatable implements FilamentUser, HasName
     {
         return match ($panel->getId()) {
             'admin'   => $this->isAdmin() && (bool) $this->is_active,
-            'physio'  => $this->isPhysioTherapist() && (bool) $this->is_active,
+            'physio'  => $this->isPhysioTherapist()
+                && (bool) $this->is_active
+                && ! TherapistSubscriptionGuard::isExpired($this),
             'patient' => $this->isPatient() && (bool) $this->is_active,
             default   => false,
         };

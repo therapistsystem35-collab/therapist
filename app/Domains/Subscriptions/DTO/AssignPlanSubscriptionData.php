@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\DTO;
+
+readonly class AssignPlanSubscriptionData
+{
+    public function __construct(
+        public int $therapistProfileId,
+        public int $therapistUserId,
+        public int $planId,
+        public int $durationMonths,
+        public ?int $discountId = null,
+    ) {}
+}

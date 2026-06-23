@@ -7,6 +7,17 @@ namespace App\Filament\Admin\Pages\Therapist;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
+use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
+use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
@@ -17,11 +28,15 @@ use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
+use Livewire\WithPagination;
 use Throwable;
 
 class TherapistDetails extends Page
 {
+    use WithPagination;
     public ?int $therapistId = null;
 
     public string $therapistName = '';
@@ -76,6 +91,24 @@ class TherapistDetails extends Page
 
     public string $adjustQuotaError = '';
 
+    public string $subscriptionSearch = '';
+
+    public string $subscriptionStatusFilter = 'all';
+
+    public int $subscriptionPerPage = 10;
+
+    public array $planSubscriptionData = [
+        'plan_id' => '',
+        'duration_months' => '',
+        'include_discount' => '0',
+        'discount_id' => '',
+    ];
+
+    public array $manualDaysData = [
+        'days' => '',
+        'notes' => '',
+    ];
+
     /** Used to exclude the current account from the unique email rule. */
     public ?int $therapistUserId = null;
 
@@ -107,14 +140,30 @@ class TherapistDetails extends Page
 
     protected IStorageService $storageService;
 
+    protected ISubscriptionRepository $subscriptionRepository;
+
+    protected IDiscountSubscriptionPlanRepository $discountRepository;
+
+    protected AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction;
+
+    protected AssignManualDaysToTherapistAction $assignManualDaysAction;
+
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
         IStorageService $storageService,
+        ISubscriptionRepository $subscriptionRepository,
+        IDiscountSubscriptionPlanRepository $discountRepository,
+        AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
+        AssignManualDaysToTherapistAction $assignManualDaysAction,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
         $this->storageService = $storageService;
+        $this->subscriptionRepository = $subscriptionRepository;
+        $this->discountRepository = $discountRepository;
+        $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
+        $this->assignManualDaysAction = $assignManualDaysAction;
     }
 
     public function mount(): void
@@ -221,6 +270,22 @@ class TherapistDetails extends Page
 
     public function updated(string $propertyName, mixed $value = null): void
     {
+        if ($propertyName === 'subscriptionSearch' || $propertyName === 'subscriptionStatusFilter') {
+            $this->resetPage();
+        }
+
+        if ($propertyName === 'subscriptionPerPage') {
+            $this->resetPage();
+        }
+
+        if (str_starts_with($propertyName, 'planSubscriptionData.')) {
+            $this->validateOnly($propertyName, $this->planSubscriptionRules(), $this->planSubscriptionMessages());
+        }
+
+        if (str_starts_with($propertyName, 'manualDaysData.')) {
+            $this->validateOnly($propertyName, $this->manualDaysRules(), $this->manualDaysMessages());
+        }
+
         if ($this->suppressEditRealtimeValidation) {
             return;
         }
@@ -230,6 +295,295 @@ class TherapistDetails extends Page
         }
 
         $this->validateOnly($propertyName);
+    }
+
+    public function resetPlanSubscriptionForm(): void
+    {
+        $this->resetValidation();
+        $this->reset('planSubscriptionData');
+    }
+
+    public function resetManualDaysForm(): void
+    {
+        $this->resetValidation();
+        $this->reset('manualDaysData');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function submitPlanSubscription(array $data): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            return;
+        }
+
+        $this->planSubscriptionData = $data;
+
+        $validator = Validator::make(
+            ['planSubscriptionData' => $this->planSubscriptionData],
+            $this->planSubscriptionRules(),
+            $this->planSubscriptionMessages(),
+        );
+
+        if ($validator->fails()) {
+            $this->notifySubscriptionFailed($validator->errors()->first());
+
+            return;
+        }
+
+        $planId = (int) $this->planSubscriptionData['plan_id'];
+        $plan = SubscriptionPlanModel::query()->find($planId);
+
+        if ($plan === null || ! $plan->is_active) {
+            $this->notifySubscriptionFailed('Selected plan is invalid.');
+
+            return;
+        }
+
+        $durationMonths = (int) $this->planSubscriptionData['duration_months'];
+
+        if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
+            $this->notifySubscriptionFailed('The selected duration is not available for this plan.');
+
+            return;
+        }
+
+        $discountId = null;
+        $includeDiscount = in_array((string) ($this->planSubscriptionData['include_discount'] ?? '0'), ['1', 'true'], true);
+
+        if ($includeDiscount) {
+            $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
+
+            if ($eligibleDiscount === null) {
+                $this->notifySubscriptionFailed('No active discount is available for this plan.');
+
+                return;
+            }
+
+            if (! SubscriptionPlanPricing::discountAppliesToPeriod($eligibleDiscount, $durationMonths)) {
+                $this->notifySubscriptionFailed('The active discount does not apply to the selected duration.');
+
+                return;
+            }
+
+            $discountId = (int) $eligibleDiscount->id;
+        }
+
+        try {
+            $this->assignPlanSubscriptionAction->execute(new AssignPlanSubscriptionData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                planId: $planId,
+                durationMonths: $durationMonths,
+                discountId: $discountId,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            $this->notifySubscriptionFailed(
+                $throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not assign the subscription. Please try again.',
+            );
+
+            return;
+        }
+
+        $this->resetPlanSubscriptionForm();
+        $this->resetPage();
+        $this->loadTherapist((int) $this->therapistId);
+
+        Notification::make()
+            ->title('Subscription assigned successfully')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-plan-subscription-modal');
+    }
+
+    public function submitManualDays(): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            return;
+        }
+
+        $this->validate($this->manualDaysRules(), $this->manualDaysMessages());
+
+        try {
+            $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                days: (int) $this->manualDaysData['days'],
+                notes: trim((string) ($this->manualDaysData['notes'] ?? '')) !== ''
+                    ? trim((string) $this->manualDaysData['notes'])
+                    : null,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            $this->notifySubscriptionFailed(
+                $throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not add subscription days. Please try again.',
+            );
+
+            return;
+        }
+
+        $this->resetManualDaysForm();
+        $this->resetPage();
+        $this->loadTherapist((int) $this->therapistId);
+
+        Notification::make()
+            ->title('Subscription days added successfully')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    /**
+     * @return Collection<int, SubscriptionPlanModel>
+     */
+    public function getSelectableSubscriptionPlansProperty(): Collection
+    {
+        return SubscriptionPlanModel::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public function getPlansPayloadProperty(): array
+    {
+        $payload = [];
+
+        foreach ($this->selectableSubscriptionPlans as $plan) {
+            $discount = $this->discountRepository->findActiveForPlan((int) $plan->id);
+            $discountPayload = null;
+
+            if ($discount !== null) {
+                $isPercentage = $discount->discount_type === DiscountType::Percentage;
+                $value = (float) $discount->discount_value;
+                $valueLabel = $isPercentage
+                    ? rtrim(rtrim(number_format($value, 2), '0'), '.').'%'
+                    : '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
+
+                $discountPayload = [
+                    'id' => (int) $discount->id,
+                    'type' => $isPercentage ? 'percentage' : 'fixed',
+                    'value' => $value,
+                    'label' => $valueLabel.' off',
+                    'desc' => $valueLabel.' off'
+                        .($discount->expiry_date !== null ? ' · valid until '.$discount->expiry_date->format('Y-m-d') : ''),
+                ];
+            }
+
+            $durations = [];
+
+            foreach (SubscriptionPlanPricing::billingPeriodMonths() as $months) {
+                if (SubscriptionPlanPricing::planSupportsPeriod($plan, $months)) {
+                    $durations[] = $months;
+                }
+            }
+
+            $payload[(string) $plan->id] = [
+                'id' => (int) $plan->id,
+                'name' => (string) $plan->name,
+                'price' => (float) $plan->price,
+                'durations' => $durations,
+                'discount' => $discountPayload,
+            ];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    protected function planSubscriptionRules(): array
+    {
+        return [
+            'planSubscriptionData.plan_id' => [
+                'required',
+                'integer',
+                'exists:subscription_plans,id',
+            ],
+            'planSubscriptionData.duration_months' => [
+                'required',
+                'integer',
+                'in:1,3,6,12',
+            ],
+            'planSubscriptionData.include_discount' => [
+                'nullable',
+                'in:0,1',
+            ],
+            'planSubscriptionData.discount_id' => [
+                'nullable',
+                'integer',
+                'exists:discount_subscription_plans,id',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function planSubscriptionMessages(): array
+    {
+        return [
+            'planSubscriptionData.plan_id.required' => 'Please select a subscription plan.',
+            'planSubscriptionData.plan_id.exists' => 'Selected plan is invalid.',
+            'planSubscriptionData.duration_months.required' => 'Please select a subscription duration.',
+            'planSubscriptionData.duration_months.in' => 'Invalid duration selected.',
+            'planSubscriptionData.discount_id.exists' => 'The selected discount is invalid.',
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    protected function manualDaysRules(): array
+    {
+        return [
+            'manualDaysData.days' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:3650',
+            ],
+            'manualDaysData.notes' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function manualDaysMessages(): array
+    {
+        return [
+            'manualDaysData.days.required' => 'Enter the number of days to add.',
+            'manualDaysData.days.integer' => 'Days must be a whole number.',
+            'manualDaysData.days.min' => 'Add at least 1 day.',
+            'manualDaysData.days.max' => 'Days cannot exceed 3650.',
+            'manualDaysData.notes.max' => 'Notes must not exceed 500 characters.',
+        ];
+    }
+
+    private function notifySubscriptionFailed(?string $message = null): void
+    {
+        Notification::make()
+            ->title('Could not update subscription')
+            ->body($message ?? 'Please correct the errors and try again.')
+            ->danger()
+            ->send();
     }
 
     public function updateTherapistData(): void
@@ -387,7 +741,47 @@ class TherapistDetails extends Page
 
         return array_merge(parent::getViewData(), [
             'storageStats' => $storageStats,
+            'plansPayload' => $this->plansPayload,
+            ...$this->subscriptionTableViewData(),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function subscriptionTableViewData(): array
+    {
+        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
+            return [
+                'subscriptionsPaginator' => null,
+                'subscriptionRows' => [],
+                'subscriptionTotalForTherapist' => 0,
+            ];
+        }
+
+        $perPage = in_array($this->subscriptionPerPage, [10, 25, 50], true)
+            ? $this->subscriptionPerPage
+            : 10;
+
+        $paginator = $this->subscriptionRepository->paginateForTherapist(
+            $this->therapistUserId,
+            [
+                'search' => $this->subscriptionSearch,
+                'status' => $this->subscriptionStatusFilter,
+            ],
+            $perPage,
+        );
+
+        $subscriptionRows = $paginator->getCollection()
+            ->map(static fn (Subscription $subscription): array => SubscriptionTableRowFormatter::formatRow($subscription))
+            ->values()
+            ->all();
+
+        return [
+            'subscriptionsPaginator' => $paginator,
+            'subscriptionRows' => $subscriptionRows,
+            'subscriptionTotalForTherapist' => $this->subscriptionRepository->countForTherapist($this->therapistUserId),
+        ];
     }
 
     private function loadTherapist(int $therapistId): void
@@ -422,10 +816,9 @@ class TherapistDetails extends Page
             $this->subscriptionPlan = $subscription?->plan?->name
                 ?? (is_array($subscription?->plan_json) ? ($subscription->plan_json['name'] ?? 'None') : 'None');
 
-            $subscriptionExpired = $subscription !== null
-                && $subscription->end_date !== null
-                && $subscription->end_date->isPast();
-            $this->subscriptionStatus = $subscription === null
+            $subscriptionExpired = $profile->subscription_ends_at !== null
+                && $profile->subscription_ends_at->isPast();
+            $this->subscriptionStatus = $profile->subscription_ends_at === null && $subscription === null
                 ? 'None'
                 : ($subscriptionExpired ? 'Expired' : 'Active');
             $this->paymentStatus = $this->subscriptionStatus;
@@ -448,7 +841,9 @@ class TherapistDetails extends Page
             $this->dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
             $this->planId = $subscription?->plan_id ?? '';
 
-            $this->renewalDate = $subscription?->end_date?->format('Y-m-d') ?? 'N/A';
+            $this->renewalDate = $profile->subscription_ends_at?->format('Y-m-d')
+                ?? $subscription?->end_date?->format('Y-m-d')
+                ?? 'N/A';
             $this->licenseReviewNotes = 'No notes available.';
 
             $this->editData = [

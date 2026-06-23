@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRe
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
@@ -53,6 +54,10 @@ class TherapistService implements ITherapistService
                 'type' => $dto->type->value,
                 'license_nb' => $dto->licenseNb,
                 'clinic_address' => $dto->clinicAddress,
+                'subscription_ends_at' => SubscriptionDurationCalculator::extendFromCurrent(
+                    null,
+                    SubscriptionDurationCalculator::daysFromMonths($dto->durationMonths),
+                ),
             ]);
 
             $plan = SubscriptionPlan::query()->find($dto->planId);
