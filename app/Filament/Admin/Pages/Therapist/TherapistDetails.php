@@ -68,6 +68,15 @@ class TherapistDetails extends Page
 
     public string $renewalDate = '';
 
+    public string $subscriptionEndsAt = '';
+
+    public string $subscriptionEndsAtHuman = '';
+
+    public ?int $subscriptionDaysRemaining = null;
+
+    /** One of: none, active, expiring, expired. Drives the end-date card theme. */
+    public string $subscriptionEndsState = 'none';
+
     public string $licenseReviewNotes = '';
 
     public string $phone = '';
@@ -377,10 +386,24 @@ class TherapistDetails extends Page
         $this->dispatch('close-plan-subscription-modal');
     }
 
-    public function submitManualDays(): void
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function submitManualDays(array $data = []): void
     {
         if ($this->therapistId === null || $this->therapistUserId === null) {
+            $this->notifySubscriptionFailed('Therapist context is missing. Please reload the page and try again.');
+
             return;
+        }
+
+        // Accept values pushed directly from the form so submission does not depend on
+        // wire:model sync timing; fall back to the bound state when nothing is passed.
+        if ($data !== []) {
+            $this->manualDaysData = array_merge($this->manualDaysData, [
+                'days' => $data['days'] ?? ($this->manualDaysData['days'] ?? ''),
+                'notes' => $data['notes'] ?? ($this->manualDaysData['notes'] ?? ''),
+            ]);
         }
 
         $this->validate($this->manualDaysRules(), $this->manualDaysMessages());
@@ -530,7 +553,7 @@ class TherapistDetails extends Page
                 'required',
                 'integer',
                 'min:1',
-                'max:3650',
+                'max:1000',
             ],
             'manualDaysData.notes' => [
                 'nullable',
@@ -549,7 +572,7 @@ class TherapistDetails extends Page
             'manualDaysData.days.required' => 'Enter the number of days to add.',
             'manualDaysData.days.integer' => 'Days must be a whole number.',
             'manualDaysData.days.min' => 'Add at least 1 day.',
-            'manualDaysData.days.max' => 'Days cannot exceed 3650.',
+            'manualDaysData.days.max' => 'Days cannot exceed 1000.',
             'manualDaysData.notes.max' => 'Notes must not exceed 500 characters.',
         ];
     }
@@ -780,6 +803,29 @@ class TherapistDetails extends Page
             $this->planId = $subscription?->plan_id ?? '';
 
             $this->renewalDate = $profile->subscription_ends_at?->format('Y-m-d') ?? 'N/A';
+
+            $endsAt = $profile->subscription_ends_at;
+
+            if ($endsAt === null) {
+                $this->subscriptionEndsAt = '';
+                $this->subscriptionEndsAtHuman = '';
+                $this->subscriptionDaysRemaining = null;
+                $this->subscriptionEndsState = 'none';
+            } else {
+                $this->subscriptionEndsAt = $endsAt->format('M j, Y · H:i');
+                $this->subscriptionEndsAtHuman = $endsAt->diffForHumans();
+                // Whole days remaining (negative once expired).
+                $this->subscriptionDaysRemaining = (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay(), false);
+
+                if ($endsAt->isPast()) {
+                    $this->subscriptionEndsState = 'expired';
+                } elseif ($this->subscriptionDaysRemaining <= 7) {
+                    $this->subscriptionEndsState = 'expiring';
+                } else {
+                    $this->subscriptionEndsState = 'active';
+                }
+            }
+
             $this->licenseReviewNotes = 'No notes available.';
 
             $this->editData = [

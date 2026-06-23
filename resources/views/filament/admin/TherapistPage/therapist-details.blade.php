@@ -168,6 +168,48 @@
                 </div>
             </header>
 
+            <article
+                class="therapist-details__sub-end therapist-details__sub-end--{{ $subscriptionEndsState }}"
+                aria-label="Subscription end date"
+            >
+                <span class="therapist-details__sub-end-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="4.5" width="18" height="16" rx="2.5"/>
+                        <path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
+                        <path d="M12 12.75v3.25M12 16h2.4"/>
+                    </svg>
+                </span>
+                <div class="therapist-details__sub-end-body">
+                    <p class="therapist-details__sub-end-label">Subscription ends</p>
+                    @if ($subscriptionEndsState === 'none')
+                        <p class="therapist-details__sub-end-value">No active subscription</p>
+                        <p class="therapist-details__sub-end-sub">Assign a plan or add days to start the subscription window.</p>
+                    @else
+                        <p class="therapist-details__sub-end-value">{{ $subscriptionEndsAt }}</p>
+                        <p class="therapist-details__sub-end-sub">
+                            @if ($subscriptionEndsState === 'expired')
+                                Expired {{ $subscriptionEndsAtHuman }}
+                            @else
+                                Ends {{ $subscriptionEndsAtHuman }}
+                            @endif
+                        </p>
+                    @endif
+                </div>
+                @if ($subscriptionEndsState !== 'none')
+                    <span class="therapist-details__sub-end-badge">
+                        @if ($subscriptionEndsState === 'expired')
+                            Expired
+                        @elseif ($subscriptionDaysRemaining === 0)
+                            Ends today
+                        @elseif ($subscriptionDaysRemaining === 1)
+                            1 day left
+                        @else
+                            {{ $subscriptionDaysRemaining }} days left
+                        @endif
+                    </span>
+                @endif
+            </article>
+
             <section class="therapist-details__overview" aria-label="Overview cards">
                 <article class="therapist-details__overview-card">
                     <p class="therapist-details__overview-label">Total patients</p>

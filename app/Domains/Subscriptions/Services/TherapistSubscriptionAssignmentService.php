@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAssignmentService;
@@ -26,6 +27,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         private readonly ITherapistRepository $therapistRepository,
         private readonly ISubscriptionRepository $subscriptionRepository,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly IAddValidityDayRepository $addValidityDayRepository,
         private readonly IAuditLogService $auditLogService,
     ) {}
 
@@ -100,6 +102,8 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             throw new DomainException('Therapist account mismatch.');
         }
 
+        // Manual extensions add the requested days on top of the current end date
+        // (resetting to "now" first when the existing window has already lapsed).
         $newEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
             $profile->subscription_ends_at,
             $data->days,
@@ -116,6 +120,13 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'discount_json' => null,
                 'discount_id' => null,
                 'total_price' => 0,
+                'notes' => $data->notes,
+            ]);
+
+            $this->addValidityDayRepository->create([
+                'therapist_id' => $data->therapistUserId,
+                'therapist_profile_id' => (int) $profile->id,
+                'days' => $data->days,
                 'notes' => $data->notes,
             ]);
 

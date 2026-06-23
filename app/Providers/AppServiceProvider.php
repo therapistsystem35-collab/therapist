@@ -69,6 +69,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository::class,
+            \App\Domains\Subscriptions\Repositories\AddValidityDayRepository::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAssignmentService::class,
             \App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService::class,
         );
@@ -117,6 +122,11 @@ class AppServiceProvider extends ServiceProvider
         \Livewire\Livewire::component(
             'app.filament.admin.livewire.therapist-subscription-history-table',
             \App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable::class,
+        );
+
+        \Livewire\Livewire::component(
+            'app.filament.admin.livewire.therapist-validity-days-table',
+            \App\Filament\Admin\Livewire\TherapistValidityDaysTable::class,
         );
 
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {

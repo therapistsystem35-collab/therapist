@@ -42,6 +42,7 @@
                 <thead>
                     <tr>
                         <th class="therapist-details__col-plan">Plan</th>
+                        <th class="therapist-details__col-duration">Duration</th>
                         <th class="therapist-details__col-price">Total price</th>
                         <th class="therapist-details__col-discount">Discount</th>
                         <th class="therapist-details__col-status">Status</th>
@@ -57,6 +58,9 @@
                                     class="plan-details-page__cell-text"
                                     @if ($row['plan_name']['title'] !== '') title="{{ $row['plan_name']['title'] }}" @endif
                                 >{{ $row['plan_name']['text'] }}</span>
+                            </td>
+                            <td class="therapist-details__col-duration">
+                                <span class="plan-details-page__cell-text">{{ $row['duration'] }}</span>
                             </td>
                             <td class="therapist-details__col-price">
                                 <span class="plan-details-page__cell-text" title="{{ $row['total_price'] }}">

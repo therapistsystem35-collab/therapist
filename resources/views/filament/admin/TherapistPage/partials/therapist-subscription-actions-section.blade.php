@@ -21,4 +21,12 @@
             </button>
         </div>
     </div>
+
+    @if ($therapistUserId !== null && $therapistUserId > 0)
+        @livewire(
+            \App\Filament\Admin\Livewire\TherapistValidityDaysTable::class,
+            ['therapistUserId' => $therapistUserId],
+            key('therapist-validity-days-table-'.$subscriptionTableVersion)
+        )
+    @endif
 </section>
