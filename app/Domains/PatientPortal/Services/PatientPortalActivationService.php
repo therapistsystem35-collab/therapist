@@ -46,7 +46,7 @@ final class PatientPortalActivationService
             );
         }
 
-        $phoneUser = $this->activationService->resolveSmsPhoneUser($patientUser);
+        $phoneUser = $this->activationService->resolveActivationPhoneUser($patientUser);
         $usesGuardianPhone = $phoneUser !== null && (int) $phoneUser->id !== (int) $patientUser->id;
         $phone = trim((string) ($phoneUser?->phone ?? ''));
         $lastSent = $this->activationService->lastActivationSentAt($patientUser);

@@ -6,8 +6,8 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Automation\DTO\SmsMessageData;
-use App\Domains\Automation\Interface\Channels\ISmsChannel;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Interface\Services\IPatientService;
@@ -60,10 +60,10 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
 
     $activationUrl = null;
 
-    $mockChannel = new class ($activationUrl) implements ISmsChannel {
+    $mockChannel = new class ($activationUrl) implements IMessageChannel {
         public function __construct(private mixed &$capturedUrl) {}
 
-        public function send(SmsMessageData $data): void
+        public function send(MessageData $data): void
         {
             if (preg_match('#(https?://[^\s]+/activate/[A-Za-z0-9]+)#', $data->body, $matches) === 1) {
                 $this->capturedUrl = $matches[1];
@@ -71,7 +71,7 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
         }
     };
 
-    test()->instance(ISmsChannel::class, $mockChannel);
+    test()->instance(IMessageChannel::class, $mockChannel);
 
     $guardianOverrides = guardianPatientData((int) $therapistUser->id, $overrides);
     $guardianPhone = (string) ($guardianOverrides['guardianPhone'] ?? '+96178111111');
@@ -151,7 +151,7 @@ function crossGuardianScenario(): array
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§1 guardian-only login via /login', function (): void {
-    it('allows a guardian-only user to log in after activating via the SMS link', function (): void {
+    it('allows a guardian-only user to log in after activating via the WhatsApp link', function (): void {
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96179998888',
         ]);
@@ -240,7 +240,7 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
 
         $this->actingAs($admin);
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
-            ->shouldReceive('sendActivationSms')
+            ->shouldReceive('sendActivationMessage')
             ->once();
 
         Livewire::withQueryParams(['patient' => $encryptedId])
@@ -412,7 +412,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§5 activation tokens are never persisted to logs', function (): void {
-    it('does not write the raw activation token to system_errors during SMS dispatch', function (): void {
+    it('does not write the raw activation token to system_errors during WhatsApp dispatch', function (): void {
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96176665555',
         ]);
@@ -428,7 +428,7 @@ describe('§5 activation tokens are never persisted to logs', function (): void 
         expect($leaked)->toBeFalse();
     });
 
-    it('does not write the raw activation token to audit_logs during SMS dispatch', function (): void {
+    it('does not write the raw activation token to audit_logs during WhatsApp dispatch', function (): void {
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96175554444',
         ]);
@@ -485,7 +485,7 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
-            ->shouldReceive('sendActivationSms')
+            ->shouldReceive('sendActivationMessage')
             ->once();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);

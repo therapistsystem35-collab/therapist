@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Automation\DTO\SmsMessageData;
-use App\Domains\Automation\Interface\Channels\ISmsChannel;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
@@ -30,16 +30,16 @@ function phaseEPhysioTherapist(): array
     return ['therapistUser' => $user, 'profile' => $profile];
 }
 
-function phaseECaptureSms(): \stdClass
+function phaseECaptureMessage(): \stdClass
 {
     $state = new \stdClass;
     $state->url = null;
     $state->count = 0;
 
-    test()->instance(ISmsChannel::class, new class ($state) implements ISmsChannel {
+    test()->instance(IMessageChannel::class, new class ($state) implements IMessageChannel {
         public function __construct(private \stdClass $state) {}
 
-        public function send(SmsMessageData $data): void
+        public function send(MessageData $data): void
         {
             $this->state->count++;
             if (preg_match('#(https?://[^\s]+/activate/[A-Za-z0-9]+)#', $data->body, $matches) === 1) {
@@ -120,8 +120,8 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
     });
 
-    it('does nothing on cancel — no phone saved, no SMS, guardian relationship intact', function (): void {
-        $smsCapture = phaseECaptureSms();
+    it('does nothing on cancel — no phone saved, no WhatsApp message, guardian relationship intact', function (): void {
+        $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
@@ -134,12 +134,12 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->assertSet('showGuardianHandoffConfirmModal', false);
 
         expect($patient->user?->fresh()->phone)->toBeNull()
-            ->and($smsCapture->count)->toBe(1)
+            ->and($messageCapture->count)->toBe(1)
             ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
     });
 
-    it('on confirm saves phone, sends SMS, and keeps guardian relationship intact', function (): void {
-        $smsCapture = phaseECaptureSms();
+    it('on confirm saves phone, sends WhatsApp message, and keeps guardian relationship intact', function (): void {
+        $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
 
         phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
@@ -147,14 +147,14 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         $patient->user?->refresh();
 
         expect($patient->user?->phone)->toBe('+96171234567')
-            ->and($smsCapture->url)->not->toBeNull()
-            ->and($smsCapture->url)->toContain('/activate/')
+            ->and($messageCapture->url)->not->toBeNull()
+            ->and($messageCapture->url)->toContain('/activate/')
             ->and(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeTrue()
             ->and(AccountActivationToken::query()->where('user_id', $patient->user_id)->exists())->toBeTrue();
     });
 
     it('allows therapist to re-edit phone before the child claims — no time lock', function (): void {
-        $smsCapture = phaseECaptureSms();
+        $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
@@ -170,7 +170,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->assertHasNoErrors();
 
         expect($patient->user?->fresh()->phone)->toBe('+96179876543')
-            ->and($smsCapture->count)->toBe(2);
+            ->and($messageCapture->count)->toBe(2);
 
         Carbon::setTestNow();
     });
@@ -178,12 +178,12 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
 describe('Phase E — guardian removal on child claim', function (): void {
     it('removes guardian_patients, audits, and drops child from guardian visiblePatients on first login', function (): void {
-        $smsCapture = phaseECaptureSms();
+        $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
 
-        $token = (string) str($smsCapture->url)->afterLast('/activate/');
+        $token = (string) str($messageCapture->url)->afterLast('/activate/');
 
         test()->post('/activate/'.$token, [
             'password' => 'SecurePass1!',
@@ -216,12 +216,12 @@ describe('Phase E — guardian removal on child claim', function (): void {
     });
 
     it('locks phone for therapist after the child has claimed', function (): void {
-        $smsCapture = phaseECaptureSms();
+        $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
 
-        $token = (string) str($smsCapture->url)->afterLast('/activate/');
+        $token = (string) str($messageCapture->url)->afterLast('/activate/');
         test()->post('/activate/'.$token, [
             'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',

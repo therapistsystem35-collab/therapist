@@ -309,7 +309,7 @@
                                 Portal active
                             </span>
                         @elseif ($portalEnabled)
-                            <span class="pp-portal-badge pp-portal-badge--pending" title="Activation SMS sent, awaiting first login">
+                            <span class="pp-portal-badge pp-portal-badge--pending" title="Activation message sent, awaiting first login">
                                 <span class="pp-portal-badge__dot"></span>
                                 Activation pending
                             </span>

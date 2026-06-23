@@ -37,7 +37,7 @@
                     <x-form-field-error field="email" wire-key="createData.email" />
                 </div>
             </div>
-            <p class="tm-hint">An SMS activation link will be sent so the therapist can set their password.</p>
+            <p class="tm-hint">A WhatsApp activation link will be sent so the therapist can set their password.</p>
         </div>
 
         <div class="tm-divider"></div>

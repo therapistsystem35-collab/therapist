@@ -36,9 +36,11 @@ return [
     ],
 
     'twilio' => [
-        'sid'  => env('TWILIO_ACCOUNT_SID'),
+        'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
         'from' => env('TWILIO_FROM_NUMBER'),
+        'whatsapp_from' => env('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886'),
+        'whatsapp_activation_template' => env('TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID'),
     ],
 
 ];

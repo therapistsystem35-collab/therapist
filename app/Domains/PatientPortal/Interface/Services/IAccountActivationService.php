@@ -20,9 +20,9 @@ interface IAccountActivationService
     public function issueActivationUrl(User $patientUser): string;
 
     /**
-     * The user row whose phone receives the activation SMS (patient or first guardian).
+     * The user row whose phone receives the activation WhatsApp message (patient or first guardian).
      */
-    public function resolveSmsPhoneUser(User $patientUser): ?User;
+    public function resolveActivationPhoneUser(User $patientUser): ?User;
 
     public function lastActivationSentAt(User $patientUser): ?\Illuminate\Support\Carbon;
 
@@ -36,7 +36,7 @@ interface IAccountActivationService
     public function validateActivationPhone(string $phone): void;
 
     /**
-     * Persist the confirmed phone on the patient or guardian SMS destination row.
+     * Persist the confirmed phone on the patient or guardian activation destination row.
      *
      * @throws \RuntimeException when no phone destination is available
      */

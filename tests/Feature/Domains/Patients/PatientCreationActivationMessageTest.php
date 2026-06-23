@@ -14,7 +14,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
 
-function makeSmsTherapist(): array
+function makeActivationTherapist(): array
 {
     $user = User::factory()->therapist()->create();
     $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -51,10 +51,10 @@ function makeNewAdminPatientDto(int $therapistProfileId, ?int $existingUserId = 
     );
 }
 
-describe('PatientService::createForTherapist — auto activation SMS on creation', function (): void {
+describe('PatientService::createForTherapist — auto activation WhatsApp message on creation', function (): void {
     it('leaves an unusable password and does not set is_temporary_password on new patient user', function (): void {
-        ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
@@ -67,23 +67,23 @@ describe('PatientService::createForTherapist — auto activation SMS on creation
         expect(Hash::check('wrong-password', (string) $user->password))->toBeFalse();
     });
 
-    it('sends activation SMS immediately at creation time', function (): void {
-        ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
+    it('sends activation WhatsApp message immediately at creation time', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
 
         expect(AccountActivationToken::query()->where('user_id', $patient->user_id)->count())->toBe(1)
-            ->and(AuditLog::query()->where('action', 'patient.portal_sms_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
+            ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
     });
 
     it('routes auto-send at creation to guardian for phone-less child', function (): void {
-        ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
+        ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
         $guardianPhone = '+96178112233';
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = therapistCreatePatientData(
             (int) $therapistUser->id,
@@ -102,8 +102,8 @@ describe('PatientService::createForTherapist — auto activation SMS on creation
             ->and((int) $token->user_id)->not->toBe((int) $patient->user_id);
     });
 
-    it('does NOT send SMS or change password when linking an existing user', function (): void {
-        ['user' => $therapistUser, 'profile' => $profile] = makeSmsTherapist();
+    it('does NOT send WhatsApp message or change password when linking an existing user', function (): void {
+        ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
 
         $existingUser = User::factory()->patient()->create([
             'password' => bcrypt('original-password'),
@@ -111,7 +111,7 @@ describe('PatientService::createForTherapist — auto activation SMS on creation
         ]);
         $originalPassword = $existingUser->password;
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
         app(IPatientService::class)->createForTherapist($dto, (int) $profile->id, (int) $existingUser->id);
@@ -122,10 +122,10 @@ describe('PatientService::createForTherapist — auto activation SMS on creation
     });
 });
 
-describe('AdminCreatePatientAction — auto activation SMS on creation', function (): void {
+describe('AdminCreatePatientAction — auto activation WhatsApp message on creation', function (): void {
     it('leaves an unusable password and does not set is_temporary_password for a new admin-created patient', function (): void {
-        ['profile' => $profile] = makeSmsTherapist();
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        ['profile' => $profile] = makeActivationTherapist();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = makeNewAdminPatientDto((int) $profile->id);
         $patientUser = app(AdminCreatePatientAction::class)->execute($dto);
@@ -135,20 +135,20 @@ describe('AdminCreatePatientAction — auto activation SMS on creation', functio
         expect(strlen((string) $patientUser->password))->toBeGreaterThan(30);
     });
 
-    it('sends activation SMS immediately at creation time', function (): void {
-        ['profile' => $profile] = makeSmsTherapist();
+    it('sends activation WhatsApp message immediately at creation time', function (): void {
+        ['profile' => $profile] = makeActivationTherapist();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = makeNewAdminPatientDto((int) $profile->id);
         app(AdminCreatePatientAction::class)->execute($dto);
 
         expect(AccountActivationToken::query()->count())->toBe(1)
-            ->and(AuditLog::query()->where('action', 'patient.portal_sms_sent')->exists())->toBeTrue();
+            ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->exists())->toBeTrue();
     });
 
-    it('does NOT send SMS or change password when re-linking an existing user', function (): void {
-        ['profile' => $profile] = makeSmsTherapist();
+    it('does NOT send WhatsApp message or change password when re-linking an existing user', function (): void {
+        ['profile' => $profile] = makeActivationTherapist();
 
         $existingUser = User::factory()->patient()->create([
             'password' => bcrypt('keep-this'),
@@ -156,7 +156,7 @@ describe('AdminCreatePatientAction — auto activation SMS on creation', functio
         ]);
         $originalPassword = $existingUser->password;
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewAdminPatientDto((int) $profile->id, (int) $existingUser->id);
         app(AdminCreatePatientAction::class)->execute($dto);

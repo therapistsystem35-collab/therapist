@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Support\EncryptedId;
-use App\Domains\Automation\DTO\SmsMessageData;
+use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Exceptions\SmsDeliveryException;
-use App\Domains\Automation\Interface\Channels\ISmsChannel;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Automation\Support\PortalPasswordGenerator;
@@ -117,14 +117,17 @@ describe('PortalPasswordGenerator', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SmsChannel — uses a duck-typed mock client
+// WhatsAppChannel — uses a duck-typed mock client
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('SmsChannel', function (): void {
-    it('calls the Twilio client with the correct to and body', function (): void {
+describe('WhatsAppChannel', function (): void {
+    it('calls the Twilio client with whatsapp-prefixed to and template params', function (): void {
         $calls = [];
+        config([
+            'services.twilio.whatsapp_from' => '+14155238886',
+            'services.twilio.whatsapp_activation_template' => 'HXtesttemplate',
+        ]);
 
-        // Duck-typed mock: any object with messages->create() satisfies the channel.
         $mockClient = new class ($calls) {
             public object $messages;
 
@@ -143,15 +146,21 @@ describe('SmsChannel', function (): void {
             }
         };
 
-        $channel = new \App\Domains\Automation\Channels\SmsChannel($mockClient);
-        $channel->send(new SmsMessageData(to: '+9611234567', body: 'Hello test'));
+        $channel = new \App\Domains\Automation\Channels\WhatsAppChannel($mockClient);
+        $channel->send(new MessageData(
+            to: '+9611234567',
+            body: 'Hello test',
+            variables: ['1' => 'https://theralink.test/activate/token'],
+        ));
 
         expect($calls)->toHaveCount(1)
-            ->and($calls[0]['to'])->toBe('+9611234567')
-            ->and($calls[0]['params']['body'])->toBe('Hello test');
+            ->and($calls[0]['to'])->toBe('whatsapp:+9611234567')
+            ->and($calls[0]['params']['from'])->toBe('whatsapp:+14155238886')
+            ->and($calls[0]['params']['contentSid'])->toBe('HXtesttemplate')
+            ->and($calls[0]['params']['contentVariables'])->toBe('{"1":"https:\\/\\/theralink.test\\/activate\\/token"}');
     });
 
-    it('logs SystemError and throws SmsDeliveryException on TwilioException', function (): void {
+    it('logs SystemError and throws MessageDeliveryException on TwilioException', function (): void {
         $failingClient = new class {
             public object $messages;
 
@@ -166,10 +175,10 @@ describe('SmsChannel', function (): void {
             }
         };
 
-        $channel = new \App\Domains\Automation\Channels\SmsChannel($failingClient);
+        $channel = new \App\Domains\Automation\Channels\WhatsAppChannel($failingClient);
 
-        expect(fn () => $channel->send(new SmsMessageData(to: '+9611234567', body: 'Hi')))
-            ->toThrow(SmsDeliveryException::class);
+        expect(fn () => $channel->send(new MessageData(to: '+9611234567', body: 'Hi')))
+            ->toThrow(MessageDeliveryException::class);
 
         expect(SystemError::query()
             ->where('message_stack_trace', 'like', '%Network error%')
@@ -179,17 +188,17 @@ describe('SmsChannel', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NotificationDispatcher — ISmsChannel interface mocks
+// NotificationDispatcher — IMessageChannel interface mocks
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('NotificationDispatcher', function (): void {
     it('sends to the patient own phone when available', function (): void {
         $sentTo = null;
 
-        $mockChannel = new class ($sentTo) implements ISmsChannel {
+        $mockChannel = new class ($sentTo) implements IMessageChannel {
             public function __construct(public mixed &$captured) {}
 
-            public function send(SmsMessageData $data): void
+            public function send(MessageData $data): void
             {
                 $this->captured = $data->to;
             }
@@ -201,18 +210,18 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel);
-        $dispatcher->sendActivationSms($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
 
         expect($sentTo)->toBe('+9611111111');
     });
 
-    it('includes the activation URL in the SMS body', function (): void {
+    it('includes the activation URL in the template variables', function (): void {
         $sentBody = null;
 
-        $mockChannel = new class ($sentBody) implements ISmsChannel {
+        $mockChannel = new class ($sentBody) implements IMessageChannel {
             public function __construct(public mixed &$captured) {}
 
-            public function send(SmsMessageData $data): void
+            public function send(MessageData $data): void
             {
                 $this->captured = $data->body;
             }
@@ -225,7 +234,7 @@ describe('NotificationDispatcher', function (): void {
 
         $activationUrl = 'https://theralink.test/activate/sampletoken123';
         $dispatcher = new NotificationDispatcher($mockChannel);
-        $dispatcher->sendActivationSms($patientUser, $activationUrl);
+        $dispatcher->sendActivationMessage($patientUser, $activationUrl);
 
         expect($sentBody)->toContain($activationUrl)
             ->and($sentBody)->toContain('Activate your account')
@@ -235,10 +244,10 @@ describe('NotificationDispatcher', function (): void {
     it('falls back to the first linked guardian phone when patient has no phone', function (): void {
         $sentTo = null;
 
-        $mockChannel = new class ($sentTo) implements ISmsChannel {
+        $mockChannel = new class ($sentTo) implements IMessageChannel {
             public function __construct(public mixed &$captured) {}
 
-            public function send(SmsMessageData $data): void
+            public function send(MessageData $data): void
             {
                 $this->captured = $data->to;
             }
@@ -259,14 +268,14 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel);
-        $dispatcher->sendActivationSms($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
 
         expect($sentTo)->toBe('+9619876543');
     });
 
-    it('does not write a password to the guardian when SMS goes to guardian phone', function (): void {
-        $mockChannel = new class implements ISmsChannel {
-            public function send(SmsMessageData $data): void {}
+    it('does not write a password to the guardian when WhatsApp goes to guardian phone', function (): void {
+        $mockChannel = new class implements IMessageChannel {
+            public function send(MessageData $data): void {}
         };
 
         $patientUser = User::factory()->patient()->create(['phone' => null]);
@@ -285,7 +294,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel);
-        $dispatcher->sendActivationSms($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
 
         $guardianUser->refresh();
 
@@ -295,8 +304,8 @@ describe('NotificationDispatcher', function (): void {
     });
 
     it('does not overwrite credentials for a guardian who is also a direct patient', function (): void {
-        $mockChannel = new class implements ISmsChannel {
-            public function send(SmsMessageData $data): void {}
+        $mockChannel = new class implements IMessageChannel {
+            public function send(MessageData $data): void {}
         };
 
         $patientUser = User::factory()->patient()->create(['phone' => null]);
@@ -326,7 +335,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel);
-        $dispatcher->sendActivationSms($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
 
         $guardianUser->refresh();
 
@@ -335,28 +344,28 @@ describe('NotificationDispatcher', function (): void {
     });
 
     it('logs SystemError and does not throw when no phone is available', function (): void {
-        $noOpChannel = new class implements ISmsChannel {
-            public function send(SmsMessageData $data): void {}
+        $noOpChannel = new class implements IMessageChannel {
+            public function send(MessageData $data): void {}
         };
 
         $patientUser = User::factory()->patient()->create(['phone' => null]);
 
         $dispatcher = new NotificationDispatcher($noOpChannel);
 
-        expect(fn () => $dispatcher->sendActivationSms($patientUser, 'https://theralink.test/activate/sampletoken123'))
+        expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123'))
             ->not->toThrow(\Throwable::class);
 
         expect(SystemError::query()
-            ->where('message_stack_trace', 'like', '%Portal activation SMS skipped%')
+            ->where('message_stack_trace', 'like', '%Portal activation message skipped%')
             ->exists()
         )->toBeTrue();
     });
 
-    it('swallows SmsDeliveryException and logs SystemError — never throws', function (): void {
-        $failChannel = new class implements ISmsChannel {
-            public function send(SmsMessageData $data): void
+    it('swallows MessageDeliveryException and logs SystemError — never throws', function (): void {
+        $failChannel = new class implements IMessageChannel {
+            public function send(MessageData $data): void
             {
-                throw new SmsDeliveryException('delivery failed');
+                throw new MessageDeliveryException('delivery failed');
             }
         };
 
@@ -364,7 +373,7 @@ describe('NotificationDispatcher', function (): void {
 
         $dispatcher = new NotificationDispatcher($failChannel);
 
-        expect(fn () => $dispatcher->sendActivationSms($patientUser, 'https://theralink.test/activate/sampletoken123'))
+        expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123'))
             ->not->toThrow(\Throwable::class);
 
         expect(SystemError::query()
@@ -379,11 +388,11 @@ describe('NotificationDispatcher', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('SendPatientActivationAction — manual send', function (): void {
-    it('issues activation token and sends SMS on first send', function (): void {
+    it('issues activation token and sends WhatsApp message on first send', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class)->execute(
             new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -398,7 +407,7 @@ describe('SendPatientActivationAction — manual send', function (): void {
         expect(\App\Domains\PatientPortal\Models\AccountActivationToken::query()->where('user_id', $patientUser->id)->exists())->toBeTrue();
 
         expect(AuditLog::query()
-            ->where('action', 'patient.portal_sms_sent')
+            ->where('action', 'patient.portal_activation_sent')
             ->where('entity_id', $patient->id)
             ->exists()
         )->toBeTrue();
@@ -410,7 +419,7 @@ describe('SendPatientActivationAction — manual send', function (): void {
 
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -436,7 +445,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
@@ -448,7 +457,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
             ->assertNotified();
 
         expect(AuditLog::query()
-            ->where('action', 'patient.portal_sms_sent')
+            ->where('action', 'patient.portal_activation_sent')
             ->where('entity_id', $patient->id)
             ->exists()
         )->toBeTrue();
@@ -461,7 +470,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         RateLimiter::clear('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 

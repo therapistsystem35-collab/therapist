@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\DTO\SmsMessageData;
-use App\Domains\Automation\Interface\Channels\ISmsChannel;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -30,15 +30,15 @@ function activationLinkTherapist(): array
     return ['user' => $user, 'profile' => $profile];
 }
 
-function captureActivationSms(): \stdClass
+function captureActivationMessage(): \stdClass
 {
     $state = new \stdClass;
     $state->url = null;
 
-    $mockChannel = new class ($state) implements ISmsChannel {
+    $mockChannel = new class ($state) implements IMessageChannel {
         public function __construct(private \stdClass $state) {}
 
-        public function send(SmsMessageData $data): void
+        public function send(MessageData $data): void
         {
             if (preg_match('#(https?://[^\s]+/activate/[A-Za-z0-9]+)#', $data->body, $matches) === 1) {
                 $this->state->url = $matches[1];
@@ -46,7 +46,7 @@ function captureActivationSms(): \stdClass
         }
     };
 
-    test()->instance(ISmsChannel::class, $mockChannel);
+    test()->instance(IMessageChannel::class, $mockChannel);
 
     return $state;
 }
@@ -78,7 +78,7 @@ function sendActivationForPatient(Patient $patient, string $phone, int $actorUse
 function createPhoneLessChildWithGuardian(array $overrides = []): array
 {
     ['user' => $therapistUser, 'profile' => $profile] = activationLinkTherapist();
-    $smsCapture = captureActivationSms();
+    $messageCapture = captureActivationMessage();
     $guardianPhone = (string) ($overrides['guardianPhone'] ?? '+96179998888');
 
     $data = therapistCreatePatientData(
@@ -96,20 +96,20 @@ function createPhoneLessChildWithGuardian(array $overrides = []): array
     return [
         'patient' => $patient,
         'guardianUser' => $guardianUser,
-        'capturedUrl' => $smsCapture->url,
+        'capturedUrl' => $messageCapture->url,
         'therapistUser' => $therapistUser,
         'profile' => $profile,
     ];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Patient creation — link SMS, no password
+// Patient creation — link WhatsApp, no password
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Manual activation send — activation link SMS (B2)', function (): void {
-    it('sends an activation link via SMS instead of a password when explicitly sent', function (): void {
+describe('Manual activation send — activation link WhatsApp (B2)', function (): void {
+    it('sends an activation link via WhatsApp instead of a password when explicitly sent', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = activationLinkTherapist();
-        $smsCapture = captureActivationSms();
+        $messageCapture = captureActivationMessage();
 
         $dto = new CreatePatientData(
             therapistUserId: (int) $therapistUser->id,
@@ -125,12 +125,12 @@ describe('Manual activation send — activation link SMS (B2)', function (): voi
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
         $user = $patient->user->fresh();
 
-        expect($smsCapture->url)->not->toBeNull()
-            ->and($smsCapture->url)->toContain('/activate/')
+        expect($messageCapture->url)->not->toBeNull()
+            ->and($messageCapture->url)->toContain('/activate/')
             ->and((bool) $user->is_temporary_password)->toBeFalse();
 
         expect(AuditLog::query()
-            ->where('action', 'patient.portal_sms_sent')
+            ->where('action', 'patient.portal_activation_sent')
             ->where('entity_id', $patient->id)
             ->exists()
         )->toBeTrue();
@@ -344,7 +344,7 @@ describe('Activation link — phone-less child with guardian-only', function ():
 
     it('does not overwrite guardian credentials when guardian is also a direct patient', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = activationLinkTherapist();
-        $smsCapture = captureActivationSms();
+        $messageCapture = captureActivationMessage();
 
         $guardianUser = User::factory()->patient()->create([
             'phone' => '+96178777777',
@@ -364,7 +364,7 @@ describe('Activation link — phone-less child with guardian-only', function ():
         $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->id);
         $childUser = $patient->user->fresh();
 
-        expect($smsCapture->url)->not->toBeNull();
+        expect($messageCapture->url)->not->toBeNull();
 
         $token = AccountActivationToken::query()->sole();
         expect((int) $token->user_id)->toBe((int) $childUser->id)

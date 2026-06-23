@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Listeners;
 
-use App\Domains\Automation\Actions\SendPatientActivationSmsAction;
+use App\Domains\Automation\Actions\SendPatientActivationMessageAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
-final class SendActivationSmsListener
+final class SendActivationMessageListener
 {
     public function __construct(
-        private readonly SendPatientActivationSmsAction $smsAction,
+        private readonly SendPatientActivationMessageAction $messageAction,
         private readonly IAccountActivationService $activationService,
         private readonly IAuditLogService $auditLogService,
     ) {}
@@ -22,7 +22,7 @@ final class SendActivationSmsListener
     {
         $activationUrl = $this->activationService->issueActivationUrl($event->patientUser);
 
-        $this->smsAction->execute($event->patientUser, $activationUrl);
+        $this->messageAction->execute($event->patientUser, $activationUrl);
 
         $patient = Patient::query()
             ->where('user_id', $event->patientUser->id)
@@ -30,7 +30,7 @@ final class SendActivationSmsListener
             ->first();
 
         if ($patient !== null) {
-            $this->auditLogService->log('patient.portal_sms_sent', $patient);
+            $this->auditLogService->log('patient.portal_activation_sent', $patient);
         }
     }
 }

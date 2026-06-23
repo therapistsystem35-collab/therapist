@@ -64,7 +64,7 @@ final class AccountActivationService implements IAccountActivationService
         return $guardian;
     }
 
-    public function resolveSmsPhoneUser(User $patientUser): ?User
+    public function resolveActivationPhoneUser(User $patientUser): ?User
     {
         $ownPhone = trim((string) ($patientUser->phone ?? ''));
 
@@ -141,11 +141,11 @@ final class AccountActivationService implements IAccountActivationService
     public function recordActivationPhone(User $patientUser, string $phone): User
     {
         $phone = trim($phone);
-        $phoneUser = $this->resolveSmsPhoneUser($patientUser);
+        $phoneUser = $this->resolveActivationPhoneUser($patientUser);
 
         if ($phoneUser === null) {
             $patientUser->forceFill(['phone' => $phone])->save();
-            $phoneUser = $this->resolveSmsPhoneUser($patientUser->fresh());
+            $phoneUser = $this->resolveActivationPhoneUser($patientUser->fresh());
         }
 
         if ($phoneUser === null) {

@@ -18,9 +18,9 @@
             </div>
             <p class="portal-activation__desc">
                 @if ($portalActivation->usesGuardianPhone)
-                    Confirm the guardian phone number, then send a one-time activation link by SMS.
+                    Confirm the guardian phone number, then send a one-time activation link by WhatsApp.
                 @else
-                    Confirm the patient phone number, then send a one-time activation link by SMS.
+                    Confirm the patient phone number, then send a one-time activation link by WhatsApp.
                 @endif
             </p>
         </header>

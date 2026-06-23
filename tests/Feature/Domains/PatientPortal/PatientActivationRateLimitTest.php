@@ -39,9 +39,9 @@ function activationRateLimitKey(User $patientUser): string
     return 'portal-activation:'.$targetUser->id;
 }
 
-function sendOneActivationSms(Patient $patient, User $patientUser, int $actorUserId): void
+function sendOneActivationMessage(Patient $patient, User $patientUser, int $actorUserId): void
 {
-    test()->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+    test()->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
     app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
         patientId: (int) $patient->id,
@@ -56,7 +56,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         RateLimiter::clear(activationRateLimitKey($patientUser));
 
-        sendOneActivationSms($patient, $patientUser, (int) $therapistUser->id);
+        sendOneActivationMessage($patient, $patientUser, (int) $therapistUser->id);
 
         expect(fn () => app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -70,7 +70,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         RateLimiter::clear(activationRateLimitKey($patientUser));
 
-        sendOneActivationSms($patient, $patientUser, (int) $therapistUser->id);
+        sendOneActivationMessage($patient, $patientUser, (int) $therapistUser->id);
 
         expect(fn () => app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -80,7 +80,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         RateLimiter::clear(activationRateLimitKey($patientUser));
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -96,9 +96,9 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         RateLimiter::clear(activationRateLimitKey($patientAUser));
         RateLimiter::clear(activationRateLimitKey($patientBUser));
 
-        sendOneActivationSms($patientA, $patientAUser, (int) $therapistUser->id);
+        sendOneActivationMessage($patientA, $patientAUser, (int) $therapistUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patientB->id,
@@ -129,7 +129,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         RateLimiter::clear(activationRateLimitKey($patientUser));
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData(
@@ -150,7 +150,7 @@ describe('Activation resend UI — rate limit surfacing', function (): void {
         RateLimiter::clear(activationRateLimitKey($patientUser));
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -170,7 +170,7 @@ describe('Activation resend UI — rate limit surfacing', function (): void {
         RateLimiter::clear(activationRateLimitKey($patientUser));
         $this->actingAs($admin);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $component = Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientDetail::class)

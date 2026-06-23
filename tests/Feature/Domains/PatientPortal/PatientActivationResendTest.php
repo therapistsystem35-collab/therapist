@@ -27,11 +27,11 @@ function makeResendTherapistPatient(?string $phone = null): array
 }
 
 describe('Physio 3-dot menu — resend activation link', function (): void {
-    it('sends activation SMS when account is unclaimed', function (): void {
+    it('sends activation WhatsApp message when account is unclaimed', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeResendTherapistPatient();
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationSms')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -46,7 +46,7 @@ describe('Physio 3-dot menu — resend activation link', function (): void {
         $patientUser->forceFill(['account_claimed_at' => now()])->save();
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -71,7 +71,7 @@ describe('Admin profile section — claimed-account guard', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationSms');
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientDetail::class)

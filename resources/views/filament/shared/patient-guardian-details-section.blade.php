@@ -24,14 +24,14 @@
                 </span>
                 <h3 class="patient-guardian-details__title">Linked guardian</h3>
                 <p class="patient-guardian-details__desc">
-                    This patient is managed by a guardian. Portal activation SMS goes to the guardian's phone when on file, until the patient has their own number.
+                    This patient is managed by a guardian. Portal activation WhatsApp goes to the guardian's phone when on file, until the patient has their own number.
                 </p>
             </div>
         </header>
 
         @if ($needsActivationPhone)
             <div class="patient-guardian-details__callout" role="status">
-                No phone on file for the patient or guardian — add a number to send portal activation SMS.
+                No phone on file for the patient or guardian — add a number to send portal activation WhatsApp.
             </div>
         @endif
 

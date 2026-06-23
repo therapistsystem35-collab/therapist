@@ -4,18 +4,84 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Channels;
 
-use App\Domains\Automation\DTO\SmsMessageData;
-use RuntimeException;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\System_Loggings\Models\SystemError;
+use Twilio\Exceptions\TwilioException;
+use Twilio\Rest\Client;
 
-/**
- * Stub — WhatsApp delivery is not yet implemented.
- * Wire this channel in a future task once the business WhatsApp account
- * and Twilio sender are provisioned.
- */
-final class WhatsAppChannel
+final class WhatsAppChannel implements IMessageChannel
 {
-    public function send(SmsMessageData $data): void
+    /**
+     * @param  Client|object|null  $client  Pass a real Client in production.
+     *                                       An object with a `messages->create()` method
+     *                                       can be injected in tests.
+     */
+    public function __construct(private readonly mixed $client = null) {}
+
+    public function send(MessageData $data): void
     {
-        throw new RuntimeException('WhatsApp channel not yet implemented');
+        $toWhatsapp = str_starts_with($data->to, 'whatsapp:') ? $data->to : 'whatsapp:'.$data->to;
+
+        $fromWhatsapp = (string) config('services.twilio.whatsapp_from');
+        if (! str_starts_with($fromWhatsapp, 'whatsapp:')) {
+            $fromWhatsapp = 'whatsapp:'.$fromWhatsapp;
+        }
+
+        $variables = $data->variables !== [] ? $data->variables : $this->resolveVariablesFromBody($data->body);
+
+        try {
+            $this->resolveClient()->messages->create($toWhatsapp, [
+                'from' => $fromWhatsapp,
+                'contentSid' => (string) config('services.twilio.whatsapp_activation_template'),
+                'contentVariables' => json_encode($variables, JSON_THROW_ON_ERROR),
+            ]);
+        } catch (TwilioException $e) {
+            try {
+                SystemError::create([
+                    'message_stack_trace' => $e->getMessage()."\n".$e->getTraceAsString(),
+                    'url' => request()?->fullUrl(),
+                    'user_id' => auth()->id(),
+                ]);
+            } catch (\Throwable) {
+                // Logging must never mask the original delivery failure.
+            }
+
+            throw new MessageDeliveryException(
+                'WhatsApp delivery failed: '.$e->getMessage(),
+                (int) $e->getCode(),
+                $e,
+            );
+        } catch (\JsonException $e) {
+            throw new MessageDeliveryException(
+                'WhatsApp delivery failed: invalid content variables',
+                0,
+                $e,
+            );
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function resolveVariablesFromBody(string $body): array
+    {
+        if (preg_match('/https?:\/\/\S+/', $body, $matches) !== 1) {
+            return [];
+        }
+
+        return ['1' => rtrim($matches[0], '.')];
+    }
+
+    /**
+     * @return Client|object
+     */
+    private function resolveClient(): object
+    {
+        return $this->client ?? new Client(
+            (string) config('services.twilio.sid'),
+            (string) config('services.twilio.token'),
+        );
     }
 }

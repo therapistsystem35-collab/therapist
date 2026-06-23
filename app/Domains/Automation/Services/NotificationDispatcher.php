@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Services;
 
-use App\Domains\Automation\Interface\Channels\ISmsChannel;
-use App\Domains\Automation\DTO\SmsMessageData;
-use App\Domains\Automation\Exceptions\SmsDeliveryException;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\System_Loggings\Models\SystemError;
@@ -15,17 +15,17 @@ use App\Domains\Users\Models\User;
 final class NotificationDispatcher implements INotificationDispatcher
 {
     public function __construct(
-        private readonly ISmsChannel $smsChannel,
+        private readonly IMessageChannel $messageChannel,
     ) {}
 
-    public function sendActivationSms(User $patient, string $activationUrl): void
+    public function sendActivationMessage(User $patient, string $activationUrl): void
     {
         $phone = $this->resolvePhone($patient);
 
         if ($phone === null) {
             try {
                 SystemError::create([
-                    'message_stack_trace' => 'Portal activation SMS skipped: no phone on file for patient user_id='.$patient->id,
+                    'message_stack_trace' => 'Portal activation message skipped: no phone on file for patient user_id='.$patient->id,
                     'url' => request()?->fullUrl(),
                     'user_id' => auth()->id(),
                 ]);
@@ -38,9 +38,17 @@ final class NotificationDispatcher implements INotificationDispatcher
 
         $body = $this->buildMessage($patient, $activationUrl);
 
+        $token = str_contains($activationUrl, '/activate/')
+            ? last(explode('/activate/', $activationUrl))
+            : $activationUrl;
+
         try {
-            $this->smsChannel->send(new SmsMessageData(to: $phone, body: $body));
-        } catch (SmsDeliveryException $e) {
+            $this->messageChannel->send(new MessageData(
+                to: $phone,
+                body: $body,
+                variables: ['1' => $token],
+            ));
+        } catch (MessageDeliveryException $e) {
             try {
                 SystemError::create([
                     'message_stack_trace' => $e->getMessage()."\n".$e->getTraceAsString(),

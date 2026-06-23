@@ -11,7 +11,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Fired after a brand-new patient user row is persisted and the
  * DB transaction has committed. The PatientPortal listener issues
- * an activation link and sends it via SMS.
+ * an activation link and sends it via WhatsApp.
  */
 final class PatientPortalAccountCreated
 {

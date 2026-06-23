@@ -6,4 +6,4 @@ namespace App\Domains\Automation\Exceptions;
 
 use RuntimeException;
 
-final class SmsDeliveryException extends RuntimeException {}
+final class MessageDeliveryException extends RuntimeException {}

@@ -33,15 +33,15 @@ interface IPatientPortalService
     public function hasCompletedActivation(int $patientId): bool;
 
     /**
-     * Whether the SMS activation target user (patient or guardian, per routing) has logged in.
+     * Whether the WhatsApp activation target user (patient or guardian, per routing) has logged in.
      */
     public function activationTargetHasClaimedAccount(int $patientId): bool;
 
     /**
-     * Save the confirmed phone, issue a B1 activation token, and send the SMS.
+     * Save the confirmed phone, issue a B1 activation token, and send the WhatsApp message.
      * Rate-limited to 1 send per activation target user per hour.
      *
-     * @return bool true when an SMS was dispatched, false when skipped (target already logged in)
+     * @return bool true when a message was dispatched, false when skipped (target already logged in)
      */
     public function sendActivationLink(int $patientId, string $phone, int $actorUserId): bool;
 

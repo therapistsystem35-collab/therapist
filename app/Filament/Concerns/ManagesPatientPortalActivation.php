@@ -62,7 +62,7 @@ trait ManagesPatientPortalActivation
 
             Notification::make()
                 ->title('Activation link sent')
-                ->body('The patient will receive an SMS with a link to set their password.')
+                ->body('The patient will receive a WhatsApp message with a link to set their password.')
                 ->success()
                 ->duration(4000)
                 ->send();
@@ -121,7 +121,7 @@ trait ManagesPatientPortalActivation
 
             Notification::make()
                 ->title('Activation link sent')
-                ->body('The patient will receive an SMS with a link to set their password.')
+                ->body('The patient will receive a WhatsApp message with a link to set their password.')
                 ->success()
                 ->duration(4000)
                 ->send();
