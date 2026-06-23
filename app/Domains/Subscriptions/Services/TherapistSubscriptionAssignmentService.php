@@ -14,6 +14,7 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
@@ -49,15 +50,15 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         $discount = $this->resolveDiscount($data->planId, $data->durationMonths, $data->discountId);
 
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
-        $newEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-            $profile->subscription_ends_at,
-            $daysToAdd,
-        );
+        // Assigning a plan resets the window: the new end date is measured from now
+        // plus the selected duration, ignoring any remaining time on the old subscription.
+        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
 
         $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt): Subscription {
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => $data->planId,
+                'duration' => $data->durationMonths,
                 'plan_json' => $this->buildPlanSnapshot($plan),
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,

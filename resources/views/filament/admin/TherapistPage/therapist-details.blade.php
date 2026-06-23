@@ -47,6 +47,7 @@
 </style>
 
 <x-filament::page>
+    <div>
     @include('filament.shared.notify-toast')
 
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
@@ -56,6 +57,10 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <div
         x-data="{
+            livewireId: @js($this->getId()),
+            livewire() {
+                return Livewire.find(this.livewireId);
+            },
             adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
             editModalOpen: false,
             editSubmitting: false,
@@ -79,23 +84,33 @@
                 if (this.editSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
                 this.editSubmitting = true;
-                $wire.updateTherapistData().finally(() => { this.editSubmitting = false; });
+                this.livewire().updateTherapistData().finally(() => { this.editSubmitting = false; });
             },
             closeEditTherapistModal() {
                 if (this.editSubmitting) return;
                 this.editModalOpen = false;
-                $wire.resetEditForm();
+                this.livewire().resetEditForm();
             },
             closeEditTherapistModalFromServer() {
                 this.editModalOpen = false;
             },
+            closePlanSubscriptionModal() {
+                this.planSubscriptionModalOpen = false;
+                this.planSubscriptionSubmitting = false;
+                this.livewire().resetPlanSubscriptionForm();
+            },
+            closeManualDaysModal() {
+                this.manualDaysModalOpen = false;
+                this.manualDaysSubmitting = false;
+                this.livewire().resetManualDaysForm();
+            },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-on:close-plan-subscription-modal.window="planSubscriptionModalOpen = false; planSubscriptionSubmitting = false; $wire.resetPlanSubscriptionForm()"
-        x-on:close-manual-days-subscription-modal.window="manualDaysModalOpen = false; manualDaysSubmitting = false; $wire.resetManualDaysForm()"
+        x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal()"
+        x-on:close-manual-days-subscription-modal.window="closeManualDaysModal()"
         x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen) ? 'hidden' : ''"
     >
-    <div class="admin-page-shell">
+        <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
             <header class="therapist-details__header">
                 <div class="therapist-details__identity">
@@ -274,9 +289,10 @@
                 </div>
             </div>
 
+            @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
             @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
         </div>
-    </div>
+        </div>
 
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
@@ -301,5 +317,6 @@
     @endphp
     <script src="{{ asset('js/filament/Therapist/therapist-plan-subscription-form.js') }}?v={{ $planSubscriptionJsVer }}"></script>
 
+    </div>
     </div>
 </x-filament::page>

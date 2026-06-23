@@ -114,6 +114,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Livewire\Livewire::component(
+            'app.filament.admin.livewire.therapist-subscription-history-table',
+            \App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable::class,
+        );
+
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
         });

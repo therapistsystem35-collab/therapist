@@ -13,11 +13,8 @@ use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
@@ -31,12 +28,10 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
-use Livewire\WithPagination;
 use Throwable;
 
 class TherapistDetails extends Page
 {
-    use WithPagination;
     public ?int $therapistId = null;
 
     public string $therapistName = '';
@@ -91,11 +86,7 @@ class TherapistDetails extends Page
 
     public string $adjustQuotaError = '';
 
-    public string $subscriptionSearch = '';
-
-    public string $subscriptionStatusFilter = 'all';
-
-    public int $subscriptionPerPage = 10;
+    public int $subscriptionTableVersion = 0;
 
     public array $planSubscriptionData = [
         'plan_id' => '',
@@ -140,8 +131,6 @@ class TherapistDetails extends Page
 
     protected IStorageService $storageService;
 
-    protected ISubscriptionRepository $subscriptionRepository;
-
     protected IDiscountSubscriptionPlanRepository $discountRepository;
 
     protected AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction;
@@ -152,7 +141,6 @@ class TherapistDetails extends Page
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
         IStorageService $storageService,
-        ISubscriptionRepository $subscriptionRepository,
         IDiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
@@ -160,7 +148,6 @@ class TherapistDetails extends Page
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
         $this->storageService = $storageService;
-        $this->subscriptionRepository = $subscriptionRepository;
         $this->discountRepository = $discountRepository;
         $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
         $this->assignManualDaysAction = $assignManualDaysAction;
@@ -270,18 +257,6 @@ class TherapistDetails extends Page
 
     public function updated(string $propertyName, mixed $value = null): void
     {
-        if ($propertyName === 'subscriptionSearch' || $propertyName === 'subscriptionStatusFilter') {
-            $this->resetPage();
-        }
-
-        if ($propertyName === 'subscriptionPerPage') {
-            $this->resetPage();
-        }
-
-        if (str_starts_with($propertyName, 'planSubscriptionData.')) {
-            $this->validateOnly($propertyName, $this->planSubscriptionRules(), $this->planSubscriptionMessages());
-        }
-
         if (str_starts_with($propertyName, 'manualDaysData.')) {
             $this->validateOnly($propertyName, $this->manualDaysRules(), $this->manualDaysMessages());
         }
@@ -390,8 +365,9 @@ class TherapistDetails extends Page
         }
 
         $this->resetPlanSubscriptionForm();
-        $this->resetPage();
+        $this->subscriptionTableVersion++;
         $this->loadTherapist((int) $this->therapistId);
+        $this->dispatch('therapist-subscriptions-changed');
 
         Notification::make()
             ->title('Subscription assigned successfully')
@@ -430,8 +406,9 @@ class TherapistDetails extends Page
         }
 
         $this->resetManualDaysForm();
-        $this->resetPage();
+        $this->subscriptionTableVersion++;
         $this->loadTherapist((int) $this->therapistId);
+        $this->dispatch('therapist-subscriptions-changed');
 
         Notification::make()
             ->title('Subscription days added successfully')
@@ -742,46 +719,7 @@ class TherapistDetails extends Page
         return array_merge(parent::getViewData(), [
             'storageStats' => $storageStats,
             'plansPayload' => $this->plansPayload,
-            ...$this->subscriptionTableViewData(),
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function subscriptionTableViewData(): array
-    {
-        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
-            return [
-                'subscriptionsPaginator' => null,
-                'subscriptionRows' => [],
-                'subscriptionTotalForTherapist' => 0,
-            ];
-        }
-
-        $perPage = in_array($this->subscriptionPerPage, [10, 25, 50], true)
-            ? $this->subscriptionPerPage
-            : 10;
-
-        $paginator = $this->subscriptionRepository->paginateForTherapist(
-            $this->therapistUserId,
-            [
-                'search' => $this->subscriptionSearch,
-                'status' => $this->subscriptionStatusFilter,
-            ],
-            $perPage,
-        );
-
-        $subscriptionRows = $paginator->getCollection()
-            ->map(static fn (Subscription $subscription): array => SubscriptionTableRowFormatter::formatRow($subscription))
-            ->values()
-            ->all();
-
-        return [
-            'subscriptionsPaginator' => $paginator,
-            'subscriptionRows' => $subscriptionRows,
-            'subscriptionTotalForTherapist' => $this->subscriptionRepository->countForTherapist($this->therapistUserId),
-        ];
     }
 
     private function loadTherapist(int $therapistId): void

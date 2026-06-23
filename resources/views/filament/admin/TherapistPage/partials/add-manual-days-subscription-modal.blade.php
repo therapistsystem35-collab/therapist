@@ -3,6 +3,7 @@
     subtitle="Extend access without assigning a plan or discount."
     alpine-show="manualDaysModalOpen"
     wire-reset-method="resetManualDaysForm"
+    alpine-close-method="closeManualDaysModal"
     lock-when="manualDaysSubmitting"
     dialog-id="td-md"
 >
@@ -12,7 +13,7 @@
             if (manualDaysSubmitting) return;
             if (!$el.reportValidity()) return;
             manualDaysSubmitting = true;
-            $wire.submitManualDays().finally(() => { manualDaysSubmitting = false });
+            livewire().submitManualDays().finally(() => { manualDaysSubmitting = false });
         "
     >
         <fieldset class="tm-form-body" x-bind:disabled="manualDaysSubmitting">

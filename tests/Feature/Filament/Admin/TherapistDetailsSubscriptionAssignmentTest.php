@@ -10,20 +10,23 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
-it('assigns a plan subscription and extends subscription_ends_at', function (): void {
+it('assigns a plan subscription and resets subscription_ends_at from now', function (): void {
+    $this->freezeTime();
+
     $admin = User::factory()->admin()->create();
+    // Existing future end date should be discarded — the window resets from now.
     $profile = TherapistProfile::factory()->create([
         'subscription_ends_at' => now()->addDays(10),
     ]);
     $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Starter Plan',
         'has_1_month' => true,
         'has_3_month' => false,
         'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
-    $expectedEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-        $profile->subscription_ends_at,
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
         SubscriptionDurationCalculator::daysFromMonths(1),
     );
 
@@ -37,11 +40,18 @@ it('assigns a plan subscription and extends subscription_ends_at', function (): 
             'include_discount' => '0',
             'discount_id' => '',
         ])
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed')
+        ->assertSee('Starter Plan')
+        ->assertSee('Recorded');
 
     $profile->refresh();
 
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($subscription)->not->toBeNull()
+        ->and($subscription->duration)->toBe(1)
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
 });
 

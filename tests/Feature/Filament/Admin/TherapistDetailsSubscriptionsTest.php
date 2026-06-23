@@ -6,6 +6,7 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
@@ -26,6 +27,7 @@ it('renders subscription history section on therapist details page', function ()
         ->test(TherapistDetails::class)
         ->assertSuccessful()
         ->assertSee('Subscription history')
+        ->assertSee('Extend subscription')
         ->assertSee('Professional Plan')
         ->assertSee('$149.99')
         ->assertSee('Recorded');
@@ -34,7 +36,7 @@ it('renders subscription history section on therapist details page', function ()
 it('filters therapist subscriptions by status', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create();
-    $plan = SubscriptionPlan::factory()->create(['name' => 'Cancelled Plan']);
+    $plan = SubscriptionPlan::factory()->create(['name' => 'History Cancelled Plan']);
 
     Subscription::factory()->create([
         'therapist_id' => $profile->user_id,
@@ -44,13 +46,14 @@ it('filters therapist subscriptions by status', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(TherapistSubscriptionHistoryTable::class, [
+        'therapistUserId' => $profile->user_id,
+    ])
         ->set('subscriptionStatusFilter', 'cancelled')
-        ->assertSee('Cancelled Plan')
+        ->assertSee('History Cancelled Plan')
         ->assertSee('Cancelled')
         ->set('subscriptionStatusFilter', 'active')
-        ->assertDontSee('Cancelled Plan');
+        ->assertDontSee('History Cancelled Plan');
 });
 
 it('paginates therapist subscriptions', function (): void {
@@ -65,8 +68,32 @@ it('paginates therapist subscriptions', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(TherapistSubscriptionHistoryTable::class, [
+        'therapistUserId' => $profile->user_id,
+    ])
         ->assertSet('subscriptionPerPage', 10)
         ->assertSee('Paged Plan');
+});
+
+it('refreshes subscription history when therapist-subscriptions-changed is dispatched', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Fresh Plan']);
+
+    $this->actingAs($admin);
+
+    $table = Livewire::test(TherapistSubscriptionHistoryTable::class, [
+        'therapistUserId' => $profile->user_id,
+    ])
+        ->assertSee('No subscriptions recorded for this therapist yet.');
+
+    Subscription::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $table
+        ->dispatch('therapist-subscriptions-changed')
+        ->assertSee('Fresh Plan')
+        ->assertSee('Recorded');
 });

@@ -25,4 +25,13 @@ final class SubscriptionDurationCalculator
 
         return $base->copy()->addDays($daysToAdd);
     }
+
+    /**
+     * Reset the subscription window: the new end date is always measured from
+     * "now" regardless of any remaining time on the current subscription.
+     */
+    public static function fromNow(int $daysToAdd): Carbon
+    {
+        return now()->copy()->addDays($daysToAdd);
+    }
 }

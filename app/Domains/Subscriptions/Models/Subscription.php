@@ -23,6 +23,7 @@ class Subscription extends Model
     protected $fillable = [
         'therapist_id',
         'plan_id',
+        'duration',
         'plan_json',
         'discount_json',
         'discount_id',
@@ -37,6 +38,7 @@ class Subscription extends Model
             'plan_json' => 'array',
             'discount_json' => 'array',
             'discount_id' => 'integer',
+            'duration' => 'integer',
             'total_price' => 'decimal:2',
             'cancelled_at' => 'datetime',
         ];

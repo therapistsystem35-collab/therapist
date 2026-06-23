@@ -12,7 +12,7 @@ interface ISubscriptionRepository
     /**
      * @param  array{search?: string|null, status?: string|null}  $filters
      */
-    public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage): LengthAwarePaginator;
+    public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator;
 
     public function countForTherapist(int $therapistUserId): int;
 

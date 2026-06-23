@@ -3,12 +3,13 @@
     subtitle="Choose a plan, duration, and optional discount for this therapist."
     alpine-show="planSubscriptionModalOpen"
     wire-reset-method="resetPlanSubscriptionForm"
+    alpine-close-method="closePlanSubscriptionModal"
     lock-when="planSubscriptionSubmitting"
     dialog-id="td-ps"
 >
     <form
         id="td-ps-form"
-        x-data="therapistPlanSubscriptionFormValidator(@js($plansPayload))"
+        x-data="therapistPlanSubscriptionFormValidator(@js($plansPayload), @js($this->getId()))"
         x-on:close-plan-subscription-modal.window="clearErrors(); resetSubscription()"
         x-on:reset-plan-subscription-client-errors.window="clearErrors(); resetSubscription()"
     >
@@ -24,13 +25,12 @@
                             id="td-ps-plan"
                             name="plan_id"
                             required
-                            wire:model="planSubscriptionData.plan_id"
-                            x-on:change="onPlanChange($event.target.value)"
-                            x-on:blur="onFieldBlur('plan_id', $event)"
+                            x-model="selectedPlanId"
+                            x-on:change="onFieldInput('plan_id', $event); onFieldBlur('plan_id', $event); onPlanChange($event.target.value)"
                             class="tm-input @error('planSubscriptionData.plan_id') is-invalid @enderror"
                             x-bind:class="{ 'is-invalid': fieldInvalid('plan_id') }"
                         >
-                            <option value="" disabled @selected($planSubscriptionData['plan_id'] === '')>Select plan…</option>
+                            <option value="" disabled>Select plan…</option>
                             @foreach ($this->selectableSubscriptionPlans as $plan)
                                 <option value="{{ $plan->id }}">
                                     {{ ucfirst($plan->name) }} — ${{ number_format((float) $plan->price, 0) }} / mo
@@ -40,6 +40,7 @@
                         @error('planSubscriptionData.plan_id')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
+                        <x-form-field-error field="plan_id" wire-key="planSubscriptionData.plan_id" />
                     </div>
 
                     <div class="tm-field">
@@ -52,7 +53,7 @@
                             required
                             x-model="durationValue"
                             x-bind:disabled="!selectedPlanId"
-                            x-on:blur="onFieldBlur('duration_months', $event)"
+                            x-on:change="onFieldInput('duration_months', $event); onFieldBlur('duration_months', $event)"
                             class="tm-input @error('planSubscriptionData.duration_months') is-invalid @enderror"
                             x-bind:class="{ 'is-invalid': fieldInvalid('duration_months') }"
                         >
@@ -64,6 +65,7 @@
                         @error('planSubscriptionData.duration_months')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
+                        <x-form-field-error field="duration_months" wire-key="planSubscriptionData.duration_months" />
                     </div>
 
                     <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount" x-cloak>
