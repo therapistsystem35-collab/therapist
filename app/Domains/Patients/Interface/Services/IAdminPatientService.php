@@ -9,16 +9,15 @@ use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Users\Models\User;
-use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface IAdminPatientService
 {
     public function list(
         AdminPatientFilterData $filters,
         int $perPage = 20,
-        ?Cursor $cursor = null,
-    ): CursorPaginator;
+        int $page = 1,
+    ): LengthAwarePaginator;
 
     public function count(AdminPatientFilterData $filters): int;
 

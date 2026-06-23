@@ -14,18 +14,19 @@ use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\CursorPaginator;
 
-it('returns a CursorPaginator for admin patient list', function (): void {
+it('returns a LengthAwarePaginator for admin patient list', function (): void {
     Patient::factory()->count(30)->create();
 
     $filters = new AdminPatientFilterData(search: null, therapistSearch: null);
     $result = app(IAdminPatientRepository::class)->listWithFilters($filters, 25);
 
-    expect($result)->toBeInstanceOf(CursorPaginator::class)
+    expect($result)->toBeInstanceOf(LengthAwarePaginator::class)
         ->and($result->count())->toBe(25)
+        ->and($result->total())->toBe(30)
         ->and($result->hasMorePages())->toBeTrue();
 });
 
-it('returns page 2 records distinct from page 1 when cursor is provided', function (): void {
+it('returns page 2 records distinct from page 1', function (): void {
     User::factory()->count(30)->create()->each(function (User $user): void {
         Patient::factory()->create(['user_id' => $user->id]);
     });
@@ -33,14 +34,15 @@ it('returns page 2 records distinct from page 1 when cursor is provided', functi
     $filters = new AdminPatientFilterData(search: null, therapistSearch: null);
     $repo = app(IAdminPatientRepository::class);
 
-    $page1 = $repo->listWithFilters($filters, 10, null);
-    $cursor = $page1->nextCursor();
-    $page2 = $repo->listWithFilters($filters, 10, $cursor);
+    $page1 = $repo->listWithFilters($filters, 10, 1);
+    $page2 = $repo->listWithFilters($filters, 10, 2);
 
     $page1Ids = $page1->pluck('id')->toArray();
     $page2Ids = $page2->pluck('id')->toArray();
 
-    expect(array_intersect($page1Ids, $page2Ids))->toBeEmpty();
+    expect($page1->currentPage())->toBe(1)
+        ->and($page2->currentPage())->toBe(2)
+        ->and(array_intersect($page1Ids, $page2Ids))->toBeEmpty();
 });
 
 it('caches the unfiltered admin patient count', function (): void {

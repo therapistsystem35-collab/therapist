@@ -641,16 +641,45 @@
 }
 
 .patients-page__pagination {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1rem 1.25rem;
     border-top: 1px solid #e5e7eb;
+    background: #fafbfc;
+    padding: 0.95rem 1.25rem;
 }
 
 .dark .patients-page__pagination {
     border-top-color: rgba(148, 163, 184, 0.2);
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.dark .patients-page__pagination .tl-pagination__summary {
+    color: #94a3b8;
+}
+
+.dark .patients-page__pagination .tl-pagination__summary strong {
+    color: #f1f5f9;
+}
+
+.dark .patients-page__pagination .tl-pagination__btn {
+    background: #1e293b;
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+}
+
+.dark .patients-page__pagination .tl-pagination__page-btn {
+    background: #1e293b;
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+}
+
+.dark .patients-page__pagination .tl-pagination__page-btn--active {
+    background: #3e6ab3;
+    border-color: #3e6ab3;
+    color: #ffffff;
+}
+
+.dark .patients-page__pagination .tl-pagination__page-btn:disabled {
+    background: rgba(15, 23, 42, 0.65);
+    color: #64748b;
 }
 
 .patients-page__pagination-summary {
@@ -1126,44 +1155,6 @@
 
             .admin-patients-toolbar input,
             .admin-patients-toolbar select {
-                width: 100%;
-            }
-        }
-
-        /* Pagination — mobile */
-        @media (max-width: 639px) {
-            .admin-patients-pagination {
-                flex-direction: column;
-                align-items: center;
-                gap: 8px;
-                text-align: center;
-            }
-
-            .admin-patients-pagination nav > div:first-child {
-                display: flex !important;
-                justify-content: space-between;
-                width: 100%;
-            }
-
-            .admin-patients-pagination nav > div:last-child {
-                display: none !important;
-            }
-
-            .admin-patients-pagination [wire\\:key^="paginator-"] {
-                display: none !important;
-            }
-        }
-
-        @media (min-width: 640px) {
-            .admin-patients-pagination nav > div:first-child {
-                display: none !important;
-            }
-
-            .admin-patients-pagination nav > div:last-child {
-                display: flex !important;
-                flex: 1;
-                align-items: center;
-                justify-content: space-between;
                 width: 100%;
             }
         }

@@ -5,12 +5,14 @@
     $patientsCssVer = @filemtime(public_path('css/filament/Admin/Pages/patients.css')) ?: time();
     $adminDashCssVer = @filemtime(public_path('css/filament/Admin/Pages/admin-dashboard.css')) ?: time();
     $formModalCssVer = @filemtime(public_path('css/filament/form-modal.css')) ?: time();
+    $paginationCssVer = @filemtime(public_path('css/filament/shared/pagination-footer.css')) ?: time();
 @endphp
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ $adminDashCssVer }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/patients.css') }}?v={{ $patientsCssVer }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ $paginationCssVer }}" rel="stylesheet">
 
     <div
         class="admin-page-shell"
@@ -203,7 +205,7 @@
 
             {{-- ─── Table (desktop / tablet) ───────────────────────────── --}}
             <section class="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
-                <x-loading.table-overlay target="search,therapistSearch,statusFilter,perPage,nextPage,prevPage" />
+                <x-loading.table-overlay target="search,therapistSearch,statusFilter,perPage,gotoPage" />
 
                 @if ($totalCount > 0)
                 <div class="patients-table-wrap admin-patients-table">
@@ -425,18 +427,15 @@
                 </div>
                 @endif
 
-                <x-ui.pagination-footer
-                    :total="$totalCount"
-                    :per-page="$perPage"
-                    :current-page="$currentPage"
-                    :has-more="$patients->hasMorePages()"
-                    :has-prev="$patients->previousCursor() !== null"
-                    :next-cursor="$patients->nextCursor()?->encode() ?? ''"
-                    :prev-cursor="$patients->previousCursor()?->encode() ?? ''"
-                    on-next="nextPage"
-                    on-prev="prevPage"
-                    label="patients"
-                />
+                <div class="patients-page__pagination">
+                    <x-ui.pagination-numbered
+                        :total="$patients->total()"
+                        :per-page="$patients->perPage()"
+                        :current-page="$patients->currentPage()"
+                        :last-page="$patients->lastPage()"
+                        label="patients"
+                    />
+                </div>
             </section>
         </div>
 

@@ -20,9 +20,8 @@ use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
 use RuntimeException;
 
 class AdminPatientService implements IAdminPatientService
@@ -45,9 +44,9 @@ class AdminPatientService implements IAdminPatientService
     public function list(
         AdminPatientFilterData $filters,
         int $perPage = 20,
-        ?Cursor $cursor = null,
-    ): CursorPaginator {
-        return $this->repository->listWithFilters($filters, $perPage, $cursor);
+        int $page = 1,
+    ): LengthAwarePaginator {
+        return $this->repository->listWithFilters($filters, $perPage, $page);
     }
 
     public function count(AdminPatientFilterData $filters): int

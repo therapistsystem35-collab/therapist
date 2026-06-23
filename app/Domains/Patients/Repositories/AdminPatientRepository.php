@@ -8,9 +8,8 @@ use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -19,11 +18,11 @@ class AdminPatientRepository implements IAdminPatientRepository
     public function listWithFilters(
         AdminPatientFilterData $filters,
         int $perPage = 20,
-        ?Cursor $cursor = null,
-    ): CursorPaginator {
+        int $page = 1,
+    ): LengthAwarePaginator {
         return $this->filteredUsersQuery($filters)
             ->orderBy('users.id')
-            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+            ->paginate(perPage: $perPage, page: $page);
     }
 
     public function countAllWithFilters(AdminPatientFilterData $filters): int

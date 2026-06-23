@@ -448,7 +448,7 @@
 @keyframes is-spin { to { transform: rotate(360deg); } }
 .is-spinner { animation: is-spin 0.8s linear infinite; }
 
-.is-pagination-wrap > div {
+.is-pagination-wrap .tl-pagination {
     padding-left: 0;
     padding-right: 0;
 }
@@ -648,19 +648,8 @@
         flex-direction: column;
         align-items: flex-start;
     }
-    .is-pagination-wrap > div {
-        flex-direction: column !important;
-        align-items: stretch !important;
-        gap: 10px !important;
-    }
-    .is-pagination-wrap > div > button {
-        width: 100%;
-        justify-content: center;
-        min-height: 42px;
-    }
-    .is-pagination-wrap > div > span {
-        order: -1;
-        text-align: center;
+    .is-pagination-wrap .tl-pagination {
+        gap: 0.65rem;
     }
 }
 

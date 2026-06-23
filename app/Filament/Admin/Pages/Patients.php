@@ -22,15 +22,16 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use UnitEnum;
 
 class Patients extends Page
 {
+    use WithPagination;
     /** @var list<string> */
     private const GUARDIAN_RELATIONSHIPS = [
         'mother',
@@ -68,10 +69,6 @@ class Patients extends Page
     public string $statusFilter = '';
 
     public int $perPage = 25;
-
-    public string $cursor = '';
-
-    public int $currentPage = 1;
 
     /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
     public array $therapistSuggestions = [];
@@ -147,41 +144,30 @@ class Patients extends Page
 
     public function updatedPerPage(): void
     {
-        $this->resetCursor();
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
     {
-        $this->resetCursor();
+        $this->resetPage();
     }
 
     public function updatedTherapistSearch(): void
     {
-        $this->resetCursor();
+        $this->resetPage();
         $this->refreshTherapistSuggestions();
     }
 
     public function updatedStatusFilter(): void
     {
-        $this->resetCursor();
+        $this->resetPage();
     }
 
-    public function nextPage(string $encodedCursor): void
+    public function updatedPaginators(mixed $page, string $pageName): void
     {
-        $this->cursor = $encodedCursor;
-        $this->currentPage++;
-    }
-
-    public function prevPage(string $encodedCursor): void
-    {
-        $this->cursor = $encodedCursor;
-        $this->currentPage = max(1, $this->currentPage - 1);
-    }
-
-    private function resetCursor(): void
-    {
-        $this->cursor = '';
-        $this->currentPage = 1;
+        if ($pageName === 'page') {
+            $this->dispatch('page-changed');
+        }
     }
 
     public function updatedAddTherapistSearch(): void
@@ -229,7 +215,7 @@ class Patients extends Page
             $this->deletingTherapistName = '';
             $this->deletingRelationshipCount = 1;
 
-            $this->resetCursor();
+            $this->resetPage();
             $this->dispatch('$refresh');
 
             Notification::make()
@@ -432,7 +418,7 @@ class Patients extends Page
         }
 
         $this->closeAddModal();
-        $this->resetCursor();
+        $this->resetPage();
 
         Notification::make()
             ->title('Patient created')
@@ -472,7 +458,7 @@ class Patients extends Page
         }
 
         $this->closeAddModal();
-        $this->resetCursor();
+        $this->resetPage();
 
         Notification::make()
             ->title('Patient created')
@@ -634,15 +620,10 @@ class Patients extends Page
             statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
         );
 
-        $cursorObject = $this->cursor !== ''
-            ? Cursor::fromEncoded($this->cursor)
-            : null;
-
         return [
-            'patients' => $this->service->list($filters, $this->perPage, $cursorObject),
+            'patients' => $this->service->list($filters, $this->perPage, $this->getPage()),
             'totalCount' => $this->service->count($filters),
             'stats' => $this->service->stats(),
-            'currentPage' => $this->currentPage,
             'perPage' => $this->perPage,
         ];
     }
