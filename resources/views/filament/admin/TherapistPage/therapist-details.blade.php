@@ -47,6 +47,7 @@
 </style>
 
 <x-filament::page>
+    <div>
     @include('filament.shared.notify-toast')
 
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
@@ -56,6 +57,10 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <div
         x-data="{
+            livewireId: @js($this->getId()),
+            livewire() {
+                return Livewire.find(this.livewireId);
+            },
             adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
             editModalOpen: false,
             editSubmitting: false,
@@ -78,24 +83,37 @@
             submitEditTherapist(formEl) {
                 if (this.editSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
+                const wire = this.livewire();
+                if (!wire) { return; }
+                const payload = Object.fromEntries(new FormData(formEl).entries());
                 this.editSubmitting = true;
-                $wire.updateTherapistData().finally(() => { this.editSubmitting = false; });
+                wire.updateTherapistData(payload).finally(() => { this.editSubmitting = false; });
             },
             closeEditTherapistModal() {
                 if (this.editSubmitting) return;
                 this.editModalOpen = false;
-                $wire.resetEditForm();
+                this.livewire().resetEditForm();
             },
             closeEditTherapistModalFromServer() {
                 this.editModalOpen = false;
             },
+            closePlanSubscriptionModal() {
+                this.planSubscriptionModalOpen = false;
+                this.planSubscriptionSubmitting = false;
+                this.livewire().resetPlanSubscriptionForm();
+            },
+            closeManualDaysModal() {
+                this.manualDaysModalOpen = false;
+                this.manualDaysSubmitting = false;
+                this.livewire().resetManualDaysForm();
+            },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-on:close-plan-subscription-modal.window="planSubscriptionModalOpen = false; planSubscriptionSubmitting = false; $wire.resetPlanSubscriptionForm()"
-        x-on:close-manual-days-subscription-modal.window="manualDaysModalOpen = false; manualDaysSubmitting = false; $wire.resetManualDaysForm()"
+        x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal()"
+        x-on:close-manual-days-subscription-modal.window="closeManualDaysModal()"
         x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen) ? 'hidden' : ''"
     >
-    <div class="admin-page-shell">
+        <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
             <header class="therapist-details__header">
                 <div class="therapist-details__identity">
@@ -152,6 +170,48 @@
                     </div>
                 </div>
             </header>
+
+            <article
+                class="therapist-details__sub-end therapist-details__sub-end--{{ $subscriptionEndsState }}"
+                aria-label="Subscription end date"
+            >
+                <span class="therapist-details__sub-end-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="4.5" width="18" height="16" rx="2.5"/>
+                        <path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
+                        <path d="M12 12.75v3.25M12 16h2.4"/>
+                    </svg>
+                </span>
+                <div class="therapist-details__sub-end-body">
+                    <p class="therapist-details__sub-end-label">Subscription ends</p>
+                    @if ($subscriptionEndsState === 'none')
+                        <p class="therapist-details__sub-end-value">No active subscription</p>
+                        <p class="therapist-details__sub-end-sub">Assign a plan or add days to start the subscription window.</p>
+                    @else
+                        <p class="therapist-details__sub-end-value">{{ $subscriptionEndsAt }}</p>
+                        <p class="therapist-details__sub-end-sub">
+                            @if ($subscriptionEndsState === 'expired')
+                                Expired {{ $subscriptionEndsAtHuman }}
+                            @else
+                                Ends {{ $subscriptionEndsAtHuman }}
+                            @endif
+                        </p>
+                    @endif
+                </div>
+                @if ($subscriptionEndsState !== 'none')
+                    <span class="therapist-details__sub-end-badge">
+                        @if ($subscriptionEndsState === 'expired')
+                            Expired
+                        @elseif ($subscriptionDaysRemaining === 0)
+                            Ends today
+                        @elseif ($subscriptionDaysRemaining === 1)
+                            1 day left
+                        @else
+                            {{ $subscriptionDaysRemaining }} days left
+                        @endif
+                    </span>
+                @endif
+            </article>
 
             <section class="therapist-details__overview" aria-label="Overview cards">
                 <article class="therapist-details__overview-card">
@@ -274,9 +334,10 @@
                 </div>
             </div>
 
+            @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
             @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
         </div>
-    </div>
+        </div>
 
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
@@ -301,5 +362,6 @@
     @endphp
     <script src="{{ asset('js/filament/Therapist/therapist-plan-subscription-form.js') }}?v={{ $planSubscriptionJsVer }}"></script>
 
+    </div>
     </div>
 </x-filament::page>

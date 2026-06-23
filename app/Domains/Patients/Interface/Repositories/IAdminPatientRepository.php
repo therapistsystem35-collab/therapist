@@ -6,8 +6,7 @@ namespace App\Domains\Patients\Interface\Repositories;
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Users\Models\User;
-use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 interface IAdminPatientRepository
@@ -15,8 +14,8 @@ interface IAdminPatientRepository
     public function listWithFilters(
         AdminPatientFilterData $filters,
         int $perPage = 20,
-        ?Cursor $cursor = null,
-    ): CursorPaginator;
+        int $page = 1,
+    ): LengthAwarePaginator;
 
     public function countAllWithFilters(AdminPatientFilterData $filters): int;
 

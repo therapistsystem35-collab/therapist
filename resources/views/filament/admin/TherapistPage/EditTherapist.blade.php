@@ -11,7 +11,7 @@
             <fieldset class="tm-form-body" x-bind:disabled="editSubmitting">
 
             {{-- hidden therapist id --}}
-            <input type="hidden" name="therapist_id" wire:model="editData.therapist_id"/>
+            <input type="hidden" name="therapist_id" value="{{ $editData['therapist_id'] ?? '' }}" wire:model="editData.therapist_id"/>
 
             {{-- ── SECTION 1: Account ── --}}
             <div class="tm-section">
@@ -27,8 +27,10 @@
                             name="first_name"
                             type="text"
                             class="tm-input @error('editData.first_name') border-red-500 @enderror"
+                            value="{{ $editData['first_name'] ?? '' }}"
                             wire:model.blur="editData.first_name"
                             placeholder="Jane"
+                            maxlength="100"
                             required
                         />
                         @error('editData.first_name')
@@ -45,8 +47,10 @@
                             name="last_name"
                             type="text"
                             class="tm-input @error('editData.last_name') border-red-500 @enderror"
+                            value="{{ $editData['last_name'] ?? '' }}"
                             wire:model.blur="editData.last_name"
                             placeholder="Doe"
+                            maxlength="100"
                             required
                         />
                         @error('editData.last_name')
@@ -63,8 +67,10 @@
                             name="middle_name"
                             type="text"
                             class="tm-input @error('editData.middle_name') border-red-500 @enderror"
+                            value="{{ $editData['middle_name'] ?? '' }}"
                             wire:model.blur="editData.middle_name"
                             placeholder="Middle name"
+                            maxlength="100"
                         />
                         @error('editData.middle_name')
                             <span class="tm-error">{{ $message }}</span>
@@ -80,6 +86,7 @@
                             name="email"
                             type="email"
                             class="tm-input @error('editData.email') border-red-500 @enderror"
+                            value="{{ $editData['email'] ?? '' }}"
                             wire:model.blur="editData.email"
                             placeholder="doctor@clinic.com"
                             required
@@ -108,8 +115,12 @@
                             name="phone"
                             type="tel"
                             class="tm-input @error('editData.phone') border-red-500 @enderror"
+                            value="{{ $editData['phone'] ?? '' }}"
                             wire:model.blur="editData.phone"
                             placeholder="+9613000001"
+                            pattern="\+[1-9]\d{6,14}"
+                            title="Phone number must start with + followed by 7 to 15 digits (e.g. +9613000001)."
+                            maxlength="16"
                             required
                         />
                         @error('editData.phone')
@@ -126,7 +137,9 @@
                             name="date_of_birth"
                             type="date"
                             class="tm-input @error('editData.date_of_birth') border-red-500 @enderror"
-                            max="{{ now()->format('Y-m-d') }}"
+                            min="1900-01-02"
+                            max="{{ now()->subDay()->format('Y-m-d') }}"
+                            value="{{ $editData['date_of_birth'] ?? '' }}"
                             wire:model.blur="editData.date_of_birth"
                             required
                         />
@@ -158,7 +171,7 @@
                         >
                             <option value="">Select type…</option>
                             @foreach (\App\Domains\Therapists\Enums\TherapistType::cases() as $therapistTypeCase)
-                                <option value="{{ $therapistTypeCase->value }}">{{ $therapistTypeCase->value }}</option>
+                                <option value="{{ $therapistTypeCase->value }}" @selected(($editData['type'] ?? '') === $therapistTypeCase->value)>{{ $therapistTypeCase->value }}</option>
                             @endforeach
                         </select>
                         @error('editData.type')
@@ -175,8 +188,10 @@
                             name="license_nb"
                             type="text"
                             class="tm-input @error('editData.license_nb') border-red-500 @enderror"
+                            value="{{ $editData['license_nb'] ?? '' }}"
                             wire:model.blur="editData.license_nb"
                             placeholder="e.g. PT-2024-00123"
+                            maxlength="50"
                         />
                         @error('editData.license_nb')
                             <span class="tm-error">{{ $message }}</span>
@@ -192,8 +207,10 @@
                             name="clinic_address"
                             type="text"
                             class="tm-input @error('editData.clinic_address') border-red-500 @enderror"
+                            value="{{ $editData['clinic_address'] ?? '' }}"
                             wire:model.blur="editData.clinic_address"
                             placeholder="123 Main St, City, State"
+                            maxlength="255"
                         />
                         @error('editData.clinic_address')
                             <span class="tm-error">{{ $message }}</span>

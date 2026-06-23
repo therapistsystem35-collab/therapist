@@ -1,6 +1,7 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
 
     @php
         $sd        = $statementData;

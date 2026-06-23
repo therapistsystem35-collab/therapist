@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    window.therapistPlanSubscriptionFormValidator = function (plansPayload) {
+    window.therapistPlanSubscriptionFormValidator = function (plansPayload, livewireId) {
         const validator = window.TheraLinkFormValidator({
             rules: {
                 plan_id: { required: true },
@@ -20,6 +20,7 @@
             clientErrors: {},
             submitAttempted: false,
             plans: plansPayload || {},
+            livewireId: livewireId || null,
             selectedPlanId: '',
             durationValue: '',
             availableDurations: [],
@@ -27,13 +28,43 @@
             includeDiscount: false,
 
             pageScope() {
-                const pageShell = this.$el?.closest('.admin-page-shell');
+                let el = this.$el?.parentElement;
 
-                if (pageShell && typeof Alpine !== 'undefined') {
-                    return Alpine.$data(pageShell);
+                while (el) {
+                    if (typeof Alpine !== 'undefined') {
+                        const data = Alpine.$data(el);
+
+                        if (data && 'planSubscriptionSubmitting' in data) {
+                            return data;
+                        }
+                    }
+
+                    el = el.parentElement;
                 }
 
                 return this.$root ?? null;
+            },
+
+            resolveWire() {
+                if (this.livewireId && typeof Livewire !== 'undefined' && typeof Livewire.find === 'function') {
+                    return Livewire.find(this.livewireId);
+                }
+
+                if (this.$wire) {
+                    return this.$wire;
+                }
+
+                const host = this.$el?.closest('[wire\\:id]');
+
+                if (host && typeof Livewire !== 'undefined' && typeof Livewire.find === 'function') {
+                    const id = host.getAttribute('wire:id');
+
+                    if (id) {
+                        return Livewire.find(id);
+                    }
+                }
+
+                return null;
             },
 
             get submitting() {
@@ -109,8 +140,18 @@
                 this.clientErrors = { ...validator.clientErrors };
             },
 
-            fieldInvalid(field) {
+            getError(field) {
+                const list = this.clientErrors[field];
+
+                return list && list.length ? list[0] : null;
+            },
+
+            hasError(field) {
                 return Boolean(this.clientErrors[field]?.length);
+            },
+
+            fieldInvalid(field) {
+                return this.hasError(field);
             },
 
             hasClientErrors() {
@@ -159,6 +200,18 @@
                 this.setSubmitting(false);
             },
 
+            onFieldInput(field, event) {
+                const value = event?.target?.value;
+
+                if (this.submitAttempted && value !== undefined) {
+                    validator.validateField(field, value);
+                } else {
+                    validator.clearFieldError(field);
+                }
+
+                this.syncErrors();
+            },
+
             onFieldBlur(field, event) {
                 validator.validateField(field, event.target.value);
                 this.syncErrors();
@@ -187,8 +240,10 @@
                 }
 
                 const months = parseInt(data.duration_months, 10);
+                const plan = this.plans[String(data.plan_id)];
+                const allowedDurations = plan ? (plan.durations || []) : this.availableDurations;
 
-                if (!this.availableDurations.includes(months)) {
+                if (!allowedDurations.includes(months)) {
                     validator.clientErrors = {
                         ...validator.clientErrors,
                         duration_months: ['The selected duration is not available for this plan.'],
@@ -202,8 +257,18 @@
                 this.syncErrors();
                 this.setSubmitting(true);
 
+                const wire = this.resolveWire();
+
+                if (!wire || typeof wire.submitPlanSubscription !== 'function') {
+                    this.setSubmitting(false);
+
+                    return;
+                }
+
                 try {
-                    await this.$wire.submitPlanSubscription(data);
+                    await wire.submitPlanSubscription(data);
+                } catch (error) {
+                    // Keep form data; server toast handles the failure message.
                 } finally {
                     this.setSubmitting(false);
                 }

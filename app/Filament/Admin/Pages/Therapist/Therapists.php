@@ -49,6 +49,8 @@ class Therapists extends Page
 
     public string $planId = '';
 
+    public string $endingWithin = '';
+
     public array $createData = [
         'email' => '',
         'first_name' => '',
@@ -105,6 +107,11 @@ class Therapists extends Page
     }
 
     public function updatedPlanId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedEndingWithin(): void
     {
         $this->resetPage();
     }
@@ -396,6 +403,9 @@ class Therapists extends Page
             search: $this->search !== '' ? $this->search : null,
             status: $this->status !== '' ? $this->status : null,
             planId: $this->planId !== '' ? (int) $this->planId : null,
+            endingWithin: in_array($this->endingWithin, ['today', 'week', 'month'], true)
+                ? $this->endingWithin
+                : null,
         );
 
         return $this->therapistService->getFilteredTherapists($dto);

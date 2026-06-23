@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
@@ -10,20 +11,23 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
-it('assigns a plan subscription and extends subscription_ends_at', function (): void {
+it('assigns a plan subscription and resets subscription_ends_at from now', function (): void {
+    $this->freezeTime();
+
     $admin = User::factory()->admin()->create();
+    // Existing future end date should be discarded — the window resets from now.
     $profile = TherapistProfile::factory()->create([
         'subscription_ends_at' => now()->addDays(10),
     ]);
     $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Starter Plan',
         'has_1_month' => true,
         'has_3_month' => false,
         'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
-    $expectedEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-        $profile->subscription_ends_at,
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
         SubscriptionDurationCalculator::daysFromMonths(1),
     );
 
@@ -37,11 +41,18 @@ it('assigns a plan subscription and extends subscription_ends_at', function (): 
             'include_discount' => '0',
             'discount_id' => '',
         ])
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed')
+        ->assertSee('Starter Plan')
+        ->assertSee('Recorded');
 
     $profile->refresh();
 
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($subscription)->not->toBeNull()
+        ->and($subscription->duration)->toBe(1)
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
 });
 
@@ -68,12 +79,46 @@ it('assigns manual days without a plan', function (): void {
     $profile->refresh();
 
     $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+    $validityDay = AddValidityDay::query()->where('therapist_id', $profile->user_id)->first();
 
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($subscription)->not->toBeNull()
         ->and($subscription->plan_id)->toBeNull()
         ->and($subscription->notes)->toBe('Courtesy extension')
-        ->and($subscription->total_price)->toBe('0.00');
+        ->and($subscription->total_price)->toBe('0.00')
+        ->and($validityDay)->not->toBeNull()
+        ->and($validityDay->days)->toBe(15)
+        ->and((int) $validityDay->therapist_profile_id)->toBe((int) $profile->id)
+        ->and($validityDay->notes)->toBe('Courtesy extension');
+});
+
+it('assigns manual days when values are passed explicitly from the form', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create([
+        'subscription_ends_at' => now()->addDays(5),
+    ]);
+
+    $expectedEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
+        $profile->subscription_ends_at,
+        20,
+    );
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitManualDays', ['days' => '20', 'notes' => 'Pushed from form'])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+
+    $validityDay = AddValidityDay::query()->where('therapist_id', $profile->user_id)->first();
+
+    expect($validityDay)->not->toBeNull()
+        ->and($validityDay->days)->toBe(20)
+        ->and($validityDay->notes)->toBe('Pushed from form')
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString());
 });
 
 it('validates manual days input', function (): void {
@@ -86,5 +131,32 @@ it('validates manual days input', function (): void {
         ->test(TherapistDetails::class)
         ->set('manualDaysData.days', '0')
         ->call('submitManualDays')
-        ->assertHasErrors(['manualDaysData.days']);
+        ->assertHasErrors(['manualDaysData.days' => 'min']);
+});
+
+it('rejects manual days above the maximum of 1000', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->set('manualDaysData.days', '1001')
+        ->call('submitManualDays')
+        ->assertHasErrors(['manualDaysData.days' => 'max']);
+});
+
+it('rejects manual days notes longer than 500 characters', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->set('manualDaysData.days', '10')
+        ->set('manualDaysData.notes', str_repeat('A', 501))
+        ->call('submitManualDays')
+        ->assertHasErrors(['manualDaysData.notes' => 'max']);
 });

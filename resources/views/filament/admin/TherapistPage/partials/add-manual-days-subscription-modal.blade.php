@@ -3,6 +3,7 @@
     subtitle="Extend access without assigning a plan or discount."
     alpine-show="manualDaysModalOpen"
     wire-reset-method="resetManualDaysForm"
+    alpine-close-method="closeManualDaysModal"
     lock-when="manualDaysSubmitting"
     dialog-id="td-md"
 >
@@ -11,8 +12,13 @@
         x-on:submit.prevent="
             if (manualDaysSubmitting) return;
             if (!$el.reportValidity()) return;
+            const wire = livewire();
+            if (!wire) { return; }
             manualDaysSubmitting = true;
-            $wire.submitManualDays().finally(() => { manualDaysSubmitting = false });
+            wire.submitManualDays({
+                days: document.getElementById('td-md-days')?.value ?? '',
+                notes: document.getElementById('td-md-notes')?.value ?? '',
+            }).finally(() => { manualDaysSubmitting = false; });
         "
     >
         <fieldset class="tm-form-body" x-bind:disabled="manualDaysSubmitting">
@@ -28,7 +34,7 @@
                             name="days"
                             type="number"
                             min="1"
-                            max="3650"
+                            max="1000"
                             step="1"
                             required
                             wire:model.blur="manualDaysData.days"
@@ -38,10 +44,10 @@
                         @error('manualDaysData.days')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
-                        <p class="tm-hint">Adds days to the therapist&apos;s current subscription end date.</p>
+                        <p class="tm-hint">Adds days to the therapist&apos;s current subscription end date. Must be between 1 and 1000.</p>
                     </div>
 
-                    <div class="tm-field tm-field--full">
+                    <div class="tm-field tm-field--full" x-data="{ notesCount: 0 }">
                         <label for="td-md-notes" class="tm-label">Notes</label>
                         <textarea
                             id="td-md-notes"
@@ -49,12 +55,15 @@
                             rows="3"
                             maxlength="500"
                             wire:model.blur="manualDaysData.notes"
+                            x-init="notesCount = $el.value.length"
+                            x-on:input="notesCount = $event.target.value.length"
                             placeholder="Optional reason or internal note"
                             class="tm-input @error('manualDaysData.notes') is-invalid @enderror"
                         ></textarea>
                         @error('manualDaysData.notes')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
+                        <p class="tm-hint"><span x-text="notesCount">0</span> / 500 characters</p>
                     </div>
                 </div>
             </div>

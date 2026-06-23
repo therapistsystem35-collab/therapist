@@ -6,6 +6,7 @@
         rel="stylesheet"
     >
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
     {{-- Tabler icon webfont powers the `<i class="ti ti-…">` icons in
          the stat cards above the patient table. Same CDN reference and
          pinned version used on the patient profile page. --}}

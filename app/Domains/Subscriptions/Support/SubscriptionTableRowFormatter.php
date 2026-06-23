@@ -30,6 +30,7 @@ final class SubscriptionTableRowFormatter
         return [
             'id' => (int) $subscription->id,
             'plan_name' => self::truncate($planName, self::PLAN_NAME_LIMIT),
+            'duration' => self::formatDuration($subscription->duration),
             'total_price' => self::formatMoney($subscription->total_price),
             'discount' => self::truncate(self::formatDiscountSnapshot($subscription->discount_json), self::DISCOUNT_LIMIT),
             'cancelled_at' => $subscription->cancelled_at?->format('Y-m-d H:i') ?? '—',
@@ -38,6 +39,15 @@ final class SubscriptionTableRowFormatter
             'status_variant' => $status['variant'],
             'created_at' => self::formatCreatedAt($subscription),
         ];
+    }
+
+    public static function formatDuration(?int $months): string
+    {
+        if ($months === null || $months <= 0) {
+            return '—';
+        }
+
+        return $months === 1 ? '1 month' : $months.' months';
     }
 
     /**

@@ -23,9 +23,15 @@ class SubscriptionPlanPreviewService
      *     plans: list<array<string, mixed>>
      * }
      */
-    public function buildPreviewPayload(?bool $activeOnly = true): array
+    public function buildPreviewPayload(?bool $activeOnly = true, bool $excludeZeroPrice = false): array
     {
         $plans = $this->planRepository->listAll($activeOnly);
+
+        if ($excludeZeroPrice) {
+            $plans = $plans->filter(
+                fn (SubscriptionPlan $plan): bool => (float) $plan->price > 0,
+            );
+        }
 
         return [
             'periods' => SubscriptionPlanPricing::billingPeriodMonths(),

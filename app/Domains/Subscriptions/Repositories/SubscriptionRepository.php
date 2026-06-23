@@ -10,7 +10,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class SubscriptionRepository implements ISubscriptionRepository
 {
-    public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage): LengthAwarePaginator
+    public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator
     {
         $query = Subscription::query()
             ->with(['plan:id,name'])
@@ -36,7 +36,7 @@ class SubscriptionRepository implements ISubscriptionRepository
             });
         }
 
-        return $query->paginate($perPage);
+        return $query->paginate($perPage, ['*'], 'page', $page);
     }
 
     public function create(array $data): Subscription

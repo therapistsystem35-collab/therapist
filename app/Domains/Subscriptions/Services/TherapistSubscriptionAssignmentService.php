@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAssignmentService;
@@ -14,6 +15,7 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
@@ -25,6 +27,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         private readonly ITherapistRepository $therapistRepository,
         private readonly ISubscriptionRepository $subscriptionRepository,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly IAddValidityDayRepository $addValidityDayRepository,
         private readonly IAuditLogService $auditLogService,
     ) {}
 
@@ -49,15 +52,15 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         $discount = $this->resolveDiscount($data->planId, $data->durationMonths, $data->discountId);
 
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
-        $newEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-            $profile->subscription_ends_at,
-            $daysToAdd,
-        );
+        // Assigning a plan resets the window: the new end date is measured from now
+        // plus the selected duration, ignoring any remaining time on the old subscription.
+        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
 
         $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt): Subscription {
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => $data->planId,
+                'duration' => $data->durationMonths,
                 'plan_json' => $this->buildPlanSnapshot($plan),
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,
@@ -99,6 +102,8 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             throw new DomainException('Therapist account mismatch.');
         }
 
+        // Manual extensions add the requested days on top of the current end date
+        // (resetting to "now" first when the existing window has already lapsed).
         $newEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
             $profile->subscription_ends_at,
             $data->days,
@@ -115,6 +120,13 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'discount_json' => null,
                 'discount_id' => null,
                 'total_price' => 0,
+                'notes' => $data->notes,
+            ]);
+
+            $this->addValidityDayRepository->create([
+                'therapist_id' => $data->therapistUserId,
+                'therapist_profile_id' => (int) $profile->id,
+                'days' => $data->days,
                 'notes' => $data->notes,
             ]);
 
