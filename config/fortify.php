@@ -156,7 +156,8 @@ return [
     'features' => [
         // Registration disabled: admins create users via admin panel or seeders.
         // Features::registration(),
-        Features::resetPasswords(),
+        // Password recovery handled by PasswordRecoveryController (routes/web.php).
+        // Features::resetPasswords(),
         Features::emailVerification(),
         // Features::updateProfileInformation(),
         // Features::updatePasswords(),

@@ -234,7 +234,7 @@ describe('B2 — admin PatientDetail activation section', function (): void {
 
         Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientDetail::class)
-            ->assertSee('Activate patient portal access')
+            ->assertSee('Activate guardian portal access')
             ->assertSee('Send activation link')
             ->assertDontSee('Enable Portal Access')
             ->assertDontSee('Re-send Activation');

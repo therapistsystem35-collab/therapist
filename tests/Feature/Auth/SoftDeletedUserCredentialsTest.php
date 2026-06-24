@@ -18,7 +18,7 @@ it('blocks login for a soft-deleted therapist using email', function () {
     TherapistProfile::factory()->physicalTherapist()->for($user)->create();
     $user->delete();
 
-    $response = $this->post('/login', [
+    $response = $this->from('/login')->post('/login', [
         'email' => 'deleted.therapist@theralink.test',
         'password' => 'password',
     ]);
@@ -38,7 +38,7 @@ it('blocks login for a soft-deleted patient using phone', function () {
 
     $user->delete();
 
-    $response = $this->post('/login', [
+    $response = $this->from('/login')->post('/login', [
         'email' => '+96170998877',
         'password' => 'password',
     ]);

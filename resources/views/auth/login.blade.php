@@ -81,7 +81,7 @@
                     </div>
                     <div class="form-row form-row--forgot">
                         <span class="form-error" id="passwordError" aria-live="polite">{{ $errors->first('password') }}</span>
-                        <a href="#" class="forgot-link">Forgot password?</a>
+                        <a href="{{ route('password'.'.'.'request') }}" class="forgot-link">Forgot password?</a>
                     </div>
                 </div>
 

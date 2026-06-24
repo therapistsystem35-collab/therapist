@@ -10,5 +10,6 @@ final readonly class MessageData
         public string $to,
         public string $body,
         public array $variables = [],
+        public ?string $contentSid = null,
     ) {}
 }

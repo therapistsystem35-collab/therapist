@@ -32,9 +32,11 @@ final class WhatsAppChannel implements IMessageChannel
         $variables = $data->variables !== [] ? $data->variables : $this->resolveVariablesFromBody($data->body);
 
         try {
+            $contentSid = $data->contentSid ?? (string) config('services.twilio.whatsapp_activation_template');
+
             $this->resolveClient()->messages->create($toWhatsapp, [
                 'from' => $fromWhatsapp,
-                'contentSid' => (string) config('services.twilio.whatsapp_activation_template'),
+                'contentSid' => $contentSid,
                 'contentVariables' => json_encode($variables, JSON_THROW_ON_ERROR),
             ]);
         } catch (TwilioException $e) {

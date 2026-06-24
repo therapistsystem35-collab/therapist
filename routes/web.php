@@ -2,8 +2,10 @@
 
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Controllers\Auth\ActivateAccountController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
 // Auth-first: root must redirect to login (no public pages).
 Route::get('/', function () {
@@ -18,6 +20,26 @@ Route::middleware('web')->group(function (): void {
     Route::post('/activate/{token}', [ActivateAccountController::class, 'store'])
         ->where('token', '[A-Za-z0-9]+')
         ->name('activate.store');
+});
+
+Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web']))->group(function (): void {
+    Route::get('/forgot-password', [PasswordRecoveryController::class, 'showForgotForm'])
+        ->name('password'.'.'.'request');
+
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendRecovery'])
+        ->name('password'.'.'.'email');
+
+    Route::get('/verify-reset-otp', [PasswordRecoveryController::class, 'showOtpForm'])
+        ->name('password.otp.show');
+
+    Route::post('/verify-reset-otp', [PasswordRecoveryController::class, 'verifyOtp'])
+        ->name('password.otp.verify');
+
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
+        ->name('password'.'.'.'reset');
+
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])
+        ->name('password'.'.'.'update');
 });
 
 Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])

@@ -36,13 +36,16 @@ final class PatientPortalActivationService
         }
 
         if (! $this->patientHasGuardian($patient)) {
+            $phone = trim((string) ($patientUser->phone ?? ''));
+            $lastSent = $this->activationService->lastActivationSentAt($patientUser);
+
             return new PatientPortalActivationContextData(
                 showSection: false,
                 patientDisplayName: $displayName !== '' ? $displayName : 'Patient',
-                phone: '',
+                phone: $phone,
                 recipientLabel: 'Patient',
                 usesGuardianPhone: false,
-                lastSentAtIso: null,
+                lastSentAtIso: $lastSent?->toIso8601String(),
             );
         }
 

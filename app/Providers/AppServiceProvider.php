@@ -112,6 +112,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Exercises\Interface\Repositories\IExerciseRepository::class,
             \App\Domains\Exercises\Repositories\ExerciseRepository::class,
         );
+
+        $this->app->bind(
+            \App\Core\Auth\Contracts\IPasswordRecoveryService::class,
+            \App\Core\Auth\Services\PasswordRecoveryService::class,
+        );
     }
 
     /**
