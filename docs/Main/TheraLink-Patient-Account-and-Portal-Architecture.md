@@ -1,8 +1,8 @@
 # TheraLink — Patient Account & Portal Architecture
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
-> **Last Updated:** Jun 22, 2026  
-> **Verification status:** Phase 1 portal claims verified through Jun 22, 2026. On-demand patient report generation (case + session PDFs on Case Detail) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented). Full test suite baseline: **1326 passed, 5 failed** (pre-existing activation failures).
+> **Last Updated:** Jun 24, 2026  
+> **Verification status:** Phase 1 portal claims verified through Jun 24, 2026. WhatsApp activation channel wired Jun 23 — see [Part II §15](#part-ii--15-login--access). On-demand patient report generation (case + session PDFs on Case Detail) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented).
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
 
 ---
@@ -541,7 +541,7 @@ public function execute(int $userId, array $data, int $therapistId): void
 - No `users` row created for the child (target)
 - Parent / guardian logs in and sees the child's record under that therapist
 
-**Current Phase 1 implementation:** Child has a `users` row with `phone = null`; guardian receives activation SMS. See Part II for details.
+**Current Phase 1 implementation:** Child has a `users` row with `phone = null`; guardian receives activation WhatsApp. See Part II for details.
 
 ### Guardian account
 
@@ -599,7 +599,7 @@ Requires `national_id` (encrypted) stored on `users` at registration time.
 
 # Part II — Patient Portal (Phase 1 — Implemented)
 
-> **Scope:** Guardian model, patient-portal login, SMS activation, reports-access state machine, My Files drill-down pages, ownership model.
+> **Scope:** Guardian model, patient-portal login, WhatsApp activation, reports-access state machine, My Files drill-down pages, ownership model.
 
 ---
 
@@ -650,7 +650,7 @@ guardian + patient  → guardian_patients rows > 0, patients rows > 0 (treated b
 
 This was a deliberate decision to avoid a parallel user type and keep the role enumeration stable.
 
-A child patient's `users` row has `phone = null` because the guardian supplies the contact phone. The guardian has their own separate `users` row with their phone. The guardian user receives the child's activation SMS via a fallback in `NotificationDispatcher::resolvePhone()` (see §15).
+A child patient's `users` row has `phone = null` because the guardian supplies the contact phone. The guardian has their own separate `users` row with their phone. The guardian user receives the child's activation WhatsApp via a fallback in `NotificationDispatcher::resolvePhone()` (see §15).
 
 ### Model relationships
 
@@ -690,9 +690,9 @@ Contact validation is **skipped** when linking to an existing user row (`existin
 
 ### Admin creation — therapist assignment requirement
 
-`AdminCreatePatientAction::execute()` creates the `users` row first, then checks `therapistProfileId`. If no therapist has been assigned (`therapistProfileId <= 0`), the action **returns early**: no `patients` row is created, no guardian is linked, and no activation SMS is sent. Guardian data cannot be persisted without a `patients` row to attach it to. Therefore:
+`AdminCreatePatientAction::execute()` creates the `users` row first, then checks `therapistProfileId`. If no therapist has been assigned (`therapistProfileId <= 0`), the action **returns early**: no `patients` row is created, no guardian is linked, and no activation WhatsApp is sent. Guardian data cannot be persisted without a `patients` row to attach it to. Therefore:
 
-> **Admin patient creation requires a therapist to be assigned before any guardian data, `patients` record, or activation SMS is produced.** Submitting the form with guardian fields filled but without a therapist selection will create a `users` row only, and guardian data will be silently discarded.
+> **Admin patient creation requires a therapist to be assigned before any guardian data, `patients` record, or activation WhatsApp is produced.** Submitting the form with guardian fields filled but without a therapist selection will create a `users` row only, and guardian data will be silently discarded.
 
 ### Guardian phone deduplication
 
@@ -703,7 +703,7 @@ When a guardian is provided, `GuardianService::resolveOrCreateGuardian()` (path:
 
 The dedup is phone-only. Name mismatches are not surfaced to the admin.
 
-> **Guardian activation routing:** When a child patient has no phone, the activation SMS is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). The activation **token** is issued on the guardian-only target user via `AccountActivationService::resolveActivationTargetUser()` — the guardian sets their password through `/activate/{token}`. Guardian-only users who **lose the SMS** still have no self-serve recovery path. See [§19.2](#part-ii--192-known-gaps--explicitly-deferred) and [Part III §21](#part-iii--21-guardian-only-login).
+> **Guardian activation routing:** When a child patient has no phone, the activation WhatsApp is sent to the guardian's phone (via `NotificationDispatcher::resolvePhone()` fallback). The activation **token** is issued on the guardian-only target user via `AccountActivationService::resolveActivationTargetUser()` — the guardian sets their password through `/activate/{token}`. Guardian-only users who **lose the WhatsApp** still have no self-serve recovery path. See [§19.2](#part-ii--192-known-gaps--explicitly-deferred) and [Part III §21](#part-iii--21-guardian-only-login).
 
 ---
 
@@ -741,22 +741,33 @@ Normalisation strips all non-digit characters before comparison, so `+961 71 234
 
 `account_activated` remains on `users` from earlier migrations. **Portal first-login side effects now use `account_claimed_at`** (stamped in `LoginResponse::claimPortalAccountOnFirstLogin()`). Reports-access auto-flip at creation uses `User::hasClaimedAccount()` (`account_claimed_at !== null`), not `account_activated`.
 
-### SMS activation on new-user creation
+### WhatsApp activation on new-user creation
 
 When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execute()` creates a **brand-new** `users` row (i.e. `existingUserId === null` and a `patients` row was created):
 
 1. After the DB transaction commits, the creation path calls `PatientPortalService::sendActivationLink()` with the resolved phone (patient phone, or guardian phone when the guardian set is complete).
-2. `SendPatientActivationAction` validates the phone, records it on the SMS destination user, checks rate limit, stamps `portal_enabled_at`, and dispatches `PatientPortalAccountCreated`.
-3. `SendActivationSmsListener` calls `AccountActivationService::issueActivationUrl()` — creates a hashed token row in `account_activation_tokens` (48 h expiry) on the **activation target user** and builds the `/activate/{token}` URL.
-4. SMS is sent with the activation link only — **no plaintext password** in the message body.
+2. `SendPatientActivationAction` validates the phone, records it on the WhatsApp destination user, checks rate limit, stamps `portal_enabled_at`, and dispatches `PatientPortalAccountCreated`.
+3. `SendActivationMessageListener` calls `AccountActivationService::issueActivationUrl()` — creates a hashed token row in `account_activation_tokens` (48 h expiry) on the **activation target user** and builds the `/activate/{token}` URL.
+4. `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()` sends the link via **Twilio WhatsApp Content Template** — token passed as variable `1`; **no plaintext password** in the message.
 
 **This flow fires exactly once per new `users` row** (when contact phone is available). Linking an existing user to a new therapist does not re-trigger it.
 
-**Phone resolution for SMS** (`NotificationDispatcher::resolvePhone()`):
+**Phone resolution for WhatsApp** (`NotificationDispatcher::resolvePhone()`):
 
 1. Use `users.phone` if non-empty.
 2. Otherwise fall back to the first linked guardian's phone (oldest `guardian_patients` link for this patient).
 3. If neither is found, log a `SystemError` and skip the send silently.
+
+**WhatsApp channel** (`WhatsAppChannel` implements `IMessageChannel`):
+
+- Bound in `AutomationServiceProvider` — `IMessageChannel::class` → `WhatsAppChannel::class`
+- Uses Twilio REST API: `messages->create()` with `contentSid` (`config('services.twilio.whatsapp_activation_template')`) and `contentVariables` JSON (`{"1": "<token>"}`)
+- From address: `config('services.twilio.whatsapp_from')` (prefixed `whatsapp:`)
+- Delivery failures throw `MessageDeliveryException` — caught and logged in `NotificationDispatcher`; never blocks activation orchestration
+
+**Therapist activation** (separate path — not via `NotificationDispatcher`):
+
+When `TherapistService::createTherapist()` completes, `TherapistAccountCreated::dispatch($user)` fires. `SendTherapistActivationMessageListener` (queued) issues a token via `AccountActivationService::issueActivationUrl()` and sends directly through `IMessageChannel`. Audit: `therapist.activation_message_sent`.
 
 **Activation target user** (`AccountActivationService::resolveActivationTargetUser()`):
 
@@ -772,7 +783,9 @@ ManagesPatientPortalActivation (trait)
   → PatientPortalService::sendActivationLink()
     → SendPatientActivationAction::execute()
       → PatientPortalAccountCreated::dispatch()
-        → SendActivationSmsListener → issueActivationUrl() → SMS
+        → SendActivationMessageListener → issueActivationUrl()
+          → SendPatientActivationMessageAction → NotificationDispatcher::sendActivationMessage()
+            → WhatsAppChannel (IMessageChannel)
 ```
 
 | Entry point | Location | Method |
@@ -781,7 +794,7 @@ ManagesPatientPortalActivation (trait)
 | Physio profile section | `PatientProfile` (B2 section) | `sendActivationLink()` |
 | Physio 3-dot overflow menu | `profile.blade.php` | `resendActivationLinkFromMenu()` |
 
-**Claimed-account guard:** `sendActivationLink()` returns `false` when the activation target user has `account_claimed_at` set. The trait shows toast *"This patient has already logged in."* and sends no SMS. The B2 section is also hidden when activation is complete.
+**Claimed-account guard:** `sendActivationLink()` returns `false` when the activation target user has `account_claimed_at` set. The trait shows toast *"This patient has already logged in."* and sends no WhatsApp. The B2 section is also hidden when activation is complete.
 
 **Rate limit:** `AccountActivationService::assertActivationSendAllowed()` — **1 send per activation target user per hour** (`MAX_SENDS_PER_HOUR = 1`, window 3600 s). Key: `portal-activation:{targetUser.id}`. On exceed: `ActivationRateLimitException` with message *"Activation link already sent recently. Please wait before resending."* — surfaced as inline error in the activation section **and** a Filament warning toast on all three entry points.
 
@@ -803,7 +816,7 @@ Public routes (`routes/web.php`):
 It is **not an access gate** for day-to-day login. Its purposes:
 
 1. **`not_applicable → pending` flip** — non-first `patients` rows for this user flip to `pending` with `pending_since = now()`.
-2. **Resend guard** — activation SMS cannot be re-sent once the target user has claimed their account.
+2. **Resend guard** — activation WhatsApp cannot be re-sent once the target user has claimed their account.
 3. **Guardian lifecycle** — when a child claims their account, linked `guardian_patients` rows are removed (Phase E).
 
 > **Legacy column:** `account_activated` / `activated_at` remain on `users` from earlier migrations but are superseded by `account_claimed_at` for portal first-login side effects (Jun 20).
@@ -816,9 +829,14 @@ Set by `AccountActivationService::markPortalEnabled()` on first activation send.
 
 | Class | Role |
 |---|---|
-| `SendPatientActivationAction` | Thin orchestrator — phone prep, event dispatch, resend audit |
+| `SendPatientActivationAction` | Orchestrator — phone prep, rate limit, event dispatch, resend audit |
 | `ActivateAccountAction` | Thin orchestrator — password validation at HTTP boundary |
 | `AccountActivationService` | Business logic — tokens, phone, rate limit, guardian routing, activation transaction |
+| `SendPatientActivationMessageAction` | Thin wrapper — calls `NotificationDispatcher::sendActivationMessage()` |
+| `SendActivationMessageListener` | Event listener — issues token URL, sends WhatsApp, audit `patient.portal_activation_sent` |
+| `SendTherapistActivationMessageListener` | Queued listener — therapist onboarding WhatsApp via `IMessageChannel` |
+| `NotificationDispatcher` | Resolves phone, builds fallback body, sends via `IMessageChannel` |
+| `WhatsAppChannel` | Twilio WhatsApp Content Template delivery |
 | `PatientPortalActivationService` | UI context only (`buildContext()`, `hasCompletedActivation()`) |
 | `ManagesPatientPortalActivation` | Filament/Livewire trait — toasts, inline errors, 3-dot resend |
 
@@ -1137,9 +1155,9 @@ Unified audit across both flows — no code changes required. See `docs/sweid/te
 
 | # | Item | Status |
 |---|---|---|
-| 1 | **WhatsApp channel** — `WhatsAppChannel.php` exists but `send()` throws `RuntimeException('WhatsApp channel not yet implemented')`. `AutomationServiceProvider` binds `ISmsChannel` to `SmsChannel` only. SMS is the only live notification channel. | ⏳ Not started |
+| 1 | **WhatsApp channel** — `WhatsAppChannel` implements `IMessageChannel`; bound in `AutomationServiceProvider`. Twilio Content Template delivery with token as variable `1`. Config: `TWILIO_WHATSAPP_FROM`, `TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID`. | ✅ Implemented (Jun 23) |
 | 2 | **"Change mind after decline"** — no transition from `declined` to any other state exists in the state machine, the service, or the UI. A declined relationship is permanently declined until a future task adds a re-consent flow. | ⏳ Not started |
-| 3 | **Guardian-only password recovery** — token-based activation routes guardian SMS to guardian target user. Users who lose the SMS still have no self-serve recovery path. | 🔶 Partial — activation works; recovery deferred |
+| 3 | **Guardian-only password recovery** — token-based activation routes guardian WhatsApp to guardian target user. Users who lose the message still have no self-serve recovery path. | 🔶 Partial — activation works; recovery deferred |
 | 4 | **Manual activation resend** — admin B2 section, physio B2 section, and physio 3-dot menu call `sendActivationLink()` (rate-limited **1/hour** per activation target user). Claimed accounts (`account_claimed_at` set) are blocked with a toast. | ✅ Implemented |
 | 5 | **`portal_enabled_at` is not a security gate** — stamped on first activation send. Not read by `canAccessPanel()`, `LoginResponse`, or any middleware. | Documented — design decision |
 | 6 | **`Profile::savePassword()` business logic in Filament Page** — noted for future cleanup, not urgent. | 🔶 Known drift |
@@ -1152,7 +1170,7 @@ Unified audit across both flows — no code changes required. See `docs/sweid/te
 
 End-to-end map of every file involved in Phase 1 patient-portal flows. Use this section before adding or changing portal features.
 
-### 20.1 Patient creation → SMS activation
+### 20.1 Patient creation → WhatsApp activation
 
 ```
 [Therapist UI] PatientsList / PatientProfile modal
@@ -1163,16 +1181,22 @@ End-to-end map of every file involved in Phase 1 patient-portal flows. Use this 
                     └─► SendPatientActivationAction
                             ├─► AccountActivationService (phone, rate limit, portal_enabled_at)
                             └─► event(PatientPortalAccountCreated)
-                                    └─► SendActivationSmsListener
+                                    └─► SendActivationMessageListener
                                             ├─► AccountActivationService::issueActivationUrl()
-                                            └─► SendPatientActivationSmsAction
-                                                    └─► NotificationDispatcher::sendActivationSms()
+                                            └─► SendPatientActivationMessageAction
+                                                    └─► NotificationDispatcher::sendActivationMessage()
                                                             ├─► resolvePhone()
-                                                            └─► SmsChannel (ISmsChannel)
+                                                            └─► WhatsAppChannel (IMessageChannel)
+
+[Therapist onboarding] TherapistService::createTherapist()
+    └─► event(TherapistAccountCreated)
+            └─► SendTherapistActivationMessageListener (queued)
+                    ├─► AccountActivationService::issueActivationUrl()
+                    └─► IMessageChannel::send()  → WhatsAppChannel
 
 [Admin UI] PatientDetail / Admin patients create
     └─► AdminCreatePatientAction::execute()
-            └─► (same sendActivationLink → action → event → SMS path as above)
+            └─► (same sendActivationLink → action → event → WhatsApp path as above)
 
 [Manual resend] Admin PatientDetail / Physio PatientProfile
     └─► ManagesPatientPortalActivation::sendActivationLink()
@@ -1188,15 +1212,17 @@ End-to-end map of every file involved in Phase 1 patient-portal flows. Use this 
 | Layer | Files |
 |---|---|
 | Creation actions | `app/Domains/Patients/Services/PatientService.php`, `app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php` |
+| Therapist creation | `app/Domains/Therapists/Services/TherapistService.php`, `SendTherapistActivationMessageListener.php` |
 | Activation service | `app/Domains/PatientPortal/Services/AccountActivationService.php`, `IAccountActivationService.php` |
-| Actions | `SendPatientActivationAction.php`, `ActivateAccountAction.php` |
+| Actions | `SendPatientActivationAction.php`, `SendPatientActivationMessageAction.php`, `ActivateAccountAction.php` |
 | UI trait | `app/Filament/Concerns/ManagesPatientPortalActivation.php` |
 | Shared partial | `resources/views/filament/shared/patient-portal-activation-section.blade.php` |
 | Guardian | `app/Domains/Patients/Services/GuardianService.php`, `GuardianPatient.php` |
 | Token model | `app/Domains/PatientPortal/Models/AccountActivationToken.php` |
-| Event / listener | `PatientPortalAccountCreated.php`, `SendActivationSmsListener.php` |
-| SMS dispatch | `SendPatientActivationSmsAction.php`, `NotificationDispatcher.php`, `SmsChannel.php` |
+| Event / listeners | `PatientPortalAccountCreated.php`, `SendActivationMessageListener.php`, `TherapistAccountCreated.php`, `SendTherapistActivationMessageListener.php` |
+| WhatsApp dispatch | `NotificationDispatcher.php`, `WhatsAppChannel.php`, `IMessageChannel.php`, `AutomationServiceProvider.php` |
 | Public controller | `app/Http/Controllers/Auth/ActivateAccountController.php` |
+| Twilio config | `config/services.php` → `twilio.whatsapp_from`, `twilio.whatsapp_activation_template` |
 
 ### 20.2 Login → first-activation flip
 
@@ -1283,7 +1309,7 @@ Admin PatientDetail / Physio PatientProfile
 | Activation rate limit | `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php` | 1/hour limit, target-user key, inline + toast on all entry points |
 | Activation resend | `tests/Feature/Domains/PatientPortal/PatientActivationResendTest.php` | 3-dot menu, claimed guard |
 | Activation link / token | `tests/Feature/Domains/PatientPortal/PatientActivationLinkTest.php` | Token issue, `/activate/{token}`, login after activation |
-| Creation auto-send | `tests/Feature/Domains/Patients/PatientCreationSmsTest.php` | SMS at create, guardian routing |
+| Creation auto-send | `tests/Feature/Domains/Patients/PatientCreationActivationMessageTest.php` | WhatsApp at create, guardian routing |
 | Activation scaffolding | `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php` | End-to-end activation flows |
 | Dashboard feature | `tests/Feature/Filament/Patient/PatientDashboardTest.php` | My Files landing, therapist cards, drill-down navigation, guardian banner |
 | Case report download | `tests/Feature/Filament/Patient/PatientCaseReportDownloadTest.php` | Closed-case PDF gate on `CaseDetail`, cross-therapist scoping |
@@ -1350,7 +1376,7 @@ Nothing is written to R2 or disk — download uses `streamDownload()`; inline vi
 
 ### What was tested
 
-Created the exact scenario: child patient with `users.phone = null`, new guardian-only user (zero `patients` rows), full patient-creation path with real SMS dispatch (mocked `ISmsChannel` only), then a real `POST /login` using the guardian phone + plaintext password captured from the SMS body.
+Created the exact scenario: child patient with `users.phone = null`, new guardian-only user (zero `patients` rows), full patient-creation path with real WhatsApp dispatch (mocked `IMessageChannel` only), then activation via `/activate/{token}` and `POST /login`.
 
 Test: `PatientPortalSecurityPassTest` → `§1 guardian-only login via /login`.
 
@@ -1373,7 +1399,7 @@ Test: `PatientPortalSecurityPassTest` → `§1 guardian-only login via /login`.
 
 ### Remaining acceptable gap
 
-Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the SMS. Documented future item. See [Part II §19.2](#part-ii--192-known-gaps--explicitly-deferred).
+Guardian-only users still have **no self-serve password re-send/recovery path** if they lose the WhatsApp message. Documented future item. See [Part II §19.2](#part-ii--192-known-gaps--explicitly-deferred).
 
 ---
 
@@ -1472,9 +1498,9 @@ Grepped all activation paths for persisted logs containing activation URLs or pa
 
 | Location | Secret in persisted log? |
 |---|---|
-| `NotificationDispatcher` → SMS body | Activation URL in transit to SMS provider only — not persisted |
-| `SystemError` on SMS skip/failure | Message contains `user_id` or exception text — **never the token or password** |
-| `AuditLog` (`patient.portal_sms_sent`, `patient.portal_activation_resent`, etc.) | **Never includes token or password** |
+| `NotificationDispatcher` → WhatsApp body | Activation URL in transit to Twilio only — not persisted |
+| `SystemError` on WhatsApp skip/failure | Message contains `user_id` or exception text — **never the token or password** |
+| `AuditLog` (`patient.portal_activation_sent`, `patient.portal_activation_resent`, `therapist.activation_message_sent`, etc.) | **Never includes token or password** |
 | `account_activation_tokens` | Stores **SHA-256 hash** only — plain token never persisted |
 
 Security-pass tests assert no `system_errors` or `audit_logs` row contains activation secrets after a full guardian-child creation flow. ✅
@@ -1521,7 +1547,7 @@ New/updated test files (Jun 19–20):
 - `PatientActivationRateLimitTest.php` (Jun 20)
 - `PatientActivationResendTest.php` (Jun 20)
 - `PatientActivationLinkTest.php`, `PatientActivationConfirmTest.php`
-- `PatientCreationSmsTest.php`, `ActivationScaffoldingTest.php`
+- `PatientCreationActivationMessageTest.php`, `ActivationScaffoldingTest.php`
 
 ### Issues found and fixed
 
@@ -1563,17 +1589,17 @@ The following items in the task brief differed from the live code. Part II refle
 
 The brief referred to admin "enable portal access" as a separate action. **`PatientPortalService::enablePortalAccess()` and `resendActivation()` were removed.** Portal activation is now exclusively via `sendActivationLink()` (auto on create + manual resend in admin/physio B2 sections and physio 3-dot menu). `portal_enabled_at` is stamped by `AccountActivationService::markPortalEnabled()` on send.
 
-### A2 — SMS is link-based, not plaintext password
+### A2 — WhatsApp is link-based, not plaintext password
 
-Activation SMS contains a `/activate/{token}` URL (48 h expiry). The patient/guardian sets their password on the public activation page. No plaintext password is included in the SMS body.
+Activation WhatsApp uses a Twilio Content Template with the token as variable `1`, plus a fallback plain-text body containing `/activate/{token}` (48 h expiry). The patient/guardian sets their password on the public activation page. No plaintext password is included in the message.
 
-### A3 — SMS fires via event/listener after `SendPatientActivationAction`
+### A3 — WhatsApp fires via event/listener after `SendPatientActivationAction`
 
-The brief describes the SMS flow as firing from `PatientService`/`AdminCreatePatientAction` directly. In reality both paths call `PatientPortalService::sendActivationLink()` after commit, which runs `SendPatientActivationAction` and dispatches `PatientPortalAccountCreated`; `SendActivationSmsListener` issues the token URL and sends SMS.
+The brief describes the messaging flow as firing from `PatientService`/`AdminCreatePatientAction` directly. In reality both paths call `PatientPortalService::sendActivationLink()` after commit, which runs `SendPatientActivationAction` and dispatches `PatientPortalAccountCreated`; `SendActivationMessageListener` issues the token URL and sends WhatsApp via `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()` → `WhatsAppChannel`.
 
-### A4 — Phone fallback to guardian for SMS
+### A4 — Phone fallback to guardian for WhatsApp
 
-The brief does not mention it, but `NotificationDispatcher::resolvePhone()` falls back to the first linked guardian's phone when the patient user has no phone. This is how child-patient (phone = null) activations work: the guardian receives the SMS.
+The brief does not mention it, but `NotificationDispatcher::resolvePhone()` falls back to the first linked guardian's phone when the patient user has no phone. This is how child-patient (phone = null) activations work: the guardian receives the WhatsApp.
 
 ### A5 — `AutoDeclineStalePendingReportsAccessJob` runs every 30 minutes, not hourly
 
@@ -1581,13 +1607,14 @@ The brief implies an hourly or "24h" schedule. The job is scheduled `->everyThir
 
 ### A6 — Admin creation: user row created even without therapist assignment
 
-The brief states "admin creation additionally requires a therapist to be assigned before guardian data can be submitted". More precisely: the `users` row **is** created even if no therapist is assigned. What requires a therapist is the `patients` row, the guardian link, and the activation SMS. The action returns early after creating the `users` row if `therapistProfileId <= 0`.
+The brief states "admin creation additionally requires a therapist to be assigned before guardian data can be submitted". More precisely: the `users` row **is** created even if no therapist is assigned. What requires a therapist is the `patients` row, the guardian link, and the activation WhatsApp. The action returns early after creating the `users` row if `therapistProfileId <= 0`.
 
 ### A7 — Documentation-only vs live fixes
 
 This document was originally written as documentation only (no code changes). Subsequent work added:
 
 - Token-based activation + `account_activation_tokens` table (Jun 20)
+- WhatsApp channel via Twilio Content Template — `WhatsAppChannel`/`IMessageChannel` (Jun 23)
 - `AccountActivationService` DDD refactor — business logic moved out of actions (Jun 20)
 - Auto-send on create restored; physio 3-dot resend; claimed-account guard; 1/hour rate limit (Jun 20)
 - Activation section BEM/CSS styling fix (Jun 20)

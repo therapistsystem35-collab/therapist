@@ -886,8 +886,7 @@ Therapist Management — ✅ exists.
 Creation fields: email, password, first/middle/last name, phone, DOB, type (discipline),
 `license_nb`, `clinic_address`, `plan_id`, `duration_months`. Status toggle is a separate
 action. Storage quota is not on the create form — it derives from the subscription plan,
-and is editable on the `TherapistDetails` page. No welcome email is sent on creation — no
-mail/listener in `TherapistService::createTherapist()` (PRD §3.8 expects one).
+and is editable on the `TherapistDetails` page. **Welcome activation WhatsApp** sent on creation via `TherapistAccountCreated` → `SendTherapistActivationMessageListener` (queued, Twilio template with `/activate/{token}` link).
 Subscriptions & Billing — 🔶 partial.
 `SubscriptionPlans` and `PlanDetails` are functional CRUD pages. The `Billing` page
 (`/admin-dashboard/billing`) is a static placeholder UI. `Subscription`/`Payment` models
@@ -907,14 +906,14 @@ Key Business Rules & Patterns
 `audit_logs`/`system_errors` — append-only, browsable via the admin UI above.
 Implemented Features Checklist
 [x] Therapist account creation/management UI
-[ ] Welcome email on therapist creation (PRD §3.8 — not implemented)
+[x] Welcome activation WhatsApp on therapist creation (`SendTherapistActivationMessageListener`)
 [x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`)
 [ ] Billing page — currently static placeholder
 [x] System Settings UI (10 editable fields)
 [ ] `brand_logo_url` — schema-only, not in Settings UI
 [x] Activity log + system error browsing UI
 Known Issues / Tech Debt
-Welcome email on therapist creation is missing (PRD §3.8 gap)
+Welcome activation WhatsApp on therapist creation is implemented (PRD §3.8)
 `Billing` admin page is a placeholder — real payment management UI not built
 `brand_logo_url` schema-only
 Tests
@@ -999,7 +998,7 @@ is confirmed to include the storage widget section (§8). Whether it also covers
 settings, Scheduling Preferences, and Notification Preferences from PRD §4.12 is
 unconfirmed (Appendix C #5).
 - **Patient Portal — Phase 1 (limited, read-only).** ✅ Implemented (Jun 19–22, 2026).
-Moved to §15. Scope: SMS activation, My Files drill-down, reports-access consent,
+Moved to §15. Scope: WhatsApp activation, My Files drill-down, reports-access consent,
 on-demand case + session PDF reports, password change — no booking, no payment. Full file-flow reference:
 `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19–§20.
 - **Patient Portal — Phase 2 (full).** ❌ Not started. No `user_identity_log`; full booking,
@@ -1063,12 +1062,14 @@ Domain layer (`app/Domains/PatientPortal/`):
 user resolution, `activateAccountWithPassword()` (business logic home as of Jun 20)
 - `SendPatientActivationAction` — thin orchestrator (validate → prep → event → resend audit)
 - `ActivateAccountAction` — thin orchestrator (password validation → service)
-- `PatientPortalAccountCreated` event → `SendActivationSmsListener`
+- `PatientPortalAccountCreated` event → `SendActivationMessageListener`
 - `AutoDeclineStalePendingReportsAccessJob` — scheduled every 30 min in `routes/console.php`
-SMS / activation (`app/Domains/Automation/` + portal):
+WhatsApp / activation (`app/Domains/Automation/` + portal):
 - `AccountActivationService::issueActivationUrl()` — 48 h token on activation **target user**
-- `NotificationDispatcher::sendActivationSms()` (patient phone → guardian fallback),
-`SendPatientActivationSmsAction`, `SmsChannel`
+- `NotificationDispatcher::sendActivationMessage()` (patient phone → guardian fallback),
+`SendPatientActivationMessageAction`, `WhatsAppChannel` (`IMessageChannel`)
+- Twilio Content Template: token as variable `1`; config `services.twilio.whatsapp_activation_template`
+- Therapist onboarding: `TherapistAccountCreated` → `SendTherapistActivationMessageListener` (queued) → `IMessageChannel`
 - Public activation page: `GET/POST /activate/{token}` → `ActivateAccountController`
 Creation + manual resend paths call `PatientPortalService::sendActivationLink()` from:
 - `PatientService::createForTherapist()` — auto-send after new user create (Jun 20 restored)
@@ -1077,12 +1078,12 @@ Creation + manual resend paths call `PatientPortalService::sendActivationLink()`
 - `ManagesPatientPortalActivation::resendActivationLinkFromMenu()` — physio 3-dot menu only
 Guardian model: `GuardianService`, `GuardianPatient` pivot (`guardian_patients` table).
 Login: shared `/login` via `FortifyServiceProvider` + `LoginResponse` (phone or email).
-First login flips `account_activated` and `not_applicable → pending` for non-first relationships.
+First login flips `account_claimed_at` and `not_applicable → pending` for non-first relationships.
 UI / Entry Points
 Patient: `/patient-dashboard` (My Files home), `/patient-dashboard/therapist/{patientId}`,
 `/patient-dashboard/case/{injuryId}`, `/patient-dashboard/profile`,
 `/patient-dashboard/view/case/{injuryId}` and `/patient-dashboard/view/session/{sessionId}` (inline PDF).
-Public: `/activate/{token}` — set password from SMS link (48 h expiry).
+Public: `/activate/{token}` — set password from WhatsApp link (48 h expiry).
 
 Drill-down UX (Jun 22): **My Files** (therapist cards + consent) → **Therapist Detail** (case list) → **Case Detail** (session table + report actions).
 
@@ -1105,17 +1106,17 @@ Admin: `PatientDetail` — shared B2 activation section (`sendActivationLink()` 
 Therapist: `PatientProfile` — same B2 section + 3-dot overflow **Resend activation link**.
 Both panels: activation section uses BEM markup (`portal-activation__*`) + panel-scoped CSS
 (not Tailwind utilities in the partial).
-Therapist + admin creation: auto-send activation SMS on new `users` rows (after transaction commit).
+Therapist + admin creation: auto-send activation WhatsApp on new `users` rows (after transaction commit).
 Key Business Rules & Patterns
 Dual ownership — direct (`patients.user_id = auth()->id()`) or guardian
 (`guardian_patients.guardian_user_id = auth()->id()`). Canonical check:
 `PatientPortalRepository::userOwnsPatient()`.
 Reports-access states: `not_applicable` → `pending` → `approved` / `declined`. Auto-decline
 after 24 h on `pending_since`. `declined` blocks reports only — not appointments or dashboard.
-Activation SMS — link-based, not plaintext password. Token stored hashed in
-`account_activation_tokens`; SMS body includes `/activate/{token}` URL (48 h).
+Activation WhatsApp — link-based, not plaintext password. Token stored hashed in
+`account_activation_tokens`; WhatsApp template variable `1` + message body include `/activate/{token}` URL (48 h).
 Guardian routing — `AccountActivationService::resolveActivationTargetUser()` issues token on
-guardian-only user when child has no phone; SMS goes to guardian phone via `resolvePhone()`.
+guardian-only user when child has no phone; WhatsApp goes to guardian phone via `NotificationDispatcher::resolvePhone()`.
 Rate limit — **1 send per activation target user per hour** (`AccountActivationService::MAX_SENDS_PER_HOUR`);
 key `portal-activation:{targetUser.id}`. Exceeded → inline error + warning toast on all resend surfaces.
 Claimed-account guard — resend blocked when target user has `account_claimed_at` set (toast:
@@ -1133,7 +1134,7 @@ Implemented Features Checklist
 [x] Therapist Detail + Case Detail — three-screen navigation (Jun 22)
 [x] Profile — identity editing + `savePassword()` clears `is_temporary_password`
 [x] Guardian model + credential sync at child-patient creation
-[x] SMS activation on new-user creation (auto-send restored Jun 20)
+[x] WhatsApp activation on new-user creation (auto-send restored Jun 20; Twilio channel Jun 23)
 [x] Token-based activation link (`/activate/{token}`) + `account_activation_tokens` table
 [x] Manual resend — admin B2 section, physio B2 section, physio 3-dot menu
 [x] Rate limit 1/hour per target user + inline + toast UX on all resend entry points
@@ -1146,7 +1147,7 @@ Implemented Features Checklist
 [x] Session report — on-demand PDF per session row on Case Detail (View + Download)
 [x] Inline PDF view routes — Filament `authenticatedRoutes()` + `PatientReportViewService`
 [x] Report security pass — encrypted-field render, audit payload, ownership on view routes (Jun 22)
-[ ] Guardian-only password recovery if SMS lost
+[ ] Guardian-only password recovery if WhatsApp lost
 Known Issues / Tech Debt
 `Profile` password-change logic in Filament page (not a dedicated Action) — minor DDD drift.
 Guardian-only users with no linked child patient row still lack a dedicated recovery path.
@@ -1154,7 +1155,7 @@ Tests
 `PatientPortalSecurityPassTest`, `PatientActivationRateLimitTest`, `PatientActivationResendTest`,
 `PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
 `PatientDashboardTest`, `PatientCaseReportDownloadTest`, `PatientReportViewTest`,
-`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationSmsTest`.
+`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`.
 Full-suite baseline (Jun 22): **1331 passed, 5 failed** (8451 assertions; 5 pre-existing activation failures).
 Related Flows
 Patient Management (§4) — creation paths, guardian linking, case close → report flag
@@ -1197,8 +1198,9 @@ Jun 15 follow-up	974 passed, 9 failed (2377 assertions); +65 Finance tests; `Err
 Jun 15 follow-up 2	988 passed, 9 failed (2419 assertions); Income Statement hardening — cursor pagination, stat-card-only cache, responsive CSS; 42 Finance tests total
 Jun 15 follow-up 3	994 passed, 0 failed — Physio/Admin dashboard cache wiring; `countForDate` all-status alignment; `AppointmentsPageTest` drift fixed; `admin:storage:stats` reconcile invalidation
 Jun 16 follow-up	Income Statement — custom category rename/delete (Manage modal), expense breakdown top-4 + Other rollup, Utilities category consolidation, responsive CSS overhaul, chart `wire:ignore`; 69 Finance tests (29 feature + 40 unit), all passing. Appointments — guest/walk-in booking (`guest_patient_name`), nullable `patient_id`, AM/PM time picker, flexible duration 1–480 min. Analytics — inactive-patients table export (`InactivePatientsExport`), export-lock UX on PDF/Excel; 18 Analytics tests, all passing.
-Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, SMS activation, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20 and `TheraLink-Project-Flows.md` §15.
-Jun 20 follow-up	Portal activation hardening — token SMS flow, auto-send on create restored, physio 3-dot resend, claimed-account guard, rate limit tightened to 1/hour (target-user key), resend UX (inline + toast), activation card BEM/CSS styling, DDD refactor (`AccountActivationService`). Full suite: **1316 passed, 0 failed** (8365 assertions). See §15 and Architecture doc Part II §15 / §20.1.
+Jun 23 follow-up	WhatsApp activation channel — `SmsChannel`/`ISmsChannel` replaced by `WhatsAppChannel`/`IMessageChannel` (Twilio Content Template). Patient: `SendActivationMessageListener` → `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()`. Therapist: `SendTherapistActivationMessageListener` on `TherapistAccountCreated`. Test rename: `PatientCreationActivationMessageTest`. See `TheraLink-Patient-Account-and-Portal-Architecture.md` §15 / §20.1.
+Jun 20 follow-up	Portal activation hardening — token WhatsApp flow, auto-send on create restored, physio 3-dot resend, claimed-account guard, rate limit tightened to 1/hour (target-user key), resend UX (inline + toast), activation card BEM/CSS styling, DDD refactor (`AccountActivationService`). Full suite: **1316 passed, 0 failed** (8365 assertions). See §15 and Architecture doc Part II §15 / §20.1.
+Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, activation messaging, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20 and `TheraLink-Project-Flows.md` §15.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 23, 2026
+> **Last Updated:** Jun 24, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL
 
@@ -37,7 +37,7 @@
 |---|---|
 | `AccountActivationToken` | `app/Domains/PatientPortal/Models/AccountActivationToken.php` |
 
-> Portal activation tokens: SHA-256 hash stored in `account_activation_tokens`; plain token only in SMS URL. Target user resolved via `AccountActivationService::resolveActivationTargetUser()` (patient or guardian-only user).
+> Portal activation tokens: SHA-256 hash stored in `account_activation_tokens`; plain token only in WhatsApp template variable and `/activate/{token}` URL. Target user resolved via `AccountActivationService::resolveActivationTargetUser()` (patient or guardian-only user). Delivery via `WhatsAppChannel` (Twilio Content Template).
 
 ### Patients Domain
 | Model | Path |

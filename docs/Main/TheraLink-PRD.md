@@ -26,7 +26,7 @@ TheraLink is a web-based clinic management system designed specifically for Leba
 
 The system is built for a multi-therapist environment and supports multiple therapy disciplines. However, **Phase 1 focuses exclusively on physiotherapy**, with subsequent phases extending to nutrition, psychology, occupational therapy, and speech-language pathology.
 
-> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy, plus a limited, read-only patient portal (SMS activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change). Full patient-facing features — online booking, online payment, messaging, mobile app — remain Phase 2.
+> **Phase 1 deliverable:** A fully operational therapist management system for physiotherapy, plus a limited, read-only patient portal (WhatsApp activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change). Full patient-facing features — online booking, online payment, messaging, mobile app — remain Phase 2.
 
 ### 1.1 Problem Statement
 
@@ -86,7 +86,7 @@ The Therapist is the primary user of the system. They operate within their own s
 
 Patients are created by therapists as part of clinical record-keeping.
 
-**Phase 1 — limited account (read-only).** A therapist can enable portal access for a patient (SMS activation link). The patient logs in at `/patient-dashboard` and can:
+**Phase 1 — limited account (read-only).** A therapist can enable portal access for a patient (WhatsApp activation link). The patient logs in at `/patient-dashboard` and can:
 
 - Browse **My Files** — therapist relationship cards with reports-access consent (approve / decline within 24 hours).
 - Drill down **My Files → Therapist Detail → Case Detail** once access is approved for that therapist.
@@ -192,10 +192,10 @@ Logs are immutable and cannot be deleted by any user, including the admin.
 
 ### 3.8 Notifications
 
-- Welcome email sent automatically when a new therapist account is created.
-- Subscription expiry warning emails (e.g. 7 days before expiry).
-- Storage limit warning alerts sent to therapist.
-- Account suspension or reactivation notifications.
+- **Welcome activation message** sent automatically via WhatsApp when a new therapist account is created (`TherapistAccountCreated` → `SendTherapistActivationMessageListener` → Twilio WhatsApp template with `/activate/{token}` link).
+- Subscription expiry warning emails (e.g. 7 days before expiry) — planned, not wired.
+- Storage limit warning alerts sent to therapist — planned, not wired.
+- Account suspension or reactivation notifications — planned, not wired.
 
 ### 3.9 System Settings
 
@@ -516,6 +516,8 @@ Reports are rendered on demand with DomPDF — **nothing is written to R2 or dis
 
 **Case report trigger:** when a therapist closes a case (`CloseCaseAction` or status dropdown), `InjuryRepository` sets `report_generated_at` on the **first** close only. Reopening hides the portal report until the case is closed again; the timestamp is not cleared.
 
+**Activation messaging:** WhatsApp via Twilio (`WhatsAppChannel`). Patient creation and manual resend call `SendPatientActivationAction` → `PatientPortalAccountCreated` → `SendActivationMessageListener` → `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()`. Guardian phone fallback when patient has no phone. Rate limit: 1 send per activation target user per hour.
+
 **Render actions:** `RenderPatientCaseReportAction`, `RenderPatientSessionReportAction` → Blade views under `resources/views/exports/patient-*-report.blade.php`.
 
 **Inline view authorization:** `PatientReportViewService` (registered GET routes in `PatientPanelProvider::authenticatedRoutes()`).
@@ -622,9 +624,27 @@ $this->app->bind(IInjuryService::class, InjuryService::class);
 
 TheraLink uses Laravel's built-in task scheduler and queue system to run background automations without manual intervention.
 
+### 6.1 Activation messaging (WhatsApp via Twilio)
+
+All portal and therapist onboarding activation messages use a single channel abstraction:
+
+| Layer | Class | Role |
+|---|---|---|
+| Channel interface | `IMessageChannel` | Contract for outbound messages |
+| Live channel | `WhatsAppChannel` | Twilio WhatsApp API — `contentSid` + `contentVariables` (`1` = activation token) |
+| Patient dispatch | `NotificationDispatcher::sendActivationMessage()` | Resolves phone (patient → guardian fallback), builds body, sends via channel |
+| Patient action | `SendPatientActivationMessageAction` | Thin wrapper called by `SendActivationMessageListener` |
+| Patient orchestrator | `SendPatientActivationAction` | Validates phone, rate limit, dispatches `PatientPortalAccountCreated` |
+| Patient listener | `SendActivationMessageListener` | Issues token URL, sends WhatsApp, audit `patient.portal_activation_sent` |
+| Therapist listener | `SendTherapistActivationMessageListener` (`ShouldQueue`) | Issues token URL, sends WhatsApp directly via `IMessageChannel`, audit `therapist.activation_message_sent` |
+
+Config: `config/services.php` → `twilio.whatsapp_from`, `twilio.whatsapp_activation_template` (Twilio Content Template SID).
+
+Token flow unchanged: hashed in `account_activation_tokens`, plain token only in WhatsApp template variable and `/activate/{token}` URL (48 h expiry).
+
 | Automation | Trigger | Action |
 |---|---|---|
-| Appointment Reminder | 24 hours before appointment | Send email/SMS to patient (Phase 2) |
+| Appointment Reminder | 24 hours before appointment | Send email/WhatsApp to patient (Phase 2) |
 | No-show Detection | 1 hour after appointment time (if not marked complete) | Auto-set status to "No-show" |
 | Subscription Expiry Warning | 7 days and 1 day before expiry | Email therapist and admin |
 | Storage Alert | Usage exceeds 80% and 95% | Email therapist and admin |
@@ -640,7 +660,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 - Admin panel: therapist management, exercises, billing, logs, settings.
 - Therapist panel: patients, cases, sessions, medications, appointments.
 - Physiotherapy discipline only.
-- Limited, read-only patient portal: SMS activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change. (**Implemented** Jun 19–22, 2026 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19–§20, `TheraLink-Project-Flows.md` §15.)
+- Limited, read-only patient portal: WhatsApp activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change. (**Implemented** Jun 19–22, 2026; WhatsApp channel wired Jun 23 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §15 / §20, `TheraLink-Project-Flows.md` §15.)
 
 ### Phase 2 — Patient Accounts (Web + Mobile) *(Planned)*
 
@@ -673,7 +693,7 @@ TheraLink uses Laravel's built-in task scheduler and queue system to run backgro
 | Task 6 | Session creation inside a case | 🔲 Pending |
 | Task 7 | Medical History folder | 🔲 Pending |
 | Task 8 | Template Forms (custom clinical forms) | 🔲 Future |
-| Task 9 | Patient limited portal — My Files, consent, case + session PDF reports (Phase 1) | ✅ Implemented (Jun 19–22); activation Jun 20, PDF reports Jun 22 — see Architecture doc |
+| Task 9 | Patient limited portal — My Files, consent, case + session PDF reports (Phase 1) | ✅ Implemented (Jun 19–22); WhatsApp activation Jun 23 — see Architecture doc |
 
 ---
 
