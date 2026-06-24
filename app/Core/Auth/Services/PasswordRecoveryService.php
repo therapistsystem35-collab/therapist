@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Contracts\IPasswordRecoveryService;
-use App\Core\Auth\Exceptions\PasswordResetNoEmailException;
+use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,9 +26,11 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     public const int OTP_RATE_LIMIT_WINDOW = 3600;
 
-    public const int OTP_EXPIRY_MINSUTES = 10;
+    public const int OTP_EXPIRY_MINUTES = 10;
 
     public const int OTP_MAX_ATTEMPTS = 5;
+
+    public const string RATE_LIMIT_MESSAGE = 'Too many requests. Please wait before trying again.';
 
     private const string PHONE_PATTERN = '/^\+?[\d\s\-]{7,20}$/';
 
@@ -57,22 +61,26 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         /** @var User|null $user */
         $user = User::query()->find($userId);
 
-        if ($user === null || $user->otp_code === null) {
-            throw new PasswordResetOtpException('Invalid code.');
+        if ($user === null) {
+            throw new PasswordResetOtpException('Invalid request.');
         }
 
-        $user->otp_attempts = ((int) $user->otp_attempts) + 1;
-
-        if ($user->otp_attempts >= self::OTP_MAX_ATTEMPTS) {
-            $this->clearOtpFields($user);
-
-            throw new PasswordResetOtpException('Too many attempts. Request a new code.');
+        if ($user->otp_code === null || $user->otp_expires_at === null) {
+            throw new PasswordResetOtpException('No active reset request. Please start again.');
         }
 
         if ($this->otpIsExpired($user->otp_expires_at)) {
             $this->clearOtpFields($user);
 
-            throw new PasswordResetOtpException('Code expired.');
+            throw new PasswordResetOtpException('Code expired. Please request a new one.');
+        }
+
+        $user->otp_attempts = ((int) $user->otp_attempts) + 1;
+
+        if ($user->otp_attempts > self::OTP_MAX_ATTEMPTS) {
+            $this->clearOtpFields($user);
+
+            throw new PasswordResetOtpException('Too many attempts. Please request a new code.');
         }
 
         if (! Hash::check($otp, (string) $user->otp_code)) {
@@ -91,7 +99,7 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         $rateLimitKey = 'password-reset-otp:'.$user->id;
 
         if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_OTP_SENDS_PER_HOUR)) {
-            throw new PasswordResetRateLimitException('Please wait before requesting another code.');
+            throw new PasswordResetRateLimitException(self::RATE_LIMIT_MESSAGE);
         }
 
         RateLimiter::hit($rateLimitKey, self::OTP_RATE_LIMIT_WINDOW);
@@ -107,28 +115,37 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
         $phone = trim((string) ($user->phone ?? ''));
 
-        if ($phone === '') {
+        if ($phone === '' || ! $user->canRequestPasswordReset()) {
             return true;
         }
 
         $this->assertOtpSendAllowed($user);
 
         $plainOtp = (string) random_int(100000, 999999);
+        $rateLimitKey = 'password-reset-otp:'.$user->id;
 
-        DB::transaction(function () use ($user, $plainOtp, $phone): void {
-            $user->forceFill([
-                'otp_code' => Hash::make($plainOtp),
-                'otp_expires_at' => now()->addMinutes(self::OTP_EXPIRY_MINSUTES),
-                'otp_attempts' => 0,
-            ])->save();
+        try {
+            DB::transaction(function () use ($user, $plainOtp, $phone): void {
+                $user->forceFill([
+                    'otp_code' => Hash::make($plainOtp),
+                    'otp_expires_at' => now()->addMinutes(self::OTP_EXPIRY_MINUTES),
+                    'otp_attempts' => 0,
+                ])->save();
 
-            $this->channel->send(new MessageData(
-                to: 'whatsapp:'.$phone,
-                body: '',
-                variables: ['1' => $plainOtp],
-                contentSid: (string) config('services.twilio.whatsapp_otp_template'),
-            ));
-        });
+                $this->channel->send(new MessageData(
+                    to: 'whatsapp:'.$phone,
+                    body: '',
+                    variables: ['1' => $plainOtp],
+                    contentSid: (string) config('services.twilio.whatsapp_otp_template'),
+                ));
+            });
+        } catch (MessageDeliveryException) {
+            RateLimiter::clear($rateLimitKey);
+
+            throw new PasswordResetDeliveryException(
+                'We could not deliver your verification code right now. Please try again later or use your email address.',
+            );
+        }
 
         session(['password_reset_user_id' => $user->id]);
 
@@ -145,10 +162,28 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         }
 
         if (trim((string) ($user->email ?? '')) === '') {
-            throw new PasswordResetNoEmailException('No account linked to this email. Try your phone number.');
+            throw new PasswordResetOtpException('No email linked to this account. Try your phone number.');
         }
 
-        Password::broker(config('fortify.passwords'))->sendResetLink(['email' => $user->email]);
+        if (! $user->canRequestPasswordReset()) {
+            return true;
+        }
+
+        $this->assertOtpSendAllowed($user);
+
+        $plainOtp = (string) random_int(100000, 999999);
+
+        DB::transaction(function () use ($user, $plainOtp): void {
+            $user->forceFill([
+                'otp_code' => Hash::make($plainOtp),
+                'otp_expires_at' => now()->addMinutes(self::OTP_EXPIRY_MINUTES),
+                'otp_attempts' => 0,
+            ])->save();
+
+            $user->notify(new ResetPasswordNotification($plainOtp));
+        });
+
+        session(['password_reset_user_id' => $user->id]);
 
         return true;
     }

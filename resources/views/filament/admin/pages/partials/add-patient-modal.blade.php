@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add patient"
-    subtitle="Fill in at least 2 fields to search. Assign a therapist optionally. If no match is found, the entered data will be used to create a new patient."
+    subtitle="Fill in at least 2 fields to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
     alpine-show="createModalOpen"
     wire-reset-method="resetAddModal"
     dialog-id="admin-ap"
@@ -245,7 +245,7 @@
 
     <div class="tm-divider"></div>
     <div class="tm-section">
-        <p class="tm-section__title">Assign to therapist <span class="tm-hint">(optional)</span></p>
+        <p class="tm-section__title">Assign to therapist <span class="tm-required">*</span></p>
         <div class="tm-field tm-field--full">
             <label for="admin-ap-therapist" class="tm-label">Therapist</label>
             <input
@@ -253,9 +253,12 @@
                 type="search"
                 wire:model.live.debounce.300ms="addTherapistSearch"
                 placeholder="Search therapist by name, phone or email..."
-                class="tm-input"
+                class="tm-input @error('addTherapistProfileId') is-invalid @enderror"
                 autocomplete="off"
             />
+            @error('addTherapistProfileId')
+                <span class="tm-error">{{ $message }}</span>
+            @enderror
             @if (count($addTherapistSuggestions) > 0)
                 <ul style="margin:0.5rem 0 0; padding:0; list-style:none; border:1px solid #e5e7eb; border-radius:8px; overflow:hidden;">
                     @foreach ($addTherapistSuggestions as $suggestion)

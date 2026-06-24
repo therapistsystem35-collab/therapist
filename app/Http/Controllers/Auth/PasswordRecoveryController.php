@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Core\Auth\Actions\InitiatePasswordRecoveryAction;
 use App\Core\Auth\Actions\VerifyPasswordResetOtpAction;
-use App\Core\Auth\Exceptions\PasswordResetNoEmailException;
+use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Core\Auth\Responses\LoginResponse;
@@ -19,7 +19,7 @@ use Illuminate\View\View;
 
 final class PasswordRecoveryController extends Controller
 {
-    private const string PHONE_PATTERN = '/^\+?[\d\s\-]{7,20}$/';
+    private const string GENERIC_STATUS = 'If an account exists, a code has been sent.';
 
     public function showForgotForm(Request $request): View|RedirectResponse
     {
@@ -29,7 +29,7 @@ final class PasswordRecoveryController extends Controller
             return redirect($path ?? '/login');
         }
 
-        return view('livewire.auth.forgot-password');
+        return view('auth.forgot-password');
     }
 
     public function sendRecovery(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse
@@ -39,27 +39,32 @@ final class PasswordRecoveryController extends Controller
         ]);
 
         $input = trim((string) $validated['input']);
-        $isPhone = (bool) preg_match(self::PHONE_PATTERN, $input);
 
         try {
             $action->execute($input);
-        } catch (PasswordResetNoEmailException) {
-            return back()
-                ->withInput(['input' => $input])
-                ->withErrors(['input' => 'No account linked to this email. Try your phone number.']);
         } catch (PasswordResetRateLimitException) {
             return back()
                 ->withInput(['input' => $input])
-                ->withErrors(['input' => 'Please wait before requesting another code.']);
+                ->with('error', 'Please wait before requesting another code.');
+        } catch (PasswordResetOtpException $exception) {
+            return back()
+                ->withInput(['input' => $input])
+                ->with('error', $exception->getMessage());
+        } catch (PasswordResetDeliveryException $exception) {
+            return back()
+                ->withInput(['input' => $input])
+                ->withErrors(['input' => $exception->getMessage()]);
         }
 
-        if ($isPhone && $request->session()->has('password_reset_user_id')) {
-            return redirect()->route('password.otp.show');
+        if ($request->session()->has('password_reset_user_id')) {
+            return redirect()
+                ->route('password.otp.show')
+                ->with('status', self::GENERIC_STATUS);
         }
 
         return back()
             ->withInput(['input' => $input])
-            ->with('status', __('If an account exists, recovery instructions will be sent shortly.'));
+            ->with('status', self::GENERIC_STATUS);
     }
 
     public function showOtpForm(Request $request): View|RedirectResponse
@@ -68,13 +73,13 @@ final class PasswordRecoveryController extends Controller
             return redirect()->route('password'.'.'.'request');
         }
 
-        return view('livewire.auth.verify-reset-otp');
+        return view('auth.verify-reset-otp');
     }
 
     public function verifyOtp(Request $request, VerifyPasswordResetOtpAction $action): RedirectResponse
     {
         $validated = $request->validate([
-            'otp' => ['required', 'digits:6'],
+            'otp' => ['required', 'string', 'digits:6'],
         ]);
 
         $userId = $request->session()->get('password_reset_user_id');
@@ -86,13 +91,16 @@ final class PasswordRecoveryController extends Controller
         try {
             $token = $action->execute((int) $userId, (string) $validated['otp']);
         } catch (PasswordResetOtpException $exception) {
-            return back()->withErrors(['otp' => $exception->getMessage()]);
+            return back()->with('error', $exception->getMessage());
         }
 
         $request->session()->forget('password_reset_user_id');
 
-        $email = (string) (User::query()->find((int) $userId)->email ?? '');
+        $email = (string) (User::query()->find((int) $userId)?->email ?? '');
 
-        return redirect('/reset-password/'.$token.'?email='.urlencode($email));
+        return redirect()->route('password'.'.'.'reset', [
+            'token' => $token,
+            'email' => $email,
+        ]);
     }
 }

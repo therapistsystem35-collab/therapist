@@ -1,37 +1,69 @@
-<x-layouts.auth>
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Forgot password')" :description="__('Enter your phone number or email to recover your account')" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot Password — TheraLink</title>
+    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <header class="login-card__header">
+                <div class="login-card__logo-wrap">
+                    <img
+                        src="{{ asset('Images/Logo.png') }}"
+                        alt="TheraLink Logo"
+                        class="login-card__logo"
+                        loading="eager"
+                    >
+                </div>
+                <h1 class="login-card__title">Forgot Password</h1>
+                <p class="login-card__context">Enter your phone number or email address</p>
+            </header>
 
-        <!-- Session Status -->
+            @if (session('status'))
+                <div class="login-success">{{ session('status') }}</div>
+            @endif
 
+            @if ($errors->any() && ! $errors->has('input'))
+                <div class="login-error">{{ $errors->first() }}</div>
+            @endif
 
-        <x-auth-session-status class="text-center" :status="session('status')" />
+            <form
+                class="login-form"
+                action="{{ route('password.email') }}"
+                method="POST"
+            >
+                @csrf
 
-        <form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-6">
-            @csrf
+                <div class="form-group">
+                    <label class="form-label" for="input">Phone or Email</label>
+                    <div class="form-input-wrap">
+                        <input
+                            type="text"
+                            id="input"
+                            name="input"
+                            value="{{ old('input') }}"
+                            class="form-input @error('input') form-input--error @enderror"
+                            placeholder="+961 71 234 567 or name@email.com"
+                            autocomplete="username"
+                            required
+                            autofocus
+                        >
+                    </div>
+                    <span class="form-error" aria-live="polite">{{ $errors->first('input') }}</span>
+                </div>
 
-            <flux:input
-                name="input"
-                :label="__('Phone number or email')"
-                type="text"
-                required
-                autofocus
-                placeholder="+961 71 123 456 or name@email.com"
-                :value="old('input')"
-            />
+                <button type="submit" class="login-button">
+                    <span class="login-button__text">Send Code</span>
+                </button>
+            </form>
 
-            @error('input')
-                <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-            @enderror
-
-            <flux:button variant="primary" type="submit" class="w-full" data-test="email-password-reset-link-button">
-                {{ __('Send recovery instructions') }}
-            </flux:button>
-        </form>
-
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-400">
-            <span>{{ __('Or, return to') }}</span>
-            <flux:link :href="route('login')" wire:navigate>{{ __('log in') }}</flux:link>
+            <p class="login-footer">
+                <a href="{{ route('login') }}" class="forgot-link">← Back to login</a>
+            </p>
         </div>
     </div>
-</x-layouts.auth>
+</body>
+</html>

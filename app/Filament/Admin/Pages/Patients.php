@@ -398,6 +398,8 @@ class Patients extends Page
             );
         }
 
+        $this->validateTherapistSelectedIfContactPresent();
+
         try {
             app(AdminCreatePatientAction::class)->execute(
                 $this->buildAdminCreatePatientData(existingUserId: $isExisting ? $this->addExistingUserId : null),
@@ -437,6 +439,8 @@ class Patients extends Page
         if ($this->checkPhoneDuplicate(forDirectCreate: true)) {
             return;
         }
+
+        $this->validateTherapistSelectedIfContactPresent();
 
         try {
             app(AdminCreatePatientAction::class)->execute(
@@ -483,7 +487,6 @@ class Patients extends Page
         ];
 
         if ($this->addForm_hasGuardian) {
-            $rules['addTherapistProfileId'] = ['required', 'integer', 'min:1'];
             $rules['addForm_guardianFirstName'] = ['required', 'string', 'max:100'];
             $rules['addForm_guardianLastName'] = ['required', 'string', 'max:100'];
             $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'];
@@ -491,6 +494,36 @@ class Patients extends Page
         }
 
         return $rules;
+    }
+
+    private function validateTherapistSelected(): void
+    {
+        $this->validate(
+            ['addTherapistProfileId' => ['required', 'integer', 'min:1']],
+            $this->adminPatientCreationValidationMessages(),
+        );
+    }
+
+    private function validateTherapistSelectedIfContactPresent(): void
+    {
+        if ($this->addExistingUserId > 0) {
+            $this->validateTherapistSelected();
+
+            return;
+        }
+
+        $hasPhone = trim($this->addForm_phone) !== '';
+        $hasGuardianContact = $this->addForm_hasGuardian
+            && trim($this->addForm_guardianFirstName) !== ''
+            && trim($this->addForm_guardianLastName) !== ''
+            && trim($this->addForm_guardianPhone) !== ''
+            && trim($this->addForm_guardianRelationship) !== '';
+
+        if (! $hasPhone && ! $hasGuardianContact) {
+            return;
+        }
+
+        $this->validateTherapistSelected();
     }
 
     /**
@@ -512,8 +545,8 @@ class Patients extends Page
             'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
             'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
-            'addTherapistProfileId.required' => 'Select a therapist before adding a guardian — a guardian can only be linked once the patient is assigned to a therapist.',
-            'addTherapistProfileId.min' => 'Select a therapist before adding a guardian — a guardian can only be linked once the patient is assigned to a therapist.',
+            'addTherapistProfileId.required' => 'Select a therapist to assign this patient.',
+            'addTherapistProfileId.min' => 'Select a therapist to assign this patient.',
         ];
     }
 

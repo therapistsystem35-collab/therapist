@@ -15,8 +15,12 @@ use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
+use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -43,6 +47,8 @@ class TherapistDetails extends Page
     public string $accountStatus = '';
 
     public bool $isActive = true;
+
+    public bool $canResendActivationLink = false;
 
     public string $verificationStatus = '';
 
@@ -146,6 +152,8 @@ class TherapistDetails extends Page
 
     protected AssignManualDaysToTherapistAction $assignManualDaysAction;
 
+    protected ResendTherapistActivationAction $resendActivationAction;
+
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
@@ -153,6 +161,7 @@ class TherapistDetails extends Page
         IDiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
+        ResendTherapistActivationAction $resendActivationAction,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
@@ -160,6 +169,7 @@ class TherapistDetails extends Page
         $this->discountRepository = $discountRepository;
         $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
         $this->assignManualDaysAction = $assignManualDaysAction;
+        $this->resendActivationAction = $resendActivationAction;
     }
 
     public function mount(): void
@@ -621,6 +631,18 @@ class TherapistDetails extends Page
             ->send();
     }
 
+    private function dispatchPageToast(string $message, string $type = 'success'): void
+    {
+        $detail = json_encode([
+            'type' => $type,
+            'message' => $message,
+        ], JSON_THROW_ON_ERROR);
+
+        $this->js(<<<JS
+            window.dispatchEvent(new CustomEvent('notify', { detail: {$detail} }));
+        JS);
+    }
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -688,6 +710,48 @@ class TherapistDetails extends Page
     public function toggleTherapistActive(): void
     {
         $this->setTherapistActive(! $this->isActive);
+    }
+
+    public function resendActivationLink(): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0 || ! $this->canResendActivationLink) {
+            return;
+        }
+
+        try {
+            $sent = $this->resendActivationAction->execute(new ResendTherapistActivationData(
+                therapistId: (int) $this->therapistId,
+                actorUserId: (int) auth()->id(),
+            ));
+
+            if (! $sent) {
+                $this->dispatchPageToast(
+                    'This therapist has already activated their account.',
+                    'warning',
+                );
+
+                return;
+            }
+
+            $this->dispatchPageToast(
+                'Activation link sent. The therapist will receive a WhatsApp message to set their password.',
+            );
+        } catch (ActivationRateLimitException) {
+            $this->dispatchPageToast(
+                'Activation link already sent recently. Please wait before resending.',
+                'warning',
+            );
+        } catch (MessageDeliveryException) {
+            $this->dispatchPageToast(
+                'Could not send activation link. WhatsApp delivery failed — please try again later.',
+                'error',
+            );
+        } catch (Throwable) {
+            $this->dispatchPageToast(
+                'Could not send activation link. Please try again.',
+                'error',
+            );
+        }
     }
 
     public function setTherapistActive(bool $isActive): void
@@ -830,6 +894,8 @@ class TherapistDetails extends Page
             $this->therapistAvatarInitials = mb_strtoupper($user->initials());
 
             $this->isActive = (bool) $user->is_active;
+            $this->canResendActivationLink = trim((string) ($user->phone ?? '')) !== ''
+                && ! $user->hasClaimedAccount();
             $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
             $this->verificationStatus = 'Verified';
 

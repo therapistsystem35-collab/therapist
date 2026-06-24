@@ -9,6 +9,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Models\Reminder;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
@@ -147,6 +148,31 @@ class User extends Authenticatable implements FilamentUser, HasName
     }
 
     /**
+     * Password recovery is only for accounts that completed initial activation
+     * (set their password via the activation link). Unactivated accounts must
+     * use the original activation WhatsApp/email instead.
+     */
+    public function canRequestPasswordReset(): bool
+    {
+        if ($this->role === UserRole::Admin) {
+            return true;
+        }
+
+        if ($this->role === UserRole::Therapist) {
+            return ! (bool) $this->is_temporary_password;
+        }
+
+        if ($this->account_claimed_at !== null) {
+            return true;
+        }
+
+        return AccountActivationToken::query()
+            ->where('user_id', $this->id)
+            ->whereNotNull('consumed_at')
+            ->exists();
+    }
+
+    /**
      * Physio Filament panel: therapists whose profile type is Physical Therapist.
      */
     public function isPhysioTherapist(): bool
@@ -167,11 +193,6 @@ class User extends Authenticatable implements FilamentUser, HasName
             'patient' => $this->isPatient() && (bool) $this->is_active,
             default   => false,
         };
-    }
-
-    public function sendPasswordResetNotification(mixed $token): void
-    {
-        $this->notify(new \App\Notifications\Auth\ResetPasswordNotification($token));
     }
 
     public function getFilamentName(): string

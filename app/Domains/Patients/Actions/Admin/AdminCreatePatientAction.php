@@ -66,7 +66,7 @@ class AdminCreatePatientAction
             $therapistProfileId = (int) ($data->therapistProfileId ?? 0);
 
             if ($therapistProfileId <= 0) {
-                return $patientUser;
+                throw new RuntimeException('A therapist must be assigned before creating a patient.');
             }
 
             $alreadyLinked = Patient::withoutGlobalScopes()

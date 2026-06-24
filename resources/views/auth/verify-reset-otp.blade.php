@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Code — TheraLink</title>
+    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <header class="login-card__header">
+                <div class="login-card__logo-wrap">
+                    <img
+                        src="{{ asset('Images/Logo.png') }}"
+                        alt="TheraLink Logo"
+                        class="login-card__logo"
+                        loading="eager"
+                    >
+                </div>
+                <h1 class="login-card__title">Enter Verification Code</h1>
+                <p class="login-card__context">We sent a 6-digit code to your phone or email.</p>
+            </header>
+
+            @if (session('status'))
+                <div class="login-success">{{ session('status') }}</div>
+            @endif
+
+            @if (session('error'))
+                <div class="login-error">{{ session('error') }}</div>
+            @endif
+
+            @if ($errors->any() && ! $errors->has('otp'))
+                <div class="login-error">{{ $errors->first() }}</div>
+            @endif
+
+            <form
+                class="login-form"
+                action="{{ route('password.otp.verify') }}"
+                method="POST"
+            >
+                @csrf
+
+                <div class="form-group">
+                    <label class="form-label" for="otp">Verification Code</label>
+                    <div class="form-input-wrap">
+                        <input
+                            type="text"
+                            id="otp"
+                            name="otp"
+                            value="{{ old('otp') }}"
+                            class="form-input @error('otp') form-input--error @enderror"
+                            inputmode="numeric"
+                            maxlength="6"
+                            autocomplete="one-time-code"
+                            placeholder="000000"
+                            required
+                            autofocus
+                            style="text-align: center; font-size: 1.375rem; letter-spacing: 0.35em;"
+                        >
+                    </div>
+                    <span class="form-error" aria-live="polite">{{ $errors->first('otp') }}</span>
+                </div>
+
+                <button type="submit" class="login-button">
+                    <span class="login-button__text">Verify Code</span>
+                </button>
+            </form>
+
+            <p class="login-footer">
+                Didn't receive a code?
+                <a href="{{ route('password.request') }}" class="forgot-link">Try again</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -190,6 +190,27 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->and(GuardianPatient::query()->count())->toBe(0);
     });
 
+    it('blocks direct create when no therapist is selected', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        $countBefore = Patient::query()->count();
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170999888')
+            ->set('addForm_firstName', 'No')
+            ->set('addForm_lastName', 'Therapist')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('createPatientDirectly')
+            ->assertHasErrors(['addTherapistProfileId'])
+            ->assertNotDispatched('close-admin-add-patient-modal');
+
+        expect(Patient::query()->count())->toBe($countBefore)
+            ->and(User::query()->where('phone', '+96170999888')->exists())->toBeFalse();
+    });
+
     it('clears guardian field values when the guardian checkbox is unchecked', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);

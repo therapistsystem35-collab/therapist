@@ -9,20 +9,20 @@ use App\Domains\Users\Models\User;
 interface IPasswordRecoveryService
 {
     /**
-     * Detect input type, find the user, dispatch the correct recovery channel.
-     * Returns true if a recovery was initiated (do not reveal whether user was found).
+     * Detect input type (phone or email), find user, send OTP via
+     * correct channel. Returns true always — no enumeration.
+     * Throws PasswordResetRateLimitException if rate limit exceeded.
      */
     public function initiateRecovery(string $input): bool;
 
     /**
-     * Verify a submitted OTP for a given user ID (phone path only).
-     * Returns a signed password-reset token on success.
-     * Throws PasswordResetOtpException on failure.
+     * Verify submitted OTP for user. Returns signed reset token on
+     * success. Throws PasswordResetOtpException on failure.
      */
     public function verifyOtp(int $userId, string $otp): string;
 
     /**
-     * Enforce OTP send rate limit for a user.
+     * Assert OTP send is allowed for user.
      * Throws PasswordResetRateLimitException if exceeded.
      */
     public function assertOtpSendAllowed(User $user): void;

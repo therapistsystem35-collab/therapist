@@ -53,6 +53,8 @@ interface IAccountActivationService
 
     public function hadPriorActivationSend(User $patientUser): bool;
 
+    public function expiryHours(): int;
+
     /**
      * Consume a valid activation token and set the user's password.
      *
