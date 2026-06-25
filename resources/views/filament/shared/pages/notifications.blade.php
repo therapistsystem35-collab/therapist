@@ -1,0 +1,403 @@
+<x-filament-panels::page>
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
+    @endpush
+
+    @php
+        $notifications = $this->notifications;
+        $tabCounts = $this->tabCounts;
+        $unreadCount = $tabCounts['unread'] ?? 0;
+        $totalFilteredCount = $this->totalFilteredCount;
+        $grouped = $this->groupNotificationsByDate($notifications);
+
+        $tabs = [
+            'all'      => 'All',
+            'unread'   => 'Unread',
+            'system'   => 'System',
+            'activity' => 'Activity',
+        ];
+
+        $dateRanges = [
+            'today'      => 'Today',
+            'this_week'  => 'This Week',
+            'this_month' => 'This Month',
+            'all_time'   => 'All Time',
+            'custom'     => 'Custom',
+        ];
+    @endphp
+
+    <div
+        class="notif-page"
+        x-data="{
+            deleteConfirmOpen: false,
+            deleteConfirming: false,
+            markAllConfirmOpen: false,
+            markAllConfirming: false,
+        }"
+        x-effect="document.body.style.overflow = (deleteConfirmOpen || markAllConfirmOpen) ? 'hidden' : ''"
+    >
+        <div class="notif-page__inner">
+            <div class="notif-page__header">
+                <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
+
+                @if ($unreadCount > 0)
+                    <button
+                        type="button"
+                        x-on:click="markAllConfirmOpen = true"
+                        class="notif-page__mark-all"
+                    >
+                        Mark all as read
+                    </button>
+                @endif
+            </div>
+
+            <div class="notif-filter-tabs">
+                <button
+                    type="button"
+                    wire:click="setTab('all')"
+                    wire:key="notif-tab-all"
+                    class="notif-filter-tab {{ $activeTab === 'all' ? 'active' : '' }}"
+                >
+                    All
+                    @if (($tabCounts['total'] ?? 0) > 0)
+                        <span class="notif-filter-tab__badge notif-filter-tab__badge--neutral">
+                            {{ $tabCounts['total'] }}
+                        </span>
+                    @endif
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setTab('unread')"
+                    wire:key="notif-tab-unread"
+                    class="notif-filter-tab {{ $activeTab === 'unread' ? 'active' : '' }}"
+                >
+                    Unread
+                    @if (($tabCounts['unread'] ?? 0) > 0)
+                        <span class="notif-filter-tab__badge notif-filter-tab__badge--unread">
+                            {{ $tabCounts['unread'] }}
+                        </span>
+                    @endif
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setTab('system')"
+                    wire:key="notif-tab-system"
+                    class="notif-filter-tab {{ $activeTab === 'system' ? 'active' : '' }}"
+                >
+                    System
+                    @if (($tabCounts['system'] ?? 0) > 0)
+                        <span class="notif-filter-tab__badge notif-filter-tab__badge--neutral">
+                            {{ $tabCounts['system'] }}
+                        </span>
+                    @endif
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setTab('activity')"
+                    wire:key="notif-tab-activity"
+                    class="notif-filter-tab {{ $activeTab === 'activity' ? 'active' : '' }}"
+                >
+                    Activity
+                    @if (($tabCounts['activity'] ?? 0) > 0)
+                        <span class="notif-filter-tab__badge notif-filter-tab__badge--neutral">
+                            {{ $tabCounts['activity'] }}
+                        </span>
+                    @endif
+                </button>
+            </div>
+
+            <div class="notif-date-row">
+                @foreach ($dateRanges as $rangeKey => $rangeLabel)
+                    <button
+                        type="button"
+                        class="notif-date-btn {{ $activeDateRange === $rangeKey ? 'active' : '' }}"
+                        wire:click="setDateRange('{{ $rangeKey }}')"
+                        wire:key="notif-date-{{ $rangeKey }}"
+                    >
+                        {{ $rangeLabel }}
+                    </button>
+                @endforeach
+
+                @if ($activeDateRange === 'custom')
+                    <button
+                        type="button"
+                        wire:click="clearDateRange"
+                        class="notif-date-clear"
+                    >
+                        <x-heroicon-o-x-mark style="width:14px;height:14px;" />
+                        Clear
+                    </button>
+                @endif
+            </div>
+
+            @if ($activeDateRange !== 'all_time' && ($tabCounts['total'] ?? 0) === 0)
+                <p class="notif-date-empty-hint">No notifications in this period.</p>
+            @endif
+
+            @if ($showCustomDateInputs)
+                <div class="notif-custom-dates">
+                    <div class="notif-custom-dates__field">
+                        <label class="notif-custom-dates__label">From</label>
+                        <input
+                            type="date"
+                            wire:model.live="customFrom"
+                            aria-label="From date"
+                        >
+                    </div>
+                    <div class="notif-custom-dates__field">
+                        <label class="notif-custom-dates__label">To</label>
+                        <input
+                            type="date"
+                            wire:model.live="customTo"
+                            aria-label="To date"
+                        >
+                    </div>
+                </div>
+            @endif
+
+            @if (count($selectedIds) > 0)
+                <div class="notif-bulk-bar">
+                    <span class="notif-bulk-bar__count">
+                        @if ($selectAll)
+                            All {{ $totalFilteredCount }} selected
+                        @else
+                            {{ count($selectedIds) }} selected
+                        @endif
+                    </span>
+                    <button
+                        type="button"
+                        wire:click="bulkMarkAsRead"
+                        class="notif-bulk-bar__btn notif-bulk-bar__btn--read"
+                    >
+                        <x-heroicon-o-check style="width:14px;height:14px;" />
+                        Mark as read
+                    </button>
+                    <button
+                        type="button"
+                        x-on:click="deleteConfirmOpen = true"
+                        class="notif-bulk-bar__btn notif-bulk-bar__btn--delete"
+                    >
+                        <x-heroicon-o-trash style="width:14px;height:14px;" />
+                        Delete
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="$set('selectedIds', [])"
+                        class="notif-bulk-bar__btn notif-bulk-bar__btn--deselect"
+                    >
+                        Clear
+                    </button>
+                </div>
+            @endif
+
+            @forelse ($grouped as $dateLabel => $items)
+                <div wire:key="notif-group-{{ $dateLabel }}">
+                    <div class="notif-section-label">{{ $dateLabel }}</div>
+
+                    <div class="notif-list">
+                        @if ($loop->first && $notifications->isNotEmpty())
+                            <div class="notif-select-all-row" wire:click="$toggle('selectAll')">
+                                <input
+                                    type="checkbox"
+                                    wire:model.live="selectAll"
+                                    wire:click.stop
+                                    id="notif-select-all"
+                                >
+                                <label for="notif-select-all" style="cursor:pointer;margin:0;">
+                                    @if ($selectAll)
+                                        All {{ $totalFilteredCount }} selected
+                                    @else
+                                        Select all {{ $totalFilteredCount }} notifications
+                                    @endif
+                                </label>
+                            </div>
+                        @endif
+
+                        @foreach ($items as $notification)
+                            @php
+                                $severity = $notification->severity ?? 'default';
+                                $isUnread = $notification->isUnread();
+                                $isSelected = in_array((string) $notification->id, array_map('strval', $selectedIds));
+                            @endphp
+
+                            <div
+                                class="notif-item notif-item--{{ $severity }} {{ $isUnread ? 'unread' : '' }} {{ $isSelected ? 'selected' : '' }}"
+                                wire:key="notif-item-{{ $notification->id }}"
+                                @if ($isUnread) wire:click="markAsRead({{ $notification->id }})" @endif
+                            >
+                                <div class="notif-checkbox">
+                                    <input
+                                        type="checkbox"
+                                        wire:model.live="selectedIds"
+                                        value="{{ $notification->id }}"
+                                        wire:click.stop
+                                    >
+                                </div>
+
+                                <div class="notif-icon notif-icon--{{ $severity }}">
+                                    @switch($severity)
+                                        @case('danger')
+                                            <x-heroicon-o-exclamation-circle />
+                                            @break
+                                        @case('warning')
+                                            <x-heroicon-o-exclamation-triangle />
+                                            @break
+                                        @case('success')
+                                            <x-heroicon-o-check-circle />
+                                            @break
+                                        @default
+                                            <x-heroicon-o-bell />
+                                    @endswitch
+                                </div>
+
+                                <div class="notif-item__body">
+                                    <p class="notif-title">{{ $notification->title }}</p>
+                                    <p class="notif-body">{{ $notification->displayBody() }}</p>
+                                    <p class="notif-time">{{ $notification->created_at->diffForHumans() }}</p>
+                                </div>
+
+                                @if ($isUnread)
+                                    <span class="notif-unread-dot" aria-hidden="true"></span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @empty
+                <div class="notif-empty">
+                    <x-heroicon-o-bell class="notif-empty__icon" />
+                    <p class="notif-empty__title">No notifications yet.</p>
+                    <p class="notif-empty__subtitle">Notifications will appear here when there is activity.</p>
+                </div>
+            @endforelse
+
+            {{-- Load More --}}
+            @if ($loadedCount < $totalFilteredCount)
+                <div class="notif-load-more-wrap">
+                    <button
+                        wire:click="loadMore"
+                        wire:loading.attr="disabled"
+                        wire:target="loadMore"
+                        type="button"
+                        class="notif-load-more-btn"
+                    >
+                        <span wire:loading.remove wire:target="loadMore">
+                            Load more
+                            <span class="notif-load-more-btn__count">
+                                ({{ $loadedCount }} of {{ $totalFilteredCount }})
+                            </span>
+                        </span>
+                        <span wire:loading wire:target="loadMore">
+                            Loading&hellip;
+                        </span>
+                    </button>
+                </div>
+            @endif
+
+            {{-- All loaded indicator --}}
+            @if ($totalFilteredCount > 0 && $loadedCount >= $totalFilteredCount)
+                <p class="notif-all-loaded">
+                    All {{ $totalFilteredCount }} notifications loaded
+                </p>
+            @endif
+        </div>
+
+        <x-confirm-modal
+            title="Mark all as read?"
+            subtitle="All {{ $unreadCount }} unread notifications will be marked as read."
+            alpine-show="markAllConfirmOpen"
+            lock-when="markAllConfirming"
+            dialog-id="notif-mark-all-read"
+        >
+            <p class="tm-confirm-text">
+                This will mark all <strong class="tm-confirm-name">{{ $unreadCount }}</strong>
+                unread notification(s) as read. This cannot be undone.
+            </p>
+
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="markAllConfirming"
+                    x-on:click="markAllConfirmOpen = false"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--primary"
+                    x-bind:disabled="markAllConfirming"
+                    x-on:click="
+                        if (markAllConfirming) return;
+                        markAllConfirming = true;
+                        $wire.markAllAsRead().finally(() => {
+                            markAllConfirming = false;
+                            markAllConfirmOpen = false;
+                        });
+                    "
+                >
+                    <x-loading.busy-button
+                        alpine-busy="markAllConfirming"
+                        idle-label="Mark all as read"
+                        busy-label="Marking…"
+                    />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
+
+        <x-confirm-modal
+            title="Delete notifications?"
+            subtitle="This action cannot be undone."
+            alpine-show="deleteConfirmOpen"
+            lock-when="deleteConfirming"
+            dialog-id="notif-bulk-delete"
+        >
+            <p class="tm-confirm-text">
+                @if ($selectAll)
+                    Are you sure you want to permanently delete all
+                    <strong class="tm-confirm-name">{{ $totalFilteredCount }}</strong>
+                    notification(s)?
+                @else
+                    Are you sure you want to permanently delete
+                    <strong class="tm-confirm-name">{{ count($selectedIds) }}</strong>
+                    notification(s)?
+                @endif
+            </p>
+
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="deleteConfirming"
+                    x-on:click="deleteConfirmOpen = false"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    x-bind:disabled="deleteConfirming"
+                    x-on:click="
+                        if (deleteConfirming) return;
+                        deleteConfirming = true;
+                        $wire.bulkDelete().finally(() => {
+                            deleteConfirming = false;
+                            deleteConfirmOpen = false;
+                        });
+                    "
+                >
+                    <x-loading.busy-button
+                        alpine-busy="deleteConfirming"
+                        idle-label="Delete"
+                        busy-label="Deleting…"
+                    />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
+    </div>
+</x-filament-panels::page>

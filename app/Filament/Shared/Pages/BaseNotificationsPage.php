@@ -1,0 +1,297 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Shared\Pages;
+
+use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Models\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
+use Illuminate\Support\Collection;
+
+abstract class BaseNotificationsPage extends Page
+{
+    public string $activeTab = 'all';
+
+    public string $activeDateRange = 'all_time';
+
+    public ?string $customFrom = null;
+
+    public ?string $customTo = null;
+
+    public array $selectedIds = [];
+
+    public bool $selectAll = false;
+
+    public bool $showCustomDateInputs = false;
+
+    public int $loadedCount = 15;
+
+    protected int $loadMoreStep = 15;
+
+    protected string $view = 'filament.shared.pages.notifications';
+
+    public function getMaxContentWidth(): Width | string | null
+    {
+        return Width::FiveExtraLarge;
+    }
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user() !== null, 403);
+    }
+
+    public function getNotificationsProperty(): Collection
+    {
+        return app(INotificationService::class)->listForUser(
+            (int) auth()->id(),
+            new NotificationFilterData(
+                tab: $this->activeTab,
+                dateRange: $this->activeDateRange,
+                customFrom: $this->customFrom,
+                customTo: $this->customTo,
+                limit: $this->loadedCount,
+            ),
+        );
+    }
+
+    public function getTotalFilteredCountProperty(): int
+    {
+        return app(INotificationService::class)->countFiltered(
+            (int) auth()->id(),
+            new NotificationFilterData(
+                tab: $this->activeTab,
+                dateRange: $this->activeDateRange,
+                customFrom: $this->customFrom,
+                customTo: $this->customTo,
+            ),
+        );
+    }
+
+    public function loadMore(): void
+    {
+        $this->loadedCount += $this->loadMoreStep;
+    }
+
+    /**
+     * Counts for all four tabs scoped to the active date range.
+     * Recomputed on every Livewire render (fresh when tab or date changes).
+     *
+     * @return array{total: int, unread: int, system: int, activity: int}
+     */
+    public function getTabCountsProperty(): array
+    {
+        return app(INotificationService::class)->countsByTab(
+            (int) auth()->id(),
+            new NotificationFilterData(
+                tab: 'all',
+                dateRange: $this->activeDateRange,
+                customFrom: $this->customFrom,
+                customTo: $this->customTo,
+            ),
+        );
+    }
+
+    /**
+     * Backward-compatible: delegates to tabCounts so the blade can still
+     * use $unreadCount and getNavigationBadge still works globally.
+     */
+    public function getUnreadCountProperty(): int
+    {
+        return $this->tabCounts['unread'] ?? 0;
+    }
+
+    public function getPanelTitleProperty(): string
+    {
+        return 'Notifications';
+    }
+
+    public function setTab(string $tab): void
+    {
+        $this->activeTab = $tab;
+        $this->loadedCount = 15;
+        $this->selectedIds = [];
+        $this->selectAll = false;
+    }
+
+    public function setDateRange(string $range): void
+    {
+        $this->activeDateRange = $range;
+        $this->showCustomDateInputs = ($range === 'custom');
+        $this->loadedCount = 15;
+        $this->selectedIds = [];
+        $this->selectAll = false;
+
+        if ($range !== 'custom') {
+            $this->customFrom = null;
+            $this->customTo = null;
+        }
+    }
+
+    public function clearDateRange(): void
+    {
+        $this->activeDateRange = 'all_time';
+        $this->showCustomDateInputs = false;
+        $this->customFrom = null;
+        $this->customTo = null;
+        $this->loadedCount = 15;
+        $this->selectedIds = [];
+        $this->selectAll = false;
+    }
+
+    public function markAsRead(int $id): void
+    {
+        app(INotificationService::class)->markAsRead($id, (int) auth()->id());
+    }
+
+    public function markAllAsRead(): void
+    {
+        app(INotificationService::class)->markAllAsReadFiltered(
+            (int) auth()->id(),
+            new NotificationFilterData(
+                tab: $this->activeTab,
+                dateRange: $this->activeDateRange,
+                customFrom: $this->customFrom,
+                customTo: $this->customTo,
+            ),
+        );
+        $this->selectedIds = [];
+        $this->selectAll = false;
+    }
+
+    public function bulkDelete(): void
+    {
+        if ($this->selectAll) {
+            app(INotificationService::class)->deleteAllFiltered(
+                (int) auth()->id(),
+                new NotificationFilterData(
+                    tab: $this->activeTab,
+                    dateRange: $this->activeDateRange,
+                    customFrom: $this->customFrom,
+                    customTo: $this->customTo,
+                ),
+            );
+        } elseif (!empty($this->selectedIds)) {
+            app(INotificationService::class)->bulkDelete(
+                array_map('intval', $this->selectedIds),
+                (int) auth()->id(),
+            );
+        }
+
+        $this->selectedIds = [];
+        $this->selectAll = false;
+        $this->loadedCount = 15;
+    }
+
+    public function bulkMarkAsRead(): void
+    {
+        if ($this->selectAll) {
+            app(INotificationService::class)->markAllAsReadFiltered(
+                (int) auth()->id(),
+                new NotificationFilterData(
+                    tab: $this->activeTab,
+                    dateRange: $this->activeDateRange,
+                    customFrom: $this->customFrom,
+                    customTo: $this->customTo,
+                ),
+            );
+        } elseif (!empty($this->selectedIds)) {
+            foreach ($this->selectedIds as $id) {
+                app(INotificationService::class)->markAsRead((int) $id, (int) auth()->id());
+            }
+        }
+
+        $this->selectedIds = [];
+        $this->selectAll = false;
+    }
+
+    public function updatedSelectAll(bool $value): void
+    {
+        if ($value) {
+            $this->selectedIds = $this->notifications
+                ->pluck('id')
+                ->map(fn ($id): string => (string) $id)
+                ->toArray();
+        } else {
+            $this->selectedIds = [];
+        }
+    }
+
+    public function updatedSelectedIds(): void
+    {
+        $total = $this->notifications->count();
+        $this->selectAll = count($this->selectedIds) === $total && $total > 0;
+    }
+
+    /**
+     * @return array<string, Collection<int, Notification>>
+     */
+    public function groupNotificationsByDate(Collection $notifications): array
+    {
+        $groups = [];
+
+        foreach ($notifications as $notification) {
+            /** @var Notification $notification */
+            $createdAt = $notification->created_at;
+
+            if ($createdAt->isToday()) {
+                $groups['TODAY'][] = $notification;
+            } elseif ($createdAt->isCurrentWeek()) {
+                $groups['THIS WEEK'][] = $notification;
+            } else {
+                $groups['EARLIER'][] = $notification;
+            }
+        }
+
+        $result = [];
+
+        foreach (['TODAY', 'THIS WEEK', 'EARLIER'] as $label) {
+            if (isset($groups[$label])) {
+                $result[$label] = collect($groups[$label]);
+            }
+        }
+
+        return $result;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            return null;
+        }
+
+        // Always global — nav badge must show total unread regardless of date filter
+        $count = app(INotificationService::class)->unreadCount((int) $user->id);
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public function getTitle(): string
+    {
+        return 'Notifications';
+    }
+
+    public function getHeading(): ?string
+    {
+        return null;
+    }
+
+    public function getSubheading(): ?string
+    {
+        return null;
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Notifications';
+    }
+}

@@ -7,6 +7,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Notifications;
+use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
 
 function notifPatientContext(): array
@@ -34,13 +35,18 @@ function createNotifForUser(int $toUserId, array $overrides = []): Notification
     $admin = User::query()->where('role', 'admin')->first()
         ?? User::factory()->admin()->create();
 
+    $status = $overrides['status'] ?? 'unread';
+
     return Notification::query()->create(array_merge([
         'from_user_id' => $admin->id,
         'to_user_id' => $toUserId,
+        'user_id' => $toUserId,
         'title' => 'Test notification',
         'message' => 'This is a test notification message.',
-        'type' => 'security',
-        'status' => 'unread',
+        'body' => 'This is a test notification message.',
+        'type' => 'patient_created',
+        'status' => $status,
+        'read_at' => $status === 'read' ? now() : null,
     ], $overrides));
 }
 
@@ -75,7 +81,7 @@ describe('Patient notifications tabs', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
         createNotifForUser((int) $patientUser->id, ['title' => 'Unread notice']);
-        createNotifForUser((int) $patientUser->id, ['title' => 'Read notice', 'status' => 'read']);
+        createNotifForUser((int) $patientUser->id, ['title' => 'Read notice', 'status' => 'read', 'read_at' => now()]);
 
         $this->actingAs($patientUser);
 
@@ -88,12 +94,12 @@ describe('Patient notifications tabs', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
         createNotifForUser((int) $patientUser->id, ['title' => 'Fresh one']);
-        createNotifForUser((int) $patientUser->id, ['title' => 'Old one', 'status' => 'read']);
+        createNotifForUser((int) $patientUser->id, ['title' => 'Old one', 'status' => 'read', 'read_at' => now()]);
 
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('setFilter', 'unread')
+            ->call('setTab', 'unread')
             ->assertSee('Fresh one')
             ->assertDontSee('Old one');
     });
@@ -111,11 +117,11 @@ describe('Patient notifications actions', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('markRead', $own->id)
+            ->call('markAsRead', $own->id)
             ->assertOk();
 
-        expect($own->fresh()->status)->toBe('read');
-        expect($other->fresh()->status)->toBe('unread');
+        expect($own->fresh()->read_at)->not->toBeNull();
+        expect($other->fresh()->read_at)->toBeNull();
     });
 
     it('does not mark a notification belonging to another user via ownership guard', function (): void {
@@ -127,10 +133,10 @@ describe('Patient notifications actions', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('markRead', $other->id)
-            ->assertOk();
+            ->call('markAsRead', $other->id)
+            ->assertForbidden();
 
-        expect($other->fresh()->status)->toBe('unread');
+        expect($other->fresh()->read_at)->toBeNull();
     });
 
     it('marks all unread as read for the authenticated user only', function (): void {
@@ -145,12 +151,12 @@ describe('Patient notifications actions', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('markAllRead')
+            ->call('markAllAsRead')
             ->assertOk();
 
-        expect($a->fresh()->status)->toBe('read');
-        expect($b->fresh()->status)->toBe('read');
-        expect($c->fresh()->status)->toBe('unread');
+        expect($a->fresh()->read_at)->not->toBeNull();
+        expect($b->fresh()->read_at)->not->toBeNull();
+        expect($c->fresh()->read_at)->toBeNull();
     });
 });
 
@@ -160,7 +166,7 @@ describe('Patient notifications nav badge', function (): void {
 
         createNotifForUser((int) $patientUser->id);
         createNotifForUser((int) $patientUser->id);
-        createNotifForUser((int) $patientUser->id, ['status' => 'read']);
+        createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
 
         $this->actingAs($patientUser);
 
@@ -170,7 +176,7 @@ describe('Patient notifications nav badge', function (): void {
     it('returns null when there are no unread notifications', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
-        createNotifForUser((int) $patientUser->id, ['status' => 'read']);
+        createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
 
         $this->actingAs($patientUser);
 
@@ -188,35 +194,35 @@ describe('Patient notifications empty state', function (): void {
             ->assertSee('No notifications yet');
     });
 
-    it('renders caught-up message on unread tab when all are read', function (): void {
+    it('renders empty state on unread tab when all are read', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
-        createNotifForUser((int) $patientUser->id, ['status' => 'read']);
+        createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
 
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('setFilter', 'unread')
-            ->assertSee("You're all caught up", escape: false);
+            ->call('setTab', 'unread')
+            ->assertSee('No notifications yet');
     });
 
-    it('renders system empty message on system tab', function (): void {
+    it('renders empty state on system tab', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('setFilter', 'system')
-            ->assertSee('No system alerts');
+            ->call('setTab', 'system')
+            ->assertSee('No notifications yet');
     });
 
-    it('renders activity empty message on activity tab', function (): void {
+    it('renders empty state on activity tab', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->call('setFilter', 'activity')
-            ->assertSee('No activity yet');
+            ->call('setTab', 'activity')
+            ->assertSee('No notifications yet');
     });
 });

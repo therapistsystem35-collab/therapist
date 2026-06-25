@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Services;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
+use App\Domains\Notifications\DTOs\NotificationFilterData;
 use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Routing\NotificationRouter;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 
 final class NotificationService implements INotificationService
@@ -22,8 +24,6 @@ final class NotificationService implements INotificationService
         foreach ($this->router->resolve($event) as $notificationData) {
             $this->repository->create($notificationData);
         }
-
-        // Phase 2 hook — dispatch to email/WhatsApp channels here
     }
 
     public function getForUser(int $userId, int $limit = 20): Collection
@@ -38,12 +38,16 @@ final class NotificationService implements INotificationService
 
     public function markAsRead(int $notificationId, int $userId): void
     {
-        $this->repository->markRead($notificationId, $userId);
+        if ($this->repository->findForUser($notificationId, $userId) === null) {
+            throw new AuthorizationException('You are not allowed to mark this notification as read.');
+        }
+
+        $this->repository->markAsRead($notificationId, $userId);
     }
 
     public function markAllAsRead(int $userId): void
     {
-        $this->repository->markAllRead($userId);
+        $this->repository->markAllAsRead($userId);
     }
 
     public function getFiltered(
@@ -57,10 +61,51 @@ final class NotificationService implements INotificationService
 
     public function deleteSelected(array $ids, int $userId): void
     {
+        $this->bulkDelete($ids, $userId);
+    }
+
+    public function listForUser(int $userId, NotificationFilterData $filters): Collection
+    {
+        return $this->repository->listForUser($userId, $filters);
+    }
+
+    public function unreadCount(int $userId): int
+    {
+        return $this->repository->unreadCount($userId);
+    }
+
+    public function bulkDelete(array $ids, int $userId): void
+    {
         if ($ids === []) {
             return;
         }
 
-        $this->repository->deleteForUser($ids, $userId);
+        foreach ($ids as $id) {
+            if ($this->repository->findForUser((int) $id, $userId) === null) {
+                throw new AuthorizationException('You are not allowed to delete one or more selected notifications.');
+            }
+        }
+
+        $this->repository->bulkDelete($ids, $userId);
+    }
+
+    public function countsByTab(int $userId, NotificationFilterData $filters): array
+    {
+        return $this->repository->countsByTab($userId, $filters);
+    }
+
+    public function countFiltered(int $userId, NotificationFilterData $filters): int
+    {
+        return $this->repository->countFiltered($userId, $filters);
+    }
+
+    public function markAllAsReadFiltered(int $userId, NotificationFilterData $filters): int
+    {
+        return $this->repository->markAllAsReadFiltered($userId, $filters);
+    }
+
+    public function deleteAllFiltered(int $userId, NotificationFilterData $filters): int
+    {
+        return $this->repository->deleteAllFiltered($userId, $filters);
     }
 }

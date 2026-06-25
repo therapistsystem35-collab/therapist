@@ -75,12 +75,12 @@ final class StorageRepository implements IStorageRepository
             ->selectRaw("
                 COALESCE(SUM(storage_used_bytes), 0)                          AS total_used_bytes,
                 COUNT(CASE WHEN storage_used_bytes * 100.0 /
-                    NULLIF(COALESCE(max_storage, 5120) * 1024 * 1024, 0) >= 95
+                    NULLIF(COALESCE(max_storage, 5120)::BIGINT * 1024 * 1024, 0) >= 95
                     THEN 1 END)                                               AS at_limit_count,
                 COUNT(CASE WHEN storage_used_bytes * 100.0 /
-                    NULLIF(COALESCE(max_storage, 5120) * 1024 * 1024, 0) >= 80
+                    NULLIF(COALESCE(max_storage, 5120)::BIGINT * 1024 * 1024, 0) >= 80
                     AND storage_used_bytes * 100.0 /
-                    NULLIF(COALESCE(max_storage, 5120) * 1024 * 1024, 0) < 95
+                    NULLIF(COALESCE(max_storage, 5120)::BIGINT * 1024 * 1024, 0) < 95
                     THEN 1 END)                                               AS near_limit_count,
                 COUNT(*)                                                       AS total_therapists
             ")
@@ -108,7 +108,7 @@ final class StorageRepository implements IStorageRepository
                 DB::raw("
                     ROUND(
                         therapist_profiles.storage_used_bytes * 100.0 /
-                        NULLIF(COALESCE(therapist_profiles.max_storage, 5120) * 1024 * 1024, 0),
+                        NULLIF(COALESCE(therapist_profiles.max_storage, 5120)::BIGINT * 1024 * 1024, 0),
                         1
                     ) AS used_percent
                 "),

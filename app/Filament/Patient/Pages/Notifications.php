@@ -4,45 +4,27 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Filament\Concerns\InteractsWithNotificationInbox;
+use App\Filament\Shared\Pages\BaseNotificationsPage;
 use BackedEnum;
-use Filament\Pages\Page;
+use UnitEnum;
 
-class Notifications extends Page
+class Notifications extends BaseNotificationsPage
 {
-    use InteractsWithNotificationInbox;
-
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';
 
-    protected static ?string $navigationLabel = 'Notifications';
+    protected static ?int $navigationSort = 5;
 
-    protected static ?int $navigationSort = 4;
+    protected static string|UnitEnum|null $navigationGroup = null;
 
-    protected string $view = 'filament.patient.pages.notifications';
-
-    public function boot(INotificationService $notificationService): void
+    public static function getSlug(?\Filament\Panel $panel = null): string
     {
-        $this->bootNotificationInbox($notificationService);
+        return 'notifications';
     }
 
     public function mount(): void
     {
+        parent::mount();
+
         abort_unless(auth()->user()?->isPatient(), 403);
-    }
-
-    public function getTitle(): string
-    {
-        return 'Notifications';
-    }
-
-    public function getHeading(): ?string
-    {
-        return null;
-    }
-
-    public function getSubheading(): ?string
-    {
-        return null;
     }
 }
