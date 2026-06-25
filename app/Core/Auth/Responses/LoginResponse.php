@@ -6,10 +6,13 @@ namespace App\Core\Auth\Responses;
 
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
+use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -184,6 +187,8 @@ class LoginResponse implements LoginResponseContract
                 ['account_claimed_at' => $claimedAt->toIso8601String()],
             );
 
+            $this->notifyTherapistsPortalActivated($user);
+
             $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
 
             app(IPatientPortalService::class)
@@ -229,5 +234,38 @@ class LoginResponse implements LoginResponseContract
                 ->whereIn('patient_id', $patientIds)
                 ->delete();
         }
+    }
+
+    private function notifyTherapistsPortalActivated(User $patientUser): void
+    {
+        $fromUserId = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $notificationService = app(INotificationService::class);
+
+        Patient::query()
+            ->where('user_id', $patientUser->id)
+            ->with('user')
+            ->get()
+            ->each(function (Patient $patient) use ($notificationService, $fromUserId): void {
+                $therapistUserId = TherapistProfile::query()
+                    ->where('id', (int) $patient->therapist_id)
+                    ->value('user_id');
+
+                if ($therapistUserId === null) {
+                    return;
+                }
+
+                $notificationService->notify(new PatientPortalActivated(
+                    therapistUserId: (int) $therapistUserId,
+                    fromUserId: (int) $fromUserId,
+                    patientName: $patient->fullName(),
+                ));
+            });
     }
 }

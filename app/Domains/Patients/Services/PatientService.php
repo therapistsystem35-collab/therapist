@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -31,6 +33,7 @@ class PatientService implements IPatientService
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
         private readonly IPatientPortalService $patientPortalService,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function createForTherapist(
@@ -170,6 +173,13 @@ class PatientService implements IPatientService
                 $this->auditLogService->log(
                     'patient.reports_access_auto_approved',
                     $auditContext['patient'],
+                );
+            }
+
+            if ($auditContext['reports_status'] === PatientReportsAccessStatus::Pending) {
+                $this->notifyReportsAccessRequested(
+                    $auditContext['patient'],
+                    (int) $auditContext['therapist_profile_id'],
                 );
             }
         }
@@ -481,5 +491,35 @@ class PatientService implements IPatientService
         }
 
         return null;
+    }
+
+    private function notifyReportsAccessRequested(Patient $patient, int $therapistProfileId): void
+    {
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $patient->loadMissing('user');
+
+        $therapistUserId = (int) TherapistProfile::query()
+            ->where('id', $therapistProfileId)
+            ->value('user_id');
+
+        $this->notificationService->notify(new ReportsAccessRequested(
+            therapistUserId: $therapistUserId,
+            fromUserId: $fromUserId,
+            patientName: $patient->fullName(),
+        ));
+    }
+
+    private function systemUserId(): ?int
+    {
+        $id = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 }

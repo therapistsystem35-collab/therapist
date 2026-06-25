@@ -44,4 +44,6 @@ interface IStorageService
     public function listTherapistsWithUsage(string $search, int $perPage): LengthAwarePaginator;
 
     public function getFileCount(int $therapistProfileId): int;
+
+    public function notifyAfterUpload(int $therapistProfileId, string $previousStatus, float $previousPercent): void;
 }

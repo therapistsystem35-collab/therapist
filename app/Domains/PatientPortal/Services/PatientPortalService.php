@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -15,6 +17,7 @@ use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,6 +28,7 @@ final class PatientPortalService implements IPatientPortalService
         private readonly IAuditLogService $auditLogService,
         private readonly PatientPortalActivationService $activationService,
         private readonly SendPatientActivationAction $sendActivationAction,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function approveReportsAccess(int $patientId, int $userId): void
@@ -144,10 +148,16 @@ final class PatientPortalService implements IPatientPortalService
         Patient::query()
             ->where('user_id', $clinicalUserId)
             ->where('reports_access_status', PatientReportsAccessStatus::NotApplicable->value)
-            ->update([
-                'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-                'pending_since' => now(),
-            ]);
+            ->with('user')
+            ->get()
+            ->each(function (Patient $patient): void {
+                $patient->forceFill([
+                    'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+                    'pending_since' => now(),
+                ])->save();
+
+                $this->notifyReportsAccessRequested($patient);
+            });
     }
 
     public function resendReportsAccessRequest(int $patientId, int $therapistUserId): bool
@@ -177,6 +187,8 @@ final class PatientPortalService implements IPatientPortalService
 
         $this->auditLogService->log('patient.reports_access_resent', $patient);
 
+        $this->notifyReportsAccessRequested($patient);
+
         Notification::query()->create([
             'from_user_id' => $therapistUserId,
             'to_user_id'   => (int) $patientUser->id,
@@ -187,5 +199,35 @@ final class PatientPortalService implements IPatientPortalService
         ]);
 
         return true;
+    }
+
+    private function notifyReportsAccessRequested(Patient $patient): void
+    {
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $patient->loadMissing('user');
+
+        $therapistUserId = (int) TherapistProfile::query()
+            ->where('id', (int) $patient->therapist_id)
+            ->value('user_id');
+
+        $this->notificationService->notify(new ReportsAccessRequested(
+            therapistUserId: $therapistUserId,
+            fromUserId: $fromUserId,
+            patientName: $patient->fullName(),
+        ));
+    }
+
+    private function systemUserId(): ?int
+    {
+        $id = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 }

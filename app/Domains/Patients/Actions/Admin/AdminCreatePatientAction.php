@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Domains\Notifications\Events\Clinical\PatientCreated;
+use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -16,12 +19,14 @@ use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class AdminCreatePatientAction
 {
@@ -30,6 +35,7 @@ class AdminCreatePatientAction
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
         private readonly IPatientPortalService $patientPortalService,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
@@ -170,6 +176,15 @@ class AdminCreatePatientAction
                 $this->auditLogService->log(
                     'patient.reports_access_auto_approved',
                     $auditContext['patient'],
+                );
+            }
+
+            $this->notifyPatientCreated($auditContext['patient'], (int) $auditContext['therapist_profile_id']);
+
+            if ($auditContext['reports_status'] === PatientReportsAccessStatus::Pending) {
+                $this->notifyReportsAccessRequested(
+                    $auditContext['patient'],
+                    (int) $auditContext['therapist_profile_id'],
                 );
             }
         }
@@ -328,5 +343,56 @@ class AdminCreatePatientAction
         }
 
         return null;
+    }
+
+    private function notifyPatientCreated(Patient $patient, int $therapistProfileId): void
+    {
+        $patient->loadMissing('user');
+
+        $therapistUserId = (int) TherapistProfile::query()
+            ->where('id', $therapistProfileId)
+            ->value('user_id');
+
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $this->notificationService->notify(new PatientCreated(
+            therapistUserId: $therapistUserId,
+            fromUserId: $fromUserId,
+            patientName: $patient->fullName(),
+        ));
+    }
+
+    private function notifyReportsAccessRequested(Patient $patient, int $therapistProfileId): void
+    {
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $patient->loadMissing('user');
+
+        $therapistUserId = (int) TherapistProfile::query()
+            ->where('id', $therapistProfileId)
+            ->value('user_id');
+
+        $this->notificationService->notify(new ReportsAccessRequested(
+            therapistUserId: $therapistUserId,
+            fromUserId: $fromUserId,
+            patientName: $patient->fullName(),
+        ));
+    }
+
+    private function systemUserId(): ?int
+    {
+        $id = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 }

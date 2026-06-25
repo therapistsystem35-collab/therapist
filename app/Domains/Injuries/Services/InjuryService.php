@@ -9,8 +9,14 @@ use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Notifications\Events\Clinical\CaseClosed;
+use App\Domains\Notifications\Events\Clinical\CaseOpened;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -18,6 +24,7 @@ class InjuryService implements IInjuryService
 {
     public function __construct(
         private readonly IInjuryRepository $injuryRepository,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function createForPatient(CreateCaseData $data): Injury
@@ -41,6 +48,8 @@ class InjuryService implements IInjuryService
         $injury = $this->injuryRepository->createForPatient($caseData);
 
         $this->forgetPatientStatusCountCache($injury);
+
+        $this->notifyCaseOpened($injury);
 
         return $injury;
     }
@@ -89,6 +98,8 @@ class InjuryService implements IInjuryService
 
         $this->forgetPatientStatusCountCache($closed);
 
+        $this->notifyCaseClosed($closed);
+
         return $closed;
     }
 
@@ -108,5 +119,75 @@ class InjuryService implements IInjuryService
 
         Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
         Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
+    }
+
+    private function notifyCaseOpened(Injury $injury): void
+    {
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $patient = $this->resolvePatientForInjury($injury);
+
+        if ($patient === null) {
+            return;
+        }
+
+        $this->notificationService->notify(new CaseOpened(
+            therapistUserId: (int) $injury->therapist_id,
+            fromUserId: $fromUserId,
+            patientName: $patient->fullName(),
+            caseTitle: $injury->title,
+        ));
+    }
+
+    private function notifyCaseClosed(Injury $injury): void
+    {
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $patient = $this->resolvePatientForInjury($injury);
+
+        if ($patient === null) {
+            return;
+        }
+
+        $this->notificationService->notify(new CaseClosed(
+            therapistUserId: (int) $injury->therapist_id,
+            fromUserId: $fromUserId,
+            patientName: $patient->fullName(),
+            caseTitle: $injury->title,
+        ));
+    }
+
+    private function resolvePatientForInjury(Injury $injury): ?Patient
+    {
+        $therapistProfileId = TherapistProfile::query()
+            ->where('user_id', (int) $injury->therapist_id)
+            ->value('id');
+
+        if ($therapistProfileId === null) {
+            return null;
+        }
+
+        return Patient::query()
+            ->where('user_id', (int) $injury->user_id)
+            ->where('therapist_id', (int) $therapistProfileId)
+            ->with('user')
+            ->first();
+    }
+
+    private function systemUserId(): ?int
+    {
+        $id = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 }

@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Notifications\Events\System\StorageThresholdReached;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
 
@@ -27,6 +32,7 @@ final class StorageService implements IStorageService
     public function __construct(
         private readonly IStorageRepository $repository,
         private readonly IAuditLogService $auditLogService,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function getStats(int $therapistProfileId): array
@@ -121,6 +127,63 @@ final class StorageService implements IStorageService
         return $this->repository->getFileCount($therapistProfileId);
     }
 
+    public function notifyAfterUpload(int $therapistProfileId, string $previousStatus, float $previousPercent): void
+    {
+        $newPercent = $this->usedPercent($therapistProfileId);
+        $newStatus = $this->resolveStatus($newPercent);
+
+        if (! $this->shouldNotify($previousStatus, $newStatus)
+            && ! ($previousPercent < 100.0 && $newPercent >= 100.0)) {
+            return;
+        }
+
+        $therapistUserId = $this->therapistUserId($therapistProfileId);
+
+        if ($therapistUserId === null) {
+            return;
+        }
+
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId === null) {
+            return;
+        }
+
+        $therapistName = (string) User::query()
+            ->where('id', $therapistUserId)
+            ->value('first_name');
+
+        if ($previousPercent < 80.0 && $newPercent >= 80.0) {
+            $this->notificationService->notify(new StorageThresholdReached(
+                type: SystemNotificationType::STORAGE_80,
+                therapistUserId: $therapistUserId,
+                fromUserId: $fromUserId,
+                therapistName: $therapistName,
+                percentUsed: 80,
+            ));
+        }
+
+        if ($previousPercent < 95.0 && $newPercent >= 95.0) {
+            $this->notificationService->notify(new StorageThresholdReached(
+                type: SystemNotificationType::STORAGE_95,
+                therapistUserId: $therapistUserId,
+                fromUserId: $fromUserId,
+                therapistName: $therapistName,
+                percentUsed: 95,
+            ));
+        }
+
+        if ($previousPercent < 100.0 && $newPercent >= 100.0) {
+            $this->notificationService->notify(new StorageThresholdReached(
+                type: SystemNotificationType::STORAGE_FULL,
+                therapistUserId: $therapistUserId,
+                fromUserId: $fromUserId,
+                therapistName: $therapistName,
+                percentUsed: 100,
+            ));
+        }
+    }
+
     private function cachedUsedBytes(int $therapistProfileId): int
     {
         return (int) cache()->remember(
@@ -150,6 +213,29 @@ final class StorageService implements IStorageService
         }
 
         return 'normal';
+    }
+
+    private function shouldNotify(string $previousStatus, string $newStatus): bool
+    {
+        return $previousStatus !== $newStatus;
+    }
+
+    private function systemUserId(): ?int
+    {
+        $id = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    private function therapistUserId(int $therapistProfileId): ?int
+    {
+        $userId = TherapistProfile::query()
+            ->where('id', $therapistProfileId)
+            ->value('user_id');
+
+        return $userId !== null ? (int) $userId : null;
     }
 
     private function formatBytes(int $bytes): string

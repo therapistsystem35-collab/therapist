@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Notifications\Enums\System;
+
+use App\Domains\Notifications\Enums\NotificationType;
+
+enum SystemNotificationType: string implements NotificationType
+{
+    case STORAGE_80          = 'storage_80';
+    case STORAGE_95          = 'storage_95';
+    case STORAGE_FULL        = 'storage_full';
+    case SUB_EXPIRY_7D       = 'subscription_expiry_7d';
+    case SUB_EXPIRY_1D       = 'subscription_expiry_1d';
+    case SUB_EXPIRED         = 'subscription_expired';
+    case ACCOUNT_SUSPENDED   = 'account_suspended';
+    case ACCOUNT_REACTIVATED = 'account_reactivated';
+
+    public function value(): string
+    {
+        return $this->value;
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::STORAGE_80          => 'Storage at 80%',
+            self::STORAGE_95          => 'Storage at 95%',
+            self::STORAGE_FULL        => 'Storage Full',
+            self::SUB_EXPIRY_7D       => 'Subscription Expiring in 7 Days',
+            self::SUB_EXPIRY_1D       => 'Subscription Expiring Tomorrow',
+            self::SUB_EXPIRED         => 'Subscription Expired',
+            self::ACCOUNT_SUSPENDED   => 'Account Suspended',
+            self::ACCOUNT_REACTIVATED => 'Account Reactivated',
+        };
+    }
+
+    public function isSystemAlert(): bool
+    {
+        return true;
+    }
+}

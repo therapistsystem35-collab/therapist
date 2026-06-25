@@ -11,6 +11,7 @@ return [
     App\Providers\AppointmentServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,
     App\Providers\FinanceServiceProvider::class,
+    App\Domains\Notifications\Providers\NotificationServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
     App\Providers\Filament\PatientPanelProvider::class,

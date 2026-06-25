@@ -44,6 +44,8 @@ final class UploadPatientDocumentFileAction
         }
 
         $stats = $this->storageService->getStats($therapistProfileId);
+        $previousStatus = $stats['status'];
+        $previousPercent = $stats['used_percent'];
 
         UploadGuard::check(
             $therapistProfileId,
@@ -96,6 +98,12 @@ final class UploadPatientDocumentFileAction
 
             cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
             cache()->forget('admin:storage:stats');
+
+            $this->storageService->notifyAfterUpload(
+                $therapistProfileId,
+                $previousStatus,
+                $previousPercent,
+            );
         }
 
         return $document;
