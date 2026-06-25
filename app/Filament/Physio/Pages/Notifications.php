@@ -34,6 +34,11 @@ class Notifications extends Page
         return 'Notifications';
     }
 
+    public function getHeading(): ?string
+    {
+        return null;
+    }
+
     public function getSubheading(): ?string
     {
         return null;

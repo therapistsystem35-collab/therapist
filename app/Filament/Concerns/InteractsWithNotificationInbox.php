@@ -17,6 +17,13 @@ trait InteractsWithNotificationInbox
 {
     public string $filter = 'all';
 
+    public int $limit = 20;
+    public string $datePreset = 'all';
+    public ?string $fromDate = null;
+    public ?string $toDate = null;
+    public array $selectedIds = [];
+    public ?int $expandedId = null;
+
     protected INotificationService $notificationService;
 
     public function bootNotificationInbox(INotificationService $notificationService): void
@@ -32,25 +39,30 @@ trait InteractsWithNotificationInbox
     #[Computed]
     public function getNotifications(): Collection
     {
-        $notifications = $this->notificationService->getForUser((int) auth()->id(), 50);
+        [$from, $to] = match ($this->datePreset) {
+            'today'  => [today()->format('Y-m-d'), today()->format('Y-m-d')],
+            'week'   => [now()->startOfWeek()->format('Y-m-d'), now()->format('Y-m-d')],
+            'month'  => [now()->startOfMonth()->format('Y-m-d'), now()->format('Y-m-d')],
+            'custom' => [$this->fromDate, $this->toDate],
+            default  => [null, null],
+        };
+
+        $notifications = $this->notificationService->getFiltered(
+            (int) auth()->id(),
+            $this->limit,
+            $from,
+            $to,
+        );
 
         return match ($this->filter) {
             'unread' => $notifications
                 ->filter(fn (Notification $notification): bool => $notification->status === 'unread')
                 ->values(),
             'system' => $notifications
-                ->filter(function (Notification $notification): bool {
-                    $type = $this->resolveNotificationType($notification->type);
-
-                    return $type !== null && $type->isSystemAlert();
-                })
+                ->filter(fn (Notification $notification): bool => $this->isSystemNotificationType($notification->type))
                 ->values(),
             'activity' => $notifications
-                ->filter(function (Notification $notification): bool {
-                    $type = $this->resolveNotificationType($notification->type);
-
-                    return $type !== null && ! $type->isSystemAlert();
-                })
+                ->filter(fn (Notification $notification): bool => $notification->type === null || ! $this->isSystemNotificationType($notification->type))
                 ->values(),
             default => $notifications,
         };
@@ -76,6 +88,128 @@ trait InteractsWithNotificationInbox
         unset($this->getNotifications, $this->getUnreadCount);
     }
 
+    public function setFilter(string $filter): void
+    {
+        $this->filter = $filter;
+
+        unset($this->getNotifications);
+    }
+
+    public function loadMore(): void
+    {
+        $this->limit += 20;
+
+        unset($this->getNotifications);
+    }
+
+    public function setDatePreset(string $preset): void
+    {
+        if (! in_array($preset, ['today', 'week', 'month', 'all', 'custom'], true)) {
+            return;
+        }
+
+        $this->datePreset = $preset;
+
+        if ($preset !== 'custom') {
+            $this->fromDate = null;
+            $this->toDate = null;
+        }
+
+        unset($this->getNotifications);
+    }
+
+    public function setCustomDateRange(string $from, string $to): void
+    {
+        $this->fromDate = $from;
+        $this->toDate = $to;
+        $this->datePreset = 'custom';
+
+        unset($this->getNotifications);
+    }
+
+    public function toggleSelect(int $id): void
+    {
+        $key = array_search($id, $this->selectedIds, true);
+
+        if ($key !== false) {
+            unset($this->selectedIds[$key]);
+            $this->selectedIds = array_values($this->selectedIds);
+        } else {
+            $this->selectedIds[] = $id;
+        }
+    }
+
+    public function selectAllVisible(): void
+    {
+        $this->selectedIds = $this->getNotifications->pluck('id')->all();
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selectedIds = [];
+    }
+
+    public function deleteSelected(): void
+    {
+        if ($this->selectedIds === []) {
+            return;
+        }
+
+        $this->notificationService->deleteSelected($this->selectedIds, (int) auth()->id());
+
+        $this->selectedIds = [];
+
+        unset($this->getNotifications, $this->getUnreadCount);
+    }
+
+    public function toggleExpand(int $id): void
+    {
+        if ($this->expandedId === $id) {
+            $this->expandedId = null;
+        } else {
+            $this->expandedId = $id;
+            $this->markRead($id);
+        }
+    }
+
+    public function groupNotificationsByDate(Collection $notifications): array
+    {
+        $groups = [];
+
+        foreach ($notifications as $notification) {
+            $createdAt = $notification->created_at;
+
+            if ($createdAt->isToday()) {
+                $groups['Today'][] = $notification;
+            } elseif ($createdAt->isYesterday()) {
+                $groups['Yesterday'][] = $notification;
+            } elseif ($createdAt->isCurrentWeek()) {
+                $groups['This Week'][] = $notification;
+            } else {
+                $groups['Older'][] = $notification;
+            }
+        }
+
+        $result = [];
+        foreach (['Today', 'Yesterday', 'This Week', 'Older'] as $label) {
+            if (isset($groups[$label])) {
+                $result[$label] = collect($groups[$label]);
+            }
+        }
+
+        return $result;
+    }
+
+    public function getSeverity(string $type): string
+    {
+        return match ($type) {
+            'storage_full', 'subscription_expired', 'account_suspended' => 'critical',
+            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d' => 'warning',
+            'storage_80', 'account_reactivated' => 'info',
+            default => 'activity',
+        };
+    }
+
     public static function getNavigationBadge(): ?string
     {
         $user = auth()->user();
@@ -91,7 +225,7 @@ trait InteractsWithNotificationInbox
 
     public static function getNavigationBadgeColor(): ?string
     {
-        return 'primary';
+        return 'danger';
     }
 
     public function isSystemNotificationType(string $type): bool

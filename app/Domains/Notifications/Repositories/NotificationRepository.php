@@ -55,4 +55,35 @@ final class NotificationRepository implements INotificationRepository
             ->where('status', 'unread')
             ->update(['status' => 'read']);
     }
+
+    public function getForUserFiltered(
+        int $userId,
+        int $limit,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+    ): Collection {
+        $query = Notification::query()
+            ->where('to_user_id', $userId);
+
+        if ($fromDate !== null) {
+            $query->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate !== null) {
+            $query->whereDate('created_at', '<=', $toDate);
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function deleteForUser(array $ids, int $userId): void
+    {
+        Notification::query()
+            ->where('to_user_id', $userId)
+            ->whereIn('id', $ids)
+            ->delete();
+    }
 }

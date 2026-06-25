@@ -10,6 +10,9 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Notifications\Events\System\AccountReactivated;
+use App\Domains\Notifications\Events\System\AccountSuspended;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
@@ -35,6 +38,7 @@ class TherapistService implements ITherapistService
         private readonly ITherapistRepository $therapistRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
@@ -234,6 +238,27 @@ class TherapistService implements ITherapistService
             $profile,
         );
 
+        $profile->load('user');
+        $fromUserId = $this->systemUserId();
+
+        if ($fromUserId !== null) {
+            $therapistName = $profile->user->first_name.' '.$profile->user->last_name;
+
+            if ($isActive) {
+                $this->notificationService->notify(new AccountReactivated(
+                    therapistUserId: (int) $profile->user_id,
+                    fromUserId: $fromUserId,
+                    therapistName: $therapistName,
+                ));
+            } else {
+                $this->notificationService->notify(new AccountSuspended(
+                    therapistUserId: (int) $profile->user_id,
+                    fromUserId: $fromUserId,
+                    therapistName: $therapistName,
+                ));
+            }
+        }
+
         $this->forgetStatsCache();
     }
 
@@ -272,6 +297,15 @@ class TherapistService implements ITherapistService
     private function forgetStatsCache(): void
     {
         cache()->forget(self::STATS_CACHE_KEY);
+    }
+
+    private function systemUserId(): ?int
+    {
+        $id = User::query()
+            ->where('role', UserRole::Admin->value)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     /**

@@ -18,4 +18,13 @@ interface INotificationService
     public function markAsRead(int $notificationId, int $userId): void;
 
     public function markAllAsRead(int $userId): void;
+
+    public function getFiltered(
+        int $userId,
+        int $limit = 20,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+    ): Collection;
+
+    public function deleteSelected(array $ids, int $userId): void;
 }

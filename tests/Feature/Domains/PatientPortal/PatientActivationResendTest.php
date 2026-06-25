@@ -55,7 +55,14 @@ describe('Physio 3-dot menu — resend activation link', function (): void {
     });
 
     it('renders Resend activation link in the overflow menu', function (): void {
-        ['patient' => $patient, 'therapistUser' => $therapistUser] = makeResendTherapistPatient();
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeResendTherapistPatient();
+        $patientUser->forceFill(['portal_enabled_at' => now()])->save();
+        \App\Domains\PatientPortal\Models\AccountActivationToken::create([
+            'user_id' => $patientUser->id,
+            'token_hash' => hash('sha256', 'test-activation-token-resend-menu'),
+            'expires_at' => now()->addHours(48),
+            'consumed_at' => null,
+        ]);
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])

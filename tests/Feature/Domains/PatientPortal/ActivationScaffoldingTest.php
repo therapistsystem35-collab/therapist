@@ -512,6 +512,12 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
     it('shows "Activation pending" badge when portal enabled but not yet activated', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
         $patientUser->forceFill(['portal_enabled_at' => now()])->save();
+        \App\Domains\PatientPortal\Models\AccountActivationToken::create([
+            'user_id' => $patientUser->id,
+            'token_hash' => hash('sha256', 'test-activation-token-scaffold-pending'),
+            'expires_at' => now()->addHours(48),
+            'consumed_at' => null,
+        ]);
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
@@ -531,7 +537,14 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
     });
 
     it('does not show inline activation controls on therapist profile when portal is not yet active', function (): void {
-        ['patient' => $patient, 'therapistUser' => $therapistUser] = makeGuardianPatientForPortal();
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeGuardianPatientForPortal();
+        $patientUser->forceFill(['portal_enabled_at' => now()])->save();
+        \App\Domains\PatientPortal\Models\AccountActivationToken::create([
+            'user_id' => $patientUser->id,
+            'token_hash' => hash('sha256', 'test-activation-token-scaffold-guardian'),
+            'expires_at' => now()->addHours(48),
+            'consumed_at' => null,
+        ]);
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])

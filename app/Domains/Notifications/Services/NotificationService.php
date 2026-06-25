@@ -45,4 +45,22 @@ final class NotificationService implements INotificationService
     {
         $this->repository->markAllRead($userId);
     }
+
+    public function getFiltered(
+        int $userId,
+        int $limit = 20,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+    ): Collection {
+        return $this->repository->getForUserFiltered($userId, $limit, $fromDate, $toDate);
+    }
+
+    public function deleteSelected(array $ids, int $userId): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        $this->repository->deleteForUser($ids, $userId);
+    }
 }

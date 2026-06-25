@@ -19,4 +19,13 @@ interface INotificationRepository
     public function markRead(int $notificationId, int $userId): void;
 
     public function markAllRead(int $userId): void;
+
+    public function getForUserFiltered(
+        int $userId,
+        int $limit,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+    ): Collection;
+
+    public function deleteForUser(array $ids, int $userId): void;
 }
