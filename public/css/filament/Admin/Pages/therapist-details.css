@@ -259,6 +259,11 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
+.therapist-details__sub-end--in-card {
+    margin-top: 0.95rem;
+    margin-bottom: 0;
+}
+
 .therapist-details__sub-end--active {
     --sub-end-accent: #2f8f6b;
     --sub-end-from: #ecfbf4;
@@ -471,6 +476,14 @@
     background: #ffffff;
     padding: 1rem 1.05rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.therapist-details__section-card--subscription {
+    padding: 1.05rem 1.1rem 1.1rem;
+}
+
+.therapist-details__section-card--subscription .therapist-details__section-title {
+    margin-bottom: 0.85rem;
 }
 
 .dark .therapist-details__section-card {

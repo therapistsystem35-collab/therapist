@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Actions;
 
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -18,9 +19,20 @@ final class AdminResetUserPasswordAction
 
     public function execute(User $user, string $password): void
     {
-        $user->update([
+        AccountActivationToken::query()
+            ->where('user_id', $user->id)
+            ->whereNull('consumed_at')
+            ->delete();
+
+        $updates = [
             'password' => Hash::make($password),
-        ]);
+        ];
+
+        if ($user->portal_enabled_at === null) {
+            $updates['portal_enabled_at'] = now();
+        }
+
+        $user->update($updates);
 
         $action = match ($user->role) {
             UserRole::Therapist => 'therapist.password_reset_by_admin',

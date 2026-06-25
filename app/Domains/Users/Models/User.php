@@ -146,6 +146,26 @@ class User extends Authenticatable implements FilamentUser, HasName
     }
 
     /**
+     * Whether the account has a user- or admin-chosen login password (not the random
+     * placeholder issued before activation). Used for admin read-only password display.
+     */
+    public function hasKnownPassword(): bool
+    {
+        if ($this->hasClaimedAccount()) {
+            return true;
+        }
+
+        if ($this->wasProvisionedWithAdminPassword()) {
+            return true;
+        }
+
+        return AccountActivationToken::query()
+            ->where('user_id', $this->id)
+            ->whereNotNull('consumed_at')
+            ->exists();
+    }
+
+    /**
      * Admin set the password on create and sent login-ready WhatsApp (no activation token issued).
      */
     public function wasProvisionedWithAdminPassword(): bool

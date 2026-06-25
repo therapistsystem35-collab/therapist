@@ -858,6 +858,82 @@
     color: #9ca3af;
 }
 
+.patient-detail__password-section {
+    margin-top: 0.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid #f3f4f6;
+}
+
+.dark .patient-detail__password-section {
+    border-top-color: rgba(148, 163, 184, 0.16);
+}
+
+.patient-detail__password-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+}
+
+.patient-detail__password-section-head .patient-detail__kv-label {
+    margin: 0;
+}
+
+.patient-detail__password-status {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.patient-detail__password-status--set {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.patient-detail__password-status--none {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.dark .patient-detail__password-status--set {
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+}
+
+.dark .patient-detail__password-status--none {
+    background: rgba(148, 163, 184, 0.12);
+    color: #94a3b8;
+}
+
+.patient-detail__password-fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+}
+
+@media (min-width: 640px) {
+    .patient-detail__password-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.patient-detail__password-fields .patient-detail__edit-field {
+    min-width: 0;
+}
+
+.patient-detail__password-note {
+    margin-top: 0.65rem;
+    margin-bottom: 0;
+    line-height: 1.45;
+}
+
 .patient-detail__edit-actions {
     display: flex;
     justify-content: flex-end;

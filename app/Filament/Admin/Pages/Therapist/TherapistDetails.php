@@ -52,6 +52,8 @@ class TherapistDetails extends Page
 
     public bool $canResendActivationLink = false;
 
+    public bool $therapistHasKnownPassword = false;
+
     public string $verificationStatus = '';
 
     public string $subscriptionPlan = '';
@@ -905,6 +907,7 @@ class TherapistDetails extends Page
 
             $user = $profile->user;
             $this->therapistUserId = (int) $user->id;
+            $this->therapistHasKnownPassword = $user->hasKnownPassword();
 
             $subscription = $user->subscriptions()->latest('id')->first();
 

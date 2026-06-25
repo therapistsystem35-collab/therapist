@@ -68,3 +68,40 @@
 .dark .fi-panel-admin .admin-page-shell__placeholder-text {
     color: #94a3b8;
 }
+
+.admin-masked-password {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    min-height: 1.25rem;
+}
+
+.admin-masked-password__dots {
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    color: #111827;
+}
+
+.admin-masked-password__empty {
+    color: #111827;
+}
+
+.admin-masked-password__hint {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.dark .admin-masked-password__dots,
+.dark .admin-masked-password__empty {
+    color: #e2e8f0;
+}
+
+.dark .admin-masked-password__hint {
+    color: #64748b;
+}

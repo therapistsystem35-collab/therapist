@@ -212,31 +212,48 @@
                                         ></textarea>
                                         @error('editAddress')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
-                                    <div class="patient-detail__edit-field">
-                                        <label for="edit-password" class="patient-detail__kv-label">New password</label>
-                                        <input
-                                            id="edit-password"
-                                            type="password"
-                                            wire:model="editPassword"
-                                            autocomplete="new-password"
-                                            class="patient-detail__input @error('editPassword') is-invalid @enderror"
-                                        />
-                                        @error('editPassword')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+
+                                    <div class="patient-detail__edit-field patient-detail__edit-field--full patient-detail__password-section">
+                                        <div class="patient-detail__password-section-head">
+                                            <p class="patient-detail__kv-label">Password</p>
+                                            @if ($user?->hasKnownPassword())
+                                                <span class="patient-detail__password-status patient-detail__password-status--set">Set · hidden</span>
+                                            @else
+                                                <span class="patient-detail__password-status patient-detail__password-status--none">Not set</span>
+                                            @endif
+                                        </div>
+
+                                        <div class="patient-detail__password-fields">
+                                            <div class="patient-detail__edit-field">
+                                                <label for="edit-password" class="patient-detail__kv-label">New password</label>
+                                                <input
+                                                    id="edit-password"
+                                                    type="password"
+                                                    wire:model="editPassword"
+                                                    autocomplete="new-password"
+                                                    placeholder="{{ $user?->hasKnownPassword() ? 'Leave blank to keep current' : 'Set a password' }}"
+                                                    class="patient-detail__input @error('editPassword') is-invalid @enderror"
+                                                />
+                                                @error('editPassword')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                            </div>
+                                            <div class="patient-detail__edit-field">
+                                                <label for="edit-password-confirmation" class="patient-detail__kv-label">Confirm password</label>
+                                                <input
+                                                    id="edit-password-confirmation"
+                                                    type="password"
+                                                    wire:model="editPasswordConfirmation"
+                                                    autocomplete="new-password"
+                                                    placeholder="Repeat new password"
+                                                    class="patient-detail__input @error('editPasswordConfirmation') is-invalid @enderror"
+                                                />
+                                                @error('editPasswordConfirmation')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                            </div>
+                                        </div>
+
+                                        <p class="patient-detail__field-note patient-detail__password-note">
+                                            Leave blank to keep the current password. The new password is not sent automatically — share it with the patient directly.
+                                        </p>
                                     </div>
-                                    <div class="patient-detail__edit-field">
-                                        <label for="edit-password-confirmation" class="patient-detail__kv-label">Confirm password</label>
-                                        <input
-                                            id="edit-password-confirmation"
-                                            type="password"
-                                            wire:model="editPasswordConfirmation"
-                                            autocomplete="new-password"
-                                            class="patient-detail__input @error('editPasswordConfirmation') is-invalid @enderror"
-                                        />
-                                        @error('editPasswordConfirmation')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
-                                    </div>
-                                    <p class="patient-detail__edit-field patient-detail__edit-field--full patient-detail__muted">
-                                        Leave password blank to keep the current password. The new password is not sent automatically — share it with the patient directly.
-                                    </p>
                                 </div>
                                 <div class="patient-detail__edit-actions">
                                     <button type="button" class="patient-detail__btn patient-detail__btn--secondary" wire:click="cancelEditIdentity">Cancel</button>
@@ -296,6 +313,12 @@
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Blood type</dt>
                                         <dd class="patient-detail__kv-value">{{ $user?->blood_type ?? '—' }}</dd>
+                                    </div>
+                                    <div class="patient-detail__kv">
+                                        <dt class="patient-detail__kv-label">Password</dt>
+                                        <dd class="patient-detail__kv-value">
+                                            <x-admin-masked-password-field :has-password="(bool) ($user?->hasKnownPassword())" />
+                                        </dd>
                                     </div>
                                     <div class="patient-detail__kv patient-detail__kv--full">
                                         <dt class="patient-detail__kv-label">Address</dt>
