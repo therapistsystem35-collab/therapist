@@ -44,6 +44,7 @@ class TherapistService implements ITherapistService
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
     {
         $profile = DB::transaction(function () use ($dto) {
+            $plan = SubscriptionPlan::query()->find($dto->planId);
 
             $user = User::create([
                 'first_name' => $dto->firstName,
@@ -57,7 +58,7 @@ class TherapistService implements ITherapistService
                 'is_active' => true,
             ]);
 
-            $profile = $this->therapistRepository->create($user, [
+            $profileData = [
                 'type' => $dto->type->value,
                 'license_nb' => $dto->licenseNb,
                 'clinic_address' => $dto->clinicAddress,
@@ -65,9 +66,14 @@ class TherapistService implements ITherapistService
                     null,
                     SubscriptionDurationCalculator::daysFromMonths($dto->durationMonths),
                 ),
-            ]);
+            ];
 
-            $plan = SubscriptionPlan::query()->find($dto->planId);
+            if ($plan !== null) {
+                $profileData['max_patients'] = (int) $plan->max_patients;
+                $profileData['max_storage'] = (int) $plan->max_storage_mb;
+            }
+
+            $profile = $this->therapistRepository->create($user, $profileData);
 
             // Re-validate the discount server-side: only an active, non-expired
             // discount that belongs to the chosen plan may be applied.

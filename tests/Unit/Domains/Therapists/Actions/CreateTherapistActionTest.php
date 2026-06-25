@@ -10,7 +10,10 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 
 it('creates a therapist profile with linked user and subscription', function () {
-    $plan = SubscriptionPlan::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'max_patients' => 250,
+        'max_storage_mb' => 4096,
+    ]);
 
     $dto = new CreateTherapistDTO(
         firstName: 'Rami',
@@ -32,6 +35,8 @@ it('creates a therapist profile with linked user and subscription', function () 
         ->and($profile->user->email)->toBe('rami.therapist@example.com')
         ->and($profile->user->phone)->toBe('+96170001111')
         ->and($profile->license_nb)->toBe('LIC-100')
+        ->and($profile->max_patients)->toBe(250)
+        ->and($profile->max_storage)->toBe(4096)
         ->and($profile->subscription_ends_at)->not->toBeNull()
         ->and($profile->subscription_ends_at->toDateTimeString())
         ->toBe(now()->addDays(90)->toDateTimeString());

@@ -18,11 +18,14 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Therapists\Actions\AddQuotaLimitAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
+use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -63,6 +66,8 @@ class TherapistDetails extends Page
     public string $paymentStatus = '';
 
     public int $totalPatients = 0;
+
+    public ?int $maxPatients = null;
 
     public string $storageUsed = '';
 
@@ -107,6 +112,8 @@ class TherapistDetails extends Page
 
     public int $subscriptionTableVersion = 0;
 
+    public int $quotaLimitsTableVersion = 0;
+
     public array $planSubscriptionData = [
         'plan_id' => '',
         'duration_months' => '',
@@ -117,6 +124,12 @@ class TherapistDetails extends Page
     public array $manualDaysData = [
         'days' => '',
         'notes' => '',
+    ];
+
+    public array $quotaLimitData = [
+        'type' => 'patients',
+        'nb' => '',
+        'note' => '',
     ];
 
     /** Used to exclude the current account from the unique email rule. */
@@ -158,6 +171,8 @@ class TherapistDetails extends Page
 
     protected AssignManualDaysToTherapistAction $assignManualDaysAction;
 
+    protected AddQuotaLimitAction $addQuotaLimitAction;
+
     protected ResendTherapistActivationAction $resendActivationAction;
 
     public function boot(
@@ -167,6 +182,7 @@ class TherapistDetails extends Page
         IDiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
+        AddQuotaLimitAction $addQuotaLimitAction,
         ResendTherapistActivationAction $resendActivationAction,
     ): void {
         $this->updateAction = $updateAction;
@@ -175,6 +191,7 @@ class TherapistDetails extends Page
         $this->discountRepository = $discountRepository;
         $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
         $this->assignManualDaysAction = $assignManualDaysAction;
+        $this->addQuotaLimitAction = $addQuotaLimitAction;
         $this->resendActivationAction = $resendActivationAction;
     }
 
@@ -294,6 +311,10 @@ class TherapistDetails extends Page
             $this->validateOnly($propertyName, $this->manualDaysRules(), $this->manualDaysMessages());
         }
 
+        if (str_starts_with($propertyName, 'quotaLimitData.')) {
+            $this->validateOnly($propertyName, $this->quotaLimitRules(), $this->quotaLimitMessages());
+        }
+
         if ($this->suppressEditRealtimeValidation) {
             return;
         }
@@ -315,6 +336,16 @@ class TherapistDetails extends Page
     {
         $this->resetValidation();
         $this->reset('manualDaysData');
+    }
+
+    public function resetQuotaLimitForm(): void
+    {
+        $this->resetValidation();
+        $this->quotaLimitData = [
+            'type' => 'patients',
+            'nb' => '',
+            'note' => '',
+        ];
     }
 
     /**
@@ -463,6 +494,69 @@ class TherapistDetails extends Page
             ->send();
 
         $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function submitQuotaLimit(array $data = []): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            $this->notifyQuotaLimitFailed('Therapist context is missing. Please reload the page and try again.');
+
+            return;
+        }
+
+        if ($data !== []) {
+            $this->quotaLimitData = array_merge($this->quotaLimitData, [
+                'type' => $data['type'] ?? ($this->quotaLimitData['type'] ?? 'patients'),
+                'nb' => $data['nb'] ?? ($this->quotaLimitData['nb'] ?? ''),
+                'note' => $data['note'] ?? ($this->quotaLimitData['note'] ?? ''),
+            ]);
+        }
+
+        $this->validate($this->quotaLimitRules(), $this->quotaLimitMessages());
+
+        $type = QuotaLimitType::tryFrom((string) $this->quotaLimitData['type']);
+
+        if ($type === null) {
+            $this->notifyQuotaLimitFailed('Invalid quota type selected.');
+
+            return;
+        }
+
+        try {
+            $this->addQuotaLimitAction->execute(new AddQuotaLimitData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                type: $type,
+                nb: (int) $this->quotaLimitData['nb'],
+                note: trim((string) ($this->quotaLimitData['note'] ?? '')) !== ''
+                    ? trim((string) $this->quotaLimitData['note'])
+                    : null,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            $this->notifyQuotaLimitFailed(
+                $throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not add the quota increase. Please try again.',
+            );
+
+            return;
+        }
+
+        $this->resetQuotaLimitForm();
+        $this->quotaLimitsTableVersion++;
+        $this->loadTherapist((int) $this->therapistId);
+        $this->dispatch('therapist-quota-limits-changed');
+
+        Notification::make()
+            ->title('Quota increase recorded')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-quota-limit-modal');
     }
 
     /**
@@ -636,10 +730,72 @@ class TherapistDetails extends Page
         ];
     }
 
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    protected function quotaLimitRules(): array
+    {
+        $type = (string) ($this->quotaLimitData['type'] ?? 'patients');
+
+        $nbRules = [
+            'required',
+            'integer',
+            'min:1',
+        ];
+
+        if ($type === QuotaLimitType::Storage->value) {
+            $nbRules[] = 'max:102400';
+        } else {
+            $nbRules[] = 'max:1000';
+        }
+
+        return [
+            'quotaLimitData.type' => [
+                'required',
+                'string',
+                Rule::in(array_map(
+                    static fn (QuotaLimitType $case): string => $case->value,
+                    QuotaLimitType::cases(),
+                )),
+            ],
+            'quotaLimitData.nb' => $nbRules,
+            'quotaLimitData.note' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function quotaLimitMessages(): array
+    {
+        return [
+            'quotaLimitData.type.required' => 'Select a quota type.',
+            'quotaLimitData.type.in' => 'Invalid quota type selected.',
+            'quotaLimitData.nb.required' => 'Enter the amount to add.',
+            'quotaLimitData.nb.integer' => 'Amount must be a whole number.',
+            'quotaLimitData.nb.min' => 'Add at least 1.',
+            'quotaLimitData.nb.max' => 'Amount exceeds the allowed maximum for this type.',
+            'quotaLimitData.note.max' => 'Note must not exceed 500 characters.',
+        ];
+    }
+
     private function notifySubscriptionFailed(?string $message = null): void
     {
         Notification::make()
             ->title('Could not update subscription')
+            ->body($message ?? 'Please correct the errors and try again.')
+            ->danger()
+            ->send();
+    }
+
+    private function notifyQuotaLimitFailed(?string $message = null): void
+    {
+        Notification::make()
+            ->title('Could not add quota increase')
             ->body($message ?? 'Please correct the errors and try again.')
             ->danger()
             ->send();
@@ -934,6 +1090,9 @@ class TherapistDetails extends Page
             $this->totalPatients = Patient::query()
                 ->where('therapist_id', (int) $profile->id)
                 ->count();
+            $this->maxPatients = $profile->max_patients !== null
+                ? (int) $profile->max_patients
+                : null;
             $this->storageUsed = '0 GB';
             $this->storageLimit = '10 GB';
             $this->storagePercent = 0;

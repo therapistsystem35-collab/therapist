@@ -79,8 +79,21 @@
     transition: background-color 0.15s ease;
 }
 
-.tm-modal__close:hover {
+.tm-modal__close:hover:not(:disabled) {
     background: #f1f5f9;
+}
+
+.tm-modal__close:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.tm-overlay--locked {
+    cursor: progress;
+}
+
+.tm-overlay--locked .tm-modal {
+    cursor: default;
 }
 
 .tm-section {

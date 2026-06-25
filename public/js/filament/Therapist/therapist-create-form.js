@@ -232,7 +232,6 @@
                 validator.clearErrors();
                 this.syncErrors();
                 this.submitAttempted = false;
-                this.setSubmitting(false);
             },
 
             onFieldInput(field, event) {
@@ -293,8 +292,11 @@
                 try {
                     await this.$wire.submitNewTherapist(data);
                 } catch (error) {
-                    // Keep form data; server toast handles the failure message.
-                } finally {
+                    this.setSubmitting(false);
+                }
+
+                const scope = this.pageScope();
+                if (scope?.createModalOpen) {
                     this.setSubmitting(false);
                 }
             },

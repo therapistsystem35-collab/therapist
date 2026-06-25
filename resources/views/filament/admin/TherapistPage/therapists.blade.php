@@ -13,6 +13,19 @@
             deleteConfirming: false,
             pendingDeleteTherapistId: null,
             pendingDeleteTherapistName: '',
+            closeCreateTherapistModal() {
+                if (this.therapistCreateSubmitting) {
+                    return;
+                }
+
+                this.createModalOpen = false;
+                $wire.resetCreateForm();
+            },
+            closeCreateTherapistModalFromServer() {
+                this.createModalOpen = false;
+                this.therapistCreateSubmitting = false;
+                $wire.resetCreateForm();
+            },
             openDeleteModal(id, name) {
                 this.pendingDeleteTherapistId = id;
                 this.pendingDeleteTherapistName = name;
@@ -36,7 +49,7 @@
                 }
             },
         }"
-        x-on:close-create-therapist-modal.window="createModalOpen = false; therapistCreateSubmitting = false; $wire.resetCreateForm()"
+        x-on:close-create-therapist-modal.window="closeCreateTherapistModalFromServer()"
         x-on:close-delete-therapist-modal.window="closeDeleteModal()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >

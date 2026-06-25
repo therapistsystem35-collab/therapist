@@ -44,6 +44,16 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository::class,
+            \App\Domains\Therapists\Repositories\QuotaLimitRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Therapists\Interface\Services\ITherapistQuotaLimitService::class,
+            \App\Domains\Therapists\Services\TherapistQuotaLimitService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Therapists\Interface\Services\ITherapistService::class,
             \App\Domains\Therapists\Services\TherapistService::class,
         );
@@ -132,6 +142,11 @@ class AppServiceProvider extends ServiceProvider
         \Livewire\Livewire::component(
             'app.filament.admin.livewire.therapist-validity-days-table',
             \App\Filament\Admin\Livewire\TherapistValidityDaysTable::class,
+        );
+
+        \Livewire\Livewire::component(
+            'app.filament.admin.livewire.therapist-quota-limits-table',
+            \App\Filament\Admin\Livewire\TherapistQuotaLimitsTable::class,
         );
 
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {

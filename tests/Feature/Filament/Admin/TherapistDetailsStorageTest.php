@@ -11,7 +11,7 @@ it('renders storage section with stats from storage service', function () {
     $admin = User::factory()->admin()->create();
 
     $profile = TherapistProfile::factory()->create([
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
         'storage_used_bytes' => 1503238554,
     ]);
 
@@ -32,7 +32,7 @@ it('updates storage quota via adjust quota modal', function () {
     $admin = User::factory()->admin()->create();
 
     $profile = TherapistProfile::factory()->create([
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
         'storage_used_bytes' => 0,
     ]);
 
@@ -47,14 +47,14 @@ it('updates storage quota via adjust quota modal', function () {
         ->call('saveStorageQuota')
         ->assertSet('showAdjustQuotaModal', false);
 
-    expect($profile->fresh()->storage_quota_mb)->toBe(10240);
+    expect($profile->fresh()->max_storage)->toBe(10240);
 });
 
 it('shows validation error for invalid storage quota', function () {
     $admin = User::factory()->admin()->create();
 
     $profile = TherapistProfile::factory()->create([
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     $this->actingAs($admin);
