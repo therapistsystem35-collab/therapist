@@ -368,9 +368,11 @@
                     <div>
                         <p class="stg-stat-label">USED</p>
                         <p class="stg-stat-value">
-                            {{ $storageStats['quota_mb'] >= 1024
-                                ? round($storageStats['used_bytes'] / 1073741824, 1) . ' GB'
-                                : round($storageStats['used_bytes'] / 1048576, 1) . ' MB' }}
+                            {{ $storageStats['used_bytes'] <= 0
+                                ? '0 B'
+                                : ($storageStats['quota_mb'] >= 1024
+                                    ? round($storageStats['used_bytes'] / 1073741824, 1) . ' GB'
+                                    : round($storageStats['used_bytes'] / 1048576, 1) . ' MB') }}
                         </p>
                     </div>
                     <div>

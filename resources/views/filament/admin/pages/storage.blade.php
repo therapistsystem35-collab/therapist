@@ -43,6 +43,10 @@
 
     @php
         $formatBytes = static function (int $bytes): string {
+            if ($bytes <= 0) {
+                return '0 B';
+            }
+
             if ($bytes >= 1024 * 1024 * 1024) {
                 return number_format($bytes / (1024 * 1024 * 1024), 1) . ' GB';
             }
