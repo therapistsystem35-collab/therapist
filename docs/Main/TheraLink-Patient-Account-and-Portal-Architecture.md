@@ -1,8 +1,8 @@
 # TheraLink — Patient Account & Portal Architecture
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
-> **Last Updated:** Jun 24, 2026  
-> **Verification status:** Phase 1 portal claims verified through Jun 24, 2026. WhatsApp activation channel wired Jun 23 — see [Part II §15](#part-ii--15-login--access). On-demand patient report generation (case + session PDFs on Case Detail) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented).
+> **Last Updated:** Jun 25, 2026  
+> **Verification status:** Phase 1 portal claims verified through Jun 24, 2026. Unified account onboarding (token path + admin-set-password path) verified Jun 25 — see [Part II §15](#part-ii--15-login--access). WhatsApp activation channel wired Jun 23. On-demand patient report generation (case + session PDFs on Case Detail) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented).
 > **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
 
 ---
@@ -741,9 +741,18 @@ Normalisation strips all non-digit characters before comparison, so `+961 71 234
 
 `account_activated` remains on `users` from earlier migrations. **Portal first-login side effects now use `account_claimed_at`** (stamped in `LoginResponse::claimPortalAccountOnFirstLogin()`). Reports-access auto-flip at creation uses `User::hasClaimedAccount()` (`account_claimed_at !== null`), not `account_activated`.
 
-### WhatsApp activation on new-user creation
+### WhatsApp onboarding on new-user creation
 
-When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execute()` creates a **brand-new** `users` row (i.e. `existingUserId === null` and a `patients` row was created):
+Admin and therapist patient-creation flows support **two onboarding paths** (Jun 25, 2026):
+
+| Path | When | WhatsApp | Token row | `portal_enabled_at` | `account_claimed_at` until first login |
+|---|---|---|---|---|---|
+| **Token path** (default) | Password field left blank on create | Activation template — `/activate/{token}` as variable `1` | Yes (48 h) | Stamped on first send | `null` |
+| **Admin-password path** | Admin sets password on create | Login-ready template — `{APP_URL}/login` as variable `1` | **No** | Stamped on create | `null` |
+
+#### Token path — patient
+
+When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execute()` creates a **brand-new** `users` row (i.e. `existingUserId === null` and a `patients` row was created) **and no admin password was supplied**:
 
 1. After the DB transaction commits, the creation path calls `PatientPortalService::sendActivationLink()` with the resolved phone (patient phone, or guardian phone when the guardian set is complete).
 2. `SendPatientActivationAction` validates the phone, records it on the WhatsApp destination user, checks rate limit, stamps `portal_enabled_at`, and dispatches `PatientPortalAccountCreated`.
@@ -751,6 +760,46 @@ When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execut
 4. `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()` sends the link via **Twilio WhatsApp Content Template** — token passed as variable `1`; **no plaintext password** in the message.
 
 **This flow fires exactly once per new `users` row** (when contact phone is available). Linking an existing user to a new therapist does not re-trigger it.
+
+#### Admin-password path — patient
+
+When `AdminCreatePatientAction::execute()` receives a non-empty password on create:
+
+1. Password is hashed on the new `users` row; `portal_enabled_at` is stamped immediately.
+2. `SendLoginReadyMessageAction` sends the **login-ready** WhatsApp (`config('services.twilio.whatsapp_login_ready_template')`) with variable `{"1": "{APP_URL}/login"}`.
+3. **No** `PatientPortalAccountCreated` event, **no** activation token, **no** `sendActivationLink()` call.
+4. Audit: `patient.created_with_admin_password`.
+5. `account_claimed_at` remains `null` until the user's **first successful login** (`LoginResponse::claimPortalAccountOnFirstLogin()`).
+
+Admin may later change the password from the **Patient Details identity edit form** (optional New password + Confirm fields) via `AdminResetUserPasswordAction` — no WhatsApp; share out of band.
+
+#### Token path — therapist
+
+When `TherapistService::createTherapist()` completes **without** an admin-supplied password, `TherapistAccountCreated::dispatch($user)` fires. `SendTherapistActivationMessageListener` (queued) issues a token via `AccountActivationService::issueActivationUrl()` and sends directly through `IMessageChannel`. Audit: `therapist.activation_message_sent`.
+
+#### Admin-password path — therapist
+
+When `TherapistService::createTherapist()` receives a non-empty password:
+
+1. Password is hashed; `portal_enabled_at` is stamped; **no** `TherapistAccountCreated` event.
+2. `SendLoginReadyMessageAction` sends login-ready WhatsApp (same template as patients).
+3. Audit: `therapist.created_with_admin_password`.
+4. `account_claimed_at` remains `null` until first login.
+
+Admin may later change the password from the **Edit therapist** modal on Therapist Details (optional New password + Confirm fields) via `AdminResetUserPasswordAction` — no WhatsApp; share out of band.
+
+#### Admin password fields (create + edit)
+
+Password is never a separate quick-action modal. Optional fields live in the standard create/edit forms only:
+
+| Surface | UI | Server path | WhatsApp |
+|---|---|---|---|
+| Therapist create | `AddTherapist.blade.php` | `TherapistService::createTherapist()` — blank password → token path; set → admin-password path | Activation or login-ready |
+| Therapist edit | `EditTherapist.blade.php` | `TherapistDetails::updateTherapistData()` → `AdminResetUserPasswordAction` when password filled | None |
+| Patient create | `add-patient-modal.blade.php` | `AdminCreatePatientAction` — same branching as therapist | Activation or login-ready |
+| Patient edit | `PatientDetail` inline identity edit | `saveIdentity()` → `AdminResetUserPasswordAction` when password filled | None |
+
+Leave password blank on edit to keep the current hash. Audit on admin reset: `therapist.password_reset_by_admin` / `patient.password_reset_by_admin`.
 
 **Phone resolution for WhatsApp** (`NotificationDispatcher::resolvePhone()`):
 
@@ -765,9 +814,9 @@ When `PatientService::createForTherapist()` or `AdminCreatePatientAction::execut
 - From address: `config('services.twilio.whatsapp_from')` (prefixed `whatsapp:`)
 - Delivery failures throw `MessageDeliveryException` — caught and logged in `NotificationDispatcher`; never blocks activation orchestration
 
-**Therapist activation** (separate path — not via `NotificationDispatcher`):
+**Therapist activation** (token path only — not via `NotificationDispatcher`):
 
-When `TherapistService::createTherapist()` completes, `TherapistAccountCreated::dispatch($user)` fires. `SendTherapistActivationMessageListener` (queued) issues a token via `AccountActivationService::issueActivationUrl()` and sends directly through `IMessageChannel`. Audit: `therapist.activation_message_sent`.
+See **Token path — therapist** above. Admin-password therapists skip this listener entirely.
 
 **Activation target user** (`AccountActivationService::resolveActivationTargetUser()`):
 
@@ -796,6 +845,12 @@ ManagesPatientPortalActivation (trait)
 
 **Claimed-account guard:** `sendActivationLink()` returns `false` when the activation target user has `account_claimed_at` set. The trait shows toast *"This patient has already logged in."* and sends no WhatsApp. The B2 section is also hidden when activation is complete.
 
+**Resend UI guard (Jun 25):** Manual resend controls render only when `User::canReceiveActivationResend()` is true — i.e. the activation target user has **not** claimed their account **and** an **unconsumed** token row exists (`hasPendingActivationToken()`). Admin-password users (`wasProvisionedWithAdminPassword()`: `portal_enabled_at` set, no token rows, not yet claimed) **never** see resend UI — there is no activation link to resend. Detail pages show an **Awaiting first login** badge instead.
+
+`PatientPortalActivationService::buildContext()` returns `showSection: false` for admin-password patients so the B2 activation card is hidden. `ManagesPatientPortalActivation::getCanResendPortalActivationProperty()` delegates to the same `canReceiveActivationResend()` check on the activation target user.
+
+`ResendTherapistActivationAction` rejects admin-password therapists server-side (`!canReceiveActivationResend()`).
+
 **Rate limit:** `AccountActivationService::assertActivationSendAllowed()` — **1 send per activation target user per hour** (`MAX_SENDS_PER_HOUR = 1`, window 3600 s). Key: `portal-activation:{targetUser.id}`. On exceed: `ActivationRateLimitException` with message *"Activation link already sent recently. Please wait before resending."* — surfaced as inline error in the activation section **and** a Filament warning toast on all three entry points.
 
 **Resend audit:** When a prior token existed for the target user, `SendPatientActivationAction` logs `patient.portal_activation_resent`.
@@ -807,23 +862,42 @@ Public routes (`routes/web.php`):
 - `GET /activate/{token}` — show set-password form (`ActivateAccountController::show`)
 - `POST /activate/{token}` — consume token (`ActivateAccountController::store`)
 
-`ActivateAccountAction` validates password rules, then delegates to `AccountActivationService::activateAccountWithPassword()` (DB transaction: token lock, expiry/consumed checks, password write, token consumption). Sets `is_temporary_password = false`.
+`ActivateAccountAction` validates password rules, then delegates to `AccountActivationService::activateAccountWithPassword()` (DB transaction: token lock, expiry/consumed checks, password write, token consumption).
 
 ### `account_claimed_at` — first-login marker
 
-`account_claimed_at` is stamped on the patient's **first successful portal login**, inside `LoginResponse::claimPortalAccountOnFirstLogin()`.
+`account_claimed_at` is stamped on **every role's first successful login** (patient, therapist, admin), inside `LoginResponse::claimPortalAccountOnFirstLogin()`. For admin-password onboarding, it remains `null` from create until that first login — this is intentional.
+
+Patient-only side effects inside the same method (when `User::isPatient()`): audit logs, guardian row removal, and `not_applicable → pending` reports-access flips for non-first `patients` rows.
 
 It is **not an access gate** for day-to-day login. Its purposes:
 
-1. **`not_applicable → pending` flip** — non-first `patients` rows for this user flip to `pending` with `pending_since = now()`.
-2. **Resend guard** — activation WhatsApp cannot be re-sent once the target user has claimed their account.
-3. **Guardian lifecycle** — when a child claims their account, linked `guardian_patients` rows are removed (Phase E).
+1. **`not_applicable → pending` flip** — non-first `patients` rows for this user flip to `pending` with `pending_since = now()` (patients only).
+2. **Resend guard** — activation WhatsApp cannot be re-sent once the target user has claimed their account (token-path only).
+3. **Guardian lifecycle** — when a child claims their account, linked `guardian_patients` rows are removed (Phase E, patients only).
+4. **Forgot-password gate** — see `User::canRequestPasswordReset()` below.
 
 > **Legacy column:** `account_activated` / `activated_at` remain on `users` from earlier migrations but are superseded by `account_claimed_at` for portal first-login side effects (Jun 20).
 
+### `User::canRequestPasswordReset()`
+
+Password recovery (`POST /forgot-password`) is gated per role:
+
+| Role | Allowed when |
+|---|---|
+| Admin | Always |
+| Therapist | `account_claimed_at !== null` (completed first login) |
+| Patient | `account_claimed_at !== null` **or** a **consumed** activation token exists |
+
+Unactivated token-path accounts must use the original activation WhatsApp (or admin resend), not forgot-password. Admin-password users who have not logged in yet may use forgot-password once they know their admin-set password — after first login, `account_claimed_at` is set and the gate passes normally.
+
+### `is_temporary_password` — removed (Jun 25, 2026)
+
+Column **dropped** by migration `2026_06_25_000001_drop_is_temporary_password_from_users_table.php`. It was never read or written by application logic after the unified lifecycle refactor; therapist forgot-password gating now uses `account_claimed_at`. The patient temp-password banner was removed from `PatientPanelProvider`.
+
 ### `portal_enabled_at` — UI audit timestamp
 
-Set by `AccountActivationService::markPortalEnabled()` on first activation send. **Not a security gate** — not read by `canAccessPanel()` or login middleware.
+Set on portal onboarding — by `AccountActivationService::markPortalEnabled()` on first activation **send** (token path), or immediately on create (admin-password path). **Not a security gate** — not read by `canAccessPanel()` or login middleware. Used with `wasProvisionedWithAdminPassword()` to distinguish admin-password users from token-path users awaiting activation.
 
 ### DDD layer split (Jun 20 refactor)
 
@@ -918,7 +992,6 @@ Maximum latency between a 24-hour expiry and the actual decline flip: **30 minut
 | Service provider | `app/Providers/PatientPortalServiceProvider.php` | Binds `IPatientPortalService`, `IPatientPortalRepository`, `IPatientReportViewService` |
 | Auth middleware | `app/Core/Auth/Middleware/EnsureUserIsPatient.php` | Blocks non-patient roles from the panel |
 | Shared styles | `resources/views/filament/patient/styles.blade.php` | Injected via `PanelsRenderHook::STYLES_AFTER` |
-| Temp-password banner | `resources/views/filament/patient/temp-password-banner.blade.php` | Shown when `users.is_temporary_password = true`; links to Profile `#change-password` |
 | Sidebar footer | `resources/views/filament/patient/sidebar-footer.blade.php` | Panel chrome |
 | Panel CSS | `public/css/filament/Patient/patient-panel.css` | Global patient-panel tokens |
 
@@ -1015,7 +1088,7 @@ Identity editing (scoped to visible `patients.id` rows) and password change live
 
 1. `savePassword()` validates `currentPassword`, `newPassword` (min 8), and `newPasswordConfirmation`.
 2. Verifies current password with `Hash::check()` against `auth()->user()->password`.
-3. Updates `users.password` and sets `is_temporary_password = false`.
+3. Updates `users.password`.
 
 Ownership scope for password change: `auth()->user()` only — no `patients.id` parameter. See [Part III §22](#part-iii--22-ownership-check-inventory).
 
@@ -1158,8 +1231,8 @@ Unified audit across both flows — no code changes required. See `docs/sweid/te
 | 1 | **WhatsApp channel** — `WhatsAppChannel` implements `IMessageChannel`; bound in `AutomationServiceProvider`. Twilio Content Template delivery with token as variable `1`. Config: `TWILIO_WHATSAPP_FROM`, `TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID`. | ✅ Implemented (Jun 23) |
 | 2 | **"Change mind after decline"** — no transition from `declined` to any other state exists in the state machine, the service, or the UI. A declined relationship is permanently declined until a future task adds a re-consent flow. | ⏳ Not started |
 | 3 | **Guardian-only password recovery** — token-based activation routes guardian WhatsApp to guardian target user. Users who lose the message still have no self-serve recovery path. | 🔶 Partial — activation works; recovery deferred |
-| 4 | **Manual activation resend** — admin B2 section, physio B2 section, and physio 3-dot menu call `sendActivationLink()` (rate-limited **1/hour** per activation target user). Claimed accounts (`account_claimed_at` set) are blocked with a toast. | ✅ Implemented |
-| 5 | **`portal_enabled_at` is not a security gate** — stamped on first activation send. Not read by `canAccessPanel()`, `LoginResponse`, or any middleware. | Documented — design decision |
+| 4 | **Manual activation resend** — admin B2 section, physio B2 section, physio 3-dot menu, and therapist `TherapistDetails` resend call `sendActivationLink()` / `ResendTherapistActivationAction` (rate-limited **1/hour** per activation target user). UI and server reject when `account_claimed_at` is set or when no unconsumed token exists (admin-password users). | ✅ Implemented |
+| 5 | **`portal_enabled_at` is not a security gate** — stamped on token-path first send or immediately on admin-password create. Not read by `canAccessPanel()`, `LoginResponse`, or any middleware. | Documented — design decision |
 | 6 | **`Profile::savePassword()` business logic in Filament Page** — noted for future cleanup, not urgent. | 🔶 Known drift |
 | 7 | **`AdminCreatePatientAction` still writes `patient_therapist_visits`** — inconsistency with `PatientService::createForTherapist()`. | 🔶 Known drift |
 | 8 | **Activation section UI** — shared partial `patient-portal-activation-section.blade.php` uses BEM + panel-scoped CSS (Jun 20). Tailwind utilities in shared partials do not compile into Filament panel CSS. | ✅ Fixed Jun 20 |
@@ -1170,49 +1243,50 @@ Unified audit across both flows — no code changes required. See `docs/sweid/te
 
 End-to-end map of every file involved in Phase 1 patient-portal flows. Use this section before adding or changing portal features.
 
-### 20.1 Patient creation → WhatsApp activation
+### 20.1 Account onboarding → WhatsApp
 
 ```
 [Therapist UI] PatientsList / PatientProfile modal
     └─► PatientService::createForTherapist()
             ├─► GuardianService::resolveOrCreateGuardian()   (if guardian fields present)
             ├─► GuardianService::linkGuardianToPatient()
-            └─► (after commit) PatientPortalService::sendActivationLink()
-                    └─► SendPatientActivationAction
-                            ├─► AccountActivationService (phone, rate limit, portal_enabled_at)
-                            └─► event(PatientPortalAccountCreated)
-                                    └─► SendActivationMessageListener
-                                            ├─► AccountActivationService::issueActivationUrl()
-                                            └─► SendPatientActivationMessageAction
-                                                    └─► NotificationDispatcher::sendActivationMessage()
-                                                            ├─► resolvePhone()
-                                                            └─► WhatsAppChannel (IMessageChannel)
+            └─► (after commit) PatientPortalService::sendActivationLink()   [token path only]
+                    └─► SendPatientActivationAction → … → WhatsApp activation template
+
+[Admin UI] AdminCreatePatientAction::execute()
+    ├─► (password blank)  → sendActivationLink() → token path (as above)
+    └─► (password set)    → hash password, portal_enabled_at
+                              └─► SendLoginReadyMessageAction → login-ready WhatsApp (/login URL)
+                                  audit: patient.created_with_admin_password
 
 [Therapist onboarding] TherapistService::createTherapist()
-    └─► event(TherapistAccountCreated)
-            └─► SendTherapistActivationMessageListener (queued)
-                    ├─► AccountActivationService::issueActivationUrl()
-                    └─► IMessageChannel::send()  → WhatsAppChannel
+    ├─► (password blank)  → TherapistAccountCreated → SendTherapistActivationMessageListener
+    │                         → issueActivationUrl() → WhatsApp activation template
+    └─► (password set)    → hash password, portal_enabled_at
+                              └─► SendLoginReadyMessageAction → login-ready WhatsApp
+                                  audit: therapist.created_with_admin_password
 
-[Admin UI] PatientDetail / Admin patients create
-    └─► AdminCreatePatientAction::execute()
-            └─► (same sendActivationLink → action → event → WhatsApp path as above)
+[Manual resend — token path only] Admin PatientDetail / Physio PatientProfile / TherapistDetails
+    └─► canReceiveActivationResend() must be true (unconsumed token, not claimed)
+            └─► sendActivationLink() or ResendTherapistActivationAction
+                    └─► (same activation template path)
 
-[Manual resend] Admin PatientDetail / Physio PatientProfile
-    └─► ManagesPatientPortalActivation::sendActivationLink()
-            or resendActivationLinkFromMenu()  (physio 3-dot only)
-            └─► (same PatientPortalService → SendPatientActivationAction path)
+[Patient activates — token path] GET/POST /activate/{token}
+    └─► ActivateAccountController → ActivateAccountAction
+            └─► AccountActivationService::activateAccountWithPassword()
 
-[Patient activates] GET/POST /activate/{token}
-    └─► ActivateAccountController
-            └─► ActivateAccountAction
-                    └─► AccountActivationService::activateAccountWithPassword()
+[First login — all paths] POST /login → LoginResponse::claimPortalAccountOnFirstLogin()
+    └─► stamps account_claimed_at (all roles); patient-only side effects when isPatient()
 ```
 
 | Layer | Files |
 |---|---|
 | Creation actions | `app/Domains/Patients/Services/PatientService.php`, `app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php` |
 | Therapist creation | `app/Domains/Therapists/Services/TherapistService.php`, `SendTherapistActivationMessageListener.php` |
+| Login-ready WhatsApp | `app/Core/Auth/Actions/SendLoginReadyMessageAction.php` |
+| Admin password (edit) | `app/Filament/Admin/Pages/Therapist/TherapistDetails.php`, `PatientDetail.php` |
+| Admin password (create forms) | `AddTherapist.blade.php`, `add-patient-modal.blade.php` |
+| Admin password reset action | `app/Core/Auth/Actions/AdminResetUserPasswordAction.php` |
 | Activation service | `app/Domains/PatientPortal/Services/AccountActivationService.php`, `IAccountActivationService.php` |
 | Actions | `SendPatientActivationAction.php`, `SendPatientActivationMessageAction.php`, `ActivateAccountAction.php` |
 | UI trait | `app/Filament/Concerns/ManagesPatientPortalActivation.php` |
@@ -1222,7 +1296,7 @@ End-to-end map of every file involved in Phase 1 patient-portal flows. Use this 
 | Event / listeners | `PatientPortalAccountCreated.php`, `SendActivationMessageListener.php`, `TherapistAccountCreated.php`, `SendTherapistActivationMessageListener.php` |
 | WhatsApp dispatch | `NotificationDispatcher.php`, `WhatsAppChannel.php`, `IMessageChannel.php`, `AutomationServiceProvider.php` |
 | Public controller | `app/Http/Controllers/Auth/ActivateAccountController.php` |
-| Twilio config | `config/services.php` → `twilio.whatsapp_from`, `twilio.whatsapp_activation_template` |
+| Twilio config | `config/services.php` → `twilio.whatsapp_from`, `twilio.whatsapp_activation_template`, `twilio.whatsapp_login_ready_template` |
 
 ### 20.2 Login → first-activation flip
 
@@ -1231,9 +1305,8 @@ POST /login
     └─► FortifyServiceProvider::authenticateUsing()   (email or phone lookup)
             └─► LoginResponse::toResponse()
                     ├─► is_active gate (logout + error if false)
-                    ├─► claimPortalAccountOnFirstLogin()   (account_claimed_at stamp)
-                    │       ├─► not_applicable → pending for non-first patients rows
-                    │       └─► session flash if is_temporary_password
+                    ├─► claimPortalAccountOnFirstLogin()   (account_claimed_at stamp — all roles)
+                    │       └─► patient-only: not_applicable → pending, guardian removal, audits
                     └─► redirect → /patient-dashboard
 ```
 
@@ -1505,14 +1578,9 @@ Grepped all activation paths for persisted logs containing activation URLs or pa
 
 Security-pass tests assert no `system_errors` or `audit_logs` row contains activation secrets after a full guardian-child creation flow. ✅
 
-### `is_temporary_password` client toggling
+### Forgot-password gate (`User::canRequestPasswordReset()`)
 
-Only writable from:
-
-- `AccountActivationService::activateAccountWithPassword()` (sets `false` on token activation)
-- `Profile::savePassword()` on successful password change (sets `false`)
-
-No patient-portal Livewire property or method exposes a client-writable toggle. ✅
+Therapists require `account_claimed_at !== null`. Patients additionally pass if a consumed activation token exists. Admins always pass. No Livewire surface exposes a bypass. Covered by `UnifiedActivationLifecycleTest` and `PasswordResetTest`. ✅
 
 ### Resend activation rate limit (1/hour)
 
@@ -1568,7 +1636,7 @@ New/updated test files (Jun 19–20):
 - Reports-access approve/decline no-ops on invalid states; cross-guardian blocked at service layer
 - No client path to reset `pending_since`
 - Plaintext activation password / token never persisted to `system_errors` or `audit_logs`
-- `is_temporary_password` not client-togglable outside password change
+- Forgot-password gated by `canRequestPasswordReset()` — not by removed `is_temporary_password` column
 - Resend activation rate limit keyed per **activation target user** — 1/hour; inline + toast on all entry points (Jun 20)
 
 ### Flagged for a future pass (not fixed — no patient-portal HTTP exposure today)

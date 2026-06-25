@@ -49,6 +49,7 @@ final class SendTherapistActivationMessageAction
             to: $phone,
             body: $body,
             variables: ['1' => $token],
+            contentSid: (string) config('services.twilio.whatsapp_activation_template'),
         ));
     }
 }

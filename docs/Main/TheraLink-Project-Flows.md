@@ -883,10 +883,13 @@ Data Model
 Architecture / UI / Entry Points
 Therapist Management — ✅ exists.
 `app/Filament/Admin/Pages/Therapist/Therapists.php` → `/admin-dashboard/therapist/therapists`.
-Creation fields: email, password, first/middle/last name, phone, DOB, type (discipline),
+Creation fields: email, optional password + confirm, first/middle/last name, phone, DOB, type (discipline),
 `license_nb`, `clinic_address`, `plan_id`, `duration_months`. Status toggle is a separate
 action. Storage quota is not on the create form — it derives from the subscription plan,
-and is editable on the `TherapistDetails` page. **Welcome activation WhatsApp** sent on creation via `TherapistAccountCreated` → `SendTherapistActivationMessageListener` (queued, Twilio template with `/activate/{token}` link).
+and is editable on the `TherapistDetails` page. **Onboarding WhatsApp (Jun 25):** blank password →
+`TherapistAccountCreated` → activation template with `/activate/{token}`; password set →
+`SendLoginReadyMessageAction` → login-ready template with `/login`. Password changes after create:
+optional fields in the **Edit therapist** modal (`EditTherapist.blade.php`) — no WhatsApp.
 Subscriptions & Billing — 🔶 partial.
 `SubscriptionPlans` and `PlanDetails` are functional CRUD pages. The `Billing` page
 (`/admin-dashboard/billing`) is a static placeholder UI. `Subscription`/`Payment` models
@@ -1041,8 +1044,8 @@ Pages auto-discovered from `app/Filament/Patient/Pages/` plus `authenticatedRout
 
 Navigation: only **My Files** and **Profile** appear in the sidebar. Therapist Detail and Case Detail are drill-down pages (`shouldRegisterNavigation = false`).
 
-Shared panel chrome: `styles.blade.php`, `temp-password-banner.blade.php`,
-`sidebar-footer.blade.php`, `public/css/filament/Patient/patient-panel.css`.
+Shared panel chrome: `styles.blade.php`, `sidebar-footer.blade.php`,
+`public/css/filament/Patient/patient-panel.css`.
 
 Report render actions (`app/Domains/PatientPortal/Actions/`):
 - `RenderPatientCaseReportAction` → `exports/patient-case-report.blade.php` — on-demand case PDF
@@ -1102,11 +1105,12 @@ Session report flow:
     → Download: CaseDetail::downloadSessionReport() → streamDownload (audit: patient.session_report_downloaded)
 ```
 Admin: `PatientDetail` — shared B2 activation section (`sendActivationLink()` via
-`ManagesPatientPortalActivation`).
-Therapist: `PatientProfile` — same B2 section + 3-dot overflow **Resend activation link**.
+`ManagesPatientPortalActivation`); optional password on create (`add-patient-modal`) and in
+inline identity **Edit** form (`AdminResetUserPasswordAction`, no WhatsApp).
+Therapist: `PatientProfile` — same B2 section + 3-dot overflow **Resend activation link** (only when `canReceiveActivationResend()`).
 Both panels: activation section uses BEM markup (`portal-activation__*`) + panel-scoped CSS
 (not Tailwind utilities in the partial).
-Therapist + admin creation: auto-send activation WhatsApp on new `users` rows (after transaction commit).
+Therapist + admin creation: auto-send onboarding WhatsApp on new `users` rows — token path or login-ready path depending on whether password was set on create.
 Key Business Rules & Patterns
 Dual ownership — direct (`patients.user_id = auth()->id()`) or guardian
 (`guardian_patients.guardian_user_id = auth()->id()`). Canonical check:
@@ -1119,12 +1123,12 @@ Guardian routing — `AccountActivationService::resolveActivationTargetUser()` i
 guardian-only user when child has no phone; WhatsApp goes to guardian phone via `NotificationDispatcher::resolvePhone()`.
 Rate limit — **1 send per activation target user per hour** (`AccountActivationService::MAX_SENDS_PER_HOUR`);
 key `portal-activation:{targetUser.id}`. Exceeded → inline error + warning toast on all resend surfaces.
+Resend UI — shown only when `User::canReceiveActivationResend()` (unconsumed token, not claimed).
+Admin-password users (`wasProvisionedWithAdminPassword()`) never see resend controls; detail pages show **Awaiting first login** instead.
 Claimed-account guard — resend blocked when target user has `account_claimed_at` set (toast:
-"This patient has already logged in."). Section hidden when activation complete.
-`account_claimed_at` — stamped on first successful portal login (`LoginResponse`); drives
-reports-access flip and guardian link removal on child claim.
-`is_temporary_password` — cleared by activation (`ActivateAccountAction`) and
-`Profile::savePassword()`.
+"This patient has already logged in."). Activation section hidden when complete or admin-password path.
+`account_claimed_at` — stamped on **first successful login for all roles** (`LoginResponse`); patient-only side effects: reports-access flip and guardian link removal on child claim.
+`User::canRequestPasswordReset()` — therapists require `account_claimed_at`; patients also pass with a consumed activation token. **`is_temporary_password` column removed** (Jun 25).
 Change Password wiring — profile blade must call `savePassword` (not `changePassword`).
 Implemented Features Checklist
 [x] Patient panel registration + auth middleware
@@ -1132,12 +1136,15 @@ Implemented Features Checklist
 [x] Dashboard — multi-therapist stats strip, therapist cards, guardian banner (My Files landing)
 [x] Reports page — pending/approved/declined sections, approve/decline actions, View details drill-down
 [x] Therapist Detail + Case Detail — three-screen navigation (Jun 22)
-[x] Profile — identity editing + `savePassword()` clears `is_temporary_password`
+[x] Profile — identity editing + `savePassword()` (patient self-service password change)
+[x] Admin optional password on therapist/patient create + edit forms (`AdminResetUserPasswordAction` on edit; no WhatsApp)
+[x] Unified onboarding — token path + admin-password/login-ready path (Jun 25)
 [x] Guardian model + credential sync at child-patient creation
-[x] WhatsApp activation on new-user creation (auto-send restored Jun 20; Twilio channel Jun 23)
+[x] WhatsApp onboarding on new-user creation (token path; login-ready when admin sets password)
 [x] Token-based activation link (`/activate/{token}`) + `account_activation_tokens` table
-[x] Manual resend — admin B2 section, physio B2 section, physio 3-dot menu
+[x] Manual resend — admin B2, physio B2, physio 3-dot, therapist `TherapistDetails` (token-path only)
 [x] Rate limit 1/hour per target user + inline + toast UX on all resend entry points
+[x] Resend UI hidden for admin-password users; server rejects via `canReceiveActivationResend()`
 [x] Claimed-account guard on all manual resend paths
 [x] Activation section styling — BEM + panel CSS (admin `patient-detail.css`, physio `patientDetails.css`)
 [x] DDD refactor — activation business logic in `AccountActivationService` (Jun 20)

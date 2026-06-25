@@ -89,10 +89,6 @@ class PatientPanelProvider extends PanelProvider
                 PanelsRenderHook::SIDEBAR_FOOTER,
                 fn (): string => view('filament.patient.sidebar-footer')->render(),
                 'patient',
-            )
-            ->renderHook(
-                PanelsRenderHook::PAGE_START,
-                fn (): string => view('filament.patient.temp-password-banner')->render(),
             );
     }
 }

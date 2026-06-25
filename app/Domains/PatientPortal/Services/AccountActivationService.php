@@ -207,7 +207,6 @@ final class AccountActivationService implements IAccountActivationService
 
             $user->forceFill([
                 'password' => $password,
-                'is_temporary_password' => false,
             ])->save();
 
             $record->forceFill(['consumed_at' => now()])->save();

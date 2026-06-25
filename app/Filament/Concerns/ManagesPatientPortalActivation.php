@@ -179,6 +179,21 @@ trait ManagesPatientPortalActivation
         return $this->patientPortalService->hasCompletedActivation((int) $patient->id);
     }
 
+    public function getCanResendPortalActivationProperty(): bool
+    {
+        $patient = $this->resolvePatientForPortalActivation();
+
+        if ($patient?->user === null) {
+            return false;
+        }
+
+        $targetUser = app(\App\Domains\PatientPortal\Interface\Services\IAccountActivationService::class)
+            ->resolveActivationTargetUser($patient->user);
+
+        return trim((string) ($targetUser->phone ?? '')) !== ''
+            && $targetUser->canReceiveActivationResend();
+    }
+
     protected function syncActivationSendPhoneFromPatient(): void
     {
         $context = $this->portalActivationContext;

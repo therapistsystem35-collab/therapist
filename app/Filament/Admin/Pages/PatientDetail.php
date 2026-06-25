@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
@@ -69,6 +70,10 @@ class PatientDetail extends Page
     public string $editBloodType = '';
 
     public string $editAddress = '';
+
+    public string $editPassword = '';
+
+    public string $editPasswordConfirmation = '';
 
     protected IAdminPatientService $service;
 
@@ -171,6 +176,8 @@ class PatientDetail extends Page
         $this->applyNationalityToEditForm((string) ($user->nationality ?? ''));
         $this->editBloodType = (string) ($user->blood_type ?? '');
         $this->editAddress = (string) ($user->address ?? '');
+        $this->editPassword = '';
+        $this->editPasswordConfirmation = '';
         $this->editingIdentity = true;
     }
 
@@ -194,8 +201,13 @@ class PatientDetail extends Page
             'editNationalityOther' => ['nullable', 'string', 'max:255', 'required_if:editNationality,Other'],
             'editBloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
             'editAddress' => ['nullable', 'string', 'max:500'],
+            'editPassword' => ['nullable', 'string', 'min:8'],
+            'editPasswordConfirmation' => ['nullable', 'string', 'same:editPassword', 'required_with:editPassword'],
         ], [
             'editPhone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'editPassword.min' => 'Password must be at least 8 characters.',
+            'editPasswordConfirmation.same' => 'Password confirmation does not match.',
+            'editPasswordConfirmation.required_with' => 'Please confirm the new password.',
         ]);
 
         $resolvedNationality = $this->resolveNationalityFromEditForm();
@@ -231,11 +243,17 @@ class PatientDetail extends Page
             throw $exception;
         }
 
+        $newPassword = trim($this->editPassword);
+
+        if ($newPassword !== '') {
+            app(AdminResetUserPasswordAction::class)->execute($user, $newPassword);
+        }
+
         $this->editingIdentity = false;
         $this->resetIdentityEditFields();
 
         Notification::make()
-            ->title('Patient identity updated')
+            ->title($newPassword !== '' ? 'Patient updated. Share the new password with the user directly.' : 'Patient identity updated')
             ->success()
             ->duration(3000)
             ->send();
@@ -316,8 +334,9 @@ class PatientDetail extends Page
         $activationContext = $patientId > 0
             ? $this->patientPortalService->activationContext($patientId)
             : null;
-        $portalPending = ! $portalActivated && (
-            $user?->portal_enabled_at !== null
+        $awaitingFirstLogin = $user !== null && $user->wasProvisionedWithAdminPassword();
+        $portalPending = ! $portalActivated && ! $awaitingFirstLogin && (
+            $user?->hasPendingActivationToken() === true
             || $activationContext?->lastSentAtIso !== null
         );
 
@@ -356,6 +375,7 @@ class PatientDetail extends Page
                 'created_by' => $createdByName !== '' ? $createdByName : null,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
                 'has_claimed_account' => $portalActivated,
+                'awaiting_first_login' => $awaitingFirstLogin,
                 'portal_pending' => $portalPending,
                 'portal_enabled_at' => $user?->portal_enabled_at,
             ],
@@ -413,6 +433,8 @@ class PatientDetail extends Page
         $this->editNationalityOther = '';
         $this->editBloodType = '';
         $this->editAddress = '';
+        $this->editPassword = '';
+        $this->editPasswordConfirmation = '';
     }
 
     private function applyNationalityToEditForm(string $nationality): void

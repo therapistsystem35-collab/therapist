@@ -52,7 +52,7 @@ function makeNewAdminPatientDto(int $therapistProfileId, ?int $existingUserId = 
 }
 
 describe('PatientService::createForTherapist — auto activation WhatsApp message on creation', function (): void {
-    it('leaves an unusable password and does not set is_temporary_password on new patient user', function (): void {
+    it('leaves an unusable password on new patient user', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
@@ -62,7 +62,6 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
         $user = $patient->user;
         $user->refresh();
 
-        expect((bool) $user->is_temporary_password)->toBeFalse();
         expect(strlen((string) $user->password))->toBeGreaterThan(30);
         expect(Hash::check('wrong-password', (string) $user->password))->toBeFalse();
     });
@@ -107,7 +106,6 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
 
         $existingUser = User::factory()->patient()->create([
             'password' => bcrypt('original-password'),
-            'is_temporary_password' => false,
         ]);
         $originalPassword = $existingUser->password;
 
@@ -118,12 +116,11 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
 
         $existingUser->refresh();
         expect($existingUser->password)->toBe($originalPassword);
-        expect((bool) $existingUser->is_temporary_password)->toBeFalse();
     });
 });
 
 describe('AdminCreatePatientAction — auto activation WhatsApp message on creation', function (): void {
-    it('leaves an unusable password and does not set is_temporary_password for a new admin-created patient', function (): void {
+    it('leaves an unusable password for a new admin-created patient', function (): void {
         ['profile' => $profile] = makeActivationTherapist();
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
@@ -131,7 +128,6 @@ describe('AdminCreatePatientAction — auto activation WhatsApp message on creat
         $patientUser = app(AdminCreatePatientAction::class)->execute($dto);
         $patientUser->refresh();
 
-        expect((bool) $patientUser->is_temporary_password)->toBeFalse();
         expect(strlen((string) $patientUser->password))->toBeGreaterThan(30);
     });
 
@@ -152,7 +148,6 @@ describe('AdminCreatePatientAction — auto activation WhatsApp message on creat
 
         $existingUser = User::factory()->patient()->create([
             'password' => bcrypt('keep-this'),
-            'is_temporary_password' => false,
         ]);
         $originalPassword = $existingUser->password;
 
@@ -163,6 +158,5 @@ describe('AdminCreatePatientAction — auto activation WhatsApp message on creat
 
         $existingUser->refresh();
         expect($existingUser->password)->toBe($originalPassword);
-        expect((bool) $existingUser->is_temporary_password)->toBeFalse();
     });
 });

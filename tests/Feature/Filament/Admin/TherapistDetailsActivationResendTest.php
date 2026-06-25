@@ -11,7 +11,7 @@ use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
 describe('Therapist details — resend activation link', function (): void {
-    it('shows the resend button when the therapist has not activated yet', function (): void {
+    it('shows the resend button when the therapist has a pending activation token', function (): void {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->therapist()->create([
             'phone' => '+9613000001',
@@ -21,12 +21,37 @@ describe('Therapist details — resend activation link', function (): void {
             'user_id' => $user->id,
         ]);
 
+        AccountActivationToken::query()->create([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', 'pending-token'),
+            'expires_at' => now()->addDay(),
+        ]);
+
         $this->actingAs($admin);
 
         Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
             ->test(TherapistDetails::class)
             ->assertSet('canResendActivationLink', true)
             ->assertSee('Resend activation link');
+    });
+
+    it('hides the resend button when the therapist was created with an admin-set password', function (): void {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->therapist()->create([
+            'phone' => '+9613000001',
+            'account_claimed_at' => null,
+            'portal_enabled_at' => now(),
+        ]);
+        $profile = TherapistProfile::factory()->physicalTherapist()->create([
+            'user_id' => $user->id,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+            ->test(TherapistDetails::class)
+            ->assertSet('canResendActivationLink', false)
+            ->assertDontSee('Resend activation link');
     });
 
     it('hides the resend button when the therapist has already activated', function (): void {
@@ -87,6 +112,12 @@ describe('Therapist details — resend activation link', function (): void {
             'user_id' => $user->id,
         ]);
 
+        AccountActivationToken::query()->create([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', 'existing-token'),
+            'expires_at' => now()->addDay(),
+        ]);
+
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
         $this->actingAs($admin);
 
@@ -96,7 +127,7 @@ describe('Therapist details — resend activation link', function (): void {
         $component->call('resendActivationLink');
         $component->call('resendActivationLink');
 
-        expect(AccountActivationToken::query()->where('user_id', $user->id)->count())->toBe(1);
+        expect(AccountActivationToken::query()->where('user_id', $user->id)->count())->toBe(2);
     });
 
     it('shows a warning toast when the therapist has already activated', function (): void {
@@ -125,6 +156,12 @@ describe('Therapist details — resend activation link', function (): void {
         ]);
         $profile = TherapistProfile::factory()->physicalTherapist()->create([
             'user_id' => $user->id,
+        ]);
+
+        AccountActivationToken::query()->create([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', 'existing-token'),
+            'expires_at' => now()->addDay(),
         ]);
 
         $this->mock(IMessageChannel::class)

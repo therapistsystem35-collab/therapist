@@ -20,5 +20,6 @@ final readonly class AdminCreatePatientData
         public ?string $guardianLastName = null,
         public ?string $guardianPhone = null,
         public ?string $guardianRelationship = null,
+        public ?string $password = null,
     ) {}
 }

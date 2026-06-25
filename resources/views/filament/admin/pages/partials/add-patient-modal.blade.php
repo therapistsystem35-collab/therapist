@@ -140,6 +140,47 @@
                 @enderror
             </div>
         </div>
+
+        <div class="tm-section">
+            <p class="tm-section__title">Account access</p>
+            <div class="tm-grid">
+                <div class="tm-field">
+                    <label for="admin-ap-password" class="tm-label">Password</label>
+                    <input
+                        id="admin-ap-password"
+                        name="password"
+                        type="password"
+                        wire:model="addForm_password"
+                        autocomplete="new-password"
+                        class="tm-input @error('addForm_password') is-invalid @enderror"
+                        @disabled($addExistingSelected)
+                    />
+                    @error('addForm_password')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="tm-field">
+                    <label for="admin-ap-password-confirmation" class="tm-label">Confirm password</label>
+                    <input
+                        id="admin-ap-password-confirmation"
+                        name="password_confirmation"
+                        type="password"
+                        wire:model="addForm_password_confirmation"
+                        autocomplete="new-password"
+                        class="tm-input @error('addForm_password_confirmation') is-invalid @enderror"
+                        @disabled($addExistingSelected)
+                    />
+                    @error('addForm_password_confirmation')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+            </div>
+            <p class="tm-hint" style="margin-top: 0.5rem;">
+                Leave blank to send an activation link. If set, you must share the password with
+                the patient directly — they will receive a login link instead.
+            </p>
+        </div>
     </div>
 
     @if (! $addExistingSelected)

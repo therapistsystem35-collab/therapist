@@ -299,7 +299,6 @@ describe('NotificationDispatcher', function (): void {
         $guardianUser->refresh();
 
         expect($guardianUser->password)->toBe($guardianPasswordBefore)
-            ->and((bool) $guardianUser->is_temporary_password)->toBeFalse()
             ->and(Patient::query()->where('user_id', $guardianUser->id)->exists())->toBeFalse();
     });
 
@@ -312,7 +311,6 @@ describe('NotificationDispatcher', function (): void {
         $guardianUser = User::factory()->patient()->create([
             'phone' => '+9619876543',
             'password' => bcrypt('keep-my-password'),
-            'is_temporary_password' => false,
         ]);
         $originalPassword = $guardianUser->password;
 
@@ -339,8 +337,7 @@ describe('NotificationDispatcher', function (): void {
 
         $guardianUser->refresh();
 
-        expect($guardianUser->password)->toBe($originalPassword)
-            ->and((bool) $guardianUser->is_temporary_password)->toBeFalse();
+        expect($guardianUser->password)->toBe($originalPassword);
     });
 
     it('logs SystemError and does not throw when no phone is available', function (): void {
@@ -403,7 +400,6 @@ describe('SendPatientActivationAction — manual send', function (): void {
         );
 
         $patientUser->refresh();
-        expect((bool) $patientUser->is_temporary_password)->toBeFalse();
         expect(\App\Domains\PatientPortal\Models\AccountActivationToken::query()->where('user_id', $patientUser->id)->exists())->toBeTrue();
 
         expect(AuditLog::query()
@@ -551,12 +547,12 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
 // Patient first login — account_claimed_at stamp
 // ─────────────────────────────────────────────────────────────────────────────
 
-function invokeClaimPortalAccountOnFirstLogin(User $user, \Illuminate\Http\Request $request): void
+function invokeClaimPortalAccountOnFirstLogin(User $user): void
 {
     $loginResponse = new LoginResponse;
     $ref = new \ReflectionMethod(LoginResponse::class, 'claimPortalAccountOnFirstLogin');
     $ref->setAccessible(true);
-    $ref->invoke($loginResponse, $user, $request);
+    $ref->invoke($loginResponse, $user);
 }
 
 describe('Patient first login — account_claimed_at stamp', function (): void {
@@ -567,7 +563,7 @@ describe('Patient first login — account_claimed_at stamp', function (): void {
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser);
 
         $patientUser->refresh();
         expect($patientUser->account_claimed_at)->not->toBeNull();
@@ -595,7 +591,7 @@ describe('Patient first login — account_claimed_at stamp', function (): void {
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser);
 
         $firstPatient->refresh();
         $secondPatient->refresh();
@@ -611,95 +607,12 @@ describe('Patient first login — account_claimed_at stamp', function (): void {
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
-        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
+        invokeClaimPortalAccountOnFirstLogin($patientUser);
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_activated')
             ->where('entity_id', $patientUser->id)
             ->exists()
         )->toBeTrue();
-    });
-
-    it('flashes portal_welcome when is_temporary_password is true on first login', function (): void {
-        $patientUser = User::factory()->patient()->create([
-            'account_claimed_at' => null,
-            'is_temporary_password' => true,
-        ]);
-
-        $request = \Illuminate\Http\Request::create('/login', 'POST');
-        $request->setLaravelSession(app('session.store'));
-        $this->actingAs($patientUser);
-
-        invokeClaimPortalAccountOnFirstLogin($patientUser, $request);
-
-        expect($request->session()->get('portal_welcome'))->toContain('temporary password');
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Profile::savePassword — clears is_temporary_password
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('Profile page — is_temporary_password reset', function (): void {
-    it('sets is_temporary_password to false on successful password change', function (): void {
-        $patientUser = User::factory()->patient()->create([
-            'is_temporary_password' => true,
-        ]);
-        $this->actingAs($patientUser);
-
-        Livewire::test(\App\Filament\Patient\Pages\Profile::class)
-            ->set('currentPassword', 'password')
-            ->set('newPassword', 'NewSecurePass1!')
-            ->set('newPasswordConfirmation', 'NewSecurePass1!')
-            ->call('savePassword')
-            ->assertHasNoErrors()
-            ->assertNotified();
-
-        $patientUser->refresh();
-        expect((bool) $patientUser->is_temporary_password)->toBeFalse();
-    });
-
-    it('does not clear is_temporary_password when current password is wrong', function (): void {
-        $patientUser = User::factory()->patient()->create([
-            'is_temporary_password' => true,
-        ]);
-        $this->actingAs($patientUser);
-
-        Livewire::test(\App\Filament\Patient\Pages\Profile::class)
-            ->set('currentPassword', 'wrong-password')
-            ->set('newPassword', 'NewSecurePass1!')
-            ->set('newPasswordConfirmation', 'NewSecurePass1!')
-            ->call('savePassword');
-
-        $patientUser->refresh();
-        expect((bool) $patientUser->is_temporary_password)->toBeTrue();
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Patient portal — temporary-password banner
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('Patient portal — temporary password banner', function (): void {
-    it('shows the temporary password banner when is_temporary_password is true', function (): void {
-        $patientUser = User::factory()->patient()->create([
-            'is_temporary_password' => true,
-        ]);
-
-        $this->actingAs($patientUser)
-            ->get('/patient-dashboard')
-            ->assertOk()
-            ->assertSee('temporary password', false);
-    });
-
-    it('does not show the banner when is_temporary_password is false', function (): void {
-        $patientUser = User::factory()->patient()->create([
-            'is_temporary_password' => false,
-        ]);
-
-        $this->actingAs($patientUser)
-            ->get('/patient-dashboard')
-            ->assertOk()
-            ->assertDontSee('You are using a temporary password', false);
     });
 });

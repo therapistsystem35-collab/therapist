@@ -26,6 +26,7 @@ class CreateTherapistDTO
         public readonly int $planId,
         public readonly int $durationMonths,
         public readonly ?int $discountId = null,
+        public readonly ?string $password = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -45,6 +46,7 @@ class CreateTherapistDTO
             discountId: isset($data['discount_id']) && $data['discount_id'] !== '' && $data['discount_id'] !== null
                 ? (int) $data['discount_id']
                 : null,
+            password: self::optionalString($data, 'password'),
         );
     }
 

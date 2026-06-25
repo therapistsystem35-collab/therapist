@@ -35,6 +35,19 @@ final class PatientPortalActivationService
             );
         }
 
+        $activationTarget = $this->activationService->resolveActivationTargetUser($patientUser);
+
+        if ($activationTarget->wasProvisionedWithAdminPassword()) {
+            return new PatientPortalActivationContextData(
+                showSection: false,
+                patientDisplayName: $displayName !== '' ? $displayName : 'Patient',
+                phone: trim((string) ($activationTarget->phone ?? '')),
+                recipientLabel: 'Patient',
+                usesGuardianPhone: false,
+                lastSentAtIso: null,
+            );
+        }
+
         if (! $this->patientHasGuardian($patient)) {
             $phone = trim((string) ($patientUser->phone ?? ''));
             $lastSent = $this->activationService->lastActivationSentAt($patientUser);

@@ -14,7 +14,9 @@ test('reset password link screen can be rendered', function () {
 test('reset password link can be requested', function () {
     Notification::fake();
 
-    $user = User::factory()->create();
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
 
     $this->post(route('password'.'.'.'email'), ['input' => $user->email])
         ->assertRedirect(route('password.otp.show'));
@@ -25,7 +27,9 @@ test('reset password link can be requested', function () {
 test('reset password screen can be rendered', function () {
     Notification::fake();
 
-    $user = User::factory()->create();
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
 
     $this->post(route('password'.'.'.'email'), ['input' => $user->email]);
 
@@ -44,7 +48,9 @@ test('reset password screen can be rendered', function () {
 test('password can be reset with valid token', function () {
     Notification::fake();
 
-    $user = User::factory()->create();
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
 
     $this->post(route('password'.'.'.'email'), ['input' => $user->email]);
 
@@ -119,7 +125,7 @@ test('unactivated therapist receives generic response without revealing activati
     $therapist = User::factory()->therapist()->create([
         'phone' => '+96170111222',
         'email' => 'unactivated.therapist@theralink.test',
-        'is_temporary_password' => true,
+        'account_claimed_at' => null,
     ]);
 
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
@@ -144,7 +150,7 @@ test('unactivated therapist receives generic response without revealing activati
 test('activated therapist can request password recovery by phone', function () {
     $therapist = User::factory()->therapist()->create([
         'phone' => '+96170333444',
-        'is_temporary_password' => false,
+        'account_claimed_at' => now(),
     ]);
 
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);

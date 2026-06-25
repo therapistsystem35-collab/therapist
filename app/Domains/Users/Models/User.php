@@ -59,7 +59,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         'is_active',
         'portal_enabled_at',
         'account_claimed_at',
-        'is_temporary_password',
         'login_attempts',
         'last_login_at',
         'locked_until',
@@ -91,7 +90,6 @@ class User extends Authenticatable implements FilamentUser, HasName
             'is_active' => 'boolean',
             'portal_enabled_at' => 'datetime',
             'account_claimed_at' => 'datetime',
-            'is_temporary_password' => 'boolean',
             'otp_expires_at' => 'datetime',
             'otp_attempts' => 'integer',
             'blocked_at' => 'datetime',
@@ -148,9 +146,43 @@ class User extends Authenticatable implements FilamentUser, HasName
     }
 
     /**
-     * Password recovery is only for accounts that completed initial activation
-     * (set their password via the activation link). Unactivated accounts must
-     * use the original activation WhatsApp/email instead.
+     * Admin set the password on create and sent login-ready WhatsApp (no activation token issued).
+     */
+    public function wasProvisionedWithAdminPassword(): bool
+    {
+        if ($this->hasClaimedAccount() || $this->portal_enabled_at === null) {
+            return false;
+        }
+
+        return ! AccountActivationToken::query()
+            ->where('user_id', $this->id)
+            ->exists();
+    }
+
+    /**
+     * Whether an unconsumed activation token exists (token-path onboarding only).
+     */
+    public function hasPendingActivationToken(): bool
+    {
+        return AccountActivationToken::query()
+            ->where('user_id', $this->id)
+            ->whereNull('consumed_at')
+            ->exists();
+    }
+
+    public function canReceiveActivationResend(): bool
+    {
+        if ($this->hasClaimedAccount()) {
+            return false;
+        }
+
+        return $this->hasPendingActivationToken();
+    }
+
+    /**
+     * Password recovery is only for accounts that completed initial onboarding
+     * (first login or consumed activation token). Unactivated token-path accounts
+     * must use the original activation WhatsApp instead.
      */
     public function canRequestPasswordReset(): bool
     {
@@ -159,7 +191,7 @@ class User extends Authenticatable implements FilamentUser, HasName
         }
 
         if ($this->role === UserRole::Therapist) {
-            return ! (bool) $this->is_temporary_password;
+            return $this->account_claimed_at !== null;
         }
 
         if ($this->account_claimed_at !== null) {

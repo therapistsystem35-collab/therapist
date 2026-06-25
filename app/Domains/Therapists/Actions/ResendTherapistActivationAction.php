@@ -34,7 +34,7 @@ final class ResendTherapistActivationAction
             throw new RuntimeException('Therapist has no linked user account.');
         }
 
-        if ($user->hasClaimedAccount()) {
+        if ($user->hasClaimedAccount() || ! $user->canReceiveActivationResend()) {
             return false;
         }
 

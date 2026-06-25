@@ -116,14 +116,16 @@ class LoginResponse implements LoginResponseContract
             }
         }
 
-        if ($user instanceof User && $user->role === UserRole::Patient) {
-            $this->claimPortalAccountOnFirstLogin($user, $request);
+        if ($user instanceof User) {
+            $this->claimPortalAccountOnFirstLogin($user);
 
-            try {
-                app(IPatientPortalService::class)
-                    ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
-            } catch (\Throwable) {
-                // Must never block the login redirect.
+            if ($user->role === UserRole::Patient) {
+                try {
+                    app(IPatientPortalService::class)
+                        ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
+                } catch (\Throwable) {
+                    // Must never block the login redirect.
+                }
             }
         }
 
@@ -141,10 +143,10 @@ class LoginResponse implements LoginResponseContract
     }
 
     /**
-     * First successful portal login: stamp account_claimed_at and run one-time side effects.
-     * Guardians share role=patient; no separate role check is required.
+     * First successful login: stamp account_claimed_at for any role.
+     * Patient-only side effects (reports access, guardian removal) run when role=patient.
      */
-    private function claimPortalAccountOnFirstLogin(User $user, Request $request): void
+    private function claimPortalAccountOnFirstLogin(User $user): void
     {
         try {
             $claimedAt = now();
@@ -159,6 +161,10 @@ class LoginResponse implements LoginResponseContract
             }
 
             $user->account_claimed_at = $claimedAt;
+
+            if (! $user->isPatient()) {
+                return;
+            }
 
             $auditLogService = app(IAuditLogService::class);
 
@@ -177,13 +183,6 @@ class LoginResponse implements LoginResponseContract
                 ['account_claimed_at' => null],
                 ['account_claimed_at' => $claimedAt->toIso8601String()],
             );
-
-            if ($user->is_temporary_password) {
-                $request->session()->flash(
-                    'portal_welcome',
-                    'Welcome — you are using a temporary password. Change it in Account Settings.',
-                );
-            }
 
             $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
 

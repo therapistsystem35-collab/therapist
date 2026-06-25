@@ -14,6 +14,7 @@ use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
@@ -50,7 +51,6 @@ class TherapistService implements ITherapistService
                 'password' => Hash::make(Str::password(40)),
                 'role' => UserRole::Therapist->value,
                 'is_active' => true,
-                'is_temporary_password' => true,
             ]);
 
             $profile = $this->therapistRepository->create($user, [
@@ -102,7 +102,27 @@ class TherapistService implements ITherapistService
 
         $this->forgetStatsCache();
 
-        TherapistAccountCreated::dispatch($profile->user);
+        $adminPassword = trim((string) ($dto->password ?? ''));
+
+        if ($adminPassword !== '') {
+            $user = $profile->user;
+            $user->update([
+                'password' => Hash::make($adminPassword),
+                'portal_enabled_at' => now(),
+            ]);
+
+            $this->auditLogService->log(
+                'therapist.created_with_admin_password',
+                $user,
+                null,
+                [],
+                ['user_id' => (int) $user->id],
+            );
+
+            app(SendLoginReadyMessageAction::class)->execute($user);
+        } else {
+            TherapistAccountCreated::dispatch($profile->user);
+        }
 
         return $profile;
     }

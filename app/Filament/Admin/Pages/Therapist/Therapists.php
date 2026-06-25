@@ -65,6 +65,8 @@ class Therapists extends Page
         'duration_months' => '',
         'include_discount' => '0',
         'discount_id' => '',
+        'password' => '',
+        'password_confirmation' => '',
     ];
 
     // ── Injected via constructor ──
@@ -197,6 +199,12 @@ class Therapists extends Page
                 'integer',
                 'exists:discount_subscription_plans,id',
             ],
+            'createData.password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
         ];
     }
 
@@ -227,6 +235,8 @@ class Therapists extends Page
             'createData.duration_months.required' => 'Please select a subscription duration.',
             'createData.duration_months.in' => 'Invalid duration selected.',
             'createData.discount_id.exists' => 'The selected discount is invalid.',
+            'createData.password.min' => 'Password must be at least 8 characters.',
+            'createData.password.confirmed' => 'Password confirmation does not match.',
         ];
     }
 

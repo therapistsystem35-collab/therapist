@@ -114,6 +114,10 @@ class Patients extends Page
 
     public string $addForm_guardianRelationship = '';
 
+    public string $addForm_password = '';
+
+    public string $addForm_password_confirmation = '';
+
     public string $addTherapistSearch = '';
 
     #[Locked]
@@ -260,6 +264,8 @@ class Patients extends Page
         $this->addForm_guardianLastName = '';
         $this->addForm_guardianPhone = '';
         $this->addForm_guardianRelationship = '';
+        $this->addForm_password = '';
+        $this->addForm_password_confirmation = '';
         $this->addTherapistSearch = '';
         $this->addTherapistProfileId = 0;
         $this->addExistingUserId = 0;
@@ -287,6 +293,8 @@ class Patients extends Page
         $this->addForm_guardianLastName = '';
         $this->addForm_guardianPhone = '';
         $this->addForm_guardianRelationship = '';
+        $this->addForm_password = '';
+        $this->addForm_password_confirmation = '';
     }
 
     public function searchPatient(): void
@@ -484,6 +492,7 @@ class Patients extends Page
             'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
             'addForm_email' => ['nullable', 'email', 'max:255'],
+            'addForm_password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ];
 
         if ($this->addForm_hasGuardian) {
@@ -545,6 +554,8 @@ class Patients extends Page
             'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
             'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
+            'addForm_password.min' => 'Password must be at least 8 characters.',
+            'addForm_password.confirmed' => 'Password confirmation does not match.',
             'addTherapistProfileId.required' => 'Select a therapist to assign this patient.',
             'addTherapistProfileId.min' => 'Select a therapist to assign this patient.',
         ];
@@ -584,6 +595,7 @@ class Patients extends Page
             guardianLastName: $guardianLastName,
             guardianPhone: $guardianPhone,
             guardianRelationship: $guardianRelationship,
+            password: trim($this->addForm_password) !== '' ? trim($this->addForm_password) : null,
         );
     }
 

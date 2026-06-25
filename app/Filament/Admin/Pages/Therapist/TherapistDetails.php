@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
+use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Services\IStorageService;
@@ -24,6 +25,7 @@ use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use BackedEnum;
 use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
@@ -132,6 +134,8 @@ class TherapistDetails extends Page
         'type' => '',
         'license_nb' => '',
         'clinic_address' => '',
+        'password' => '',
+        'password_confirmation' => '',
     ];
 
     protected static ?string $slug = 'therapist-details';
@@ -247,6 +251,12 @@ class TherapistDetails extends Page
                 'string',
                 'max:255',
             ],
+            'editData.password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
         ];
     }
 
@@ -271,6 +281,8 @@ class TherapistDetails extends Page
             'editData.date_of_birth.after' => 'Please enter a valid date of birth.',
             'editData.type.required' => 'Please select a therapist type.',
             'editData.type.in' => 'Invalid therapist type selected.',
+            'editData.password.min' => 'Password must be at least 8 characters.',
+            'editData.password.confirmed' => 'Password confirmation does not match.',
         ];
     }
 
@@ -686,6 +698,13 @@ class TherapistDetails extends Page
             $dto,
         );
 
+        $newPassword = trim((string) ($this->editData['password'] ?? ''));
+
+        if ($newPassword !== '' && $this->therapistUserId !== null) {
+            $user = User::query()->findOrFail($this->therapistUserId);
+            app(AdminResetUserPasswordAction::class)->execute($user, $newPassword);
+        }
+
         Notification::make()
             ->title('Therapist updated successfully')
             ->success()
@@ -895,7 +914,7 @@ class TherapistDetails extends Page
 
             $this->isActive = (bool) $user->is_active;
             $this->canResendActivationLink = trim((string) ($user->phone ?? '')) !== ''
-                && ! $user->hasClaimedAccount();
+                && $user->canReceiveActivationResend();
             $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
             $this->verificationStatus = 'Verified';
 
@@ -966,6 +985,8 @@ class TherapistDetails extends Page
                     : (string) ($profile->type ?? ''),
                 'license_nb' => $this->licenseNb,
                 'clinic_address' => $this->clinicAddress,
+                'password' => '',
+                'password_confirmation' => '',
             ];
         } finally {
             $this->suppressEditRealtimeValidation = false;

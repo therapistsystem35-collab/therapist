@@ -316,7 +316,6 @@ class Profile extends Page
 
         $user->update([
             'password' => $this->newPassword,
-            'is_temporary_password' => false,
         ]);
 
         $this->reset(['currentPassword', 'newPassword', 'newPasswordConfirmation']);

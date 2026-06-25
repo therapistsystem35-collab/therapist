@@ -192,11 +192,9 @@ describe('§2 Profile savePassword operates only on auth user', function (): voi
     it('does not accept a user id parameter and only updates the authenticated user password', function (): void {
         $actor = User::factory()->patient()->create([
             'password' => bcrypt('current-pass'),
-            'is_temporary_password' => true,
         ]);
         $other = User::factory()->patient()->create([
             'password' => bcrypt('other-pass'),
-            'is_temporary_password' => true,
         ]);
         $otherOriginal = $other->password;
 
@@ -443,23 +441,6 @@ describe('§5 activation tokens are never persisted to logs', function (): void 
             ->exists();
 
         expect($leaked)->toBeFalse();
-    });
-});
-
-describe('§5 is_temporary_password cannot be toggled from client-facing pages except password change', function (): void {
-    it('does not expose a Livewire setter on Reports for is_temporary_password', function (): void {
-        $user = User::factory()->patient()->create(['is_temporary_password' => true]);
-        ['profile' => $profile] = securityTherapist();
-        Patient::factory()->create([
-            'user_id' => $user->id,
-            'therapist_id' => $profile->id,
-        ]);
-
-        $this->actingAs($user);
-
-        Livewire::test(Reports::class);
-
-        expect((bool) $user->fresh()->is_temporary_password)->toBeTrue();
     });
 });
 

@@ -220,6 +220,45 @@
                 </div>
             </div>
 
+            <div class="tm-divider"></div>
+
+            {{-- ── SECTION 4: Password (optional) ── --}}
+            <div class="tm-section">
+                <p class="tm-section__title">Password</p>
+                <p class="tm-hint">Leave blank to keep the current password. The new password is not sent automatically — share it with the therapist directly.</p>
+                <div class="tm-grid">
+                    <div class="tm-field">
+                        <label for="et-password" class="tm-label">New password</label>
+                        <input
+                            id="et-password"
+                            name="password"
+                            type="password"
+                            class="tm-input @error('editData.password') border-red-500 @enderror"
+                            wire:model="editData.password"
+                            autocomplete="new-password"
+                        />
+                        @error('editData.password')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field">
+                        <label for="et-password-confirmation" class="tm-label">Confirm password</label>
+                        <input
+                            id="et-password-confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            class="tm-input @error('editData.password_confirmation') border-red-500 @enderror"
+                            wire:model="editData.password_confirmation"
+                            autocomplete="new-password"
+                        />
+                        @error('editData.password_confirmation')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+            </div>
+
             </fieldset>
 
             {{-- FOOTER --}}

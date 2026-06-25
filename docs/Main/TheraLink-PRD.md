@@ -128,6 +128,7 @@ Admins manage the full lifecycle of therapist accounts.
 Key capabilities:
 
 - Create a new therapist account with full name, email, professional license number, and discipline type.
+- **Optional password on create (Jun 25, 2026):** Admin may set an initial password instead of sending an activation link. When set, the therapist receives a **login-ready** WhatsApp (`/login` URL); when left blank, the default **token path** sends `/activate/{token}`. To change a password later, use optional **New password** fields in the **Edit therapist** modal on Therapist Details (no WhatsApp — share out of band).
 - Choose the therapist's subscription plan and set the subscription start date and duration.
 - Activate, suspend, or deactivate a therapist account at any time.
 - View the therapist's patient list, session count, and storage usage.
@@ -139,6 +140,7 @@ The admin can see an aggregate, read-only view of all patients in the system for
 - View all patients and which therapist each patient belongs to.
 - Search patients by name or file number.
 - See patient creation date and last session date.
+- **Optional password on create (Jun 25, 2026):** Same dual-path onboarding as therapists — admin-set password → login-ready WhatsApp; blank password → activation token link. To change a password later, use optional **New password** fields in the **Edit** identity form on Patient Details. See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §15.
 
 > Admins do not edit patient clinical data. Patient record management is exclusively the therapist's responsibility.
 
@@ -192,7 +194,9 @@ Logs are immutable and cannot be deleted by any user, including the admin.
 
 ### 3.8 Notifications
 
-- **Welcome activation message** sent automatically via WhatsApp when a new therapist account is created (`TherapistAccountCreated` → `SendTherapistActivationMessageListener` → Twilio WhatsApp template with `/activate/{token}` link).
+- **Welcome onboarding message** sent automatically via WhatsApp when a new therapist account is created:
+  - **Token path** (password blank): `TherapistAccountCreated` → `SendTherapistActivationMessageListener` → Twilio activation template with `/activate/{token}` link.
+  - **Admin-password path** (password set on create): `SendLoginReadyMessageAction` → Twilio login-ready template with `{APP_URL}/login` — no activation token.
 - Subscription expiry warning emails (e.g. 7 days before expiry) — planned, not wired.
 - Storage limit warning alerts sent to therapist — planned, not wired.
 - Account suspension or reactivation notifications — planned, not wired.
@@ -516,7 +520,16 @@ Reports are rendered on demand with DomPDF — **nothing is written to R2 or dis
 
 **Case report trigger:** when a therapist closes a case (`CloseCaseAction` or status dropdown), `InjuryRepository` sets `report_generated_at` on the **first** close only. Reopening hides the portal report until the case is closed again; the timestamp is not cleared.
 
-**Activation messaging:** WhatsApp via Twilio (`WhatsAppChannel`). Patient creation and manual resend call `SendPatientActivationAction` → `PatientPortalAccountCreated` → `SendActivationMessageListener` → `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()`. Guardian phone fallback when patient has no phone. Rate limit: 1 send per activation target user per hour.
+**Activation messaging:** WhatsApp via Twilio (`WhatsAppChannel`). Two onboarding paths (Jun 25, 2026):
+
+| Path | Trigger | Message |
+|---|---|---|
+| Token (default) | Password blank on create | Activation template — `/activate/{token}` as variable `1` |
+| Admin-password | Password set on create | Login-ready template — `{APP_URL}/login` as variable `1` |
+
+Token-path patient creation and manual resend call `SendPatientActivationAction` → `PatientPortalAccountCreated` → `SendActivationMessageListener` → `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()`. Guardian phone fallback when patient has no phone. Rate limit: 1 send per activation target user per hour. **Resend UI appears only when an unconsumed activation token exists** — admin-password users never see resend controls.
+
+**First login:** `account_claimed_at` is stamped for all roles on first successful login. **`User::canRequestPasswordReset()`** gates forgot-password: therapists require `account_claimed_at`; patients also pass with a consumed activation token. **`is_temporary_password` column removed** (Jun 25) — see Architecture doc Part II §15.
 
 **Render actions:** `RenderPatientCaseReportAction`, `RenderPatientSessionReportAction` → Blade views under `resources/views/exports/patient-*-report.blade.php`.
 
@@ -624,23 +637,29 @@ $this->app->bind(IInjuryService::class, InjuryService::class);
 
 TheraLink uses Laravel's built-in task scheduler and queue system to run background automations without manual intervention.
 
-### 6.1 Activation messaging (WhatsApp via Twilio)
+### 6.1 Activation & login-ready messaging (WhatsApp via Twilio)
 
-All portal and therapist onboarding activation messages use a single channel abstraction:
+All portal and therapist onboarding messages use a single channel abstraction with **two WhatsApp Content Templates**:
+
+| Template | Config key | Variable `1` | Used when |
+|---|---|---|---|
+| Activation | `twilio.whatsapp_activation_template` | Plain activation token | Token-path create + resend |
+| Login-ready | `twilio.whatsapp_login_ready_template` | `{APP_URL}/login` | Admin-password create |
 
 | Layer | Class | Role |
 |---|---|---|
 | Channel interface | `IMessageChannel` | Contract for outbound messages |
-| Live channel | `WhatsAppChannel` | Twilio WhatsApp API — `contentSid` + `contentVariables` (`1` = activation token) |
-| Patient dispatch | `NotificationDispatcher::sendActivationMessage()` | Resolves phone (patient → guardian fallback), builds body, sends via channel |
+| Live channel | `WhatsAppChannel` | Twilio WhatsApp API — `contentSid` + `contentVariables` |
+| Login-ready send | `SendLoginReadyMessageAction` | Admin-password path — no token, no activation event |
+| Patient dispatch | `NotificationDispatcher::sendActivationMessage()` | Resolves phone (patient → guardian fallback), sends activation template |
 | Patient action | `SendPatientActivationMessageAction` | Thin wrapper called by `SendActivationMessageListener` |
 | Patient orchestrator | `SendPatientActivationAction` | Validates phone, rate limit, dispatches `PatientPortalAccountCreated` |
 | Patient listener | `SendActivationMessageListener` | Issues token URL, sends WhatsApp, audit `patient.portal_activation_sent` |
-| Therapist listener | `SendTherapistActivationMessageListener` (`ShouldQueue`) | Issues token URL, sends WhatsApp directly via `IMessageChannel`, audit `therapist.activation_message_sent` |
+| Therapist listener | `SendTherapistActivationMessageListener` (`ShouldQueue`) | Token path only — issues token URL, sends WhatsApp, audit `therapist.activation_message_sent` |
 
-Config: `config/services.php` → `twilio.whatsapp_from`, `twilio.whatsapp_activation_template` (Twilio Content Template SID).
+Config: `config/services.php` → `twilio.whatsapp_from`, `twilio.whatsapp_activation_template`, `twilio.whatsapp_login_ready_template`.
 
-Token flow unchanged: hashed in `account_activation_tokens`, plain token only in WhatsApp template variable and `/activate/{token}` URL (48 h expiry).
+Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp template variable and `/activate/{token}` URL (48 h expiry). Admin-password path creates **no token row**. `account_claimed_at` stamped on first login (all roles). See Architecture doc for `User::canRequestPasswordReset()` and resend UI rules.
 
 | Automation | Trigger | Action |
 |---|---|---|

@@ -218,6 +218,49 @@
         <div class="tm-divider"></div>
 
         <div class="tm-section">
+            <p class="tm-section__title">Account access</p>
+            <div class="tm-grid">
+                <div class="tm-field">
+                    <label for="at-password" class="tm-label">Password</label>
+                    <input
+                        id="at-password"
+                        name="password"
+                        type="password"
+                        wire:model="createData.password"
+                        autocomplete="new-password"
+                        x-on:blur="onFieldBlur('password', $event)"
+                        x-on:input="onFieldInput('password', $event)"
+                        class="tm-input @error('createData.password') is-invalid @enderror"
+                        x-bind:class="{ 'is-invalid': fieldInvalid('password') }"
+                    />
+                    <x-form-field-error field="password" wire-key="createData.password" />
+                </div>
+
+                <div class="tm-field">
+                    <label for="at-password-confirmation" class="tm-label">Confirm password</label>
+                    <input
+                        id="at-password-confirmation"
+                        name="password_confirmation"
+                        type="password"
+                        wire:model="createData.password_confirmation"
+                        autocomplete="new-password"
+                        x-on:blur="onFieldBlur('password_confirmation', $event)"
+                        x-on:input="onFieldInput('password_confirmation', $event)"
+                        class="tm-input @error('createData.password_confirmation') is-invalid @enderror"
+                        x-bind:class="{ 'is-invalid': fieldInvalid('password_confirmation') }"
+                    />
+                    <x-form-field-error field="password_confirmation" wire-key="createData.password_confirmation" />
+                </div>
+            </div>
+            <p class="tm-hint" style="margin-top: 0.5rem;">
+                Leave blank to send an activation link. If set, you must share the password with
+                the therapist directly — they will receive a login link instead.
+            </p>
+        </div>
+
+        <div class="tm-divider"></div>
+
+        <div class="tm-section">
             <p class="tm-section__title">Subscription</p>
             <div class="tm-grid">
                 <div class="tm-field">

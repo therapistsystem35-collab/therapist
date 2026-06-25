@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
@@ -19,6 +20,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class AdminCreatePatientAction
@@ -180,14 +182,33 @@ class AdminCreatePatientAction
         }
 
         if ($data->existingUserId === null && $auditContext !== null) {
-            $activationPhone = $this->resolveActivationPhoneForCreation($data);
+            $adminPassword = trim((string) ($data->password ?? ''));
 
-            if ($activationPhone !== null) {
-                $this->patientPortalService->sendActivationLink(
-                    (int) $auditContext['patient']->id,
-                    $activationPhone,
-                    (int) (auth()->id() ?? 0),
+            if ($adminPassword !== '') {
+                $patientUser->update([
+                    'password' => Hash::make($adminPassword),
+                    'portal_enabled_at' => now(),
+                ]);
+
+                $this->auditLogService->log(
+                    'patient.created_with_admin_password',
+                    $patientUser,
+                    null,
+                    [],
+                    ['user_id' => (int) $patientUser->id],
                 );
+
+                app(SendLoginReadyMessageAction::class)->execute($patientUser);
+            } else {
+                $activationPhone = $this->resolveActivationPhoneForCreation($data);
+
+                if ($activationPhone !== null) {
+                    $this->patientPortalService->sendActivationLink(
+                        (int) $auditContext['patient']->id,
+                        $activationPhone,
+                        (int) (auth()->id() ?? 0),
+                    );
+                }
             }
         }
 

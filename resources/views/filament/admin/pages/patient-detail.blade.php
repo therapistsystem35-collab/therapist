@@ -212,6 +212,31 @@
                                         ></textarea>
                                         @error('editAddress')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-password" class="patient-detail__kv-label">New password</label>
+                                        <input
+                                            id="edit-password"
+                                            type="password"
+                                            wire:model="editPassword"
+                                            autocomplete="new-password"
+                                            class="patient-detail__input @error('editPassword') is-invalid @enderror"
+                                        />
+                                        @error('editPassword')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <div class="patient-detail__edit-field">
+                                        <label for="edit-password-confirmation" class="patient-detail__kv-label">Confirm password</label>
+                                        <input
+                                            id="edit-password-confirmation"
+                                            type="password"
+                                            wire:model="editPasswordConfirmation"
+                                            autocomplete="new-password"
+                                            class="patient-detail__input @error('editPasswordConfirmation') is-invalid @enderror"
+                                        />
+                                        @error('editPasswordConfirmation')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                                    </div>
+                                    <p class="patient-detail__edit-field patient-detail__edit-field--full patient-detail__muted">
+                                        Leave password blank to keep the current password. The new password is not sent automatically — share it with the patient directly.
+                                    </p>
                                 </div>
                                 <div class="patient-detail__edit-actions">
                                     <button type="button" class="patient-detail__btn patient-detail__btn--secondary" wire:click="cancelEditIdentity">Cancel</button>
@@ -392,6 +417,8 @@
                                     <dd class="patient-detail__kv-value">
                                         @if ($account['has_claimed_account'])
                                             <span class="admin-dashboard__badge admin-dashboard__badge--success">Active</span>
+                                        @elseif ($account['awaiting_first_login'] ?? false)
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--warning">Awaiting first login</span>
                                         @elseif ($account['portal_pending'] ?? false)
                                             <span class="admin-dashboard__badge admin-dashboard__badge--warning">Activation pending</span>
                                         @else
@@ -471,4 +498,5 @@
             </div>
         </template>
     </div>
+
 </x-filament::page>

@@ -126,8 +126,7 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
         $user = $patient->user->fresh();
 
         expect($messageCapture->url)->not->toBeNull()
-            ->and($messageCapture->url)->toContain('/activate/')
-            ->and((bool) $user->is_temporary_password)->toBeFalse();
+            ->and($messageCapture->url)->toContain('/activate/');
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_activation_sent')

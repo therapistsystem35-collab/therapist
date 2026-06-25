@@ -224,9 +224,11 @@
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
                                 <i class="ti ti-download" style="font-size:14px;" aria-hidden="true"></i> Export record
                             </button>
+                            @if ($this->canResendPortalActivation)
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; $wire.resendActivationLinkFromMenu()">
                                 <i class="ti ti-send" style="font-size:14px;" aria-hidden="true"></i> Resend activation link
                             </button>
+                            @endif
                             <hr class="pp-dropdown-sep">
                             <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
                                 <i class="ti ti-unlink" style="font-size:14px;" aria-hidden="true"></i> Remove from list
@@ -291,8 +293,9 @@
                     $portalUser = $patient->user;
                     $portalActivation = $this->portalActivationContext;
                     $portalActivated = $this->portalActivationComplete;
-                    $portalEnabled = ! $portalActivated && (
-                        $portalUser?->portal_enabled_at !== null
+                    $awaitingFirstLogin = $portalUser?->wasProvisionedWithAdminPassword() ?? false;
+                    $portalEnabled = ! $portalActivated && ! $awaitingFirstLogin && (
+                        $portalUser?->hasPendingActivationToken() === true
                         || ($portalActivation?->lastSentAtIso !== null)
                     );
                 @endphp
@@ -307,6 +310,11 @@
                             <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
                                 <span class="pp-portal-badge__dot"></span>
                                 Portal active
+                            </span>
+                        @elseif ($awaitingFirstLogin)
+                            <span class="pp-portal-badge pp-portal-badge--pending" title="Admin set password — awaiting first login">
+                                <span class="pp-portal-badge__dot"></span>
+                                Awaiting first login
                             </span>
                         @elseif ($portalEnabled)
                             <span class="pp-portal-badge pp-portal-badge--pending" title="Activation message sent, awaiting first login">

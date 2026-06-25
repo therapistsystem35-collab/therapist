@@ -108,13 +108,14 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
         Carbon::setTestNow();
     });
 
-    it('does not stamp account_claimed_at for therapist login', function (): void {
+    it('stamps account_claimed_at on therapist first login', function (): void {
         Carbon::setTestNow('2026-06-20 10:00:00');
 
         $therapist = User::factory()->therapist()->create([
             'email' => 'therapist@theralink.test',
             'password' => bcrypt('password'),
             'is_active' => true,
+            'account_claimed_at' => null,
         ]);
 
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
@@ -126,12 +127,13 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
 
         $therapist->refresh();
 
-        expect($therapist->account_claimed_at)->toBeNull();
+        expect($therapist->account_claimed_at)->not->toBeNull()
+            ->and($therapist->account_claimed_at->toDateTimeString())->toBe('2026-06-20 10:00:00');
 
         Carbon::setTestNow();
     });
 
-    it('does not stamp account_claimed_at for admin login', function (): void {
+    it('stamps account_claimed_at on admin first login', function (): void {
         Carbon::setTestNow('2026-06-20 10:00:00');
 
         $admin = User::factory()->admin()->create([
@@ -147,7 +149,8 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
 
         $admin->refresh();
 
-        expect($admin->account_claimed_at)->toBeNull();
+        expect($admin->account_claimed_at)->not->toBeNull()
+            ->and($admin->account_claimed_at->toDateTimeString())->toBe('2026-06-20 10:00:00');
 
         Carbon::setTestNow();
     });

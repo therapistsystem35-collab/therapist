@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Auth\Actions;
+
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Hash;
+use InvalidArgumentException;
+
+final class AdminResetUserPasswordAction
+{
+    public function __construct(
+        private readonly IAuditLogService $auditLogService,
+    ) {}
+
+    public function execute(User $user, string $password): void
+    {
+        $user->update([
+            'password' => Hash::make($password),
+        ]);
+
+        $action = match ($user->role) {
+            UserRole::Therapist => 'therapist.password_reset_by_admin',
+            UserRole::Patient => 'patient.password_reset_by_admin',
+            default => throw new InvalidArgumentException('Password reset is only supported for therapist and patient accounts.'),
+        };
+
+        $this->auditLogService->log(
+            $action,
+            $user,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            [],
+            ['user_id' => (int) $user->id],
+        );
+    }
+}
