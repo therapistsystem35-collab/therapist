@@ -91,6 +91,18 @@ class LoginAttemptService
             $user->locked_until = now()->addMinutes(self::LOCKOUT_STAGE2_MINUTES);
             $user->save();
 
+            $adminUser = User::query()->where('role', 'admin')->first();
+            if ($adminUser) {
+                Notification::query()->create([
+                    'from_user_id' => $adminUser->id,
+                    'to_user_id' => $adminUser->id,
+                    'title' => 'Account Locked — Repeated Attempts',
+                    'message' => 'User '.$user->email.' has been locked for '.self::LOCKOUT_STAGE2_MINUTES.' minutes after '.self::MAX_ATTEMPTS_STAGE2.' failed login attempts.',
+                    'type' => 'security',
+                    'status' => 'unread',
+                ]);
+            }
+
             LoginAccountLocked::dispatch(
                 (int) $user->getKey(),
                 $user->email,
@@ -111,6 +123,18 @@ class LoginAttemptService
         if ($user->login_attempts >= self::MAX_ATTEMPTS_STAGE1) {
             $user->locked_until = now()->addMinutes(self::LOCKOUT_STAGE1_MINUTES);
             $user->save();
+
+            $adminUser = User::query()->where('role', 'admin')->first();
+            if ($adminUser) {
+                Notification::query()->create([
+                    'from_user_id' => $adminUser->id,
+                    'to_user_id' => $adminUser->id,
+                    'title' => 'Account Temporarily Locked',
+                    'message' => 'User '.$user->email.' has been locked for '.self::LOCKOUT_STAGE1_MINUTES.' minutes after '.self::MAX_ATTEMPTS_STAGE1.' failed login attempts.',
+                    'type' => 'security',
+                    'status' => 'unread',
+                ]);
+            }
 
             LoginAccountLocked::dispatch(
                 (int) $user->getKey(),
@@ -196,6 +220,7 @@ class LoginAttemptService
 
         if ($user->locked_until !== null && $user->locked_until->isPast()) {
             $user->locked_until = null;
+            $user->login_attempts = 0;
             $user->save();
 
             return ['locked' => false, 'blocked' => false];

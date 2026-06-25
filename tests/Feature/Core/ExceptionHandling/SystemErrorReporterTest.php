@@ -10,6 +10,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\ValidationException;
+use Psy\Exception\BreakException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -70,6 +71,12 @@ it('skips AuthorizationException (403)', function () {
 
 it('skips HttpException with status < 500 (e.g. 429)', function () {
     app(SystemErrorReporter::class)->report(new HttpException(429, 'rate limited'));
+
+    expect(SystemError::query()->count())->toBe(0);
+});
+
+it('skips BreakException from a normal Tinker exit', function () {
+    app(SystemErrorReporter::class)->report(new BreakException('Goodbye', 0));
 
     expect(SystemError::query()->count())->toBe(0);
 });

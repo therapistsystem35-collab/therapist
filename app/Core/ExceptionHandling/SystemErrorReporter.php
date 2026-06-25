@@ -8,6 +8,7 @@ use App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\ValidationException;
+use Psy\Exception\BreakException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -66,6 +67,10 @@ final class SystemErrorReporter
         }
 
         if ($e instanceof HttpException && $e->getStatusCode() < 500) {
+            return true;
+        }
+
+        if ($e instanceof BreakException) {
             return true;
         }
 

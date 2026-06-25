@@ -22,7 +22,7 @@
     --notif-info-border:     #C7D2FE;
     --notif-activity:        #6B7280;
     --notif-activity-bg:     #F9FAFB;
-    --notif-unread-bg:       #F0F6FF;
+    --notif-unread-bg:       #E8F0FD;
     --notif-unread-dot:      #3E6AB3;
     --notif-border:          #E5E7EB;
     --notif-text:            #111827;
@@ -94,12 +94,14 @@
 
 .notif-tab__badge {
     display: inline-block;
-    background: var(--notif-critical);
-    color: #ffffff;
+    background-color: #DC2626;
+    color: white;
     border-radius: 10px;
     font-size: 0.75rem;
     padding: 0 6px;
     margin-left: 4px;
+    min-width: 18px;
+    text-align: center;
     font-weight: 600;
     line-height: 1.5;
 }
@@ -265,11 +267,11 @@
 }
 
 .notif-item--unread {
-    background-color: #EBF5FF;
+    background-color: #E8F0FD;
 }
 
 .notif-item--unread:hover {
-    background-color: #DBEAFE;
+    background-color: #D9E6FA;
 }
 
 .notif-item--critical {
@@ -390,7 +392,7 @@
     height: 10px;
     min-width: 10px;
     border-radius: 50%;
-    background-color: var(--notif-unread-dot);
+    background-color: #3E6AB3;
     flex-shrink: 0;
     margin-top: 4px;
     align-self: flex-start;
