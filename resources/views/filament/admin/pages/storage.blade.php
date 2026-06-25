@@ -189,7 +189,7 @@
                             $status = $usedPercent >= 95 ? 'full'
                                     : ($usedPercent >= 80 ? 'warning' : 'normal');
                             $usedLabel = $formatBytes((int) $therapist->storage_used_bytes);
-                            $quotaLabel = $formatQuotaMb((int) $therapist->storage_quota_mb);
+                            $quotaLabel = $formatQuotaMb((int) $therapist->max_storage);
                             $fileCount = $this->therapistFileCount((int) $therapist->id);
                             $encId = \App\Core\Support\EncryptedId::encode((int) $therapist->id);
                             $viewUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(
@@ -269,7 +269,7 @@
                                         wire:click="openQuotaModal(
                                             @js($encId),
                                             @js($therapist->full_name),
-                                            {{ (int) $therapist->storage_quota_mb }}
+                                            {{ (int) $therapist->max_storage }}
                                         )"
                                         style="font-size:12px; padding:5px 12px;
                                                border-radius:6px; border:1px solid #e5e7eb;
@@ -309,7 +309,7 @@
                 $status = $usedPercent >= 95 ? 'full'
                         : ($usedPercent >= 80 ? 'warning' : 'normal');
                 $usedLabel = $formatBytes((int) $therapist->storage_used_bytes);
-                $quotaLabel = $formatQuotaMb((int) $therapist->storage_quota_mb);
+                $quotaLabel = $formatQuotaMb((int) $therapist->max_storage);
                 $fileCount = $this->therapistFileCount((int) $therapist->id);
                 $encId = \App\Core\Support\EncryptedId::encode((int) $therapist->id);
                 $viewUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(
@@ -372,7 +372,7 @@
                             wire:click="openQuotaModal(
                                 @js($encId),
                                 @js($therapist->full_name),
-                                {{ (int) $therapist->storage_quota_mb }}
+                                {{ (int) $therapist->max_storage }}
                             )"
                             style="font-size:12px; padding:5px 12px; border-radius:6px;
                                    border:1px solid #e5e7eb; background:#f9fafb;

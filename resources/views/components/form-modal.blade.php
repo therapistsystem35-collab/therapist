@@ -34,7 +34,7 @@
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
     @if ($alpineShow !== null)
-        x-bind:class="{ 'is-open': {{ $alpineShow }} }"
+        x-bind:class="{ 'is-open': {{ $alpineShow }}, 'tm-overlay--locked': {{ $lockWhen ?? 'false' }} }"
         x-cloak
     @endif
     x-on:click.self="{{ $escapeAction }}"

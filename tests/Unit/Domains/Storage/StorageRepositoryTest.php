@@ -85,12 +85,12 @@ it('returns aggregate system stats', function (): void {
 
     DB::table('therapist_profiles')->where('id', $therapistA->id)->update([
         'storage_used_bytes' => 5 * 1024 * 1024 * 1024,
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     DB::table('therapist_profiles')->where('id', $therapistB->id)->update([
         'storage_used_bytes' => 4 * 1024 * 1024 * 1024,
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     $stats = app(IStorageRepository::class)->getSystemStats();
@@ -106,12 +106,12 @@ it('lists therapists ordered by used_percent descending', function (): void {
 
     DB::table('therapist_profiles')->where('id', $low->id)->update([
         'storage_used_bytes' => 100 * 1024 * 1024,
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     DB::table('therapist_profiles')->where('id', $high->id)->update([
         'storage_used_bytes' => 4 * 1024 * 1024 * 1024,
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     $paginator = app(IStorageRepository::class)->listWithUsage('', 50);

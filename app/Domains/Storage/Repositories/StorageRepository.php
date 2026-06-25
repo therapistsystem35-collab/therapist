@@ -23,7 +23,7 @@ final class StorageRepository implements IStorageRepository
     {
         $value = DB::table('therapist_profiles')
             ->where('id', $therapistProfileId)
-            ->value('storage_quota_mb');
+            ->value('max_storage');
 
         return (int) ($value ?? 5120);
     }
@@ -66,7 +66,7 @@ final class StorageRepository implements IStorageRepository
     {
         DB::table('therapist_profiles')
             ->where('id', $therapistProfileId)
-            ->update(['storage_quota_mb' => $quotaMb]);
+            ->update(['max_storage' => $quotaMb]);
     }
 
     public function getSystemStats(): array
@@ -75,12 +75,12 @@ final class StorageRepository implements IStorageRepository
             ->selectRaw("
                 COALESCE(SUM(storage_used_bytes), 0)                          AS total_used_bytes,
                 COUNT(CASE WHEN storage_used_bytes * 100.0 /
-                    NULLIF(storage_quota_mb * 1024 * 1024, 0) >= 95
+                    NULLIF(COALESCE(max_storage, 5120) * 1024 * 1024, 0) >= 95
                     THEN 1 END)                                               AS at_limit_count,
                 COUNT(CASE WHEN storage_used_bytes * 100.0 /
-                    NULLIF(storage_quota_mb * 1024 * 1024, 0) >= 80
+                    NULLIF(COALESCE(max_storage, 5120) * 1024 * 1024, 0) >= 80
                     AND storage_used_bytes * 100.0 /
-                    NULLIF(storage_quota_mb * 1024 * 1024, 0) < 95
+                    NULLIF(COALESCE(max_storage, 5120) * 1024 * 1024, 0) < 95
                     THEN 1 END)                                               AS near_limit_count,
                 COUNT(*)                                                       AS total_therapists
             ")
@@ -101,14 +101,14 @@ final class StorageRepository implements IStorageRepository
             ->select([
                 'therapist_profiles.id',
                 'therapist_profiles.storage_used_bytes',
-                'therapist_profiles.storage_quota_mb',
+                'therapist_profiles.max_storage',
                 DB::raw("CONCAT(users.first_name, ' ', users.last_name) AS full_name"),
                 'users.email',
                 'users.phone',
                 DB::raw("
                     ROUND(
                         therapist_profiles.storage_used_bytes * 100.0 /
-                        NULLIF(therapist_profiles.storage_quota_mb * 1024 * 1024, 0),
+                        NULLIF(COALESCE(therapist_profiles.max_storage, 5120) * 1024 * 1024, 0),
                         1
                     ) AS used_percent
                 "),

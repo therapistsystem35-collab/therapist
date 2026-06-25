@@ -66,8 +66,10 @@
             editSubmitting: false,
             planSubscriptionModalOpen: false,
             manualDaysModalOpen: false,
+            quotaLimitModalOpen: false,
             planSubscriptionSubmitting: false,
             manualDaysSubmitting: false,
+            quotaLimitSubmitting: false,
             init() {
                 if (!Alpine.store('therapistQuotaModal')) {
                     Alpine.store('therapistQuotaModal', {
@@ -107,11 +109,17 @@
                 this.manualDaysSubmitting = false;
                 this.livewire().resetManualDaysForm();
             },
+            closeQuotaLimitModal() {
+                this.quotaLimitModalOpen = false;
+                this.quotaLimitSubmitting = false;
+                this.livewire().resetQuotaLimitForm();
+            },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
         x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal()"
         x-on:close-manual-days-subscription-modal.window="closeManualDaysModal()"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen) ? 'hidden' : ''"
+        x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
     >
         <div class="admin-page-shell">
         <div class="admin-page-shell__card therapist-details">
@@ -362,6 +370,8 @@
                 </div>
             </div>
 
+            @include('filament.admin.TherapistPage.partials.therapist-quota-limits-section')
+
             @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
             @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
         </div>
@@ -383,6 +393,7 @@
 
     @include('filament.admin.TherapistPage.partials.add-plan-subscription-modal')
     @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
+    @include('filament.admin.TherapistPage.partials.add-quota-limit-modal')
 
     @php
         $planSubscriptionJsPath = public_path('js/filament/Therapist/therapist-plan-subscription-form.js');

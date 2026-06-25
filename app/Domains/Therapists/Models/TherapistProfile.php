@@ -25,10 +25,11 @@ class TherapistProfile extends Model
         'type',
         'license_nb',
         'clinic_address',
-        'storage_quota_mb',
         'storage_used_bytes',
         'currency',
         'subscription_ends_at',
+        'max_patients',
+        'max_storage',
     ];
 
     protected function casts(): array
@@ -36,6 +37,8 @@ class TherapistProfile extends Model
         return [
             'type' => \App\Domains\Therapists\Enums\TherapistType::class,
             'subscription_ends_at' => 'datetime',
+            'max_patients' => 'integer',
+            'max_storage' => 'integer',
         ];
     }
 

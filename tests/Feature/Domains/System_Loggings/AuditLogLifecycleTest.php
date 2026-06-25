@@ -229,7 +229,7 @@ it('writes therapist.storage_quota_changed with old and new quota on manual edit
     $this->actingAs($admin);
 
     $therapist = TherapistProfile::factory()->create([
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     app(IStorageService::class)->updateQuota(new UpdateStorageQuotaData(
@@ -249,7 +249,7 @@ it('writes therapist.storage_quota_changed with old and new quota on manual edit
 it('does not write therapist.storage_quota_changed when reconcile storage usage runs', function (): void {
     $therapist = TherapistProfile::factory()->create([
         'storage_used_bytes' => 100,
-        'storage_quota_mb' => 5120,
+        'max_storage' => 5120,
     ]);
 
     Artisan::call(ReconcileStorageUsage::class);
