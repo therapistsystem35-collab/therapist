@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use InvalidArgumentException;
+
+class CheckSubscriptionExpiryCommand extends Command
+{
+    protected $signature = 'theralink:check-subscription-expiry';
+
+    protected $description = 'Sends in-app notifications for subscription expiry at 7d, 1d, and past-due.';
+
+    public function handle(): int
+    {
+        $settings = AdminSetting::query()->find(1);
+
+        if ($settings !== null && ! $settings->expiry_reminders) {
+            $this->info('Expiry reminders are disabled. Skipping.');
+
+            return self::SUCCESS;
+        }
+
+        $adminUser = User::query()->where('role', UserRole::Admin->value)->first();
+
+        if ($adminUser === null) {
+            $this->warn('No admin user found. Skipping.');
+
+            return self::SUCCESS;
+        }
+
+        $profiles = TherapistProfile::query()
+            ->whereNotNull('subscription_ends_at')
+            ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
+            ->with('user')
+            ->get();
+
+        $notified = 0;
+
+        foreach ($profiles as $profile) {
+            $user = $profile->user;
+
+            if ($user === null || $profile->subscription_ends_at === null) {
+                continue;
+            }
+
+            $type = $this->resolveNotificationType($profile->subscription_ends_at);
+
+            if ($type === null) {
+                continue;
+            }
+
+            $therapistName = trim(((string) $user->first_name).' '.((string) $user->last_name));
+
+            if ($therapistName === '') {
+                $therapistName = 'Therapist';
+            }
+
+            $expiryDate = $profile->subscription_ends_at->format('Y-m-d');
+            $messages = $this->buildMessages($type, $therapistName, $expiryDate);
+
+            if ($this->createIfNotDuplicate(
+                toUserId: (int) $user->id,
+                type: $type,
+                fromUserId: (int) $adminUser->id,
+                title: $messages['therapist']['title'],
+                message: $messages['therapist']['message'],
+            )) {
+                $notified++;
+            }
+
+            if ($this->createIfNotDuplicate(
+                toUserId: (int) $adminUser->id,
+                type: $type,
+                fromUserId: (int) $adminUser->id,
+                title: $messages['admin']['title'],
+                message: $messages['admin']['message'],
+            )) {
+                $notified++;
+            }
+        }
+
+        $this->info("Sent {$notified} subscription expiry notification(s).");
+
+        return self::SUCCESS;
+    }
+
+    private function resolveNotificationType(Carbon $endsAt): ?string
+    {
+        if ($endsAt->isToday() || $endsAt->isPast()) {
+            return 'subscription_expired';
+        }
+
+        if ($endsAt->diffInDays(now()) <= 1) {
+            return 'subscription_expiry_1d';
+        }
+
+        if ($endsAt->diffInDays(now()) <= 7) {
+            return 'subscription_expiry_7d';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{
+     *     therapist: array{title: string, message: string},
+     *     admin: array{title: string, message: string}
+     * }
+     */
+    private function buildMessages(string $type, string $therapistName, string $expiryDate): array
+    {
+        return match ($type) {
+            'subscription_expiry_7d' => [
+                'therapist' => [
+                    'title' => 'Subscription Expiring in 7 Days',
+                    'message' => "Your subscription expires in 7 days on {$expiryDate}.",
+                ],
+                'admin' => [
+                    'title' => 'Subscription Expiring in 7 Days',
+                    'message' => "{$therapistName}'s subscription expires in 7 days on {$expiryDate}.",
+                ],
+            ],
+            'subscription_expiry_1d' => [
+                'therapist' => [
+                    'title' => 'Subscription Expiring Tomorrow',
+                    'message' => "Your subscription expires tomorrow ({$expiryDate}). Renew now to avoid losing access.",
+                ],
+                'admin' => [
+                    'title' => 'Subscription Expiring Tomorrow',
+                    'message' => "{$therapistName}'s subscription expires tomorrow ({$expiryDate}).",
+                ],
+            ],
+            'subscription_expired' => [
+                'therapist' => [
+                    'title' => 'Subscription Expired',
+                    'message' => "Your subscription expired on {$expiryDate}. Contact your administrator.",
+                ],
+                'admin' => [
+                    'title' => 'Subscription Expired',
+                    'message' => "{$therapistName}'s subscription expired on {$expiryDate}.",
+                ],
+            ],
+            default => throw new InvalidArgumentException("Unknown subscription notification type: {$type}"),
+        };
+    }
+
+    private function createIfNotDuplicate(
+        int $toUserId,
+        string $type,
+        int $fromUserId,
+        string $title,
+        string $message,
+    ): bool {
+        $exists = Notification::query()
+            ->where('to_user_id', $toUserId)
+            ->where('type', $type)
+            ->where('created_at', '>=', today())
+            ->exists();
+
+        if ($exists) {
+            return false;
+        }
+
+        Notification::query()->create([
+            'from_user_id' => $fromUserId,
+            'to_user_id' => $toUserId,
+            'title' => $title,
+            'message' => $message,
+            'type' => $type,
+            'status' => 'unread',
+        ]);
+
+        return true;
+    }
+}
