@@ -8,6 +8,7 @@ use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsPhysioTherapist
@@ -20,6 +21,12 @@ class EnsureUserIsPhysioTherapist
         $user = $request->user();
 
         if (! $user || ! $user->isPhysioTherapist()) {
+            Log::warning('Auth: unauthorized access attempt', [
+                'user_id' => auth()->id(),
+                'url' => $request->fullUrl(),
+                'middleware' => class_basename(static::class),
+            ]);
+
             abort(403, 'Access denied. Physio therapist access only.');
         }
 

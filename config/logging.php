@@ -54,7 +54,7 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => ['single', 'logbull'],
             'ignore_exceptions' => false,
         ],
 
@@ -121,6 +121,14 @@ return [
         'null' => [
             'driver' => 'monolog',
             'handler' => NullHandler::class,
+        ],
+
+        'logbull' => [
+            'driver' => 'custom',
+            'via' => \LogBull\Handlers\LaravelHandler::class,
+            'project_id' => env('LOGBULL_PROJECT_ID'),
+            'host' => env('LOGBULL_URL', 'http://localhost:4005'),
+            'level' => env('LOG_LEVEL', 'debug'),
         ],
 
         'emergency' => [

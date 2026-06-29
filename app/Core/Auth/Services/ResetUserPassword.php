@@ -3,6 +3,7 @@
 namespace App\Core\Auth\Services;
 
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
@@ -24,5 +25,10 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => $input['password'],
         ])->save();
+
+        Log::info('PasswordReset: password reset completed', [
+            'user_id' => $user->id,
+            'email' => $user->email,
+        ]);
     }
 }

@@ -16,6 +16,7 @@ use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 final class UploadPatientDocumentFileAction
 {
@@ -105,6 +106,13 @@ final class UploadPatientDocumentFileAction
                 $previousPercent,
             );
         }
+
+        Log::info('Storage: patient document uploaded', [
+            'patient_id' => $patientId,
+            'therapist_id' => $therapistProfileId,
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
+        ]);
 
         return $document;
     }

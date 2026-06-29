@@ -6,11 +6,13 @@ namespace App\Console\Commands;
 
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 class CheckSubscriptionExpiryCommand extends Command
@@ -56,6 +58,18 @@ class CheckSubscriptionExpiryCommand extends Command
 
             if ($type === null) {
                 continue;
+            }
+
+            if ($type === 'subscription_expired') {
+                $planId = Subscription::query()
+                    ->where('therapist_id', (int) $user->id)
+                    ->latest('id')
+                    ->value('plan_id');
+
+                Log::warning('Subscription: plan expired', [
+                    'therapist_user_id' => (int) $user->id,
+                    'plan_id' => $planId !== null ? (int) $planId : null,
+                ]);
             }
 
             $therapistName = trim(((string) $user->first_name).' '.((string) $user->last_name));

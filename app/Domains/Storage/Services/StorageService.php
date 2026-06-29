@@ -15,6 +15,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 final class StorageService implements IStorageService
@@ -154,6 +155,17 @@ final class StorageService implements IStorageService
             ->value('first_name');
 
         if ($previousPercent < 80.0 && $newPercent >= 80.0) {
+            $usedBytes = $this->cachedUsedBytes($therapistProfileId);
+            $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
+            $quotaBytes = $quotaMb * 1024 * 1024;
+
+            Log::warning('Storage: therapist approaching quota limit', [
+                'therapist_id' => $therapistProfileId,
+                'used_bytes' => $usedBytes,
+                'quota_mb' => $quotaMb,
+                'percent_used' => round(($usedBytes / $quotaBytes) * 100, 1),
+            ]);
+
             $this->notificationService->notify(new StorageThresholdReached(
                 type: SystemNotificationType::STORAGE_80,
                 therapistUserId: $therapistUserId,

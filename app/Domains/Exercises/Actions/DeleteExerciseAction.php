@@ -9,6 +9,7 @@ use App\Domains\Exercises\Events\ExerciseDeleted;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 
 class DeleteExerciseAction
 {
@@ -31,5 +32,10 @@ class DeleteExerciseAction
         event(new ExerciseDeleted($exercise));
 
         $this->exerciseRepository->delete($exercise);
+
+        Log::info('Exercise: deleted', [
+            'exercise_id' => $data->id,
+            'deleted_by' => auth()->id(),
+        ]);
     }
 }

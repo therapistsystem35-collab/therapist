@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Filament auth middleware that redirects unauthenticated users to the central /login
@@ -70,11 +71,23 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
             if (! $user->canAccessPanel($panel)) {
                 $this->throwIfSuspendedUserShouldSeeLogin($request, $user, $panel);
 
+                Log::warning('Auth: unauthorized access attempt', [
+                    'user_id' => auth()->id(),
+                    'url' => $request->fullUrl(),
+                    'middleware' => class_basename(static::class),
+                ]);
+
                 abort(403);
             }
 
             return;
         }
+
+        Log::warning('Auth: unauthorized access attempt', [
+            'user_id' => auth()->id(),
+            'url' => $request->fullUrl(),
+            'middleware' => class_basename(static::class),
+        ]);
 
         abort_if(config('app.env') !== 'local', 403);
     }

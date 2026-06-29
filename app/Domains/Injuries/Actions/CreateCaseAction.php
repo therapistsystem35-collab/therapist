@@ -7,6 +7,7 @@ namespace App\Domains\Injuries\Actions;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
+use Illuminate\Support\Facades\Log;
 
 class CreateCaseAction
 {
@@ -16,6 +17,15 @@ class CreateCaseAction
 
     public function execute(CreateCaseData $data): Injury
     {
-        return $this->injuryService->createForPatient($data);
+        $injury = $this->injuryService->createForPatient($data);
+
+        Log::info('Case: opened', [
+            'injury_id' => (int) $injury->id,
+            'user_id' => (int) $injury->user_id,
+            'therapist_id' => (int) $injury->therapist_id,
+            'created_by' => auth()->id(),
+        ]);
+
+        return $injury;
     }
 }

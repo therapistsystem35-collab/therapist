@@ -20,6 +20,7 @@ use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAssignmentService
 {
@@ -91,6 +92,12 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             ],
         );
 
+        Log::info('Subscription: plan assigned or changed', [
+            'therapist_user_id' => $data->therapistUserId,
+            'plan_id' => $data->planId,
+            'changed_by' => auth()->id(),
+        ]);
+
         return $subscription;
     }
 
@@ -148,6 +155,12 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'subscription_ends_at' => $newEndsAt->toIso8601String(),
             ],
         );
+
+        Log::info('Subscription: plan assigned or changed', [
+            'therapist_user_id' => $data->therapistUserId,
+            'plan_id' => null,
+            'changed_by' => auth()->id(),
+        ]);
 
         return $subscription;
     }
