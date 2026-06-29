@@ -201,7 +201,8 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     /**
      * Password recovery is only for accounts that completed initial onboarding
-     * (first login or consumed activation token). Unactivated token-path accounts
+     * (first login or consumed activation token), or admin-password provisioning
+     * (login-ready WhatsApp, no activation token). Unactivated token-path accounts
      * must use the original activation WhatsApp instead.
      */
     public function canRequestPasswordReset(): bool
@@ -210,12 +211,16 @@ class User extends Authenticatable implements FilamentUser, HasName
             return true;
         }
 
-        if ($this->role === UserRole::Therapist) {
-            return $this->account_claimed_at !== null;
-        }
-
         if ($this->account_claimed_at !== null) {
             return true;
+        }
+
+        if ($this->wasProvisionedWithAdminPassword()) {
+            return true;
+        }
+
+        if ($this->role === UserRole::Therapist) {
+            return false;
         }
 
         return AccountActivationToken::query()

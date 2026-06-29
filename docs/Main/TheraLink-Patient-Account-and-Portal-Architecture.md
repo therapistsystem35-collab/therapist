@@ -1,9 +1,9 @@
 # TheraLink — Patient Account & Portal Architecture
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
-> **Last Updated:** Jun 25, 2026  
-> **Verification status:** Phase 1 portal claims verified through Jun 24, 2026. Unified account onboarding (token path + admin-set-password path) verified Jun 25 — see [Part II §15](#part-ii--15-login--access). WhatsApp activation channel wired Jun 23. On-demand patient report generation (case + session PDFs on Case Detail) implemented Jun 22 — see [Part II §19.1](#part-ii--191-patient-report-generation-implemented).
-> **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 4
+> **Last Updated:** Jun 29, 2026  
+> **Verification status:** Phase 1 portal claims verified through Jun 29, 2026. Full-suite baseline: **1417 passed, 0 failed** (8706 assertions).
+> **Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL · Livewire 3 · Filament 4
 
 ---
 
@@ -160,7 +160,7 @@ email          ← nullable
 
 These fields represent the person's identity — not their clinical record. Phone must remain queryable for uniqueness checks and OTP delivery.
 
-Activation columns (for future portal): `account_activated`, `activated_at`, `otp_code`, `otp_expires_at`, `otp_attempts`.
+Activation columns (for future portal): `otp_code`, `otp_expires_at`, `otp_attempts`, `portal_enabled_at`, `account_claimed_at`. Legacy `account_activated`/`activated_at` **dropped** (Jun 20).
 
 ### What lives on `patients` (isolated per therapist) — **implemented**
 
@@ -249,13 +249,13 @@ Schema::table('users', function (Blueprint $table) {
     // first_name, last_name, middle_name already exist
 });
 
-// Phase 2 activation (2026_05_17_000001):
-$table->boolean('account_activated')->default(false);
-$table->timestamp('activated_at')->nullable();
+// Phase 2 activation (portal):
+$table->timestamp('portal_enabled_at')->nullable();
+$table->timestamp('account_claimed_at')->nullable();
 $table->string('otp_code', 255)->nullable();
 $table->timestamp('otp_expires_at')->nullable();
 $table->unsignedInteger('otp_attempts')->default(0);
-// phone_number column was added then replaced by users.phone via consolidate migration
+// Legacy account_activated/activated_at dropped in 2026_06_20_000004
 ```
 
 ### ✅ Implemented — `patients` table
@@ -418,7 +418,7 @@ app(AdminCreatePatientAction::class)->execute(new AdminCreatePatientData(
 - Patient enters phone number → receives 6-digit SMS → in (now: activation/recovery step only)
 - Works for elderly patients, no password to forget or lose (now: applies to the recovery path)
 - Biometric (Face ID / fingerprint) available after first login on mobile
-- DB columns ready on `users`: `otp_code`, `otp_expires_at`, `otp_attempts`, `account_activated`
+- DB columns ready on `users`: `otp_code`, `otp_expires_at`, `otp_attempts`, `portal_enabled_at`, `account_claimed_at`
 
 ### Home screen — therapist cards
 
@@ -699,7 +699,7 @@ Contact validation is **skipped** when linking to an existing user row (`existin
 When a guardian is provided, `GuardianService::resolveOrCreateGuardian()` (path: `app/Domains/Patients/Services/GuardianService.php`) calls `PatientSearchService::userByNormalizedPhone()` before creating:
 
 - **Phone matches an existing `users` row** → reuses that row silently. No name comparison, no warning UI. The existing user's name is not updated.
-- **No match** → creates a new `users` row with `role = patient`, `is_active = true`, `account_activated = false`, and a random unusable password (`Str::password(40)`).
+- **No match** → creates a new `users` row with `role = patient`, `is_active = true`, and a random unusable password (`Str::password(40)`).
 
 The dedup is phone-only. Name mismatches are not surfaced to the admin.
 
@@ -737,9 +737,9 @@ Normalisation strips all non-digit characters before comparison, so `+961 71 234
 
 **No other column gates portal login.** `portal_enabled_at` is a UI-only timestamp (see [§19.2](#part-ii--192-known-gaps--explicitly-deferred)).
 
-### `users.account_activated` — legacy column
+### `users.account_activated` — removed (Jun 20, 2026)
 
-`account_activated` remains on `users` from earlier migrations. **Portal first-login side effects now use `account_claimed_at`** (stamped in `LoginResponse::claimPortalAccountOnFirstLogin()`). Reports-access auto-flip at creation uses `User::hasClaimedAccount()` (`account_claimed_at !== null`), not `account_activated`.
+Columns `account_activated` and `activated_at` were **dropped** by migration `2026_06_20_000004`. Portal first-login side effects now use `account_claimed_at` exclusively (stamped in `LoginResponse::claimPortalAccountOnFirstLogin()`). Reports-access auto-flip at creation uses `User::hasClaimedAccount()` (`account_claimed_at !== null`).
 
 ### WhatsApp onboarding on new-user creation
 
@@ -877,7 +877,7 @@ It is **not an access gate** for day-to-day login. Its purposes:
 3. **Guardian lifecycle** — when a child claims their account, linked `guardian_patients` rows are removed (Phase E, patients only).
 4. **Forgot-password gate** — see `User::canRequestPasswordReset()` below.
 
-> **Legacy column:** `account_activated` / `activated_at` remain on `users` from earlier migrations but are superseded by `account_claimed_at` for portal first-login side effects (Jun 20).
+> **Legacy column:** `account_activated` / `activated_at` were **dropped** (migration `2026_06_20_000004`); superseded by `account_claimed_at` for portal first-login side effects (Jun 20).
 
 ### `User::canRequestPasswordReset()`
 
@@ -1608,6 +1608,8 @@ None.
 **1219 passed · 0 failed · 7987 assertions** (Jun 19 baseline)
 
 **1316 passed · 0 failed · 8365 assertions** (Jun 20 — after activation hardening)
+
+**1417 passed · 0 failed · 8706 assertions** (Jun 29 — current baseline)
 
 New/updated test files (Jun 19–20):
 
