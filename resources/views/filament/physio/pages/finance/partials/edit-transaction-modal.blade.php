@@ -79,12 +79,12 @@
                             Amount <span class="tm-required">*</span>
                         </label>
                         <input
-                            type="number"
+                            type="text"
+                            inputmode="decimal"
                             class="tm-input"
-                            min="0.01"
-                            step="0.01"
                             required
-                            x-model="editDraft.amount"
+                            x-bind:value="editDraft.amount"
+                            x-on:input="editDraft.amount = formatAmountDisplay(stripAmountInput($event.target.value))"
                         >
                     </div>
 

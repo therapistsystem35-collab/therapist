@@ -54,6 +54,29 @@
             rowsById: window.financeTransactionPayload || {},
             allCategoriesByType: window.financeAllCategoriesByType || { income: [], expense: [] },
 
+            stripAmountInput(val) {
+                val = String(val || '').replace(/,/g, '');
+                var match = val.match(/^\d*\.?\d{0,2}/);
+                return match ? match[0] : '';
+            },
+            formatAmountDisplay(val) {
+                val = this.stripAmountInput(val);
+                if (!val) return '';
+                var parts = val.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
+            },
+            onCreateAmountInput(ev) {
+                var raw = this.stripAmountInput(ev.target.value);
+                ev.target.value = this.formatAmountDisplay(raw);
+                $wire.set('createData.amount', raw);
+            },
+            onCreateAmountBlur(ev) {
+                var raw = this.stripAmountInput(ev.target.value);
+                ev.target.value = this.formatAmountDisplay(raw);
+                $wire.set('createData.amount', raw);
+            },
+
             openEditModal(row) {
                 if (!row || !row.id) return;
                 this.editingIdLocal = Number(row.id);
@@ -61,7 +84,7 @@
                     type: row.type || 'income',
                     transactionCategoryId: String(row.transactionCategoryId || ''),
                     description: row.description || '',
-                    amount: String(row.amount || ''),
+                    amount: this.formatAmountDisplay(String(row.amount || '')),
                     transactionDate: row.transactionDate || '',
                     newCategoryName: '',
                     showNewCategory: false,
@@ -90,7 +113,9 @@
                 if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
                 this.transactionEditSubmitting = true;
                 var self = this;
-                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), this.editDraft)
+                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), Object.assign({}, this.editDraft, {
+                    amount: this.stripAmountInput(this.editDraft.amount),
+                }))
                     .finally(function () { self.transactionEditSubmitting = false; });
             },
 
@@ -237,6 +262,10 @@
             submitCreateTransaction(formEl) {
                 if (this.transactionCreateSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
+                var amountEl = formEl.querySelector('#is-create-amount');
+                if (amountEl) {
+                    $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
+                }
                 this.transactionCreateSubmitting = true;
                 var self = this;
                 $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
@@ -308,7 +337,7 @@
                 </div>
                 <div>
                     <p class="is-stat-label">Total Revenue</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $currency) }}</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $currency, $lbpRate) }}</p>
                 </div>
             </div>
             <div class="is-stat-card">
@@ -317,7 +346,7 @@
                 </div>
                 <div>
                     <p class="is-stat-label">Total Expenses</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency, $lbpRate) }}</p>
                 </div>
             </div>
             <div class="is-stat-card">
@@ -327,7 +356,7 @@
                 <div>
                     <p class="is-stat-label">Net Profit</p>
                     <p class="is-stat-value" style="{{ ($sd['netProfit'] ?? 0) >= 0 ? 'color:#16a34a' : 'color:#dc2626' }}">
-                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $currency) }}
+                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $currency, $lbpRate) }}
                     </p>
                     @if (($sd['marginPercent'] ?? 0) != 0 || ($sd['totalRevenue'] ?? 0) > 0)
                         <p class="is-stat-sub">{{ number_format((float) ($sd['marginPercent'] ?? 0), 1) }}% margin</p>
@@ -423,15 +452,24 @@
 
                     {{-- Amount --}}
                     <div class="is-field is-field--amount">
-                        <label for="is-create-amount">Amount <span style="color:#dc2626">*</span></label>
+                        <label for="is-create-amount">
+                            Amount
+                            @if ($currency === 'LBP')
+                                <span style="font-weight:400;color:#9ca3af;">(L.L)</span>
+                            @else
+                                <span style="font-weight:400;color:#9ca3af;">($)</span>
+                            @endif
+                            <span style="color:#dc2626">*</span>
+                        </label>
                         <input
                             id="is-create-amount"
-                            type="number"
+                            type="text"
+                            inputmode="decimal"
                             class="is-input @error('createData.amount') is-invalid @enderror"
-                            min="0.01"
-                            step="0.01"
                             required
-                            wire:model.blur="createData.amount"
+                            x-on:input="onCreateAmountInput($event)"
+                            x-on:blur="onCreateAmountBlur($event)"
+                            x-on:finance-create-amount-reset.window="$el.value = ''"
                         >
                         @error('createData.amount')<span class="is-error">{{ $message }}</span>@enderror
                     </div>
@@ -495,7 +533,7 @@
                         </div>
                         <div class="is-donut-center">
                             <span class="is-donut-center-label">Total Expenses</span>
-                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</span>
+                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency, $lbpRate) }}</span>
                         </div>
                     </div>
                     <div class="is-donut-legend">
@@ -503,7 +541,7 @@
                             <div class="is-donut-legend-item">
                                 <span class="is-donut-legend-swatch" style="background:{{ $palette[$i % count($palette)] }};"></span>
                                 <span class="is-donut-legend-name">{{ $row['category'] }}</span>
-                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $currency) }}</span>
+                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $currency, $lbpRate) }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -567,14 +605,14 @@
                                 </td>
                                 <td data-label="Credit">
                                     @if ($txType === 'income')
-                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency) }}</span>
+                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency, $lbpRate) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
                                 </td>
                                 <td data-label="Debit">
                                     @if ($txType === 'expense')
-                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency) }}</span>
+                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency, $lbpRate) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif

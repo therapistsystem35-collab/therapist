@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Pages\Finance;
 
 use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Actions\CreateTransactionAction;
+use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\DeleteTransactionAction;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
@@ -101,6 +102,8 @@ class IncomeStatement extends Page
     /** 1-based page tracker for the footer alongside cursor pagination. */
     public int $currentPage = 1;
 
+    public string $currencySymbol = '$';
+
     /** Populated when the manage-categories modal opens. */
     /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
     public array $manageCategories = [];
@@ -121,6 +124,9 @@ class IncomeStatement extends Page
     public function mount(): void
     {
         $this->createData['transactionDate'] = Carbon::today()->toDateString();
+        $this->currencySymbol = CurrencyHelper::symbol(
+            auth()->user()?->therapistProfile?->currency ?? 'USD'
+        );
         $this->loadStatement();
     }
 
@@ -230,11 +236,23 @@ class IncomeStatement extends Page
     public function saveTransaction(
         CreateTransactionAction $action,
     ): void {
+        [$currency, $lbpRate] = $this->resolveCurrencyContext();
+        $displayAmount         = (float) $this->normalizeAmountInput($this->createData['amount']);
+        $this->createData['amount'] = (string) $displayAmount;
+
         try {
             $this->validate($this->createRules(), $this->messages());
         } catch (ValidationException $e) {
             $this->notifyValidationFailed($e);
             throw $e;
+        }
+
+        $storageAmount = $this->resolveStorageAmount($displayAmount, $currency, $lbpRate);
+
+        if ($storageAmount < 0.01) {
+            throw ValidationException::withMessages([
+                'createData.amount' => 'Amount must be greater than zero.',
+            ]);
         }
 
         try {
@@ -243,7 +261,7 @@ class IncomeStatement extends Page
                     transactionCategoryId: (int) $this->createData['transactionCategoryId'],
                     type:                 TransactionType::from($this->createData['type']),
                     description:          blank($this->createData['description']) ? null : $this->createData['description'],
-                    amount:               (float) $this->createData['amount'],
+                    amount:               $storageAmount,
                     transactionDate:      $this->createData['transactionDate'],
                 ),
                 $this->resolveTherapistId(),
@@ -281,6 +299,8 @@ class IncomeStatement extends Page
             'newCategoryName'       => '',
             'showNewCategory'       => false,
         ];
+
+        $this->dispatch('finance-create-amount-reset');
     }
 
     public function addNewCategoryInCreate(CreateCustomCategoryAction $action): void
@@ -391,13 +411,24 @@ class IncomeStatement extends Page
         }
 
         $this->editingTransactionId = $id;
-        $this->editData             = array_merge($this->defaultEditData(), $clientEditData);
+        [$currency, $lbpRate]       = $this->resolveCurrencyContext();
+        $displayAmount              = (float) $this->normalizeAmountInput((string) ($clientEditData['amount'] ?? ''));
+        $clientEditData['amount']    = (string) $displayAmount;
+        $this->editData              = array_merge($this->defaultEditData(), $clientEditData);
 
         try {
             $this->validate($this->editRules(), $this->messages());
         } catch (ValidationException $e) {
             $this->notifyValidationFailed($e);
             throw $e;
+        }
+
+        $storageAmount = $this->resolveStorageAmount($displayAmount, $currency, $lbpRate);
+
+        if ($storageAmount < 0.01) {
+            throw ValidationException::withMessages([
+                'editData.amount' => 'Amount must be greater than zero.',
+            ]);
         }
 
         try {
@@ -407,7 +438,7 @@ class IncomeStatement extends Page
                     transactionCategoryId: (int) $this->editData['transactionCategoryId'],
                     type:                 TransactionType::from($this->editData['type']),
                     description:          blank($this->editData['description']) ? null : $this->editData['description'],
-                    amount:               (float) $this->editData['amount'],
+                    amount:               $storageAmount,
                     transactionDate:      $this->editData['transactionDate'],
                 ),
                 $this->resolveTherapistId(),
@@ -505,6 +536,7 @@ class IncomeStatement extends Page
         $user        = auth()->user();
         $profile     = $user?->therapistProfile;
         $currency    = $profile?->currency ?? 'USD';
+        $lbpRate     = (float) ($profile?->lbp_rate ?? 90000.0);
         $bucket      = $this->resolveBucket($from, $to);
 
         $statement = $this->transactionService->getStatementForPeriod($therapistId, $from, $to, $bucket);
@@ -515,6 +547,7 @@ class IncomeStatement extends Page
             to:             $to,
             therapistName:  $user?->fullName() ?? '',
             currency:       $currency,
+            lbpRate:        $lbpRate,
         );
 
         $filename = 'income-statement-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d').'.pdf';
@@ -570,7 +603,9 @@ class IncomeStatement extends Page
     protected function getViewData(): array
     {
         $therapistId     = $this->resolveTherapistId();
-        $currency        = auth()->user()?->therapistProfile?->currency ?? 'USD';
+        $profile         = auth()->user()?->therapistProfile;
+        $currency        = $profile?->currency ?? 'USD';
+        $lbpRate         = (float) ($profile?->lbp_rate ?? 90000.0);
         [$from, $to]     = $this->resolveDateRange();
         $transactions    = $this->transactions;
 
@@ -582,7 +617,7 @@ class IncomeStatement extends Page
                 'type'                  => $t->type instanceof TransactionType ? $t->type->value : (string) $t->type,
                 'transactionCategoryId' => (string) $t->transaction_category_id,
                 'description'           => (string) ($t->description ?? ''),
-                'amount'                => (string) $t->amount,
+                'amount'                => $this->formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
                 'transactionDate'       => $t->transaction_date instanceof \Carbon\Carbon
                     ? $t->transaction_date->toDateString()
                     : (string) $t->transaction_date,
@@ -605,6 +640,8 @@ class IncomeStatement extends Page
             'createCategories'    => $createCategories,
             'allCategoriesByType' => $allCategoriesByType,
             'currency'            => $currency,
+            'lbpRate'             => $lbpRate,
+            'currencySymbol'      => $this->currencySymbol,
             'formatter'           => CurrencyFormatter::class,
             'periodRangeLabel'    => $this->formatPeriodRangeLabel($from, $to),
         ]);
@@ -731,6 +768,42 @@ class IncomeStatement extends Page
             'yearly' => 'month',
             default  => 'week', // monthly
         };
+    }
+
+    private function normalizeAmountInput(string $amount): string
+    {
+        return str_replace(',', '', trim($amount));
+    }
+
+    /**
+     * @return array{0: string, 1: float}
+     */
+    private function resolveCurrencyContext(): array
+    {
+        $profile = auth()->user()?->therapistProfile;
+
+        return [
+            $profile?->currency ?? 'USD',
+            (float) ($profile?->lbp_rate ?? 90000.0),
+        ];
+    }
+
+    private function resolveStorageAmount(float $displayAmount, string $currency, float $lbpRate): float
+    {
+        if ($currency === 'LBP' && $lbpRate > 0) {
+            return round($displayAmount / $lbpRate, 2);
+        }
+
+        return round($displayAmount, 2);
+    }
+
+    private function formatAmountForEntry(float $storageAmount, string $currency, float $lbpRate): string
+    {
+        if ($currency === 'LBP' && $lbpRate > 0) {
+            return (string) (int) round($storageAmount * $lbpRate, 0);
+        }
+
+        return number_format($storageAmount, 2, '.', '');
     }
 
     private function resolveTherapistId(): int

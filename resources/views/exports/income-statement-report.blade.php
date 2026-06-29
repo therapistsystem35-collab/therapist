@@ -82,16 +82,16 @@
         <table class="summary-block">
             <tr>
                 <td>
-                    <div class="summary-value">{{ $formatter::format($statement->totalRevenue, $currency) }}</div>
+                    <div class="summary-value">{{ $formatter::format($statement->totalRevenue, $currency, $lbpRate) }}</div>
                     <div class="summary-label">Total Revenue</div>
                 </td>
                 <td>
-                    <div class="summary-value">{{ $formatter::format($statement->totalExpenses, $currency) }}</div>
+                    <div class="summary-value">{{ $formatter::format($statement->totalExpenses, $currency, $lbpRate) }}</div>
                     <div class="summary-label">Total Expenses</div>
                 </td>
                 <td>
                     <div class="summary-value {{ $statement->netProfit >= 0 ? 'positive' : 'negative' }}">
-                        {{ $formatter::format($statement->netProfit, $currency) }}
+                        {{ $formatter::format($statement->netProfit, $currency, $lbpRate) }}
                     </div>
                     <div class="summary-label">Net Profit</div>
                 </td>
@@ -121,7 +121,7 @@
                 @foreach ($expenseBreakdown as $row)
                 <tr>
                     <td>{{ $row['category'] }}</td>
-                    <td class="amount-right">{{ $formatter::format($row['total'], $currency) }}</td>
+                    <td class="amount-right">{{ $formatter::format($row['total'], $currency, $lbpRate) }}</td>
                     <td class="amount-right">{{ number_format($row['pct'], 1) }}%</td>
                 </tr>
                 @endforeach
@@ -147,10 +147,10 @@
                 @foreach ($statement->series as $row)
                 <tr>
                     <td>{{ $row['label'] }}</td>
-                    <td class="amount-right">{{ $formatter::format($row['income'], $currency) }}</td>
-                    <td class="amount-right">{{ $formatter::format($row['expense'], $currency) }}</td>
+                    <td class="amount-right">{{ $formatter::format($row['income'], $currency, $lbpRate) }}</td>
+                    <td class="amount-right">{{ $formatter::format($row['expense'], $currency, $lbpRate) }}</td>
                     <td class="amount-right" style="{{ ($row['income'] - $row['expense']) >= 0 ? 'color:#16a34a' : 'color:#dc2626' }}">
-                        {{ $formatter::format($row['income'] - $row['expense'], $currency) }}
+                        {{ $formatter::format($row['income'] - $row['expense'], $currency, $lbpRate) }}
                     </td>
                 </tr>
                 @endforeach

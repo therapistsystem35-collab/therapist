@@ -27,6 +27,7 @@ class TherapistProfile extends Model
         'clinic_address',
         'storage_used_bytes',
         'currency',
+        'lbp_rate',
         'subscription_ends_at',
         'max_patients',
         'max_storage',
@@ -39,6 +40,7 @@ class TherapistProfile extends Model
             'subscription_ends_at' => 'datetime',
             'max_patients' => 'integer',
             'max_storage' => 'integer',
+            'lbp_rate' => 'float',
         ];
     }
 
