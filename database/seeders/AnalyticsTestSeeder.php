@@ -33,7 +33,7 @@ class AnalyticsTestSeeder extends Seeder
 
     private int $patientsFailed = 0;
 
-    public function run(): void
+    public function run(int $totalPatients = 1000, int $totalExercises = 100): void
     {
         ini_set('memory_limit', '512M');
 
@@ -59,8 +59,7 @@ class AnalyticsTestSeeder extends Seeder
         $this->command->info('Wiping existing data for therapist physio@example.com…');
         $this->wipeTherapistData($therapist->id, (int) $therapistUser->id);
 
-        $totalExercises = 100;
-        $totalPatients = 1000;
+        $this->command->info("Seeding {$totalExercises} exercises…");
 
         $maleNames = [
             'Ahmad', 'Hassan', 'Omar', 'Karim', 'Rami', 'Fadi', 'Nabil', 'Walid',

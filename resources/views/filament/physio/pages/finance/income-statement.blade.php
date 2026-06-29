@@ -703,45 +703,51 @@
 
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
         <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+        @script
         <script>
         (function () {
-            if (typeof Chart === 'undefined') { return; }
-
-            Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-            Chart.defaults.font.size   = 12;
-            Chart.defaults.color       = '#888780';
-
             var chartInstances = {};
-            var PALETTE = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
+            var PALETTE = [
+                '#1a7abf','#2db89a','#f59e0b','#e07b54',
+                '#8b5cf6','#ec4899','#14b8a6','#6366f1',
+                '#f97316','#84cc16'
+            ];
 
             function destroyCharts() {
                 Object.keys(chartInstances).forEach(function (k) {
-                    if (chartInstances[k]) { chartInstances[k].destroy(); }
+                    if (chartInstances[k]) {
+                        chartInstances[k].destroy();
+                    }
                 });
                 chartInstances = {};
             }
 
             function buildCharts() {
+                // Chart.js may not have loaded yet (CDN) — bail silently, retry below
+                if (typeof Chart === 'undefined') { return; }
+
                 destroyCharts();
 
                 var el = document.getElementById('is-chart-payload');
                 if (!el) { return; }
 
                 var payload;
-                try { payload = JSON.parse(el.textContent || el.innerText); }
-                catch (e) { return; }
+                try {
+                    payload = JSON.parse(el.textContent || el.innerText);
+                } catch (e) {
+                    return;
+                }
 
                 var series    = payload.series    || [];
                 var breakdown = payload.breakdown || [];
 
-                var labels       = series.map(function (r) { return r.label; });
-                var incomeData   = series.map(function (r) { return Number(r.income)  || 0; });
-                var expenseData  = series.map(function (r) { return Number(r.expense) || 0; });
-                var hasSeriesData = series.length > 0;
+                var labels      = series.map(function (r) { return r.label; });
+                var incomeData  = series.map(function (r) { return Number(r.income)  || 0; });
+                var expenseData = series.map(function (r) { return Number(r.expense) || 0; });
 
-                // ── Revenue vs Expenses area chart ──
+                // ── Revenue vs Expenses area chart ──────────────────────────────────
                 var seriesCanvas = document.getElementById('is-chart-series');
-                if (seriesCanvas && hasSeriesData) {
+                if (seriesCanvas && series.length > 0) {
                     chartInstances['series'] = new Chart(seriesCanvas, {
                         type: 'line',
                         data: {
@@ -775,27 +781,34 @@
                             responsive: true,
                             maintainAspectRatio: false,
                             interaction: { mode: 'index', intersect: false },
-                            plugins: { legend: { display: false }, title: { display: false } },
+                            plugins: {
+                                legend: { display: false },
+                                title:  { display: false },
+                            },
                             scales: {
-                                x: { grid: { display: false }, border: { display: false } },
+                                x: {
+                                    grid:   { display: false },
+                                    border: { display: false },
+                                },
                                 y: {
                                     beginAtZero: true,
                                     border: { display: false },
-                                    grid: { color: 'rgba(0,0,0,0.05)' },
-                                    ticks: { padding: 6 },
+                                    grid:   { color: 'rgba(0,0,0,0.05)' },
+                                    ticks:  { padding: 6 },
                                 },
                             },
                         },
                     });
                 }
 
-                // ── Expense Breakdown donut ──
+                // ── Expense Breakdown donut ──────────────────────────────────────────
                 var donutCanvas = document.getElementById('is-chart-donut');
                 if (donutCanvas && breakdown.length > 0) {
                     var donutLabels = breakdown.map(function (r) { return r.category; });
                     var donutData   = breakdown.map(function (r) { return Number(r.total) || 0; });
-                    var donutColors = breakdown.map(function (_, i) { return PALETTE[i % PALETTE.length]; });
-
+                    var donutColors = breakdown.map(function (_, i) {
+                        return PALETTE[i % PALETTE.length];
+                    });
                     chartInstances['donut'] = new Chart(donutCanvas, {
                         type: 'doughnut',
                         data: {
@@ -814,12 +827,15 @@
                             cutout: '68%',
                             plugins: {
                                 legend: { display: false },
-                                title: { display: false },
+                                title:  { display: false },
                                 tooltip: {
                                     callbacks: {
                                         label: function (ctx) {
-                                            var val = ctx.parsed;
-                                            return ' ' + ctx.label + ': ' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                            return ' ' + ctx.label + ': ' +
+                                                ctx.parsed.toLocaleString(undefined, {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2,
+                                                });
                                         },
                                     },
                                 },
@@ -829,15 +845,25 @@
                 }
             }
 
-            // Initial build
-            document.addEventListener('DOMContentLoaded', function () { buildCharts(); });
+            // ── Guaranteed post-mount init (Livewire 3 runs after component mount)
+            // Chart.js CDN loads synchronously above this block, but guard anyway.
+            if (typeof Chart !== 'undefined') {
+                buildCharts();
+            } else {
+                // CDN not yet parsed (should not happen with sync tag, but be safe)
+                window.addEventListener('load', buildCharts, { once: true });
+            }
 
-            // Livewire re-render
-            document.addEventListener('livewire:navigated', function () { buildCharts(); });
-            document.addEventListener('finance-charts-updated', function () {
-                setTimeout(buildCharts, 50);
+            // ── Filter changes / period switches ────────────────────────────────────
+            // $wire.on fires after each Livewire update
+            // that dispatches 'finance-charts-updated' from loadStatement()
+            $wire.on('finance-charts-updated', function () {
+                // Small tick to let Livewire morph #is-chart-payload before we read it
+                setTimeout(buildCharts, 30);
             });
+
         })();
         </script>
+        @endscript
     </div>
 </x-filament::page>
