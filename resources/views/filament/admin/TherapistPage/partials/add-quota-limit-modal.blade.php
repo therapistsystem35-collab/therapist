@@ -49,7 +49,6 @@
                             class="tm-input @error('quotaLimitData.type') is-invalid @enderror"
                         >
                             <option value="patients">Patients</option>
-                            <option value="storage">Storage</option>
                         </select>
                         @error('quotaLimitData.type')
                             <span class="tm-error">{{ $message }}</span>

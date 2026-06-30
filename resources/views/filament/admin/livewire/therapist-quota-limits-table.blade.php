@@ -16,7 +16,7 @@
         </p>
     @else
         <div class="plan-details-page__table-wrap">
-            <table class="plan-details-page__table therapist-details__validity-table">
+            <table class="plan-details-page__table therapist-details__validity-table therapist-details__quota-table">
                 <thead>
                     <tr>
                         <th class="therapist-details__col-vtype">Type</th>
