@@ -56,7 +56,9 @@ class CleanupOrphanedPatientUserAction
 
         Log::info('Patient: orphaned user cleaned up', [
             'user_id' => $userId,
+            'user_email' => $user->email,
             'cleaned_up_by' => auth()->id() ?? $actorUserId,
+            'cleaned_up_by_email' => auth()->user()?->email,
         ]);
 
         $this->auditLogService->log(

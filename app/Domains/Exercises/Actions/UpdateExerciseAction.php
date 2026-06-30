@@ -43,6 +43,7 @@ class UpdateExerciseAction
         Log::info('Exercise: updated', [
             'exercise_id' => (int) $updated->id,
             'updated_by' => auth()->id(),
+            'updated_by_email' => auth()->user()?->email,
         ]);
 
         return $updated;

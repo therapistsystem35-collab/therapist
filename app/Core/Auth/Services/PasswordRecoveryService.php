@@ -151,6 +151,7 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
             Log::error('OTP: delivery failed', [
                 'user_id' => $user->id,
+                'user_email' => $user->email,
                 'channel' => $channel,
                 'exception' => $e->getMessage(),
             ]);
@@ -167,6 +168,7 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
         Log::debug('OTP: code generated and dispatched', [
             'user_id' => $user->id,
+            'user_email' => $user->email,
             'channel' => $channel,
         ]);
 
@@ -214,6 +216,7 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
         Log::debug('OTP: code generated and dispatched', [
             'user_id' => $user->id,
+            'user_email' => $user->email,
             'channel' => $channel,
         ]);
 

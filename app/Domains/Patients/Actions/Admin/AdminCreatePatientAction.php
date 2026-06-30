@@ -168,8 +168,10 @@ class AdminCreatePatientAction
             Log::info('Patient: record created by admin', [
                 'patient_id' => (int) $createdPatient->id,
                 'user_id' => (int) $createdPatient->user_id,
+                'user_email' => $patientUser->email,
                 'therapist_id' => (int) $createdPatient->therapist_id,
                 'created_by' => auth()->id(),
+                'created_by_email' => auth()->user()?->email,
             ]);
 
             $this->auditLogService->log(
