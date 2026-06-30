@@ -10,6 +10,8 @@ use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\DTO\RecordFileUsageData;
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
@@ -22,6 +24,7 @@ final class UploadPatientDocumentFileAction
     public function __construct(
         private readonly IStorageService $storageService,
         private readonly UploadPatientDocumentAction $uploadPatientDocumentAction,
+        private readonly IFileUsageRepository $fileUsageRepository,
     ) {}
 
     public function execute(
@@ -88,6 +91,18 @@ final class UploadPatientDocumentFileAction
                 fileSize: $fileSize,
                 formattedFileSize: ByteFormatter::format($fileSize),
                 fileHash: $fileHash,
+            ),
+        );
+
+        $this->fileUsageRepository->record(
+            new RecordFileUsageData(
+                userId: (int) $patient->user_id,
+                uploadedBy: $uploadedBy,
+                sourceType: 'patient_document',
+                sourceId: (int) $document->id,
+                fileName: $fileName,
+                fileSize: $fileSize,
+                filePath: $storagePath,
             ),
         );
 

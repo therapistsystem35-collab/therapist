@@ -10,6 +10,8 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\DTO\RecordFileUsageData;
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
@@ -25,6 +27,7 @@ final class UploadInjuryDocumentFileAction
     public function __construct(
         private readonly IStorageService $storageService,
         private readonly UploadInjuryDocumentAction $uploadInjuryDocumentAction,
+        private readonly IFileUsageRepository $fileUsageRepository,
     ) {}
 
     public function execute(UploadInjuryDocumentFileData $data): InjuryDocument
@@ -99,6 +102,18 @@ final class UploadInjuryDocumentFileAction
                 fileSize: $fileSize,
                 formattedFileSize: ByteFormatter::format($fileSize),
                 fileHash: $fileHash,
+            ),
+        );
+
+        $this->fileUsageRepository->record(
+            new RecordFileUsageData(
+                userId: (int) $patient->user_id,
+                uploadedBy: $data->uploadedBy,
+                sourceType: 'injury_document',
+                sourceId: (int) $document->id,
+                fileName: $fileName,
+                fileSize: $fileSize,
+                filePath: $storagePath,
             ),
         );
 

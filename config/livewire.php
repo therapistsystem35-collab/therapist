@@ -64,7 +64,7 @@ return [
     */
 
     'temporary_file_upload' => [
-        'disk' => null,
+        'disk' => 'local',
         'rules' => ['required', 'file', 'max:25600'],
         'directory' => null,
         'middleware' => null,
