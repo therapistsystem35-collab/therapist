@@ -14,6 +14,8 @@ use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAssignmen
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -24,12 +26,16 @@ use Illuminate\Support\Facades\Log;
 
 class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAssignmentService
 {
+    private const BYTES_PER_MB = 1024 * 1024;
+
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
         private readonly ISubscriptionRepository $subscriptionRepository,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
         private readonly IAddValidityDayRepository $addValidityDayRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IFileUsageRepository $fileUsageRepository,
     ) {}
 
     public function assignPlan(AssignPlanSubscriptionData $data): Subscription
@@ -49,6 +55,8 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $data->durationMonths)) {
             throw new DomainException('The selected duration is not available for this plan.');
         }
+
+        $this->assertPlanCoversCurrentUsage($plan, (int) $profile->id, $data->therapistUserId);
 
         $discount = $this->resolveDiscount($data->planId, $data->durationMonths, $data->discountId);
 
@@ -74,6 +82,8 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
 
             $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
+                'max_patients' => (int) $plan->max_patients,
+                'max_storage' => (int) $plan->max_storage_mb,
             ]);
 
             return $subscription;
@@ -163,6 +173,40 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         ]);
 
         return $subscription;
+    }
+
+    /**
+     * Guards plan assignment against the therapist's current footprint:
+     * a plan can only be assigned if its patient and storage allowances
+     * are at least the therapist's existing usage. Otherwise assigning it
+     * would leave the therapist instantly over the new limit.
+     */
+    private function assertPlanCoversCurrentUsage(
+        SubscriptionPlan $plan,
+        int $therapistProfileId,
+        int $therapistUserId,
+    ): void {
+        $currentPatients = $this->patientRepository->countForTherapist($therapistProfileId);
+        $planMaxPatients = (int) $plan->max_patients;
+
+        if ($planMaxPatients < $currentPatients) {
+            throw new DomainException(sprintf(
+                'This plan allows up to %d patients, but the therapist already has %d. Choose a plan with a higher patient limit.',
+                $planMaxPatients,
+                $currentPatients,
+            ));
+        }
+
+        $usedBytes = $this->fileUsageRepository->sumBytesForTherapist($therapistUserId);
+        $planBytes = (int) $plan->max_storage_mb * self::BYTES_PER_MB;
+
+        if ($planBytes < $usedBytes) {
+            throw new DomainException(sprintf(
+                'This plan allows %d MB of storage, but the therapist already uses %d MB. Choose a plan with more storage.',
+                (int) $plan->max_storage_mb,
+                (int) ceil($usedBytes / self::BYTES_PER_MB),
+            ));
+        }
     }
 
     private function resolveDiscount(int $planId, int $durationMonths, ?int $discountId): ?DiscountSubscriptionPlan

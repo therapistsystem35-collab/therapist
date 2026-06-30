@@ -31,4 +31,11 @@ final class FileUsageRepository implements IFileUsageRepository
             ->orderByDesc('created_at')
             ->get();
     }
+
+    public function sumBytesForTherapist(int $therapistUserId): int
+    {
+        return (int) FileUsage::query()
+            ->where('uploaded_by', $therapistUserId)
+            ->sum('file_size');
+    }
 }
