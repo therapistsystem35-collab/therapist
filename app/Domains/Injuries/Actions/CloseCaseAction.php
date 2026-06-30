@@ -6,6 +6,7 @@ namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
+use Illuminate\Support\Facades\Log;
 
 class CloseCaseAction
 {
@@ -15,6 +16,15 @@ class CloseCaseAction
 
     public function execute(Injury $injury): Injury
     {
-        return $this->injuryService->closeCase($injury);
+        $closed = $this->injuryService->closeCase($injury);
+
+        Log::info('Case: closed', [
+            'injury_id' => (int) $closed->id,
+            'user_id' => (int) $closed->user_id,
+            'therapist_id' => (int) $closed->therapist_id,
+            'closed_by' => auth()->id(),
+        ]);
+
+        return $closed;
     }
 }

@@ -63,8 +63,7 @@ final class PasswordRecoveryController extends Controller
         }
 
         return back()
-            ->withInput(['input' => $input])
-            ->with('status', self::GENERIC_STATUS);
+            ->withInput(['input' => $input]);
     }
 
     public function showOtpForm(Request $request): View|RedirectResponse

@@ -8,6 +8,7 @@ use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Events\ExerciseCreated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use Illuminate\Support\Facades\Log;
 
 class CreateExerciseAction
 {
@@ -31,6 +32,12 @@ class CreateExerciseAction
         ]);
 
         event(new ExerciseCreated($exercise));
+
+        Log::info('Exercise: created', [
+            'exercise_id' => (int) $exercise->id,
+            'created_by' => auth()->id(),
+            'scope' => $exercise->user_id ? 'therapist' : 'admin',
+        ]);
 
         return $exercise;
     }

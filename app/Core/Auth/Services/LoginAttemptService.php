@@ -9,6 +9,7 @@ use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class LoginAttemptService
 {
@@ -77,6 +78,11 @@ class LoginAttemptService
                 $user->email,
                 self::MAX_ATTEMPTS_STAGE3,
             );
+
+            Log::error('Auth: account permanently blocked', [
+                'email' => $email,
+                'ip' => request()->ip(),
+            ]);
 
             return [
                 'blocked' => true,

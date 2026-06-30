@@ -6,6 +6,7 @@ namespace App\Domains\Storage\Support;
 
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
 final class UploadGuard
@@ -35,6 +36,15 @@ final class UploadGuard
         }
 
         if (($currentUsedBytes + $incomingFileBytes) > $quotaBytes) {
+            $quotaMb = (int) round($quotaBytes / (1024 * 1024));
+
+            Log::warning('Storage: quota exceeded, upload blocked', [
+                'therapist_id' => $therapistProfileId,
+                'quota_mb' => $quotaMb,
+                'used_bytes' => $currentUsedBytes,
+                'file_size' => $incomingFileBytes,
+            ]);
+
             throw new StorageQuotaExceededException(
                 'Storage quota exceeded. Please contact your administrator to increase your limit.',
             );

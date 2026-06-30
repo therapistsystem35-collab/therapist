@@ -23,6 +23,7 @@ class ExportIncomeStatementAction
         Carbon $to,
         string $therapistName,
         string $currency,
+        float $lbpRate = 90000.0,
     ): DomPdf {
         // Base64 encoding is used here (matching ExportAnalyticsReportAction) so that
         // the logo renders reliably in DomPDF regardless of the server file-path context.
@@ -59,6 +60,7 @@ class ExportIncomeStatementAction
             'generatedAt'      => Carbon::now()->format('M d, Y'),
             'logoDataUri'      => $logoDataUri,
             'currency'         => $currency,
+            'lbpRate'          => $lbpRate,
             'formatter'        => CurrencyFormatter::class,
             'expenseBreakdown' => $expenseBreakdown,
         ])->setPaper('A4', 'portrait');

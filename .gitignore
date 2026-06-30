@@ -35,3 +35,6 @@ yarn-error.log
 /.zed
 
 storage/debugbar/
+
+# LogBull local data (projects, logs, OpenSearch/Postgres state)
+/logbull-data

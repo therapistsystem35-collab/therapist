@@ -89,12 +89,39 @@
             passwordConfirmModalOpen: false,
             passwordSaveSubmitting: false,
 
+            stripLbpRateInput(val) {
+                return String(val || '').replace(/[^\d]/g, '');
+            },
+            formatLbpRateDisplay(val) {
+                val = this.stripLbpRateInput(val);
+                if (!val) return '';
+                return val.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            },
+            onLbpRateInput(ev) {
+                var raw = this.stripLbpRateInput(ev.target.value);
+                ev.target.value = this.formatLbpRateDisplay(raw);
+                $wire.set('formLbpRate', ev.target.value);
+            },
+            onLbpRateBlur(ev) {
+                var formatted = this.formatLbpRateDisplay(this.stripLbpRateInput(ev.target.value));
+                ev.target.value = formatted;
+                $wire.set('formLbpRate', formatted);
+            },
+
             setTab(tab) {
                 this.activeTab = tab;
             },
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
                     return;
+                }
+                if (action === 'saveCurrency' && formEl) {
+                    var rateEl = formEl.querySelector('#settings-lbp-rate');
+                    if (rateEl) {
+                        var formatted = this.formatLbpRateDisplay(this.stripLbpRateInput(rateEl.value));
+                        rateEl.value = formatted;
+                        $wire.set('formLbpRate', formatted);
+                    }
                 }
                 this.pendingSaveAction = action;
                 this.pendingSectionLabel = label;
@@ -323,9 +350,29 @@
                         <span class="tm-error">{{ $message }}</span>
                     @enderror
                 </div>
-                <p style="font-size:11px;color:#9ca3af;margin:8px 0 16px;">
-                    Changing currency will not convert historical transaction amounts.
-                </p>
+
+                <div class="tm-field" style="max-width:260px;margin-top:16px;">
+                    <label for="settings-lbp-rate" class="tm-label">
+                        LBP rate <span style="font-weight:400;color:#9ca3af;">(1 USD = ? L.L)</span>
+                        <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="settings-lbp-rate"
+                        type="text"
+                        inputmode="numeric"
+                        class="tm-input @error('formLbpRate') is-invalid @enderror"
+                        required
+                        placeholder="e.g. 89,500"
+                        x-init="$el.value = $wire.formLbpRate"
+                        x-effect="$el.value = $wire.formLbpRate"
+                        x-on:input="onLbpRateInput($event)"
+                        x-on:blur="onLbpRateBlur($event)"
+                    >
+                    @error('formLbpRate')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
                 <button type="submit" class="tm-btn tm-btn--primary">Save currency</button>
             </form>
         </div>

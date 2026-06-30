@@ -105,7 +105,7 @@ test('unknown phone returns generic response without otp session', function () {
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionHas('status')
+        ->assertSessionMissing('status')
         ->assertSessionMissing('password_reset_user_id');
 });
 
@@ -140,7 +140,7 @@ test('unactivated therapist receives generic response without revealing activati
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionHas('status')
+        ->assertSessionMissing('status')
         ->assertSessionMissing('password_reset_user_id');
 
     Notification::assertNothingSent();
@@ -179,7 +179,7 @@ test('unactivated patient receives generic response without revealing activation
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionHas('status')
+        ->assertSessionMissing('status')
         ->assertSessionMissing('password_reset_user_id');
 
     expect($patient->fresh()->otp_code)->toBeNull();

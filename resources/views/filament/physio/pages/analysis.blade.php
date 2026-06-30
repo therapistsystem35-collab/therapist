@@ -182,7 +182,7 @@
                     </span>
                 </div>
                 @if ($bookedVsCompleted['has_data'] ?? false)
-                    <div style="position:relative;height:220px;">
+                    <div style="position:relative;height:220px;" wire:ignore>
                         <canvas id="chart-booked-vs-completed"></canvas>
                     </div>
                 @else
@@ -192,7 +192,7 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Session mix</span>
                 <h2 class="analytics-chart-title">Appointment status</h2>
-                <div style="position:relative;height:160px;">
+                <div style="position:relative;height:160px;" wire:ignore>
                     <canvas id="chart-appointment-status"></canvas>
                 </div>
                 <div class="analytics-legend analytics-legend--center">
@@ -226,6 +226,7 @@
                 @if ($casesOpenedVsClosed['has_data'] ?? false)
                     <div
                         style="position:relative;height:200px;"
+                        wire:ignore
                         wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
                     >
                         <canvas id="chart-cases-opened-closed"></canvas>
@@ -237,7 +238,7 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Capacity</span>
                 <h2 class="analytics-chart-title">Peak appointment hours</h2>
-                <div style="position:relative;height:220px;">
+                <div style="position:relative;height:220px;" wire:ignore>
                     <canvas id="chart-peak-hours"></canvas>
                 </div>
             </div>
@@ -249,7 +250,7 @@
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Body areas treated</h2>
                 @if ($bodyAreas['has_data'] ?? false)
-                    <div style="position:relative;height:220px;">
+                    <div style="position:relative;height:220px;" wire:ignore>
                         <canvas id="chart-body-areas"></canvas>
                     </div>
                 @else
@@ -260,7 +261,7 @@
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Case severity</h2>
                 @if ($caseSeverity['has_data'] ?? false)
-                    <div style="position:relative;height:160px;">
+                    <div style="position:relative;height:160px;" wire:ignore>
                         <canvas id="chart-case-severity"></canvas>
                     </div>
                 @else
@@ -312,7 +313,7 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Scheduling</span>
                 <h2 class="analytics-chart-title">Busiest days of the week</h2>
-                <div style="position:relative;height:200px;">
+                <div style="position:relative;height:200px;" wire:ignore>
                     <canvas id="chart-busiest-days"></canvas>
                 </div>
             </div>
@@ -418,16 +419,9 @@
     </script>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    @script
     <script>
         (function () {
-            if (typeof Chart === 'undefined') {
-                return;
-            }
-
-            Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-            Chart.defaults.font.size = 12;
-            Chart.defaults.color = '#888780';
-
             var chartInstances = {};
 
             var axisGrid = { display: false };
@@ -463,8 +457,6 @@
                     ctx.restore();
                 },
             };
-
-            Chart.register(peakHoursLabelPlugin);
 
             function destroyCharts() {
                 Object.keys(chartInstances).forEach(function (key) {
@@ -528,6 +520,10 @@
             }
 
             function initCharts() {
+                if (typeof Chart === 'undefined') {
+                    return;
+                }
+
                 destroyCharts();
 
                 var payload = readChartPayload();
@@ -684,15 +680,36 @@
                 });
             }
 
-            document.addEventListener('DOMContentLoaded', initCharts);
+            function bootstrapCharts() {
+                if (typeof Chart === 'undefined') {
+                    return;
+                }
 
-            document.addEventListener('livewire:initialized', function () {
-                Livewire.on('analytics-charts-updated', function () {
-                    requestAnimationFrame(initCharts);
-                });
+                Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+                Chart.defaults.font.size = 12;
+                Chart.defaults.color = '#888780';
+
+                if (!window.__analyticsPeakHoursPluginRegistered) {
+                    Chart.register(peakHoursLabelPlugin);
+                    window.__analyticsPeakHoursPluginRegistered = true;
+                }
+
+                initCharts();
+            }
+
+            // First load — component mounted, payload already in DOM
+            if (typeof Chart !== 'undefined') {
+                bootstrapCharts();
+            } else {
+                window.addEventListener('load', bootstrapCharts, { once: true });
+            }
+
+            // Filter / period changes — dispatched from loadAnalytics()
+            $wire.on('analytics-charts-updated', function () {
+                setTimeout(initCharts, 30);
             });
 
-            document.addEventListener('livewire:navigated', initCharts);
         })();
     </script>
+    @endscript
 </x-filament::page>

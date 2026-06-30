@@ -54,6 +54,29 @@
             rowsById: window.financeTransactionPayload || {},
             allCategoriesByType: window.financeAllCategoriesByType || { income: [], expense: [] },
 
+            stripAmountInput(val) {
+                val = String(val || '').replace(/,/g, '');
+                var match = val.match(/^\d*\.?\d{0,2}/);
+                return match ? match[0] : '';
+            },
+            formatAmountDisplay(val) {
+                val = this.stripAmountInput(val);
+                if (!val) return '';
+                var parts = val.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
+            },
+            onCreateAmountInput(ev) {
+                var raw = this.stripAmountInput(ev.target.value);
+                ev.target.value = this.formatAmountDisplay(raw);
+                $wire.set('createData.amount', raw);
+            },
+            onCreateAmountBlur(ev) {
+                var raw = this.stripAmountInput(ev.target.value);
+                ev.target.value = this.formatAmountDisplay(raw);
+                $wire.set('createData.amount', raw);
+            },
+
             openEditModal(row) {
                 if (!row || !row.id) return;
                 this.editingIdLocal = Number(row.id);
@@ -61,7 +84,7 @@
                     type: row.type || 'income',
                     transactionCategoryId: String(row.transactionCategoryId || ''),
                     description: row.description || '',
-                    amount: String(row.amount || ''),
+                    amount: this.formatAmountDisplay(String(row.amount || '')),
                     transactionDate: row.transactionDate || '',
                     newCategoryName: '',
                     showNewCategory: false,
@@ -90,7 +113,9 @@
                 if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
                 this.transactionEditSubmitting = true;
                 var self = this;
-                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), this.editDraft)
+                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), Object.assign({}, this.editDraft, {
+                    amount: this.stripAmountInput(this.editDraft.amount),
+                }))
                     .finally(function () { self.transactionEditSubmitting = false; });
             },
 
@@ -237,6 +262,10 @@
             submitCreateTransaction(formEl) {
                 if (this.transactionCreateSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
+                var amountEl = formEl.querySelector('#is-create-amount');
+                if (amountEl) {
+                    $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
+                }
                 this.transactionCreateSubmitting = true;
                 var self = this;
                 $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
@@ -308,7 +337,7 @@
                 </div>
                 <div>
                     <p class="is-stat-label">Total Revenue</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $currency) }}</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $currency, $lbpRate) }}</p>
                 </div>
             </div>
             <div class="is-stat-card">
@@ -317,7 +346,7 @@
                 </div>
                 <div>
                     <p class="is-stat-label">Total Expenses</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency, $lbpRate) }}</p>
                 </div>
             </div>
             <div class="is-stat-card">
@@ -327,7 +356,7 @@
                 <div>
                     <p class="is-stat-label">Net Profit</p>
                     <p class="is-stat-value" style="{{ ($sd['netProfit'] ?? 0) >= 0 ? 'color:#16a34a' : 'color:#dc2626' }}">
-                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $currency) }}
+                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $currency, $lbpRate) }}
                     </p>
                     @if (($sd['marginPercent'] ?? 0) != 0 || ($sd['totalRevenue'] ?? 0) > 0)
                         <p class="is-stat-sub">{{ number_format((float) ($sd['marginPercent'] ?? 0), 1) }}% margin</p>
@@ -423,15 +452,24 @@
 
                     {{-- Amount --}}
                     <div class="is-field is-field--amount">
-                        <label for="is-create-amount">Amount <span style="color:#dc2626">*</span></label>
+                        <label for="is-create-amount">
+                            Amount
+                            @if ($currency === 'LBP')
+                                <span style="font-weight:400;color:#9ca3af;">(L.L)</span>
+                            @else
+                                <span style="font-weight:400;color:#9ca3af;">($)</span>
+                            @endif
+                            <span style="color:#dc2626">*</span>
+                        </label>
                         <input
                             id="is-create-amount"
-                            type="number"
+                            type="text"
+                            inputmode="decimal"
                             class="is-input @error('createData.amount') is-invalid @enderror"
-                            min="0.01"
-                            step="0.01"
                             required
-                            wire:model.blur="createData.amount"
+                            x-on:input="onCreateAmountInput($event)"
+                            x-on:blur="onCreateAmountBlur($event)"
+                            x-on:finance-create-amount-reset.window="$el.value = ''"
                         >
                         @error('createData.amount')<span class="is-error">{{ $message }}</span>@enderror
                     </div>
@@ -495,7 +533,7 @@
                         </div>
                         <div class="is-donut-center">
                             <span class="is-donut-center-label">Total Expenses</span>
-                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency) }}</span>
+                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency, $lbpRate) }}</span>
                         </div>
                     </div>
                     <div class="is-donut-legend">
@@ -503,7 +541,7 @@
                             <div class="is-donut-legend-item">
                                 <span class="is-donut-legend-swatch" style="background:{{ $palette[$i % count($palette)] }};"></span>
                                 <span class="is-donut-legend-name">{{ $row['category'] }}</span>
-                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $currency) }}</span>
+                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $currency, $lbpRate) }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -567,14 +605,14 @@
                                 </td>
                                 <td data-label="Credit">
                                     @if ($txType === 'income')
-                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency) }}</span>
+                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency, $lbpRate) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
                                 </td>
                                 <td data-label="Debit">
                                     @if ($txType === 'expense')
-                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency) }}</span>
+                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency, $lbpRate) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
@@ -665,45 +703,51 @@
 
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
         <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+        @script
         <script>
         (function () {
-            if (typeof Chart === 'undefined') { return; }
-
-            Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-            Chart.defaults.font.size   = 12;
-            Chart.defaults.color       = '#888780';
-
             var chartInstances = {};
-            var PALETTE = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
+            var PALETTE = [
+                '#1a7abf','#2db89a','#f59e0b','#e07b54',
+                '#8b5cf6','#ec4899','#14b8a6','#6366f1',
+                '#f97316','#84cc16'
+            ];
 
             function destroyCharts() {
                 Object.keys(chartInstances).forEach(function (k) {
-                    if (chartInstances[k]) { chartInstances[k].destroy(); }
+                    if (chartInstances[k]) {
+                        chartInstances[k].destroy();
+                    }
                 });
                 chartInstances = {};
             }
 
             function buildCharts() {
+                // Chart.js may not have loaded yet (CDN) — bail silently, retry below
+                if (typeof Chart === 'undefined') { return; }
+
                 destroyCharts();
 
                 var el = document.getElementById('is-chart-payload');
                 if (!el) { return; }
 
                 var payload;
-                try { payload = JSON.parse(el.textContent || el.innerText); }
-                catch (e) { return; }
+                try {
+                    payload = JSON.parse(el.textContent || el.innerText);
+                } catch (e) {
+                    return;
+                }
 
                 var series    = payload.series    || [];
                 var breakdown = payload.breakdown || [];
 
-                var labels       = series.map(function (r) { return r.label; });
-                var incomeData   = series.map(function (r) { return Number(r.income)  || 0; });
-                var expenseData  = series.map(function (r) { return Number(r.expense) || 0; });
-                var hasSeriesData = series.length > 0;
+                var labels      = series.map(function (r) { return r.label; });
+                var incomeData  = series.map(function (r) { return Number(r.income)  || 0; });
+                var expenseData = series.map(function (r) { return Number(r.expense) || 0; });
 
-                // ── Revenue vs Expenses area chart ──
+                // ── Revenue vs Expenses area chart ──────────────────────────────────
                 var seriesCanvas = document.getElementById('is-chart-series');
-                if (seriesCanvas && hasSeriesData) {
+                if (seriesCanvas && series.length > 0) {
                     chartInstances['series'] = new Chart(seriesCanvas, {
                         type: 'line',
                         data: {
@@ -737,27 +781,34 @@
                             responsive: true,
                             maintainAspectRatio: false,
                             interaction: { mode: 'index', intersect: false },
-                            plugins: { legend: { display: false }, title: { display: false } },
+                            plugins: {
+                                legend: { display: false },
+                                title:  { display: false },
+                            },
                             scales: {
-                                x: { grid: { display: false }, border: { display: false } },
+                                x: {
+                                    grid:   { display: false },
+                                    border: { display: false },
+                                },
                                 y: {
                                     beginAtZero: true,
                                     border: { display: false },
-                                    grid: { color: 'rgba(0,0,0,0.05)' },
-                                    ticks: { padding: 6 },
+                                    grid:   { color: 'rgba(0,0,0,0.05)' },
+                                    ticks:  { padding: 6 },
                                 },
                             },
                         },
                     });
                 }
 
-                // ── Expense Breakdown donut ──
+                // ── Expense Breakdown donut ──────────────────────────────────────────
                 var donutCanvas = document.getElementById('is-chart-donut');
                 if (donutCanvas && breakdown.length > 0) {
                     var donutLabels = breakdown.map(function (r) { return r.category; });
                     var donutData   = breakdown.map(function (r) { return Number(r.total) || 0; });
-                    var donutColors = breakdown.map(function (_, i) { return PALETTE[i % PALETTE.length]; });
-
+                    var donutColors = breakdown.map(function (_, i) {
+                        return PALETTE[i % PALETTE.length];
+                    });
                     chartInstances['donut'] = new Chart(donutCanvas, {
                         type: 'doughnut',
                         data: {
@@ -776,12 +827,15 @@
                             cutout: '68%',
                             plugins: {
                                 legend: { display: false },
-                                title: { display: false },
+                                title:  { display: false },
                                 tooltip: {
                                     callbacks: {
                                         label: function (ctx) {
-                                            var val = ctx.parsed;
-                                            return ' ' + ctx.label + ': ' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                            return ' ' + ctx.label + ': ' +
+                                                ctx.parsed.toLocaleString(undefined, {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2,
+                                                });
                                         },
                                     },
                                 },
@@ -791,15 +845,25 @@
                 }
             }
 
-            // Initial build
-            document.addEventListener('DOMContentLoaded', function () { buildCharts(); });
+            // ── Guaranteed post-mount init (Livewire 3 runs after component mount)
+            // Chart.js CDN loads synchronously above this block, but guard anyway.
+            if (typeof Chart !== 'undefined') {
+                buildCharts();
+            } else {
+                // CDN not yet parsed (should not happen with sync tag, but be safe)
+                window.addEventListener('load', buildCharts, { once: true });
+            }
 
-            // Livewire re-render
-            document.addEventListener('livewire:navigated', function () { buildCharts(); });
-            document.addEventListener('finance-charts-updated', function () {
-                setTimeout(buildCharts, 50);
+            // ── Filter changes / period switches ────────────────────────────────────
+            // $wire.on fires after each Livewire update
+            // that dispatches 'finance-charts-updated' from loadStatement()
+            $wire.on('finance-charts-updated', function () {
+                // Small tick to let Livewire morph #is-chart-payload before we read it
+                setTimeout(buildCharts, 30);
             });
+
         })();
         </script>
+        @endscript
     </div>
 </x-filament::page>

@@ -1,8 +1,8 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 24, 2026
+> **Last Updated:** Jun 29, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
-> **Stack:** Laravel 12 · PHP 8.4 · PostgreSQL
+> **Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL 16
 
 ---
 
@@ -29,8 +29,9 @@
 | Model | Path |
 |---|---|
 | `TherapistProfile` | `app/Domains/Therapists/Models/TherapistProfile.php` |
+| `QuotaLimit` | `app/Domains/Therapists/Models/QuotaLimit.php` |
 
-> Storage tracking: `storage_quota_mb` (default 5120), `storage_used_bytes` (default 0). Phone is read via `$profile->phone` → `users.phone`. Display currency for Income Statement: `currency` (default `USD`, migration `2026_06_15_000003`).
+> Storage tracking: `max_storage` (MB, nullable — plan-derived or admin override), `storage_used_bytes` (default 0). Legacy `storage_quota_mb` dropped (Jun 23). Patient cap: `max_patients` (nullable). Subscription window: `subscription_ends_at`. Phone via `$profile->phone` → `users.phone`. Income Statement currency: `currency` (default `USD`); LBP display rate: `lbp_rate` (default `90000`, migration `2026_06_29_000001`).
 
 ### Patient Portal Domain
 | Model | Path |
@@ -117,12 +118,17 @@
 | `Notification` | `app/Domains/Notifications/Models/Notification.php` |
 | `Reminder` | `app/Domains/Notifications/Models/Reminder.php` |
 
+> In-app inbox (Jun 25): `notifications.user_id`, `body`, `read_at`, `severity` added; legacy `to_user_id`/`message`/`status` retained for back-compat. System types include `storage_80`, `storage_95`, `storage_full`, `subscription_expiry_7d`, `subscription_expiry_1d`, `subscription_expired`, `account_suspended`, `account_reactivated`.
+
 ### Subscriptions Domain
 | Model | Path |
 |---|---|
 | `SubscriptionPlan` | `app/Domains/Subscriptions/Models/SubscriptionPlan.php` |
+| `DiscountSubscriptionPlan` | `app/Domains/Subscriptions/Models/DiscountSubscriptionPlan.php` |
 | `Subscription` | `app/Domains/Subscriptions/Models/Subscription.php` |
 | `Payment` | `app/Domains/Subscriptions/Models/Payment.php` |
+
+> Plans: `max_patients`, `max_storage_mb`, billing-period flags (`has_1_month` … `has_12_month`). Discounts: `discount_subscription_plans` table. Subscriptions store `duration`, `plan_json`, `discount_json`, `total_price` — active end date on `therapist_profiles.subscription_ends_at`, not on `subscriptions.end_date` (removed Jun 23).
 
 **Payment model fillable:**
 ```
@@ -154,15 +160,12 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 
 ## 2. Migration Inventory
 
-**Total: 88 migration files**
-- 3 framework defaults
-- 33 base domain tables (April 29 batch)
-- 52 follow-up alterations
+**Total: 64 migration files** (squashed base schema in April 29 batch + follow-up alterations through Jun 29, 2026)
 
 ### Framework Defaults
 | File | Purpose |
 |---|---|
-| `0001_01_01_000000_create_users_table.php` | Core users table |
+| `0001_01_01_000000_create_users_table.php` | Core users table (identity, auth, OTP cols, portal cols) |
 | `0001_01_01_000001_create_cache_table.php` | Laravel cache |
 | `0001_01_01_000002_create_jobs_table.php` | Laravel queue jobs |
 
@@ -170,133 +173,47 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | File | Table Created |
 |---|---|
 | `2026_04_29_000001_create_therapist_profiles_table.php` | `therapist_profiles` |
-| `2026_04_29_000002_create_patients_table.php` | `patients` |
+| `2026_04_29_000002_create_patients_table.php` | `patients` (identity split, `therapist_id`, portal cols) |
 | `2026_04_29_000003_create_patient_therapist_visits_table.php` | `patient_therapist_visits` |
 | `2026_04_29_000004_create_notifications_table.php` | `notifications` |
-| `2026_04_29_000005_create_appointment_schedules_table.php` | `appointment_schedules` |
-| `2026_04_29_000006_create_medical_history_table.php` | `medical_history` |
-| `2026_04_29_000007_create_medication_history_table.php` | `medication_history` |
-| `2026_04_29_000008_create_surgical_history_table.php` | `surgical_history` |
-| `2026_04_29_000009_create_previous_rehabilation_table.php` | `previous_rehabilation` |
-| `2026_04_29_000010_create_patient_document_table.php` | `patient_document` |
-| `2026_04_29_000011_create_templates_table.php` | `templates` |
-| `2026_04_29_000012_create_template_fields_table.php` | `template_fields` |
-| `2026_04_29_000013_create_injuries_table.php` | `injuries` |
-| `2026_04_29_000016_create_workout_sessions_table.php` | `workout_sessions` |
-| `2026_04_29_000017_create_session_documents_table.php` | `session_documents` |
-| `2026_04_29_000018_create_injury_documents_table.php` | `injury_documents` |
-| `2026_04_29_000019_create_injury_physical_assessments_table.php` | `injury_physical_assessments` |
-| `2026_04_29_000020_create_injury_lifestyles_table.php` | `injury_lifestyles` |
-| `2026_04_29_000021_create_injury_psychological_table.php` | `injury_psychological` |
-| `2026_04_29_000022_create_exercise_table.php` | `exercise` |
-| `2026_04_29_000023_create_exercises_image_table.php` | `exercises_image` |
-| `2026_04_29_000024_create_session_exercise_table.php` | `session_exercise` |
-| `2026_04_29_000025_create_audit_logs_table.php` | `audit_logs` |
-| `2026_04_29_000026_create_system_errors_table.php` | `system_errors` |
-| `2026_04_29_000027_create_reminders_table.php` | `reminders` |
-| `2026_04_29_000028_create_subscription_plans_table.php` | `subscription_plans` |
-| `2026_04_29_000029_create_subscriptions_table.php` | `subscriptions` |
-| `2026_04_29_000030_create_payments_table.php` | `payments` |
-| `2026_04_29_000031_create_form_entries_table.php` | `form_entries` |
-| `2026_04_29_000032_create_form_answers_table.php` | `form_answers` |
+| `2026_04_29_000006`–`000013` | Clinical/history tables |
+| `2026_04_29_000016`–`000024` | Sessions, documents, assessments, exercise tables |
+| `2026_04_29_000025`–`000033` | `audit_logs`, `system_errors`, `reminders`, subscriptions, payments, forms, `appointment_schedules` |
 
-> ⚠️ Gap in numbering: `000014` and `000015` are missing from the April 29 batch. Do not reuse these numbers.
+> ⚠️ Gap in numbering: `000005`, `000014`, `000015` are missing. Do not reuse.
 
-### Follow-Up Alterations
-
-#### May 4–17 — Auth, encryption, Phase 2 prep
+### May — Auth & Admin
 | File | Purpose |
 |---|---|
-| `2026_05_04_131500_create_sessions_table.php` | Laravel sessions table |
-| `2026_05_05_000001_create_device_fingerprints_table.php` | `device_fingerprints` |
-| `2026_05_10_193000_create_admin_settings_table.php` | `admin_settings` |
-| `2026_05_16_000001_encrypt_patients_sensitive_columns.php` | Widens patient encrypted cols to TEXT |
-| `2026_05_16_000002_encrypt_medication_history_sensitive_columns.php` | Widens medication_history encrypted cols to TEXT |
-| `2026_05_16_000003_encrypt_medical_history_sensitive_columns.php` | Widens medical_history encrypted cols to TEXT |
-| `2026_05_16_000004_encrypt_surgical_history_sensitive_columns.php` | Widens surgical_history encrypted cols to TEXT |
-| `2026_05_16_000005_encrypt_previous_rehabilation_sensitive_columns.php` | Widens previous_rehabilation encrypted cols to TEXT |
-| `2026_05_16_000006_encrypt_injuries_sensitive_columns.php` | Widens injuries encrypted cols to TEXT |
-| `2026_05_16_000007_encrypt_injury_assessments_sensitive_columns.php` | Widens injury assessment encrypted cols to TEXT |
-| `2026_05_17_000001_add_phase2_patient_invitation_and_activation_columns.php` | Phase 2 invite/activation on users + `patient_therapist_visits`; soft deletes on `patients` |
-| `2026_05_17_100001_consolidate_phone_to_users.php` | Moves phone to `users.phone` (unique); drops from `therapist_profiles` |
-| `2026_05_17_100002_drop_phone_from_patients.php` | Drops phone from patients table |
-| `2026_05_17_135946_rename_file_url_to_file_path_in_patient_document_table.php` | Renames `file_url` → `file_path` on `patient_document` |
-| `2026_05_17_160000_add_file_size_columns_to_patient_document_table.php` | Adds `file_size` (bigint) + `formatted_file_size` (string) to `patient_document` |
+| `2026_05_04_131500_create_sessions_table.php` | Laravel sessions |
+| `2026_05_05_000001_create_device_fingerprints_table.php` | Device fingerprints |
+| `2026_05_10_193000_create_admin_settings_table.php` | `admin_settings` singleton |
 
-#### May 21–22 — Identity split & therapist scoping
+### Jun 15–16 — Finance
 | File | Purpose |
 |---|---|
-| `2026_05_21_000001_rename_dob_to_date_of_birth_on_patients_table.php` | Renames `dob` → `date_of_birth` on `patients` |
-| `2026_05_21_000002_rename_dob_to_date_of_birth_on_therapist_profiles_table.php` | Renames `dob` → `date_of_birth` on `therapist_profiles` |
-| `2026_05_21_000003_restructure_patient_therapist_visits_foreign_keys.php` | PTV FKs: `patient_id` → `patients`, `therapist_id` → `therapist_profiles` |
-| `2026_05_22_000001_add_gender_dob_to_users_table.php` | Adds `gender`, `date_of_birth` to `users` |
-| `2026_05_22_000002_backfill_gender_dob_from_patients_to_users.php` | Backfills identity from patients → users |
-| `2026_05_22_000003_remove_identity_fields_from_patients_table.php` | Drops `first_name`, `last_name`, `middle_name`, `date_of_birth`, `gender` from `patients` |
-| `2026_05_22_000004_add_therapist_id_to_patients_table.php` | Adds `therapist_id` FK → `therapist_profiles`; unique `(user_id, therapist_id)` |
-| `2026_05_22_000005_remove_identity_fields_from_therapist_profiles_table.php` | Drops identity cols from `therapist_profiles` |
-| `2026_05_22_000006_drop_email_from_patients_table.php` | Drops email from `patients` |
-| `2026_05_22_000007_make_email_nullable_on_users_table.php` | Makes `users.email` nullable |
-| `2026_05_22_000008_fix_patients_user_id_unique_constraint.php` | Drops single `user_id` unique; enforces `(user_id, therapist_id)` unique |
+| `2026_06_15_000001`–`000002` | `transaction_categories`, `transactions` |
+| `2026_06_16_000001`–`000003` | Finance category cleanup migrations |
 
-#### May 23–29 — Patient status, indexes, appointments
+> Guest/walk-in booking (`guest_patient_name`, nullable `patient_id`) is in the squashed `appointment_schedules` base migration.
+
+### Jun 18–29 — Portal, Subscriptions, Notifications, Quotas
 | File | Purpose |
 |---|---|
-| `2026_05_23_000001_move_blood_type_from_medical_history_to_patients.php` | Moves `blood_type` to `patients`; drops from `medical_history` |
-| `2026_05_23_000002_add_end_date_to_medication_history_table.php` | Adds `end_date` to `medication_history` |
-| `2026_05_23_000003_add_is_active_to_patients_table.php` | Adds indexed `is_active` boolean on `patients` (admin override column) |
-| `2026_05_23_000004_add_performance_indexes.php` | Indexes for patient list, name search, active-case lookup |
-| `2026_05_26_000001_update_appointment_schedules_table.php` | Restructures appointments: `therapist_id` → profiles, adds `patient_id`, `date`/`time`/`duration`, drops legacy cols |
-| `2026_05_28_000001_rename_appointment_statuses.php` | `confirmed` → `scheduled`, `noshow` → `missed` |
-| `2026_05_29_000001_add_followup_fields_to_appointment_schedules_table.php` | Adds `needs_followup`, `followup_note` (later dropped) |
-| `2026_05_29_000002_drop_followup_fields_from_appointment_schedules_table.php` | Drops followup fields |
-
-#### Jun 2–13 — Profile intake, physical exam, documents, storage
-| File | Purpose |
-|---|---|
-| `2026_06_02_000001_add_patient_profile_intake_fields_to_patients_table.php` | Emergency contact, insurance, PMH, activity fields on `patients` |
-| `2026_06_02_000002_add_clinical_note_to_patients_table.php` | Adds `clinical_note` to `patients` |
-| `2026_06_02_000002_add_since_to_medical_history_table.php` | Adds `since` date to `medical_history` |
-| `2026_06_02_000003_drop_unused_columns_from_medical_history_table.php` | Drops `family_history`, `smoking_status`, `alchohol_use` from `medical_history` |
-| `2026_06_02_000004_add_physical_examination_fields_to_injury_physical_assessments_table.php` | Adds inspection, palpation, ROM/strength JSON, etc. |
-| `2026_06_02_000005_drop_legacy_columns_from_injury_physical_assessments_table.php` | Drops legacy mobility/ROM/strength/balance/posture/notes cols |
-| `2026_06_09_000001_add_storage_columns_to_therapist_profiles.php` | Adds `storage_quota_mb`, `storage_used_bytes` |
-| `2026_06_09_000002_standardize_injury_documents_table.php` | Renames `file_url` → `file_path`; adds size/hash cols on `injury_documents` |
-| `2026_06_09_000003_add_file_hash_to_patient_document_table.php` | Adds `file_hash` to `patient_document` |
-| `2026_06_13_000001_drop_impairments_from_injury_physical_assessments_table.php` | Drops unused `impairments` JSON column |
-
-#### Jun 15 — Finance (Income Statement)
-| File | Purpose |
-|---|---|
-| `2026_06_15_000001_create_transaction_categories_table.php` | `transaction_categories` — system + custom income/expense categories |
-| `2026_06_15_000002_create_transactions_table.php` | `transactions` — manual ledger rows per therapist |
-| `2026_06_15_000003_add_currency_to_therapist_profiles_table.php` | Adds `currency` (default `USD`) on `therapist_profiles` |
-
-#### Jun 16 — Appointments (guest / walk-in)
-| File | Purpose |
-|---|---|
-| `2026_06_16_000002_add_guest_patient_name_to_appointment_schedules_table.php` | Adds `guest_patient_name` (nullable, 150); makes `patient_id` nullable; FK `nullOnDelete()` |
-
-#### Jun 16 — Finance (Income Statement follow-up)
-| File | Purpose |
-|---|---|
-| `2026_06_16_000001_cleanup_orphaned_income_rent_category.php` | Deletes orphaned therapist custom categories mis-typed as `income` + name `Rent` with zero transactions |
-| `2026_06_16_000002_consolidate_utility_expense_categories.php` | Removes unused system utility sub-categories; ensures system **Utilities** expense category exists |
-| `2026_06_16_000003_cleanup_orphaned_internet_custom_category.php` | Deletes orphaned therapist custom **Internet** expense categories with zero transactions |
-
-> **Deploy note:** After running Jun 16 migrations, re-run `TransactionCategorySeeder` so new
-> environments pick up the consolidated system category list (especially **Utilities**).
-
-#### Jun 20 — Patient portal activation
-| File | Purpose |
-|---|---|
-| `2026_06_20_000002_add_account_claimed_at_to_users_table.php` | Adds nullable `account_claimed_at` on `users` (first portal login marker) |
-| `2026_06_20_000003_backfill_account_claimed_at_for_activated_patients.php` | Backfills `account_claimed_at` from legacy `activated_at` |
-| `2026_06_20_000005_create_account_activation_tokens_table.php` | `account_activation_tokens` — hashed token, expiry, consumption |
-
-#### Jun 21–22 — Patient portal case reports
-| File | Purpose |
-|---|---|
-| `2026_06_21_000002_add_case_report_columns_to_injuries_table.php` | Adds nullable `report_generated_at` on `injuries` — set on first case close; gates patient-portal case PDF availability (`Injury::hasReport()`) |
+| `2026_06_18_000001_create_guardian_patients_table.php` | Guardian pivot |
+| `2026_06_20_000001` | Plan billing-period flags + `discount_subscription_plans` |
+| `2026_06_20_000002`–`000004` | `account_claimed_at`; drop legacy activation cols |
+| `2026_06_20_000005_add_soft_deletes_to_users_table.php` | Soft deletes on `users` |
+| `2026_06_20_000005_create_account_activation_tokens_table.php` | Portal activation tokens |
+| `2026_06_21_000001_add_care_team_notice_dismissed_at_to_patients_table.php` | Patient portal UX |
+| `2026_06_21_000001_restructure_subscriptions_table.php` | Subscription JSON snapshot cols |
+| `2026_06_21_000002_add_case_report_columns_to_injuries_table.php` | `report_generated_at` |
+| `2026_06_22_000001_add_subscription_ends_at_to_therapist_profiles_table.php` | Active subscription window |
+| `2026_06_22_000002_make_subscriptions_plan_id_nullable.php` | Nullable `plan_id` |
+| `2026_06_23_000001`–`000006` | Subscription duration, `add_validity_days`, `max_storage`/`max_patients`, drop `storage_quota_mb` |
+| `2026_06_25_000001`–`000003` | Drop `is_temporary_password`; `quota_limits` table |
+| `2026_06_25_214456_add_missing_columns_to_notifications_table.php` | In-app inbox cols |
+| `2026_06_29_000001_add_lbp_rate_to_therapist_profiles_table.php` | LBP display rate |
 
 > **`account_activation_tokens` schema:** `user_id` FK → `users`, `token_hash` (unique, SHA-256), `expires_at`, `consumed_at` nullable, index on `(user_id, consumed_at)`.
 
@@ -392,7 +309,7 @@ If any step fails → full rollback.
 - `patients` = one row per therapist relationship (`unique user_id + therapist_id`)
 - Shared identity on `users`: `first_name`, `last_name`, `middle_name`, `date_of_birth`, `gender`, `phone`, `email`
 - All clinical/profile fields stay on `patients` and related tables keyed by `user_id`
-- `patients` uses SoftDeletes; portal columns on `users`: `portal_enabled_at`, `account_claimed_at`, legacy `account_activated` / `activated_at`, OTP fields; activation tokens in `account_activation_tokens`
+- `patients` uses SoftDeletes; portal columns on `users`: `portal_enabled_at`, `account_claimed_at`, OTP fields; activation tokens in `account_activation_tokens`. Legacy `account_activated`/`activated_at` and `is_temporary_password` **dropped** (Jun 20–25).
 
 ### Patient Active Status (dual model)
 - **Computed accessor** (`Patient::is_active`): derived from open cases — true when ≥1 injury with `status = 'active'` for this patient's therapist scope. Used for UI display and active-patient counts.

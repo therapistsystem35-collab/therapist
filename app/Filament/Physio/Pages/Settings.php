@@ -45,6 +45,8 @@ class Settings extends Page
 
     public string $formCurrency = 'USD';
 
+    public string $formLbpRate = '90,000';
+
     /** @var array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string} */
     public array $formProfile = [
         'first_name' => '',
@@ -75,6 +77,9 @@ class Settings extends Page
 
         $this->formProfile  = $this->profileFormFromUser(Auth::user());
         $this->formCurrency = Auth::user()?->therapistProfile?->currency ?? 'USD';
+        $this->formLbpRate  = $this->formatLbpRateForDisplay(
+            Auth::user()?->therapistProfile?->lbp_rate ?? 90000.0
+        );
     }
 
     public function getTitle(): string
@@ -95,9 +100,24 @@ class Settings extends Page
     public function saveCurrency(): void
     {
         $this->validate(
-            ['formCurrency' => ['required', 'string', Rule::in(['USD', 'LBP'])]],
-            ['formCurrency.in' => 'Please select a valid currency.'],
+            [
+                'formCurrency' => ['required', 'string', Rule::in(['USD', 'LBP'])],
+                'formLbpRate'  => ['required', 'string'],
+            ],
+            [
+                'formCurrency.in' => 'Please select a valid currency.',
+            ],
         );
+
+        $parsedRate = $this->parseLbpRateInput($this->formLbpRate);
+
+        if (! is_finite($parsedRate) || $parsedRate < 1) {
+            throw ValidationException::withMessages([
+                'formLbpRate' => 'The LBP rate must be a valid whole number of at least 1.',
+            ]);
+        }
+
+        $parsedRate = (float) (int) round($parsedRate);
 
         /** @var User $user */
         $user    = Auth::user();
@@ -108,7 +128,12 @@ class Settings extends Page
         }
 
         try {
-            $profile->update(['currency' => $this->formCurrency]);
+            $profile->update([
+                'currency' => $this->formCurrency,
+                'lbp_rate' => $parsedRate,
+            ]);
+
+            $this->formLbpRate = $this->formatLbpRateForDisplay($profile->fresh()->lbp_rate ?? $parsedRate);
 
             Notification::make()
                 ->title('Currency saved successfully')
@@ -129,6 +154,18 @@ class Settings extends Page
 
     public function updated(string $propertyName): void
     {
+        if ($propertyName === 'formLbpRate') {
+            if (trim($this->formLbpRate) !== '') {
+                $parsedRate = $this->parseLbpRateInput($this->formLbpRate);
+
+                if (is_finite($parsedRate) && $parsedRate >= 1) {
+                    $this->formLbpRate = $this->formatLbpRateForDisplay($parsedRate);
+                }
+            }
+
+            return;
+        }
+
         foreach (['formProfile.', 'formSecurity.'] as $prefix) {
             if (! str_starts_with($propertyName, $prefix)) {
                 continue;
@@ -170,7 +207,7 @@ class Settings extends Page
     /**
      * @return array<string, string>
      */
-    private function validationAttributes(): array
+    protected function validationAttributes(): array
     {
         return [
             'formProfile.first_name' => 'first name',
@@ -300,6 +337,40 @@ class Settings extends Page
             'formSecurity.new_password' => ['required', 'string', Password::default()],
             'formSecurity.confirm_password' => ['required', 'string', 'same:formSecurity.new_password'],
         ];
+    }
+
+    private function formatLbpRateForDisplay(float|string|null $value): string
+    {
+        return number_format((int) round((float) ($value ?? 0)), 0, '.', ',');
+    }
+
+    private function parseLbpRateInput(string $value): float
+    {
+        $normalized = trim(preg_replace('/\s+/u', '', $value) ?? $value);
+
+        if ($normalized === '') {
+            return 0.0;
+        }
+
+        // Drop decimal fractions — rates are whole L.L amounts (e.g. 89,500 not 89,500.000).
+        if (str_contains($normalized, '.')) {
+            [$whole, $fraction] = array_pad(explode('.', $normalized, 2), 2, '');
+            $normalized = preg_match('/^0+$/', $fraction) === 1 ? $whole : $normalized;
+        }
+
+        // Commas are thousand separators (e.g. 89,500 → 89500).
+        $normalized = str_replace(',', '', $normalized);
+
+        // European-style thousands with dots (e.g. 89.500 → 89500).
+        if (preg_match('/^\d{1,3}(?:\.\d{3})+$/', $normalized) === 1) {
+            $normalized = str_replace('.', '', $normalized);
+        }
+
+        if (! is_numeric($normalized)) {
+            return NAN;
+        }
+
+        return (float) (int) round((float) $normalized);
     }
 
     /**

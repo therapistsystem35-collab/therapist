@@ -230,7 +230,7 @@ final class NotificationRepository implements INotificationRepository
     {
         [$from, $to] = match ($filters->dateRange) {
             'today'      => [today()->startOfDay(), today()->endOfDay()],
-            'this_week'  => [now()->startOfWeek(Carbon::MONDAY), now()],
+            'this_week'  => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
             'this_month' => [now()->startOfMonth(), now()],
             'custom'     => [
                 $filters->customFrom ? Carbon::parse($filters->customFrom)->startOfDay() : null,

@@ -16,6 +16,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -191,25 +192,54 @@ final class AccountActivationService implements IAccountActivationService
                 ->first();
 
             if ($record === null) {
+                Log::warning('Activation: invalid or expired token used', [
+                    'token_hash' => $this->hashToken($plainToken),
+                    'ip' => request()->ip(),
+                ]);
+
                 throw new ActivationTokenInvalidException('This activation link is not valid.');
             }
 
             if ($record->isConsumed()) {
+                Log::warning('Activation: invalid or expired token used', [
+                    'token_hash' => $this->hashToken($plainToken),
+                    'ip' => request()->ip(),
+                ]);
+
                 throw new ActivationTokenConsumedException('This account has already been activated.');
             }
 
             if ($record->isExpired()) {
+                Log::warning('Activation: invalid or expired token used', [
+                    'token_hash' => $this->hashToken($plainToken),
+                    'ip' => request()->ip(),
+                ]);
+
                 throw new ActivationTokenExpiredException('This activation link has expired.');
             }
 
             /** @var User $user */
             $user = User::query()->lockForUpdate()->findOrFail($record->user_id);
 
-            $user->forceFill([
-                'password' => $password,
-            ])->save();
+            try {
+                $user->forceFill([
+                    'password' => $password,
+                ])->save();
 
-            $record->forceFill(['consumed_at' => now()])->save();
+                $record->forceFill(['consumed_at' => now()])->save();
+            } catch (\Throwable $e) {
+                Log::error('Activation: account activation failed', [
+                    'user_id' => $user->id,
+                    'exception' => $e->getMessage(),
+                ]);
+
+                throw $e;
+            }
+
+            Log::info('Activation: account activated successfully', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+            ]);
 
             return $user;
         });

@@ -17,6 +17,7 @@ use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Owns the full "therapist uploads a case document" workflow.
@@ -131,6 +132,13 @@ final class UploadInjuryDocumentFileAction
                 $previousPercent,
             );
         }
+
+        Log::info('Storage: case document uploaded', [
+            'injury_id' => $caseId,
+            'therapist_id' => $therapistProfileId,
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
+        ]);
 
         return $document;
     }

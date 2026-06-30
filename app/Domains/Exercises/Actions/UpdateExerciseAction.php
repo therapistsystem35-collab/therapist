@@ -9,6 +9,7 @@ use App\Domains\Exercises\Events\ExerciseUpdated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 
 class UpdateExerciseAction
 {
@@ -38,6 +39,11 @@ class UpdateExerciseAction
         ]);
 
         event(new ExerciseUpdated($updated));
+
+        Log::info('Exercise: updated', [
+            'exercise_id' => (int) $updated->id,
+            'updated_by' => auth()->id(),
+        ]);
 
         return $updated;
     }
