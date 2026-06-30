@@ -32,8 +32,10 @@ class CreatePatientAction
             Log::info('Patient: record created', [
                 'patient_id' => (int) $patient->id,
                 'user_id' => (int) $patient->user_id,
+                'user_email' => $patient->user?->email,
                 'therapist_id' => (int) $patient->therapist_id,
                 'created_by' => auth()->id(),
+                'created_by_email' => auth()->user()?->email,
             ]);
 
             $this->notifyPatientCreated($patient);

@@ -23,6 +23,7 @@ class EnsureUserIsPatient
         if (! $user || ! $user->isPatient()) {
             Log::warning('Auth: unauthorized access attempt', [
                 'user_id' => auth()->id(),
+                'user_email' => $user?->email,
                 'url' => $request->fullUrl(),
                 'middleware' => class_basename(static::class),
             ]);

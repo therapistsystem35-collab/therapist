@@ -230,6 +230,7 @@ final class AccountActivationService implements IAccountActivationService
             } catch (\Throwable $e) {
                 Log::error('Activation: account activation failed', [
                     'user_id' => $user->id,
+                    'user_email' => $user->email,
                     'exception' => $e->getMessage(),
                 ]);
 

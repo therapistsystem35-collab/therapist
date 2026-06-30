@@ -150,6 +150,7 @@ class TherapistService implements ITherapistService
             'therapist_user_id' => (int) $profile->user_id,
             'email' => $profile->user->email,
             'created_by' => auth()->id(),
+            'created_by_email' => auth()->user()?->email,
         ]);
 
         return $profile;
@@ -266,12 +267,16 @@ class TherapistService implements ITherapistService
         if ($isActive) {
             Log::info('Therapist: account reactivated', [
                 'therapist_user_id' => (int) $profile->user_id,
+                'therapist_user_email' => $profile->user->email,
                 'reactivated_by' => auth()->id(),
+                'reactivated_by_email' => auth()->user()?->email,
             ]);
         } else {
             Log::info('Therapist: account deactivated', [
                 'therapist_user_id' => (int) $profile->user_id,
+                'therapist_user_email' => $profile->user->email,
                 'deactivated_by' => auth()->id(),
+                'deactivated_by_email' => auth()->user()?->email,
             ]);
         }
 
@@ -314,7 +319,9 @@ class TherapistService implements ITherapistService
 
         Log::info('Therapist: account deleted', [
             'therapist_user_id' => $userId,
+            'therapist_user_email' => $profile->user->email,
             'deleted_by' => auth()->id(),
+            'deleted_by_email' => auth()->user()?->email,
         ]);
 
         $this->forgetStatsCache();

@@ -82,6 +82,7 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
 
                 Log::warning('Auth: unauthorized access attempt', [
                     'user_id' => auth()->id(),
+                    'user_email' => $user instanceof User ? $user->email : null,
                     'url' => $request->fullUrl(),
                     'middleware' => class_basename(static::class),
                 ]);
@@ -94,6 +95,7 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
 
         Log::warning('Auth: unauthorized access attempt', [
             'user_id' => auth()->id(),
+            'user_email' => $user instanceof User ? $user->email : null,
             'url' => $request->fullUrl(),
             'middleware' => class_basename(static::class),
         ]);

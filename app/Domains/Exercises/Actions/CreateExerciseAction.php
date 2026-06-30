@@ -43,6 +43,7 @@ class CreateExerciseAction
         Log::info('Exercise: created', [
             'exercise_id' => (int) $exercise->id,
             'created_by' => auth()->id(),
+            'created_by_email' => auth()->user()?->email,
             'scope' => $exercise->user_id ? 'therapist' : 'admin',
         ]);
 

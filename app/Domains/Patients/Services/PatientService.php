@@ -351,7 +351,9 @@ class PatientService implements IPatientService
         Log::info('Patient: deactivated', [
             'patient_id' => (int) $patient->id,
             'user_id' => (int) $patient->user_id,
+            'user_email' => $patient->user?->email,
             'by' => auth()->id(),
+            'by_email' => auth()->user()?->email,
         ]);
     }
 
@@ -370,7 +372,9 @@ class PatientService implements IPatientService
         Log::info('Patient: reactivated', [
             'patient_id' => (int) $patient->id,
             'user_id' => (int) $patient->user_id,
+            'user_email' => $patient->user?->email,
             'by' => auth()->id(),
+            'by_email' => auth()->user()?->email,
         ]);
     }
 
