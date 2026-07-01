@@ -12,6 +12,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 
 class CreatePatientAction
 {
@@ -28,6 +29,13 @@ class CreatePatientAction
         $patient = $this->patientService->createForTherapist($data, $therapistId, $existingUserId);
 
         if ($this->wasPatientRecordJustCreated($patient)) {
+            Log::info('Patient: record created', [
+                'patient_id' => (int) $patient->id,
+                'user_id' => (int) $patient->user_id,
+                'therapist_id' => (int) $patient->therapist_id,
+                'created_by' => auth()->id(),
+            ]);
+
             $this->notifyPatientCreated($patient);
         }
 

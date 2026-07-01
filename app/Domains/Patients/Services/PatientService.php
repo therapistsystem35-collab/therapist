@@ -23,6 +23,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -346,6 +347,12 @@ class PatientService implements IPatientService
         $patient->user?->update(['is_active' => false]);
 
         $this->auditLogService->log('patient.deactivated', $patient);
+
+        Log::info('Patient: deactivated', [
+            'patient_id' => (int) $patient->id,
+            'user_id' => (int) $patient->user_id,
+            'by' => auth()->id(),
+        ]);
     }
 
     public function reactivatePatient(int $patientId, int $therapistProfileId): void
@@ -359,6 +366,12 @@ class PatientService implements IPatientService
         $patient->user?->update(['is_active' => true]);
 
         $this->auditLogService->log('patient.reactivated', $patient);
+
+        Log::info('Patient: reactivated', [
+            'patient_id' => (int) $patient->id,
+            'user_id' => (int) $patient->user_id,
+            'by' => auth()->id(),
+        ]);
     }
 
     public function hasClinicalData(int $patientId): bool

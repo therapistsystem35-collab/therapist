@@ -18,7 +18,11 @@ use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -232,5 +236,28 @@ class AppServiceProvider extends ServiceProvider
                 \App\Core\Auth\Models\Session::where('user_id', $userId)->delete();
             }
         );
+
+        if (config('app.env') !== 'testing' && filled(env('LOGBULL_PROJECT_ID'))) {
+            DB::listen(function ($query): void {
+                $threshold = (int) env('SLOW_QUERY_MS', 1000);
+                if ($query->time >= $threshold) {
+                    Log::channel('logbull')->warning('Slow query detected', [
+                        'sql' => $query->sql,
+                        'bindings' => $query->bindings,
+                        'time_ms' => $query->time,
+                    ]);
+                }
+            });
+
+            Queue::failing(function (JobFailed $event): void {
+                Log::channel('logbull')->error('Queue job failed', [
+                    'job' => $event->job->resolveName(),
+                    'connection' => $event->connectionName,
+                    'queue' => $event->job->getQueue(),
+                    'exception' => $event->exception->getMessage(),
+                    'trace' => $event->exception->getTraceAsString(),
+                ]);
+            });
+        }
     }
 }

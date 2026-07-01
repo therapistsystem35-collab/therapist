@@ -17,6 +17,7 @@ use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -121,8 +122,14 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
         $this->assertOtpSendAllowed($user);
 
+        Log::debug('PasswordReset: reset requested', [
+            'email' => $user->email,
+            'ip' => request()->ip(),
+        ]);
+
         $plainOtp = (string) random_int(100000, 999999);
         $rateLimitKey = 'password-reset-otp:'.$user->id;
+        $channel = 'whatsapp';
 
         try {
             DB::transaction(function () use ($user, $plainOtp, $phone): void {
@@ -139,13 +146,29 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
                     contentSid: (string) config('services.twilio.whatsapp_otp_template'),
                 ));
             });
-        } catch (MessageDeliveryException) {
+        } catch (MessageDeliveryException $e) {
             RateLimiter::clear($rateLimitKey);
+
+            Log::error('OTP: delivery failed', [
+                'user_id' => $user->id,
+                'channel' => $channel,
+                'exception' => $e->getMessage(),
+            ]);
+
+            Log::error('PasswordReset: reset failed', [
+                'email' => $user->email,
+                'exception' => $e->getMessage(),
+            ]);
 
             throw new PasswordResetDeliveryException(
                 'We could not deliver your verification code right now. Please try again later or use your email address.',
             );
         }
+
+        Log::debug('OTP: code generated and dispatched', [
+            'user_id' => $user->id,
+            'channel' => $channel,
+        ]);
 
         session(['password_reset_user_id' => $user->id]);
 
@@ -171,7 +194,13 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
         $this->assertOtpSendAllowed($user);
 
+        Log::debug('PasswordReset: reset requested', [
+            'email' => $email,
+            'ip' => request()->ip(),
+        ]);
+
         $plainOtp = (string) random_int(100000, 999999);
+        $channel = 'email';
 
         DB::transaction(function () use ($user, $plainOtp): void {
             $user->forceFill([
@@ -182,6 +211,11 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
             $user->notify(new ResetPasswordNotification($plainOtp));
         });
+
+        Log::debug('OTP: code generated and dispatched', [
+            'user_id' => $user->id,
+            'channel' => $channel,
+        ]);
 
         session(['password_reset_user_id' => $user->id]);
 

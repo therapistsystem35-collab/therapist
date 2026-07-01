@@ -4,12 +4,13 @@ TheraLink — Project Flows Reference
 > business rules, and open issues for that area.
 >
 > **Verification status:** this version incorporates a full verification pass against live code
-> (migrations, models, repositories, services, Filament pages, config). The former top-priority
-> `Patient::injuries()` therapist-scoping issue is now resolved, the `.env.testing` CI host
-> mismatch is fixed, and the AdminExercise historical failures are confirmed resolved. Remaining
-> open items are listed in **Appendix C**.
+> (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
+> **1417 passed, 0 failed** (8706 assertions; Jun 29, 2026).
 >
-> Last full review: Jun 22, 2026 — Patient report generation (on-demand case + session PDFs on Case Detail); see §15 report flows and `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §19.1.
+> Last full review: **Jun 29, 2026** — LogBull observability, in-app notifications inbox, subscription
+> expiry + storage threshold alerts, therapist quota limits (`quota_limits`), subscription plan
+> billing-period flags, `max_storage`/`max_patients` on profiles, `lbp_rate` on Settings.
+> Prior baseline (Jun 22): Patient report generation (on-demand case + session PDFs on Case Detail).
 > Prior baseline (Jun 16): Income Statement category management + responsive layout;
 > Appointments guest/walk-in booking, AM/PM time picker, flexible duration; Analytics inactive-patients
 > export; Finance 69 tests, Appointments + Analytics suites green.
@@ -154,8 +155,8 @@ Admin — Therapists, Billing, Settings & Logs —
 log browsing UI
 ---
 2. Infrastructure & DevOps
-Status: ✅ Complete for Docker/Redis/Queue wiring and CI host alignment; full-suite baseline
-green (994/0, see Appendix B).
+Status: ✅ Complete for Docker/Redis/Queue/LogBull wiring and CI host alignment; full-suite baseline
+green (**1417/0**, see Appendix B).
 Roles: N/A (infrastructure-level)
 Domain path(s): N/A
 Purpose
@@ -164,9 +165,15 @@ of.
 Data Model
 N/A
 Architecture
-Docker Compose services: `app`, `nginx`, `postgres`, `redis`, `queue`. Confirmed: the
+Docker Compose services: `app`, `nginx`, `postgres`, `redis`, `queue`, `logbull`. Confirmed: the
 `queue` service has no `profiles:` block (only `vite`/`vite-build` are profile-gated) — it
-starts automatically with a plain `docker compose up`.
+starts automatically with a plain `docker compose up`. Profile-gated: `vite` (dev HMR),
+`vite-build` (production asset build).
+LogBull (`logbull/logbull:latest`, port 4005): optional observability stack. When
+`LOGBULL_PROJECT_ID` is set, `LOG_STACK=single,logbull` ships app logs; `AppServiceProvider`
+registers slow-query (> `SLOW_QUERY_MS`, default 1000) and failed-queue-job listeners to the
+`logbull` channel. Inside Docker, app/queue containers use `LOGBULL_URL=http://logbull:4005`;
+browser UI at `http://localhost:4005`.
 Redis: `REDIS_CLIENT=predis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`,
 `QUEUE_CONNECTION=redis`. DB separation: Redis DB 0 = sessions, DB 1 = cache.
 Cache key inventory — full table as of this pass:
@@ -203,14 +210,15 @@ test step — consistent with `phpunit.xml`.
 `tests/Pest.php` still forces `DB_HOST=postgres` for Docker-local runs; this is intentional
 because tests run inside Docker use the `postgres` service hostname.
 Implemented Features Checklist
-[x] Docker Compose (5 services), queue worker auto-starts with no profile flag
+[x] Docker Compose (6 services incl. LogBull), queue worker auto-starts with no profile flag
 [x] Redis wiring — sessions/cache DB separation
+[x] LogBull optional logging (slow queries, failed jobs) when `LOGBULL_PROJECT_ID` set
 [x] Full cache-key inventory (14 keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
-[🔶] Full test suite — current baseline: 994 passed, 0 failed
+[x] Full test suite — current baseline: **1417 passed, 0 failed**
 Known Issues / Tech Debt
-Full-suite baseline is green (994/0). Remaining invalidation gap: physio patient
+Full-suite baseline is green (1417/0). Remaining invalidation gap: physio patient
 create/unlink does not bust `admin:patients:stats` (low priority; 60s TTL safety net).
 Tests
 See Appendix B for the current baseline.
@@ -499,7 +507,7 @@ Storage & Documents — `InjuryDocument`
 Exercises — `session_exercise`
 ---
 6. Appointments
-Status: ✅ Complete functionally; full-suite baseline green (994/0).
+Status: ✅ Complete functionally; full-suite baseline green (1417/0).
 Roles: Therapist
 Domain path(s): `app/Domains/Appointments/`
 Purpose
@@ -582,7 +590,7 @@ Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is
 intentional design.
 Tests
 Appointments suite green — 46 feature (`AppointmentsPageTest`) + unit coverage including walk-in
-create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 994
+create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 1417
 passed, 0 failed (see Appendix B).
 Related Flows
 Patient Management — patient picker, phone search
@@ -675,8 +683,8 @@ Validation: `max:25600` (Livewire) + `26_214_400` bytes (`DocumentUploadValidato
 Blade hint text: "max 25MB"
 All four layers agree — this was previously flagged as a possible inconsistency; it is
 not one.
-`StorageService::resolveStatus()` computes 80%/95% threshold status for UI display (warning/full
-badges) — see §13 for whether this triggers alerts (it doesn't, currently).
+`StorageService::resolveStatus()` computes 80%/95%/100% threshold status for UI display (warning/full
+badges) **and** fires in-app notifications on threshold crossing via `checkThresholds()`.
 Implemented Features Checklist
 [x] R2 config, `R2PathBuilder` path conventions
 [x] SHA-256 dedup
@@ -865,8 +873,8 @@ Infrastructure & DevOps — cache keys in §2
 Storage & Documents — `admin:storage:stats`, `ReconcileStorageUsage` invalidation
 ---
 12. Admin — Therapists, Billing, Settings & Logs
-Status: 🔶 Mostly Complete — Therapist management and Settings/Logs are functional;
-Billing/Subscriptions is partial (plans CRUD works, the Billing page itself is a placeholder).
+Status: 🔶 Mostly Complete — Therapist management, subscription plans, quota limits, and Settings/Logs are functional;
+Billing page remains a placeholder; payment-management UI not built.
 Roles: Admin
 Domain path(s): `app/Domains/Therapists/Models/TherapistProfile.php`,
 `app/Domains/Subscriptions/Models/{SubscriptionPlan,Subscription,Payment}.php`,
@@ -876,8 +884,10 @@ Purpose
 The remaining PRD §3 admin areas: therapist account lifecycle, subscription/billing, global
 settings, and system/audit logs.
 Data Model
-`therapist_profiles` — license, type/discipline, subscription, storage quota, status.
-`subscription_plans`/`subscriptions`/`payments` — `Payment` fillable: `subscription_id, amount, currency, payment_provider, transaction_id, status, paid_at, failed_at, invoice_number, provider_response, notes`; casts as documented in DB Reference.
+`therapist_profiles` — license, type/discipline, `subscription_ends_at`, `max_patients`, `max_storage` (MB; replaces legacy `storage_quota_mb`), `storage_used_bytes`, `currency`, `lbp_rate`.
+`quota_limits` — per-therapist supplemental limits (`therapist_id` → `users.id`, `number`, `type`, `note`); managed on Therapist Details via `TherapistQuotaLimitsTable`.
+`add_validity_days` — admin-granted subscription extension days (`therapist_id`, `days`, `notes`).
+`subscription_plans`/`subscriptions`/`payments` — plans include billing-period flags (`has_1_month` … `has_12_month`) and `max_patients`/`max_storage_mb`; `discount_subscription_plans` for promotional pricing. `Subscription` stores `duration`, `plan_json`, `discount_json`, `total_price` (status/end-date columns removed Jun 21). Active window lives on `therapist_profiles.subscription_ends_at`. `Payment` fillable unchanged — see DB Reference.
 `admin_settings` — singleton, `id=1`.
 `audit_logs`/`system_errors` — append-only.
 Architecture / UI / Entry Points
@@ -885,8 +895,9 @@ Therapist Management — ✅ exists.
 `app/Filament/Admin/Pages/Therapist/Therapists.php` → `/admin-dashboard/therapist/therapists`.
 Creation fields: email, optional password + confirm, first/middle/last name, phone, DOB, type (discipline),
 `license_nb`, `clinic_address`, `plan_id`, `duration_months`. Status toggle is a separate
-action. Storage quota is not on the create form — it derives from the subscription plan,
-and is editable on the `TherapistDetails` page. **Onboarding WhatsApp (Jun 25):** blank password →
+action. Storage/patient caps derive from the assigned subscription plan (`max_storage`,
+`max_patients` on profile); supplemental rows via **Quota Limits** table on Therapist Details.
+**Onboarding WhatsApp (Jun 25):** blank password →
 `TherapistAccountCreated` → activation template with `/activate/{token}`; password set →
 `SendLoginReadyMessageAction` → login-ready template with `/login`. Password changes after create:
 optional fields in the **Edit therapist** modal (`EditTherapist.blade.php`) — no WhatsApp.
@@ -910,7 +921,9 @@ Key Business Rules & Patterns
 Implemented Features Checklist
 [x] Therapist account creation/management UI
 [x] Welcome activation WhatsApp on therapist creation (`SendTherapistActivationMessageListener`)
-[x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`)
+[x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`) with billing-period flags + discounts
+[x] Therapist quota limits UI (`TherapistQuotaLimitsTable` on Therapist Details)
+[x] Subscription assignment + `subscription_ends_at` on profile (`TherapistSubscriptionAssignmentService`)
 [ ] Billing page — currently static placeholder
 [x] System Settings UI (10 editable fields)
 [ ] `brand_logo_url` — schema-only, not in Settings UI
@@ -928,24 +941,26 @@ Security & Access Control — `AuditLog`/`SystemError` browsing
 Patient Management — `therapist_id` scoping anchor created here
 ---
 13. Background Jobs & Automation
-Status: 🔶 Partial — the two implemented automations work as designed; PRD §6's
-notification-style automations (reminders, expiry/inactivity/storage alerts) are not wired to
-actual notifications yet, though some have UI-level threshold display.
+Status: 🔶 Partial — core scheduled jobs and in-app system notifications are wired; email/SMS
+delivery for most PRD §6 alerts is not implemented.
 Roles: N/A (system-level)
 Domain path(s): `app/Domains/Appointments/Jobs/CloseAppointmentAtEndTimeJob.php`,
-`app/Domains/Storage/...Commands/ReconcileStorageUsage.php`
+`app/Domains/Storage/Commands/ReconcileStorageUsage.php`,
+`app/Console/Commands/CheckSubscriptionExpiryCommand.php`,
+`app/Domains/Notifications/` (in-app delivery),
+`app/Domains/PatientPortal/Jobs/AutoDeclineStalePendingReportsAccessJob.php`
 Purpose
 One place to see every scheduled/queued automation in the system and its status.
 Automation Table
 Automation	Implemented	Scheduled	Notes
 Appointment Reminder (24h before)	❌	—	PRD §6, Phase 2 (requires patient accounts)
-No-show Detection	N/A by design	—	Manual only, confirmed; `CloseAppointmentAtEndTimeJob` only ever sets `Completed`
-Subscription Expiry Warning (7d/1d)	❌	—	`expiry_reminders` setting exists in `AdminSetting` (§12) but no job/email confirmed to act on it
-Storage Alert (80%/95% usage)	🔶	—	`StorageService::resolveStatus()` computes thresholds for UI badges only (admin storage page, therapist settings); `ReconcileStorageUsage` recalculates bytes and clears cache but does not send any alert email/notification
+No-show Detection	N/A by design	—	Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time
+Subscription Expiry Warning (7d/1d/past-due)	✅ in-app	`theralink:check-subscription-expiry` daily 08:00	Respects `AdminSetting.expiry_reminders`; routes to therapist + admin via `NotificationService` — no email
+Storage Alert (80%/95%/100%)	✅ in-app	On upload + reconcile	`StorageService::checkThresholds()` → `StorageThresholdReached` events; 80% therapist-only, 95%/full therapist + admin
 Patient Inactivity Alert	❌	—	No evidence found
 Session Report Generation (weekly)	❌	—	No evidence found
 `CloseAppointmentAtEndTimeJob`	✅	Per-appointment dispatch	`$tries=1` intentional, no retry — by design (§6)
-`ReconcileStorageUsage`	✅	Scheduled command	Recalculates storage usage, clears cache; no alerting
+`ReconcileStorageUsage`	✅	`theralink:reconcile-storage` daily 02:00	Recalculates storage usage, clears cache; triggers threshold notifications
 `AutoDeclineStalePendingReportsAccessJob`	✅	Every 30 min (`routes/console.php`)	Flips `pending` reports-access rows older than 24 h to `declined` (§15)
 Key Business Rules & Patterns
 Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`): one
@@ -955,18 +970,20 @@ but currently have no job/notification implementation behind them — they're co
 a feature that isn't built yet.
 Implemented Features Checklist
 [x] `CloseAppointmentAtEndTimeJob` (per-appointment, intentional no-retry)
-[x] `ReconcileStorageUsage` (scheduled, recalculates usage)
+[x] `ReconcileStorageUsage` (scheduled, recalculates usage + threshold notifications)
+[x] `CheckSubscriptionExpiryCommand` (daily, in-app expiry alerts)
 [x] `AutoDeclineStalePendingReportsAccessJob` (every 30 min, patient portal reports-access)
-[x] Storage 80%/95% UI threshold display (badges, not alerts)
-[ ] Everything else in the table above
+[x] In-app notification inbox — Admin, Physio, Patient panels (`BaseNotificationsPage`)
+[x] Storage 80%/95%/100% in-app alerts (`StorageService::checkThresholds()`)
+[x] Subscription expiry 7d/1d/past-due in-app alerts
+[ ] Email/SMS delivery for system alerts
+[ ] Patient inactivity alert
+[ ] Weekly session report generation
 Known Issues / Tech Debt
-Storage Alert is UI-only — no email/notification on 80%/95% crossing (Appendix C, low
-priority — feature gap, not a bug)
-`AdminSetting.payment_reminder`/`expiry_reminders` are unused settings (orphaned config for an
-unbuilt feature)
+Email/SMS for system alerts not wired — in-app only (feature gap, not a bug).
+`AdminSetting.payment_reminder` is unused (orphaned config).
 Queued exports — `ExportPatientRecordAction`/`ExportCaseReportAction` confirmed still
-synchronous (`streamDownload()`). The previously-noted plan (PDF exports → R2 uploads/deletes →
-audit logging → future reminders/alerts) has not been executed.
+synchronous (`streamDownload()`).
 Tests
 None specific beyond Appointments job tests (within Appendix B totals).
 Related Flows
@@ -993,13 +1010,13 @@ Income Statement — moved to §10 (✅ Complete). Do not track here.
 Therapist Billing (own subscription view) — PRD §4.10. ❌ Not started. The admin-side
 `Billing` page is also a placeholder (§12); nothing confirmed for the therapist's own
 subscription view.
-Notifications (in-app) — PRD §4.11/§3.8. 🔶 Partial. `Notification`/`Reminder` models
-exist, and the Therapist Dashboard (§3) links to a Notifications page from its quick-access
-buttons — but the functional completeness of that page is unconfirmed (Appendix C #6).
-Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` exists and
-is confirmed to include the storage widget section (§8). Whether it also covers Account
-settings, Scheduling Preferences, and Notification Preferences from PRD §4.12 is
-unconfirmed (Appendix C #5).
+Notifications (in-app) — PRD §4.11/§3.8. ✅ Implemented (Jun 25). Shared
+`BaseNotificationsPage` at `/admin-dashboard/notifications`, `/physio-dashboard/notifications`,
+`/patient-dashboard/notifications`. System alerts (storage, subscription expiry, account status)
+delivered in-app via `NotificationService`. 12 tests in `NotificationsPageTest`. Email/SMS not wired.
+Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` covers Account
+(profile + password), Finance prefs (currency + `lbp_rate`), and storage widget (§8). Scheduling
+Preferences and Notification Preferences (PRD §4.12.4–4.12.5) not built.
 - **Patient Portal — Phase 1 (limited, read-only).** ✅ Implemented (Jun 19–22, 2026).
 Moved to §15. Scope: WhatsApp activation, My Files drill-down, reports-access consent,
 on-demand case + session PDF reports, password change — no booking, no payment. Full file-flow reference:
@@ -1009,9 +1026,9 @@ payment, messaging, and complete Option B isolation remain deferred. `guardian_p
 Phase 1 portal UI are implemented — see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
 Implemented Features Checklist
 [🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
-[ ] Therapist Billing view
-[🔶] Notifications — page linked, functional status unknown
-[🔶] Settings — page exists with storage section; other §4.12 sections unconfirmed
+[ ] Therapist Billing view (placeholder page exists)
+[x] Notifications — in-app inbox + system alerts (see §13)
+[🔶] Settings — account + currency/lbp_rate + storage; scheduling/notification prefs not built
 [x] Patient Portal — Phase 1 limited account + on-demand PDF reports (see §15)
 [ ] Patient Portal — Phase 2 full account (not started, as expected)
 Related Flows
@@ -1163,7 +1180,7 @@ Tests
 `PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
 `PatientDashboardTest`, `PatientCaseReportDownloadTest`, `PatientReportViewTest`,
 `PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`.
-Full-suite baseline (Jun 22): **1331 passed, 5 failed** (8451 assertions; 5 pre-existing activation failures).
+Full-suite baseline (Jun 22): **1331 passed** (superseded). Current baseline (Jun 29): **1417 passed, 0 failed** (8706 assertions).
 Related Flows
 Patient Management (§4) — creation paths, guardian linking, case close → report flag
 Security & Access Control (§1) — phone normalization, `is_active` gate
@@ -1208,29 +1225,27 @@ Jun 16 follow-up	Income Statement — custom category rename/delete (Manage moda
 Jun 23 follow-up	WhatsApp activation channel — `SmsChannel`/`ISmsChannel` replaced by `WhatsAppChannel`/`IMessageChannel` (Twilio Content Template). Patient: `SendActivationMessageListener` → `SendPatientActivationMessageAction` → `NotificationDispatcher::sendActivationMessage()`. Therapist: `SendTherapistActivationMessageListener` on `TherapistAccountCreated`. Test rename: `PatientCreationActivationMessageTest`. See `TheraLink-Patient-Account-and-Portal-Architecture.md` §15 / §20.1.
 Jun 20 follow-up	Portal activation hardening — token WhatsApp flow, auto-send on create restored, physio 3-dot resend, claimed-account guard, rate limit tightened to 1/hour (target-user key), resend UX (inline + toast), activation card BEM/CSS styling, DDD refactor (`AccountActivationService`). Full suite: **1316 passed, 0 failed** (8365 assertions). See §15 and Architecture doc Part II §15 / §20.1.
 Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, activation messaging, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20 and `TheraLink-Project-Flows.md` §15.
+Jun 25 follow-up	In-app notifications — shared inbox (`BaseNotificationsPage`), system alert routing (`NotificationService`), storage threshold + subscription expiry commands; `notifications` table columns (`user_id`, `body`, `read_at`, `severity`). 12 `NotificationsPageTest` tests passing.
+Jun 29 follow-up	LogBull Docker service + optional slow-query/failed-job logging; therapist `quota_limits` + `add_validity_days`; subscription restructure (`subscription_ends_at`, plan billing-period flags, discounts); `max_storage`/`max_patients` replace `storage_quota_mb`; `lbp_rate` on Settings. Full suite: **1417 passed, 0 failed** (8706 assertions).
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
 ---
 Appendix C — Remaining Open Items
-Down from 8 to 4 after the Jun 14 follow-up. The former #1-#4 items are resolved; the remaining
-items are verification/confirmation items.
-⚪ Confirm Therapist Settings page scope (§14). Beyond the confirmed storage section, does
-`app/Filament/Physio/Pages/Settings.php` cover Account / Scheduling Preferences / Notification
-Preferences (PRD §4.12)?
-⚪ Confirm Notifications page functional status (§3/§14). Linked from the Therapist
-Dashboard's quick-access buttons — is it a working notifications list, or a stub?
+Down from 8 to 2 after Jun 29 follow-up.
 ⚪ Confirm Templates field-builder UI exposure (§14). `TemplateService::createCustomTemplate()`
 supports field-based templates at the domain level — is this reachable from any
 therapist-facing UI, or only the admin metadata-only page?
 ⚪ `DecryptsRouteIds` trait usage (§1). Low priority — confirm whether it's actually used
 anywhere or is dead code.
 Resolved and removed from this checklist:
+Therapist Settings page scope — Account + currency/`lbp_rate` + storage confirmed (§4.12); scheduling/notification prefs remain open in §14.
+Notifications page functional status — ✅ in-app inbox + system alerts confirmed (`NotificationsPageTest` 12/12).
 `Patient::injuries()` therapist-scoping gap — fixed with therapist-scoped relationship and
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline — current baseline is 994 passed, 0 failed.
+Full-suite baseline — current baseline is **1417 passed, 0 failed** (Jun 29, 2026).
 AppointmentsPageTest drift — resolved (removed stale `$newCaseId` / case-picker tests; modal
 assertions updated).
 Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule

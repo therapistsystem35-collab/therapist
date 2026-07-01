@@ -10,18 +10,22 @@ use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\DTO\RecordFileUsageData;
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 final class UploadPatientDocumentFileAction
 {
     public function __construct(
         private readonly IStorageService $storageService,
         private readonly UploadPatientDocumentAction $uploadPatientDocumentAction,
+        private readonly IFileUsageRepository $fileUsageRepository,
     ) {}
 
     public function execute(
@@ -91,6 +95,18 @@ final class UploadPatientDocumentFileAction
             ),
         );
 
+        $this->fileUsageRepository->record(
+            new RecordFileUsageData(
+                userId: (int) $patient->user_id,
+                uploadedBy: $uploadedBy,
+                sourceType: 'patient_document',
+                sourceId: (int) $document->id,
+                fileName: $fileName,
+                fileSize: $fileSize,
+                filePath: $storagePath,
+            ),
+        );
+
         if (! $isDuplicate) {
             DB::table('therapist_profiles')
                 ->where('id', $therapistProfileId)
@@ -105,6 +121,13 @@ final class UploadPatientDocumentFileAction
                 $previousPercent,
             );
         }
+
+        Log::info('Storage: patient document uploaded', [
+            'patient_id' => $patientId,
+            'therapist_id' => $therapistProfileId,
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
+        ]);
 
         return $document;
     }

@@ -1078,6 +1078,25 @@
     max-width: none;
 }
 
+.therapist-details__quota-table .therapist-details__col-vtype {
+    width: 16%;
+    min-width: 7rem;
+}
+
+.therapist-details__quota-table .therapist-details__col-vdays {
+    width: 14%;
+    min-width: 6rem;
+}
+
+.therapist-details__quota-table .therapist-details__col-vnotes {
+    width: 46%;
+}
+
+.therapist-details__quota-table .therapist-details__col-vcreated {
+    width: 24%;
+    min-width: 8.75rem;
+}
+
 .therapist-details__validity-table .plan-details-page__cell-text,
 .therapist-details__validity-table .plan-details-page__cell-datetime {
     display: inline-block;

@@ -123,7 +123,7 @@ describe('Unified activation lifecycle', function (): void {
         $this->from(route('password.request'))
             ->post(route('password.email'), ['input' => $therapist->phone])
             ->assertRedirect(route('password.request'))
-            ->assertSessionHas('status')
+            ->assertSessionMissing('status')
             ->assertSessionMissing('password_reset_user_id');
 
         expect($therapist->fresh()->otp_code)->toBeNull();

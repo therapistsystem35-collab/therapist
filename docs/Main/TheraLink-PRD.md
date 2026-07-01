@@ -2,7 +2,7 @@
 
 > **Version 1.0 · Phase 1: Physiotherapy Module · May 2025 · Confidential**
 >
-> Stack: Laravel 12 · PHP 8.4 · PostgreSQL · Livewire 3 · Filament 3 · Tailwind CSS
+> Stack: Laravel 12 · PHP 8.2+ · PostgreSQL · Livewire 3 · Filament 4 · Tailwind CSS v4
 
 ---
 
@@ -122,7 +122,7 @@ Admins manage the full lifecycle of therapist accounts.
 | License Number | Verified before account creation |
 | Subscription Plan | Basic or AI Plan |
 | Subscription Duration | Date range with automatic expiry handling |
-| Storage Quota | Max upload storage allocated (e.g. 5 GB) |
+| Storage Quota | Max upload storage in MB (`max_storage` on profile; plan-derived or admin override) |
 | Status | Active / Suspended / Expired |
 
 Key capabilities:
@@ -197,9 +197,9 @@ Logs are immutable and cannot be deleted by any user, including the admin.
 - **Welcome onboarding message** sent automatically via WhatsApp when a new therapist account is created:
   - **Token path** (password blank): `TherapistAccountCreated` → `SendTherapistActivationMessageListener` → Twilio activation template with `/activate/{token}` link.
   - **Admin-password path** (password set on create): `SendLoginReadyMessageAction` → Twilio login-ready template with `{APP_URL}/login` — no activation token.
-- Subscription expiry warning emails (e.g. 7 days before expiry) — planned, not wired.
-- Storage limit warning alerts sent to therapist — planned, not wired.
-- Account suspension or reactivation notifications — planned, not wired.
+- Subscription expiry **in-app** notifications (7-day, 1-day, past-due) — ✅ wired via `theralink:check-subscription-expiry` (daily 08:00); respects `AdminSetting.expiry_reminders`. Email/SMS not wired.
+- Storage threshold **in-app** alerts (80% / 95% / full) — ✅ wired on upload/reconcile via `StorageService::checkThresholds()` → `NotificationService`. Email not wired.
+- Account suspension or reactivation **in-app** notifications — ✅ wired; email not wired.
 
 ### 3.9 System Settings
 
@@ -457,29 +457,36 @@ Manage the therapist's own TheraLink subscription:
 
 ### 4.11 Notifications
 
-- New appointment booked or cancelled (Phase 2: by patient).
-- Appointment reminder (day before).
-- Subscription expiry warning (7 days and 1 day before).
-- Storage limit warning (80% and 95% usage).
-- Patient inactivity alert (no session in X days, configurable).
+**Implementation status (Jun 2026):** ✅ In-app notification inbox at `/physio-dashboard/notifications` (shared `BaseNotificationsPage` with Admin and Patient panels). System alerts for storage thresholds, subscription expiry, and account status are delivered in-app — not email/SMS.
+
+- New appointment booked or cancelled (Phase 2: by patient) — ⏳ not started.
+- Appointment reminder (day before) — ⏳ Phase 2.
+- Subscription expiry warning (7 days and 1 day before) — ✅ in-app (`subscription_expiry_7d`, `subscription_expiry_1d`).
+- Storage limit warning (80% and 95% usage) — ✅ in-app (`storage_80`, `storage_95`, `storage_full`).
+- Patient inactivity alert (no session in X days, configurable) — ⏳ not started.
 
 ### 4.12 Settings
 
-#### 4.12.1 Account Settings
-- Update profile photo, name, email.
-- Change password.
-- Two-factor authentication toggle.
+**Implementation status (Jun 2026):** 🔶 Partial at `/physio-dashboard/settings` — Account + Finance prefs + storage widget wired; scheduling and notification preference toggles not built.
 
-#### 4.12.2 Scheduling Preferences
-- Default session duration (e.g. 45 minutes).
-- Working hours per day (start time, end time).
-- Working days of the week.
-- Break time blocks (e.g. lunch 1:00–2:00 PM).
-- Buffer time between appointments.
+#### 4.12.1 Account Settings — ✅ implemented
+- Update profile (first/middle/last name, email, phone, gender) via `UpdateAuthenticatedUserProfileAction`.
+- Change password via `UpdateAuthenticatedUserPasswordAction` (rate-limited).
+- Profile photo — ⏳ not implemented.
+- Two-factor authentication toggle — ⏳ not implemented.
 
-#### 4.12.3 Notification Preferences
-- Toggle email notifications on/off per event type.
-- Set patient inactivity alert threshold (days).
+#### 4.12.2 Finance Preferences — ✅ implemented
+- Display currency (`therapist_profiles.currency`) — saved on Settings.
+- LBP exchange rate (`therapist_profiles.lbp_rate`, default 90,000) — used by Income Statement dual-currency display.
+
+#### 4.12.3 Storage — ✅ implemented
+- Storage usage widget with warning/full badges (shared with §3.6 / §8).
+
+#### 4.12.4 Scheduling Preferences — ⏳ not started
+- Default session duration, working hours/days, break blocks, buffer time.
+
+#### 4.12.5 Notification Preferences — ⏳ not started
+- Per-event email toggles, patient inactivity alert threshold.
 
 ### 4.13 Patient Portal *(Phase 1 — read-only)*
 
@@ -543,14 +550,17 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 
 | Layer | Technology |
 |---|---|
-| Backend Framework | Laravel 12 (PHP 8.4) |
-| Frontend / UI | Livewire 3 + Filament 3 + Tailwind CSS |
-| Database | PostgreSQL |
+| Backend Framework | Laravel 12 (PHP 8.2+) |
+| Frontend / UI | Livewire 3 + Filament 4 + Tailwind CSS v4 |
+| Database | PostgreSQL 16 |
 | Build Tooling | Vite |
-| Storage | Local filesystem / S3-compatible (per therapist quota) |
+| Object Storage | Cloudflare R2 (S3-compatible; per-therapist quota via `max_storage`) |
+| Cache / Queue / Sessions | Redis (`predis`) |
+| Observability | LogBull (`logbull/logbull`) — optional; slow-query + failed-job logging when `LOGBULL_PROJECT_ID` set |
 | Scheduling | Laravel Task Scheduler (cron-based automations) |
-| Email | Laravel Mail via SMTP |
-| Authentication | Laravel Sanctum + session-based auth |
+| Email | Laravel Mail via SMTP (most flows use in-app notifications in Phase 1) |
+| Authentication | Laravel Fortify + session-based auth |
+| Messaging | Twilio WhatsApp Content Templates (activation + login-ready onboarding) |
 
 ### 5.2 Domain Architecture
 
@@ -664,11 +674,13 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 | Automation | Trigger | Action |
 |---|---|---|
 | Appointment Reminder | 24 hours before appointment | Send email/WhatsApp to patient (Phase 2) |
-| No-show Detection | 1 hour after appointment time (if not marked complete) | Auto-set status to "No-show" |
-| Subscription Expiry Warning | 7 days and 1 day before expiry | Email therapist and admin |
-| Storage Alert | Usage exceeds 80% and 95% | Email therapist and admin |
-| Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | Email therapist with patient list |
-| Session Report Generation | End of week (configurable) | Generate weekly summary for therapist *(therapist analytics — not patient portal PDFs)* |
+| No-show Detection | N/A by design | Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time |
+| Subscription Expiry Warning | 7 days, 1 day, and past-due | ✅ In-app notifications to therapist + admin (`theralink:check-subscription-expiry`, daily 08:00) |
+| Storage Alert | Usage crosses 80%, 95%, or 100% | ✅ In-app notifications on upload/reconcile (`StorageService::checkThresholds()`) |
+| Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | ⏳ Not wired |
+| Session Report Generation | End of week (configurable) | ⏳ Not wired *(distinct from patient portal on-demand PDFs)* |
+| Reports-access auto-decline | Every 30 min | ✅ `AutoDeclineStalePendingReportsAccessJob` |
+| Storage reconcile | Daily 02:00 | ✅ `theralink:reconcile-storage` |
 
 ---
 
@@ -700,19 +712,24 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 
 ### Current Task Status
 
+> Full-suite baseline (Jun 29, 2026): **1417 passed, 0 failed** (8706 assertions). See `TheraLink-Project-Flows.md` Appendix B.
+
 | Task | Description | Status |
 |---|---|---|
-| Task 1 | User model first/middle/last name refactor | ✅ Done |
-| Task 1b | Patient creation flow (modal + profile) | ✅ Done |
-| Task 1c | Cases module (Injury model) | ✅ Done |
-| Task 2 | Referral & Diagnosis + Note edit/save | ✅ Done |
-| Task 3 | Medication CRUD table | ✅ Done |
-| Task 4 | Cases folder → Cases table view | 🔲 Next |
-| Task 5 | Case detail page: Sessions | 🔲 Pending |
-| Task 6 | Session creation inside a case | 🔲 Pending |
-| Task 7 | Medical History folder | 🔲 Pending |
-| Task 8 | Template Forms (custom clinical forms) | 🔲 Future |
-| Task 9 | Patient limited portal — My Files, consent, case + session PDF reports (Phase 1) | ✅ Implemented (Jun 19–22); WhatsApp activation Jun 23 — see Architecture doc |
+| Patient management (profile, medications, dedup) | Core record-keeping | ✅ Done |
+| Cases & sessions | Case detail, sessions, assessments, exports | ✅ Done |
+| Appointments | Calendar (month/week/day), guest booking | ✅ Done |
+| Analytics + Income Statement | Period filters, exports, category management | ✅ Done |
+| Storage & documents | R2 uploads, quota enforcement, admin overview | ✅ Done |
+| Patient portal (Phase 1) | My Files, consent, on-demand PDFs, activation | ✅ Done |
+| In-app notifications | Shared inbox + system alerts (storage, subscription) | ✅ Done (Jun 25) |
+| Admin subscription plans | Plan CRUD, billing-period flags, discounts | ✅ Done |
+| Therapist quota limits | `quota_limits` table + admin UI on Therapist Details | ✅ Done |
+| Template Forms (custom clinical forms) | Domain models exist; field-builder UI unconfirmed | 🔶 Partial |
+| Therapist Billing page (own subscription view) | `/physio-dashboard/billing` | ⏳ Placeholder |
+| Admin Billing page | `/admin-dashboard/billing` | ⏳ Placeholder |
+| Scheduling preferences (Settings §4.12.4) | Working hours, default duration | ⏳ Not started |
+| Patient inactivity alerts | Configurable email/notification | ⏳ Not started |
 
 ---
 

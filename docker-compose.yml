@@ -23,11 +23,15 @@ services:
       CACHE_STORE: "${CACHE_STORE:-redis}"
       SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
+      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
+      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_started
+      logbull:
+        condition: service_healthy
     networks:
       - therapist
 
@@ -91,12 +95,16 @@ services:
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
+      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
+      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
     command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_started
+      logbull:
+        condition: service_healthy
       app:
         condition: service_started
     networks:
@@ -129,6 +137,22 @@ services:
       - assets
     networks:
       - therapist
+
+  logbull:
+    image: logbull/logbull:latest
+    container_name: theralink_logbull
+    ports:
+      - "4005:4005"
+    volumes:
+      - ./logbull-data:/logbull-data
+    restart: unless-stopped
+    networks:
+      - therapist
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4005/api/v1/system/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 networks:
   therapist:

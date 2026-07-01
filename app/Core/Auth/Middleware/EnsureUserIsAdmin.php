@@ -6,6 +6,7 @@ namespace App\Core\Auth\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
@@ -18,6 +19,12 @@ class EnsureUserIsAdmin
         $user = $request->user();
 
         if (! $user || ! $user->isAdmin()) {
+            Log::warning('Auth: unauthorized access attempt', [
+                'user_id' => auth()->id(),
+                'url' => $request->fullUrl(),
+                'middleware' => class_basename(static::class),
+            ]);
+
             abort(403, 'Access denied. Admin role required.');
         }
 

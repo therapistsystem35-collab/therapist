@@ -28,6 +28,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class TherapistService implements ITherapistService
@@ -134,6 +135,14 @@ class TherapistService implements ITherapistService
             TherapistAccountCreated::dispatch($profile->user);
         }
 
+        $profile->load('user');
+
+        Log::info('Therapist: account created', [
+            'therapist_user_id' => (int) $profile->user_id,
+            'email' => $profile->user->email,
+            'created_by' => auth()->id(),
+        ]);
+
         return $profile;
     }
 
@@ -239,6 +248,18 @@ class TherapistService implements ITherapistService
 
         $profile->user->update(['is_active' => $isActive]);
 
+        if ($isActive) {
+            Log::info('Therapist: account reactivated', [
+                'therapist_user_id' => (int) $profile->user_id,
+                'reactivated_by' => auth()->id(),
+            ]);
+        } else {
+            Log::info('Therapist: account deactivated', [
+                'therapist_user_id' => (int) $profile->user_id,
+                'deactivated_by' => auth()->id(),
+            ]);
+        }
+
         $this->auditLogService->log(
             $isActive ? 'therapist.reactivated' : 'therapist.suspended',
             $profile,
@@ -271,9 +292,15 @@ class TherapistService implements ITherapistService
     public function deleteTherapist(int $therapistId): void
     {
         $profile = $this->therapistRepository->findById($therapistId);
+        $userId = (int) $profile->user_id;
 
         // cascadeOnDelete on user_id handles profile deletion
         $profile->user->delete();
+
+        Log::info('Therapist: account deleted', [
+            'therapist_user_id' => $userId,
+            'deleted_by' => auth()->id(),
+        ]);
 
         $this->forgetStatsCache();
     }
