@@ -2,6 +2,7 @@
 
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Controllers\Auth\ActivateAccountController;
+use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +39,7 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password'.'.'.'reset');
 
-    Route::post('/reset-password', [NewPasswordController::class, 'store'])
+    Route::post('/reset-password', [ResetPasswordController::class, 'store'])
         ->name('password'.'.'.'update');
 });
 

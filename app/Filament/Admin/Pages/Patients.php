@@ -18,6 +18,7 @@ use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Support\UserCredentialGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -401,7 +402,7 @@ class Patients extends Page
             }
 
             $this->validate(
-                $this->adminPatientCreationValidationRules(),
+                $this->adminPatientCreationValidationRules(linkingExistingUser: false),
                 $this->adminPatientCreationValidationMessages(),
             );
         }
@@ -440,7 +441,7 @@ class Patients extends Page
     public function createPatientDirectly(): void
     {
         $this->validate(
-            $this->adminPatientCreationValidationRules(),
+            $this->adminPatientCreationValidationRules(linkingExistingUser: false),
             $this->adminPatientCreationValidationMessages(),
         );
 
@@ -482,8 +483,14 @@ class Patients extends Page
     /**
      * @return array<string, list<\Illuminate\Contracts\Validation\ValidationRule|string>>
      */
-    private function adminPatientCreationValidationRules(): array
+    private function adminPatientCreationValidationRules(bool $linkingExistingUser = false): array
     {
+        $emailRules = ['nullable', 'email', 'max:255'];
+
+        if (! $linkingExistingUser) {
+            $emailRules[] = UserCredentialGuard::uniqueEmailRule();
+        }
+
         $rules = [
             'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'addForm_firstName' => ['required', 'string', 'max:100'],
@@ -491,7 +498,7 @@ class Patients extends Page
             'addForm_middleName' => ['nullable', 'string', 'max:100'],
             'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
-            'addForm_email' => ['nullable', 'email', 'max:255'],
+            'addForm_email' => $emailRules,
             'addForm_password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ];
 
@@ -548,6 +555,7 @@ class Patients extends Page
             'addForm_dob.before' => 'Date of birth must be in the past.',
             'addForm_gender.required' => 'Gender is required.',
             'addForm_gender.in' => 'Gender must be either Male or Female.',
+            'addForm_email.unique' => 'This email address is already registered.',
             'addForm_guardianFirstName.required' => 'Guardian first name is required.',
             'addForm_guardianLastName.required' => 'Guardian last name is required.',
             'addForm_guardianPhone.required' => 'Guardian phone is required.',

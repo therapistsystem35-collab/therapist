@@ -392,6 +392,10 @@ class PatientRepository implements IPatientRepository
         $phone = $phone !== '' ? $phone : null;
         $attributes['phone'] = $phone;
 
+        $email = trim((string) ($attributes['email'] ?? ''));
+        $email = $email !== '' ? $email : null;
+        $attributes['email'] = $email;
+
         $existing = $phone !== null
             ? User::query()->where('phone', $phone)->first()
             : null;
@@ -402,6 +406,10 @@ class PatientRepository implements IPatientRepository
 
         if ($phone !== null && UserCredentialGuard::phoneIsReserved($phone)) {
             throw new \RuntimeException('This phone number is already registered.');
+        }
+
+        if ($email !== null && UserCredentialGuard::emailIsReserved($email)) {
+            throw new \RuntimeException('This email address is already registered.');
         }
 
         $attributes['password'] = Hash::make((string) $attributes['password']);

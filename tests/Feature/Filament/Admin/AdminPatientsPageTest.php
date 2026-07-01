@@ -227,6 +227,40 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->assertSet('addForm_guardianPhone', '')
             ->assertSet('addForm_guardianRelationship', '');
     });
+
+    it('rejects a duplicate email when creating a new patient directly', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapistUser = User::factory()->therapist()->create();
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+        User::factory()->patient()->create([
+            'email' => 'taken@example.com',
+            'phone' => '+96170111001',
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170999111')
+            ->set('addForm_email', 'taken@example.com')
+            ->set('addForm_firstName', 'Duplicate')
+            ->set('addForm_lastName', 'Email')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('selectAddTherapist', (int) $therapistProfile->id, 'Therapist')
+            ->call('createPatientDirectly')
+            ->assertHasErrors(['addForm_email'])
+            ->assertNotDispatched('close-admin-add-patient-modal');
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Duplicate')
+                    ->where('last_name', 'Email'))
+                ->exists()
+        )->toBeFalse();
+    });
 });
 
 describe('admin confirmDelete — per-relationship unlink', function (): void {

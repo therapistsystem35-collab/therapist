@@ -6,6 +6,7 @@ namespace App\Domains\Therapists\Listeners;
 
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 
@@ -27,8 +28,21 @@ final class SendTherapistActivationMessageListener
 
         try {
             $this->sendMessageAction->execute($user);
-        } catch (MessageDeliveryException) {
-            // Swallow — delivery failure must never retry or block therapist creation.
+        } catch (MessageDeliveryException $exception) {
+            try {
+                SystemError::create([
+                    'message_stack_trace' => json_encode([
+                        'action' => 'therapist_activation_message',
+                        'user_id' => (int) $user->id,
+                        'error' => $exception->getMessage(),
+                    ], JSON_THROW_ON_ERROR)."\n".$exception->getTraceAsString(),
+                    'url' => request()?->fullUrl(),
+                    'user_id' => auth()->id(),
+                ]);
+            } catch (\Throwable) {
+                // Logging must never mask the original delivery failure.
+            }
+
             return;
         }
 

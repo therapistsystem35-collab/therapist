@@ -1,9 +1,50 @@
 <?php
 
+use App\Core\Auth\Models\Session;
+use App\Core\Auth\Services\PasswordRecoveryService;
+use App\Core\Auth\Support\PasswordResetSubmitGuard;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+
+/**
+ * @return array{token: string, email: string}
+ */
+function passwordResetCredentialsFor(User $user): array
+{
+    Notification::fake();
+
+    test()->post(route('password'.'.'.'email'), ['input' => $user->email])
+        ->assertRedirect(route('password.otp.show'));
+
+    $token = '';
+
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use (&$token): bool {
+        $verifyResponse = test()->post(route('password.otp.verify'), ['otp' => $notification->otp]);
+        $verifyResponse->assertRedirect();
+
+        preg_match('#/reset-password/([^?]+)#', (string) $verifyResponse->headers->get('Location'), $matches);
+        $token = $matches[1] ?? '';
+
+        return true;
+    });
+
+    return [
+        'token' => $token,
+        'email' => (string) $user->email,
+    ];
+}
+
+function clearPasswordResetSubmitRateLimit(string $email, string $ip = '127.0.0.1'): void
+{
+    RateLimiter::clear(PasswordResetSubmitGuard::key($email, $ip));
+}
 
 test('reset password link screen can be rendered', function () {
     $response = $this->get(route('password'.'.'.'request'));
@@ -76,7 +117,7 @@ test('password can be reset with valid token', function () {
     });
 });
 
-test('phone recovery shows a friendly error when WhatsApp delivery fails', function () {
+test('phone recovery shows a neutral error when WhatsApp delivery fails', function () {
     $user = User::factory()->patient()->create([
         'phone' => '+96181995013',
         'email' => null,
@@ -86,17 +127,54 @@ test('phone recovery shows a friendly error when WhatsApp delivery fails', funct
     $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
         ->shouldReceive('send')
         ->once()
-        ->andThrow(new \App\Domains\Automation\Exceptions\MessageDeliveryException('WhatsApp delivery failed: rate limit'));
+        ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: rate limit'));
 
     $response = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), ['input' => $user->phone]);
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionHasErrors(['input'])
+        ->assertSessionHasErrors([
+            'input' => PasswordRecoveryService::WHATSAPP_DELIVERY_FAILURE_MESSAGE,
+        ])
         ->assertSessionMissing('password_reset_user_id');
 
     expect($user->fresh()->otp_code)->toBeNull();
+
+    expect(
+        AuditLog::query()
+            ->where('action', 'password_recovery.whatsapp_delivery_failed')
+            ->where('entity_id', $user->id)
+            ->count()
+    )->toBe(1);
+});
+
+test('whatsapp delivery failure error is not shown for unknown phone numbers', function () {
+    $unknownPhoneResponse = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), ['input' => '+96178887777']);
+
+    $unknownPhoneResponse
+        ->assertSessionDoesntHaveErrors('input')
+        ->assertSessionMissing('status')
+        ->assertSessionMissing('password_reset_user_id');
+
+    $user = User::factory()->patient()->create([
+        'phone' => '+96181995014',
+        'email' => null,
+        'account_claimed_at' => now(),
+    ]);
+
+    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+        ->shouldReceive('send')
+        ->once()
+        ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: rate limit'));
+
+    $deliveryFailureResponse = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), ['input' => $user->phone]);
+
+    $deliveryFailureResponse->assertSessionHasErrors([
+        'input' => PasswordRecoveryService::WHATSAPP_DELIVERY_FAILURE_MESSAGE,
+    ]);
 });
 
 test('unknown phone returns generic response without otp session', function () {
@@ -107,6 +185,79 @@ test('unknown phone returns generic response without otp session', function () {
         ->assertRedirect(route('password'.'.'.'request'))
         ->assertSessionMissing('status')
         ->assertSessionMissing('password_reset_user_id');
+});
+
+test('unknown email returns generic response without otp session', function () {
+    Notification::fake();
+
+    $response = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), ['input' => 'unknown.user@theralink.test']);
+
+    $response
+        ->assertRedirect(route('password'.'.'.'request'))
+        ->assertSessionMissing('status')
+        ->assertSessionMissing('error')
+        ->assertSessionMissing('password_reset_user_id');
+
+    Notification::assertNothingSent();
+});
+
+test('email recovery with no deliverable email on file matches unknown email response', function () {
+    Notification::fake();
+
+    $unknownResponse = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), ['input' => 'unknown.user@theralink.test']);
+
+    $whitespaceResponse = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), ['input' => '   ']);
+
+    expect($unknownResponse->status())->toBe($whitespaceResponse->status())
+        ->and($unknownResponse->headers->get('Location'))->toBe($whitespaceResponse->headers->get('Location'))
+        ->and($unknownResponse->getSession()->all())->toBe($whitespaceResponse->getSession()->all());
+
+    $unknownResponse
+        ->assertSessionMissing('status')
+        ->assertSessionMissing('error')
+        ->assertSessionMissing('password_reset_user_id');
+
+    Notification::assertNothingSent();
+});
+
+test('forgot password never surfaces account-existence-revealing no email linked message', function () {
+    Notification::fake();
+
+    foreach (['unknown.user@theralink.test', '   '] as $input) {
+        $response = $this->from(route('password'.'.'.'request'))
+            ->post(route('password'.'.'.'email'), ['input' => $input]);
+
+        $response
+            ->assertSessionMissing('error', "input {$input} leaked session error")
+            ->assertSessionMissing('status');
+    }
+
+    Notification::assertNothingSent();
+});
+
+test('email recovery with no deliverable email on file does not send whatsapp fallback', function () {
+    Notification::fake();
+
+    $user = User::factory()->patient()->create([
+        'email' => null,
+        'phone' => '+96171234090',
+        'account_claimed_at' => now(),
+    ]);
+
+    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+        ->shouldNotReceive('send');
+
+    $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), ['input' => 'unknown.user@theralink.test'])
+        ->assertRedirect(route('password'.'.'.'request'))
+        ->assertSessionMissing('status')
+        ->assertSessionMissing('password_reset_user_id');
+
+    Notification::assertNothingSent();
+    expect($user->fresh()->otp_code)->toBeNull();
 });
 
 test('verify otp without session redirects to forgot password', function () {
@@ -183,4 +334,250 @@ test('unactivated patient receives generic response without revealing activation
         ->assertSessionMissing('password_reset_user_id');
 
     expect($patient->fresh()->otp_code)->toBeNull();
+});
+
+test('password reset revokes other active sessions for the user', function () {
+    config(['session.driver' => 'database']);
+
+    Notification::fake();
+
+    $user = User::factory()->patient()->create([
+        'email' => 'session-reset@theralink.test',
+        'phone' => '+96171234999',
+        'password' => bcrypt('old-password'),
+        'account_claimed_at' => now(),
+        'is_active' => true,
+    ]);
+
+    $oldSessionId = Str::random(40);
+    $otherSessionId = Str::random(40);
+    $sessionCookieName = config('session.cookie');
+    $lastActivity = now()->timestamp;
+
+    foreach ([$oldSessionId, $otherSessionId] as $sessionId) {
+        DB::table('sessions')->insert([
+            'id' => $sessionId,
+            'user_id' => $user->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'TestBrowser/1.0',
+            'payload' => base64_encode(serialize([])),
+            'last_activity' => $lastActivity,
+        ]);
+    }
+
+    expect(Session::query()->where('user_id', $user->id)->count())->toBe(2);
+
+    $this->post(route('password'.'.'.'email'), ['input' => $user->email])
+        ->assertRedirect(route('password.otp.show'));
+
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user, $oldSessionId, $sessionCookieName, $otherSessionId) {
+        $verifyResponse = $this->post(route('password.otp.verify'), ['otp' => $notification->otp]);
+        $verifyResponse->assertRedirect();
+
+        preg_match('#/reset-password/([^?]+)#', (string) $verifyResponse->headers->get('Location'), $matches);
+        $token = $matches[1] ?? '';
+
+        $resetResponse = $this->post(route('password'.'.'.'update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ]);
+
+        $resetResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('login', absolute: false));
+
+        expect(Session::query()->where('user_id', $user->id)->count())->toBe(0)
+            ->and(Session::query()->where('id', $oldSessionId)->exists())->toBeFalse()
+            ->and(Session::query()->where('id', $otherSessionId)->exists())->toBeFalse()
+            ->and(
+                AuditLog::query()
+                    ->where('action', 'user.other_sessions_revoked_on_reset')
+                    ->where('entity_id', $user->id)
+                    ->count()
+            )->toBe(1);
+
+        $this->withUnencryptedCookie($sessionCookieName, $oldSessionId)
+            ->get('/patient-dashboard')
+            ->assertRedirect('/login');
+
+        return true;
+    });
+});
+
+test('password reset completes without mid-flow logout for the guest reset session', function () {
+    Notification::fake();
+
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
+
+    $this->post(route('password'.'.'.'email'), ['input' => $user->email])
+        ->assertRedirect(route('password.otp.show'));
+
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user) {
+        $verifyResponse = $this->post(route('password.otp.verify'), ['otp' => $notification->otp]);
+        $verifyResponse->assertRedirect();
+
+        preg_match('#/reset-password/([^?]+)#', (string) $verifyResponse->headers->get('Location'), $matches);
+
+        $this->get('/reset-password/'.($matches[1] ?? '').'?email='.urlencode((string) $user->email))
+            ->assertOk();
+
+        return true;
+    });
+});
+
+test('submit password reset is throttled after five attempts within fifteen minutes', function () {
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
+
+    $credentials = passwordResetCredentialsFor($user);
+    clearPasswordResetSubmitRateLimit($credentials['email']);
+
+    $payload = [
+        'token' => $credentials['token'],
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'different-password',
+    ];
+
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+            ->post(route('password'.'.'.'update'), $payload)
+            ->assertSessionHasErrors(['password']);
+    }
+
+    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+        ->post(route('password'.'.'.'update'), $payload)
+        ->assertSessionHasErrors([
+            'email' => PasswordResetSubmitGuard::RATE_LIMIT_MESSAGE,
+        ]);
+});
+
+test('legitimate user can recover from password confirmation typos within submit rate limit', function () {
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
+
+    $credentials = passwordResetCredentialsFor($user);
+    clearPasswordResetSubmitRateLimit($credentials['email']);
+
+    $mismatchPayload = [
+        'token' => $credentials['token'],
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'different-password',
+    ];
+
+    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+        ->post(route('password'.'.'.'update'), $mismatchPayload)
+        ->assertSessionHasErrors(['password']);
+
+    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+        ->post(route('password'.'.'.'update'), $mismatchPayload)
+        ->assertSessionHasErrors(['password']);
+
+    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+        ->post(route('password'.'.'.'update'), [
+            'token' => $credentials['token'],
+            'email' => $credentials['email'],
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login', absolute: false));
+});
+
+test('submit rate limit response is identical for valid and invalid tokens when bucket exhausted', function () {
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
+
+    $credentials = passwordResetCredentialsFor($user);
+    clearPasswordResetSubmitRateLimit($credentials['email']);
+
+    $validTokenPayload = [
+        'token' => $credentials['token'],
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'different-password',
+    ];
+
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->post(route('password'.'.'.'update'), $validTokenPayload);
+    }
+
+    $validTokenThrottled = $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
+        ->post(route('password'.'.'.'update'), $validTokenPayload);
+
+    $validTokenThrottled->assertSessionHasErrors([
+        'email' => PasswordResetSubmitGuard::RATE_LIMIT_MESSAGE,
+    ]);
+
+    clearPasswordResetSubmitRateLimit($credentials['email']);
+
+    $invalidTokenPayload = [
+        'token' => 'invalid-reset-token',
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'different-password',
+    ];
+
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->post(route('password'.'.'.'update'), $invalidTokenPayload);
+    }
+
+    $invalidTokenThrottled = $this->from(route('password'.'.'.'reset', ['token' => 'invalid-reset-token']))
+        ->post(route('password'.'.'.'update'), $invalidTokenPayload);
+
+    $invalidTokenThrottled->assertSessionHasErrors([
+        'email' => PasswordResetSubmitGuard::RATE_LIMIT_MESSAGE,
+    ]);
+
+    expect($validTokenThrottled->status())->toBe($invalidTokenThrottled->status())
+        ->and($validTokenThrottled->headers->get('Location'))->toBe($invalidTokenThrottled->headers->get('Location'));
+});
+
+test('successful password reset clears submit rate limit for a future reset request', function () {
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
+
+    $credentials = passwordResetCredentialsFor($user);
+    clearPasswordResetSubmitRateLimit($credentials['email']);
+
+    $mismatchPayload = [
+        'token' => $credentials['token'],
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'different-password',
+    ];
+
+    for ($attempt = 0; $attempt < 4; $attempt++) {
+        $this->post(route('password'.'.'.'update'), $mismatchPayload)
+            ->assertSessionHasErrors(['password']);
+    }
+
+    $this->post(route('password'.'.'.'update'), [
+        'token' => $credentials['token'],
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'new-secure-password',
+    ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login', absolute: false));
+
+    $nextCredentials = passwordResetCredentialsFor($user);
+
+    $this->post(route('password'.'.'.'update'), [
+        'token' => $nextCredentials['token'],
+        'email' => $nextCredentials['email'],
+        'password' => 'another-secure-password',
+        'password_confirmation' => 'another-secure-password',
+    ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login', absolute: false));
 });

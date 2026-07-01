@@ -213,27 +213,12 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(
             \Illuminate\Auth\Events\Logout::class,
             function (\Illuminate\Auth\Events\Logout $event): void {
-                if (! $event->user) {
+                if (! $event->user instanceof \App\Domains\Users\Models\User) {
                     return;
                 }
 
-                $userId = (int) $event->user->id;
-
-                // Get all session IDs for this user first
-                $sessionIds = \App\Core\Auth\Models\Session::where('user_id', $userId)
-                    ->pluck('id')
-                    ->toArray();
-
-                if (empty($sessionIds)) {
-                    return;
-                }
-
-                // Rule 2: set session_id = NULL in device_fingerprints
-                \App\Core\Auth\Models\DeviceFingerprint::whereIn('session_id', $sessionIds)
-                    ->update(['session_id' => null]);
-
-                // Rule 1: delete session rows for this user
-                \App\Core\Auth\Models\Session::where('user_id', $userId)->delete();
+                app(\App\Core\Auth\Actions\RevokeUserSessionsAction::class)
+                    ->execute($event->user);
             }
         );
 

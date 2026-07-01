@@ -538,6 +538,8 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 
 **First login:** `account_claimed_at` is stamped for all roles on first successful login. **`User::canRequestPasswordReset()`** gates forgot-password: therapists require `account_claimed_at`; patients also pass with a consumed activation token. **`is_temporary_password` column removed** (Jun 25) — see Architecture doc Part II §15.
 
+**Password recovery (Jul 1):** `/forgot-password` → OTP (WhatsApp or email) → `/verify-reset-otp` → `/reset-password/{token}`. Rate limits at each stage (OTP send 3/hour, OTP verify 5 attempts, submit 5/15min per email+IP). Responses are enumeration-safe for unknown/unactivated accounts; successful reset revokes all other sessions via `RevokeUserSessionsAction`. See Architecture doc Part II §15 / Part III §25.
+
 **Render actions:** `RenderPatientCaseReportAction`, `RenderPatientSessionReportAction` → Blade views under `resources/views/exports/patient-*-report.blade.php`.
 
 **Inline view authorization:** `PatientReportViewService` (registered GET routes in `PatientPanelProvider::authenticatedRoutes()`).

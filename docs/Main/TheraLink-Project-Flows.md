@@ -5,9 +5,11 @@ TheraLink — Project Flows Reference
 >
 > **Verification status:** this version incorporates a full verification pass against live code
 > (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
-> **1417 passed, 0 failed** (8706 assertions; Jun 29, 2026).
+> **1441 passed, 0 failed** (8849 assertions; Jul 1, 2026).
 >
-> Last full review: **Jun 29, 2026** — LogBull observability, in-app notifications inbox, subscription
+> Last full review: **Jul 1, 2026** — Password recovery hardening (Flow 1 audit): anti-enumeration
+> on forgot-password paths, submit rate limit on `POST /reset-password`, session revocation on
+> successful reset. Prior review (Jun 29, 2026): LogBull observability, in-app notifications inbox, subscription
 > expiry + storage threshold alerts, therapist quota limits (`quota_limits`), subscription plan
 > billing-period flags, `max_storage`/`max_patients` on profiles, `lbp_rate` on Settings.
 > Prior baseline (Jun 22): Patient report generation (on-demand case + session PDFs on Case Detail).
@@ -118,7 +120,22 @@ not write to it (an explicit code comment confirms "no longer written" — accur
 therapist flow only). Net effect: limited, admin-side-only write usage; not used for any
 scoping decisions. Low-priority cleanup candidate (Appendix C), not a correctness issue.
 Rate limiting — `upload:therapist:{id}` at 20/minute (document uploads, see §8);
-`login_idempotency:{md5}` with a 10s TTL (duplicate-login-submission guard).
+`login_idempotency:{md5}` with a 10s TTL (duplicate-login-submission guard);
+password recovery — see table below (full flow in §15).
+Password recovery rate limits (`PasswordRecoveryService`, `PasswordResetSubmitGuard`):
+
+| Stage | Key | Limit | Window | On exceed |
+|---|---|---|---|---|
+| OTP send | `password-reset-otp:{user_id}` | 3 | 3600 s | `session('error')` — "Too many requests…" |
+| OTP verify | `users.otp_attempts` (per OTP) | 5 | Until OTP cleared | `session('error')` — invalid/expired/too many |
+| Password submit | `password-reset-submit:{sha256(email:ip)}` | 5 | 900 s | `$errors['email']` — "Too many reset attempts…" |
+
+Broker `config/auth.php` `throttle => 60` governs **token generation** only — not repeated
+`POST /reset-password` submits. Submit limiter cleared on successful reset.
+Anti-enumeration — unknown/unactivated identifiers return silent back (no flash); WhatsApp
+delivery failure shows a neutral inline error (no account/email hints); email-without-address
+branch is silent + internal audit `password_recovery.no_email_on_file`. See Architecture doc
+Part II §15 / Part III §25.
 Audit/error log browsing — `ActivityLogs` (`/admin-dashboard/logs`) browses `audit_logs`;
 `SystemErrors` (`/admin-dashboard/errors`) browses `system_errors` (see §12). Confirmed
 `audit_logs` events include `patient.deleted` and `patient.identity_updated`.
@@ -133,6 +150,8 @@ Implemented Features Checklist
 [x] Account lockout (`LoginAttemptService`, staged 5/8/9 → 5/10min → block + admin notify)
 [x] Audit/error log browsing UI (`ActivityLogs`, `SystemErrors`)
 [x] Upload rate limiting (20/min per therapist) + login dedup guard
+[x] Password recovery rate limits (OTP send/verify + submit) + anti-enumeration responses (Jul 1)
+[x] Session revocation on successful password reset (`RevokeUserSessionsAction` in `ResetUserPassword`)
 [🔶] `patient_therapist_visits` — limited admin-only write usage, not a scoping mechanism
 Known Issues / Tech Debt
 `Patient::injuries()` therapist scoping is resolved (see §5). Keep the distinction clear:
@@ -156,7 +175,7 @@ log browsing UI
 ---
 2. Infrastructure & DevOps
 Status: ✅ Complete for Docker/Redis/Queue/LogBull wiring and CI host alignment; full-suite baseline
-green (**1417/0**, see Appendix B).
+green (**1441/0**, see Appendix B).
 Roles: N/A (infrastructure-level)
 Domain path(s): N/A
 Purpose
@@ -216,9 +235,9 @@ Implemented Features Checklist
 [x] Full cache-key inventory (14 keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
-[x] Full test suite — current baseline: **1417 passed, 0 failed**
+[x] Full test suite — current baseline: **1441 passed, 0 failed**
 Known Issues / Tech Debt
-Full-suite baseline is green (1417/0). Remaining invalidation gap: physio patient
+Full-suite baseline is green (1441/0). Remaining invalidation gap: physio patient
 create/unlink does not bust `admin:patients:stats` (low priority; 60s TTL safety net).
 Tests
 See Appendix B for the current baseline.
@@ -507,7 +526,7 @@ Storage & Documents — `InjuryDocument`
 Exercises — `session_exercise`
 ---
 6. Appointments
-Status: ✅ Complete functionally; full-suite baseline green (1417/0).
+Status: ✅ Complete functionally; full-suite baseline green (1441/0).
 Roles: Therapist
 Domain path(s): `app/Domains/Appointments/`
 Purpose
@@ -590,7 +609,7 @@ Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is
 intentional design.
 Tests
 Appointments suite green — 46 feature (`AppointmentsPageTest`) + unit coverage including walk-in
-create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 1417
+create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 1441
 passed, 0 failed (see Appendix B).
 Related Flows
 Patient Management — patient picker, phone search
@@ -1104,6 +1123,12 @@ Patient: `/patient-dashboard` (My Files home), `/patient-dashboard/therapist/{pa
 `/patient-dashboard/case/{injuryId}`, `/patient-dashboard/profile`,
 `/patient-dashboard/view/case/{injuryId}` and `/patient-dashboard/view/session/{sessionId}` (inline PDF).
 Public: `/activate/{token}` — set password from WhatsApp link (48 h expiry).
+Public password recovery (all roles with `canRequestPasswordReset()`):
+`/forgot-password` → `POST /forgot-password` → `/verify-reset-otp` → `/reset-password/{token}`.
+Phone input → WhatsApp OTP; email input → `ResetPasswordNotification` email OTP. After OTP
+verify, Fortify broker token issued; guest completes reset on `POST /reset-password`
+(`ResetPasswordController` + `ResetUserPassword` — revokes all DB sessions + rotates
+`remember_token`, audit `user.other_sessions_revoked_on_reset`).
 
 Drill-down UX (Jun 22): **My Files** (therapist cards + consent) → **Therapist Detail** (case list) → **Case Detail** (session table + report actions).
 
@@ -1146,6 +1171,9 @@ Claimed-account guard — resend blocked when target user has `account_claimed_a
 "This patient has already logged in."). Activation section hidden when complete or admin-password path.
 `account_claimed_at` — stamped on **first successful login for all roles** (`LoginResponse`); patient-only side effects: reports-access flip and guardian link removal on child claim.
 `User::canRequestPasswordReset()` — therapists require `account_claimed_at`; patients also pass with a consumed activation token. **`is_temporary_password` column removed** (Jun 25).
+Password recovery — OTP + broker token flow; anti-enumeration silent failures for unknown/
+unactivated identifiers; neutral WhatsApp delivery-failure copy; submit rate limit 5/15min
+per email+IP (`PasswordResetSubmitGuard`). Covered by `PasswordResetTest.php` + unit guards.
 Change Password wiring — profile blade must call `savePassword` (not `changePassword`).
 Implemented Features Checklist
 [x] Patient panel registration + auth middleware
@@ -1171,6 +1199,7 @@ Implemented Features Checklist
 [x] Session report — on-demand PDF per session row on Case Detail (View + Download)
 [x] Inline PDF view routes — Filament `authenticatedRoutes()` + `PatientReportViewService`
 [x] Report security pass — encrypted-field render, audit payload, ownership on view routes (Jun 22)
+[x] Password recovery hardening — enumeration-safe responses, submit rate limit, session revocation (Jul 1)
 [ ] Guardian-only password recovery if WhatsApp lost
 Known Issues / Tech Debt
 `Profile` password-change logic in Filament page (not a dedicated Action) — minor DDD drift.
@@ -1180,7 +1209,7 @@ Tests
 `PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
 `PatientDashboardTest`, `PatientCaseReportDownloadTest`, `PatientReportViewTest`,
 `PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`.
-Full-suite baseline (Jun 22): **1331 passed** (superseded). Current baseline (Jun 29): **1417 passed, 0 failed** (8706 assertions).
+Full-suite baseline (Jun 22): **1331 passed** (superseded). Current baseline (Jul 1): **1441 passed, 0 failed** (8849 assertions).
 Related Flows
 Patient Management (§4) — creation paths, guardian linking, case close → report flag
 Security & Access Control (§1) — phone normalization, `is_active` gate
@@ -1227,6 +1256,7 @@ Jun 20 follow-up	Portal activation hardening — token WhatsApp flow, auto-send 
 Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, change password, guardian model, activation messaging, security pass. Full suite: **1219 passed, 0 failed** (7987 assertions). See `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §20 and `TheraLink-Project-Flows.md` §15.
 Jun 25 follow-up	In-app notifications — shared inbox (`BaseNotificationsPage`), system alert routing (`NotificationService`), storage threshold + subscription expiry commands; `notifications` table columns (`user_id`, `body`, `read_at`, `severity`). 12 `NotificationsPageTest` tests passing.
 Jun 29 follow-up	LogBull Docker service + optional slow-query/failed-job logging; therapist `quota_limits` + `add_validity_days`; subscription restructure (`subscription_ends_at`, plan billing-period flags, discounts); `max_storage`/`max_patients` replace `storage_quota_mb`; `lbp_rate` on Settings. Full suite: **1417 passed, 0 failed** (8706 assertions).
+Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-password (email silent path + neutral WhatsApp failure copy); `POST /reset-password` submit rate limit (`PasswordResetSubmitGuard`, 5/15min per email+IP); session revocation on reset (`RevokeUserSessionsAction`). Full suite: **1441 passed, 0 failed** (8849 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
@@ -1245,7 +1275,7 @@ Notifications page functional status — ✅ in-app inbox + system alerts confir
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline — current baseline is **1417 passed, 0 failed** (Jun 29, 2026).
+Full-suite baseline — current baseline is **1441 passed, 0 failed** (Jul 1, 2026).
 AppointmentsPageTest drift — resolved (removed stale `$newCaseId` / case-picker tests; modal
 assertions updated).
 Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule

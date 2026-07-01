@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
 
 it('does not return patients belonging to another therapist', function () {
     $therapist1 = makeTherapistProfile();
@@ -372,4 +373,24 @@ it('searchForTherapist returns a single row per patient when the phone branch fi
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($patient->id);
+});
+
+it('createPatientUser rejects a duplicate email when the phone is new', function (): void {
+    User::factory()->patient()->create([
+        'email' => 'taken@example.com',
+        'phone' => '+96170111001',
+    ]);
+
+    expect(fn () => app(IPatientRepository::class)->createPatientUser([
+        'first_name' => 'New',
+        'middle_name' => null,
+        'last_name' => 'Patient',
+        'email' => 'taken@example.com',
+        'phone' => '+96170999222',
+        'date_of_birth' => '2000-01-01',
+        'gender' => 'male',
+        'password' => 'secret-password',
+        'role' => 'patient',
+        'is_active' => true,
+    ]))->toThrow(RuntimeException::class, 'This email address is already registered.');
 });

@@ -891,6 +891,35 @@ Password recovery (`POST /forgot-password`) is gated per role:
 
 Unactivated token-path accounts must use the original activation WhatsApp (or admin resend), not forgot-password. Admin-password users who have not logged in yet may use forgot-password once they know their admin-set password — after first login, `account_claimed_at` is set and the gate passes normally.
 
+### Password recovery flow (OTP + broker token)
+
+Public routes (`routes/web.php`, guest middleware):
+
+| Step | Route | Handler |
+|---|---|---|
+| 1 | `GET/POST /forgot-password` | `PasswordRecoveryController` → `PasswordRecoveryService::initiateRecovery()` |
+| 2 | `GET/POST /verify-reset-otp` | OTP verify → broker `createToken()` |
+| 3 | `GET /reset-password/{token}` | Fortify `NewPasswordController::create` (form view) |
+| 4 | `POST /reset-password` | `ResetPasswordController` → `ResetUserPassword` |
+
+**Channel selection:** phone-shaped input → WhatsApp OTP (`WhatsAppChannel`); otherwise email → `ResetPasswordNotification`.
+
+**Rate limits:**
+
+| Stage | Key / mechanism | Limit | Window |
+|---|---|---|---|
+| OTP send | `password-reset-otp:{user_id}` | 3 | 3600 s |
+| OTP verify | `users.otp_attempts` | 5 per OTP | Until OTP cleared |
+| Password submit | `password-reset-submit:{sha256(email:ip)}` | 5 | 900 s |
+
+Submit limiter (`PasswordResetSubmitGuard`) runs **before** broker validation; bucket cleared on successful reset. Broker `throttle => 60` in `config/auth.php` applies to token **generation** via `sendResetLink` only — TheraLink issues tokens from OTP verify instead.
+
+**Anti-enumeration (Jul 1):** Unknown, trashed, and unactivated accounts get a silent redirect back (no `status`, no `error`). Successful OTP dispatch redirects to verify page with generic banner: *"If an account exists, a code has been sent."* Email branch with no deliverable email on file: silent + audit `password_recovery.no_email_on_file`. WhatsApp delivery failure: neutral inline `$errors['input']` — *"We couldn't send a verification code right now. Please try again shortly."* (no email/account hints); internal audit `password_recovery.whatsapp_delivery_failed`.
+
+**On successful reset:** `ResetUserPassword` saves password, calls `RevokeUserSessionsAction` (delete all `sessions` rows for user, null linked `device_fingerprints.session_id`, rotate `remember_token`), audit `user.other_sessions_revoked_on_reset`. Guest redirected to `/login` — resetting device is not kept logged in.
+
+**Key classes:** `PasswordRecoveryService`, `PasswordRecoveryController`, `ResetPasswordController`, `PasswordResetSubmitGuard`, `ResetUserPassword`, `RevokeUserSessionsAction`. Tests: `PasswordResetTest.php`, `PasswordRecoveryNoEmailTest.php`, `PasswordResetSubmitGuardTest.php`.
+
 ### `is_temporary_password` — removed (Jun 25, 2026)
 
 Column **dropped** by migration `2026_06_25_000001_drop_is_temporary_password_from_users_table.php`. It was never read or written by application logic after the unified lifecycle refactor; therapist forgot-password gating now uses `account_claimed_at`. The patient temp-password banner was removed from `PatientPanelProvider`.
@@ -1287,6 +1316,10 @@ End-to-end map of every file involved in Phase 1 patient-portal flows. Use this 
 | Admin password (edit) | `app/Filament/Admin/Pages/Therapist/TherapistDetails.php`, `PatientDetail.php` |
 | Admin password (create forms) | `AddTherapist.blade.php`, `add-patient-modal.blade.php` |
 | Admin password reset action | `app/Core/Auth/Actions/AdminResetUserPasswordAction.php` |
+| Password recovery service | `app/Core/Auth/Services/PasswordRecoveryService.php` |
+| Password reset submit guard | `app/Core/Auth/Support/PasswordResetSubmitGuard.php` |
+| Guest reset controller | `app/Core/Auth/Http/Controllers/ResetPasswordController.php` |
+| Session revocation on reset | `app/Core/Auth/Actions/RevokeUserSessionsAction.php` |
 | Activation service | `app/Domains/PatientPortal/Services/AccountActivationService.php`, `IAccountActivationService.php` |
 | Actions | `SendPatientActivationAction.php`, `SendPatientActivationMessageAction.php`, `ActivateAccountAction.php` |
 | UI trait | `app/Filament/Concerns/ManagesPatientPortalActivation.php` |
@@ -1582,6 +1615,20 @@ Security-pass tests assert no `system_errors` or `audit_logs` row contains activ
 
 Therapists require `account_claimed_at !== null`. Patients additionally pass if a consumed activation token exists. Admins always pass. No Livewire surface exposes a bypass. Covered by `UnifiedActivationLifecycleTest` and `PasswordResetTest`. ✅
 
+### Password recovery rate limits & anti-enumeration (Jul 1, 2026)
+
+| Stage | Enforcement | Limit | UX on exceed |
+|---|---|---|---|
+| OTP send | `PasswordRecoveryService::assertOtpSendAllowed()` | 3 / hour per user | `session('error')` on forgot form |
+| OTP verify | `PasswordRecoveryService::verifyOtp()` — `otp_attempts` | 5 per OTP | `session('error')` on verify form |
+| Password submit | `PasswordResetSubmitGuard::check()` in `ResetPasswordController` | 5 / 15 min per email+IP | `$errors['email']` on reset form |
+
+**Enumeration-safe responses:** All non-delivery failure paths for unknown/unactivated identifiers are indistinguishable (silent back). Delivery failures use account-neutral copy only. Internal audits: `password_recovery.no_email_on_file`, `password_recovery.whatsapp_delivery_failed` — never user-visible.
+
+**Session invalidation on reset:** `ResetUserPassword` → `RevokeUserSessionsAction` + `remember_token` rotation + audit `user.other_sessions_revoked_on_reset`. ✅
+
+**Tests:** `PasswordResetTest.php` (feature), `PasswordRecoveryNoEmailTest.php`, `PasswordResetSubmitGuardTest.php` (unit). Full suite baseline after hardening: **1441 passed, 0 failed**.
+
 ### Resend activation rate limit (1/hour)
 
 Rate-limit enforcement: `AccountActivationService::assertActivationSendAllowed()`.
@@ -1609,7 +1656,9 @@ None.
 
 **1316 passed · 0 failed · 8365 assertions** (Jun 20 — after activation hardening)
 
-**1417 passed · 0 failed · 8706 assertions** (Jun 29 — current baseline)
+**1417 passed · 0 failed · 8706 assertions** (Jun 29 — prior baseline)
+
+**1441 passed · 0 failed · 8849 assertions** (Jul 1 — current baseline; password recovery hardening)
 
 New/updated test files (Jun 19–20):
 
@@ -1639,6 +1688,7 @@ New/updated test files (Jun 19–20):
 - No client path to reset `pending_since`
 - Plaintext activation password / token never persisted to `system_errors` or `audit_logs`
 - Forgot-password gated by `canRequestPasswordReset()` — not by removed `is_temporary_password` column
+- Password recovery anti-enumeration + submit rate limit + session revocation on reset (Jul 1)
 - Resend activation rate limit keyed per **activation target user** — 1/hour; inline + toast on all entry points (Jun 20)
 
 ### Flagged for a future pass (not fixed — no patient-portal HTTP exposure today)

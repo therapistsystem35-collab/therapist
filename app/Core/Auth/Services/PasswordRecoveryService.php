@@ -11,6 +11,7 @@ use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Notifications\Auth\ResetPasswordNotification;
@@ -33,10 +34,13 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     public const string RATE_LIMIT_MESSAGE = 'Too many requests. Please wait before trying again.';
 
+    public const string WHATSAPP_DELIVERY_FAILURE_MESSAGE = 'We couldn\'t send a verification code right now. Please try again shortly.';
+
     private const string PHONE_PATTERN = '/^\+?[\d\s\-]{7,20}$/';
 
     public function __construct(
         private readonly IMessageChannel $channel,
+        private readonly IAuditLogService $auditLogService,
     ) {
     }
 
@@ -160,9 +164,9 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
                 'exception' => $e->getMessage(),
             ]);
 
-            throw new PasswordResetDeliveryException(
-                'We could not deliver your verification code right now. Please try again later or use your email address.',
-            );
+            $this->auditWhatsappDeliveryFailure($user, $channel, $e);
+
+            throw new PasswordResetDeliveryException(self::WHATSAPP_DELIVERY_FAILURE_MESSAGE);
         }
 
         Log::debug('OTP: code generated and dispatched', [
@@ -184,8 +188,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
             return true;
         }
 
-        if (trim((string) ($user->email ?? '')) === '') {
-            throw new PasswordResetOtpException('No email linked to this account. Try your phone number.');
+        if ($this->userHasNoDeliverableEmail($user)) {
+            return $this->skipRecoveryWithoutDeliverableEmail($user);
         }
 
         if (! $user->canRequestPasswordReset()) {
@@ -242,5 +246,43 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         }
 
         return Carbon::parse($expiresAt)->isPast();
+    }
+
+    private function userHasNoDeliverableEmail(User $user): bool
+    {
+        return trim((string) ($user->email ?? '')) === '';
+    }
+
+    private function skipRecoveryWithoutDeliverableEmail(User $user): bool
+    {
+        Log::info('PasswordReset: recovery skipped — no deliverable email on file', [
+            'user_id' => $user->id,
+            'ip' => request()->ip(),
+        ]);
+
+        $this->auditLogService->log(
+            'password_recovery.no_email_on_file',
+            $user,
+            null,
+            [],
+            ['user_id' => (int) $user->id],
+        );
+
+        return true;
+    }
+
+    private function auditWhatsappDeliveryFailure(User $user, string $channel, MessageDeliveryException $exception): void
+    {
+        $this->auditLogService->log(
+            'password_recovery.whatsapp_delivery_failed',
+            $user,
+            null,
+            [],
+            [
+                'user_id' => (int) $user->id,
+                'channel' => $channel,
+                'exception' => $exception->getMessage(),
+            ],
+        );
     }
 }
