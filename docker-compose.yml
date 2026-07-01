@@ -141,10 +141,13 @@ services:
   logbull:
     image: logbull/logbull:latest
     container_name: theralink_logbull
-    ports:
-      - "4005:4005"
+    mem_limit: 2g
     volumes:
       - ./logbull-data:/logbull-data
+      - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro
+    entrypoint: ["/app/start-wrapper.sh"]
+    ports:
+      - "4005:4005"
     restart: unless-stopped
     networks:
       - therapist
