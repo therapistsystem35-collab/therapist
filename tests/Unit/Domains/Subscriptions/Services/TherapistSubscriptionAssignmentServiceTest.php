@@ -2,13 +2,38 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
+
+function assignPlanData(TherapistProfile $profile, SubscriptionPlan $plan, int $durationMonths = 3): AssignPlanSubscriptionData
+{
+    return new AssignPlanSubscriptionData(
+        therapistProfileId: (int) $profile->id,
+        therapistUserId: (int) $profile->user_id,
+        planId: (int) $plan->id,
+        durationMonths: $durationMonths,
+        discountId: null,
+    );
+}
+
+function planForAssignment(array $overrides = []): SubscriptionPlan
+{
+    return SubscriptionPlan::factory()->create(array_merge([
+        'has_1_month' => false,
+        'has_3_month' => true,
+        'has_6_month' => false,
+        'has_12_month' => false,
+        'price' => 15,
+    ], $overrides));
+}
 
 it('assigns a plan subscription and resets the window from now with the selected duration', function (): void {
     $this->freezeTime();
@@ -17,12 +42,9 @@ it('assigns a plan subscription and resets the window from now with the selected
     $profile = TherapistProfile::factory()->create([
         'subscription_ends_at' => now()->addDays(3),
     ]);
-    $plan = SubscriptionPlan::factory()->create([
-        'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
-        'price' => 15,
+    $plan = planForAssignment([
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
     ]);
 
     $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
@@ -32,13 +54,7 @@ it('assigns a plan subscription and resets the window from now with the selected
     /** @var TherapistSubscriptionAssignmentService $service */
     $service = app(TherapistSubscriptionAssignmentService::class);
 
-    $subscription = $service->assignPlan(new AssignPlanSubscriptionData(
-        therapistProfileId: (int) $profile->id,
-        therapistUserId: (int) $profile->user_id,
-        planId: (int) $plan->id,
-        durationMonths: 3,
-        discountId: null,
-    ));
+    $subscription = $service->assignPlan(assignPlanData($profile, $plan));
 
     $profile->refresh();
 
@@ -48,5 +64,83 @@ it('assigns a plan subscription and resets the window from now with the selected
         ->and($subscription->duration)->toBe(3)
         ->and((float) $subscription->total_price)->toBe(45.0)
         ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($profile->max_patients)->toBe(50)
+        ->and($profile->max_storage)->toBe(1024)
         ->and(DB::table('subscriptions')->where('therapist_id', $profile->user_id)->count())->toBe(1);
+});
+
+it('rejects plan assignment when therapist patient count exceeds plan max_patients', function (): void {
+    $profile = TherapistProfile::factory()->create();
+    $plan = planForAssignment(['max_patients' => 2, 'max_storage_mb' => 10240]);
+
+    Patient::factory()->count(3)->create([
+        'therapist_id' => $profile->user_id,
+    ]);
+
+    $service = app(TherapistSubscriptionAssignmentService::class);
+
+    expect(fn () => $service->assignPlan(assignPlanData($profile, $plan)))
+        ->toThrow(\DomainException::class, 'This plan allows up to 2 patients, but the therapist already has 3.');
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
+});
+
+it('rejects plan assignment when file_usage exceeds plan max_storage_mb', function (): void {
+    $profile = TherapistProfile::factory()->create();
+    $plan = planForAssignment(['max_patients' => 100, 'max_storage_mb' => 10]);
+
+    $patientUser = User::factory()->patient()->create();
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $profile->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'large.pdf',
+        'file_size' => 11 * 1024 * 1024,
+        'file_path' => 'patients/1/large.pdf',
+    ]);
+
+    $service = app(TherapistSubscriptionAssignmentService::class);
+
+    expect(fn () => $service->assignPlan(assignPlanData($profile, $plan)))
+        ->toThrow(\DomainException::class, 'This plan allows 10 MB of storage, but the therapist already uses 11 MB.');
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
+});
+
+it('assigns plan when patient and storage usage are within plan limits', function (): void {
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 10,
+        'max_storage' => 512,
+    ]);
+    $plan = planForAssignment([
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+    ]);
+
+    Patient::factory()->count(2)->create([
+        'therapist_id' => $profile->user_id,
+    ]);
+
+    $patientUser = User::factory()->patient()->create();
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $profile->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'small.pdf',
+        'file_size' => 5 * 1024 * 1024,
+        'file_path' => 'patients/1/small.pdf',
+    ]);
+
+    $service = app(TherapistSubscriptionAssignmentService::class);
+    $service->assignPlan(assignPlanData($profile, $plan));
+
+    $profile->refresh();
+
+    expect($profile->max_patients)->toBe(50)
+        ->and($profile->max_storage)->toBe(1024)
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
 });

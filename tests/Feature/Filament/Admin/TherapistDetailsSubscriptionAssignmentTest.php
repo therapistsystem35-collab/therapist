@@ -21,6 +21,8 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
     ]);
     $plan = SubscriptionPlan::factory()->create([
         'name' => 'Starter Plan',
+        'max_patients' => 75,
+        'max_storage_mb' => 2048,
         'has_1_month' => true,
         'has_3_month' => false,
         'has_6_month' => false,
@@ -53,7 +55,48 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($subscription)->not->toBeNull()
         ->and($subscription->duration)->toBe(1)
+        ->and($profile->max_patients)->toBe(75)
+        ->and($profile->max_storage)->toBe(2048)
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
+});
+
+it('rejects plan assignment when therapist has more patients than the plan allows', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 100,
+        'max_storage' => 5120,
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Small Plan',
+        'max_patients' => 2,
+        'max_storage_mb' => 10240,
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
+    ]);
+
+    \App\Domains\Patients\Models\Patient::factory()->count(3)->create([
+        'therapist_id' => $profile->user_id,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => '1',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertNotDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+
+    expect($profile->max_patients)->toBe(100)
+        ->and($profile->max_storage)->toBe(5120)
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
 });
 
 it('assigns manual days without a plan', function (): void {

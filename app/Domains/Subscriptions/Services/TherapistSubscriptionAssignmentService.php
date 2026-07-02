@@ -56,7 +56,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             throw new DomainException('The selected duration is not available for this plan.');
         }
 
-        $this->assertPlanCoversCurrentUsage($plan, (int) $profile->id, $data->therapistUserId);
+        $this->assertPlanCoversCurrentUsage($plan, $data->therapistUserId);
 
         $discount = $this->resolveDiscount($data->planId, $data->durationMonths, $data->discountId);
 
@@ -185,10 +185,9 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
      */
     private function assertPlanCoversCurrentUsage(
         SubscriptionPlan $plan,
-        int $therapistProfileId,
         int $therapistUserId,
     ): void {
-        $currentPatients = $this->patientRepository->countForTherapist($therapistProfileId);
+        $currentPatients = $this->patientRepository->countForTherapist($therapistUserId);
         $planMaxPatients = (int) $plan->max_patients;
 
         if ($planMaxPatients < $currentPatients) {
