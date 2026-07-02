@@ -7,7 +7,7 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,9 +44,9 @@ class AppointmentSchedule extends Model
 
     // ─── Relationships ────────────────────────────────────────────────────────
 
-    public function therapistProfile(): BelongsTo
+    public function therapist(): BelongsTo
     {
-        return $this->belongsTo(TherapistProfile::class, 'therapist_id');
+        return $this->belongsTo(User::class, 'therapist_id');
     }
 
     public function patient(): BelongsTo

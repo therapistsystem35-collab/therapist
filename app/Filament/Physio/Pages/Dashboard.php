@@ -76,18 +76,18 @@ class Dashboard extends Page
      */
     public function getTodayAppointmentCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
         $today = Carbon::now()->format('Y-m-d');
 
         return (int) cache()->remember(
-            "therapist:{$therapistProfileId}:appt_today_count",
+            "therapist:{$therapistUserId}:appt_today_count",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countForDate($therapistProfileId, $today),
+            fn (): int => app(IAppointmentRepository::class)->countForDate($therapistUserId, $today),
         );
     }
 
@@ -96,9 +96,9 @@ class Dashboard extends Page
      */
     public function getRemainingWeekCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
@@ -106,10 +106,10 @@ class Dashboard extends Page
         $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
-            "therapist:{$therapistProfileId}:appt_remaining_week",
+            "therapist:{$therapistUserId}:appt_remaining_week",
             Carbon::now()->addSeconds(30),
             fn (): int => app(IAppointmentRepository::class)->countForRange(
-                therapistId: $therapistProfileId,
+                therapistId: $therapistUserId,
                 start:       $today,
                 end:         $weekEnd,
                 status:      AppointmentStatus::Scheduled->value,
@@ -122,9 +122,9 @@ class Dashboard extends Page
      */
     public function getMissedWeekCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
@@ -132,10 +132,10 @@ class Dashboard extends Page
         $weekEnd   = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
-            "therapist:{$therapistProfileId}:appt_missed_week",
+            "therapist:{$therapistUserId}:appt_missed_week",
             Carbon::now()->addSeconds(30),
             fn (): int => app(IAppointmentRepository::class)->countByStatusForWeek(
-                therapistId: $therapistProfileId,
+                therapistId: $therapistUserId,
                 status:      AppointmentStatus::Missed,
                 start:       $weekStart,
                 end:         $weekEnd,
@@ -151,14 +151,14 @@ class Dashboard extends Page
      */
     public function getTodayScheduleProperty(): Collection
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return new Collection();
         }
 
         return app(IAppointmentRepository::class)->getForDate(
-            therapistId: $therapistProfileId,
+            therapistId: $therapistUserId,
             date:        Carbon::now()->format('Y-m-d'),
         );
     }

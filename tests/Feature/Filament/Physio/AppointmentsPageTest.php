@@ -91,7 +91,7 @@ function apptPageMakeAppt(
     array $overrides = [],
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-05-26',
         'time'         => '10:00:00',
@@ -546,7 +546,7 @@ it('saveAppointment calls CreateAppointmentAction with a CreateAppointmentData D
                 ->once()
                 ->withArgs(function ($data) use ($therapist, $patient): bool {
                     return $data instanceof \App\Domains\Appointments\DTO\CreateAppointmentData
-                        && $data->therapistId === $therapist->id
+                        && $data->therapistId === $therapist->user_id
                         && $data->patientId   === $patient->id
                         && $data->guestPatientName === null
                         && $data->date        === '2026-06-10'
@@ -585,7 +585,7 @@ it('saveAppointment accepts a typed walk-in name without selecting a profile', f
                 ->once()
                 ->withArgs(function ($data) use ($therapist): bool {
                     return $data instanceof \App\Domains\Appointments\DTO\CreateAppointmentData
-                        && $data->therapistId === $therapist->id
+                        && $data->therapistId === $therapist->user_id
                         && $data->patientId === null
                         && $data->guestPatientName === 'Walk-In Sam'
                         && $data->date === '2026-06-10'
@@ -620,7 +620,7 @@ it('completeAppointment calls CompleteAppointmentAction with the therapist id', 
     $this->mock(
         CompleteAppointmentAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->id);
+            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -642,7 +642,7 @@ it('cancelAppointment calls CancelAppointmentAction with the therapist id', func
     $this->mock(
         CancelAppointmentAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->id);
+            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -664,7 +664,7 @@ it('markNoShow calls MarkNoShowAction with the therapist id', function (): void 
     $this->mock(
         MarkNoShowAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->id);
+            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -689,7 +689,7 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
     $this->mock(
         RescheduleToScheduledAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->id);
+            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -717,7 +717,7 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
         function (MockInterface $mock) use ($appt, $therapist): void {
             $mock->shouldReceive('execute')
                 ->once()
-                ->with($appt->id, $therapist->id)
+                ->with($appt->id, $therapist->user_id)
                 ->andThrow(new \App\Domains\Appointments\Exceptions\InvalidStatusTransitionException(
                     'Cannot transition appointment from scheduled to scheduled.'
                 ));
@@ -743,7 +743,7 @@ it('deleteAppointment calls DeleteAppointmentAction with the therapist id', func
     $this->mock(
         DeleteAppointmentAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->id);
+            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -984,9 +984,9 @@ it('invalidates the stat-card cache after a successful save', function (): void 
     // re-render repopulates each key with the fresh count from the repo —
     // never the stale 999. If invalidateCache() did NOT fire, the cache
     // would still hold 999 on the next read.
-    cache()->put("therapist:{$therapist->id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_remaining_week",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_missed_week", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
         CreateAppointmentAction::class,
@@ -1004,9 +1004,9 @@ it('invalidates the stat-card cache after a successful save', function (): void 
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment');
 
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_today_count"))->toBe(0);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_remaining_week"))->toBe(0);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_missed_week"))->toBe(0);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->toBe(0);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->toBe(0);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->toBe(0);
 });
 
 it('populates every stat-card cache key after the first render', function (): void {
@@ -1014,15 +1014,15 @@ it('populates every stat-card cache key after the first render', function (): vo
     actingAs($user);
 
     // Cache is flushed in beforeEach — no entries exist yet.
-    expect(cache()->has("therapist:{$therapist->id}:appt_today_count"))->toBeFalse();
-    expect(cache()->has("therapist:{$therapist->id}:appt_remaining_week"))->toBeFalse();
-    expect(cache()->has("therapist:{$therapist->id}:appt_missed_week"))->toBeFalse();
+    expect(cache()->has("therapist:{$therapist->user_id}:appt_today_count"))->toBeFalse();
+    expect(cache()->has("therapist:{$therapist->user_id}:appt_remaining_week"))->toBeFalse();
+    expect(cache()->has("therapist:{$therapist->user_id}:appt_missed_week"))->toBeFalse();
 
     Livewire::test(Appointments::class);
 
-    expect(cache()->has("therapist:{$therapist->id}:appt_today_count"))->toBeTrue();
-    expect(cache()->has("therapist:{$therapist->id}:appt_remaining_week"))->toBeTrue();
-    expect(cache()->has("therapist:{$therapist->id}:appt_missed_week"))->toBeTrue();
+    expect(cache()->has("therapist:{$therapist->user_id}:appt_today_count"))->toBeTrue();
+    expect(cache()->has("therapist:{$therapist->user_id}:appt_remaining_week"))->toBeTrue();
+    expect(cache()->has("therapist:{$therapist->user_id}:appt_missed_week"))->toBeTrue();
 });
 
 it('returns the fresh DB count after invalidation, not the stale cached value', function (): void {
@@ -1030,7 +1030,7 @@ it('returns the fresh DB count after invalidation, not the stale cached value', 
     $patient            = apptPageMakePatient($therapist);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->id}:appt_today_count", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
 
     apptPageMakeAppt($therapist, $patient, [
         'date'   => '2026-05-27',
@@ -1053,7 +1053,7 @@ it('returns the fresh DB count after invalidation, not the stale cached value', 
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment');
 
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_today_count"))->toBe(1);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->toBe(1);
 });
 
 it('clears the stat-card cache after completing an appointment', function (): void {
@@ -1062,9 +1062,9 @@ it('clears the stat-card cache after completing an appointment', function (): vo
     $appt               = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_remaining_week",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_missed_week", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
         CompleteAppointmentAction::class,
@@ -1073,9 +1073,9 @@ it('clears the stat-card cache after completing an appointment', function (): vo
 
     Livewire::test(Appointments::class)->call('completeAppointment', $appt->id);
 
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_today_count"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_remaining_week"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_missed_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->not->toBe(999);
 });
 
 it('clears the stat-card cache after cancelling an appointment', function (): void {
@@ -1084,9 +1084,9 @@ it('clears the stat-card cache after cancelling an appointment', function (): vo
     $appt               = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_remaining_week",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_missed_week", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
         CancelAppointmentAction::class,
@@ -1095,9 +1095,9 @@ it('clears the stat-card cache after cancelling an appointment', function (): vo
 
     Livewire::test(Appointments::class)->call('cancelAppointment', $appt->id);
 
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_today_count"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_remaining_week"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_missed_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->not->toBe(999);
 });
 
 it('clears the stat-card cache after marking an appointment as no-show', function (): void {
@@ -1106,9 +1106,9 @@ it('clears the stat-card cache after marking an appointment as no-show', functio
     $appt               = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_remaining_week",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_missed_week", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
         MarkNoShowAction::class,
@@ -1117,9 +1117,9 @@ it('clears the stat-card cache after marking an appointment as no-show', functio
 
     Livewire::test(Appointments::class)->call('markNoShow', $appt->id);
 
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_today_count"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_remaining_week"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_missed_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->not->toBe(999);
 });
 
 it('clears the stat-card cache after deleting an appointment', function (): void {
@@ -1128,9 +1128,9 @@ it('clears the stat-card cache after deleting an appointment', function (): void
     $appt               = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_remaining_week",  999, 60);
-    cache()->put("therapist:{$therapist->id}:appt_missed_week", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
         DeleteAppointmentAction::class,
@@ -1139,9 +1139,9 @@ it('clears the stat-card cache after deleting an appointment', function (): void
 
     Livewire::test(Appointments::class)->call('deleteAppointment', $appt->id);
 
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_today_count"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_remaining_week"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->id}:appt_missed_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->not->toBe(999);
+    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->not->toBe(999);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1408,7 +1408,7 @@ describe('saveAppointment in edit mode', function () {
                             && $data->type          === AppointmentType::ReAssessment
                             && $data->injuryId      === null
                             && $data->notes         === 'updated note'
-                            && $therapistId         === $therapist->id;
+                            && $therapistId         === $therapist->user_id;
                     });
             },
         );
@@ -1913,7 +1913,7 @@ describe('week view appointments', function () {
         // CreateAppointmentAction (no mocks) and persist via the service.
         app(CreateAppointmentAction::class)->execute(
             new \App\Domains\Appointments\DTO\CreateAppointmentData(
-                therapistId: $therapist->id,
+                therapistId: $therapist->user_id,
                 patientId:   $patient->id,
                 guestPatientName: null,
                 date:        '2026-05-28', // Thursday — inside the target week
@@ -2002,7 +2002,7 @@ describe('week view appointments', function () {
 
         app(CreateAppointmentAction::class)->execute(
             new \App\Domains\Appointments\DTO\CreateAppointmentData(
-                therapistId: $therapist->id,
+                therapistId: $therapist->user_id,
                 patientId:   $patient->id,
                 guestPatientName: null,
                 date:        '2026-05-29', // Friday — inside the target week, not in the past
@@ -2375,7 +2375,7 @@ describe('exportWeekSchedule', function () {
         // and per-day grouping render correctly without relying on dompdf.
         $appts = \App\Domains\Appointments\Models\AppointmentSchedule::query()
             ->with(['patient.user:id,first_name,last_name', 'injury:id,title'])
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->get();
 
         $byDate = $appts->groupBy(fn ($a) => $a->date->format('Y-m-d'));
@@ -2473,11 +2473,11 @@ describe('getVisitNumber', function () {
         $patientUser = User::factory()->patient()->create();
         $patientForT1 = Patient::factory()->create([
             'user_id'      => $patientUser->id,
-            'therapist_id' => $therapist1->id,
+            'therapist_id' => $therapist1->user_id,
         ]);
         $patientForT2 = Patient::factory()->create([
             'user_id'      => $patientUser->id,
-            'therapist_id' => $therapist2->id,
+            'therapist_id' => $therapist2->user_id,
         ]);
 
         apptPageMakeAppt($therapist2, $patientForT2, ['date' => '2026-05-10']);

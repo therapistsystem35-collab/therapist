@@ -27,7 +27,6 @@ class AnalyticsRepository implements IAnalyticsRepository
     {
         $fromDate = $from->toDateString();
         $toDate = $to->toDateString();
-        $therapistUserId = $this->therapistUserIdForProfile($therapistId);
 
         $sessionsCompleted = AppointmentSchedule::query()
             ->where('therapist_id', $therapistId)
@@ -36,11 +35,11 @@ class AnalyticsRepository implements IAnalyticsRepository
             ->count();
 
         $totalPatients = Patient::query()
-            ->where('therapist_id', $therapistUserId)
+            ->where('therapist_id', $therapistId)
             ->count();
 
         $newPatients = Patient::query()
-            ->where('therapist_id', $therapistUserId)
+            ->where('therapist_id', $therapistId)
             ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->count();
 
@@ -317,12 +316,10 @@ class AnalyticsRepository implements IAnalyticsRepository
 
     public function getAvgSessionsPerCase(int $therapistId, Carbon $from, Carbon $to): array
     {
-        $therapistUserId = $this->therapistUserIdForProfile($therapistId);
-
         $baseQuery = WorkoutSession::query()
             ->join('injuries', 'workout_sessions.injury_id', '=', 'injuries.id')
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
+            ->where('patients.therapist_id', $therapistId)
             ->whereBetween('workout_sessions.session_date', [$from->toDateString(), $to->toDateString()]);
 
         $sessionCount = (int) (clone $baseQuery)->count('workout_sessions.id');
@@ -340,7 +337,7 @@ class AnalyticsRepository implements IAnalyticsRepository
             ])
             ->join('injuries', 'workout_sessions.injury_id', '=', 'injuries.id')
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
+            ->where('patients.therapist_id', $therapistId)
             ->whereBetween('workout_sessions.session_date', [$from->toDateString(), $to->toDateString()])
             ->groupBy('month_bucket')
             ->orderBy('month_bucket')
@@ -440,7 +437,6 @@ class AnalyticsRepository implements IAnalyticsRepository
     private function fetchInactivePatients(int $therapistId): array
     {
         $cutoff = Carbon::today()->subDays(30);
-        $therapistUserId = $this->therapistUserIdForProfile($therapistId);
 
         return Patient::query()
             ->with(['user'])
@@ -453,7 +449,7 @@ class AnalyticsRepository implements IAnalyticsRepository
                     AppointmentStatus::Completed->value,
                 ),
             ], 'date')
-            ->where('therapist_id', $therapistUserId)
+            ->where('therapist_id', $therapistId)
             ->whereHas(
                 'injuries',
                 static fn ($query) => $query->where('status', 'active'),
@@ -498,18 +494,9 @@ class AnalyticsRepository implements IAnalyticsRepository
 
     private function injuriesForTherapist(int $therapistId)
     {
-        $therapistUserId = $this->therapistUserIdForProfile($therapistId);
-
         return Injury::query()
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId);
-    }
-
-    private function therapistUserIdForProfile(int $therapistProfileId): int
-    {
-        return (int) DB::table('therapist_profiles')
-            ->where('id', $therapistProfileId)
-            ->value('user_id');
+            ->where('patients.therapist_id', $therapistId);
     }
 
     private function usesDailyPeriodBuckets(Carbon $from, Carbon $to): bool

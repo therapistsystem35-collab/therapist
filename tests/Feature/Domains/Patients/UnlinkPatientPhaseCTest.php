@@ -33,7 +33,7 @@ it('blocks unlink when relationship-scoped appointments exist', function (): voi
 
     AppointmentSchedule::query()->create([
         'patient_id' => $patient->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'date' => now()->addDay()->toDateString(),
         'time' => '10:00:00',
         'status' => 'scheduled',

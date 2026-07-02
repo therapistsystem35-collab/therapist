@@ -120,7 +120,7 @@ it('creates a transaction successfully', function (): void {
         ->call('saveTransaction')
         ->assertHasNoErrors();
 
-    expect(Transaction::where('therapist_id', $profile->id)->where('amount', 150.00)->exists())->toBeTrue();
+    expect(Transaction::where('therapist_id', $user->id)->where('amount', 150.00)->exists())->toBeTrue();
 });
 
 it('fails create validation with no amount', function (): void {
@@ -150,7 +150,7 @@ it('creates a custom category and selects it', function (): void {
         ->call('addNewCategoryInCreate')
         ->assertHasNoErrors();
 
-    $cat = TransactionCategory::where('therapist_id', $profile->id)
+    $cat = TransactionCategory::where('therapist_id', $user->id)
         ->where('name', 'My Custom Fee')
         ->first();
 
@@ -166,7 +166,7 @@ it('quick entry category dropdown only shows income categories when type is inco
     $this->actingAs($user);
 
     TransactionCategory::create([
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'type'         => 'expense',
         'name'         => 'Private Expense Cat',
     ]);
@@ -188,7 +188,7 @@ it('quick entry category dropdown only shows expense categories when type is exp
     $this->actingAs($user);
 
     TransactionCategory::create([
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'type'         => 'income',
         'name'         => 'Private Income Cat',
     ]);
@@ -227,7 +227,7 @@ it('a therapist custom category never appears in another therapist dropdown', fu
     $profileA = $userA->therapistProfile;
 
     TransactionCategory::create([
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profileA->user_id,
         'type'         => 'income',
         'name'         => 'Therapist A Only Fee',
     ]);
@@ -250,7 +250,7 @@ it('edits a transaction via submitEditTransactionFromClient', function (): void 
     $this->actingAs($user);
 
     $tx = Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $user->id,
         'transaction_category_id' => $cat->id,
         'type'                    => 'income',
         'description'             => 'Original',
@@ -282,7 +282,7 @@ it('deletes a transaction', function (): void {
     $this->actingAs($user);
 
     $tx = Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $user->id,
         'transaction_category_id' => $cat->id,
         'type'                    => 'income',
         'description'             => 'To delete',
@@ -311,17 +311,17 @@ it('totals reflect transactions in the selected period only', function (): void 
 
     // Current month
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $incCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
         'type' => 'income', 'amount' => '1000.00', 'transaction_date' => '2026-06-10',
     ]);
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $expCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $expCat->id,
         'type' => 'expense', 'amount' => '300.00', 'transaction_date' => '2026-06-05',
     ]);
 
     // Previous month — must NOT appear in monthly totals
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $incCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
         'type' => 'income', 'amount' => '9999.00', 'transaction_date' => '2026-05-15',
     ]);
 
@@ -348,7 +348,7 @@ it('expense breakdown contains seeded categories', function (): void {
     $this->actingAs($user);
 
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $expCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $expCat->id,
         'type' => 'expense', 'amount' => '400.00', 'transaction_date' => '2026-06-01',
     ]);
 
@@ -387,7 +387,7 @@ it('expense breakdown rolls long tail into Other on the page', function (): void
             ->firstOrFail();
 
         Transaction::create([
-            'therapist_id'            => $profile->id,
+            'therapist_id'            => $user->id,
             'transaction_category_id' => $cat->id,
             'type'                    => 'expense',
             'amount'                  => $amount,
@@ -422,7 +422,7 @@ it('expense breakdown omits Other when four or fewer categories have spend', fun
             ->firstOrFail();
 
         Transaction::create([
-            'therapist_id'            => $profile->id,
+            'therapist_id'            => $user->id,
             'transaction_category_id' => $cat->id,
             'type'                    => 'expense',
             'amount'                  => $amount,
@@ -453,14 +453,14 @@ it('keeps chart canvas elements present when Quick Entry type changes', function
     $this->actingAs($user);
 
     Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $user->id,
         'transaction_category_id' => $incCat->id,
         'type'                    => 'income',
         'amount'                  => '200.00',
         'transaction_date'        => '2026-06-10',
     ]);
     Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $user->id,
         'transaction_category_id' => $expCat->id,
         'type'                    => 'expense',
         'amount'                  => '100.00',
@@ -511,11 +511,11 @@ it('lists only transactions in the weekly period', function (): void {
     $this->actingAs($user);
 
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $incCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
         'type' => 'income', 'amount' => '100.00', 'transaction_date' => '2026-06-10',
     ]);
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $incCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
         'type' => 'income', 'amount' => '200.00', 'transaction_date' => '2026-06-01',
     ]);
 
@@ -537,11 +537,11 @@ it('lists only transactions in the yearly period', function (): void {
     $this->actingAs($user);
 
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $incCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
         'type' => 'income', 'amount' => '100.00', 'transaction_date' => '2026-06-10',
     ]);
     Transaction::create([
-        'therapist_id' => $profile->id, 'transaction_category_id' => $incCat->id,
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
         'type' => 'income', 'amount' => '200.00', 'transaction_date' => '2025-12-31',
     ]);
 
@@ -563,7 +563,7 @@ it('paginates transactions with cursor state', function (): void {
 
     for ($i = 1; $i <= 25; $i++) {
         Transaction::create([
-            'therapist_id'            => $profile->id,
+            'therapist_id'            => $user->id,
             'transaction_category_id' => $incCat->id,
             'type'                    => 'income',
             'amount'                  => '10.00',
@@ -605,7 +605,7 @@ it('resets cursor when period changes', function (): void {
 
     for ($i = 1; $i <= 25; $i++) {
         Transaction::create([
-            'therapist_id'            => $profile->id,
+            'therapist_id'            => $user->id,
             'transaction_category_id' => $incCat->id,
             'type'                    => 'income',
             'amount'                  => '10.00',
@@ -636,17 +636,17 @@ it('manage categories lists system read-only and own custom categories for curre
     $this->actingAs($userA);
 
     TransactionCategory::create([
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profileA->user_id,
         'type'         => 'expense',
         'name'         => 'Therapist A Custom',
     ]);
     TransactionCategory::create([
-        'therapist_id' => $userB->therapistProfile->id,
+        'therapist_id' => $userB->id,
         'type'         => 'expense',
         'name'         => 'Therapist B Custom',
     ]);
     TransactionCategory::create([
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profileA->user_id,
         'type'         => 'income',
         'name'         => 'Income Only Custom',
     ]);
@@ -674,7 +674,7 @@ it('rename custom category refreshes Quick Entry category options', function ():
     $this->actingAs($user);
 
     $custom = TransactionCategory::create([
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profile->user_id,
         'type'         => 'expense',
         'name'         => 'Old Label',
     ]);
@@ -702,7 +702,7 @@ it('delete custom category clears Quick Entry selection and dispatches finance-c
     $this->actingAs($user);
 
     $custom = TransactionCategory::create([
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profile->user_id,
         'type'         => 'expense',
         'name'         => 'Disposable',
     ]);
@@ -725,13 +725,13 @@ it('delete custom category shows toast when category has transactions', function
     $this->actingAs($user);
 
     $custom = TransactionCategory::create([
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'type'         => 'expense',
         'name'         => 'In Use',
     ]);
 
     Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $user->id,
         'transaction_category_id' => $custom->id,
         'type'                    => 'expense',
         'amount'                  => '10.00',

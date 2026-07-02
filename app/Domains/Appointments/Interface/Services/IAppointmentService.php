@@ -11,9 +11,9 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 /**
  * Service contract for the AppointmentSchedule aggregate.
  *
- * Every mutating method receives $therapistId so the service can
- * verify ownership before touching the repository. The therapist id
- * is intentionally NOT part of UpdateAppointmentData — ownership is
+ * Every mutating method receives $therapistId (the therapist's `users.id`)
+ * so the service can verify ownership before touching the repository.
+ * The therapist id is intentionally NOT part of UpdateAppointmentData — ownership is
  * an authorization concern, not user input.
  *
  * Status transitions are split into dedicated methods (confirm /

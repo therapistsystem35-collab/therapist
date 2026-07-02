@@ -43,7 +43,7 @@ function repoMakeAppt(
     array $overrides = [],
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-06-01',
         'time'         => '10:00:00',
@@ -73,7 +73,7 @@ describe('getForMonth', function () {
         repoMakeAppt($t1, $p1, ['date' => '2026-06-10', 'time' => '11:00:00']);
         repoMakeAppt($t2, $p2, ['date' => '2026-06-05']);
 
-        $result = $this->repo->getForMonth($t1->id, 2026, 6);
+        $result = $this->repo->getForMonth($t1->user_id, 2026, 6);
 
         expect($result)->toBeInstanceOf(Collection::class);
         // Two distinct (date, status) groups for therapist 1
@@ -89,7 +89,7 @@ describe('getForMonth', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '11:00:00', 'status' => 'cancelled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-06', 'time' => '09:00:00', 'status' => 'scheduled']);
 
-        $result = $this->repo->getForMonth($t->id, 2026, 6);
+        $result = $this->repo->getForMonth($t->user_id, 2026, 6);
 
         // (2026-06-05, scheduled), (2026-06-05, cancelled), (2026-06-06, scheduled) → 3 groups
         expect($result)->toHaveCount(3);
@@ -109,7 +109,7 @@ describe('getForMonth', function () {
         repoMakeAppt($t, $p, ['date' => '2026-07-01', 'time' => '11:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-05-31', 'time' => '12:00:00']);
 
-        $result = $this->repo->getForMonth($t->id, 2026, 6);
+        $result = $this->repo->getForMonth($t->user_id, 2026, 6);
 
         expect($result)->toHaveCount(1);
         expect($result->first()->date->format('Y-m-d'))->toBe('2026-06-30');
@@ -131,10 +131,10 @@ describe('getForRange', function () {
         repoMakeAppt($t1, $p1, ['date' => '2026-06-01']);
         repoMakeAppt($t2, $p2, ['date' => '2026-06-01']);
 
-        $result = $this->repo->getForRange($t1->id, '2026-06-01', '2026-06-07');
+        $result = $this->repo->getForRange($t1->user_id, '2026-06-01', '2026-06-07');
 
         expect($result)->toHaveCount(1);
-        expect($result->first()->therapist_id)->toBe($t1->id);
+        expect($result->first()->therapist_id)->toBe($t1->user_id);
     });
 
     it('eager loads patient user name and injury title', function () {
@@ -149,7 +149,7 @@ describe('getForRange', function () {
 
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'injury_id' => $injury->id]);
 
-        $result = $this->repo->getForRange($t->id, '2026-06-01', '2026-06-07');
+        $result = $this->repo->getForRange($t->user_id, '2026-06-01', '2026-06-07');
 
         $appt = $result->first();
         expect($appt->relationLoaded('patient'))->toBeTrue();
@@ -168,7 +168,7 @@ describe('getForRange', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '15:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '08:00:00']);
 
-        $result = $this->repo->getForRange($t->id, '2026-06-01', '2026-06-07');
+        $result = $this->repo->getForRange($t->user_id, '2026-06-01', '2026-06-07');
 
         expect($result->pluck('date')->map(fn ($d) => $d->format('Y-m-d'))->toArray())
             ->toBe(['2026-06-01', '2026-06-01', '2026-06-03']);
@@ -192,7 +192,7 @@ describe('getForDate', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00']);
 
-        $result = $this->repo->getForDate($t->id, '2026-06-01');
+        $result = $this->repo->getForDate($t->user_id, '2026-06-01');
 
         expect($result)->toHaveCount(1);
         expect($result->first()->date->format('Y-m-d'))->toBe('2026-06-01');
@@ -206,7 +206,7 @@ describe('getForDate', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '08:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '12:00:00']);
 
-        $result = $this->repo->getForDate($t->id, '2026-06-01');
+        $result = $this->repo->getForDate($t->user_id, '2026-06-01');
 
         expect((string) $result[0]->time)->toStartWith('08');
         expect((string) $result[1]->time)->toStartWith('12');
@@ -227,13 +227,13 @@ describe('findForTherapist', function () {
 
         $appt = repoMakeAppt($t1, $p);
 
-        expect($this->repo->findForTherapist($appt->id, $t2->id))->toBeNull();
+        expect($this->repo->findForTherapist($appt->id, $t2->user_id))->toBeNull();
     });
 
     it('returns null for non-existent id', function () {
         [$t] = repoMakeTherapist();
 
-        expect($this->repo->findForTherapist(999999, $t->id))->toBeNull();
+        expect($this->repo->findForTherapist(999999, $t->user_id))->toBeNull();
     });
 
     it('returns the model for correct therapist', function () {
@@ -241,7 +241,7 @@ describe('findForTherapist', function () {
         $p    = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $found = $this->repo->findForTherapist($appt->id, $t->id);
+        $found = $this->repo->findForTherapist($appt->id, $t->user_id);
 
         expect($found)->toBeInstanceOf(AppointmentSchedule::class);
         expect($found->id)->toBe($appt->id);
@@ -259,7 +259,7 @@ describe('create', function () {
         $p   = repoMakePatient($t);
 
         $appt = $this->repo->create([
-            'therapist_id' => $t->id,
+            'therapist_id' => $t->user_id,
             'patient_id'   => $p->id,
             'date'         => '2026-06-01',
             'time'         => '10:00:00',
@@ -276,7 +276,7 @@ describe('create', function () {
         $p   = repoMakePatient($t);
 
         $appt = $this->repo->create([
-            'therapist_id'        => $t->id,
+            'therapist_id'        => $t->user_id,
             'patient_id'          => $p->id,
             'date'                => '2026-06-01',
             'time'                => '10:00:00',
@@ -293,7 +293,7 @@ describe('create', function () {
         $p   = repoMakePatient($t);
 
         $appt = $this->repo->create([
-            'therapist_id' => $t->id,
+            'therapist_id' => $t->user_id,
             'patient_id'   => $p->id,
             'date'         => '2026-06-15',
             'time'         => '14:30:00',
@@ -352,12 +352,12 @@ describe('update', function () {
         $appt = repoMakeAppt($t1, $p);
 
         $this->repo->update($appt->id, [
-            'therapist_id' => $t2->id, // must be ignored
+            'therapist_id' => $t2->user_id, // must be ignored
             'duration'     => 90,
         ]);
 
         $fresh = $appt->fresh();
-        expect($fresh->therapist_id)->toBe($t1->id);
+        expect($fresh->therapist_id)->toBe($t1->user_id);
         expect($fresh->duration)->toBe(90);
     });
 
@@ -474,7 +474,7 @@ describe('countForWeek', function () {
             ]);
         }
 
-        $count = $this->repo->countForWeek($t->id, '2026-06-01', '2026-06-07');
+        $count = $this->repo->countForWeek($t->user_id, '2026-06-01', '2026-06-07');
 
         expect($count)->toBe(2);
     });
@@ -489,7 +489,7 @@ describe('countForWeek', function () {
         repoMakeAppt($t1, $p1, ['date' => '2026-06-08', 'time' => '09:00:00']); // outside window
         repoMakeAppt($t2, $p2, ['date' => '2026-06-01', 'time' => '11:00:00']); // other therapist
 
-        $count = $this->repo->countForWeek($t1->id, '2026-06-01', '2026-06-07');
+        $count = $this->repo->countForWeek($t1->user_id, '2026-06-01', '2026-06-07');
 
         expect($count)->toBe(1);
     });
@@ -506,14 +506,14 @@ describe('countByStatusForWeek', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-03', 'time' => '11:00:00', 'status' => 'cancelled']);
 
         expect($this->repo->countByStatusForWeek(
-            $t->id,
+            $t->user_id,
             AppointmentStatus::Completed,
             '2026-06-01',
             '2026-06-07'
         ))->toBe(2);
 
         expect($this->repo->countByStatusForWeek(
-            $t->id,
+            $t->user_id,
             AppointmentStatus::Cancelled,
             '2026-06-01',
             '2026-06-07'
@@ -535,7 +535,7 @@ describe('countUniquePatientsForWeek', function () {
         // p2 has 1 appointment in the window
         repoMakeAppt($t, $p2, ['date' => '2026-06-04', 'time' => '09:00:00']);
 
-        $count = $this->repo->countUniquePatientsForWeek($t->id, '2026-06-01', '2026-06-07');
+        $count = $this->repo->countUniquePatientsForWeek($t->user_id, '2026-06-01', '2026-06-07');
 
         expect($count)->toBe(2);
     });
@@ -550,7 +550,7 @@ describe('countUniquePatientsForWeek', function () {
         repoMakeAppt($t, $p2, ['date' => '2026-06-03', 'time' => '09:00:00', 'status' => 'missed']);
 
         // p2's only appointments are cancelled/missed, so only p1 counts
-        $count = $this->repo->countUniquePatientsForWeek($t->id, '2026-06-01', '2026-06-07');
+        $count = $this->repo->countUniquePatientsForWeek($t->user_id, '2026-06-01', '2026-06-07');
 
         expect($count)->toBe(1);
     });
@@ -567,7 +567,7 @@ describe('countForDate', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'missed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '12:00:00', 'status' => 'cancelled']);
 
-        expect($this->repo->countForDate($t->id, '2026-06-01'))->toBe(4);
+        expect($this->repo->countForDate($t->user_id, '2026-06-01'))->toBe(4);
     });
 
     it('ignores other dates and other therapists', function () {
@@ -582,7 +582,7 @@ describe('countForDate', function () {
         // Same date but a different therapist.
         repoMakeAppt($t2, $p2, ['date' => '2026-06-01', 'time' => '10:00:00']);
 
-        expect($this->repo->countForDate($t1->id, '2026-06-01'))->toBe(1);
+        expect($this->repo->countForDate($t1->user_id, '2026-06-01'))->toBe(1);
     });
 });
 
@@ -599,7 +599,7 @@ describe('countForRange', function () {
         // Outside the range — excluded.
         repoMakeAppt($t, $p, ['date' => '2026-06-08', 'time' => '09:00:00', 'status' => 'scheduled']);
 
-        expect($this->repo->countForRange($t->id, '2026-06-01', '2026-06-07'))->toBe(3);
+        expect($this->repo->countForRange($t->user_id, '2026-06-01', '2026-06-07'))->toBe(3);
     });
 
     it('narrows by status when one is supplied', function () {
@@ -612,7 +612,7 @@ describe('countForRange', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-04', 'time' => '09:00:00', 'status' => 'cancelled']);
 
         expect($this->repo->countForRange(
-            therapistId: $t->id,
+            therapistId: $t->user_id,
             start:       '2026-06-01',
             end:         '2026-06-07',
             status:      'scheduled',
@@ -628,7 +628,7 @@ describe('countForRange', function () {
         repoMakeAppt($t1, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
         repoMakeAppt($t2, $p2, ['date' => '2026-06-02', 'time' => '09:00:00']);
 
-        expect($this->repo->countForRange($t1->id, '2026-06-01', '2026-06-07'))->toBe(1);
+        expect($this->repo->countForRange($t1->user_id, '2026-06-01', '2026-06-07'))->toBe(1);
     });
 });
 
@@ -646,7 +646,7 @@ describe('getForDate with filters', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'cancelled']);
 
-        $result = $this->repo->getForDate($t->id, '2026-06-01', status: 'scheduled');
+        $result = $this->repo->getForDate($t->user_id, '2026-06-01', status: 'scheduled');
 
         expect($result)->toHaveCount(1);
         expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
@@ -660,7 +660,7 @@ describe('getForDate with filters', function () {
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-01', 'time' => '10:00:00']);
 
-        $result = $this->repo->getForDate($t->id, '2026-06-01', patientId: $p1->id);
+        $result = $this->repo->getForDate($t->user_id, '2026-06-01', patientId: $p1->id);
 
         expect($result)->toHaveCount(1);
         expect($result->first()->patient_id)->toBe($p1->id);
@@ -675,7 +675,7 @@ describe('getForDate with filters', function () {
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'scheduled']);
 
-        $result = $this->repo->getForDate($t->id, '2026-06-01', status: 'scheduled', patientId: $p1->id);
+        $result = $this->repo->getForDate($t->user_id, '2026-06-01', status: 'scheduled', patientId: $p1->id);
 
         expect($result)->toHaveCount(1);
         expect($result->first()->patient_id)->toBe($p1->id);
@@ -690,7 +690,7 @@ describe('getForDate with filters', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'cancelled']);
 
-        $result = $this->repo->getForDate($t->id, '2026-06-01');
+        $result = $this->repo->getForDate($t->user_id, '2026-06-01');
 
         expect($result)->toHaveCount(3);
     });
@@ -710,7 +710,7 @@ describe('getForRange with filters', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-03', 'time' => '09:00:00', 'status' => 'cancelled']);
 
-        $result = $this->repo->getForRange($t->id, '2026-06-01', '2026-06-07', status: 'scheduled');
+        $result = $this->repo->getForRange($t->user_id, '2026-06-01', '2026-06-07', status: 'scheduled');
 
         expect($result)->toHaveCount(1);
         expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
@@ -724,7 +724,7 @@ describe('getForRange with filters', function () {
         repoMakeAppt($t, $p1, ['date' => '2026-06-01']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-02', 'time' => '11:00:00']);
 
-        $result = $this->repo->getForRange($t->id, '2026-06-01', '2026-06-07', patientId: $p1->id);
+        $result = $this->repo->getForRange($t->user_id, '2026-06-01', '2026-06-07', patientId: $p1->id);
 
         expect($result)->toHaveCount(1);
         expect($result->first()->patient_id)->toBe($p1->id);
@@ -745,7 +745,7 @@ describe('getForMonth with filters', function () {
         repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '10:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-10', 'time' => '09:00:00', 'status' => 'scheduled']);
 
-        $result = $this->repo->getForMonth($t->id, 2026, 6, status: 'scheduled');
+        $result = $this->repo->getForMonth($t->user_id, 2026, 6, status: 'scheduled');
 
         expect($result)->toHaveCount(2);
         foreach ($result as $row) {
@@ -762,7 +762,7 @@ describe('getForMonth with filters', function () {
         repoMakeAppt($t, $p2, ['date' => '2026-06-05', 'time' => '10:00:00']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-10', 'time' => '09:00:00']);
 
-        $result = $this->repo->getForMonth($t->id, 2026, 6, patientId: $p1->id);
+        $result = $this->repo->getForMonth($t->user_id, 2026, 6, patientId: $p1->id);
 
         expect($result)->toHaveCount(1);
         expect((int) $result->sum('total'))->toBe(1);
@@ -781,7 +781,7 @@ it('two appointments at the same time slot are both returned (no unique constrai
     repoMakeAppt($t, $p1, ['date' => '2026-06-15', 'time' => '10:00:00']);
     repoMakeAppt($t, $p2, ['date' => '2026-06-15', 'time' => '10:00:00']);
 
-    $result = $this->repo->getForDate($t->id, '2026-06-15');
+    $result = $this->repo->getForDate($t->user_id, '2026-06-15');
 
     expect($result)->toHaveCount(2);
 });

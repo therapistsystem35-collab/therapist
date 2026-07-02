@@ -41,10 +41,10 @@ function securityTherapist(): array
     return ['user' => $user, 'profile' => $profile];
 }
 
-function securityFutureAppointment(int $patientId, int $therapistProfileId): AppointmentSchedule
+function securityFutureAppointment(int $patientId, int $therapistUserId): AppointmentSchedule
 {
     return AppointmentSchedule::create([
-        'therapist_id' => $therapistProfileId,
+        'therapist_id' => $therapistUserId,
         'patient_id'   => $patientId,
         'date'         => now()->addDays(3)->toDateString(),
         'time'         => '10:00:00',
@@ -140,8 +140,8 @@ function crossGuardianScenario(): array
         'patient_id' => $patientB->id,
     ]);
 
-    securityFutureAppointment((int) $patientA->id, (int) $profileA->id);
-    securityFutureAppointment((int) $patientB->id, (int) $profileB->id);
+    securityFutureAppointment((int) $patientA->id, (int) $profileA->user_id);
+    securityFutureAppointment((int) $patientB->id, (int) $profileB->user_id);
 
     return compact('guardianA', 'guardianB', 'patientA', 'patientB', 'childA', 'childB');
 }

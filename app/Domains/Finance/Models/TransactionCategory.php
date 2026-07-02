@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Finance\Models;
 
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,9 +25,9 @@ class TransactionCategory extends Model
         ];
     }
 
-    public function therapistProfile(): BelongsTo
+    public function therapist(): BelongsTo
     {
-        return $this->belongsTo(TherapistProfile::class, 'therapist_id');
+        return $this->belongsTo(User::class, 'therapist_id');
     }
 
     public function transactions(): HasMany

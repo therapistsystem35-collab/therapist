@@ -63,7 +63,7 @@ function svcMakeAppt(
     array $overrides = [],
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-06-01',
         'time'         => '10:00:00',
@@ -79,7 +79,7 @@ function svcCreateData(
     ?int $injuryId = null,
 ): CreateAppointmentData {
     return new CreateAppointmentData(
-        therapistId: $therapist->id,
+        therapistId: $therapist->user_id,
         patientId:   $patient->id,
         guestPatientName: null,
         date:        '2026-06-15',
@@ -135,7 +135,7 @@ describe('create', function () {
         $appt = $this->service->create(svcCreateData($therapist, $patient));
 
         expect($appt)->toBeInstanceOf(AppointmentSchedule::class)
-            ->and($appt->therapist_id)->toBe($therapist->id)
+            ->and($appt->therapist_id)->toBe($therapist->user_id)
             ->and($appt->patient_id)->toBe($patient->id)
             ->and($appt->date->format('Y-m-d'))->toBe('2026-06-15')
             ->and((string) $appt->time)->toStartWith('14:30')
@@ -187,7 +187,7 @@ describe('create', function () {
         [$therapist] = svcMakeTherapist();
 
         $appt = $this->service->create(new CreateAppointmentData(
-            therapistId:      $therapist->id,
+            therapistId:      $therapist->user_id,
             patientId:        null,
             guestPatientName: 'Walk-In Patient',
             date:             '2026-06-15',
@@ -215,7 +215,7 @@ describe('update', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->date->format('Y-m-d'))->toBe('2026-07-01')
             ->and((string) $updated->time)->toStartWith('09:00')
@@ -246,7 +246,7 @@ describe('update', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->date->format('Y-m-d'))->toBe('2026-07-01')
             ->and($updated->status)->toBe(AppointmentStatus::Completed);
@@ -259,7 +259,7 @@ describe('update', function () {
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->status)->toBe(AppointmentStatus::Cancelled)
             ->and($updated->duration)->toBe(90);
@@ -272,7 +272,7 @@ describe('update', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->status)->toBe(AppointmentStatus::Missed)
             ->and($updated->notes)->toBe('Updated notes');
@@ -288,7 +288,7 @@ describe('update', function () {
 
         expect(fn () => $this->service->update(
             svcUpdateData($appt->id, $foreignInjury->id),
-            $therapist->id,
+            $therapist->user_id,
         ))->toThrow(HttpException::class);
     });
 
@@ -297,7 +297,7 @@ describe('update', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->patient_id)->toBe($patient->id);
     });
@@ -309,7 +309,7 @@ describe('update', function () {
             'status' => AppointmentStatus::Scheduled->value,
         ]);
 
-        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->status)->toBe(AppointmentStatus::Scheduled);
     });
@@ -326,7 +326,7 @@ describe('complete', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        $this->service->complete($appt->id, $therapist->id);
+        $this->service->complete($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -348,7 +348,7 @@ describe('complete', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        expect(fn () => $this->service->complete($appt->id, $therapist->id))
+        expect(fn () => $this->service->complete($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
     });
 
@@ -359,7 +359,7 @@ describe('complete', function () {
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        $this->service->complete($appt->id, $therapist->id);
+        $this->service->complete($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -371,7 +371,7 @@ describe('complete', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        $this->service->complete($appt->id, $therapist->id);
+        $this->service->complete($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -388,7 +388,7 @@ describe('cancel', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        $this->service->cancel($appt->id, $therapist->id);
+        $this->service->cancel($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
     });
@@ -400,7 +400,7 @@ describe('cancel', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $this->service->cancel($appt->id, $therapist->id);
+        $this->service->cancel($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
     });
@@ -412,7 +412,7 @@ describe('cancel', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        $this->service->cancel($appt->id, $therapist->id);
+        $this->service->cancel($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
     });
@@ -424,7 +424,7 @@ describe('cancel', function () {
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        expect(fn () => $this->service->cancel($appt->id, $therapist->id))
+        expect(fn () => $this->service->cancel($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
     });
 });
@@ -440,7 +440,7 @@ describe('markNoShow', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        $this->service->markNoShow($appt->id, $therapist->id);
+        $this->service->markNoShow($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Missed);
     });
@@ -453,7 +453,7 @@ describe('markNoShow', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $this->service->markNoShow($appt->id, $therapist->id);
+        $this->service->markNoShow($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Missed);
     });
@@ -465,7 +465,7 @@ describe('markNoShow', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        expect(fn () => $this->service->markNoShow($appt->id, $therapist->id))
+        expect(fn () => $this->service->markNoShow($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
     });
 });
@@ -486,7 +486,7 @@ describe('revertToScheduled', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $this->service->revertToScheduled($appt->id, $therapist->id);
+        $this->service->revertToScheduled($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
     });
@@ -498,7 +498,7 @@ describe('revertToScheduled', function () {
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        $this->service->revertToScheduled($appt->id, $therapist->id);
+        $this->service->revertToScheduled($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
     });
@@ -510,7 +510,7 @@ describe('revertToScheduled', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        $this->service->revertToScheduled($appt->id, $therapist->id);
+        $this->service->revertToScheduled($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
     });
@@ -520,7 +520,7 @@ describe('revertToScheduled', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        expect(fn () => $this->service->revertToScheduled($appt->id, $therapist->id))
+        expect(fn () => $this->service->revertToScheduled($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
     });
 
@@ -545,7 +545,7 @@ describe('revertToScheduled', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $this->service->revertToScheduled($appt->id, $therapist->id);
+        $this->service->revertToScheduled($appt->id, $therapist->user_id);
 
         // A fresh close_job_id is written and the queue receives a job
         // that carries the new token — proving the service did NOT just
@@ -575,7 +575,7 @@ describe('delete', function () {
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
 
-        $this->service->delete($appt->id, $therapist->id);
+        $this->service->delete($appt->id, $therapist->user_id);
 
         expect(AppointmentSchedule::query()->find($appt->id))->toBeNull();
     });
@@ -587,7 +587,7 @@ describe('delete', function () {
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        $this->service->delete($appt->id, $therapist->id);
+        $this->service->delete($appt->id, $therapist->user_id);
 
         expect(AppointmentSchedule::query()->find($appt->id))->toBeNull();
     });
@@ -599,7 +599,7 @@ describe('delete', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $this->service->delete($appt->id, $therapist->id);
+        $this->service->delete($appt->id, $therapist->user_id);
 
         expect(AppointmentSchedule::query()->find($appt->id))->toBeNull();
     });
@@ -611,7 +611,7 @@ describe('delete', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
-        $this->service->delete($appt->id, $therapist->id);
+        $this->service->delete($appt->id, $therapist->user_id);
 
         expect(AppointmentSchedule::query()->find($appt->id))->toBeNull();
     });
@@ -648,7 +648,7 @@ describe('linkSession', function () {
             'therapist_id' => $therapistUser->id,
         ]);
 
-        $this->service->linkSession($appt->id, $session->id, $therapist->id);
+        $this->service->linkSession($appt->id, $session->id, $therapist->user_id);
 
         expect($appt->fresh()->workout_session_id)->toBe($session->id);
     });
@@ -668,7 +668,7 @@ describe('linkSession', function () {
             'therapist_id' => $therapistUser->id,
         ]);
 
-        expect(fn () => $this->service->linkSession($appt->id, $session->id, $therapist->id))
+        expect(fn () => $this->service->linkSession($appt->id, $session->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
 
         expect($appt->fresh()->workout_session_id)->toBeNull();
@@ -692,7 +692,7 @@ describe('linkSession', function () {
             'therapist_id' => $therapistUser->id,
         ]);
 
-        expect(fn () => $this->service->linkSession($appt->id, $foreignSession->id, $therapist->id))
+        expect(fn () => $this->service->linkSession($appt->id, $foreignSession->id, $therapist->user_id))
             ->toThrow(HttpException::class);
 
         expect($appt->fresh()->workout_session_id)->toBeNull();
@@ -779,7 +779,7 @@ describe('job dispatch', function () {
         ]);
         AppointmentSchedule::query()->whereKey($appt->id)->update(['close_job_id' => $oldToken]);
 
-        $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         $fresh = $appt->fresh();
         expect($fresh->close_job_id)->not->toBeNull()
@@ -812,7 +812,7 @@ describe('job dispatch', function () {
                 injuryId:      null,
                 notes:         null,
             ),
-            $therapist->id,
+            $therapist->user_id,
         );
 
         $fresh = $appt->fresh();
@@ -834,7 +834,7 @@ describe('job dispatch', function () {
         ]);
 
         // svcUpdateData reschedules to 2026-07-01 09:00 for 90 min → end = 10:30
-        $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
         $expectedEnd = Carbon::parse('2026-07-01 10:30:00');
 
         Queue::assertPushed(CloseAppointmentAtEndTimeJob::class, function (CloseAppointmentAtEndTimeJob $job) use ($expectedEnd): bool {
@@ -850,7 +850,7 @@ describe('job dispatch', function () {
         $appt = svcMakeAppt($therapist, $patient);
         AppointmentSchedule::query()->whereKey($appt->id)->update(['close_job_id' => (string) Str::uuid()]);
 
-        $this->service->cancel($appt->id, $therapist->id);
+        $this->service->cancel($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->close_job_id)->toBeNull();
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
@@ -863,7 +863,7 @@ describe('job dispatch', function () {
         $appt = svcMakeAppt($therapist, $patient);
         AppointmentSchedule::query()->whereKey($appt->id)->update(['close_job_id' => (string) Str::uuid()]);
 
-        $this->service->markNoShow($appt->id, $therapist->id);
+        $this->service->markNoShow($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->close_job_id)->toBeNull();
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
@@ -877,7 +877,7 @@ describe('job dispatch', function () {
         $appt = svcMakeAppt($therapist, $patient);
         AppointmentSchedule::query()->whereKey($appt->id)->update(['close_job_id' => $token]);
 
-        $this->service->complete($appt->id, $therapist->id);
+        $this->service->complete($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->close_job_id)->toBe($token);
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
@@ -896,7 +896,7 @@ describe('job dispatch', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $this->service->update(svcUpdateData($appt->id), $therapist->id);
+        $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
     });

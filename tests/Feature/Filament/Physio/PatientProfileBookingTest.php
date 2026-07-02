@@ -135,7 +135,7 @@ it('saveBooking uses the therapist from the auth session — not a user-supplied
         ->call('saveBooking');
 
     expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->therapist_id)
-        ->toBe($profile->id);
+        ->toBe($user->id);
 });
 
 it('saveBooking closes the panel and dispatches a success notify', function (): void {

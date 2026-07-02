@@ -14,6 +14,9 @@ class CreateCustomCategoryAction
         private readonly ITransactionCategoryService $categoryService,
     ) {}
 
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function execute(string $name, TransactionType $type, int $therapistId): TransactionCategory
     {
         return $this->categoryService->createCustomCategory($name, $type, $therapistId);

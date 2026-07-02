@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('transaction_categories', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('therapist_id')->nullable()
-                ->constrained('therapist_profiles')->cascadeOnDelete();
+                ->constrained('users')->cascadeOnDelete();
             $table->string('type'); // 'income' | 'expense'
             $table->string('name');
             $table->timestamps();

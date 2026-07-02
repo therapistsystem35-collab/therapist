@@ -16,7 +16,7 @@ it('deletes the matching pivot row when the therapist unlinks the patient', func
     expect(
         DB::table('patient_therapist_visits')
             ->where('patient_id', $patient->id)
-            ->where('therapist_id', (int) $therapist->id)
+            ->where('therapist_id', (int) $therapist->user_id)
             ->exists()
     )->toBeFalse();
 });
@@ -62,7 +62,7 @@ it('keeps other therapists pivot rows intact when one therapist unlinks', functi
     expect(
         DB::table('patient_therapist_visits')
             ->where('patient_id', $patient->id)
-            ->where('therapist_id', (int) $therapist2->id)
+            ->where('therapist_id', (int) $therapist2->user_id)
             ->exists()
     )->toBeTrue();
 

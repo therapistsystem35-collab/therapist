@@ -12,6 +12,9 @@ class DeleteCustomCategoryAction
         private readonly ITransactionCategoryService $categoryService,
     ) {}
 
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function execute(int $categoryId, int $therapistId): void
     {
         $this->categoryService->deleteCustomCategory($categoryId, $therapistId);

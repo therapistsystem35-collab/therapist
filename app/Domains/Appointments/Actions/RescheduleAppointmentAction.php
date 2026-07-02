@@ -24,6 +24,9 @@ class RescheduleAppointmentAction
         private readonly IAppointmentService $service,
     ) {}
 
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function execute(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
     {
         return $this->service->update($data, $therapistId);

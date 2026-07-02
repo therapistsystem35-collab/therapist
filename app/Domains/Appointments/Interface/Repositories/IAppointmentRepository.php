@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Collection;
 interface IAppointmentRepository
 {
     /**
+     * `$therapistId` is the therapist's `users.id` (matches `appointment_schedules.therapist_id`).
+     */
+    /**
      * @return Collection<int, AppointmentSchedule>
      */
     public function getForMonth(

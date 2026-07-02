@@ -14,6 +14,9 @@ class CreateTransactionAction
         private readonly ITransactionService $transactionService,
     ) {}
 
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function execute(CreateTransactionData $data, int $therapistId): Transaction
     {
         return $this->transactionService->createTransaction($data, $therapistId);

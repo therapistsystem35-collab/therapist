@@ -12,6 +12,9 @@ class CompleteAppointmentAction
         private readonly IAppointmentService $service,
     ) {}
 
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function execute(int $appointmentId, int $therapistId): void
     {
         $this->service->complete($appointmentId, $therapistId);

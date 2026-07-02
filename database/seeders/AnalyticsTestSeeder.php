@@ -289,7 +289,7 @@ class AnalyticsTestSeeder extends Seeder
                         $typeValue = $a === 0 ? 'initial' : fake()->randomElement($apptTypes);
 
                         AppointmentSchedule::query()->create([
-                            'therapist_id' => $therapist->id,
+                            'therapist_id' => $therapistUser->id,
                             'patient_id' => $patient->id,
                             'injury_id' => $injuryIds !== [] && fake()->boolean(60)
                                 ? fake()->randomElement($injuryIds)
@@ -348,12 +348,12 @@ class AnalyticsTestSeeder extends Seeder
                 ->delete();
 
             $userIds = Patient::withTrashed()
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->pluck('user_id');
 
             if ($userIds->isEmpty()) {
                 DB::table('appointment_schedules')
-                    ->where('therapist_id', $therapistProfileId)
+                    ->where('therapist_id', $therapistUserId)
                     ->delete();
 
                 return;
@@ -382,7 +382,7 @@ class AnalyticsTestSeeder extends Seeder
             }
 
             DB::table('appointment_schedules')
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->delete();
 
             DB::table('medication_history')->whereIn('user_id', $userIds)->delete();

@@ -14,6 +14,9 @@ use Illuminate\Pagination\CursorPaginator;
 
 interface ITransactionService
 {
+    /**
+     * `$therapistId` is the therapist's `users.id` (matches `transactions.therapist_id`).
+     */
     public function listTransactions(
         int $therapistId,
         Carbon $from,

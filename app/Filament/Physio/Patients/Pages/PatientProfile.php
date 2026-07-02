@@ -761,7 +761,7 @@ class PatientProfile extends Page
 
         try {
             $data = new CreateAppointmentData(
-                therapistId: (int) auth()->user()->therapistProfile->id,
+                therapistId: (int) auth()->id(),
                 patientId:   $this->patientId,
                 guestPatientName: null,
                 date:        $this->bookingDate,
