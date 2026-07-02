@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('appointment_schedules', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('therapist_id')->constrained('therapist_profiles')->cascadeOnDelete();
+            $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('patient_id')->nullable()->constrained('patients')->nullOnDelete();
             $table->string('guest_patient_name', 150)->nullable();
             $table->foreignId('injury_id')->nullable()->constrained('injuries')->nullOnDelete();

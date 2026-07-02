@@ -38,7 +38,7 @@ class TransactionTestSeeder extends Seeder
             return;
         }
 
-        Transaction::query()->where('therapist_id', $therapist->id)->delete();
+        Transaction::query()->where('therapist_id', $therapistUser->id)->delete();
 
         $year = Carbon::now()->year;
 
@@ -116,7 +116,7 @@ class TransactionTestSeeder extends Seeder
 
             foreach ($profile['income'] as [$categoryName, $description, $amount]) {
                 $this->createTransaction(
-                    therapistId: $therapist->id,
+                    therapistId: $therapistUser->id,
                     categories: $categories,
                     type: TransactionType::Income,
                     categoryName: $categoryName,
@@ -131,7 +131,7 @@ class TransactionTestSeeder extends Seeder
 
             foreach ($profile['expense'] as [$categoryName, $description, $amount]) {
                 $this->createTransaction(
-                    therapistId: $therapist->id,
+                    therapistId: $therapistUser->id,
                     categories: $categories,
                     type: TransactionType::Expense,
                     categoryName: $categoryName,
@@ -151,22 +151,22 @@ class TransactionTestSeeder extends Seeder
             $lastWeekStart = $now->copy()->subWeek()->startOfWeek(Carbon::MONDAY);
 
             Transaction::query()
-                ->where('therapist_id', $therapist->id)
+                ->where('therapist_id', $therapistUser->id)
                 ->where('description', 'Today session payment')
                 ->update(['transaction_date' => $now->toDateString()]);
 
             Transaction::query()
-                ->where('therapist_id', $therapist->id)
+                ->where('therapist_id', $therapistUser->id)
                 ->where('description', 'Initial consultation')
                 ->update(['transaction_date' => $thisWeekStart->copy()->addDays(1)->toDateString()]);
 
             Transaction::query()
-                ->where('therapist_id', $therapist->id)
+                ->where('therapist_id', $therapistUser->id)
                 ->where('description', 'Resistance bands')
                 ->update(['transaction_date' => $thisWeekStart->copy()->addDays(2)->toDateString()]);
 
             Transaction::query()
-                ->where('therapist_id', $therapist->id)
+                ->where('therapist_id', $therapistUser->id)
                 ->where('description', 'Last week group session')
                 ->update(['transaction_date' => $lastWeekStart->copy()->addDays(2)->toDateString()]);
         }

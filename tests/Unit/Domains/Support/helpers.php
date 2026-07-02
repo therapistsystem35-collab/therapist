@@ -17,13 +17,9 @@ function makeTherapistProfile(): TherapistProfile
 
 function linkPatientToTherapist(Patient $patient, int $therapistUserId): void
 {
-    $therapistProfileId = (int) TherapistProfile::query()
-        ->where('user_id', $therapistUserId)
-        ->value('id');
-
     DB::table('patient_therapist_visits')->insert([
         'patient_id' => $patient->id,
-        'therapist_id' => $therapistProfileId,
+        'therapist_id' => $therapistUserId,
         'first_visited_at' => now(),
         'last_visited_at' => now(),
         'visits_count' => 1,

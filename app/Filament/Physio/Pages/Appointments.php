@@ -210,7 +210,7 @@ class Appointments extends Page
 
     private function therapistId(): int
     {
-        return (int) auth()->user()->therapistProfile->id;
+        return (int) auth()->id();
     }
 
     /**
@@ -418,7 +418,7 @@ class Appointments extends Page
 
         $results = app(IPatientRepository::class)
             ->searchForTherapist(
-                therapistId: $this->therapistId(),
+                therapistUserId: $this->therapistId(),
                 term:        strtolower(trim($this->newPatient)),
                 limit:       10,
             );
@@ -475,7 +475,7 @@ class Appointments extends Page
 
         $results = app(IPatientRepository::class)
             ->searchForTherapist(
-                therapistId: $this->therapistId(),
+                therapistUserId: $this->therapistId(),
                 term:        trim($this->toolbarPatientSearch),
                 limit:       8,
             );

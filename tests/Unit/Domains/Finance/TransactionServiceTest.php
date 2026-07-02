@@ -61,11 +61,11 @@ it('creates a transaction successfully', function (): void {
             amount:                100.50,
             transactionDate:       '2026-06-15',
         ),
-        $profile->id,
+        $user->id,
     );
 
     expect($transaction)->toBeInstanceOf(Transaction::class)
-        ->and($transaction->therapist_id)->toBe($profile->id)
+        ->and($transaction->therapist_id)->toBe($user->id)
         ->and((float) $transaction->amount)->toBe(100.50)
         ->and($transaction->description)->toBe('Test payment');
 });
@@ -84,7 +84,7 @@ it('rejects amount <= 0', function (): void {
             amount:                0.0,
             transactionDate:       '2026-06-15',
         ),
-        $profile->id,
+        $user->id,
     ))->toThrow(ValidationException::class);
 });
 
@@ -103,7 +103,7 @@ it('rejects category/type mismatch on create', function (): void {
             amount:                50.0,
             transactionDate:       '2026-06-15',
         ),
-        $profile->id,
+        $user->id,
     ))->toThrow(ValidationException::class);
 });
 
@@ -123,7 +123,7 @@ it('updates a transaction successfully', function (): void {
             amount:                100.0,
             transactionDate:       '2026-06-01',
         ),
-        $profile->id,
+        $user->id,
     );
 
     $updated = $service->updateTransaction(
@@ -135,7 +135,7 @@ it('updates a transaction successfully', function (): void {
             amount:                200.0,
             transactionDate:       '2026-06-10',
         ),
-        $profile->id,
+        $user->id,
     );
 
     expect($updated->description)->toBe('Updated')
@@ -159,7 +159,7 @@ it('throws 403 when therapist B tries to update therapist A transaction', functi
             amount:                50.0,
             transactionDate:       '2026-06-01',
         ),
-        $profileA->id,
+        $userA->id,
     );
 
     expect(fn () => $service->updateTransaction(
@@ -171,7 +171,7 @@ it('throws 403 when therapist B tries to update therapist A transaction', functi
             amount:                99.0,
             transactionDate:       '2026-06-01',
         ),
-        $profileB->id,
+        $userB->id,
     ))->toThrow(AuthorizationException::class);
 });
 
@@ -191,10 +191,10 @@ it('deletes a transaction', function (): void {
             amount:                50.0,
             transactionDate:       '2026-06-01',
         ),
-        $profile->id,
+        $user->id,
     );
 
-    $service->deleteTransaction($tx->id, $profile->id);
+    $service->deleteTransaction($tx->id, $user->id);
 
     expect(Transaction::find($tx->id))->toBeNull();
 });
@@ -216,10 +216,10 @@ it('throws 403 when therapist B tries to delete therapist A transaction', functi
             amount:                50.0,
             transactionDate:       '2026-06-01',
         ),
-        $profileA->id,
+        $userA->id,
     );
 
-    expect(fn () => $service->deleteTransaction($tx->id, $profileB->id))
+    expect(fn () => $service->deleteTransaction($tx->id, $userB->id))
         ->toThrow(AuthorizationException::class);
 });
 
@@ -237,14 +237,14 @@ it('calculates statement totals and margin correctly', function (): void {
 
     $service->createTransaction(
         new CreateTransactionData($incCat->id, TransactionType::Income, null, 1000.0, '2026-06-10'),
-        $profile->id,
+        $user->id,
     );
     $service->createTransaction(
         new CreateTransactionData($expCat->id, TransactionType::Expense, null, 400.0, '2026-06-15'),
-        $profile->id,
+        $user->id,
     );
 
-    $statement = $service->getStatementForPeriod($profile->id, $from, $to, 'week');
+    $statement = $service->getStatementForPeriod($user->id, $from, $to, 'week');
 
     expect($statement->totalRevenue)->toBe(1000.0)
         ->and($statement->totalExpenses)->toBe(400.0)
@@ -258,7 +258,7 @@ it('returns margin of 0 when revenue is zero', function (): void {
     $service = app(ITransactionService::class);
 
     $statement = $service->getStatementForPeriod(
-        $profile->id,
+        $user->id,
         Carbon::parse('2026-06-01'),
         Carbon::parse('2026-06-30'),
         'week',
@@ -278,22 +278,22 @@ it('caches stat card totals only for the same period', function (): void {
 
     $service->createTransaction(
         new CreateTransactionData($incCat->id, TransactionType::Income, null, 500.0, '2026-06-10'),
-        $profile->id,
+        $user->id,
     );
     $service->createTransaction(
         new CreateTransactionData($expCat->id, TransactionType::Expense, null, 100.0, '2026-06-12'),
-        $profile->id,
+        $user->id,
     );
 
-    $first = $service->getCachedStatCardTotals($profile->id, $from, $to);
-    expect(Cache::has(TransactionRepository::statCardCacheKey($profile->id, $from, $to)))->toBeTrue()
+    $first = $service->getCachedStatCardTotals($user->id, $from, $to);
+    expect(Cache::has(TransactionRepository::statCardCacheKey($user->id, $from, $to)))->toBeTrue()
         ->and($first['totalRevenue'])->toBe(500.0)
         ->and($first['totalExpenses'])->toBe(100.0);
 
-    Transaction::query()->where('therapist_id', $profile->id)->where('type', 'income')->update(['amount' => 999.0]);
+    Transaction::query()->where('therapist_id', $user->id)->where('type', 'income')->update(['amount' => 999.0]);
 
-    $cachedCards = $service->getCachedStatCardTotals($profile->id, $from, $to);
-    $freshCharts = $service->getChartDataForPeriod($profile->id, $from, $to, 'week');
+    $cachedCards = $service->getCachedStatCardTotals($user->id, $from, $to);
+    $freshCharts = $service->getChartDataForPeriod($user->id, $from, $to, 'week');
 
     expect($cachedCards['totalRevenue'])->toBe(500.0)
         ->and(collect($freshCharts['expenseBreakdown'])->sum('total'))->toBe(100.0);
@@ -309,18 +309,18 @@ it('busts stat card cache when a transaction is mutated', function (): void {
 
     $tx = $service->createTransaction(
         new CreateTransactionData($incCat->id, TransactionType::Income, null, 500.0, '2026-06-10'),
-        $profile->id,
+        $user->id,
     );
 
-    $service->getCachedStatCardTotals($profile->id, $from, $to);
+    $service->getCachedStatCardTotals($user->id, $from, $to);
 
     $service->updateTransaction(
         $tx->id,
         new UpdateTransactionData($incCat->id, TransactionType::Income, null, 750.0, '2026-06-10'),
-        $profile->id,
+        $user->id,
     );
 
-    $fresh = $service->getCachedStatCardTotals($profile->id, $from, $to);
+    $fresh = $service->getCachedStatCardTotals($user->id, $from, $to);
     expect($fresh['totalRevenue'])->toBe(750.0);
 });
 
@@ -334,17 +334,17 @@ it('does not cache chart data or pdf statement totals', function (): void {
 
     $service->createTransaction(
         new CreateTransactionData($incCat->id, TransactionType::Income, null, 500.0, '2026-06-10'),
-        $profile->id,
+        $user->id,
     );
 
-    $service->getCachedStatCardTotals($profile->id, $from, $to);
+    $service->getCachedStatCardTotals($user->id, $from, $to);
 
-    expect(Cache::has(TransactionRepository::statCardCacheKey($profile->id, $from, $to)))->toBeTrue();
+    expect(Cache::has(TransactionRepository::statCardCacheKey($user->id, $from, $to)))->toBeTrue();
 
-    Transaction::query()->where('therapist_id', $profile->id)->update(['amount' => 900.0]);
+    Transaction::query()->where('therapist_id', $user->id)->update(['amount' => 900.0]);
 
-    $statement = $service->getStatementForPeriod($profile->id, $from, $to, 'week');
-    $charts    = $service->getChartDataForPeriod($profile->id, $from, $to, 'week');
+    $statement = $service->getStatementForPeriod($user->id, $from, $to, 'week');
+    $charts    = $service->getChartDataForPeriod($user->id, $from, $to, 'week');
 
     expect($statement->totalRevenue)->toBe(900.0)
         ->and(collect($charts['series'])->sum('income'))->toBe(900.0);
@@ -375,7 +375,7 @@ it('rolls expense breakdown into top 4 plus Other when more than 4 categories ha
             ->firstOrFail();
 
         Transaction::create([
-            'therapist_id'            => $profile->id,
+            'therapist_id'            => $user->id,
             'transaction_category_id' => $cat->id,
             'type'                    => 'expense',
             'amount'                  => $amount,
@@ -383,7 +383,7 @@ it('rolls expense breakdown into top 4 plus Other when more than 4 categories ha
         ]);
     }
 
-    $breakdown = collect($service->getChartDataForPeriod($profile->id, $from, $to, 'week')['expenseBreakdown']);
+    $breakdown = collect($service->getChartDataForPeriod($user->id, $from, $to, 'week')['expenseBreakdown']);
 
     expect($breakdown)->toHaveCount(5)
         ->and($breakdown->pluck('category')->take(4)->all())->toBe(['Rent', 'Supplies', 'Electricity', 'Equipment'])
@@ -409,7 +409,7 @@ it('shows only real categories in expense breakdown when four or fewer have spen
             ->firstOrFail();
 
         Transaction::create([
-            'therapist_id'            => $profile->id,
+            'therapist_id'            => $user->id,
             'transaction_category_id' => $cat->id,
             'type'                    => 'expense',
             'amount'                  => $amount,
@@ -417,7 +417,7 @@ it('shows only real categories in expense breakdown when four or fewer have spen
         ]);
     }
 
-    $breakdown = collect($service->getChartDataForPeriod($profile->id, $from, $to, 'week')['expenseBreakdown']);
+    $breakdown = collect($service->getChartDataForPeriod($user->id, $from, $to, 'week')['expenseBreakdown']);
 
     expect($breakdown)->toHaveCount(3)
         ->and($breakdown->pluck('category')->all())->toBe(['Rent', 'Supplies', 'Electricity'])

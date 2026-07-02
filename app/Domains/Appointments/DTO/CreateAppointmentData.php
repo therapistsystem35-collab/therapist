@@ -8,6 +8,9 @@ use App\Domains\Appointments\Enums\AppointmentType;
 
 readonly class CreateAppointmentData
 {
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function __construct(
         public int             $therapistId,
         public ?int            $patientId,

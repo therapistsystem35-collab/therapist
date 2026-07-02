@@ -38,14 +38,14 @@ it('listForTherapist returns a CursorPaginator', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $category  = paginationIncomeCat();
 
-    createPaginatedTransaction($therapist->id, '2026-06-10', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-11', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-12', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-11', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-12', $category);
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->id, $from, $to);
+    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
 
     expect($result)->toBeInstanceOf(CursorPaginator::class)
         ->and($result->count())->toBe(3);
@@ -56,14 +56,14 @@ it('returns at most perPage transactions per page', function (): void {
     $category  = paginationIncomeCat();
 
     for ($i = 1; $i <= 25; $i++) {
-        createPaginatedTransaction($therapist->id, '2026-06-10', $category);
+        createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
     }
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
     $result = app(ITransactionRepository::class)->listForTherapist(
-        (int) $therapist->id,
+        (int) $therapist->user_id,
         $from,
         $to,
         perPage: 20,
@@ -77,13 +77,13 @@ it('filters transactions to the requested date range', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $category  = paginationIncomeCat();
 
-    createPaginatedTransaction($therapist->id, '2026-06-10', $category);
-    createPaginatedTransaction($therapist->id, '2026-05-15', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-05-15', $category);
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->id, $from, $to);
+    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
 
     expect($result->count())->toBe(1);
 });
@@ -92,14 +92,14 @@ it('eager loads the category relation to prevent N+1', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $category  = paginationIncomeCat();
 
-    createPaginatedTransaction($therapist->id, '2026-06-10', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-11', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-12', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-11', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-12', $category);
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->id, $from, $to);
+    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
 
     foreach ($result as $transaction) {
         expect($transaction->relationLoaded('category'))->toBeTrue();
@@ -111,21 +111,21 @@ it('does not return transactions from another therapist', function (): void {
     $therapistB = TherapistProfile::factory()->create();
     $category   = paginationIncomeCat();
 
-    createPaginatedTransaction($therapistA->id, '2026-06-10', $category);
-    createPaginatedTransaction($therapistA->id, '2026-06-11', $category);
-    createPaginatedTransaction($therapistA->id, '2026-06-12', $category);
-    createPaginatedTransaction($therapistB->id, '2026-06-10', $category);
-    createPaginatedTransaction($therapistB->id, '2026-06-11', $category);
+    createPaginatedTransaction($therapistA->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapistA->user_id, '2026-06-11', $category);
+    createPaginatedTransaction($therapistA->user_id, '2026-06-12', $category);
+    createPaginatedTransaction($therapistB->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapistB->user_id, '2026-06-11', $category);
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapistA->id, $from, $to);
+    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapistA->user_id, $from, $to);
 
     expect($result->count())->toBe(3);
 
     foreach ($result as $transaction) {
-        expect($transaction->therapist_id)->toBe($therapistA->id);
+        expect($transaction->therapist_id)->toBe($therapistA->user_id);
     }
 });
 
@@ -134,20 +134,20 @@ it('advances pages via encoded cursor', function (): void {
     $category  = paginationIncomeCat();
 
     for ($i = 1; $i <= 25; $i++) {
-        createPaginatedTransaction($therapist->id, '2026-06-10', $category);
+        createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
     }
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
     $repo = app(ITransactionRepository::class);
 
-    $page1 = $repo->listForTherapist((int) $therapist->id, $from, $to, perPage: 20);
+    $page1 = $repo->listForTherapist((int) $therapist->user_id, $from, $to, perPage: 20);
     $next  = $page1->nextCursor();
 
     expect($next)->not->toBeNull();
 
     $page2 = $repo->listForTherapist(
-        (int) $therapist->id,
+        (int) $therapist->user_id,
         $from,
         $to,
         perPage: 20,
@@ -161,14 +161,14 @@ it('countForTherapistInPeriod matches filtered rows', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $category  = paginationIncomeCat();
 
-    createPaginatedTransaction($therapist->id, '2026-06-10', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-11', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-12', $category);
-    createPaginatedTransaction($therapist->id, '2026-06-13', $category);
-    createPaginatedTransaction($therapist->id, '2026-05-01', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-11', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-12', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-13', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-05-01', $category);
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    expect(app(ITransactionRepository::class)->countForTherapistInPeriod((int) $therapist->id, $from, $to))->toBe(4);
+    expect(app(ITransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, $from, $to))->toBe(4);
 });

@@ -60,19 +60,17 @@ class UnlinkPatientFromTherapistAction
 
         $userId = (int) $patient->user_id;
 
-        DB::transaction(function () use ($patient, $therapistProfileId, $patientId): void {
+        DB::transaction(function () use ($patient, $therapistUserId): void {
             GuardianPatient::query()
                 ->where('patient_id', $patient->id)
                 ->delete();
 
             $patient->delete();
 
-            if ($therapistProfileId > 0) {
-                DB::table('patient_therapist_visits')
-                    ->where('patient_id', $patient->id)
-                    ->where('therapist_id', $therapistProfileId)
-                    ->delete();
-            }
+            DB::table('patient_therapist_visits')
+                ->where('patient_id', $patient->id)
+                ->where('therapist_id', $therapistUserId)
+                ->delete();
         });
 
         $this->auditLogService->log(

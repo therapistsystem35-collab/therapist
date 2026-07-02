@@ -12,6 +12,9 @@ class DeleteTransactionAction
         private readonly ITransactionService $transactionService,
     ) {}
 
+    /**
+     * @param int $therapistId Therapist user id (`users.id`).
+     */
     public function execute(int $id, int $therapistId): void
     {
         $this->transactionService->deleteTransaction($id, $therapistId);

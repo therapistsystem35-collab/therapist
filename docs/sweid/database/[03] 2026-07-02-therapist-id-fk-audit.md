@@ -10,8 +10,8 @@
 
 | Status | Count |
 |--------|------:|
-| `therapist_id` → `therapist_profiles` (should be `users`) | **4** |
-| `therapist_id` → `users` (correct) | **8** |
+| `therapist_id` → `therapist_profiles` (should be `users`) | **0** |
+| `therapist_id` → `users` (correct) | **12** |
 | Legacy `therapist_profile_id` column (FK removed) | **1** |
 
 **Intended model:** `therapist_profiles.user_id` is the link to `users`. Any column that means “which therapist owns this row” should store **`users.id`**, not `therapist_profiles.id`, so auth, subscriptions, quotas, and injuries all use the same identifier.
@@ -25,10 +25,12 @@ These migrations define `therapist_id` with `->constrained('therapist_profiles')
 | Table | Column | Nullable | Migration | Notes |
 |-------|--------|----------|-----------|-------|
 | ~~`patients`~~ | ~~`therapist_id`~~ | — | — | **Migrated** — now `users.id` via [`2026_07_02_000001_migrate_patients_therapist_id_to_users.php`](../../../database/migrations/2026_07_02_000001_migrate_patients_therapist_id_to_users.php). |
-| `patient_therapist_visits` | `therapist_id` | no | [`2026_04_29_000003_create_patient_therapist_visits_table.php`](../../../database/migrations/2026_04_29_000003_create_patient_therapist_visits_table.php) | Unique `(patient_id, therapist_id)`. |
-| `appointment_schedules` | `therapist_id` | no | [`2026_04_29_000033_create_appointment_schedules_table.php`](../../../database/migrations/2026_04_29_000033_create_appointment_schedules_table.php) | Partial indexes on `(therapist_id, date)` and `(therapist_id, status)`. |
-| `transaction_categories` | `therapist_id` | **yes** | [`2026_06_15_000001_create_transaction_categories_table.php`](../../../database/migrations/2026_06_15_000001_create_transaction_categories_table.php) | `NULL` = global/system category; non-null = per-therapist category. |
-| `transactions` | `therapist_id` | no | [`2026_06_15_000002_create_transactions_table.php`](../../../database/migrations/2026_06_15_000002_create_transactions_table.php) | Indexed with `transaction_date` and `type`. |
+| ~~`patient_therapist_visits`~~ | ~~`therapist_id`~~ | — | — | **Migrated** — now `users.id` via [`2026_07_02_000002_migrate_patient_therapist_visits_therapist_id_to_users.php`](../../../database/migrations/2026_07_02_000002_migrate_patient_therapist_visits_therapist_id_to_users.php). |
+| ~~`appointment_schedules`~~ | ~~`therapist_id`~~ | — | — | **Migrated** — now `users.id` via [`2026_07_02_000003_migrate_appointment_schedules_therapist_id_to_users.php`](../../../database/migrations/2026_07_02_000003_migrate_appointment_schedules_therapist_id_to_users.php). |
+| ~~`transaction_categories`~~ | ~~`therapist_id`~~ | — | — | **Migrated** — now `users.id` via [`2026_07_02_000004_migrate_transaction_categories_therapist_id_to_users.php`](../../../database/migrations/2026_07_02_000004_migrate_transaction_categories_therapist_id_to_users.php). `NULL` remains system category. |
+| ~~`transactions`~~ | ~~`therapist_id`~~ | — | — | **Migrated** — now `users.id` via [`2026_07_02_000005_migrate_transactions_therapist_id_to_users.php`](../../../database/migrations/2026_07_02_000005_migrate_transactions_therapist_id_to_users.php). |
+
+_All `therapist_id` ownership columns now reference `users.id`._
 
 **Refactor pattern (per table):**
 
@@ -43,6 +45,10 @@ These migrations define `therapist_id` with `->constrained('therapist_profiles')
 | Table | Column | Migration |
 |-------|--------|-----------|
 | `patients` | `therapist_id` | [`2026_04_29_000002_create_patients_table.php`](../../../database/migrations/2026_04_29_000002_create_patients_table.php) (migrated [`2026_07_02_000001`](../../../database/migrations/2026_07_02_000001_migrate_patients_therapist_id_to_users.php)) |
+| `patient_therapist_visits` | `therapist_id` | [`2026_04_29_000003_create_patient_therapist_visits_table.php`](../../../database/migrations/2026_04_29_000003_create_patient_therapist_visits_table.php) (migrated [`2026_07_02_000002`](../../../database/migrations/2026_07_02_000002_migrate_patient_therapist_visits_therapist_id_to_users.php)) |
+| `appointment_schedules` | `therapist_id` | [`2026_04_29_000033_create_appointment_schedules_table.php`](../../../database/migrations/2026_04_29_000033_create_appointment_schedules_table.php) (migrated [`2026_07_02_000003`](../../../database/migrations/2026_07_02_000003_migrate_appointment_schedules_therapist_id_to_users.php)) |
+| `transaction_categories` | `therapist_id` | [`2026_06_15_000001_create_transaction_categories_table.php`](../../../database/migrations/2026_06_15_000001_create_transaction_categories_table.php) (migrated [`2026_07_02_000004`](../../../database/migrations/2026_07_02_000004_migrate_transaction_categories_therapist_id_to_users.php); nullable = system category) |
+| `transactions` | `therapist_id` | [`2026_06_15_000002_create_transactions_table.php`](../../../database/migrations/2026_06_15_000002_create_transactions_table.php) (migrated [`2026_07_02_000005`](../../../database/migrations/2026_07_02_000005_migrate_transactions_therapist_id_to_users.php)) |
 | `workout_sessions` | `therapist_id` | [`2026_04_29_000016_create_workout_sessions_table.php`](../../../database/migrations/2026_04_29_000016_create_workout_sessions_table.php) |
 | `subscriptions` | `therapist_id` | [`2026_04_29_000029_create_subscriptions_table.php`](../../../database/migrations/2026_04_29_000029_create_subscriptions_table.php) |
 | `form_entries` | `therapist_id` | [`2026_04_29_000031_create_form_entries_table.php`](../../../database/migrations/2026_04_29_000031_create_form_entries_table.php) |
@@ -73,9 +79,4 @@ This table also has `therapist_id` → `users` (correct). The redundant `therapi
 
 ## Inconsistency impact
 
-Mixed semantics force extra lookups in application code (`TherapistProfile::where('user_id', …)` vs direct `auth()->id()`), for example:
-
-- Patient count / assign-plan checks use **profile id** from `patients.therapist_id`.
-- Subscriptions, quotas, injuries, and `file_usage.uploaded_by` use **user id**.
-
-Aligning the five tables above to `users.id` would let therapist scoping use one identifier everywhere.
+All `therapist_id` ownership columns now store **`users.id`**, so therapist scoping can use `auth()->id()` everywhere without profile lookups. The only remaining legacy column is `add_validity_days.therapist_profile_id` (see special case above).

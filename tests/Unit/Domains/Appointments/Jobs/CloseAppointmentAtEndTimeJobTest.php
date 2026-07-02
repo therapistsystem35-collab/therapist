@@ -53,7 +53,7 @@ function jobMakeAppt(
     array $overrides = [],
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-06-01',
         'time'         => '10:00:00',
@@ -66,7 +66,7 @@ function jobMakeAppt(
 function jobCreateData(TherapistProfile $therapist, Patient $patient): CreateAppointmentData
 {
     return new CreateAppointmentData(
-        therapistId: $therapist->id,
+        therapistId: $therapist->user_id,
         patientId:   $patient->id,
         guestPatientName: null,
         date:        '2026-06-15',
@@ -239,7 +239,7 @@ describe('handle', function () {
             ->withArgs(function (string $message, array $context) use ($appt, $therapist): bool {
                 return str_contains($message, 'CloseAppointmentAtEndTimeJob')
                     && ($context['appointment_id'] ?? null) === $appt->id
-                    && ($context['therapist_id'] ?? null) === $therapist->id;
+                    && ($context['therapist_id'] ?? null) === $therapist->user_id;
             });
     });
 });
@@ -316,7 +316,7 @@ describe('service integration', function () {
                 injuryId:      null,
                 notes:         null,
             ),
-            $therapist->id,
+            $therapist->user_id,
         );
 
         $fresh = $appt->fresh();
@@ -338,7 +338,7 @@ describe('service integration', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => (string) Str::uuid()]);
 
-        $this->service->cancel($appt->id, $therapist->id);
+        $this->service->cancel($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->close_job_id)->toBeNull();
     });
@@ -352,7 +352,7 @@ describe('service integration', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => (string) Str::uuid()]);
 
-        $this->service->markNoShow($appt->id, $therapist->id);
+        $this->service->markNoShow($appt->id, $therapist->user_id);
 
         expect($appt->fresh()->close_job_id)->toBeNull();
     });

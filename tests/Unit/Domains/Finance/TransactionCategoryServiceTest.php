@@ -28,7 +28,7 @@ it('system-default categories are visible to any therapist', function (): void {
     $profile = catTherapist('visible-to-all@example.com');
     $service = app(ITransactionCategoryService::class);
 
-    $incomeCategories = $service->listForTherapist($profile->id, TransactionType::Income);
+    $incomeCategories = $service->listForTherapist($profile->user_id, TransactionType::Income);
 
     expect($incomeCategories)->not->toBeEmpty();
     expect($incomeCategories->pluck('name')->contains('Session Fees'))->toBeTrue();
@@ -39,10 +39,10 @@ it('custom category is only visible to the creating therapist', function (): voi
     $profileB = catTherapist('cat-owner-b@example.com');
     $service  = app(ITransactionCategoryService::class);
 
-    $service->createCustomCategory('My Private Income', TransactionType::Income, $profileA->id);
+    $service->createCustomCategory('My Private Income', TransactionType::Income, $profileA->user_id);
 
-    $categoriesA = $service->listForTherapist($profileA->id, TransactionType::Income)->pluck('name');
-    $categoriesB = $service->listForTherapist($profileB->id, TransactionType::Income)->pluck('name');
+    $categoriesA = $service->listForTherapist($profileA->user_id, TransactionType::Income)->pluck('name');
+    $categoriesB = $service->listForTherapist($profileB->user_id, TransactionType::Income)->pluck('name');
 
     expect($categoriesA->contains('My Private Income'))->toBeTrue()
         ->and($categoriesB->contains('My Private Income'))->toBeFalse();
@@ -52,9 +52,9 @@ it('rejects duplicate custom category name for the same therapist', function ():
     $profile = catTherapist('dup-cat@example.com');
     $service = app(ITransactionCategoryService::class);
 
-    $service->createCustomCategory('My Service', TransactionType::Income, $profile->id);
+    $service->createCustomCategory('My Service', TransactionType::Income, $profile->user_id);
 
-    expect(fn () => $service->createCustomCategory('My Service', TransactionType::Income, $profile->id))
+    expect(fn () => $service->createCustomCategory('My Service', TransactionType::Income, $profile->user_id))
         ->toThrow(ValidationException::class);
 });
 
@@ -62,9 +62,9 @@ it('allows same name in different types for same therapist', function (): void {
     $profile = catTherapist('same-name-diff-type@example.com');
     $service = app(ITransactionCategoryService::class);
 
-    $service->createCustomCategory('Consulting', TransactionType::Income, $profile->id);
+    $service->createCustomCategory('Consulting', TransactionType::Income, $profile->user_id);
     // Same name but different type — should NOT throw
-    $cat = $service->createCustomCategory('Consulting', TransactionType::Expense, $profile->id);
+    $cat = $service->createCustomCategory('Consulting', TransactionType::Expense, $profile->user_id);
 
     expect($cat)->toBeInstanceOf(TransactionCategory::class);
 });
@@ -74,8 +74,8 @@ it('allows same custom category name for two different therapists', function ():
     $profileB = catTherapist('shared-name-b@example.com');
     $service  = app(ITransactionCategoryService::class);
 
-    $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileA->id);
-    $catB = $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileB->id);
+    $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileA->user_id);
+    $catB = $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileB->user_id);
 
     expect($catB)->toBeInstanceOf(TransactionCategory::class);
 });
@@ -84,7 +84,7 @@ it('rejects empty category name', function (): void {
     $profile = catTherapist('empty-name@example.com');
     $service = app(ITransactionCategoryService::class);
 
-    expect(fn () => $service->createCustomCategory('   ', TransactionType::Income, $profile->id))
+    expect(fn () => $service->createCustomCategory('   ', TransactionType::Income, $profile->user_id))
         ->toThrow(ValidationException::class);
 });
 
@@ -92,8 +92,8 @@ it('CreateCustomCategoryAction persists the selected type', function (): void {
     $profile = catTherapist('action-type@example.com');
     $action  = app(CreateCustomCategoryAction::class);
 
-    $income = $action->execute('Workshop Revenue', TransactionType::Income, $profile->id);
-    $expense = $action->execute('Office Supplies', TransactionType::Expense, $profile->id);
+    $income = $action->execute('Workshop Revenue', TransactionType::Income, $profile->user_id);
+    $expense = $action->execute('Office Supplies', TransactionType::Expense, $profile->user_id);
 
     expect($income->type)->toBe(TransactionType::Income)
         ->and($expense->type)->toBe(TransactionType::Expense);

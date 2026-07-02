@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('patient_therapist_visits', function (Blueprint $table) {
             $table->id();
             $table->foreignId('patient_id')->constrained('patients')->cascadeOnDelete();
-            $table->foreignId('therapist_id')->constrained('therapist_profiles')->cascadeOnDelete();
+            $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
             $table->timestamp('first_visited_at')->nullable();
             $table->timestamp('last_visited_at')->nullable();
             $table->unsignedInteger('visits_count')->default(1);

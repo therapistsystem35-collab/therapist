@@ -32,7 +32,7 @@ function batch4MakePatient(TherapistProfile $therapist): Patient
 {
     return Patient::factory()->create([
         'user_id' => User::factory()->patient()->create()->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 }
 
@@ -50,7 +50,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
         $patient = batch4MakePatient($therapist);
 
         $dto = new CreateAppointmentData(
-            therapistId: $therapist->id,
+            therapistId: $therapist->user_id,
             patientId: $patient->id,
             guestPatientName: null,
             date: '2026-06-10',
@@ -70,7 +70,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
         $patient = batch4MakePatient($therapist);
 
         $dto = new CreateAppointmentData(
-            therapistId: $therapist->id,
+            therapistId: $therapist->user_id,
             patientId: $patient->id,
             guestPatientName: null,
             date: '2026-06-10',
@@ -90,7 +90,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
         $patient = batch4MakePatient($therapist);
 
         $dto = new CreateAppointmentData(
-            therapistId: $therapist->id,
+            therapistId: $therapist->user_id,
             patientId: $patient->id,
             guestPatientName: 'Walk-In Guest',
             date: '2026-06-10',
@@ -109,7 +109,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
         [, $therapist] = batch4MakeTherapist();
 
         $dto = new CreateAppointmentData(
-            therapistId: $therapist->id,
+            therapistId: $therapist->user_id,
             patientId: null,
             guestPatientName: null,
             date: '2026-06-10',
@@ -128,7 +128,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
         [, $therapist] = batch4MakeTherapist();
 
         $dto = new CreateAppointmentData(
-            therapistId: $therapist->id,
+            therapistId: $therapist->user_id,
             patientId: null,
             guestPatientName: str_repeat('A', 151),
             date: '2026-06-10',
@@ -148,7 +148,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
         $patient = batch4MakePatient($therapist);
 
         $appt = AppointmentSchedule::create([
-            'therapist_id' => $therapist->id,
+            'therapist_id' => $therapist->user_id,
             'patient_id' => $patient->id,
             'date' => '2026-06-10',
             'time' => '10:00:00',
@@ -167,7 +167,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             notes: null,
         );
 
-        expect(fn () => app(RescheduleAppointmentAction::class)->execute($dto, $therapist->id))
+        expect(fn () => app(RescheduleAppointmentAction::class)->execute($dto, $therapist->user_id))
             ->toThrow(InvalidAppointmentDataException::class, 'Duration must be between');
     });
 });
@@ -243,7 +243,7 @@ describe('Batch 4 — create-only not-in-past date', function (): void {
         $patient = batch4MakePatient($therapist);
 
         $appt = AppointmentSchedule::create([
-            'therapist_id' => $therapist->id,
+            'therapist_id' => $therapist->user_id,
             'patient_id' => $patient->id,
             'date' => '2026-06-10',
             'time' => '14:30:00',

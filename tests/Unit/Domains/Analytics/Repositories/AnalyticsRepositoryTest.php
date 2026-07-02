@@ -38,7 +38,7 @@ function analyticsMakeAppointment(
     array $overrides = [],
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id' => $patient->id,
         'date' => '2026-06-01',
         'time' => '10:00:00',
@@ -88,7 +88,7 @@ describe('getStatCards', function () {
         $from = Carbon::parse('2026-06-01');
         $to = Carbon::parse('2026-06-30');
 
-        $stats = $this->repo->getStatCards($t1->id, $from, $to);
+        $stats = $this->repo->getStatCards($t1->user_id, $from, $to);
 
         expect($stats['sessions_completed'])->toBe(2);
     });
@@ -105,7 +105,7 @@ describe('getInactivePatients', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $inactive = $this->repo->getInactivePatients($therapist->id);
+        $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
         expect($inactive)->toHaveCount(1)
             ->and($inactive[0]['patient_id'])->toBe($patient->id)
@@ -125,7 +125,7 @@ describe('getInactivePatients', function () {
 
         $patient->forceFill(['created_at' => Carbon::today()->subDays(40)])->save();
 
-        $inactive = $this->repo->getInactivePatients($therapist->id);
+        $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
         expect($inactive)->toHaveCount(1)
             ->and($inactive[0]['last_session_date'])->toBeNull()
@@ -143,7 +143,7 @@ describe('getInactivePatients', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $inactive = $this->repo->getInactivePatients($therapist->id);
+        $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
         expect($inactive)->toBeEmpty();
     });
@@ -157,7 +157,7 @@ describe('getInactivePatients', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $inactive = $this->repo->getInactivePatients($therapist->id);
+        $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
         expect($inactive)->toBeEmpty();
     });
@@ -184,7 +184,7 @@ describe('getCasesOpenedVsClosed', function () {
         ]);
 
         $result = $this->repo->getCasesOpenedVsClosed(
-            $therapist->id,
+            $therapist->user_id,
             Carbon::parse('2026-01-01'),
             Carbon::parse('2026-02-28'),
         );
@@ -214,7 +214,7 @@ describe('getCasesOpenedVsClosed', function () {
         ]);
 
         $result = $this->repo->getCasesOpenedVsClosed(
-            $therapist->id,
+            $therapist->user_id,
             Carbon::parse('2026-06-01'),
             Carbon::parse('2026-06-07'),
         );

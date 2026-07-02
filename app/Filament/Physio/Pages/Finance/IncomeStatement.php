@@ -808,7 +808,7 @@ class IncomeStatement extends Page
 
     private function resolveTherapistId(): int
     {
-        return (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        return (int) auth()->id();
     }
 
     private function formatPeriodRangeLabel(Carbon $from, Carbon $to): string

@@ -10,6 +10,9 @@ use Illuminate\Support\Collection;
 
 interface ITransactionCategoryRepository
 {
+    /**
+     * `$therapistId` is the therapist's `users.id` (matches non-null `transaction_categories.therapist_id`).
+     */
     public function listForTherapist(int $therapistId, TransactionType $type): Collection;
 
     public function findById(int $id): ?TransactionCategory;

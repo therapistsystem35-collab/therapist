@@ -43,34 +43,34 @@ it('UpdateCustomCategoryAction rejects renaming a system category', function ():
     $system  = TransactionCategory::whereNull('therapist_id')->where('name', 'Rent')->firstOrFail();
     $action  = app(UpdateCustomCategoryAction::class);
 
-    expect(fn () => $action->execute($system->id, 'New Rent', $profile->id))
+    expect(fn () => $action->execute($system->id, 'New Rent', $profile->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
 it('UpdateCustomCategoryAction rejects renaming another therapist custom category', function (): void {
     $ownerA  = customCatTherapist('update-owner-a@example.com');
     $ownerB  = customCatTherapist('update-owner-b@example.com');
-    $custom  = customExpenseCategory($ownerA->id, 'Private Cat');
+    $custom  = customExpenseCategory($ownerA->user_id, 'Private Cat');
     $action  = app(UpdateCustomCategoryAction::class);
 
-    expect(fn () => $action->execute($custom->id, 'Hijacked', $ownerB->id))
+    expect(fn () => $action->execute($custom->id, 'Hijacked', $ownerB->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
 it('UpdateCustomCategoryAction succeeds for owner category even with transactions', function (): void {
     $profile = customCatTherapist('update-with-tx@example.com');
-    $custom  = customExpenseCategory($profile->id, 'Workshop Costs');
+    $custom  = customExpenseCategory($profile->user_id, 'Workshop Costs');
     $action  = app(UpdateCustomCategoryAction::class);
 
     Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $profile->user_id,
         'transaction_category_id' => $custom->id,
         'type'                    => 'expense',
         'amount'                  => '75.00',
         'transaction_date'        => '2026-06-10',
     ]);
 
-    $updated = $action->execute($custom->id, 'Workshop Fees', $profile->id);
+    $updated = $action->execute($custom->id, 'Workshop Fees', $profile->user_id);
 
     expect($updated->name)->toBe('Workshop Fees')
         ->and(Transaction::where('transaction_category_id', $custom->id)->count())->toBe(1);
@@ -83,27 +83,27 @@ it('DeleteCustomCategoryAction rejects deleting a system category', function ():
     $system  = TransactionCategory::whereNull('therapist_id')->where('name', 'Rent')->firstOrFail();
     $action  = app(DeleteCustomCategoryAction::class);
 
-    expect(fn () => $action->execute($system->id, $profile->id))
+    expect(fn () => $action->execute($system->id, $profile->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
 it('DeleteCustomCategoryAction rejects deleting another therapist custom category', function (): void {
     $ownerA = customCatTherapist('delete-owner-a@example.com');
     $ownerB = customCatTherapist('delete-owner-b@example.com');
-    $custom = customExpenseCategory($ownerA->id, 'Not Yours');
+    $custom = customExpenseCategory($ownerA->user_id, 'Not Yours');
     $action = app(DeleteCustomCategoryAction::class);
 
-    expect(fn () => $action->execute($custom->id, $ownerB->id))
+    expect(fn () => $action->execute($custom->id, $ownerB->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
 it('DeleteCustomCategoryAction throws CategoryHasTransactionsException when category has transactions', function (): void {
     $profile = customCatTherapist('delete-has-tx@example.com');
-    $custom  = customExpenseCategory($profile->id, 'Used Cat');
+    $custom  = customExpenseCategory($profile->user_id, 'Used Cat');
     $action  = app(DeleteCustomCategoryAction::class);
 
     Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $profile->user_id,
         'transaction_category_id' => $custom->id,
         'type'                    => 'expense',
         'amount'                  => '50.00',
@@ -111,7 +111,7 @@ it('DeleteCustomCategoryAction throws CategoryHasTransactionsException when cate
     ]);
 
     try {
-        $action->execute($custom->id, $profile->id);
+        $action->execute($custom->id, $profile->user_id);
         expect(false)->toBeTrue('Expected CategoryHasTransactionsException');
     } catch (CategoryHasTransactionsException $e) {
         expect($e->transactionCount)->toBe(1);
@@ -120,28 +120,28 @@ it('DeleteCustomCategoryAction throws CategoryHasTransactionsException when cate
 
 it('DeleteCustomCategoryAction succeeds when category has zero transactions', function (): void {
     $profile = customCatTherapist('delete-empty@example.com');
-    $custom  = customExpenseCategory($profile->id, 'Empty Cat');
+    $custom  = customExpenseCategory($profile->user_id, 'Empty Cat');
     $action  = app(DeleteCustomCategoryAction::class);
 
-    $action->execute($custom->id, $profile->id);
+    $action->execute($custom->id, $profile->user_id);
 
     expect(TransactionCategory::find($custom->id))->toBeNull();
 });
 
 it('getCategoriesForManagement marks system vs custom and includes transaction counts', function (): void {
     $profile = customCatTherapist('manage-list@example.com');
-    $custom  = customExpenseCategory($profile->id, 'Counted Cat');
+    $custom  = customExpenseCategory($profile->user_id, 'Counted Cat');
     $service = app(ITransactionCategoryService::class);
 
     Transaction::create([
-        'therapist_id'            => $profile->id,
+        'therapist_id'            => $profile->user_id,
         'transaction_category_id' => $custom->id,
         'type'                    => 'expense',
         'amount'                  => '25.00',
         'transaction_date'        => '2026-06-10',
     ]);
 
-    $rows = collect($service->getCategoriesForManagement($profile->id, TransactionType::Expense));
+    $rows = collect($service->getCategoriesForManagement($profile->user_id, TransactionType::Expense));
 
     $systemRent = $rows->firstWhere('name', 'Rent');
     $customRow  = $rows->firstWhere('name', 'Counted Cat');
@@ -156,10 +156,10 @@ it('updateCustomCategory rejects duplicate name for same therapist', function ()
     $profile = customCatTherapist('dup-rename@example.com');
     $service = app(ITransactionCategoryService::class);
 
-    $first  = customExpenseCategory($profile->id, 'Alpha');
-    customExpenseCategory($profile->id, 'Beta');
+    $first  = customExpenseCategory($profile->user_id, 'Alpha');
+    customExpenseCategory($profile->user_id, 'Beta');
 
-    expect(fn () => $service->updateCustomCategory($first->id, 'Beta', $profile->id))
+    expect(fn () => $service->updateCustomCategory($first->id, 'Beta', $profile->user_id))
         ->toThrow(ValidationException::class);
 });
 
@@ -167,13 +167,13 @@ it('orphaned internet custom category is absent after cleanup migration', functi
     $profile = customCatTherapist('internet-cleanup@example.com');
 
     $orphan = TransactionCategory::create([
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'type'         => 'expense',
         'name'         => 'internet',
     ]);
 
     expect(TransactionCategory::whereRaw('LOWER(name) = ?', ['internet'])
-        ->where('therapist_id', $profile->id)
+        ->where('therapist_id', $profile->user_id)
         ->count())->toBe(1);
 
     $migration = include database_path('migrations/2026_06_16_000003_cleanup_orphaned_internet_custom_category.php');

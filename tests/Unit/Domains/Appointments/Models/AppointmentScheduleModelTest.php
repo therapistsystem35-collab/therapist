@@ -42,7 +42,7 @@ it('persists explicit scheduled status and rehydrates as the enum case', functio
     ]);
 
     $appt = AppointmentSchedule::create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-05-26',
         'time'         => '10:00:00',
@@ -68,7 +68,7 @@ it('casts status to AppointmentStatus enum', function () {
     ]);
 
     $appt = AppointmentSchedule::create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-05-26',
         'time'         => '10:00:00',
@@ -91,7 +91,7 @@ it('casts type to AppointmentType enum', function () {
     ]);
 
     $appt = AppointmentSchedule::create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-05-26',
         'time'         => '10:00:00',
@@ -114,7 +114,7 @@ it('casts date to Carbon instance', function () {
     ]);
 
     $appt = AppointmentSchedule::create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-05-26',
         'time'         => '10:00:00',
@@ -136,7 +136,7 @@ it('casts duration to integer', function () {
     ]);
 
     $appt = AppointmentSchedule::create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id'   => $patient->id,
         'date'         => '2026-05-26',
         'time'         => '10:00:00',
@@ -234,18 +234,18 @@ it('multiple patients can have appointments at the same time slot', function () 
 
     // Both patients at 10:00 — this must NOT throw a unique constraint error
     AppointmentSchedule::create([
-        'therapist_id' => $therapist->id, 'patient_id' => $p1->id,
+        'therapist_id' => $therapist->user_id, 'patient_id' => $p1->id,
         'date' => '2026-06-15', 'time' => '10:00:00',
         'duration' => 45, 'type' => 'followup', 'status' => 'scheduled',
     ]);
     AppointmentSchedule::create([
-        'therapist_id' => $therapist->id, 'patient_id' => $p2->id,
+        'therapist_id' => $therapist->user_id, 'patient_id' => $p2->id,
         'date' => '2026-06-15', 'time' => '10:00:00',
         'duration' => 45, 'type' => 'initial', 'status' => 'scheduled',
     ]);
 
     $count = AppointmentSchedule::query()
-        ->where('therapist_id', $therapist->id)
+        ->where('therapist_id', $therapist->user_id)
         ->whereDate('date', '2026-06-15')
         ->count();
 

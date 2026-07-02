@@ -42,7 +42,7 @@ function analysisInactiveMakeAppointment(
     array $overrides = [],
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'patient_id' => $patient->id,
         'date' => Carbon::today()->subDays(40)->toDateString(),
         'time' => '10:00:00',
@@ -118,7 +118,7 @@ it('exports inactive patients with the expected headings and full row count', fu
 
     $this->actingAs($user);
 
-    $export = new InactivePatientsExport($therapist->id);
+    $export = new InactivePatientsExport($therapist->user_id);
 
     expect($export->headings())->toBe([
         'Patient Name',
@@ -142,7 +142,7 @@ it('exports inactive patients from live data independent of the widget cache', f
     [$therapist, $user] = analysisInactiveMakeTherapist();
     $patient = analysisInactiveSeedPatient($therapist, 45);
 
-    app(IAnalyticsRepository::class)->getInactivePatients($therapist->id);
+    app(IAnalyticsRepository::class)->getInactivePatients($therapist->user_id);
 
     analysisInactiveMakeAppointment($therapist, $patient, [
         'date' => Carbon::today()->subDays(5)->toDateString(),
@@ -158,7 +158,7 @@ it('exports inactive patients from live data independent of the widget cache', f
     expect($cachedInactive['flagged_count'])->toBe(1)
         ->and($cachedInactive['patients'])->toHaveCount(1);
 
-    $export = new InactivePatientsExport($therapist->id);
+    $export = new InactivePatientsExport($therapist->user_id);
 
     expect($export->collection())->toHaveCount(0);
 

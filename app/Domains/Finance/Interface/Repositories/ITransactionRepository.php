@@ -13,6 +13,9 @@ use Illuminate\Support\Collection;
 
 interface ITransactionRepository
 {
+    /**
+     * `$therapistId` is the therapist's `users.id` (matches `transactions.therapist_id`).
+     */
     public function listForTherapist(
         int $therapistId,
         Carbon $from,

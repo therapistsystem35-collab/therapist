@@ -137,7 +137,7 @@ class AdminCreatePatientAction
 
             DB::table('patient_therapist_visits')->insert([
                 'patient_id' => $patient->id,
-                'therapist_id' => $therapistProfileId,
+                'therapist_id' => $therapistUserId,
                 'first_visited_at' => now(),
                 'last_visited_at' => now(),
                 'visits_count' => 1,

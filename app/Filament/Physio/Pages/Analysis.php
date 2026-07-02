@@ -300,7 +300,7 @@ class Analysis extends Page
 
     private function resolveTherapistId(): int
     {
-        return (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        return (int) (auth()->id() ?? 0);
     }
 
     private function resetAnalyticsData(): void

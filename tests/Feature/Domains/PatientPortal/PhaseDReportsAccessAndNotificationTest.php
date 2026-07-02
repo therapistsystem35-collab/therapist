@@ -265,7 +265,7 @@ describe('regression — reports access and treatment timing unchanged', functio
 
         $appointment = AppointmentSchedule::query()->create([
             'patient_id' => $secondPatient->id,
-            'therapist_id' => $p2->id,
+            'therapist_id' => $p2->user_id,
             'date' => now()->addDay()->toDateString(),
             'time' => '10:00:00',
             'status' => 'scheduled',
