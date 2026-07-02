@@ -17,9 +17,9 @@ it('allows admins to create an exercise from the admin exercises page', function
             'name' => 'Platform Neutral Row',
             'desc' => 'Scapular stability.',
             'instructions' => 'Slow eccentric.',
-            'target_munscle' => 'Rhomboids',
+            'target_munscle' => 'rhomboids',
             'body_area' => 'Shoulder',
-            'difficulety_klevel' => 'Intermediate',
+            'difficulety_klevel' => 'intermediate',
             'equipment_needed' => 'Cable',
             'is_active' => true,
         ]))
@@ -31,7 +31,7 @@ it('allows admins to create an exercise from the admin exercises page', function
         ->and((bool) $row->is_active)->toBeTrue()
         ->and((bool) $row->is_default)->toBeTrue()
         ->and($row->body_area)->toBe('Shoulder')
-        ->and($row->difficulety_klevel)->toBe('Intermediate')
+        ->and($row->difficulety_klevel)->toBe('intermediate')
         ->and($row->user_id)->toBe((int) $admin->getKey());
 });
 
@@ -57,7 +57,7 @@ it('allows admins to update an exercise from the admin exercises page', function
             'name' => 'Updated Movement',
             'desc' => 'New description',
             'instructions' => 'Brace core.',
-            'target_munscle' => 'Quadriceps',
+            'target_munscle' => 'quadriceps',
             'body_area' => 'Knee',
             'difficulety_klevel' => 'advanced',
             'equipment_needed' => 'Band',
@@ -93,7 +93,7 @@ it('rejects names exceeding the admin name length limit', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $longName = str_repeat('A', 121);
+    $longName = str_repeat('A', 256);
 
     Livewire::test(Exercises::class)
         ->set('createData', adminExerciseFormPayload(['name' => $longName]))
@@ -106,7 +106,7 @@ it('rejects descriptions exceeding the admin description length limit', function
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $longDesc = str_repeat('d', 1001);
+    $longDesc = str_repeat('d', 5001);
 
     Livewire::test(Exercises::class)
         ->set('createData', adminExerciseFormPayload([

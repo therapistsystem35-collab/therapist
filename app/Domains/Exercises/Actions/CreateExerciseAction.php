@@ -8,6 +8,7 @@ use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Events\ExerciseCreated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseFieldGuard;
 use Illuminate\Support\Facades\Log;
 
 class CreateExerciseAction
@@ -18,8 +19,14 @@ class CreateExerciseAction
 
     public function execute(CreateExerciseData $data): Exercise
     {
+        ExerciseFieldGuard::assertValid(
+            $data->name,
+            $data->targetMuscle,
+            $data->difficultyLevel,
+        );
+
         $exercise = $this->exerciseRepository->create([
-            'name' => $data->name,
+            'name' => trim($data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,
             'target_munscle' => $data->targetMuscle,

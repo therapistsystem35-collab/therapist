@@ -13,6 +13,7 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -249,10 +250,15 @@ describe('handle', function () {
 
 describe('service integration', function () {
 
-    beforeEach(function () {
+    beforeEach(function (): void {
         Queue::fake();
+        Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
 
         $this->service = new AppointmentService(new AppointmentRepository());
+    });
+
+    afterEach(function (): void {
+        Carbon::setTestNow();
     });
 
     it('create() dispatches CloseAppointmentAtEndTimeJob after saving', function () {

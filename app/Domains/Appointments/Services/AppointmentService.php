@@ -12,6 +12,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Interface\Services\IAppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -30,6 +31,8 @@ final class AppointmentService implements IAppointmentService
 
     public function create(CreateAppointmentData $data): AppointmentSchedule
     {
+        AppointmentFieldGuard::assertValidForCreate($data);
+
         if ($data->patientId !== null) {
             $patient = Patient::query()
                 ->where('id', $data->patientId)
@@ -47,12 +50,6 @@ final class AppointmentService implements IAppointmentService
                 abort_if(! $injuryBelongsToPatient, 403);
             }
         } else {
-            abort_if(
-                blank($data->guestPatientName),
-                422,
-                'A patient name is required when no profile is selected.',
-            );
-
             abort_if($data->injuryId !== null, 403);
         }
 
@@ -83,6 +80,8 @@ final class AppointmentService implements IAppointmentService
 
     public function update(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
     {
+        AppointmentFieldGuard::assertValidForUpdate($data);
+
         $appointment = $this->repository->findForTherapist($data->appointmentId, $therapistId);
 
         abort_if($appointment === null, 403);

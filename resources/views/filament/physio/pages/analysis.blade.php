@@ -172,6 +172,7 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Performance trend</span>
                 <h2 class="analytics-chart-title">Appointments booked vs completed</h2>
+                <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
                 <div class="analytics-legend">
                     <span class="analytics-legend-item">
                         <span class="analytics-legend-swatch" style="background:#378add;"></span> Booked
@@ -192,20 +193,25 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Session mix</span>
                 <h2 class="analytics-chart-title">Appointment status</h2>
-                <div style="position:relative;height:160px;" wire:ignore>
-                    <canvas id="chart-appointment-status"></canvas>
-                </div>
-                <div class="analytics-legend analytics-legend--center">
-                    @foreach ($appointmentStatus['legend'] ?? [] as $item)
-                        @if (! $loop->first)
-                            <span class="analytics-legend-sep">·</span>
-                        @endif
-                        <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
-                            {{ ($item['label'] ?? '') === 'No-show' ? 'Missed' : ($item['label'] ?? '') }} {{ $item['pct'] }}%
-                        </span>
-                    @endforeach
-                </div>
+                <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
+                @if ($appointmentStatus['has_data'] ?? false)
+                    <div style="position:relative;height:160px;" wire:ignore>
+                        <canvas id="chart-appointment-status"></canvas>
+                    </div>
+                    <div class="analytics-legend analytics-legend--center">
+                        @foreach ($appointmentStatus['legend'] ?? [] as $item)
+                            @if (! $loop->first)
+                                <span class="analytics-legend-sep">·</span>
+                            @endif
+                            <span class="analytics-legend-item">
+                                <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
+                                {{ ($item['label'] ?? '') === 'No-show' ? 'Missed' : ($item['label'] ?? '') }} {{ $item['pct'] }}%
+                            </span>
+                        @endforeach
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'ti-chart-donut-off'])
+                @endif
             </div>
         </div>
 
@@ -214,6 +220,7 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Caseload</span>
                 <h2 class="analytics-chart-title">Cases opened vs closed</h2>
+                <p class="analytics-chart-context">Based on case open and close dates — may differ from appointment activity below</p>
                 <div class="analytics-legend">
                     <span class="analytics-legend-item">
                         <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Opened
@@ -238,9 +245,14 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Capacity</span>
                 <h2 class="analytics-chart-title">Peak appointment hours</h2>
-                <div style="position:relative;height:220px;" wire:ignore>
-                    <canvas id="chart-peak-hours"></canvas>
-                </div>
+                <p class="analytics-chart-context">Based on scheduled appointment start times</p>
+                @if ($peakHours['has_data'] ?? false)
+                    <div style="position:relative;height:220px;" wire:ignore>
+                        <canvas id="chart-peak-hours"></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'ti-clock-off'])
+                @endif
             </div>
         </div>
 
@@ -249,6 +261,7 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Body areas treated</h2>
+                <p class="analytics-chart-context">Based on completed session body areas — independent of appointment scheduling</p>
                 @if ($bodyAreas['has_data'] ?? false)
                     <div style="position:relative;height:220px;" wire:ignore>
                         <canvas id="chart-body-areas"></canvas>
@@ -313,9 +326,14 @@
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Scheduling</span>
                 <h2 class="analytics-chart-title">Busiest days of the week</h2>
-                <div style="position:relative;height:200px;" wire:ignore>
-                    <canvas id="chart-busiest-days"></canvas>
-                </div>
+                <p class="analytics-chart-context">Based on scheduled appointment dates</p>
+                @if ($busiestDays['has_data'] ?? false)
+                    <div style="position:relative;height:200px;" wire:ignore>
+                        <canvas id="chart-busiest-days"></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'ti-calendar-off'])
+                @endif
             </div>
             <div class="analytics-card analytics-chart-card analytics-inactive-card">
                 <span class="analytics-eyebrow">Patient activity</span>

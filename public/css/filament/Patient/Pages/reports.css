@@ -443,13 +443,13 @@
 
 .pt-therapist-card-header {
     position: relative;
-    height: 112px;
+    height: 88px;
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(145deg, #E0F2FE 0%, #7DD3FC 55%, #38BDF8 100%);
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: linear-gradient(145deg, #38BDF8 0%, #0EA5E9 50%, #0284C7 100%);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     overflow: hidden;
 }
 
@@ -457,7 +457,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
     background-size: 18px 18px;
     pointer-events: none;
 }
@@ -1036,6 +1036,29 @@
 
 .mf-case-count svg {
     flex-shrink: 0;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.pt-therapist-card-empty {
+    width: 100%;
+    padding: 14px 12px;
+    text-align: center;
+    border: 1px dashed var(--pt-border, #E2E8F0);
+    border-radius: var(--pt-radius-sm, 0.625rem);
+    background: var(--pt-surface-subtle, #F8FAFC);
+}
+
+.pt-therapist-card-empty-title {
+    margin: 0 0 4px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--pt-text-secondary, #475569);
+}
+
+.pt-therapist-card-empty-sub {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.45;
     color: var(--pt-text-muted, #94A3B8);
 }
 

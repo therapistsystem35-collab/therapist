@@ -10,6 +10,7 @@ use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
@@ -38,6 +39,9 @@ use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\UserCredentialGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Core\Support\EncryptedId;
@@ -50,6 +54,7 @@ use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
@@ -742,10 +747,16 @@ class PatientProfile extends Page
     public function saveBooking(): void
     {
         $this->validate([
-            'bookingDate'     => ['required', 'date'],
-            'bookingTime'     => ['required'],
-            'bookingDuration' => ['required', 'integer', 'min:15'],
+            'bookingDate'     => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'bookingTime'     => ['required', 'date_format:H:i'],
+            'bookingDuration' => [
+                'required',
+                'integer',
+                'min:'.AppointmentFieldGuard::DURATION_MIN,
+                'max:'.AppointmentFieldGuard::DURATION_MAX,
+            ],
             'bookingType'     => ['required', 'in:' . implode(',', AppointmentType::values())],
+            'bookingNotes'    => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
         ]);
 
         try {
@@ -817,7 +828,7 @@ class PatientProfile extends Page
     public function openPatientInfoSection(): void
     {
         $this->editingPatientInfo = true;
-        $this->js('document.getElementById("section-patient-info")?.scrollIntoView({behavior:"smooth", block:"start"})');
+        $this->js('(() => { const root = document.querySelector(".pp-page"); const data = root && window.Alpine ? Alpine.$data(root) : null; if (data?.goToTab) { data.goToTab("overview", "section-patient-info"); } else { document.getElementById("section-patient-info")?.scrollIntoView({behavior:"smooth", block:"start"}); } })()');
     }
 
     public function editPatientInfo(): void
@@ -1244,7 +1255,16 @@ class PatientProfile extends Page
             'medForm_dosage' => ['nullable', 'string', 'max:255'],
             'medForm_frequency' => ['nullable', 'string', 'max:255'],
             'medForm_start_date' => ['nullable', 'date'],
-            'medForm_end_date' => ['nullable', 'date'],
+            'medForm_end_date' => [
+                'nullable',
+                'date',
+                Rule::when(
+                    filled($this->medForm_start_date),
+                    'after_or_equal:medForm_start_date',
+                ),
+            ],
+        ], [
+            'medForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
         ]);
 
         $data = new CreateMedicationData(
@@ -1256,7 +1276,13 @@ class PatientProfile extends Page
             endDate: $this->emptyToNullString($this->medForm_end_date),
         );
 
-        app(CreateMedicationAction::class)->execute($data);
+        try {
+            app(CreateMedicationAction::class)->execute($data);
+        } catch (MedicationEndDateBeforeStartDateException $exception) {
+            $this->addError('medForm_end_date', $exception->getMessage());
+
+            return;
+        }
 
         $this->showAddMedication = false;
         $this->refreshMedications();
@@ -1320,7 +1346,16 @@ class PatientProfile extends Page
             'medEditForm_dosage' => ['nullable', 'string', 'max:255'],
             'medEditForm_frequency' => ['nullable', 'string', 'max:255'],
             'medEditForm_start_date' => ['nullable', 'date'],
-            'medEditForm_end_date' => ['nullable', 'date'],
+            'medEditForm_end_date' => [
+                'nullable',
+                'date',
+                Rule::when(
+                    filled($this->medEditForm_start_date),
+                    'after_or_equal:medEditForm_start_date',
+                ),
+            ],
+        ], [
+            'medEditForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
         ]);
 
         $medication = app(IMedicationService::class)->findById($this->editingMedicationId);
@@ -1336,7 +1371,13 @@ class PatientProfile extends Page
             endDate: $this->emptyToNullString($this->medEditForm_end_date),
         );
 
-        app(UpdateMedicationAction::class)->execute($medication, $data);
+        try {
+            app(UpdateMedicationAction::class)->execute($medication, $data);
+        } catch (MedicationEndDateBeforeStartDateException $exception) {
+            $this->addError('medEditForm_end_date', $exception->getMessage());
+
+            return;
+        }
 
         $this->editingMedicationId = null;
         $this->refreshMedications();
@@ -1588,6 +1629,15 @@ class PatientProfile extends Page
             }
         }
 
+        if ($this->canTherapistEditIdentityField('email')) {
+            $rules['profileForm.email'] = [
+                'nullable',
+                'email:rfc',
+                'max:255',
+                UserCredentialGuard::uniqueEmailRule((int) $user->id),
+            ];
+        }
+
         return $rules;
     }
 
@@ -1704,7 +1754,31 @@ class PatientProfile extends Page
     {
         $raw = $this->profileForm[$key] ?? null;
         $trimmed = trim((string) $raw);
-        $this->profileForm[$key] = $trimmed === '' ? null : $trimmed;
+
+        if ($trimmed === '') {
+            $this->profileForm[$key] = null;
+            $this->syncProfileFormPhonePropertyFromArrayKey($key, null);
+
+            return;
+        }
+
+        $formatted = app(PhoneE164Normalizer::class)->format($trimmed) ?? $trimmed;
+        $this->profileForm[$key] = $formatted;
+        $this->syncProfileFormPhonePropertyFromArrayKey($key, $formatted);
+    }
+
+    private function syncProfileFormPhonePropertyFromArrayKey(string $key, ?string $value): void
+    {
+        $property = match ($key) {
+            'phone' => 'profileForm_phone',
+            'family_tel' => 'profileForm_family_tel',
+            'work_phone' => 'profileForm_work_phone',
+            default => null,
+        };
+
+        if ($property !== null && property_exists($this, $property)) {
+            $this->{$property} = $value;
+        }
     }
 
     private function normalizeNationalityPresetForForm(): void

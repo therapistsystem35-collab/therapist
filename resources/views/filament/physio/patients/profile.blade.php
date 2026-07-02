@@ -46,6 +46,15 @@
             exportSubmitting: false,
             bookingModalOpen: false,
             bookingSubmitting: false,
+            activeTab: 'overview',
+            goToTab(tab, sectionId = null) {
+                this.activeTab = tab;
+                if (sectionId) {
+                    this.$nextTick(() => {
+                        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                }
+            },
             openBookingModal() {
                 if (this.bookingSubmitting) return;
                 $wire.openBookingPanel().then(() => {
@@ -287,6 +296,17 @@
                 </a>
             </div>
 
+            {{-- Tab navigation --}}
+            <nav class="pp-tabs" role="tablist" aria-label="Patient profile sections">
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'overview' }" :aria-selected="activeTab === 'overview'" x-on:click="goToTab('overview')">Overview</button>
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Clinical Intake</button>
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'insurance' }" :aria-selected="activeTab === 'insurance'" x-on:click="goToTab('insurance')">Insurance &amp; Referral</button>
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'records' }" :aria-selected="activeTab === 'records'" x-on:click="goToTab('records')">Records</button>
+            </nav>
+
+            {{-- ═══ OVERVIEW TAB ═══ --}}
+            <div x-show="activeTab === 'overview'" x-cloak class="pp-tab-panel">
+
             {{-- ═══ A. Identity & Contact ═══ --}}
             <div id="section-patient-info" class="pp-card">
                 @php
@@ -390,6 +410,13 @@
 
                     {{-- VIEW --}}
                     <div x-show="!editing">
+                        @if (! $patient->emergency_contact_name && ! $patient->emergency_contact_relation && ! $patient->family_tel)
+                            <div class="pp-section-empty">
+                                <i class="ti ti-phone-off" aria-hidden="true"></i>
+                                <p class="pp-section-empty-title">No emergency contact recorded</p>
+                                <p class="pp-section-empty-sub">Add a contact name, relationship, and phone number.</p>
+                            </div>
+                        @else
                         <div class="pp-grid-3">
                             <div>
                                 <p class="pp-field-label">Contact name</p>
@@ -404,6 +431,7 @@
                                 <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->family_tel ?: '—' }}</p>
                             </div>
                         </div>
+                        @endif
                     </div>
 
                     {{-- EDIT --}}
@@ -435,6 +463,11 @@
                     </div>
                 </div>
             </div>
+
+            </div>{{-- /overview tab --}}
+
+            {{-- ═══ CLINICAL INTAKE TAB ═══ --}}
+            <div x-show="activeTab === 'clinical'" x-cloak class="pp-tab-panel">
 
             {{-- ═══ B. Social & Background ═══ --}}
             <div class="pp-card" id="section-social"
@@ -578,6 +611,11 @@
                 </div>
             </div>
 
+            </div>{{-- /clinical tab --}}
+
+            {{-- ═══ INSURANCE & REFERRAL TAB ═══ --}}
+            <div x-show="activeTab === 'insurance'" x-cloak class="pp-tab-panel">
+
             {{-- ═══ C. Insurance ═══ --}}
             <div class="pp-card"
                  x-data="{ editing: false }"
@@ -592,6 +630,13 @@
 
                 {{-- VIEW --}}
                 <div x-show="!editing">
+                    @if (! $patient->insurance_provider && ! $patient->insurance_holder_name && ! $patient->insurance_phone)
+                        <div class="pp-section-empty">
+                            <i class="ti ti-shield-off" aria-hidden="true"></i>
+                            <p class="pp-section-empty-title">No insurance on file</p>
+                            <p class="pp-section-empty-sub">Add provider and policy details when available.</p>
+                        </div>
+                    @else
                     <div class="pp-grid-3">
                         <div>
                             <p class="pp-field-label">Insurance provider</p>
@@ -606,6 +651,7 @@
                             <p class="{{ $patient->insurance_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->insurance_phone ?: '—' }}</p>
                         </div>
                     </div>
+                    @endif
                 </div>
 
                 {{-- EDIT --}}
@@ -746,6 +792,11 @@
                     </div>
                 @endif
             </div>
+
+            </div>{{-- /insurance tab --}}
+
+            {{-- ═══ CLINICAL INTAKE TAB (continued) ═══ --}}
+            <div x-show="activeTab === 'clinical'" x-cloak class="pp-tab-panel">
 
             {{-- ═══ D2. Activities ═══ --}}
             <div class="pp-card"
@@ -1003,6 +1054,11 @@
                 @endif
             </div>
 
+            </div>{{-- /clinical tab --}}
+
+            {{-- ═══ RECORDS TAB ═══ --}}
+            <div x-show="activeTab === 'records'" x-cloak class="pp-tab-panel">
+
             {{-- ═══ F. Patient Records / Folders ═══ --}}
             <div style="margin-top:4px;">
                 <p class="pp-section-label" style="margin-bottom:4px;">Patient records</p>
@@ -1046,6 +1102,8 @@
                     </a>
                 </div>
             </div>
+
+            </div>{{-- /records tab --}}
 
         @endif
 

@@ -22,7 +22,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
                 </svg>
-                My Files
+                Home
             </a>
         </div>
 
@@ -103,7 +103,11 @@
                                     @endif
                                 </p>
                                 <p class="td-case-sessions">
-                                    {{ $sessionCount }} {{ \Illuminate\Support\Str::plural('session', $sessionCount) }}
+                                    @if ($sessionCount === 0)
+                                        No sessions yet
+                                    @else
+                                        {{ $sessionCount }} {{ \Illuminate\Support\Str::plural('session', $sessionCount) }}
+                                    @endif
                                 </p>
                             </div>
                             <a

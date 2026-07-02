@@ -245,8 +245,6 @@ window.physioExercisesPage = function (options) {
             search: '',
             patient_user_id: '',
             injury_id: '',
-            session_id: '',
-            session_exercise_id: '',
             date_preset: 'all',
             date_from: '',
             date_to: '',
@@ -307,21 +305,13 @@ window.physioExercisesPage = function (options) {
         if (search !== '') {
             var haystack = [
                 row.patient_name,
-                row.patient_user_id,
-                row.injury_id,
-                row.session_id,
-                row.session_exercise_id,
+                row.injury_title,
+                row.injury_body_area,
                 row.notes,
             ]
                 .join(' ')
                 .toLowerCase();
-            var idMatch =
-                /^\d+$/.test(search) &&
-                (Number(row.session_exercise_id) === Number(search) ||
-                    Number(row.session_id) === Number(search) ||
-                    Number(row.injury_id) === Number(search) ||
-                    Number(row.patient_user_id) === Number(search));
-            if (!haystack.includes(search) && !idMatch) {
+            if (!haystack.includes(search)) {
                 return false;
             }
         }
@@ -333,16 +323,6 @@ window.physioExercisesPage = function (options) {
 
         var injuryId = parsePositiveInt(filters.injury_id);
         if (injuryId !== null && Number(row.injury_id) !== injuryId) {
-            return false;
-        }
-
-        var sessionId = parsePositiveInt(filters.session_id);
-        if (sessionId !== null && Number(row.session_id) !== sessionId) {
-            return false;
-        }
-
-        var sessionExerciseId = parsePositiveInt(filters.session_exercise_id);
-        if (sessionExerciseId !== null && Number(row.session_exercise_id) !== sessionExerciseId) {
             return false;
         }
 
@@ -687,7 +667,55 @@ window.physioExercisesPage = function (options) {
                 seen[id] = true;
                 options.push({
                     user_id: id,
-                    label: (row.patient_name || 'Patient') + ' #' + id,
+                    label: row.patient_name || 'Patient',
+                });
+            });
+            options.sort(function (a, b) {
+                return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base' });
+            });
+
+            return options;
+        },
+        get sessionUsageCaseOptions() {
+            var seen = {};
+            var options = [];
+            (this.sessionUsage.allRows || []).forEach(function (row) {
+                var id = row.injury_id;
+                if (id === null || id === undefined || seen[id]) {
+                    return;
+                }
+                seen[id] = true;
+                var label = row.injury_title || 'Untitled case';
+                if (row.injury_body_area) {
+                    label += ' · ' + row.injury_body_area;
+                }
+                options.push({
+                    injury_id: id,
+                    label: label,
+                });
+            });
+            options.sort(function (a, b) {
+                return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base' });
+            });
+
+            return options;
+        },
+        get sessionUsageCaseOptions() {
+            var seen = {};
+            var options = [];
+            (this.sessionUsage.allRows || []).forEach(function (row) {
+                var id = row.injury_id;
+                if (id === null || id === undefined || seen[id]) {
+                    return;
+                }
+                seen[id] = true;
+                var label = row.injury_title || 'Untitled case';
+                if (row.injury_body_area) {
+                    label += ' · ' + row.injury_body_area;
+                }
+                options.push({
+                    injury_id: id,
+                    label: label,
                 });
             });
             options.sort(function (a, b) {
@@ -757,8 +785,6 @@ window.physioExercisesPage = function (options) {
                 trimmed(filters.search) !== '' ||
                 trimmed(filters.patient_user_id) !== '' ||
                 trimmed(filters.injury_id) !== '' ||
-                trimmed(filters.session_id) !== '' ||
-                trimmed(filters.session_exercise_id) !== '' ||
                 (filters.date_preset && filters.date_preset !== 'all')
             );
         },
@@ -1235,20 +1261,8 @@ window.physioExercisesPage = function (options) {
                 this.toastVisible = false;
             }, 5200);
         },
-        imageAccent(bodyArea) {
-            var accents = {
-                shoulder: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
-                core: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)',
-                knee: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-                hip: 'linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%)',
-                upper_back: 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)',
-                lower_back: 'linear-gradient(135deg, #fecaca 0%, #fca5a5 100%)',
-                ankle: 'linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%)',
-                neck: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
-                chest: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
-            };
-
-            return accents[bodyArea] || 'linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%)';
+        imageAccent() {
+            return '#f9fafb';
         },
         form: {
             name: '',

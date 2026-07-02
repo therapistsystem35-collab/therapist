@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Services;
 
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
+use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
 use App\Domains\Sessions\Interface\Repositories\ISessionRepository;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Support\SessionFieldGuard;
 use Illuminate\Database\Eloquent\Collection;
 
 class SessionService implements ISessionService
@@ -29,6 +32,14 @@ class SessionService implements ISessionService
 
     public function createForCase(CreateSessionData $data): WorkoutSession
     {
+        $case = $this->resolveCase($data->injuryId);
+
+        SessionFieldGuard::assertCaseAllowsNewSession($case);
+        SessionFieldGuard::assertDateWithinCase($data->sessionDate, $case);
+        SessionFieldGuard::assertDuration($data->durationMinutes);
+        SessionFieldGuard::assertPainLevel($data->painLevelBefore, 'Pain level before');
+        SessionFieldGuard::assertPainLevel($data->painLevelAfter, 'Pain level after');
+
         return $this->sessionRepository->createForCase([
             'injury_id' => $data->injuryId,
             'therapist_id' => $data->therapistId,
@@ -45,6 +56,13 @@ class SessionService implements ISessionService
         WorkoutSession $session,
         UpdateSessionData $data
     ): WorkoutSession {
+        $case = $this->resolveCase((int) $session->injury_id);
+
+        SessionFieldGuard::assertDateWithinCase($data->sessionDate, $case);
+        SessionFieldGuard::assertDuration($data->durationMinutes);
+        SessionFieldGuard::assertPainLevel($data->painLevelBefore, 'Pain level before');
+        SessionFieldGuard::assertPainLevel($data->painLevelAfter, 'Pain level after');
+
         return $this->sessionRepository->updateSession($session, [
             'session_date' => $data->sessionDate,
             'duration_minutes' => $data->durationMinutes,
@@ -58,5 +76,16 @@ class SessionService implements ISessionService
     public function deleteSession(WorkoutSession $session): void
     {
         $this->sessionRepository->deleteSession($session);
+    }
+
+    private function resolveCase(int $injuryId): Injury
+    {
+        $case = Injury::query()->find($injuryId);
+
+        if ($case === null) {
+            throw new InvalidSessionStateException('Case not found for session.');
+        }
+
+        return $case;
     }
 }

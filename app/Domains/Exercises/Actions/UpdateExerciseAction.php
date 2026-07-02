@@ -8,6 +8,7 @@ use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Events\ExerciseUpdated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseFieldGuard;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 
@@ -19,6 +20,12 @@ class UpdateExerciseAction
 
     public function execute(UpdateExerciseData $data): Exercise
     {
+        ExerciseFieldGuard::assertValid(
+            $data->name,
+            $data->targetMuscle,
+            $data->difficultyLevel,
+        );
+
         $exercise = $this->exerciseRepository->findById($data->id);
 
         if ($exercise === null) {
@@ -26,7 +33,7 @@ class UpdateExerciseAction
         }
 
         $updated = $this->exerciseRepository->update($exercise, [
-            'name' => $data->name,
+            'name' => trim($data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,
             'target_munscle' => $data->targetMuscle,

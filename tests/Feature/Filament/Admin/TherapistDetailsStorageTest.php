@@ -65,5 +65,5 @@ it('shows validation error for invalid storage quota', function () {
         ->set('adjustQuotaInput', '500')
         ->call('saveStorageQuota')
         ->assertSet('showAdjustQuotaModal', true)
-        ->assertSet('adjustQuotaError', 'Storage quota must be between 1 GB (1024 MB) and 100 GB (102400 MB).');
+        ->assertSet('adjustQuotaError', 'Storage quota must be at least 1024 MB (1 GB).');
 });

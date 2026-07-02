@@ -82,4 +82,10 @@ interface IPatientSearchService
      * @param  string  $phone  Raw user-typed phone, any formatting.
      */
     public function userByNormalizedPhone(string $phone): ?User;
+
+    /**
+     * Strip a phone string to digits only — same logic used for duplicate
+     * detection and search matching.
+     */
+    public function normalizePhone(string $phone): string;
 }

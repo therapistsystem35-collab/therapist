@@ -44,12 +44,12 @@
 
 .td-therapist-header {
     position: relative;
-    height: 112px;
+    height: 88px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(145deg, #E0F2FE 0%, #7DD3FC 55%, #38BDF8 100%);
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: linear-gradient(145deg, #38BDF8 0%, #0EA5E9 50%, #0284C7 100%);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     overflow: hidden;
 }
 
@@ -57,7 +57,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
     background-size: 18px 18px;
     pointer-events: none;
 }

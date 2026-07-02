@@ -6,9 +6,11 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Interface\Services\INotificationService;
@@ -17,11 +19,18 @@ use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class InjuryService implements IInjuryService
 {
+    /** @var list<string> */
+    private const SEVERITIES = ['mild', 'moderate', 'severe'];
+
+    /** @var list<string> */
+    private const STATUSES = ['active', 'on_hold', 'closed'];
+
     public function __construct(
         private readonly IInjuryRepository $injuryRepository,
         private readonly INotificationService $notificationService,
@@ -31,6 +40,11 @@ class InjuryService implements IInjuryService
     {
         $therapistUserId = (int) auth()->id();
 
+        $severity = $this->normalizeAndAssertSeverity($data->severity);
+        $this->assertBodyArea($data->bodyArea, required: true);
+        $this->assertInjuryDate($data->injuryDate, required: true);
+        $this->assertStatus($data->status);
+
         $caseData = new CreateCaseData(
             patientUserId: $data->patientUserId,
             therapistUserId: $therapistUserId,
@@ -38,7 +52,7 @@ class InjuryService implements IInjuryService
             diagnose: $data->diagnose,
             injuryType: $data->injuryType,
             bodyArea: $data->bodyArea,
-            severity: $data->severity,
+            severity: $severity,
             cause: $data->cause,
             injuryDate: $data->injuryDate,
             notes: $data->notes,
@@ -74,18 +88,49 @@ class InjuryService implements IInjuryService
 
     public function updateCase(Injury $injury, UpdateCaseData $data): Injury
     {
-        $updated = $this->injuryRepository->updateCase($injury, [
+        $severity = $data->severity !== null
+            ? $this->normalizeAndAssertSeverity($data->severity)
+            : null;
+
+        if ($data->bodyArea !== null) {
+            $this->assertBodyArea($data->bodyArea, required: true);
+        }
+
+        if ($data->injuryDate !== null) {
+            $this->assertInjuryDate($data->injuryDate, required: true);
+        }
+
+        if ($data->status !== null) {
+            $this->assertStatus($data->status);
+            $this->assertStatusEndDateCoupling($data->status, $data->endDate);
+        }
+
+        $this->assertCaseDateOrder($data->injuryDate ?? $injury->injury_date?->format('Y-m-d'), $data->endDate);
+
+        $attributes = [
             'title' => $data->title,
             'diagnose' => $data->diagnose,
             'injury_type' => $data->injuryType,
             'body_area' => $data->bodyArea,
-            'severity' => $data->severity,
+            'severity' => $severity,
             'cause' => $data->cause,
             'injury_date' => $data->injuryDate,
             'notes' => $data->notes,
             'status' => $data->status,
             'end_date' => $data->endDate,
-        ]);
+        ];
+
+        if ($data->status !== null && $data->status !== 'closed') {
+            $attributes['report_generated_at'] = null;
+        }
+
+        $wasClosed = $injury->status === 'closed';
+
+        $updated = $this->injuryRepository->updateCase($injury, $attributes);
+
+        if (! $wasClosed && $data->status === 'closed') {
+            $this->notifyCaseClosed($updated);
+        }
 
         $this->forgetPatientStatusCountCache($updated);
 
@@ -94,6 +139,15 @@ class InjuryService implements IInjuryService
 
     public function closeCase(Injury $injury): Injury
     {
+        if ($injury->status === 'closed') {
+            throw new InvalidCaseStateException('Case is already closed.');
+        }
+
+        $endDate = now()->format('Y-m-d');
+
+        $this->assertStatus('closed');
+        $this->assertCaseDateOrder($injury->injury_date?->format('Y-m-d'), $endDate);
+
         $closed = $this->injuryRepository->closeCase($injury);
 
         $this->forgetPatientStatusCountCache($closed);
@@ -101,6 +155,89 @@ class InjuryService implements IInjuryService
         $this->notifyCaseClosed($closed);
 
         return $closed;
+    }
+
+    private function assertBodyArea(?string $bodyArea, bool $required): void
+    {
+        if ($bodyArea === null || trim($bodyArea) === '') {
+            if ($required) {
+                throw new InvalidCaseStateException('Body area is required.');
+            }
+
+            return;
+        }
+
+        if (! in_array($bodyArea, CaseBodyAreas::values(), true)) {
+            throw new InvalidCaseStateException('Body area is not a valid option.');
+        }
+    }
+
+    private function assertInjuryDate(?string $injuryDate, bool $required): void
+    {
+        if ($injuryDate === null || trim($injuryDate) === '') {
+            if ($required) {
+                throw new InvalidCaseStateException('Case start date is required.');
+            }
+
+            return;
+        }
+
+        $date = Carbon::parse($injuryDate)->startOfDay();
+
+        if ($date->gt(Carbon::today()->startOfDay())) {
+            throw new InvalidCaseStateException('Case start date cannot be in the future.');
+        }
+    }
+
+    private function normalizeAndAssertSeverity(?string $severity): ?string
+    {
+        if ($severity === null || trim($severity) === '') {
+            return null;
+        }
+
+        $normalized = strtolower(trim($severity));
+
+        if (! in_array($normalized, self::SEVERITIES, true)) {
+            throw new InvalidCaseStateException('Severity must be mild, moderate, or severe.');
+        }
+
+        return $normalized;
+    }
+
+    private function assertStatus(?string $status): void
+    {
+        if ($status === null || trim($status) === '') {
+            throw new InvalidCaseStateException('Case status is required.');
+        }
+
+        if (! in_array($status, self::STATUSES, true)) {
+            throw new InvalidCaseStateException('Case status must be active, on_hold, or closed.');
+        }
+    }
+
+    private function assertStatusEndDateCoupling(?string $status, ?string $endDate): void
+    {
+        if ($status === 'closed' && ($endDate === null || trim($endDate) === '')) {
+            throw new InvalidCaseStateException('End date is required when closing a case.');
+        }
+
+        if ($status !== null && $status !== 'closed' && $endDate !== null && trim($endDate) !== '') {
+            throw new InvalidCaseStateException('End date may only be set when the case is closed.');
+        }
+    }
+
+    private function assertCaseDateOrder(?string $injuryDate, ?string $endDate): void
+    {
+        if ($injuryDate === null || $endDate === null || trim($endDate) === '') {
+            return;
+        }
+
+        $start = Carbon::parse($injuryDate)->startOfDay();
+        $end = Carbon::parse($endDate)->startOfDay();
+
+        if ($end->lt($start)) {
+            throw new InvalidCaseStateException('End date must be on or after the case start date.');
+        }
     }
 
     private function forgetPatientStatusCountCache(Injury $injury): void

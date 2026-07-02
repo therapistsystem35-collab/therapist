@@ -12,6 +12,7 @@ use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 
 function makeCreateTherapistDto(?string $phone = null): CreateTherapistDTO
@@ -120,9 +121,10 @@ describe('Therapist creation — activation WhatsApp', function (): void {
             ->exists())->toBeFalse();
     });
 
-    it('skips activation messaging when the therapist has no phone', function (): void {
+    it('rejects therapist create when phone is missing', function (): void {
         $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
-        app(CreateTherapistAction::class)->execute(makeCreateTherapistDto(phone: ''));
+        expect(fn () => app(CreateTherapistAction::class)->execute(makeCreateTherapistDto(phone: '')))
+            ->toThrow(InvalidTherapistDataException::class, 'E.164');
     });
 });

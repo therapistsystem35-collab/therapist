@@ -60,8 +60,8 @@
                 Shared files · Read only
             </div>
 
-            <h1 class="pt-hero-title">My Files</h1>
-            <p class="pt-hero-sub">Reports and documents your therapists have made available to you.</p>
+            <h1 class="pt-hero-title">Your Care Team</h1>
+            <p class="pt-hero-sub">Therapists connected to your account and the reports they've shared with you.</p>
 
             <div class="pt-hero-stats pt-hero-stats--triple">
                 <div class="pt-hero-stat" role="img" aria-label="{{ $this->connectedTherapistCount }} connected therapists">
@@ -195,11 +195,20 @@
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
                                         </svg>
-                                        {{ $caseCount }} {{ \Illuminate\Support\Str::plural('case', $caseCount) }} on record
+                                        @if ($caseCount === 0)
+                                            No cases yet
+                                        @else
+                                            {{ $caseCount }} {{ \Illuminate\Support\Str::plural('case', $caseCount) }} on record
+                                        @endif
                                     </div>
 
                                     <div class="pt-therapist-card-actions">
-                                        @if ($isCaseActive)
+                                        @if ($caseCount === 0)
+                                            <div class="pt-therapist-card-empty">
+                                                <p class="pt-therapist-card-empty-title">No records yet</p>
+                                                <p class="pt-therapist-card-empty-sub">Cases and shared reports will appear here once your therapist adds them.</p>
+                                            </div>
+                                        @elseif ($isCaseActive)
                                             <a
                                                 href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
                                                 class="pt-therapist-card-btn pt-therapist-card-btn--primary"

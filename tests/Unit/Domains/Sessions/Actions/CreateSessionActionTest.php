@@ -9,7 +9,10 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Support\Facades\DB;
 
 it('creates a workout session with correct fields', function () {
-    $case = Injury::factory()->create();
+    $case = Injury::factory()->create([
+        'injury_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
 
     $data = new CreateSessionData(
         injuryId: (int) $case->id,
@@ -30,7 +33,10 @@ it('creates a workout session with correct fields', function () {
 });
 
 it('persists the session in the database', function () {
-    $case = Injury::factory()->create();
+    $case = Injury::factory()->create([
+        'injury_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
 
     $data = new CreateSessionData(
         injuryId: (int) $case->id,
@@ -49,7 +55,10 @@ it('persists the session in the database', function () {
 });
 
 it('returns a WorkoutSession model instance', function () {
-    $case = Injury::factory()->create();
+    $case = Injury::factory()->create([
+        'injury_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
 
     $data = new CreateSessionData(
         injuryId: (int) $case->id,

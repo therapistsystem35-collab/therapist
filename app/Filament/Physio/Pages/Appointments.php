@@ -18,6 +18,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
+use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
@@ -161,12 +162,12 @@ class Appointments extends Page
 
     public function getDurationMin(): int
     {
-        return 1;
+        return AppointmentFieldGuard::DURATION_MIN;
     }
 
     public function getDurationMax(): int
     {
-        return 480;
+        return AppointmentFieldGuard::DURATION_MAX;
     }
 
     /**
@@ -867,6 +868,7 @@ class Appointments extends Page
     public function saveAppointment(): void
     {
         $this->syncNewTimeFromFields();
+        $this->newPatient = trim($this->newPatient);
 
         $durationMin = $this->getDurationMin();
         $durationMax = $this->getDurationMax();
@@ -882,13 +884,21 @@ class Appointments extends Page
             'newTime'         => ['required', 'date_format:H:i'],
             'newDuration'     => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
             'newType'         => ['required', 'in:' . implode(',', AppointmentType::values())],
+            'newNotes'        => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
         ];
 
         if (! $this->isEditing) {
+            $rules['newDate'][] = 'after_or_equal:today';
+
             if ($this->selectedPatientId > 0) {
                 $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];
             } else {
-                $rules['newPatient'] = ['required', 'string', 'min:2', 'max:150'];
+                $rules['newPatient'] = [
+                    'required',
+                    'string',
+                    'min:2',
+                    'max:'.AppointmentFieldGuard::GUEST_NAME_MAX,
+                ];
             }
         }
 

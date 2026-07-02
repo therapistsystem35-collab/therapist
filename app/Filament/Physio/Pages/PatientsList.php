@@ -12,6 +12,8 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -680,15 +682,9 @@ class PatientsList extends Page
      * this phone, and the (user_id, therapist_id) unique constraint
      * in the service layer is the authoritative duplicate-link guard.
      *
-     * Required fields are intentionally limited to first/last name —
-     * the search-state guard already required two identifying fields
-     * to even reach this branch, so re-imposing required:phone /
-     * required:dob / required:gender here would reject legitimate
-     * "name + email" or "name + dob" creation attempts. Phone, DOB
-     * and gender are still validated for FORMAT when supplied; they
-     * fall back to safe defaults at DTO construction time when blank
-     * (mirrors the addExistingPatient fallback for the DTO's non-null
-     * string fields).
+     * Required fields: first/last name, date of birth, gender.
+     * Phone is optional when a complete guardian set is provided.
+     * Email, middle name remain optional.
      */
     public function createNewPatient(): void
     {
@@ -698,29 +694,9 @@ class PatientsList extends Page
 
         $this->authorize('create', Patient::class);
 
-        // Hard phone-uniqueness gate.
-        //
-        // Even though searchPatient() already runs the cached candidate
-        // sweep AND its DB-fallback (see PatientSearchService::search),
-        // the create branch re-checks against the live `users` table
-        // immediately before persistence. This closes two windows the
-        // earlier search cannot:
-        //
-        //   1. Race window — another therapist created a row between
-        //      this therapist's last search and their "Create new
-        //      patient" click.
-        //   2. Force-create bypass — `forceCreateState()` flips the
-        //      state to 'notfound' from a 'results' card pile without
-        //      re-running the search; a phone in the form that matches
-        //      one of those (deliberately skipped) cards would still
-        //      be a duplicate at create time.
-        //
-        // On hit we bust the system patient-user cache (so the next
-        // search reflects DB truth), surface a field-level error on
-        // the phone input, and drop the modal back to 'idle' so the
-        // therapist re-runs the search and selects the existing row.
-        // The form values are left untouched — the therapist should
-        // not have to retype.
+        $this->syncGuardianFieldsWithCheckbox();
+        $this->normalizeAddFormPhonesForValidation();
+
         if (! blank($this->addForm_phone)) {
             if ($this->checkPhoneDuplicate(forDirectCreate: false)) {
                 return;
@@ -753,6 +729,12 @@ class PatientsList extends Page
                 ->send();
 
             return;
+        } catch (\RuntimeException $exception) {
+            if ($this->mapCreatePatientRuntimeException($exception)) {
+                return;
+            }
+
+            throw $exception;
         }
 
         // Belt-and-braces invalidation of the system-wide patient-user
@@ -784,6 +766,9 @@ class PatientsList extends Page
     public function createPatientDirectly(): void
     {
         $this->authorize('create', Patient::class);
+
+        $this->syncGuardianFieldsWithCheckbox();
+        $this->normalizeAddFormPhonesForValidation();
 
         if (! blank($this->addForm_phone)) {
             if ($this->checkPhoneDuplicate(forDirectCreate: true)) {
@@ -817,6 +802,12 @@ class PatientsList extends Page
                 ->send();
 
             return;
+        } catch (\RuntimeException $exception) {
+            if ($this->mapCreatePatientRuntimeException($exception)) {
+                return;
+            }
+
+            throw $exception;
         }
 
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
@@ -904,19 +895,19 @@ class PatientsList extends Page
     private function addPatientCreationValidationRules(): array
     {
         $rules = [
-            'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'addForm_phone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
             'addForm_firstName' => ['required', 'string', 'max:100'],
             'addForm_lastName' => ['required', 'string', 'max:100'],
             'addForm_middleName' => ['nullable', 'string', 'max:100'],
-            'addForm_dob' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['nullable', 'string', 'in:male,female'],
-            'addForm_email' => ['nullable', 'email', 'max:255'],
+            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'addForm_gender' => ['required', 'string', 'in:male,female'],
+            'addForm_email' => ['nullable', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule()],
         ];
 
         if ($this->addForm_hasGuardian) {
             $rules['addForm_guardianFirstName'] = ['required', 'string', 'max:100'];
             $rules['addForm_guardianLastName'] = ['required', 'string', 'max:100'];
-            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'];
+            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX];
             $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
         }
 
@@ -932,9 +923,12 @@ class PatientsList extends Page
             'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_firstName.required' => 'First name is required.',
             'addForm_lastName.required' => 'Last name is required.',
+            'addForm_dob.required' => 'Date of birth is required.',
             'addForm_dob.before' => 'Date of birth must be in the past.',
+            'addForm_gender.required' => 'Gender is required.',
             'addForm_gender.in' => 'Gender must be either male or female.',
             'addForm_email.email' => 'Please enter a valid email address.',
+            'addForm_email.unique' => 'This email address is already registered.',
             'addForm_guardianFirstName.required' => 'Guardian first name is required.',
             'addForm_guardianLastName.required' => 'Guardian last name is required.',
             'addForm_guardianPhone.required' => 'Guardian phone is required.',
@@ -969,8 +963,8 @@ class PatientsList extends Page
             firstName: trim($this->addForm_firstName),
             middleName: $middleName !== '' ? $middleName : null,
             lastName: trim($this->addForm_lastName),
-            dateOfBirth: $dob !== '' ? $dob : '1990-01-01',
-            gender: $gender !== '' ? $gender : 'male',
+            dateOfBirth: $dob,
+            gender: $gender,
             phone: $phone,
             email: $email !== '' ? $email : null,
             guardianFirstName: $guardianFirstName,
@@ -978,6 +972,46 @@ class PatientsList extends Page
             guardianPhone: $guardianPhone,
             guardianRelationship: $guardianRelationship,
         );
+    }
+
+    private function syncGuardianFieldsWithCheckbox(): void
+    {
+        if ($this->addForm_hasGuardian) {
+            return;
+        }
+
+        $this->addForm_guardianFirstName = '';
+        $this->addForm_guardianLastName = '';
+        $this->addForm_guardianPhone = '';
+        $this->addForm_guardianRelationship = '';
+    }
+
+    private function normalizeAddFormPhonesForValidation(): void
+    {
+        $normalizer = app(PhoneE164Normalizer::class);
+
+        $this->addForm_phone = $normalizer->format($this->addForm_phone) ?? '';
+
+        if ($this->addForm_hasGuardian) {
+            $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';
+        }
+    }
+
+    private function mapCreatePatientRuntimeException(\RuntimeException $exception): bool
+    {
+        if ($exception->getMessage() !== 'This email address is already registered.') {
+            return false;
+        }
+
+        $this->addError('addForm_email', 'This email address is already registered.');
+
+        Notification::make()
+            ->title('Email already registered')
+            ->body('This email address is already registered.')
+            ->danger()
+            ->send();
+
+        return true;
     }
 
     public function getTitle(): string

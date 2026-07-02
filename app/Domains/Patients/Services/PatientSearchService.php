@@ -336,7 +336,7 @@ class PatientSearchService implements IPatientSearchService
      * search comparison so any formatting (spaces, dashes, leading 00,
      * country-code "+") never blocks a legitimate match.
      */
-    private function normalizePhone(string $phone): string
+    public function normalizePhone(string $phone): string
     {
         return (string) preg_replace('/\D+/', '', $phone);
     }

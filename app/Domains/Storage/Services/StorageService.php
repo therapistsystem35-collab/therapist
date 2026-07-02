@@ -8,6 +8,7 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Events\System\StorageThresholdReached;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
+use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -20,9 +21,9 @@ use InvalidArgumentException;
 
 final class StorageService implements IStorageService
 {
-    private const int MIN_QUOTA_MB = 1024;
+    public const int MIN_QUOTA_MB = 1024;
 
-    private const int MAX_QUOTA_MB = 102400;
+    public const int MAX_QUOTA_MB = 102400;
 
     private const int USED_BYTES_CACHE_TTL = 60;
 
@@ -61,6 +62,17 @@ final class StorageService implements IStorageService
         if ($data->quotaMb < self::MIN_QUOTA_MB || $data->quotaMb > self::MAX_QUOTA_MB) {
             throw new InvalidArgumentException(
                 'Storage quota must be between 1 GB (1024 MB) and 100 GB (102400 MB).',
+            );
+        }
+
+        $usedBytes = $this->cachedUsedBytes($data->therapistProfileId);
+        $quotaBytes = $data->quotaMb * 1024 * 1024;
+
+        if ($quotaBytes < $usedBytes) {
+            $usedMb = (int) ceil($usedBytes / (1024 * 1024));
+
+            throw new QuotaBelowCurrentUsageException(
+                "Storage quota cannot be set below current usage ({$usedMb} MB).",
             );
         }
 

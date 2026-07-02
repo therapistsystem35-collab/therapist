@@ -381,6 +381,20 @@
     color: #101828;
 }
 
+.physio-exercise-details__case-title {
+    display: block;
+    font-weight: 500;
+    color: #101828;
+}
+
+.physio-exercise-details__case-area {
+    display: block;
+    font-size: 11px;
+    color: #667085;
+    margin-top: 2px;
+    text-transform: capitalize;
+}
+
 .physio-exercise-details__patient-id {
     display: block;
     font-size: 11px;

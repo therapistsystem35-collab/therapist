@@ -23,8 +23,10 @@ use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Requests\SessionFormRules;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 class PatientSessionDetail extends Page
@@ -280,19 +282,20 @@ class PatientSessionDetail extends Page
     public function saveSession(): void
     {
         $session = $this->ensureSession();
+        $case = $this->case;
+
+        if ($case === null) {
+            abort(404);
+        }
 
         if ($this->sessionEdit_duration === 0) {
             $this->sessionEdit_duration = null;
         }
 
-        $this->validate([
-            'sessionEdit_date' => ['required', 'date'],
-            'sessionEdit_duration' => ['nullable', 'integer', 'min:1', 'max:480'],
-            'sessionEdit_pain_before' => ['nullable', 'integer', 'min:0', 'max:10'],
-            'sessionEdit_pain_after' => ['nullable', 'integer', 'min:0', 'max:10'],
-            'sessionEdit_progression' => ['nullable', 'string', 'max:500'],
-            'sessionEdit_notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        $this->validate(array_merge(
+            ['sessionEdit_date' => SessionFormRules::sessionDateRules($case)],
+            SessionFormRules::sharedSessionFieldRules('sessionEdit'),
+        ));
 
         $data = new UpdateSessionData(
             sessionDate: $this->sessionEdit_date,
@@ -367,15 +370,18 @@ class PatientSessionDetail extends Page
     {
         $session = $this->ensureSession();
 
-        $this->validate([
-            'exerciseForm_exercise_id' => ['required', 'integer', 'exists:exercise,id'],
-            'exerciseForm_sets' => ['nullable', 'integer', 'min:1'],
-            'exerciseForm_reps' => ['nullable', 'integer', 'min:1'],
-            'exerciseForm_weight' => ['nullable', 'numeric', 'min:0'],
-            'exerciseForm_duration_seconds' => ['nullable', 'integer', 'min:1'],
-            'exerciseForm_equipment' => ['nullable', 'string', 'max:255'],
-            'exerciseForm_notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $this->validate(SessionFormRules::exerciseFormRules('exerciseForm'));
+
+        $duplicateExists = SessionExercise::query()
+            ->where('session_id', $session->id)
+            ->where('exercise_id', (int) $this->exerciseForm_exercise_id)
+            ->exists();
+
+        if ($duplicateExists) {
+            throw ValidationException::withMessages([
+                'exerciseForm_exercise_id' => 'This exercise is already assigned to the session.',
+            ]);
+        }
 
         $data = new AddExerciseToSessionData(
             sessionId: $session->id,
@@ -437,15 +443,7 @@ class PatientSessionDetail extends Page
             return;
         }
 
-        $this->validate([
-            'exerciseEditForm_exercise_id' => ['required', 'integer', 'exists:exercise,id'],
-            'exerciseEditForm_sets' => ['nullable', 'integer', 'min:1'],
-            'exerciseEditForm_reps' => ['nullable', 'integer', 'min:1'],
-            'exerciseEditForm_weight' => ['nullable', 'numeric', 'min:0'],
-            'exerciseEditForm_duration_seconds' => ['nullable', 'integer', 'min:1'],
-            'exerciseEditForm_equipment' => ['nullable', 'string', 'max:255'],
-            'exerciseEditForm_notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $this->validate(SessionFormRules::exerciseFormRules('exerciseEditForm'));
 
         // Re-run the ownership guard — defence-in-depth in case the
         // session id changed between editExercise() and the save click.
@@ -454,6 +452,19 @@ class PatientSessionDetail extends Page
             (int) $sessionExercise->session_id === $this->sessionId,
             403
         );
+
+        if ((int) $sessionExercise->exercise_id !== (int) $this->exerciseEditForm_exercise_id) {
+            $duplicateExists = SessionExercise::query()
+                ->where('session_id', $this->sessionId)
+                ->where('exercise_id', (int) $this->exerciseEditForm_exercise_id)
+                ->exists();
+
+            if ($duplicateExists) {
+                throw ValidationException::withMessages([
+                    'exerciseEditForm_exercise_id' => 'This exercise is already assigned to the session.',
+                ]);
+            }
+        }
 
         $data = new AddExerciseToSessionData(
             sessionId: $this->sessionId,

@@ -126,6 +126,7 @@ class DeviceDetectionService
             'title' => 'New Device Login Detected',
             'message' => 'A new device logged into your account: ' . $browser . ' on ' . $os . ' (IP: ' . $request->ip() . '). If this was not you, please change your password immediately or contact your administrator.',
             'type' => 'security',
+            'severity' => 'danger',
             'status' => 'unread',
         ]);
 

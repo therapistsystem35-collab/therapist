@@ -3,7 +3,7 @@
     <div class="dashboard-container">
         <div class="dashboard-header">
             <h1 class="dashboard-title">
-                Welcome back, Dr.
+                {{ $this->greeting }}
             </h1>
             <p class="dashboard-subtitle">
                 Ready to help your patients today?

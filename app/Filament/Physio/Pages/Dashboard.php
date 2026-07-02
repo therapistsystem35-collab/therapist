@@ -183,6 +183,23 @@ class Dashboard extends Page
         return $this->recentPatients->isNotEmpty();
     }
 
+    public function getGreetingProperty(): string
+    {
+        $lastName = trim((string) (auth()->user()?->last_name ?? ''));
+
+        if ($lastName !== '') {
+            return "Welcome back, Dr. {$lastName}";
+        }
+
+        $fullName = trim((string) (auth()->user()?->fullName() ?? ''));
+
+        if ($fullName !== '') {
+            return "Welcome back, {$fullName}";
+        }
+
+        return 'Welcome back';
+    }
+
     public static function getRoutePath(Panel $panel): string
     {
         return '/';

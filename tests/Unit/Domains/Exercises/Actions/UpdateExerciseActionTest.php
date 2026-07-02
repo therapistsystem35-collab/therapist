@@ -29,9 +29,9 @@ it('updates exercise fields using typo column names', function () {
         name: 'Updated',
         desc: 'New desc',
         instructions: null,
-        targetMuscle: 'Glutes',
+        targetMuscle: 'gluteus_maximus',
         bodyArea: 'Hips',
-        difficultyLevel: 'Hard',
+        difficultyLevel: 'advanced',
         equipmentNeeded: 'Band',
         userId: null,
         isActive: false,
@@ -41,8 +41,8 @@ it('updates exercise fields using typo column names', function () {
     $updated = app(UpdateExerciseAction::class)->execute($data);
 
     expect($updated->name)->toBe('Updated')
-        ->and($updated->target_munscle)->toBe('Glutes')
-        ->and($updated->difficulety_klevel)->toBe('Hard')
+        ->and($updated->target_munscle)->toBe('gluteus_maximus')
+        ->and($updated->difficulety_klevel)->toBe('advanced')
         ->and($updated->is_active)->toBeFalse();
 });
 

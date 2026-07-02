@@ -7,11 +7,15 @@
         $sd        = $statementData;
         $series    = $sd['series'] ?? [];
         $breakdown = $sd['expenseBreakdown'] ?? [];
+        $hasSeriesData = collect($series)->sum(
+            static fn (array $row): float => (float) ($row['income'] ?? 0) + (float) ($row['expense'] ?? 0),
+        ) > 0;
 
         // Build chart payload
         $chartPayload = [
             'series'    => $series,
             'breakdown' => $breakdown,
+            'hasSeriesData' => $hasSeriesData,
         ];
 
         // Donut palette (cycles by index)
@@ -508,15 +512,16 @@
                     &nbsp;·&nbsp;
                     <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
                 </div>
-                @if (!empty($series))
-                    <div class="is-chart-series-wrap" wire:ignore>
+                @if ($hasSeriesData)
+                    <div class="is-chart-series-wrap" wire:ignore wire:key="is-series-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $hasSeriesData ? 'data' : 'empty' }}">
                         <canvas id="is-chart-series"></canvas>
                     </div>
                 @else
                     <div class="is-chart-empty is-chart-series-wrap">
                         <div class="is-empty-state">
                             <i class="ti ti-chart-line-off" aria-hidden="true"></i>
-                            <p>No data yet.</p>
+                            <p>No transactions in this period</p>
+                            <p class="sub">Add income or expense entries to see the trend.</p>
                         </div>
                     </div>
                 @endif
@@ -740,6 +745,7 @@
 
                 var series    = payload.series    || [];
                 var breakdown = payload.breakdown || [];
+                var hasSeriesData = payload.hasSeriesData === true;
 
                 var labels      = series.map(function (r) { return r.label; });
                 var incomeData  = series.map(function (r) { return Number(r.income)  || 0; });
@@ -747,7 +753,7 @@
 
                 // ── Revenue vs Expenses area chart ──────────────────────────────────
                 var seriesCanvas = document.getElementById('is-chart-series');
-                if (seriesCanvas && series.length > 0) {
+                if (seriesCanvas && hasSeriesData && series.length > 0) {
                     chartInstances['series'] = new Chart(seriesCanvas, {
                         type: 'line',
                         data: {
@@ -784,6 +790,12 @@
                             plugins: {
                                 legend: { display: false },
                                 title:  { display: false },
+                                tooltip: {
+                                    position: 'nearest',
+                                    caretPadding: 10,
+                                    padding: 10,
+                                    displayColors: true,
+                                },
                             },
                             scales: {
                                 x: {

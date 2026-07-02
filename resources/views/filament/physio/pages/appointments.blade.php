@@ -338,11 +338,11 @@
             <div class="leg"><div class="leg-dot" style="background:#d1d5db;"></div> Cancelled</div>
         </div>
 
-        {{-- Type legend — square swatches mirror the rectangular border accent
-             on day/week blocks and visually distinguish "type" from the round
-             status dots above. Status answers "what happened?", type answers
-             "what do I need to prepare for?". --}}
-        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:14px;
+        {{-- Type legend — only shown in week/day views where blocks carry
+             type-coloured left borders. Hidden in month view (status counts
+             only) to avoid implying type coding that isn't rendered. --}}
+        <div x-show="calView !== 'month'"
+             style="display:flex;align-items:center;flex-wrap:wrap;gap:14px;
                     padding:6px 18px;background:#fafafa;
                     border-bottom:1px solid #f3f4f6;font-size:11px;color:#6b7280;"
              aria-hidden="true">
@@ -555,9 +555,15 @@
                                         $colIdx    = $item['column'];
                                         $totalCols = $item['totalColumns'];
                                         $pos       = $this->getApptPosition(substr((string) $appt->time, 0, 5), (int) $appt->duration);
-                                        $widthPct  = 100 / $totalCols;
-                                        $leftPct   = $colIdx * $widthPct;
-                                        $gapPx     = $totalCols > 1 ? 2 : 0;
+                                        $gutterPercent = 1;
+                                        $colWidthPct   = 100 / max($totalCols, 1);
+                                        $widthPct      = $colWidthPct - $gutterPercent;
+                                        $leftPct       = $colIdx * $colWidthPct;
+                                        $firstName  = $appt->patient?->user?->first_name ?? '';
+                                        $lastName   = $appt->patient?->user?->last_name ?? '';
+                                        $fullName   = filled($appt->guest_patient_name)
+                                            ? trim($appt->guest_patient_name)
+                                            : trim($firstName . ' ' . $lastName);
                                         // Type-driven left border — same key as
                                         // the day view so a therapist can look
                                         // at either grid and know "what should
@@ -582,17 +588,18 @@
                                         x-on:mouseenter="tooltip = true"
                                         x-on:mouseleave="tooltip = false"
                                         style="top:{{ $pos['top'] }}px;
-                                               height:{{ $pos['height'] }}px;
-                                               left:calc({{ $leftPct }}% + {{ $colIdx > 0 ? $gapPx : 0 }}px);
-                                               width:calc({{ $widthPct }}% - {{ $gapPx }}px);
-                                               right:auto;
+                                               height:{{ max($pos['height'], 36) }}px;
+                                               left:{{ $leftPct }}%;
+                                               width:{{ $widthPct }}%;
+                                               box-sizing:border-box;
                                                position:absolute;
                                                border-left:3px solid {{ $typeBorderColor }};
                                                {{ $isOverdue ? 'background:#fef9c3;' : '' }}"
                                         wire:click="openDetail({{ $appt->id }})"
                                         x-on:click="showDetail = true"
+                                        title="{{ ($fullName !== '' ? $fullName : '—') }} · {{ substr((string) $appt->time, 0, 5) }} · {{ (int) $appt->duration }} min · {{ $appt->type->label() }}"
                                     >
-                                        <div class="w-evt-name">{{ filled($appt->guest_patient_name) ? strtok(trim($appt->guest_patient_name), ' ') : ($appt->patient?->user?->first_name ?? '—') }}</div>
+                                        <div class="w-evt-name">{{ $fullName !== '' ? $fullName : '—' }}</div>
                                         <div class="w-evt-meta">{{ substr((string) $appt->time, 0, 5) }} · {{ (int) $appt->duration }}m</div>
                                         {{-- Type label only renders when the block is tall
                                              enough to swallow another line — short 30-min

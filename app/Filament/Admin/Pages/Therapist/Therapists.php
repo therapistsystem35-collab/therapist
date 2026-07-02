@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
@@ -14,9 +15,9 @@ use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
-use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
-use App\Domains\Users\Support\UserCredentialGuard;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistValidationRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -24,7 +25,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Livewire\WithPagination;
 use Throwable;
 use UnitEnum;
@@ -127,117 +127,12 @@ class Therapists extends Page
 
     protected function rules(): array
     {
-        return [
-            'createData.email' => [
-                'required',
-                'email:rfc',
-                UserCredentialGuard::uniqueEmailRule(),
-            ],
-            'createData.first_name' => [
-                'required',
-                'string',
-                'min:1',
-                'max:100',
-            ],
-            'createData.middle_name' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'createData.last_name' => [
-                'required',
-                'string',
-                'min:1',
-                'max:100',
-            ],
-            'createData.phone' => [
-                'required',
-                'string',
-                'regex:/^\+[1-9]\d{6,14}$/',
-                UserCredentialGuard::uniquePhoneRule(),
-            ],
-            'createData.date_of_birth' => [
-                'required',
-                'date',
-                'before:today',
-                'after:1900-01-01',
-            ],
-            'createData.type' => [
-                'required',
-                'string',
-                Rule::in(array_map(
-                    static fn (TherapistType $case): string => $case->value,
-                    TherapistType::cases(),
-                )),
-            ],
-            'createData.license_nb' => [
-                'nullable',
-                'string',
-                'max:50',
-            ],
-            'createData.clinic_address' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'createData.plan_id' => [
-                'required',
-                'integer',
-                'exists:subscription_plans,id',
-            ],
-            'createData.duration_months' => [
-                'required',
-                'integer',
-                'in:1,3,6,12',
-            ],
-            'createData.include_discount' => [
-                'nullable',
-                'in:0,1',
-            ],
-            'createData.discount_id' => [
-                'nullable',
-                'integer',
-                'exists:discount_subscription_plans,id',
-            ],
-            'createData.password' => [
-                'nullable',
-                'string',
-                'min:8',
-                'confirmed',
-            ],
-        ];
+        return TherapistValidationRules::createRules();
     }
 
     protected function messages(): array
     {
-        return [
-            'createData.email.required' => 'Email address is required.',
-            'createData.email.email' => 'Please enter a valid email address.',
-            'createData.email.unique' => 'This email is already registered.',
-            'createData.first_name.required' => 'First name is required.',
-            'createData.first_name.min' => 'First name must be at least 1 character.',
-            'createData.first_name.max' => 'First name must not exceed 100 characters.',
-            'createData.middle_name.max' => 'Middle name must not exceed 100 characters.',
-            'createData.last_name.required' => 'Last name is required.',
-            'createData.last_name.min' => 'Last name must be at least 1 character.',
-            'createData.last_name.max' => 'Last name must not exceed 100 characters.',
-            'createData.phone.required' => 'Phone number is required.',
-            'createData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
-            'createData.phone.unique' => 'This phone number is already registered.',
-            'createData.date_of_birth.required' => 'Date of birth is required.',
-            'createData.date_of_birth.date' => 'Please enter a valid date.',
-            'createData.date_of_birth.before' => 'Date of birth cannot be in the future.',
-            'createData.date_of_birth.after' => 'Please enter a valid date of birth.',
-            'createData.type.required' => 'Please select a therapist type.',
-            'createData.type.in' => 'Invalid therapist type selected.',
-            'createData.plan_id.required' => 'Please select a subscription plan.',
-            'createData.plan_id.exists' => 'Selected plan is invalid.',
-            'createData.duration_months.required' => 'Please select a subscription duration.',
-            'createData.duration_months.in' => 'Invalid duration selected.',
-            'createData.discount_id.exists' => 'The selected discount is invalid.',
-            'createData.password.min' => 'Password must be at least 8 characters.',
-            'createData.password.confirmed' => 'Password confirmation does not match.',
-        ];
+        return TherapistValidationRules::createMessages();
     }
 
     public function resetCreateForm(): void
@@ -253,6 +148,9 @@ class Therapists extends Page
     {
         $this->createData = $data;
         $this->createData['email'] = trim((string) ($this->createData['email'] ?? ''));
+        $this->createData['phone'] = app(PhoneE164Normalizer::class)->format(
+            (string) ($this->createData['phone'] ?? ''),
+        ) ?? '';
 
         $validator = Validator::make(
             ['createData' => $this->createData],
@@ -271,6 +169,12 @@ class Therapists extends Page
 
         if ($plan === null) {
             $this->notifyCreateTherapistFailed('Selected plan is invalid.');
+
+            return;
+        }
+
+        if (! $plan->is_active) {
+            $this->notifyCreateTherapistFailed('The selected subscription plan is not active.');
 
             return;
         }
@@ -359,7 +263,66 @@ class Therapists extends Page
     // ── Called from edit form submit ──
     public function updateTherapist(int $therapistId, array $data): void
     {
-        $dto = UpdateTherapistDTO::fromArray($data);
+        $profile = TherapistProfile::query()->find($therapistId);
+
+        if ($profile === null) {
+            Notification::make()
+                ->title('Could not update therapist')
+                ->body('Therapist not found.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $payload = array_merge(
+            [
+                'first_name' => '',
+                'middle_name' => '',
+                'last_name' => '',
+                'email' => '',
+                'phone' => '',
+                'date_of_birth' => '',
+                'type' => '',
+                'license_nb' => '',
+                'clinic_address' => '',
+                'password' => '',
+                'password_confirmation' => '',
+            ],
+            array_intersect_key($data, array_flip([
+                'first_name',
+                'middle_name',
+                'last_name',
+                'email',
+                'phone',
+                'date_of_birth',
+                'type',
+                'license_nb',
+                'clinic_address',
+                'password',
+                'password_confirmation',
+            ])),
+        );
+
+        $payload['phone'] = app(PhoneE164Normalizer::class)->format($payload['phone']) ?? '';
+
+        $validator = Validator::make(
+            ['editData' => $payload],
+            TherapistValidationRules::editRules((int) $profile->user_id),
+            TherapistValidationRules::editMessages(),
+        );
+
+        if ($validator->fails()) {
+            Notification::make()
+                ->title('Could not update therapist')
+                ->body($validator->errors()->first())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $dto = UpdateTherapistDTO::fromArray($payload);
 
         $this->updateAction->execute($therapistId, $dto);
 

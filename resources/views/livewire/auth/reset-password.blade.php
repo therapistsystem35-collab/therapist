@@ -51,7 +51,9 @@
                             placeholder="••••••••"
                             autocomplete="new-password"
                             required
+                            maxlength="255"
                             autofocus
+                            maxlength="255"
                         >
                         <button type="button" class="form-input-toggle" id="passwordToggle" aria-label="Show password" title="Show password">
                             <svg class="form-input-toggle__icon form-input-toggle__icon--show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -72,6 +74,7 @@
                             placeholder="••••••••"
                             autocomplete="new-password"
                             required
+                            maxlength="255"
                         >
                         <button type="button" class="form-input-toggle" id="passwordConfirmationToggle" aria-label="Show password" title="Show password">
                             <svg class="form-input-toggle__icon form-input-toggle__icon--show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>

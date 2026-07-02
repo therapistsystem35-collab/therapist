@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
+use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
 use App\Domains\Patients\Interface\Services\IRehabilitationService;
 use App\Domains\Patients\Models\PreviousRehabilation;
@@ -29,6 +30,8 @@ class RehabilitationService implements IRehabilitationService
 
     public function create(CreateRehabilitationData $data): PreviousRehabilation
     {
+        $this->assertConditionPresent($data->condition);
+
         return $this->rehabilitationRepository->create([
             'user_id' => $data->patientUserId,
             'condition' => $data->condition,
@@ -41,6 +44,8 @@ class RehabilitationService implements IRehabilitationService
 
     public function update(PreviousRehabilation $rehab, UpdateRehabilitationData $data): PreviousRehabilation
     {
+        $this->assertConditionPresent($data->condition);
+
         return $this->rehabilitationRepository->update($rehab, [
             'condition' => $data->condition,
             'treatment_type' => $data->treatmentType,
@@ -53,5 +58,12 @@ class RehabilitationService implements IRehabilitationService
     public function delete(PreviousRehabilation $rehab): void
     {
         $this->rehabilitationRepository->delete($rehab);
+    }
+
+    private function assertConditionPresent(string $condition): void
+    {
+        if (trim($condition) === '') {
+            throw new ClinicalHistoryRequiredFieldException('Condition is required.');
+        }
     }
 }

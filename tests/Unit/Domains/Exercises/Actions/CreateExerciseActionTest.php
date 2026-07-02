@@ -15,17 +15,17 @@ it('creates an exercise with target_munscle and difficulety_klevel columns', fun
         name: 'Hamstring stretch',
         desc: 'Stretch',
         instructions: 'Hold 30s',
-        targetMuscle: 'Hamstrings',
+        targetMuscle: 'hamstrings',
         bodyArea: 'Legs',
-        difficultyLevel: 'Easy',
+        difficultyLevel: 'easy',
         equipmentNeeded: 'Mat',
     );
 
     $exercise = app(CreateExerciseAction::class)->execute($data);
 
     expect($exercise)->toBeInstanceOf(Exercise::class)
-        ->and($exercise->target_munscle)->toBe('Hamstrings')
-        ->and($exercise->difficulety_klevel)->toBe('Easy');
+        ->and($exercise->target_munscle)->toBe('hamstrings')
+        ->and($exercise->difficulety_klevel)->toBe('easy');
 });
 
 it('persists the exercise in the database', function () {

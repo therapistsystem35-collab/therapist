@@ -9,6 +9,7 @@ use App\Domains\Injuries\Interface\Repositories\IPhysicalAssessmentRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Interface\Services\IPhysicalAssessmentService;
 use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
+use App\Domains\Injuries\Support\PhysicalAssessmentMetrics;
 
 class PhysicalAssessmentService implements IPhysicalAssessmentService
 {
@@ -23,6 +24,10 @@ class PhysicalAssessmentService implements IPhysicalAssessmentService
         int $patientUserId,
     ): InjuryPhysicalAssessment {
         $this->ensureInjuryOwnedByTherapist($data->injuryId, $therapistUserId, $patientUserId);
+
+        PhysicalAssessmentMetrics::assertValidRomData($data->romData);
+        PhysicalAssessmentMetrics::assertValidStrengthData($data->strengthData);
+        PhysicalAssessmentMetrics::assertPainLevel($data->painLevel);
 
         return $this->repository->upsert($data);
     }

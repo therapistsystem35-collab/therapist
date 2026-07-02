@@ -120,6 +120,14 @@ beforeEach(function () {
 
 describe('create', function () {
 
+    beforeEach(function (): void {
+        Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
+    });
+
+    afterEach(function (): void {
+        Carbon::setTestNow();
+    });
+
     it('creates successfully with valid data', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);

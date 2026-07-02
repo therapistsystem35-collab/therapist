@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Contracts\IPasswordRecoveryService;
+use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
@@ -52,6 +53,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
             return true;
         }
 
+        $this->assertRecoveryInputValid($input);
+
         $isPhone = (bool) preg_match(self::PHONE_PATTERN, $input);
 
         if ($isPhone) {
@@ -63,6 +66,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     public function verifyOtp(int $userId, string $otp): string
     {
+        $this->assertOtpFormatValid($otp);
+
         /** @var User|null $user */
         $user = User::query()->find($userId);
 
@@ -224,6 +229,24 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         session(['password_reset_user_id' => $user->id]);
 
         return true;
+    }
+
+    private function assertRecoveryInputValid(string $input): void
+    {
+        $length = strlen($input);
+
+        if ($length < self::RECOVERY_INPUT_MIN_LENGTH || $length > self::RECOVERY_INPUT_MAX_LENGTH) {
+            throw new InvalidPasswordRecoveryInputException(
+                'Recovery input must be between '.self::RECOVERY_INPUT_MIN_LENGTH.' and '.self::RECOVERY_INPUT_MAX_LENGTH.' characters.',
+            );
+        }
+    }
+
+    private function assertOtpFormatValid(string $otp): void
+    {
+        if (! preg_match(self::OTP_FORMAT_PATTERN, $otp)) {
+            throw new PasswordResetOtpException('Invalid code.');
+        }
     }
 
     private function clearOtpFields(User $user): void

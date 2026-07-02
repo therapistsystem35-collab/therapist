@@ -54,6 +54,7 @@
                             autocomplete="username"
                             required
                             autofocus
+                            maxlength="80"
                         >
                     </div>
                     <span class="form-error" aria-live="polite">{{ $errors->first('input') }}</span>

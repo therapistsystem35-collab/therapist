@@ -247,16 +247,19 @@ final class NotificationRepository implements INotificationRepository
      */
     private function systemTypeValues(): array
     {
-        return array_map(
-            static fn (SystemNotificationType $case): string => $case->value,
-            SystemNotificationType::cases(),
-        );
+        return [
+            ...array_map(
+                static fn (SystemNotificationType $case): string => $case->value,
+                SystemNotificationType::cases(),
+            ),
+            'security',
+        ];
     }
 
     private function severityForType(string $type): ?string
     {
         return match ($type) {
-            'storage_full', 'subscription_expired', 'account_suspended' => 'danger',
+            'security', 'storage_full', 'subscription_expired', 'account_suspended' => 'danger',
             'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d' => 'warning',
             'storage_80' => 'info',
             'account_reactivated' => 'success',

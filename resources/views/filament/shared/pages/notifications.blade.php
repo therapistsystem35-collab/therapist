@@ -10,7 +10,13 @@
         $tabCounts = $this->tabCounts;
         $unreadCount = $tabCounts['unread'] ?? 0;
         $totalFilteredCount = $this->totalFilteredCount;
-        $grouped = $this->groupNotificationsByDate($notifications);
+        $pinnedSecurityAlerts = $notifications
+            ->filter(static fn ($notification): bool => $notification->type === 'security' && $notification->isUnread())
+            ->values();
+        $pinnedSecurityIds = $pinnedSecurityAlerts->pluck('id')->all();
+        $grouped = $this->groupNotificationsByDate(
+            $notifications->reject(static fn ($notification): bool => in_array($notification->id, $pinnedSecurityIds, true)),
+        );
 
         $tabs = [
             'all'      => 'All',
@@ -195,6 +201,21 @@
                 </div>
             @endif
 
+            @if ($pinnedSecurityAlerts->isNotEmpty())
+                <div class="notif-pinned-section" wire:key="notif-pinned-security">
+                    <p class="notif-pinned-section__label">
+                        <x-heroicon-o-shield-exclamation class="notif-pinned-section__icon" />
+                        Security alerts
+                    </p>
+                    @foreach ($pinnedSecurityAlerts as $notification)
+                        @include('filament.shared.pages.partials.notification-item', [
+                            'notification' => $notification,
+                            'isSecurity' => true,
+                        ])
+                    @endforeach
+                </div>
+            @endif
+
             @forelse ($grouped as $dateLabel => $items)
                 <div wire:key="notif-group-{{ $dateLabel }}">
                     <div class="notif-section-label">{{ $dateLabel }}</div>
@@ -219,61 +240,20 @@
                         @endif
 
                         @foreach ($items as $notification)
-                            @php
-                                $severity = $notification->severity ?? 'default';
-                                $isUnread = $notification->isUnread();
-                                $isSelected = in_array((string) $notification->id, array_map('strval', $selectedIds));
-                            @endphp
-
-                            <div
-                                class="notif-item notif-item--{{ $severity }} {{ $isUnread ? 'unread' : '' }} {{ $isSelected ? 'selected' : '' }}"
-                                wire:key="notif-item-{{ $notification->id }}"
-                                @if ($isUnread) wire:click="markAsRead({{ $notification->id }})" @endif
-                            >
-                                <div class="notif-checkbox">
-                                    <input
-                                        type="checkbox"
-                                        wire:model.live="selectedIds"
-                                        value="{{ $notification->id }}"
-                                        wire:click.stop
-                                    >
-                                </div>
-
-                                <div class="notif-icon notif-icon--{{ $severity }}">
-                                    @switch($severity)
-                                        @case('danger')
-                                            <x-heroicon-o-exclamation-circle />
-                                            @break
-                                        @case('warning')
-                                            <x-heroicon-o-exclamation-triangle />
-                                            @break
-                                        @case('success')
-                                            <x-heroicon-o-check-circle />
-                                            @break
-                                        @default
-                                            <x-heroicon-o-bell />
-                                    @endswitch
-                                </div>
-
-                                <div class="notif-item__body">
-                                    <p class="notif-title">{{ $notification->title }}</p>
-                                    <p class="notif-body">{{ $notification->displayBody() }}</p>
-                                    <p class="notif-time">{{ $notification->created_at->diffForHumans() }}</p>
-                                </div>
-
-                                @if ($isUnread)
-                                    <span class="notif-unread-dot" aria-hidden="true"></span>
-                                @endif
-                            </div>
+                            @include('filament.shared.pages.partials.notification-item', [
+                                'notification' => $notification,
+                            ])
                         @endforeach
                     </div>
                 </div>
             @empty
+                @if ($pinnedSecurityAlerts->isEmpty())
                 <div class="notif-empty">
                     <x-heroicon-o-bell class="notif-empty__icon" />
                     <p class="notif-empty__title">No notifications yet.</p>
                     <p class="notif-empty__subtitle">Notifications will appear here when there is activity.</p>
                 </div>
+                @endif
             @endforelse
 
             {{-- Load More --}}

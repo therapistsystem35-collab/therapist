@@ -18,6 +18,7 @@ use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRe
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
@@ -372,6 +373,12 @@ class PlanDetails extends Page
 
             $rules['editData.'.$field] = $editRules;
         }
+
+        $rules['editData.has_12_month'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! SubscriptionPlanFieldGuard::payloadHasBillingPeriod($this->editData)) {
+                $fail(SubscriptionPlanFieldGuard::billingPeriodRequiredMessage());
+            }
+        };
 
         return array_merge($rules, $this->discountRules());
     }

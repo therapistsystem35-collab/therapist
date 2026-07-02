@@ -2005,7 +2005,7 @@ describe('week view appointments', function () {
                 therapistId: $therapist->id,
                 patientId:   $patient->id,
                 guestPatientName: null,
-                date:        '2026-05-26',
+                date:        '2026-05-29', // Friday — inside the target week, not in the past
                 time:        '10:30:00',
                 duration:    60,
                 type:        AppointmentType::FollowUp,
@@ -2019,7 +2019,7 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $appts = apptPageWeekDayAppointments($component->instance(), '2026-05-26');
+        $appts = apptPageWeekDayAppointments($component->instance(), '2026-05-29');
 
         expect($appts)->toHaveCount(1);
         expect((string) $appts[0]->time)->toStartWith('10:30');

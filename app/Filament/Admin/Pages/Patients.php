@@ -17,6 +17,8 @@ use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\UserCredentialGuard;
 use BackedEnum;
@@ -397,6 +399,9 @@ class Patients extends Page
         $isExisting = $this->addExistingUserId > 0;
 
         if (! $isExisting) {
+            $this->syncGuardianFieldsWithCheckbox();
+            $this->normalizeAddFormPhonesForValidation();
+
             if ($this->checkPhoneDuplicate(forDirectCreate: false)) {
                 return;
             }
@@ -440,6 +445,9 @@ class Patients extends Page
 
     public function createPatientDirectly(): void
     {
+        $this->syncGuardianFieldsWithCheckbox();
+        $this->normalizeAddFormPhonesForValidation();
+
         $this->validate(
             $this->adminPatientCreationValidationRules(linkingExistingUser: false),
             $this->adminPatientCreationValidationMessages(),
@@ -492,12 +500,12 @@ class Patients extends Page
         }
 
         $rules = [
-            'addForm_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'addForm_phone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
             'addForm_firstName' => ['required', 'string', 'max:100'],
             'addForm_lastName' => ['required', 'string', 'max:100'],
             'addForm_middleName' => ['nullable', 'string', 'max:100'],
             'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['required', 'string', 'in:male,female,Male,Female'],
+            'addForm_gender' => ['required', 'string', 'in:male,female'],
             'addForm_email' => $emailRules,
             'addForm_password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ];
@@ -505,7 +513,7 @@ class Patients extends Page
         if ($this->addForm_hasGuardian) {
             $rules['addForm_guardianFirstName'] = ['required', 'string', 'max:100'];
             $rules['addForm_guardianLastName'] = ['required', 'string', 'max:100'];
-            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'];
+            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX];
             $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
         }
 
@@ -554,7 +562,7 @@ class Patients extends Page
             'addForm_dob.required' => 'Date of birth is required.',
             'addForm_dob.before' => 'Date of birth must be in the past.',
             'addForm_gender.required' => 'Gender is required.',
-            'addForm_gender.in' => 'Gender must be either Male or Female.',
+            'addForm_gender.in' => 'Gender must be either male or female.',
             'addForm_email.unique' => 'This email address is already registered.',
             'addForm_guardianFirstName.required' => 'Guardian first name is required.',
             'addForm_guardianLastName.required' => 'Guardian last name is required.',
@@ -745,5 +753,28 @@ class Patients extends Page
             })
             ->values()
             ->all();
+    }
+
+    private function syncGuardianFieldsWithCheckbox(): void
+    {
+        if ($this->addForm_hasGuardian) {
+            return;
+        }
+
+        $this->addForm_guardianFirstName = '';
+        $this->addForm_guardianLastName = '';
+        $this->addForm_guardianPhone = '';
+        $this->addForm_guardianRelationship = '';
+    }
+
+    private function normalizeAddFormPhonesForValidation(): void
+    {
+        $normalizer = app(PhoneE164Normalizer::class);
+
+        $this->addForm_phone = $normalizer->format($this->addForm_phone) ?? '';
+
+        if ($this->addForm_hasGuardian) {
+            $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';
+        }
     }
 }

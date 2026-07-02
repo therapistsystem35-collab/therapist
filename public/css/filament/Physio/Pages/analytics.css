@@ -284,10 +284,17 @@
 }
 
 .analytics-chart-title {
-    margin: 0 0 12px;
+    margin: 0 0 6px;
     font-size: 15px;
     font-weight: 600;
     color: #111827;
+}
+
+.analytics-chart-context {
+    margin: 0 0 12px;
+    font-size: 11px;
+    color: #9ca3af;
+    line-height: 1.45;
 }
 
 .analytics-chart-title-row {

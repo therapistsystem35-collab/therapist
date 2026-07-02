@@ -30,6 +30,7 @@ it('creates a case with correct fields for the authenticated therapist', functio
 
     expect($case)->toBeInstanceOf(Injury::class)
         ->and($case->title)->toBe('Shoulder case')
+        ->and($case->severity)->toBe('moderate')
         ->and($case->therapist_id)->toBe($therapist->user_id)
         ->and($case->user_id)->toBe($patient->user_id);
 });
@@ -45,10 +46,10 @@ it('persists the injury record in the database', function () {
         title: 'Back pain',
         diagnose: null,
         injuryType: null,
-        bodyArea: null,
+        bodyArea: 'Knee',
         severity: null,
         cause: null,
-        injuryDate: null,
+        injuryDate: now()->subDay()->format('Y-m-d'),
         notes: null,
     );
 
@@ -68,10 +69,10 @@ it('returns an Injury model instance', function () {
         title: 'Case',
         diagnose: null,
         injuryType: null,
-        bodyArea: null,
+        bodyArea: 'Knee',
         severity: null,
         cause: null,
-        injuryDate: null,
+        injuryDate: now()->subDay()->format('Y-m-d'),
         notes: null,
     );
 

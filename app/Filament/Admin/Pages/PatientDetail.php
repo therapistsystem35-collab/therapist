@@ -14,6 +14,8 @@ use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use BackedEnum;
@@ -189,14 +191,16 @@ class PatientDetail extends Page
             return;
         }
 
+        $this->editPhone = app(PhoneE164Normalizer::class)->format($this->editPhone) ?? '';
+
         $this->validate([
             'editFirstName' => ['required', 'string', 'max:100'],
             'editLastName' => ['required', 'string', 'max:100'],
             'editMiddleName' => ['nullable', 'string', 'max:100'],
-            'editDob' => ['required', 'date', 'before:today'],
-            'editGender' => ['required', 'in:Male,Female'],
+            'editDob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'editGender' => ['required', 'in:male,female'],
             'editEmail' => ['nullable', 'email', 'max:255'],
-            'editPhone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'editPhone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
             'editNationality' => ['nullable', 'string', Rule::in(['', ...NationalityPreset::formSelectValues()])],
             'editNationalityOther' => ['nullable', 'string', 'max:255', 'required_if:editNationality,Other'],
             'editBloodType' => ['nullable', 'string', Rule::in(BloodType::values())],

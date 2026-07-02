@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Sessions\Services;
 
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
+use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Support\SessionExerciseFieldGuard;
 use Illuminate\Database\Eloquent\Collection;
 
 class SessionExerciseService implements ISessionExerciseService
@@ -23,6 +25,15 @@ class SessionExerciseService implements ISessionExerciseService
 
     public function add(AddExerciseToSessionData $data): SessionExercise
     {
+        $this->assertValidExercisePayload(
+            $data->sets,
+            $data->reps,
+            $data->weight,
+            $data->durationSeconds,
+        );
+
+        $this->assertNoDuplicateExercise($data->sessionId, $data->exerciseId);
+
         return $this->sessionExerciseRepository->add([
             'session_id' => $data->sessionId,
             'exercise_id' => $data->exerciseId,
@@ -39,6 +50,17 @@ class SessionExerciseService implements ISessionExerciseService
         SessionExercise $sessionExercise,
         AddExerciseToSessionData $data
     ): SessionExercise {
+        $this->assertValidExercisePayload(
+            $data->sets,
+            $data->reps,
+            $data->weight,
+            $data->durationSeconds,
+        );
+
+        if ((int) $sessionExercise->exercise_id !== $data->exerciseId) {
+            $this->assertNoDuplicateExercise($data->sessionId, $data->exerciseId);
+        }
+
         return $this->sessionExerciseRepository->update($sessionExercise, [
             'exercise_id' => $data->exerciseId,
             'sets' => $data->sets,
@@ -58,5 +80,27 @@ class SessionExerciseService implements ISessionExerciseService
     public function findById(int $id): ?SessionExercise
     {
         return $this->sessionExerciseRepository->findById($id);
+    }
+
+    private function assertValidExercisePayload(
+        ?int $sets,
+        ?int $reps,
+        ?float $weight,
+        ?int $durationSeconds,
+    ): void {
+        SessionExerciseFieldGuard::assertMetricsPresent($sets, $reps, $durationSeconds);
+        SessionExerciseFieldGuard::assertBounds($sets, $reps, $weight, $durationSeconds);
+    }
+
+    private function assertNoDuplicateExercise(int $sessionId, int $exerciseId): void
+    {
+        $exists = SessionExercise::query()
+            ->where('session_id', $sessionId)
+            ->where('exercise_id', $exerciseId)
+            ->exists();
+
+        if ($exists) {
+            throw new InvalidSessionExerciseException('This exercise is already assigned to the session.');
+        }
     }
 }

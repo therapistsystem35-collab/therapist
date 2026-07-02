@@ -207,6 +207,13 @@ class PatientCases extends Page
             $this->caseForm['severity'] = null;
         }
 
+        $status = (string) ($this->caseForm['status'] ?? 'active');
+        if ($status !== 'closed') {
+            $this->caseForm['end_date'] = null;
+        } elseif ($this->emptyToNullString($this->caseForm['end_date'] ?? null) === null) {
+            $this->caseForm['end_date'] = now()->format('Y-m-d');
+        }
+
         $this->validate(UpdateCaseRequest::rules());
 
         $case = $this->findOwnedCase((int) $this->editingCaseId, $patient);
@@ -214,14 +221,7 @@ class PatientCases extends Page
             abort(404);
         }
 
-        $status = (string) $this->caseForm['status'];
         $endDate = $this->emptyToNullString($this->caseForm['end_date'] ?? null);
-        if ($status === 'closed' && $endDate === null) {
-            $endDate = now()->format('Y-m-d');
-        }
-        if ($status !== 'closed') {
-            $endDate = null;
-        }
 
         $data = new UpdateCaseData(
             title: trim((string) $this->caseForm['title']),

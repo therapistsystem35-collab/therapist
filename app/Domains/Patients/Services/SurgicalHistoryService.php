@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
+use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
 use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
 use App\Domains\Patients\Models\SurgicalHistory;
@@ -29,6 +30,8 @@ class SurgicalHistoryService implements ISurgicalHistoryService
 
     public function create(CreateSurgicalHistoryData $data): SurgicalHistory
     {
+        $this->assertSurgeryNamePresent($data->surgeryName);
+
         return $this->surgicalHistoryRepository->create([
             'user_id' => $data->patientUserId,
             'surgery_name' => $data->surgeryName,
@@ -41,6 +44,8 @@ class SurgicalHistoryService implements ISurgicalHistoryService
 
     public function update(SurgicalHistory $surgicalHistory, UpdateSurgicalHistoryData $data): SurgicalHistory
     {
+        $this->assertSurgeryNamePresent($data->surgeryName);
+
         return $this->surgicalHistoryRepository->update($surgicalHistory, [
             'surgery_name' => $data->surgeryName,
             'surgery_date' => $data->surgeryDate,
@@ -53,5 +58,12 @@ class SurgicalHistoryService implements ISurgicalHistoryService
     public function delete(SurgicalHistory $surgicalHistory): void
     {
         $this->surgicalHistoryRepository->delete($surgicalHistory);
+    }
+
+    private function assertSurgeryNamePresent(string $surgeryName): void
+    {
+        if (trim($surgeryName) === '') {
+            throw new ClinicalHistoryRequiredFieldException('Surgery name is required.');
+        }
     }
 }

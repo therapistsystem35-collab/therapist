@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
      *
      * admin@example.com    → /admin-dashboard
      * physio@example.com   → /physio-dashboard
-     * patient@example.com  → /patient-dashboard  (created by PatientSeeder)
+     * patient1@example.com → /patient-dashboard  (created by PatientSeeder)
      */
     public function run(): void
     {

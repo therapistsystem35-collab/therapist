@@ -1,0 +1,57 @@
+@php
+    /** @var \App\Domains\Notifications\Models\Notification $notification */
+    $isSecurity = $isSecurity ?? ($notification->type === 'security');
+    $severity = $severity ?? ($notification->severity ?? ($isSecurity ? 'danger' : 'default'));
+    $isUnread = $isUnread ?? $notification->isUnread();
+    $isSelected = $isSelected ?? in_array((string) $notification->id, array_map('strval', $selectedIds ?? []));
+@endphp
+
+<div
+    class="notif-item notif-item--{{ $severity }} {{ $isSecurity ? 'notif-item--security' : '' }} {{ $isUnread ? 'unread' : '' }} {{ $isSelected ? 'selected' : '' }}"
+    wire:key="notif-item-{{ $notification->id }}"
+    @if ($isUnread) wire:click="markAsRead({{ $notification->id }})" @endif
+>
+    <div class="notif-checkbox">
+        <input
+            type="checkbox"
+            wire:model.live="selectedIds"
+            value="{{ $notification->id }}"
+            wire:click.stop
+        >
+    </div>
+
+    <div class="notif-icon notif-icon--{{ $severity }} {{ $isSecurity ? 'notif-icon--security' : '' }}">
+        @if ($isSecurity)
+            <x-heroicon-o-shield-exclamation />
+        @else
+            @switch($severity)
+                @case('danger')
+                    <x-heroicon-o-exclamation-circle />
+                    @break
+                @case('warning')
+                    <x-heroicon-o-exclamation-triangle />
+                    @break
+                @case('success')
+                    <x-heroicon-o-check-circle />
+                    @break
+                @default
+                    <x-heroicon-o-bell />
+            @endswitch
+        @endif
+    </div>
+
+    <div class="notif-item__body">
+        <div class="notif-title-row">
+            <p class="notif-title">{{ $notification->title }}</p>
+            @if ($isSecurity && $isUnread)
+                <span class="notif-security-badge">Security alert</span>
+            @endif
+        </div>
+        <p class="notif-body">{{ $notification->displayBody() }}</p>
+        <p class="notif-time">{{ $notification->created_at->diffForHumans() }}</p>
+    </div>
+
+    @if ($isUnread)
+        <span class="notif-unread-dot" aria-hidden="true"></span>
+    @endif
+</div>

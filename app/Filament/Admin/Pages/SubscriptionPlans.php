@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -83,12 +84,7 @@ class SubscriptionPlans extends Page
      */
     public static function billingPeriodFieldNames(): array
     {
-        return [
-            'has_1_month',
-            'has_3_month',
-            'has_6_month',
-            'has_12_month',
-        ];
+        return SubscriptionPlanFieldGuard::billingPeriodFieldNames();
     }
 
     /**
@@ -154,15 +150,7 @@ class SubscriptionPlans extends Page
      */
     public static function planFieldConstraints(): array
     {
-        return [
-            'name_min' => 3,
-            'name_max' => 120,
-            'desc_max' => 1000,
-            'price_min' => 0,
-            'price_lt' => 5000,
-            'max_patients_lt' => 5000,
-            'max_storage_mb_max' => 102400,
-        ];
+        return SubscriptionPlanFieldGuard::constraints();
     }
 
     protected function rules(): array
@@ -196,6 +184,18 @@ class SubscriptionPlans extends Page
             $rules['createData.'.$field] = $createRules;
             $rules['editData.'.$field] = $editRules;
         }
+
+        $rules['createData.has_12_month'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! SubscriptionPlanFieldGuard::payloadHasBillingPeriod($this->createData)) {
+                $fail(SubscriptionPlanFieldGuard::billingPeriodRequiredMessage());
+            }
+        };
+
+        $rules['editData.has_12_month'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! SubscriptionPlanFieldGuard::payloadHasBillingPeriod($this->editData)) {
+                $fail(SubscriptionPlanFieldGuard::billingPeriodRequiredMessage());
+            }
+        };
 
         return $rules;
     }

@@ -69,6 +69,7 @@ class LoginAttemptService
                     'title' => 'Account Blocked',
                     'message' => 'Therapist account '.$user->email.' has been blocked after too many failed login attempts.',
                     'type' => 'security',
+                    'severity' => 'danger',
                     'status' => 'unread',
                 ]);
             }
@@ -105,6 +106,7 @@ class LoginAttemptService
                     'title' => 'Account Locked — Repeated Attempts',
                     'message' => 'User '.$user->email.' has been locked for '.self::LOCKOUT_STAGE2_MINUTES.' minutes after '.self::MAX_ATTEMPTS_STAGE2.' failed login attempts.',
                     'type' => 'security',
+                    'severity' => 'danger',
                     'status' => 'unread',
                 ]);
             }
@@ -138,6 +140,7 @@ class LoginAttemptService
                     'title' => 'Account Temporarily Locked',
                     'message' => 'User '.$user->email.' has been locked for '.self::LOCKOUT_STAGE1_MINUTES.' minutes after '.self::MAX_ATTEMPTS_STAGE1.' failed login attempts.',
                     'type' => 'security',
+                    'severity' => 'danger',
                     'status' => 'unread',
                 ]);
             }

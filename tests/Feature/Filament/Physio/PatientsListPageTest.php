@@ -876,7 +876,7 @@ it('redirects to patient profile after creating a brand-new patient', function (
         ->and($redirectUrl)->toContain('patient_id=');
 });
 
-it('creates a patient directly from the idle modal without requiring dob or gender', function (): void {
+it('requires date of birth and gender on physio direct create', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -887,6 +887,23 @@ it('creates a patient directly from the idle modal without requiring dob or gend
         ->set('addForm_phone', '+96170999111')
         ->set('addForm_firstName', 'Direct')
         ->set('addForm_lastName', 'Create')
+        ->call('createPatientDirectly')
+        ->assertHasErrors(['addForm_dob', 'addForm_gender']);
+});
+
+it('creates a patient directly when dob and gender are provided', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_phone', '+96170999111')
+        ->set('addForm_firstName', 'Direct')
+        ->set('addForm_lastName', 'Create')
+        ->set('addForm_dob', '1990-01-01')
+        ->set('addForm_gender', 'male')
         ->call('createPatientDirectly')
         ->assertHasNoErrors()
         ->assertRedirect()
@@ -1172,6 +1189,8 @@ describe('add patient modal — guardian capture', function (): void {
             ->set('addForm_hasGuardian', true)
             ->set('addForm_firstName', 'Minor')
             ->set('addForm_lastName', 'Patient')
+            ->set('addForm_dob', '2015-01-01')
+            ->set('addForm_gender', 'male')
             ->call('createPatientDirectly')
             ->assertHasErrors([
                 'addForm_guardianFirstName',
@@ -1191,6 +1210,8 @@ describe('add patient modal — guardian capture', function (): void {
             ->call('openAddModal')
             ->set('addForm_firstName', 'Minor')
             ->set('addForm_lastName', 'Child')
+            ->set('addForm_dob', '2015-01-01')
+            ->set('addForm_gender', 'male')
             ->set('addForm_hasGuardian', true)
             ->set('addForm_guardianFirstName', 'Mary')
             ->set('addForm_guardianLastName', 'Guardian')
@@ -1227,6 +1248,8 @@ describe('add patient modal — guardian capture', function (): void {
             ->call('openAddModal')
             ->set('addForm_firstName', 'No')
             ->set('addForm_lastName', 'Contact')
+            ->set('addForm_dob', '2015-01-01')
+            ->set('addForm_gender', 'male')
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_phone'])
             ->assertNotDispatched('close-add-patient-modal');
@@ -1251,6 +1274,8 @@ describe('add patient modal — guardian capture', function (): void {
             ->set('addForm_phone', '+96170999222')
             ->set('addForm_firstName', 'Phone')
             ->set('addForm_lastName', 'Only')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
             ->set('addForm_hasGuardian', false)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()

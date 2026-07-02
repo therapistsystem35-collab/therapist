@@ -18,8 +18,8 @@ class LoginRequest extends FortifyLoginRequest
             // Accept both email addresses and phone numbers — the email rule
             // is intentionally removed so phone input is not rejected at the
             // validation layer before the authenticating callback can handle it.
-            Fortify::username() => 'required|string',
-            'password' => 'required|string',
+            Fortify::username() => 'required|string|max:255',
+            'password' => 'required|string|max:255',
         ];
     }
 }

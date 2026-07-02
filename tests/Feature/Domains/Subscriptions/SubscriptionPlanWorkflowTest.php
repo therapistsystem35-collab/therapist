@@ -139,7 +139,7 @@ it('writes an audit log row when a subscription plan is updated', function () {
         maxStorageMb: 640,
         desc: 'audit update',
         isActive: false,
-        has1Month: false,
+        has1Month: true,
         has3Month: false,
         has6Month: false,
         has12Month: false,

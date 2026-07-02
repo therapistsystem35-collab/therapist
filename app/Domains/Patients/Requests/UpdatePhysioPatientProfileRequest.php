@@ -10,6 +10,15 @@ use Illuminate\Validation\Rule;
 
 final class UpdatePhysioPatientProfileRequest
 {
+    public const E164_PHONE_REGEX = '/^\+[1-9]\d{6,14}$/';
+
+    /** @var list<string> */
+    public const EDUCATIONAL_LEVELS = [
+        'Primary',
+        'Secondary',
+        'University',
+        'Postgraduate',
+    ];
     /**
      * Shared identity fields on `users` (therapist path — pre-activation only).
      *
@@ -54,7 +63,7 @@ final class UpdatePhysioPatientProfileRequest
         return [
             'profileForm.emergency_contact_name' => ['nullable', 'string', 'max:255'],
             'profileForm.emergency_contact_relation' => ['nullable', 'string', 'max:255'],
-            'profileForm.family_tel' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+            'profileForm.family_tel' => ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX],
         ];
     }
 
@@ -92,8 +101,8 @@ final class UpdatePhysioPatientProfileRequest
     public static function personalRules(bool $phoneRequired = true): array
     {
         $phoneRules = $phoneRequired
-            ? ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/']
-            : ['nullable', 'string', 'regex:/^\+961[0-9]{6,10}$/'];
+            ? ['required', 'string', 'regex:'.self::E164_PHONE_REGEX]
+            : ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX];
 
         return [
             'profileForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
@@ -123,16 +132,16 @@ final class UpdatePhysioPatientProfileRequest
                 'profileForm.nationality_other' => ['nullable', 'string', 'max:255', 'required_if:profileForm.nationality,Other'],
                 'profileForm.address' => ['nullable', 'string', 'max:500'],
                 'profileForm.profession' => ['nullable', 'string', 'max:255'],
-                'profileForm.educational_level' => ['nullable', 'string', 'max:255'],
+                'profileForm.educational_level' => ['nullable', 'string', Rule::in(self::EDUCATIONAL_LEVELS)],
                 'profileForm.marital_status' => ['nullable', 'string', Rule::in(['single', 'married', 'divorced', 'widowed'])],
                 'profileForm.nb_children' => ['nullable', 'integer', 'min:0', 'max:50'],
-                'profileForm.first_visit_date' => ['nullable', 'date'],
-                'profileForm.family_tel' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+                'profileForm.first_visit_date' => ['nullable', 'date', 'before_or_equal:today'],
+                'profileForm.family_tel' => ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX],
                 'profileForm.father_name' => ['nullable', 'string', 'max:255'],
                 'profileForm.emergency_contact_name' => ['nullable', 'string', 'max:255'],
                 'profileForm.emergency_contact_relation' => ['nullable', 'string', 'max:255'],
                 'profileForm.workplace' => ['nullable', 'string', 'max:255'],
-                'profileForm.work_phone' => ['nullable', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
+                'profileForm.work_phone' => ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX],
             ],
         );
 
@@ -155,7 +164,7 @@ final class UpdatePhysioPatientProfileRequest
     {
         return [
             'profileForm.reffered_by' => ['nullable', 'string', 'max:255'],
-            'profileForm.referred_date' => ['nullable', 'date'],
+            'profileForm.referred_date' => ['nullable', 'date', 'before_or_equal:today'],
             'profileForm.diagnosis' => ['nullable', 'string', 'max:5000'],
             'profileForm.pmh' => ['nullable', 'string', 'max:5000'],
             'profileForm.family_history' => ['nullable', 'string', 'max:5000'],
@@ -204,7 +213,7 @@ final class UpdatePhysioPatientProfileRequest
     public static function messages(): array
     {
         return [
-            'profileForm.phone.regex' => 'Phone must be a Lebanon number starting with +961 followed by digits.',
+            'profileForm.phone.regex' => 'Phone must be in international format starting with + followed by digits (e.g. +96171110001).',
             'profileForm.family_tel.regex' => 'Family tel. must be in international format (e.g. +1234567890).',
             'profileForm.email.email' => 'Please enter a valid email address.',
             'profileForm.email.unique' => 'This email address is already in use.',

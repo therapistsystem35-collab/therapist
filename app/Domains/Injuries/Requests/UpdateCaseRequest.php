@@ -13,7 +13,13 @@ final class UpdateCaseRequest
     {
         return array_merge(StoreCaseRequest::rules(), [
             'caseForm.status' => ['required', 'string', 'in:active,on_hold,closed'],
-            'caseForm.end_date' => ['nullable', 'date'],
+            'caseForm.end_date' => [
+                'nullable',
+                'date',
+                'after_or_equal:caseForm.injury_date',
+                'required_if:caseForm.status,closed',
+                'prohibited_unless:caseForm.status,closed',
+            ],
         ]);
     }
 }

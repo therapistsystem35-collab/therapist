@@ -7,7 +7,6 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Injuries\Actions\CloseCaseAction;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
@@ -25,6 +24,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -257,18 +257,20 @@ class PatientCaseDetail extends Page
     {
         $case = $this->ensureCase();
 
+        if ($case->status === 'closed') {
+            $this->dispatch('notify', message: 'Cannot add sessions to a closed case.');
+
+            return;
+        }
+
         if ($this->sessionForm_duration === 0) {
             $this->sessionForm_duration = null;
         }
 
-        $this->validate([
-            'sessionForm_date' => ['required', 'date'],
-            'sessionForm_duration' => ['nullable', 'integer', 'min:1', 'max:480'],
-            'sessionForm_pain_before' => ['nullable', 'integer', 'min:0', 'max:10'],
-            'sessionForm_pain_after' => ['nullable', 'integer', 'min:0', 'max:10'],
-            'sessionForm_progression' => ['nullable', 'string', 'max:500'],
-            'sessionForm_notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        $this->validate(array_merge(
+            ['sessionForm_date' => SessionFormRules::sessionDateRules($case)],
+            SessionFormRules::sharedSessionFieldRules('sessionForm'),
+        ));
 
         $data = new CreateSessionData(
             injuryId: $case->id,
@@ -343,7 +345,20 @@ class PatientCaseDetail extends Page
     {
         $case = $this->ensureCase();
 
-        app(CloseCaseAction::class)->execute($case);
+        $data = new UpdateCaseData(
+            title: $case->title,
+            diagnose: $case->diagnose,
+            injuryType: $case->injury_type,
+            bodyArea: $case->body_area,
+            severity: $case->severity,
+            cause: $case->cause,
+            injuryDate: $case->injury_date?->format('Y-m-d'),
+            notes: $case->notes,
+            status: 'closed',
+            endDate: now()->format('Y-m-d'),
+        );
+
+        app(UpdateCaseAction::class)->execute($case, $data);
 
         $this->showCloseConfirm = false;
         $this->dispatch('notify', message: 'Case closed.');

@@ -23,13 +23,13 @@ use Livewire\Attributes\Computed;
 
 class Reports extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
 
     protected string $view = 'filament.patient.pages.reports';
 
-    protected static ?string $title = 'My Files';
+    protected static ?string $title = 'Home';
 
-    protected static ?string $navigationLabel = 'My Files';
+    protected static ?string $navigationLabel = 'Home';
 
     protected static ?int $navigationSort = 1;
 

@@ -14,9 +14,13 @@ use App\Domains\Notifications\Events\System\AccountReactivated;
 use App\Domains\Notifications\Events\System\AccountSuspended;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
+use App\Domains\Therapists\Support\TherapistFieldGuard;
+use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
@@ -40,11 +44,16 @@ class TherapistService implements ITherapistService
         private readonly IAuditLogService $auditLogService,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
         private readonly INotificationService $notificationService,
+        private readonly PhoneE164Normalizer $phoneNormalizer,
+        private readonly TherapistFieldGuard $fieldGuard,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
     {
-        $profile = DB::transaction(function () use ($dto) {
+        $normalizedPhone = $this->normalizePhoneOrFail($dto->phone);
+        $this->fieldGuard->assertValidForCreate($dto, $normalizedPhone);
+
+        $profile = DB::transaction(function () use ($dto, $normalizedPhone) {
             $plan = SubscriptionPlan::query()->find($dto->planId);
 
             $user = User::create([
@@ -52,7 +61,7 @@ class TherapistService implements ITherapistService
                 'middle_name' => $dto->middleName,
                 'last_name' => $dto->lastName,
                 'email' => $dto->email,
-                'phone' => $dto->phone,
+                'phone' => $normalizedPhone,
                 'date_of_birth' => $dto->dateOfBirth,
                 'password' => Hash::make(Str::password(40)),
                 'role' => UserRole::Therapist->value,
@@ -151,9 +160,15 @@ class TherapistService implements ITherapistService
     {
         $profile = $this->therapistRepository->findById($therapistId);
 
+        $normalizedPhone = $dto->phone !== null && $dto->phone !== ''
+            ? $this->normalizePhoneOrFail($dto->phone)
+            : null;
+
+        $this->fieldGuard->assertValidForUpdate((int) $profile->user_id, $dto, $normalizedPhone);
+
         $userUpdates = array_filter([
             'email' => $dto->email,
-            'phone' => $dto->phone,
+            'phone' => $normalizedPhone,
             'date_of_birth' => $dto->dateOfBirth,
         ], static fn ($value) => $value !== null && $value !== '');
 
@@ -427,5 +442,16 @@ class TherapistService implements ITherapistService
                 'plan_name' => $newPlan?->name,
             ],
         );
+    }
+
+    private function normalizePhoneOrFail(string $phone): string
+    {
+        $formatted = $this->phoneNormalizer->format($phone);
+
+        if ($formatted === null || ! preg_match(TherapistValidationRules::E164_PHONE_PATTERN, $formatted)) {
+            throw new InvalidTherapistDataException('Phone number must be in E.164 format.');
+        }
+
+        return $formatted;
     }
 }

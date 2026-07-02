@@ -6,8 +6,11 @@ namespace App\Filament\Admin\Pages\Therapist;
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
+use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
@@ -28,6 +31,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use BackedEnum;
 use Illuminate\Validation\Rule;
@@ -37,6 +41,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class TherapistDetails extends Page
@@ -216,92 +221,39 @@ class TherapistDetails extends Page
 
     protected function rules(): array
     {
-        return [
-            'editData.first_name' => [
-                'required',
-                'string',
-                'min:1',
-                'max:100',
-            ],
-            'editData.middle_name' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'editData.last_name' => [
-                'required',
-                'string',
-                'min:1',
-                'max:100',
-            ],
-            'editData.email' => [
-                'required',
-                'email:rfc',
-                ...($this->therapistUserId !== null
-                    ? [Rule::unique('users', 'email')->ignore($this->therapistUserId)]
-                    : [Rule::unique('users', 'email')]),
-            ],
-            'editData.phone' => [
-                'required',
-                'string',
-                'regex:/^\+[1-9]\d{6,14}$/',
-            ],
-            'editData.date_of_birth' => [
-                'required',
-                'date',
-                'before:today',
-                'after:1900-01-01',
-            ],
-            'editData.type' => [
-                'required',
-                'string',
-                Rule::in(array_map(
-                    static fn (TherapistType $case): string => $case->value,
-                    TherapistType::cases(),
-                )),
-            ],
-            'editData.license_nb' => [
-                'nullable',
-                'string',
-                'max:50',
-            ],
-            'editData.clinic_address' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'editData.password' => [
-                'nullable',
-                'string',
-                'min:8',
-                'confirmed',
-            ],
-        ];
+        return TherapistValidationRules::editRules($this->therapistUserId);
     }
 
     protected function messages(): array
     {
+        return TherapistValidationRules::editMessages();
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    protected function storageQuotaRules(): array
+    {
         return [
-            'editData.email.required' => 'Email address is required.',
-            'editData.email.email' => 'Please enter a valid email address.',
-            'editData.email.unique' => 'This email is already registered.',
-            'editData.first_name.required' => 'First name is required.',
-            'editData.first_name.min' => 'First name must be at least 1 character.',
-            'editData.first_name.max' => 'First name must not exceed 100 characters.',
-            'editData.middle_name.max' => 'Middle name must not exceed 100 characters.',
-            'editData.last_name.required' => 'Last name is required.',
-            'editData.last_name.min' => 'Last name must be at least 1 character.',
-            'editData.last_name.max' => 'Last name must not exceed 100 characters.',
-            'editData.phone.required' => 'Phone number is required.',
-            'editData.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
-            'editData.date_of_birth.required' => 'Date of birth is required.',
-            'editData.date_of_birth.date' => 'Please enter a valid date.',
-            'editData.date_of_birth.before' => 'Date of birth cannot be in the future.',
-            'editData.date_of_birth.after' => 'Please enter a valid date of birth.',
-            'editData.type.required' => 'Please select a therapist type.',
-            'editData.type.in' => 'Invalid therapist type selected.',
-            'editData.password.min' => 'Password must be at least 8 characters.',
-            'editData.password.confirmed' => 'Password confirmation does not match.',
+            'adjustQuotaInput' => [
+                'required',
+                'numeric',
+                'min:'.StorageService::MIN_QUOTA_MB,
+                'max:'.StorageService::MAX_QUOTA_MB,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function storageQuotaMessages(): array
+    {
+        return [
+            'adjustQuotaInput.required' => 'Storage quota is required.',
+            'adjustQuotaInput.numeric' => 'Storage quota must be a number.',
+            'adjustQuotaInput.min' => 'Storage quota must be at least '.StorageService::MIN_QUOTA_MB.' MB (1 GB).',
+            'adjustQuotaInput.max' => 'Storage quota must not exceed '.StorageService::MAX_QUOTA_MB.' MB (100 GB).',
         ];
     }
 
@@ -837,6 +789,8 @@ class TherapistDetails extends Page
             );
         }
 
+        $this->editData['phone'] = app(PhoneE164Normalizer::class)->format($this->editData['phone']) ?? '';
+
         $this->validate();
 
         $dto = UpdateTherapistDTO::fromArray([
@@ -1009,11 +963,20 @@ class TherapistDetails extends Page
         }
 
         try {
+            $this->validate($this->storageQuotaRules(), $this->storageQuotaMessages());
+        } catch (ValidationException $exception) {
+            $this->adjustQuotaError = collect($exception->errors())->flatten()->first()
+                ?? 'Invalid storage quota.';
+
+            return;
+        }
+
+        try {
             $this->storageService->updateQuota(new UpdateStorageQuotaData(
                 therapistProfileId: $this->therapistId,
                 quotaMb: (int) $this->adjustQuotaInput,
             ));
-        } catch (InvalidArgumentException $exception) {
+        } catch (QuotaBelowCurrentUsageException|InvalidArgumentException $exception) {
             $this->adjustQuotaError = $exception->getMessage();
 
             return;

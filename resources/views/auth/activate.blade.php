@@ -40,6 +40,7 @@
                             placeholder="••••••••"
                             autocomplete="new-password"
                             required
+                            maxlength="255"
                         >
                     </div>
                     @error('password')
@@ -58,6 +59,7 @@
                             placeholder="••••••••"
                             autocomplete="new-password"
                             required
+                            maxlength="255"
                         >
                     </div>
                 </div>

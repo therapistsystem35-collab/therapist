@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Therapists\Support;
+
+use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Users\Support\UserCredentialGuard;
+use Illuminate\Validation\Rule;
+
+final class TherapistValidationRules
+{
+    public const string NAME_PATTERN = '/^[\p{L}\p{M}\s\'\-.]+$/u';
+
+    public const string LICENSE_PATTERN = '/^[A-Za-z0-9\-]+$/';
+
+    public const string E164_PHONE_PATTERN = '/^\+[1-9]\d{6,14}$/';
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function createRules(?int $ignoreUserId = null): array
+    {
+        return self::fieldRules('createData', $ignoreUserId, includeCreateOnly: true);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function editRules(?int $ignoreUserId = null): array
+    {
+        return self::fieldRules('editData', $ignoreUserId, includeCreateOnly: false);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function createMessages(): array
+    {
+        return self::messagesForPrefix('createData');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function editMessages(): array
+    {
+        return self::messagesForPrefix('editData');
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private static function fieldRules(string $prefix, ?int $ignoreUserId, bool $includeCreateOnly): array
+    {
+        $rules = [
+            "{$prefix}.first_name" => [
+                'required',
+                'string',
+                'min:1',
+                'max:100',
+                'regex:'.self::NAME_PATTERN,
+            ],
+            "{$prefix}.middle_name" => [
+                'nullable',
+                'string',
+                'max:100',
+                'regex:'.self::NAME_PATTERN,
+            ],
+            "{$prefix}.last_name" => [
+                'required',
+                'string',
+                'min:1',
+                'max:100',
+                'regex:'.self::NAME_PATTERN,
+            ],
+            "{$prefix}.email" => [
+                'required',
+                'email:rfc',
+                UserCredentialGuard::uniqueEmailRule($ignoreUserId),
+            ],
+            "{$prefix}.phone" => [
+                'required',
+                'string',
+                'regex:'.self::E164_PHONE_PATTERN,
+                UserCredentialGuard::uniquePhoneRule($ignoreUserId),
+            ],
+            "{$prefix}.date_of_birth" => [
+                'required',
+                'date',
+                'before:today',
+                'after:1900-01-01',
+            ],
+            "{$prefix}.type" => [
+                'required',
+                'string',
+                Rule::in(array_map(
+                    static fn (TherapistType $case): string => $case->value,
+                    TherapistType::cases(),
+                )),
+            ],
+            "{$prefix}.license_nb" => [
+                'nullable',
+                'string',
+                'max:50',
+                'regex:'.self::LICENSE_PATTERN,
+            ],
+            "{$prefix}.clinic_address" => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            "{$prefix}.password" => [
+                'nullable',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
+        ];
+
+        if ($includeCreateOnly) {
+            $rules["{$prefix}.plan_id"] = [
+                'required',
+                'integer',
+                'exists:subscription_plans,id',
+            ];
+            $rules["{$prefix}.duration_months"] = [
+                'required',
+                'integer',
+                'in:1,3,6,12',
+            ];
+            $rules["{$prefix}.include_discount"] = [
+                'nullable',
+                'in:0,1',
+            ];
+            $rules["{$prefix}.discount_id"] = [
+                'nullable',
+                'integer',
+                'exists:discount_subscription_plans,id',
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function messagesForPrefix(string $prefix): array
+    {
+        return [
+            "{$prefix}.email.required" => 'Email address is required.',
+            "{$prefix}.email.email" => 'Please enter a valid email address.',
+            "{$prefix}.email.unique" => 'This email is already registered.',
+            "{$prefix}.first_name.required" => 'First name is required.',
+            "{$prefix}.first_name.min" => 'First name must be at least 1 character.',
+            "{$prefix}.first_name.max" => 'First name must not exceed 100 characters.',
+            "{$prefix}.first_name.regex" => 'First name contains invalid characters.',
+            "{$prefix}.middle_name.max" => 'Middle name must not exceed 100 characters.',
+            "{$prefix}.middle_name.regex" => 'Middle name contains invalid characters.',
+            "{$prefix}.last_name.required" => 'Last name is required.',
+            "{$prefix}.last_name.min" => 'Last name must be at least 1 character.',
+            "{$prefix}.last_name.max" => 'Last name must not exceed 100 characters.',
+            "{$prefix}.last_name.regex" => 'Last name contains invalid characters.',
+            "{$prefix}.phone.required" => 'Phone number is required.',
+            "{$prefix}.phone.regex" => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+            "{$prefix}.phone.unique" => 'This phone number is already registered.',
+            "{$prefix}.date_of_birth.required" => 'Date of birth is required.',
+            "{$prefix}.date_of_birth.date" => 'Please enter a valid date.',
+            "{$prefix}.date_of_birth.before" => 'Date of birth cannot be in the future.',
+            "{$prefix}.date_of_birth.after" => 'Please enter a valid date of birth.',
+            "{$prefix}.type.required" => 'Please select a therapist type.',
+            "{$prefix}.type.in" => 'Invalid therapist type selected.',
+            "{$prefix}.license_nb.regex" => 'License number may only contain letters, numbers, and hyphens.',
+            "{$prefix}.password.min" => 'Password must be at least 8 characters.',
+            "{$prefix}.password.confirmed" => 'Password confirmation does not match.',
+            "{$prefix}.plan_id.required" => 'Please select a subscription plan.',
+            "{$prefix}.plan_id.exists" => 'Selected plan is invalid.',
+            "{$prefix}.duration_months.required" => 'Please select a subscription duration.',
+            "{$prefix}.duration_months.in" => 'Invalid duration selected.',
+            "{$prefix}.discount_id.exists" => 'The selected discount is invalid.',
+        ];
+    }
+}

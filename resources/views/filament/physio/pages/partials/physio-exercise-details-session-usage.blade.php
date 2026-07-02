@@ -27,7 +27,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" />
             </svg>
-            <input type="search" placeholder="Search patient name or IDs…" x-model.debounce.200ms="sessionUsage.filters.search" autocomplete="off" />
+            <input type="search" placeholder="Search patient or case name…" x-model.debounce.200ms="sessionUsage.filters.search" autocomplete="off" />
         </div>
     </div>
 
@@ -51,16 +51,13 @@
             </select>
         </label>
         <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Injury ID</span>
-            <input type="number" min="1" class="filter-select" placeholder="Any" x-model.debounce.200ms="sessionUsage.filters.injury_id" />
-        </label>
-        <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Session ID</span>
-            <input type="number" min="1" class="filter-select" placeholder="Any" x-model.debounce.200ms="sessionUsage.filters.session_id" />
-        </label>
-        <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Session exercise ID</span>
-            <input type="number" min="1" class="filter-select" placeholder="Any" x-model.debounce.200ms="sessionUsage.filters.session_exercise_id" />
+            <span class="exercises-filters__label">Case</span>
+            <select class="filter-select" x-model="sessionUsage.filters.injury_id">
+                <option value="">All cases</option>
+                <template x-for="caseOption in sessionUsageCaseOptions" x-bind:key="caseOption.injury_id">
+                    <option x-bind:value="String(caseOption.injury_id)" x-text="caseOption.label"></option>
+                </template>
+            </select>
         </label>
         <label class="exercises-filters__field" x-show="sessionUsage.filters.date_preset === 'custom'" x-cloak>
             <span class="exercises-filters__label">From</span>
@@ -97,9 +94,7 @@
                 <tr>
                     <th scope="col">Patient</th>
                     <th scope="col">Session date</th>
-                    <th scope="col">Injury</th>
-                    <th scope="col">Session</th>
-                    <th scope="col">Record</th>
+                    <th scope="col">Case</th>
                     <th scope="col">Sets</th>
                     <th scope="col">Reps</th>
                     <th scope="col">Weight</th>
@@ -112,12 +107,12 @@
                     <tr>
                         <td data-label="Patient">
                             <span class="physio-exercise-details__patient-name" x-text="row.patient_name"></span>
-                            <span class="physio-exercise-details__patient-id" x-show="row.patient_user_id" x-text="'#' + row.patient_user_id"></span>
                         </td>
                         <td data-label="Session date" x-text="row.date || '—'"></td>
-                        <td data-label="Injury" x-text="row.injury_id ? '#' + row.injury_id : '—'"></td>
-                        <td data-label="Session" x-text="'#' + row.session_id"></td>
-                        <td data-label="Record" x-text="'#' + row.session_exercise_id"></td>
+                        <td data-label="Case">
+                            <span class="physio-exercise-details__case-title" x-text="row.injury_title || '—'"></span>
+                            <span class="physio-exercise-details__case-area" x-show="row.injury_body_area" x-text="row.injury_body_area"></span>
+                        </td>
                         <td data-label="Sets" x-text="row.sets !== null ? row.sets : '—'"></td>
                         <td data-label="Reps" x-text="row.reps !== null ? row.reps : '—'"></td>
                         <td data-label="Weight" x-text="row.weight_label"></td>

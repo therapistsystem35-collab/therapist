@@ -169,6 +169,7 @@ class AnalyticsService implements IAnalyticsService
             : array_fill_keys(array_keys($counts), 0);
 
         return [
+            'has_data' => $total > 0,
             'counts' => $counts,
             'percentages' => $percentages,
             'donut_data' => [
@@ -226,7 +227,10 @@ class AnalyticsService implements IAnalyticsService
             $counts[] = (int) ($rows->get($hour)['count'] ?? 0);
         }
 
+        $hasData = array_sum($counts) > 0;
+
         return [
+            'has_data' => $hasData,
             'labels' => $labels,
             'counts' => $counts,
             ...$this->uniquePeakMeta($counts),
@@ -424,7 +428,10 @@ class AnalyticsService implements IAnalyticsService
             $counts[] = (int) ($rows->get($dow)['count'] ?? 0);
         }
 
+        $hasData = array_sum($counts) > 0;
+
         return [
+            'has_data' => $hasData,
             'labels' => $labels,
             'counts' => $counts,
             ...$this->uniquePeakMeta($counts),

@@ -371,7 +371,8 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
     overflow: hidden;
 }
 
@@ -405,14 +406,15 @@
     border-radius: 14px;
     display: grid;
     place-items: center;
-    background: rgba(255, 255, 255, 0.75);
-    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    background: #eff8ff;
+    box-shadow: none;
+    border: 1px solid #dbeafe;
 }
 
 .exercise-card-image-icon svg {
     width: 22px;
     height: 22px;
-    fill: #0f172a;
+    fill: #207fbf;
 }
 
 .exercise-card-image > span:not(.exercise-card-watermark) {

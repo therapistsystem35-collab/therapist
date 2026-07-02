@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
+use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
 use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Models\MedicationHistory;
@@ -24,6 +25,8 @@ class MedicationService implements IMedicationService
 
     public function create(CreateMedicationData $data): MedicationHistory
     {
+        $this->assertValidDateRange($data->startDate, $data->endDate);
+
         return $this->medicationRepository->create([
             'user_id' => $data->patientUserId,
             'medicationm_name' => $data->medicationName,
@@ -36,6 +39,8 @@ class MedicationService implements IMedicationService
 
     public function update(MedicationHistory $medication, UpdateMedicationData $data): MedicationHistory
     {
+        $this->assertValidDateRange($data->startDate, $data->endDate);
+
         return $this->medicationRepository->update($medication, [
             'medicationm_name' => $data->medicationName,
             'dosage' => $data->dosage,
@@ -53,5 +58,19 @@ class MedicationService implements IMedicationService
     public function findById(int $id): ?MedicationHistory
     {
         return $this->medicationRepository->findById($id);
+    }
+
+    private function assertValidDateRange(?string $startDate, ?string $endDate): void
+    {
+        $start = trim((string) ($startDate ?? ''));
+        $end = trim((string) ($endDate ?? ''));
+
+        if ($start === '' || $end === '') {
+            return;
+        }
+
+        if ($end < $start) {
+            throw new MedicationEndDateBeforeStartDateException();
+        }
     }
 }

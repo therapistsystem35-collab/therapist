@@ -333,7 +333,7 @@ describe('Reports::dismissCareTeamNotice ownership guard', function (): void {
 });
 
 describe('My Files page — list and navigation', function (): void {
-    it('renders the My Files title and heading', function (): void {
+    it('renders the Home title and care team heading', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
@@ -345,7 +345,8 @@ describe('My Files page — list and navigation', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('My Files')
+            ->assertSee('Your Care Team')
+            ->assertSee('Home')
             ->assertDontSee('My Reports')
             ->assertDontSee('Dashboard');
     });
@@ -387,6 +388,25 @@ describe('My Files page — approved relationship', function (): void {
             ->assertDontSee('Waiting for therapist');
     });
 
+    it('shows View past record when approved with closed cases only', function (): void {
+        $patientUser = User::factory()->patient()->create(['is_active' => true]);
+        ['profile' => $profile] = dashboardTherapist();
+        $patient = Patient::factory()->create([
+            'user_id'               => $patientUser->id,
+            'therapist_id'          => $profile->id,
+            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+        ]);
+
+        Injury::factory()->forPatient($patient)->closed()->create();
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(Reports::class)
+            ->assertSee('1 case on record')
+            ->assertSee('View past record')
+            ->assertDontSee('No records yet');
+    });
+
     it('shows cases on the therapist detail page', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['user' => $therapistUser, 'profile' => $profile] = dashboardTherapist();
@@ -404,7 +424,7 @@ describe('My Files page — approved relationship', function (): void {
             ->assertSee('Cases')
             ->assertSee('Knee rehab')
             ->assertSee('View case')
-            ->assertSee('My Files')
+            ->assertSee('Home')
             ->assertSee($therapistUser->first_name)
             ->assertDontSee('Waiting for therapist');
     });
@@ -431,7 +451,8 @@ describe('My Files page — pending relationship', function (): void {
             ->assertSeeHtml('wire:click="declineAccess(' . (int) $patient->id . ')"')
             ->assertSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"')
             ->call('approveAccess', (int) $patient->id)
-            ->assertSee('View past record')
+            ->assertSee('No records yet')
+            ->assertDontSee('View past record')
             ->assertDontSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"');
 
         expect($patient->fresh()->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
@@ -479,7 +500,8 @@ describe('My Files page — declined relationship', function (): void {
         Livewire::test(Reports::class)
             ->assertSet('connectedTherapistCount', 2)
             ->assertSee($approvedUser->first_name)
-            ->assertSee('View past record')
+            ->assertSee('No records yet')
+            ->assertDontSee('View past record')
             ->assertDontSee($declinedUser->first_name);
     });
 

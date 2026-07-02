@@ -406,7 +406,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
             'name' => 'Renamed Stance',
             'desc' => 'new desc',
             'instructions' => 'Brace core.',
-            'target_munscle' => 'Glutes',
+            'target_munscle' => 'gluteus_maximus',
             'body_area' => 'Hip',
             'difficulety_klevel' => 'advanced',
             'equipment_needed' => 'Resistance band',
@@ -420,7 +420,7 @@ it('updates the exercise via the admin details Livewire method and persists the 
     expect($exercise->name)->toBe('Renamed Stance')
         ->and($exercise->desc)->toBe('new desc')
         ->and($exercise->instructions)->toBe('Brace core.')
-        ->and($exercise->target_munscle)->toBe('Glutes')
+        ->and($exercise->target_munscle)->toBe('gluteus_maximus')
         ->and($exercise->body_area)->toBe('Hip')
         ->and($exercise->difficulety_klevel)->toBe('advanced')
         ->and($exercise->equipment_needed)->toBe('Resistance band')

@@ -48,7 +48,7 @@
                         'exercise-card--inactive-own': !exercise.is_default && !exercise.is_active,
                     }"
                 >
-                    <div class="exercise-card-image" :style="`background: ${imageAccent(exercise.body_area)}`">
+                    <div class="exercise-card-image">
                         <span class="exercise-card-watermark" x-show="exercise.is_default" x-cloak>Default</span>
                         <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
                         <div class="exercise-card-image-icon">

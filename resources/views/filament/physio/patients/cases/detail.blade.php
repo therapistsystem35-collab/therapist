@@ -145,7 +145,7 @@
                         </button>
                         <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCloseCase">Cancel</button>
                     @else
-                        <button type="button" class="pcd-btn pcd-btn--danger-outline w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="confirmCloseCase">Close Case</button>
+                        <button type="button" class="pcd-btn pcd-btn--secondary w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="confirmCloseCase">Close Case</button>
                     @endif
                 @else
                     <button type="button"
@@ -160,8 +160,7 @@
                 <button
                     type="button"
                     wire:click="openDeleteCaseModal"
-                    class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                    style="padding:6px 14px;border:1px solid #ef4444;border-radius:8px;background:#fff;color:#ef4444;font-size:13px;cursor:pointer;"
+                    class="pcd-btn pcd-btn--danger-outline w-full! md:w-auto! min-h-[44px] md:min-h-0"
                 >
                     Delete Case
                 </button>

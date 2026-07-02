@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Concerns;
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -22,11 +24,11 @@ trait HandlesAdminExercisePayload
     /**
      * Realistic limits kept in sync with admin exercise form HTML5 attributes.
      */
-    private const ADMIN_EXERCISE_NAME_MAX = 120;
+    private const ADMIN_EXERCISE_NAME_MAX = 255;
 
-    private const ADMIN_EXERCISE_DESC_MAX = 1000;
+    private const ADMIN_EXERCISE_DESC_MAX = 5000;
 
-    private const ADMIN_EXERCISE_INSTRUCTIONS_MAX = 4000;
+    private const ADMIN_EXERCISE_INSTRUCTIONS_MAX = 65000;
 
     private const ADMIN_EXERCISE_TARGET_MUSCLE_MAX = 255;
 
@@ -34,7 +36,7 @@ trait HandlesAdminExercisePayload
 
     private const ADMIN_EXERCISE_DIFFICULTY_MAX = 255;
 
-    private const ADMIN_EXERCISE_EQUIPMENT_MAX = 150;
+    private const ADMIN_EXERCISE_EQUIPMENT_MAX = 255;
 
     private const ADMIN_EXERCISE_NOT_SPECIFIED = 'Not specified';
 
@@ -47,9 +49,9 @@ trait HandlesAdminExercisePayload
             'name' => ['required', 'string', 'min:1', 'max:'.self::ADMIN_EXERCISE_NAME_MAX],
             'desc' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DESC_MAX],
             'instructions' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_INSTRUCTIONS_MAX],
-            'target_munscle' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_TARGET_MUSCLE_MAX],
+            'target_munscle' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_TARGET_MUSCLE_MAX, Rule::in(ExerciseTargetMuscles::physioValidationValues())],
             'body_area' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_BODY_AREA_MAX],
-            'difficulety_klevel' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DIFFICULTY_MAX],
+            'difficulety_klevel' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DIFFICULTY_MAX, Rule::in(ExerciseDifficultyLevels::physioValidationValues())],
             'equipment_needed' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_EQUIPMENT_MAX],
             'is_active' => ['required', 'boolean'],
             'is_default' => ['required', 'boolean'],
