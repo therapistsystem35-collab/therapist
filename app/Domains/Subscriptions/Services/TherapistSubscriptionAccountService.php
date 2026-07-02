@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\Services;
+
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Carbon;
+
+final class TherapistSubscriptionAccountService implements ITherapistSubscriptionAccountService
+{
+    public function __construct(
+        private readonly ISubscriptionRepository $subscriptionRepository,
+    ) {}
+
+    public function buildAccountContext(User $therapistUser): array
+    {
+        $therapistUser->loadMissing('therapistProfile');
+
+        $endsAt = $therapistUser->therapistProfile?->subscription_ends_at;
+        $hasActiveSubscription = $endsAt !== null && $endsAt->isFuture();
+
+        $latestSubscription = $this->subscriptionRepository->findLatestForTherapist((int) $therapistUser->id);
+
+        return [
+            'has_active_subscription' => $hasActiveSubscription,
+            'subscription_ends_at' => $endsAt?->toIso8601String(),
+            'subscription_ends_at_label' => $endsAt?->format('M j, Y'),
+            'days_remaining' => $this->resolveDaysRemaining($endsAt),
+            'current_plan' => $hasActiveSubscription
+                ? ($latestSubscription !== null
+                    ? $this->formatCurrentPlan($latestSubscription)
+                    : $this->fallbackCurrentPlan())
+                : null,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     plan_name: string,
+     *     duration_label: string,
+     *     total_price_label: string,
+     *     status_label: string,
+     *     max_patients: int|null,
+     *     max_storage_label: string|null,
+     * }|null
+     */
+    private function formatCurrentPlan(Subscription $subscription): array
+    {
+        $planJson = is_array($subscription->plan_json) ? $subscription->plan_json : [];
+        $planName = SubscriptionTableRowFormatter::truncate(
+            $this->resolvePlanName($subscription),
+            80,
+        )['text'];
+
+        $maxPatients = $subscription->plan?->max_patients
+            ?? (isset($planJson['max_patients']) ? (int) $planJson['max_patients'] : null);
+        $maxStorageMb = $subscription->plan?->max_storage_mb
+            ?? (isset($planJson['max_storage_mb']) ? (int) $planJson['max_storage_mb'] : null);
+
+        return [
+            'plan_name' => $planName !== '—' ? $planName : 'Current plan',
+            'duration_label' => SubscriptionTableRowFormatter::formatDuration($subscription->duration),
+            'total_price_label' => SubscriptionTableRowFormatter::formatMoney($subscription->total_price),
+            'status_label' => 'Active',
+            'max_patients' => $maxPatients,
+            'max_storage_label' => $maxStorageMb !== null
+                ? SubscriptionPlanPricing::formatStorage($maxStorageMb)
+                : null,
+        ];
+    }
+
+    private function resolvePlanName(Subscription $subscription): string
+    {
+        if ($subscription->plan_id === null) {
+            $planJson = $subscription->plan_json;
+
+            if (is_array($planJson) && ($planJson['type'] ?? null) === 'manual_extension') {
+                $days = (int) ($planJson['days_added'] ?? 0);
+
+                return $days > 0
+                    ? 'Manual extension ('.$days.' days)'
+                    : 'Manual extension';
+            }
+
+            return 'Manual extension';
+        }
+
+        return $subscription->plan?->name
+            ?? (is_array($subscription->plan_json) ? (string) ($subscription->plan_json['name'] ?? '—') : '—');
+    }
+
+    private function resolveDaysRemaining(?Carbon $endsAt): ?int
+    {
+        if ($endsAt === null || $endsAt->isPast()) {
+            return null;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay(), false);
+    }
+
+    /**
+     * @return array{
+     *     plan_name: string,
+     *     duration_label: string,
+     *     total_price_label: string,
+     *     status_label: string,
+     *     max_patients: int|null,
+     *     max_storage_label: string|null,
+     * }
+     */
+    private function fallbackCurrentPlan(): array
+    {
+        return [
+            'plan_name' => 'Active subscription',
+            'duration_label' => '—',
+            'total_price_label' => '—',
+            'status_label' => 'Active',
+            'max_patients' => null,
+            'max_storage_label' => null,
+        ];
+    }
+}

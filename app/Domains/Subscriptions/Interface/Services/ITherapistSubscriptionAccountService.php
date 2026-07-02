@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\Interface\Services;
+
+use App\Domains\Users\Models\User;
+
+interface ITherapistSubscriptionAccountService
+{
+    /**
+     * @return array{
+     *     has_active_subscription: bool,
+     *     subscription_ends_at: string|null,
+     *     subscription_ends_at_label: string|null,
+     *     days_remaining: int|null,
+     *     current_plan: array{
+     *         plan_name: string,
+     *         duration_label: string,
+     *         total_price_label: string,
+     *         status_label: string,
+     *         max_patients: int|null,
+     *         max_storage_label: string|null,
+     *     }|null,
+     * }
+     */
+    public function buildAccountContext(User $therapistUser): array;
+}

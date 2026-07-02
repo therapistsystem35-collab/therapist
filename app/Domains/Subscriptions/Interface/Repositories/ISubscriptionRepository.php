@@ -16,6 +16,8 @@ interface ISubscriptionRepository
 
     public function countForTherapist(int $therapistUserId): int;
 
+    public function findLatestForTherapist(int $therapistUserId): ?Subscription;
+
     /**
      * @param  array<string, mixed>  $data
      */

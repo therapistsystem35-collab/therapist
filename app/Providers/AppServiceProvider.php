@@ -93,6 +93,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService::class,
+            \App\Domains\Subscriptions\Services\TherapistSubscriptionAccountService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\IDiscountSubscriptionPlanService::class,
             \App\Domains\Subscriptions\Services\DiscountSubscriptionPlanService::class,
         );

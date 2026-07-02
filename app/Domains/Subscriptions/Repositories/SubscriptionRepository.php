@@ -50,4 +50,13 @@ class SubscriptionRepository implements ISubscriptionRepository
             ->where('therapist_id', $therapistUserId)
             ->count();
     }
+
+    public function findLatestForTherapist(int $therapistUserId): ?Subscription
+    {
+        return Subscription::query()
+            ->with(['plan:id,name,max_patients,max_storage_mb'])
+            ->where('therapist_id', $therapistUserId)
+            ->orderByDesc('id')
+            ->first();
+    }
 }
