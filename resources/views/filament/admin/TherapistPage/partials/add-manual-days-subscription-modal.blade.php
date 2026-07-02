@@ -9,17 +9,7 @@
 >
     <form
         id="td-md-form"
-        x-on:submit.prevent="
-            if (manualDaysSubmitting) return;
-            if (!$el.reportValidity()) return;
-            const wire = livewire();
-            if (!wire) { return; }
-            manualDaysSubmitting = true;
-            wire.submitManualDays({
-                days: document.getElementById('td-md-days')?.value ?? '',
-                notes: document.getElementById('td-md-notes')?.value ?? '',
-            }).finally(() => { manualDaysSubmitting = false; });
-        "
+        x-on:submit.prevent="submitManualDaysForm($el)"
     >
         <fieldset class="tm-form-body" x-bind:disabled="manualDaysSubmitting">
             <div class="tm-section">

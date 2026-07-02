@@ -58,6 +58,7 @@
                 return Livewire.find(this.livewireId);
             },
             adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
+            storageStats: @entangle('storageStats').live,
             editModalOpen: false,
             editSubmitting: false,
             planSubscriptionModalOpen: false,
@@ -109,6 +110,65 @@
                 this.quotaLimitModalOpen = false;
                 this.quotaLimitSubmitting = false;
                 this.livewire().resetQuotaLimitForm();
+            },
+            submitQuotaLimitForm(formEl) {
+                if (this.quotaLimitSubmitting) {
+                    return;
+                }
+
+                if (!formEl || !formEl.reportValidity()) {
+                    return;
+                }
+
+                const wire = this.livewire();
+
+                if (!wire) {
+                    return;
+                }
+
+                this.quotaLimitSubmitting = true;
+
+                wire.submitQuotaLimit({
+                    type: formEl.querySelector('#td-ql-type')?.value ?? 'patients',
+                    nb: formEl.querySelector('#td-ql-nb')?.value ?? '',
+                    note: formEl.querySelector('#td-ql-note')?.value ?? '',
+                }).finally(() => {
+                    this.quotaLimitSubmitting = false;
+                });
+            },
+            submitManualDaysForm(formEl) {
+                if (this.manualDaysSubmitting) {
+                    return;
+                }
+
+                if (!formEl || !formEl.reportValidity()) {
+                    return;
+                }
+
+                const wire = this.livewire();
+
+                if (!wire) {
+                    return;
+                }
+
+                this.manualDaysSubmitting = true;
+
+                wire.submitManualDays({
+                    days: formEl.querySelector('#td-md-days')?.value ?? '',
+                    notes: formEl.querySelector('#td-md-notes')?.value ?? '',
+                }).finally(() => {
+                    this.manualDaysSubmitting = false;
+                });
+            },
+            openAdjustStorageQuotaModal() {
+                const wire = this.livewire();
+                if (wire) {
+                    wire.openAdjustQuotaModal();
+                }
+                Alpine.store('therapistQuotaModal').show();
+            },
+            storageFileCount() {
+                return new Intl.NumberFormat().format(Number(this.storageStats?.file_count ?? 0));
             },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
@@ -187,7 +247,7 @@
                             <span class="therapist-details__account-toggle-label">Account active</span>
                             <x-therapist-active-toggle
                                 :is-active="$this->isActive"
-                                wire:click="toggleTherapistActive"
+                                x-on:click="livewire().toggleTherapistActive()"
                                 wire-target="toggleTherapistActive"
                             />
                         </div>
@@ -306,7 +366,8 @@
                 </article>
             </section>
 
-            <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px;
+            <div wire:key="therapist-storage-{{ $storageStatsVersion }}"
+                 style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px;
                         padding:24px; margin-top:24px;">
 
                 <div class="tsd-section-header"
@@ -315,8 +376,7 @@
                     <h3 class="therapist-details__section-title" style="margin:0;">Storage</h3>
                     <button
                         type="button"
-                        wire:click="openAdjustQuotaModal"
-                        x-on:click="$store.therapistQuotaModal.show()"
+                        x-on:click="openAdjustStorageQuotaModal()"
                         style="font-size:13px; font-weight:500; color:#1a7abf; background:#ffffff;
                                border:1px solid #bfdbfe; border-radius:8px; padding:5px 14px;
                                cursor:pointer;">
@@ -328,23 +388,20 @@
                     <div style="flex:1;">
                         <div style="display:flex; align-items:center;
                                     justify-content:space-between; margin-bottom:4px;">
-                            <span style="font-size:13px; color:#374151; font-weight:500;">
-                                {{ $storageStats['used_label'] }}
-                            </span>
-                            <span style="font-size:13px; font-weight:700; color:#111827;">
-                                {{ $storageStats['used_percent'] }}%
-                            </span>
+                            <span style="font-size:13px; color:#374151; font-weight:500;"
+                                  x-text="storageStats?.used_label ?? @js($storageStats['used_label'])"></span>
+                            <span style="font-size:13px; font-weight:700; color:#111827;"
+                                  x-text="`${storageStats?.used_percent ?? @js($storageStats['used_percent'])}%`"></span>
                         </div>
                         <div class="tsd-bar-track">
-                            <div class="tsd-bar-fill {{ $storageStats['status'] }}"
-                                 style="width: {{ $storageStats['used_percent'] }}%;">
+                            <div x-bind:class="'tsd-bar-fill ' + (storageStats?.status ?? 'normal')"
+                                 x-bind:style="`width: ${storageStats?.used_percent ?? 0}%;`">
                             </div>
                         </div>
                     </div>
                     <div style="flex-shrink:0;">
-                        <span class="tsd-badge {{ $storageStats['status'] }}">
-                            {{ strtoupper($storageStats['status']) }}
-                        </span>
+                        <span x-bind:class="'tsd-badge ' + (storageStats?.status ?? 'normal')"
+                              x-text="(storageStats?.status ?? 'normal').toUpperCase()"></span>
                     </div>
                 </div>
 
@@ -353,15 +410,17 @@
                             border-top:1px solid #f3f4f6;">
                     <div>
                         <p class="tsd-stat-label">Storage limit</p>
-                        <p class="tsd-stat-value">{{ $storageStats['quota_label'] }}</p>
+                        <p class="tsd-stat-value"
+                           x-text="storageStats?.quota_label ?? @js($storageStats['quota_label'] ?? '')"></p>
                     </div>
                     <div>
                         <p class="tsd-stat-label">Files</p>
-                        <p class="tsd-stat-value">{{ number_format($storageStats['file_count']) }}</p>
+                        <p class="tsd-stat-value" x-text="storageFileCount()"></p>
                     </div>
                     <div>
                         <p class="tsd-stat-label">Remaining</p>
-                        <p class="tsd-stat-value">{{ $storageStats['remaining_label'] }}</p>
+                        <p class="tsd-stat-value"
+                           x-text="storageStats?.remaining_label ?? @js($storageStats['remaining_label'])"></p>
                     </div>
                 </div>
             </div>

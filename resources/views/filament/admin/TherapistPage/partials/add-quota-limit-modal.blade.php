@@ -20,18 +20,7 @@
                     : 'Adds patients to the therapist limit (1–1000 per entry).';
             },
         }"
-        x-on:submit.prevent="
-            if (quotaLimitSubmitting) return;
-            if (!$el.reportValidity()) return;
-            const wire = livewire();
-            if (!wire) { return; }
-            quotaLimitSubmitting = true;
-            wire.submitQuotaLimit({
-                type: document.getElementById('td-ql-type')?.value ?? 'patients',
-                nb: document.getElementById('td-ql-nb')?.value ?? '',
-                note: document.getElementById('td-ql-note')?.value ?? '',
-            }).finally(() => { quotaLimitSubmitting = false; });
-        "
+        x-on:submit.prevent="submitQuotaLimitForm($el)"
     >
         <fieldset class="tm-form-body" x-bind:disabled="quotaLimitSubmitting">
             <div class="tm-section">

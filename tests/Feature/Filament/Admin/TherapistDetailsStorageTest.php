@@ -35,8 +35,8 @@ it('renders storage section with stats from storage service', function () {
         ->assertSuccessful()
         ->assertSee('Storage')
         ->assertSee('Adjust quota')
-        ->assertSee('1.4 GB / 5.0 GB')
-        ->assertSee('NORMAL');
+        ->assertSet('storageStats.used_label', '1.4 GB / 5.0 GB')
+        ->assertSet('storageStats.status', 'normal');
 });
 
 it('updates storage quota via adjust quota modal', function () {
@@ -56,7 +56,11 @@ it('updates storage quota via adjust quota modal', function () {
         ->assertSet('adjustQuotaInput', '5120')
         ->set('adjustQuotaInput', '10240')
         ->call('saveStorageQuota')
-        ->assertSet('showAdjustQuotaModal', false);
+        ->assertSet('showAdjustQuotaModal', false)
+        ->assertSet('storageStats.quota_mb', 10240)
+        ->assertSet('storageStats.used_label', '0 B / 10.0 GB')
+        ->assertSet('storageStats.remaining_label', '10.0 GB')
+        ->assertSet('storageStatsVersion', 2);
 
     expect($profile->fresh()->max_storage)->toBe(10240);
 });

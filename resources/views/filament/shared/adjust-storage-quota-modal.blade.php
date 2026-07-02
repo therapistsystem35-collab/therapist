@@ -73,11 +73,12 @@
             @click.stop
             @if ($useTeleportWire)
                 x-data="{
-                    lw: null,
                     quotaInput: @js($inputValue !== '' ? $inputValue : (string) $currentMb),
                     quotaError: @js($quotaErrorMessage),
+                    wire() {
+                        return Livewire.find(@js($livewireId));
+                    },
                     init() {
-                        this.lw = Livewire.find(@js($livewireId));
                         this.syncFromLivewire();
                         this.$watch(() => Alpine.store('{{ $alpineStoreName }}').open, (open) => {
                             if (open) {
@@ -86,33 +87,58 @@
                         });
                     },
                     syncFromLivewire() {
-                        if (!this.lw) {
-                            this.lw = Livewire.find(@js($livewireId));
+                        const lw = this.wire();
+                        if (!lw) {
+                            return;
                         }
-                        const value = this.lw.{{ $inputProperty }};
+                        const value = lw.get('{{ $inputProperty }}');
                         this.quotaInput = value !== undefined && value !== ''
                             ? String(value)
                             : String({{ $currentMb }});
-                        this.quotaError = this.lw.{{ $errorProperty }} || '';
+                        this.quotaError = lw.get('{{ $errorProperty }}') || '';
+                    },
+                    syncInput(value) {
+                        const lw = this.wire();
+                        if (!lw) {
+                            return;
+                        }
+                        lw.set('{{ $inputProperty }}', value);
                     },
                     async setPreset(mb) {
+                        const lw = this.wire();
+                        if (!lw) {
+                            return;
+                        }
                         this.quotaInput = String(mb);
-                        await this.lw.$set('{{ $inputProperty }}', String(mb));
+                        await lw.set('{{ $inputProperty }}', String(mb));
                     },
                     async addToQuota(mb) {
+                        const lw = this.wire();
+                        if (!lw) {
+                            return;
+                        }
                         const current = parseInt(this.quotaInput) || {{ $currentMb }};
                         const next = String(current + mb);
                         this.quotaInput = next;
-                        await this.lw.$set('{{ $inputProperty }}', next);
+                        await lw.set('{{ $inputProperty }}', next);
                     },
                     async closeModal() {
                         $store.{{ $alpineStoreName }}.hide();
-                        await this.lw.{{ $closeMethod }}();
+                        const lw = this.wire();
+                        if (!lw) {
+                            return;
+                        }
+                        await lw.{{ $closeMethod }}();
                     },
                     async saveQuota() {
-                        await this.lw.{{ $saveMethod }}();
-                        this.quotaError = this.lw.{{ $errorProperty }} || '';
-                        if (!this.lw.{{ $showProperty }}) {
+                        const lw = this.wire();
+                        if (!lw) {
+                            return;
+                        }
+                        await lw.set('{{ $inputProperty }}', this.quotaInput);
+                        await lw.{{ $saveMethod }}();
+                        this.quotaError = lw.get('{{ $errorProperty }}') || '';
+                        if (!lw.get('{{ $showProperty }}')) {
                             $store.{{ $alpineStoreName }}.hide();
                         }
                     },
@@ -200,7 +226,7 @@
                 @if ($useTeleportWire)
                     <input type="number"
                            x-model="quotaInput"
-                           x-on:input="lw.$set('{{ $inputProperty }}', $event.target.value)"
+                           x-on:input="syncInput($event.target.value)"
                            min="1024" max="102400" step="1024"
                            class="strg-quota-input"
                            placeholder="e.g. 5120" />

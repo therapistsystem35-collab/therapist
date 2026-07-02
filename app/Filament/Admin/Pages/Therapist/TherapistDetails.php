@@ -115,7 +115,23 @@ class TherapistDetails extends Page
 
     public string $adjustQuotaError = '';
 
+    /** @var array<string, mixed> */
+    public array $storageStats = [
+        'used_bytes' => 0,
+        'quota_mb' => 5120,
+        'quota_bytes' => 5120 * 1024 * 1024,
+        'file_count' => 0,
+        'used_percent' => 0.0,
+        'usage_label' => '0 B',
+        'quota_label' => '5.0 GB',
+        'used_label' => '0 B / 5.0 GB',
+        'status' => 'normal',
+        'remaining_label' => '5.0 GB',
+    ];
+
     public int $subscriptionTableVersion = 0;
+
+    public int $storageStatsVersion = 0;
 
     public int $quotaLimitsTableVersion = 0;
 
@@ -1028,30 +1044,26 @@ class TherapistDetails extends Page
 
         $this->closeAdjustQuotaModal();
 
+        $this->refreshStorageStats();
+
         $this->dispatch('notify', type: 'success', message: 'Storage quota updated.');
     }
 
     protected function getViewData(): array
     {
-        $storageStats = $this->therapistId !== null && $this->therapistId > 0
-            ? $this->storageService->getStats($this->therapistId)
-            : [
-                'used_bytes' => 0,
-                'quota_mb' => 5120,
-                'quota_bytes' => 5120 * 1024 * 1024,
-                'file_count' => 0,
-                'used_percent' => 0.0,
-                'usage_label' => '0 B',
-                'quota_label' => '5.0 GB',
-                'used_label' => '0 B / 5.0 GB',
-                'status' => 'normal',
-                'remaining_label' => '5.0 GB',
-            ];
-
         return array_merge(parent::getViewData(), [
-            'storageStats' => $storageStats,
             'plansPayload' => $this->plansPayload,
         ]);
+    }
+
+    private function refreshStorageStats(): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            return;
+        }
+
+        $this->storageStats = $this->storageService->getStats($this->therapistId);
+        $this->storageStatsVersion++;
     }
 
     private function loadTherapist(int $therapistId): void
@@ -1159,6 +1171,8 @@ class TherapistDetails extends Page
                 'password' => '',
                 'password_confirmation' => '',
             ];
+
+            $this->refreshStorageStats();
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }
