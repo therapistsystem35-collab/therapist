@@ -90,7 +90,8 @@ it('rejects plan assignment when therapist has more patients than the plan allow
             'include_discount' => '0',
             'discount_id' => '',
         ])
-        ->assertNotDispatched('therapist-subscriptions-changed');
+        ->assertNotDispatched('therapist-subscriptions-changed')
+        ->assertDispatched('close-plan-subscription-modal');
 
     $profile->refresh();
 
@@ -137,7 +138,8 @@ it('rejects plan assignment when therapist storage usage exceeds the plan max_st
             'include_discount' => '0',
             'discount_id' => '',
         ])
-        ->assertNotDispatched('therapist-subscriptions-changed');
+        ->assertNotDispatched('therapist-subscriptions-changed')
+        ->assertDispatched('close-plan-subscription-modal');
 
     $profile->refresh();
 
@@ -221,7 +223,7 @@ it('validates manual days input', function (): void {
         ->test(TherapistDetails::class)
         ->set('manualDaysData.days', '0')
         ->call('submitManualDays')
-        ->assertHasErrors(['manualDaysData.days' => 'min']);
+        ->assertDispatched('close-manual-days-subscription-modal');
 });
 
 it('rejects manual days above the maximum of 1000', function (): void {
@@ -234,7 +236,7 @@ it('rejects manual days above the maximum of 1000', function (): void {
         ->test(TherapistDetails::class)
         ->set('manualDaysData.days', '1001')
         ->call('submitManualDays')
-        ->assertHasErrors(['manualDaysData.days' => 'max']);
+        ->assertDispatched('close-manual-days-subscription-modal');
 });
 
 it('rejects manual days notes longer than 500 characters', function (): void {
@@ -248,5 +250,5 @@ it('rejects manual days notes longer than 500 characters', function (): void {
         ->set('manualDaysData.days', '10')
         ->set('manualDaysData.notes', str_repeat('A', 501))
         ->call('submitManualDays')
-        ->assertHasErrors(['manualDaysData.notes' => 'max']);
+        ->assertDispatched('close-manual-days-subscription-modal');
 });

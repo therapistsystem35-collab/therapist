@@ -318,7 +318,7 @@ class TherapistDetails extends Page
         );
 
         if ($validator->fails()) {
-            $this->notifySubscriptionFailed($validator->errors()->first());
+            $this->failPlanSubscription($validator->errors()->first());
 
             return;
         }
@@ -327,7 +327,7 @@ class TherapistDetails extends Page
         $plan = SubscriptionPlanModel::query()->find($planId);
 
         if ($plan === null || ! $plan->is_active) {
-            $this->notifySubscriptionFailed('Selected plan is invalid.');
+            $this->failPlanSubscription('Selected plan is invalid.');
 
             return;
         }
@@ -335,7 +335,7 @@ class TherapistDetails extends Page
         $durationMonths = (int) $this->planSubscriptionData['duration_months'];
 
         if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
-            $this->notifySubscriptionFailed('The selected duration is not available for this plan.');
+            $this->failPlanSubscription('The selected duration is not available for this plan.');
 
             return;
         }
@@ -347,13 +347,13 @@ class TherapistDetails extends Page
             $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
 
             if ($eligibleDiscount === null) {
-                $this->notifySubscriptionFailed('No active discount is available for this plan.');
+                $this->failPlanSubscription('No active discount is available for this plan.');
 
                 return;
             }
 
             if (! SubscriptionPlanPricing::discountAppliesToPeriod($eligibleDiscount, $durationMonths)) {
-                $this->notifySubscriptionFailed('The active discount does not apply to the selected duration.');
+                $this->failPlanSubscription('The active discount does not apply to the selected duration.');
 
                 return;
             }
@@ -371,7 +371,7 @@ class TherapistDetails extends Page
             ));
         } catch (Throwable $throwable) {
             report($throwable);
-            $this->notifySubscriptionFailed(
+            $this->failPlanSubscription(
                 $throwable instanceof \DomainException
                     ? $throwable->getMessage()
                     : 'Could not assign the subscription. Please try again.',
@@ -399,7 +399,7 @@ class TherapistDetails extends Page
     public function submitManualDays(array $data = []): void
     {
         if ($this->therapistId === null || $this->therapistUserId === null) {
-            $this->notifySubscriptionFailed('Therapist context is missing. Please reload the page and try again.');
+            $this->failManualDaysSubscription('Therapist context is missing. Please reload the page and try again.');
 
             return;
         }
@@ -413,7 +413,16 @@ class TherapistDetails extends Page
             ]);
         }
 
-        $this->validate($this->manualDaysRules(), $this->manualDaysMessages());
+        try {
+            $this->validate($this->manualDaysRules(), $this->manualDaysMessages());
+        } catch (ValidationException $exception) {
+            $this->failManualDaysSubscription(
+                collect($exception->errors())->flatten()->first()
+                    ?? 'Please correct the errors and try again.',
+            );
+
+            return;
+        }
 
         try {
             $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
@@ -426,7 +435,7 @@ class TherapistDetails extends Page
             ));
         } catch (Throwable $throwable) {
             report($throwable);
-            $this->notifySubscriptionFailed(
+            $this->failManualDaysSubscription(
                 $throwable instanceof \DomainException
                     ? $throwable->getMessage()
                     : 'Could not add subscription days. Please try again.',
@@ -454,7 +463,7 @@ class TherapistDetails extends Page
     public function submitQuotaLimit(array $data = []): void
     {
         if ($this->therapistId === null || $this->therapistUserId === null) {
-            $this->notifyQuotaLimitFailed('Therapist context is missing. Please reload the page and try again.');
+            $this->failQuotaLimitSubmission('Therapist context is missing. Please reload the page and try again.');
 
             return;
         }
@@ -467,12 +476,21 @@ class TherapistDetails extends Page
             ]);
         }
 
-        $this->validate($this->quotaLimitRules(), $this->quotaLimitMessages());
+        try {
+            $this->validate($this->quotaLimitRules(), $this->quotaLimitMessages());
+        } catch (ValidationException $exception) {
+            $this->failQuotaLimitSubmission(
+                collect($exception->errors())->flatten()->first()
+                    ?? 'Please correct the errors and try again.',
+            );
+
+            return;
+        }
 
         $type = QuotaLimitType::tryFrom((string) $this->quotaLimitData['type']);
 
         if ($type === null) {
-            $this->notifyQuotaLimitFailed('Invalid quota type selected.');
+            $this->failQuotaLimitSubmission('Invalid quota type selected.');
 
             return;
         }
@@ -489,7 +507,7 @@ class TherapistDetails extends Page
             ));
         } catch (Throwable $throwable) {
             report($throwable);
-            $this->notifyQuotaLimitFailed(
+            $this->failQuotaLimitSubmission(
                 $throwable instanceof \DomainException
                     ? $throwable->getMessage()
                     : 'Could not add the quota increase. Please try again.',
@@ -753,6 +771,30 @@ class TherapistDetails extends Page
             ->send();
     }
 
+    private function failPlanSubscription(?string $message = null): void
+    {
+        $this->notifySubscriptionFailed($message);
+        $this->dispatch('close-plan-subscription-modal');
+    }
+
+    private function failManualDaysSubscription(?string $message = null): void
+    {
+        $this->notifySubscriptionFailed($message);
+        $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    private function failQuotaLimitSubmission(?string $message = null): void
+    {
+        $this->notifyQuotaLimitFailed($message);
+        $this->dispatch('close-quota-limit-modal');
+    }
+
+    private function failStorageQuotaSave(string $message): void
+    {
+        $this->closeAdjustQuotaModal();
+        $this->dispatch('notify', type: 'error', message: $message);
+    }
+
     private function dispatchPageToast(string $message, string $type = 'success'): void
     {
         $detail = json_encode([
@@ -965,8 +1007,10 @@ class TherapistDetails extends Page
         try {
             $this->validate($this->storageQuotaRules(), $this->storageQuotaMessages());
         } catch (ValidationException $exception) {
-            $this->adjustQuotaError = collect($exception->errors())->flatten()->first()
-                ?? 'Invalid storage quota.';
+            $this->failStorageQuotaSave(
+                collect($exception->errors())->flatten()->first()
+                    ?? 'Invalid storage quota.',
+            );
 
             return;
         }
@@ -977,7 +1021,7 @@ class TherapistDetails extends Page
                 quotaMb: (int) $this->adjustQuotaInput,
             ));
         } catch (QuotaBelowCurrentUsageException|InvalidArgumentException $exception) {
-            $this->adjustQuotaError = $exception->getMessage();
+            $this->failStorageQuotaSave($exception->getMessage());
 
             return;
         }
