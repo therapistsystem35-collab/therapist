@@ -10,10 +10,6 @@
         default => 'danger',
     };
 
-    $storageQuotaLabel = $storageStats['quota_mb'] >= 1024
-        ? round($storageStats['quota_mb'] / 1024, 1).' GB'
-        : $storageStats['quota_mb'].' MB';
-
 @endphp
 
 <style>
@@ -356,8 +352,8 @@
                      style="display:flex; gap:32px; margin-top:20px; padding-top:16px;
                             border-top:1px solid #f3f4f6;">
                     <div>
-                        <p class="tsd-stat-label">Quota</p>
-                        <p class="tsd-stat-value">{{ $storageQuotaLabel }}</p>
+                        <p class="tsd-stat-label">Storage limit</p>
+                        <p class="tsd-stat-value">{{ $storageStats['quota_label'] }}</p>
                     </div>
                     <div>
                         <p class="tsd-stat-label">Files</p>

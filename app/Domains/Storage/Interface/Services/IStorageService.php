@@ -16,6 +16,8 @@ interface IStorageService
      *     quota_bytes: int,
      *     file_count: int,
      *     used_percent: float,
+     *     usage_label: string,
+     *     quota_label: string,
      *     used_label: string,
      *     status: string,
      *     remaining_label: string,

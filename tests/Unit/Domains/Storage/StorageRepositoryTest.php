@@ -5,9 +5,31 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Repositories\StorageRepository;
 use Illuminate\Support\Facades\DB;
+
+it('reads used bytes from file_usage by therapist user id', function (): void {
+    $therapist = makeTherapistProfile();
+    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'a.pdf',
+        'file_size' => 1500,
+        'file_path' => 'patients/1/a.pdf',
+    ]);
+
+    DB::table('therapist_profiles')->where('id', $therapist->id)->update([
+        'storage_used_bytes' => 999999,
+    ]);
+
+    expect(app(IStorageRepository::class)->getUsedBytes((int) $therapist->id))->toBe(1500);
+});
 
 it('counts both patient_document and injury_documents in getFileCount', function (): void {
     $therapist = makeTherapistProfile();

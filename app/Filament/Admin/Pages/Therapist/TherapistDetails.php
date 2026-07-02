@@ -997,6 +997,8 @@ class TherapistDetails extends Page
                 'quota_bytes' => 5120 * 1024 * 1024,
                 'file_count' => 0,
                 'used_percent' => 0.0,
+                'usage_label' => '0 B',
+                'quota_label' => '5.0 GB',
                 'used_label' => '0 B / 5.0 GB',
                 'status' => 'normal',
                 'remaining_label' => '5.0 GB',

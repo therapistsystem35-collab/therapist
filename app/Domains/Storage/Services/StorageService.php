@@ -44,6 +44,7 @@ final class StorageService implements IStorageService
         $quotaBytes = $quotaMb * 1024 * 1024;
         $fileCount = $this->repository->getFileCount($therapistProfileId);
         $usedPercent = $this->calculateUsedPercent($usedBytes, $quotaBytes);
+        $quotaLabel = $this->formatQuotaMb($quotaMb);
 
         return [
             'used_bytes' => $usedBytes,
@@ -51,7 +52,9 @@ final class StorageService implements IStorageService
             'quota_bytes' => $quotaBytes,
             'file_count' => $fileCount,
             'used_percent' => $usedPercent,
-            'used_label' => $this->formatBytes($usedBytes).' / '.$this->formatBytes($quotaBytes),
+            'usage_label' => $this->formatBytes($usedBytes),
+            'quota_label' => $quotaLabel,
+            'used_label' => $this->formatBytes($usedBytes).' / '.$quotaLabel,
             'status' => $this->resolveStatus($usedPercent),
             'remaining_label' => $this->formatBytes(max(0, $quotaBytes - $usedBytes)),
         ];
@@ -113,7 +116,7 @@ final class StorageService implements IStorageService
         $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
         $quotaBytes = $quotaMb * 1024 * 1024;
 
-        return $this->formatBytes($usedBytes).' / '.$this->formatBytes($quotaBytes);
+        return $this->formatBytes($usedBytes).' / '.$this->formatQuotaMb($quotaMb);
     }
 
     public function status(int $therapistProfileId): string
@@ -277,5 +280,14 @@ final class StorageService implements IStorageService
         }
 
         return number_format(max(1, (int) round($bytes / 1024)), 0).' KB';
+    }
+
+    private function formatQuotaMb(int $quotaMb): string
+    {
+        if ($quotaMb >= 1024) {
+            return number_format($quotaMb / 1024, 1).' GB';
+        }
+
+        return $quotaMb.' MB';
     }
 }

@@ -99,6 +99,53 @@ it('rejects plan assignment when therapist has more patients than the plan allow
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
 });
 
+it('rejects plan assignment when therapist storage usage exceeds the plan max_storage_mb', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 100,
+        'max_storage' => 5120,
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Tiny Plan',
+        'max_patients' => 100,
+        'max_storage_mb' => 10,
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
+    ]);
+
+    $patientUser = User::factory()->patient()->create();
+
+    \App\Domains\Storage\Models\FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $profile->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'large.pdf',
+        'file_size' => 11 * 1024 * 1024,
+        'file_path' => 'patients/1/large.pdf',
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => '1',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertNotDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+
+    expect($profile->max_patients)->toBe(100)
+        ->and($profile->max_storage)->toBe(5120)
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
+});
+
 it('assigns manual days without a plan', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create([

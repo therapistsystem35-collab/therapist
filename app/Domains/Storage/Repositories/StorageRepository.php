@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Repositories;
 
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 final class StorageRepository implements IStorageRepository
 {
+    public function __construct(
+        private readonly IFileUsageRepository $fileUsageRepository,
+    ) {}
+
     public function getUsedBytes(int $therapistProfileId): int
     {
-        $value = DB::table('therapist_profiles')
-            ->where('id', $therapistProfileId)
-            ->value('storage_used_bytes');
+        $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
 
-        return (int) ($value ?? 0);
+        return $this->fileUsageRepository->sumBytesForTherapist($therapistUserId);
     }
 
     public function getQuotaMb(int $therapistProfileId): int

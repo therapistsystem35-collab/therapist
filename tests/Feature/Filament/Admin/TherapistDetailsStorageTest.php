@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
@@ -12,7 +13,17 @@ it('renders storage section with stats from storage service', function () {
 
     $profile = TherapistProfile::factory()->create([
         'max_storage' => 5120,
-        'storage_used_bytes' => 1503238554,
+        'storage_used_bytes' => 0,
+    ]);
+
+    FileUsage::query()->create([
+        'user_id' => User::factory()->patient()->create()->id,
+        'uploaded_by' => $profile->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'large.bin',
+        'file_size' => 1503238554,
+        'file_path' => 'patients/1/large.bin',
     ]);
 
     cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
