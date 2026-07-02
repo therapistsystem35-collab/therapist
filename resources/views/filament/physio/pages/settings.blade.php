@@ -289,11 +289,12 @@
                                 type="tel"
                                 class="tm-input @error('formProfile.phone') is-invalid @enderror"
                                 required
-                                maxlength="20"
-                                pattern="\+[1-9]\d{6,14}"
+                                maxlength="15"
                                 autocomplete="tel"
-                                placeholder="+9613000001"
-                                wire:model.blur="formProfile.phone"
+                                placeholder="+961 81 234 567"
+                                data-lebanon-phone
+                                data-wire-model="formProfile.phone"
+                                data-wire-model-blur
                             />
                             @error('formProfile.phone')
                                 <span class="tm-error">{{ $message }}</span>

@@ -85,6 +85,7 @@ class PhysioPanelProvider extends PanelProvider
             ->spa()
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render());
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.lebanon-phone-scripts')->render());
     }
 }

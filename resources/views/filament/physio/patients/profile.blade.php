@@ -449,7 +449,7 @@
                             </div>
                             <div>
                                 <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
-                                <input id="pi-fam-tel" type="tel" class="pp-inp" wire:model="profileForm_family_tel" placeholder="+961…">
+                                <input id="pi-fam-tel" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_family_tel" placeholder="+961 81 234 567">
                                 @error('profileForm.family_tel')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                             </div>
                         </div>
@@ -584,7 +584,7 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="so-work-phone">Work phone</label>
-                            <input id="so-work-phone" type="tel" class="pp-inp" wire:model="profileForm_work_phone" placeholder="+961…">
+                            <input id="so-work-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_work_phone" placeholder="+961 81 234 567">
                             @error('profileForm.work_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         @if ($patient->user?->email)
@@ -669,7 +669,7 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                            <input id="ins-phone" type="tel" class="pp-inp" wire:model="profileForm_insurance_phone" placeholder="+961…">
+                            <input id="ins-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_insurance_phone" placeholder="+961 81 234 567">
                             @error('profileForm.insurance_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                     </div>

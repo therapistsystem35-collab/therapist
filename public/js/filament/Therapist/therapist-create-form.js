@@ -8,6 +8,18 @@
     const NAME_PATTERN = /^[\p{L}\p{M}\s'\-.]+$/u;
     const LICENSE_PATTERN = /^[A-Za-z0-9\-]+$/;
 
+    function phoneValueFromInput(input) {
+        if (!input) {
+            return '';
+        }
+
+        if (window.TheraLinkLebanonPhoneInput) {
+            return window.TheraLinkLebanonPhoneInput.getE164(input);
+        }
+
+        return String(input.value || '').replace(/\s/g, '');
+    }
+
     window.therapistCreateFormValidator = function (plansPayload) {
         const validator = window.TheraLinkFormValidator({
             rules: {
@@ -222,6 +234,13 @@
                     if (!el.name || el.type === 'submit' || el.type === 'button') {
                         return;
                     }
+
+                    if (el.name === 'phone') {
+                        data.phone = phoneValueFromInput(el);
+
+                        return;
+                    }
+
                     data[el.name] = el.value;
                 });
 
@@ -235,7 +254,10 @@
             },
 
             onFieldInput(field, event) {
-                const value = event?.target?.value;
+                const value =
+                    field === 'phone'
+                        ? phoneValueFromInput(event?.target)
+                        : event?.target?.value;
 
                 if (this.submitAttempted && value !== undefined) {
                     validator.validateField(field, value);
@@ -247,7 +269,12 @@
             },
 
             onFieldBlur(field, event) {
-                validator.validateField(field, event.target.value);
+                const value =
+                    field === 'phone'
+                        ? phoneValueFromInput(event?.target)
+                        : event.target.value;
+
+                validator.validateField(field, value);
                 this.syncErrors();
             },
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
+use App\Core\Auth\Responses\LoginResponse;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Filament\Facades\Filament;
@@ -70,6 +71,14 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
         if ($user instanceof FilamentUser) {
             if (! $user->canAccessPanel($panel)) {
                 $this->throwIfSuspendedUserShouldSeeLogin($request, $user, $panel);
+
+                $homePath = LoginResponse::redirectPathForUser(
+                    $user instanceof User ? $user : null,
+                );
+
+                if ($homePath !== null && ! $request->is(trim($homePath, '/'))) {
+                    throw new HttpResponseException(redirect($homePath));
+                }
 
                 Log::warning('Auth: unauthorized access attempt', [
                     'user_id' => auth()->id(),

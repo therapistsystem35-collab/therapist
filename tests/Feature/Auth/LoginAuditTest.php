@@ -38,9 +38,13 @@ function assertAuditRowExcludesSecrets(AuditLog $log, string $password, string $
 }
 
 it('updates last_login_at on successful login without writing an audit row', function (): void {
-    $user = User::factory()->create([
+    $user = User::factory()->therapist()->create([
         'last_login_at' => null,
     ]);
+
+    \App\Domains\Therapists\Models\TherapistProfile::factory()
+        ->physicalTherapist()
+        ->create(['user_id' => $user->id]);
 
     $password = 'password';
     $timezone = 'America/New_York';

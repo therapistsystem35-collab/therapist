@@ -166,7 +166,7 @@
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">
                                         <label for="edit-phone" class="patient-detail__kv-label">Phone</label>
-                                        <input id="edit-phone" type="tel" wire:model="editPhone" placeholder="+961..." class="patient-detail__input @error('editPhone') is-invalid @enderror" />
+                                        <input id="edit-phone" type="tel" data-lebanon-phone data-wire-model="editPhone" placeholder="+961 81 234 567" class="patient-detail__input @error('editPhone') is-invalid @enderror" />
                                         @error('editPhone')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">

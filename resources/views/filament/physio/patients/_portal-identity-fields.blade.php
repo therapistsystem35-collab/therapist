@@ -269,7 +269,7 @@
                         @endunless
                     </p>
                     @if ($editable)
-                        <input id="pi-phone" type="tel" class="pp-inp" wire:model="profileForm_phone" placeholder="+961…">
+                        <input id="pi-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_phone" placeholder="+961 81 234 567">
                         @if ($hasLinkedGuardian)
                             <p class="pp-field-hint">Optional while guardian-managed. Add when the patient should sign in on their own number.</p>
                         @endif

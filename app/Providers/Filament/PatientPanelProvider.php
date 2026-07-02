@@ -89,6 +89,11 @@ class PatientPanelProvider extends PanelProvider
                 PanelsRenderHook::SIDEBAR_FOOTER,
                 fn (): string => view('filament.patient.sidebar-footer')->render(),
                 'patient',
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.lebanon-phone-scripts')->render(),
+                'patient',
             );
     }
 }

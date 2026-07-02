@@ -33,19 +33,19 @@ class LoginResponse implements LoginResponseContract
      */
     public static function redirectPathForUser(?User $user): ?string
     {
-        if (! $user) {
+        if (! $user || ! $user->is_active) {
             return null;
         }
 
-        if ($user->role === UserRole::Admin) {
+        if ($user->role === UserRole::Admin && $user->isAdmin()) {
             return '/admin-dashboard';
         }
 
-        if ($user->role === UserRole::Therapist) {
+        if ($user->role === UserRole::Therapist && $user->isPhysioTherapist()) {
             return '/physio-dashboard';
         }
 
-        if ($user->role === UserRole::Patient) {
+        if ($user->role === UserRole::Patient && $user->isPatient()) {
             return '/patient-dashboard';
         }
 

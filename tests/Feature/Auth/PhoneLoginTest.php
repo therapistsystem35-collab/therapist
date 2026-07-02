@@ -62,6 +62,10 @@ describe('Phone number login', function (): void {
             'is_active' => true,
         ]);
 
+        \App\Domains\Therapists\Models\TherapistProfile::factory()
+            ->physicalTherapist()
+            ->create(['user_id' => $therapist->id]);
+
         $response = $this->post('/login', [
             'email' => 'therapist@theralink.test',
             'password' => 'password',

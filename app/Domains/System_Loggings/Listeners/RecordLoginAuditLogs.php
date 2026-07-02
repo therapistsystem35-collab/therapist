@@ -9,8 +9,6 @@ use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Events\Failed;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Request;
 
 final class RecordLoginAuditLogs
 {
@@ -50,7 +48,7 @@ final class RecordLoginAuditLogs
         $this->auditLogService->log(
             self::ACTION_LOGIN_FAILED,
             $target,
-            $this->actorId(),
+            null,
             [],
             ['email' => $email],
         );
@@ -63,7 +61,7 @@ final class RecordLoginAuditLogs
         $this->auditLogService->log(
             self::ACTION_LOGIN_LOCKED,
             $target,
-            $this->actorId(),
+            null,
             [],
             [
                 'email' => $event->email,
@@ -81,7 +79,7 @@ final class RecordLoginAuditLogs
         $this->auditLogService->log(
             self::ACTION_LOGIN_BLOCKED,
             $target,
-            $this->actorId(),
+            null,
             [],
             [
                 'email' => $event->email,
@@ -90,8 +88,4 @@ final class RecordLoginAuditLogs
         );
     }
 
-    private function actorId(): ?int
-    {
-        return Auth::id() !== null ? (int) Auth::id() : null;
-    }
 }

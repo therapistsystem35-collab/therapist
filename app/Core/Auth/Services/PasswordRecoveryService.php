@@ -37,7 +37,13 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     public const string WHATSAPP_DELIVERY_FAILURE_MESSAGE = 'We couldn\'t send a verification code right now. Please try again shortly.';
 
+    public const int RECOVERY_INPUT_MIN_LENGTH = 3;
+
+    public const int RECOVERY_INPUT_MAX_LENGTH = 80;
+
     private const string PHONE_PATTERN = '/^\+?[\d\s\-]{7,20}$/';
+
+    private const string OTP_FORMAT_PATTERN = '/^\d{6}$/';
 
     public function __construct(
         private readonly IMessageChannel $channel,

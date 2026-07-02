@@ -10,7 +10,11 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->therapist()->create();
+
+    \App\Domains\Therapists\Models\TherapistProfile::factory()
+        ->physicalTherapist()
+        ->create(['user_id' => $user->id]);
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
@@ -22,6 +26,21 @@ test('users can authenticate using the login screen', function () {
         ->assertRedirect('/physio-dashboard');
 
     $this->assertAuthenticated();
+});
+
+test('therapists without a physio profile cannot access the physio dashboard after login', function () {
+    $user = User::factory()->therapist()->create();
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $response
+        ->assertRedirect('/login')
+        ->assertSessionHas('error');
+
+    $this->assertGuest();
 });
 
 test('users can not authenticate with invalid password', function () {

@@ -115,12 +115,12 @@
                             name="phone"
                             type="tel"
                             class="tm-input @error('editData.phone') border-red-500 @enderror"
+                            data-lebanon-phone
+                            data-wire-model="editData.phone"
+                            data-wire-model-blur
                             value="{{ $editData['phone'] ?? '' }}"
-                            wire:model.blur="editData.phone"
-                            placeholder="+9613000001"
-                            pattern="\+[1-9]\d{6,14}"
-                            title="Phone number must start with + followed by 7 to 15 digits (e.g. +9613000001)."
-                            maxlength="16"
+                            placeholder="+961 81 234 567"
+                            maxlength="15"
                             required
                         />
                         @error('editData.phone')

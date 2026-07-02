@@ -17,10 +17,11 @@
                     id="admin-ap-phone"
                     name="phone"
                     type="tel"
-                    wire:model="addForm_phone"
-                    placeholder="+961... or leave blank to search by name"
+                    data-lebanon-phone
+                    data-wire-model="addForm_phone"
+                    placeholder="+961 81 234 567 or leave blank to search by name"
                     autocomplete="off"
-                    maxlength="16"
+                    maxlength="15"
                     class="tm-input @error('addForm_phone') is-invalid @enderror"
                     @disabled($addExistingSelected)
                 />
@@ -246,10 +247,11 @@
                             id="admin-ap-guardian-phone"
                             name="guardian_phone"
                             type="tel"
-                            wire:model="addForm_guardianPhone"
-                            placeholder="+961..."
+                            data-lebanon-phone
+                            data-wire-model="addForm_guardianPhone"
+                            placeholder="+961 81 234 567"
                             autocomplete="off"
-                            maxlength="16"
+                            maxlength="15"
                             class="tm-input @error('addForm_guardianPhone') is-invalid @enderror"
                         />
                         @error('addForm_guardianPhone')

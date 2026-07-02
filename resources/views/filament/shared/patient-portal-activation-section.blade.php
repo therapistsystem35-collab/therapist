@@ -56,8 +56,10 @@
                     <input
                         id="activation-send-phone"
                         type="tel"
-                        wire:model="activationSendPhone"
-                        placeholder="+961..."
+                        data-lebanon-phone
+                        data-wire-model="activationSendPhone"
+                        placeholder="+961 81 234 567"
+                        maxlength="15"
                         class="portal-activation__input @error('activationSendPhone') is-invalid @enderror"
                     />
                     @error('activationSendPhone')

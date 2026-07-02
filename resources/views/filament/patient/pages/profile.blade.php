@@ -172,9 +172,11 @@
                             <input
                                 id="profile-phone"
                                 type="tel"
-                                wire:model="phone"
+                                data-lebanon-phone
+                                data-wire-model="phone"
                                 autocomplete="tel"
-                                placeholder="+96170123456"
+                                placeholder="+961 81 234 567"
+                                maxlength="15"
                                 class="pt-input pt-input--plain @error('phone') pt-input--error @enderror"
                             >
                             @error('phone')<p class="pt-field-error">{{ $message }}</p>@enderror

@@ -27,8 +27,9 @@ class RedirectAuthenticatedUsersByRole
         }
 
         $path = LoginResponse::redirectPathForUser($request->user());
+
         if ($path !== null) {
-            return $next($request);
+            return redirect($path);
         }
 
         Auth::guard('web')->logout();

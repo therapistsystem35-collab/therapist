@@ -115,12 +115,12 @@
                         id="at-phone"
                         name="phone"
                         type="tel"
-                        wire:model="createData.phone"
-                        placeholder="+9613000001"
+                        data-lebanon-phone
+                        data-wire-model="createData.phone"
+                        placeholder="+961 81 234 567"
                         required
-                        maxlength="16"
-                        pattern="\+[1-9]\d{6,14}"
-                        title="Phone must start with + followed by 7–15 digits (e.g. +9613000001)"
+                        maxlength="15"
+                        autocomplete="off"
                         x-on:blur="onFieldBlur('phone', $event)"
                         x-on:input="onFieldInput('phone', $event)"
                         class="tm-input @error('createData.phone') is-invalid @enderror"

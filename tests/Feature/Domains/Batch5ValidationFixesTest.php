@@ -7,7 +7,7 @@ use App\Core\Auth\Actions\VerifyPasswordResetOtpAction;
 use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Services\PasswordRecoveryService;
-use App\Core\Auth\Services\PasswordValidationRules;
+use App\Core\Auth\Services\ResetUserPassword;
 use App\Domains\PatientPortal\Actions\ActivateAccountAction;
 use App\Domains\PatientPortal\DTO\ActivateAccountData;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
@@ -156,8 +156,13 @@ describe('Batch 5 — activation token robustness regression', function (): void
     });
 });
 
-describe('Batch 5 — password max length constant', function (): void {
-    it('documents the shared password max length used by recovery and activation', function (): void {
-        expect(PasswordValidationRules::PASSWORD_MAX_LENGTH)->toBe(255);
+describe('Batch 5 — ResetUserPassword max length', function (): void {
+    it('rejects passwords longer than 255 characters via ResetUserPassword', function (): void {
+        $user = User::factory()->create();
+
+        expect(fn () => app(ResetUserPassword::class)->reset($user, [
+            'password' => batch5LongString(256),
+            'password_confirmation' => batch5LongString(256),
+        ]))->toThrow(ValidationException::class);
     });
 });

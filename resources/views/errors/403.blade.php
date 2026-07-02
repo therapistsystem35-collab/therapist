@@ -14,5 +14,18 @@
 @section('message', "You don't have permission to access this resource.")
 
 @section('actions')
-    <a href="{{ url('/login') }}" class="error-btn error-btn--primary">Go to Login</a>
+    @auth
+        @php($homePath = \App\Core\Auth\Responses\LoginResponse::redirectPathForUser(auth()->user()))
+
+        @if ($homePath)
+            <a href="{{ url($homePath) }}" class="error-btn error-btn--primary">Go to your dashboard</a>
+        @endif
+
+        <form method="POST" action="{{ route('logout') }}" class="error-card__form">
+            @csrf
+            <button type="submit" class="error-btn error-btn--secondary">Sign out</button>
+        </form>
+    @else
+        <a href="{{ url('/login') }}" class="error-btn error-btn--primary">Go to Login</a>
+    @endauth
 @endsection

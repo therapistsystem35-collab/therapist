@@ -27,7 +27,11 @@ beforeEach(function () {
 test('users can log in when maintenance mode is disabled', function () {
     seedMaintenanceModeForFeature(false);
 
-    $user = User::factory()->create();
+    $user = User::factory()->therapist()->create();
+
+    \App\Domains\Therapists\Models\TherapistProfile::factory()
+        ->physicalTherapist()
+        ->create(['user_id' => $user->id]);
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
