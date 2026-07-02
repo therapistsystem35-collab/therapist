@@ -68,6 +68,28 @@
         return /^\+961\d{6,10}$/.test(compact);
     }
 
+    function shouldApplyLebanonMask(value) {
+        var compact = compactE164(value);
+
+        if (!compact || compact === '+') {
+            return true;
+        }
+
+        if (/^\+961\d{0,8}$/.test(compact)) {
+            return true;
+        }
+
+        if (/^00961\d{0,8}$/.test(compact)) {
+            return true;
+        }
+
+        if (/^\d{0,8}$/.test(compact)) {
+            return true;
+        }
+
+        return false;
+    }
+
     function resolveWire(input) {
         var root = input.closest('[wire\\:id]');
 
@@ -142,11 +164,13 @@
 
         var trimmed = String(rawValue == null ? '' : rawValue).trim();
 
-        if (trimmed && !isLebaneseE164(trimmed)) {
+        if (trimmed && !shouldApplyLebanonMask(trimmed)) {
             setLegacyDisplay(input, trimmed);
 
             return compactE164(trimmed);
         }
+
+        delete input.dataset.lebanonPhoneLegacy;
 
         var digits = parseDigits(trimmed);
         var display = formatGrouped(digits);
