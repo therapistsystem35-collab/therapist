@@ -32,7 +32,13 @@ final class WhatsAppChannel implements IMessageChannel
         $variables = $data->variables !== [] ? $data->variables : $this->resolveVariablesFromBody($data->body);
 
         try {
-            $contentSid = $data->contentSid ?? (string) config('services.twilio.whatsapp_activation_template');
+            $contentSid = trim($data->contentSid ?? (string) config('services.twilio.whatsapp_activation_template'));
+
+            if ($contentSid === '') {
+                throw new MessageDeliveryException(
+                    'WhatsApp delivery failed: content template SID is not configured.',
+                );
+            }
 
             $this->resolveClient()->messages->create($toWhatsapp, [
                 'from' => $fromWhatsapp,

@@ -7,6 +7,7 @@ namespace App\Domains\Therapists\Actions;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\Users\Models\User;
 use RuntimeException;
@@ -31,9 +32,6 @@ final class SendTherapistActivationMessageAction
         }
 
         $activationUrl = $this->activationService->issueActivationUrl($user);
-        $token = str_contains($activationUrl, '/activate/')
-            ? (string) last(explode('/activate/', $activationUrl))
-            : $activationUrl;
 
         $firstName = trim((string) ($user->first_name ?? 'there'));
         $expiryHours = $this->activationService->expiryHours();
@@ -48,8 +46,8 @@ final class SendTherapistActivationMessageAction
         $this->messageChannel->send(new MessageData(
             to: $phone,
             body: $body,
-            variables: ['1' => $token],
-            contentSid: (string) config('services.twilio.whatsapp_activation_template'),
+            variables: ActivationWhatsAppVariables::fromActivationUrl($activationUrl),
+            contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
         ));
     }
 }

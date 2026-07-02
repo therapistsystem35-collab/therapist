@@ -43,6 +43,8 @@ final class SendTherapistActivationMessageListener
                 // Logging must never mask the original delivery failure.
             }
 
+            session()->flash('therapist_activation_whatsapp_failed', true);
+
             return;
         }
 
