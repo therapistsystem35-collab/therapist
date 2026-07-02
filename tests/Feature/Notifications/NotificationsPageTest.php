@@ -41,7 +41,7 @@ function sharedNotifPatientContext(): array
 
     Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
     ]);
 
     return compact('patientUser', 'adminUser', 'therapistUser', 'profile');

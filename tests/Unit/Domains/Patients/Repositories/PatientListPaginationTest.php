@@ -29,19 +29,19 @@ use Illuminate\Pagination\CursorPaginator;
 
 it('listForTherapist returns a CursorPaginator', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    Patient::factory()->count(5)->create(['therapist_id' => $therapist->id]);
+    Patient::factory()->count(5)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->id);
+    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result)->toBeInstanceOf(CursorPaginator::class);
 });
 
 it('returns at most perPage patients per page', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    Patient::factory()->count(25)->create(['therapist_id' => $therapist->id]);
+    Patient::factory()->count(25)->create(['therapist_id' => $therapist->user_id]);
 
     $result = app(IPatientRepository::class)->listForTherapist(
-        therapistProfileId: (int) $therapist->id,
+        therapistUserId: (int) $therapist->user_id,
         perPage: 20,
     );
 
@@ -50,9 +50,9 @@ it('returns at most perPage patients per page', function (): void {
 
 it('eager loads the user relation to prevent N+1', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    Patient::factory()->count(3)->create(['therapist_id' => $therapist->id]);
+    Patient::factory()->count(3)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->id);
+    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->user_id);
 
     foreach ($result as $patient) {
         expect($patient->relationLoaded('user'))->toBeTrue();
@@ -63,15 +63,15 @@ it('does not return patients from another therapist', function (): void {
     $therapistA = TherapistProfile::factory()->create();
     $therapistB = TherapistProfile::factory()->create();
 
-    Patient::factory()->count(3)->create(['therapist_id' => $therapistA->id]);
-    Patient::factory()->count(2)->create(['therapist_id' => $therapistB->id]);
+    Patient::factory()->count(3)->create(['therapist_id' => $therapistA->user_id]);
+    Patient::factory()->count(2)->create(['therapist_id' => $therapistB->user_id]);
 
-    $result = app(IPatientRepository::class)->listForTherapist((int) $therapistA->id);
+    $result = app(IPatientRepository::class)->listForTherapist((int) $therapistA->user_id);
 
     expect($result->count())->toBe(3);
 
     foreach ($result as $patient) {
-        expect($patient->therapist_id)->toBe($therapistA->id);
+        expect($patient->therapist_id)->toBe($therapistA->user_id);
     }
 });
 
@@ -92,16 +92,16 @@ it('filters patients by search term across name and email', function (): void {
     ]);
 
     Patient::factory()->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'user_id' => $userA->id,
     ]);
     Patient::factory()->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'user_id' => $userB->id,
     ]);
 
     $result = app(IPatientRepository::class)->listForTherapist(
-        therapistProfileId: (int) $therapist->id,
+        therapistUserId: (int) $therapist->user_id,
         search: 'ahmad',
     );
 
@@ -113,22 +113,22 @@ it('filters patients by active status', function (): void {
     $therapist = TherapistProfile::factory()->create();
 
     $activePatients = Patient::factory()->count(3)->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
     foreach ($activePatients as $patient) {
         Injury::factory()->forPatient($patient)->create(['status' => 'active']);
     }
 
     Patient::factory()->count(2)->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $active = app(IPatientRepository::class)->listForTherapist(
-        therapistProfileId: (int) $therapist->id,
+        therapistUserId: (int) $therapist->user_id,
         status: 'active',
     );
     $inactive = app(IPatientRepository::class)->listForTherapist(
-        therapistProfileId: (int) $therapist->id,
+        therapistUserId: (int) $therapist->user_id,
         status: 'inactive',
     );
 
@@ -143,9 +143,9 @@ it('hydrates Patient models (not users) when joining users', function (): void {
     // is actually the user's id — silently corrupting every downstream
     // ->id lookup, URL generation, and pagination cursor.
     $therapist = TherapistProfile::factory()->create();
-    $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
+    $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->id);
+    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result->first())->toBeInstanceOf(Patient::class)
         ->and($result->first()->id)->toBe($patient->id)

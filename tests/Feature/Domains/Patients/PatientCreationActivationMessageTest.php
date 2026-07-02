@@ -57,7 +57,7 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         $user = $patient->user;
         $user->refresh();
@@ -72,7 +72,7 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         expect(AccountActivationToken::query()->where('user_id', $patient->user_id)->count())->toBe(1)
             ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
@@ -92,7 +92,7 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
             ]),
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
         $token = AccountActivationToken::query()->sole();
@@ -112,7 +112,7 @@ describe('PatientService::createForTherapist — auto activation WhatsApp messag
         $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        app(IPatientService::class)->createForTherapist($dto, (int) $profile->id, (int) $existingUser->id);
+        app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id, (int) $existingUser->id);
 
         $existingUser->refresh();
         expect($existingUser->password)->toBe($originalPassword);

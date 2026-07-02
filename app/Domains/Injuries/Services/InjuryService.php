@@ -16,7 +16,6 @@ use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -304,17 +303,9 @@ class InjuryService implements IInjuryService
 
     private function resolvePatientForInjury(Injury $injury): ?Patient
     {
-        $therapistProfileId = TherapistProfile::query()
-            ->where('user_id', (int) $injury->therapist_id)
-            ->value('id');
-
-        if ($therapistProfileId === null) {
-            return null;
-        }
-
         return Patient::query()
             ->where('user_id', (int) $injury->user_id)
-            ->where('therapist_id', (int) $therapistProfileId)
+            ->where('therapist_id', (int) $injury->therapist_id)
             ->with('user')
             ->first();
     }

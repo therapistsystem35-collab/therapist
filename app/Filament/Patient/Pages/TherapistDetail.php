@@ -49,7 +49,7 @@ class TherapistDetail extends Page
 
     public function getTitle(): string
     {
-        $therapist = $this->patient->therapist?->user;
+        $therapist = $this->patient->therapist;
 
         if ($therapist === null) {
             return 'Therapist';
@@ -64,7 +64,7 @@ class TherapistDetail extends Page
     public function patient(): Patient
     {
         $patient = Patient::query()
-            ->with(['user', 'therapist.user'])
+            ->with(['user', 'therapist.therapistProfile'])
             ->findOrFail($this->patientId);
 
         $patient->setRelation(

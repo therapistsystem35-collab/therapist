@@ -27,10 +27,9 @@ interface IPatientSearchService
      *     email: string,
      * }  $criteria  Raw form values straight off the page; the
      *               service normalises and trims internally.
-     * @param  int  $therapistProfileId  The authenticated therapist's
-     *              `therapist_profiles.id` (not the user_id). Used to
-     *              precompute the `already_mine` flag and the
-     *              `profile_url` deep link on every result card.
+     * @param  int  $therapistUserId  The authenticated therapist's
+     *              `users.id`. Used to precompute the `already_mine`
+     *              flag and the `profile_url` deep link on every result card.
      * @return array{
      *     state: 'idle'|'results'|'toomany'|'notfound',
      *     results: list<array{
@@ -46,7 +45,7 @@ interface IPatientSearchService
      *     too_many: bool,
      * }
      */
-    public function search(array $criteria, int $therapistProfileId): array;
+    public function search(array $criteria, int $therapistUserId): array;
 
     /**
      * Find any users row whose phone normalises to the same digit

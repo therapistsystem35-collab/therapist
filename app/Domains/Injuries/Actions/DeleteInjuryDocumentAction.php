@@ -18,6 +18,10 @@ final class DeleteInjuryDocumentAction
 
     public function execute(int $documentId, int $therapistProfileId): void
     {
+        $therapistUserId = (int) DB::table('therapist_profiles')
+            ->where('id', $therapistProfileId)
+            ->value('user_id');
+
         $document = InjuryDocument::query()->find($documentId);
 
         if ($document === null) {
@@ -27,7 +31,7 @@ final class DeleteInjuryDocumentAction
         $filePath = PatientDocumentStorage::normalizePath((string) $document->file_path);
 
         if ($filePath !== '') {
-            $referenceCount = $this->countPathReferences($therapistProfileId, $filePath);
+            $referenceCount = $this->countPathReferences($therapistUserId, $filePath);
 
             if ($referenceCount <= 1) {
                 PatientDocumentStorage::disk()->delete($filePath);
@@ -38,12 +42,12 @@ final class DeleteInjuryDocumentAction
         $this->injuryDocumentService->delete($document);
     }
 
-    private function countPathReferences(int $therapistProfileId, string $filePath): int
+    private function countPathReferences(int $therapistUserId, string $filePath): int
     {
         return (int) DB::table('injury_documents')
             ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->where('injury_documents.file_path', $filePath)
             ->count();
     }

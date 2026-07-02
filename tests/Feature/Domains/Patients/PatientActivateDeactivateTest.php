@@ -28,7 +28,7 @@ function makeDeactivatePatient(): array
     $patientUser = User::factory()->patient()->create(['is_active' => true]);
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'is_active' => true,
     ]);
 
@@ -47,7 +47,7 @@ describe('PatientService — deactivatePatient', function (): void {
     it('sets patients.is_active = false in the DB', function (): void {
         ['patient' => $patient, 'profile' => $profile] = makeDeactivatePatient();
 
-        app(IPatientService::class)->deactivatePatient((int) $patient->id, (int) $profile->id);
+        app(IPatientService::class)->deactivatePatient((int) $patient->id, (int) $profile->user_id);
 
         // getIsActiveAttribute is computed from injuries; query the raw column.
         $raw = (bool) DB::table('patients')->where('id', $patient->id)->value('is_active');
@@ -57,7 +57,7 @@ describe('PatientService — deactivatePatient', function (): void {
     it('sets users.is_active = false', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'profile' => $profile] = makeDeactivatePatient();
 
-        app(IPatientService::class)->deactivatePatient((int) $patient->id, (int) $profile->id);
+        app(IPatientService::class)->deactivatePatient((int) $patient->id, (int) $profile->user_id);
 
         $patientUser->refresh();
         expect((bool) $patientUser->is_active)->toBeFalse();
@@ -71,7 +71,7 @@ describe('PatientService — reactivatePatient', function (): void {
         DB::table('patients')->where('id', $patient->id)->update(['is_active' => false]);
         DB::table('users')->where('id', $patient->user_id)->update(['is_active' => false]);
 
-        app(IPatientService::class)->reactivatePatient((int) $patient->id, (int) $profile->id);
+        app(IPatientService::class)->reactivatePatient((int) $patient->id, (int) $profile->user_id);
 
         $raw = (bool) DB::table('patients')->where('id', $patient->id)->value('is_active');
         expect($raw)->toBeTrue();
@@ -83,7 +83,7 @@ describe('PatientService — reactivatePatient', function (): void {
         DB::table('patients')->where('id', $patient->id)->update(['is_active' => false]);
         $patientUser->update(['is_active' => false]);
 
-        app(IPatientService::class)->reactivatePatient((int) $patient->id, (int) $profile->id);
+        app(IPatientService::class)->reactivatePatient((int) $patient->id, (int) $profile->user_id);
 
         $patientUser->refresh();
         expect((bool) $patientUser->is_active)->toBeTrue();

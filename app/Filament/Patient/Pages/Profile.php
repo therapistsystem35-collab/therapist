@@ -101,7 +101,7 @@ class Profile extends Page
             ->pluck('patient_id');
 
         return Patient::query()
-            ->with(['therapist.user', 'user'])
+            ->with(['therapist.therapistProfile', 'user'])
             ->where(function ($q) use ($userId, $guardianPatientIds): void {
                 $q->where('user_id', $userId)
                     ->orWhereIn('id', $guardianPatientIds);

@@ -13,7 +13,6 @@ use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientReportViewService implements IPatientReportViewService
@@ -88,17 +87,9 @@ final class PatientReportViewService implements IPatientReportViewService
 
     private function resolvePatient(Injury $injury): ?Patient
     {
-        $therapistProfileId = TherapistProfile::query()
-            ->where('user_id', $injury->therapist_id)
-            ->value('id');
-
-        if ($therapistProfileId === null) {
-            return null;
-        }
-
         return Patient::query()
             ->where('user_id', $injury->user_id)
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $injury->therapist_id)
             ->first();
     }
 }

@@ -28,7 +28,7 @@ function analyticsMakePatient(TherapistProfile $therapist, array $overrides = []
 
     return Patient::factory()->create(array_merge([
         'user_id' => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ], $overrides));
 }
 

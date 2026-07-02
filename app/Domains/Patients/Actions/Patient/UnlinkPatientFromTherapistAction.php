@@ -40,7 +40,10 @@ class UnlinkPatientFromTherapistAction
     {
         $patient = Patient::query()->findOrFail($patientId);
 
-        $therapistProfileId = $this->resolveAuthorizedTherapistProfileId($patient, $actorUserId, $asAdmin);
+        $therapistUserId = $this->resolveAuthorizedTherapistUserId($patient, $actorUserId, $asAdmin);
+        $therapistProfileId = (int) TherapistProfile::query()
+            ->where('user_id', $therapistUserId)
+            ->value('id');
 
         $clinicalCounts = $this->patientRepository->describeRelationshipClinicalData($patientId);
 
@@ -64,10 +67,12 @@ class UnlinkPatientFromTherapistAction
 
             $patient->delete();
 
-            DB::table('patient_therapist_visits')
-                ->where('patient_id', $patient->id)
-                ->where('therapist_id', $therapistProfileId)
-                ->delete();
+            if ($therapistProfileId > 0) {
+                DB::table('patient_therapist_visits')
+                    ->where('patient_id', $patient->id)
+                    ->where('therapist_id', $therapistProfileId)
+                    ->delete();
+            }
         });
 
         $this->auditLogService->log(
@@ -77,24 +82,24 @@ class UnlinkPatientFromTherapistAction
             $oldValues,
             [
                 'outcome' => 'soft_deleted',
-                'therapist_profile_id' => $therapistProfileId,
+                'therapist_profile_id' => $therapistProfileId > 0 ? $therapistProfileId : null,
             ],
         );
 
         Log::info('Patient: unlinked from therapist', [
             'patient_id' => $patientId,
-            'therapist_id' => $therapistProfileId,
+            'therapist_id' => $therapistUserId,
             'unlinked_by' => auth()->id() ?? $actorUserId,
         ]);
 
-        Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
-        Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
+        Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
+        Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
 
         $this->cleanupOrphanedPatientUserAction->execute($userId, $actorUserId);
     }
 
-    private function resolveAuthorizedTherapistProfileId(
+    private function resolveAuthorizedTherapistUserId(
         Patient $patient,
         int $actorUserId,
         bool $asAdmin,
@@ -109,14 +114,10 @@ class UnlinkPatientFromTherapistAction
             return (int) $patient->therapist_id;
         }
 
-        $therapistProfileId = (int) TherapistProfile::query()
-            ->where('user_id', $actorUserId)
-            ->value('id');
-
-        if ($therapistProfileId === 0 || (int) $patient->therapist_id !== $therapistProfileId) {
+        if ((int) $patient->therapist_id !== $actorUserId) {
             throw new AuthorizationException('This patient is not linked to your practice.');
         }
 
-        return $therapistProfileId;
+        return $actorUserId;
     }
 }

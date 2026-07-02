@@ -78,9 +78,17 @@ class AdminCreatePatientAction
                 throw new RuntimeException('A therapist must be assigned before creating a patient.');
             }
 
+            $therapistUserId = (int) TherapistProfile::query()
+                ->whereKey($therapistProfileId)
+                ->value('user_id');
+
+            if ($therapistUserId <= 0) {
+                throw new RuntimeException('Therapist profile could not be resolved to a user account.');
+            }
+
             $alreadyLinked = Patient::withoutGlobalScopes()
                 ->where('user_id', (int) $patientUser->id)
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->first();
 
             if ($alreadyLinked !== null) {
@@ -102,7 +110,7 @@ class AdminCreatePatientAction
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
-                'therapist_id' => $therapistProfileId,
+                'therapist_id' => $therapistUserId,
                 'file_no' => $fileNo,
                 'mother_name' => null,
                 'profession' => null,
@@ -138,8 +146,8 @@ class AdminCreatePatientAction
                 'updated_at' => now(),
             ]);
 
-            Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
-            Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
+            Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
+            Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
             Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
             cache()->forget(AdminPatientService::STATS_CACHE_KEY);
             cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
@@ -154,7 +162,7 @@ class AdminCreatePatientAction
             if ($data->existingUserId !== null && ! $isFirstRelationship) {
                 $linkNotificationContext = [
                     'patient_user_id' => (int) $patientUser->id,
-                    'therapist_profile_id' => $therapistProfileId,
+                    'therapist_user_id' => $therapistUserId,
                 ];
             }
 
@@ -192,12 +200,12 @@ class AdminCreatePatientAction
                 );
             }
 
-            $this->notifyPatientCreated($auditContext['patient'], (int) $auditContext['therapist_profile_id']);
+            $this->notifyPatientCreated($auditContext['patient'], (int) $createdPatient->therapist_id);
 
             if ($auditContext['reports_status'] === PatientReportsAccessStatus::Pending) {
                 $this->notifyReportsAccessRequested(
                     $auditContext['patient'],
-                    (int) $auditContext['therapist_profile_id'],
+                    (int) $createdPatient->therapist_id,
                 );
             }
         }
@@ -205,7 +213,7 @@ class AdminCreatePatientAction
         if ($linkNotificationContext !== null) {
             app(NotifyPatientTherapistLinkedAction::class)->execute(
                 $linkNotificationContext['patient_user_id'],
-                $linkNotificationContext['therapist_profile_id'],
+                $linkNotificationContext['therapist_user_id'],
             );
         }
 
@@ -358,13 +366,9 @@ class AdminCreatePatientAction
         return null;
     }
 
-    private function notifyPatientCreated(Patient $patient, int $therapistProfileId): void
+    private function notifyPatientCreated(Patient $patient, int $therapistUserId): void
     {
         $patient->loadMissing('user');
-
-        $therapistUserId = (int) TherapistProfile::query()
-            ->where('id', $therapistProfileId)
-            ->value('user_id');
 
         $fromUserId = $this->systemUserId();
 
@@ -379,7 +383,7 @@ class AdminCreatePatientAction
         ));
     }
 
-    private function notifyReportsAccessRequested(Patient $patient, int $therapistProfileId): void
+    private function notifyReportsAccessRequested(Patient $patient, int $therapistUserId): void
     {
         $fromUserId = $this->systemUserId();
 
@@ -388,10 +392,6 @@ class AdminCreatePatientAction
         }
 
         $patient->loadMissing('user');
-
-        $therapistUserId = (int) TherapistProfile::query()
-            ->where('id', $therapistProfileId)
-            ->value('user_id');
 
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,

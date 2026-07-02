@@ -75,11 +75,11 @@ it('rejects duplicate phone number using SQL query', function () {
     $existingUser = User::factory()->patient()->create(['phone' => '+96170123456']);
     Patient::factory()->create([
         'user_id' => $existingUser->id,
-        'therapist_id' => (int) $therapist->id,
+        'therapist_id' => (int) $therapist->user_id,
     ]);
 
     $phoneExists = Patient::query()
-        ->where('therapist_id', (int) $therapist->id)
+        ->where('therapist_id', (int) $therapist->user_id)
         ->with('user')
         ->get()
         ->contains(fn (Patient $patient): bool => $patient->user?->phone === '+96170123456');

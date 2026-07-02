@@ -49,7 +49,7 @@ function apptPageMakePatient(TherapistProfile $therapist): Patient
 
     return Patient::factory()->create([
         'user_id'      => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 }
 

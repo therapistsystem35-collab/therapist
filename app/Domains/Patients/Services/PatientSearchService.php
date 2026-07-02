@@ -48,7 +48,7 @@ class PatientSearchService implements IPatientSearchService
     /**
      * {@inheritDoc}
      */
-    public function search(array $criteria, int $therapistProfileId): array
+    public function search(array $criteria, int $therapistUserId): array
     {
         $searchPhone = $this->normalizePhone((string) ($criteria['phone'] ?? ''));
         $searchFirst = trim(mb_strtolower((string) ($criteria['firstName'] ?? '')));
@@ -155,10 +155,10 @@ class PatientSearchService implements IPatientSearchService
                 if ($phoneMatch !== null) {
                     Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
 
-                    $patientRow = $therapistProfileId > 0
+                    $patientRow = $therapistUserId > 0
                         ? Patient::query()
                             ->where('user_id', $phoneMatch->id)
-                            ->where('therapist_id', $therapistProfileId)
+                            ->where('therapist_id', $therapistUserId)
                             ->first()
                         : null;
 
@@ -181,11 +181,11 @@ class PatientSearchService implements IPatientSearchService
             'state' => 'results',
             'results' => $matches
                 ->take(self::MAX_RESULTS)
-                ->map(function (User $user) use ($therapistProfileId): array {
-                    $patientRow = $therapistProfileId > 0
+                ->map(function (User $user) use ($therapistUserId): array {
+                    $patientRow = $therapistUserId > 0
                         ? Patient::query()
                             ->where('user_id', $user->id)
-                            ->where('therapist_id', $therapistProfileId)
+                            ->where('therapist_id', $therapistUserId)
                             ->first()
                         : null;
 

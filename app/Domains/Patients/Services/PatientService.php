@@ -64,10 +64,10 @@ class PatientService implements IPatientService
         $linkNotificationContext = null;
 
         $patient = DB::transaction(function () use ($data, $therapistId, $existingUserId, &$auditContext, &$linkNotificationContext): Patient {
-            $resolvedTherapistId = $therapistId ?? $this->resolveTherapistProfileId($data->therapistUserId);
+            $resolvedTherapistUserId = $therapistId ?? $data->therapistUserId;
 
-            if ($resolvedTherapistId <= 0) {
-                throw new RuntimeException('Therapist profile could not be resolved for patient creation.');
+            if ($resolvedTherapistUserId <= 0) {
+                throw new RuntimeException('Therapist user could not be resolved for patient creation.');
             }
 
             if ($existingUserId !== null) {
@@ -96,7 +96,7 @@ class PatientService implements IPatientService
             // INSERT below hits the unique constraint and throws.
             $alreadyLinked = Patient::withTrashed()
                 ->where('user_id', (int) $patientUser->id)
-                ->where('therapist_id', $resolvedTherapistId)
+                ->where('therapist_id', $resolvedTherapistUserId)
                 ->first();
 
             if ($alreadyLinked !== null) {
@@ -116,7 +116,7 @@ class PatientService implements IPatientService
 
             $patient = $this->patientRepository->createPatientRecord([
                 'user_id' => $patientUser->id,
-                'therapist_id' => $resolvedTherapistId,
+                'therapist_id' => $resolvedTherapistUserId,
                 'file_no' => $fileNo,
                 'mother_name' => null,
                 'profession' => null,
@@ -144,14 +144,14 @@ class PatientService implements IPatientService
             $auditContext = [
                 'patient' => $patient,
                 'file_no' => $fileNo,
-                'therapist_profile_id' => $resolvedTherapistId,
+                'therapist_profile_id' => $this->therapistProfileIdForUser($resolvedTherapistUserId),
                 'reports_status' => $reportsStatus,
             ];
 
             if ($existingUserId !== null && ! $isFirstRelationship) {
                 $linkNotificationContext = [
                     'patient_user_id' => (int) $patientUser->id,
-                    'therapist_profile_id' => $resolvedTherapistId,
+                    'therapist_user_id' => $resolvedTherapistUserId,
                 ];
             }
 
@@ -180,7 +180,7 @@ class PatientService implements IPatientService
             if ($auditContext['reports_status'] === PatientReportsAccessStatus::Pending) {
                 $this->notifyReportsAccessRequested(
                     $auditContext['patient'],
-                    (int) $auditContext['therapist_profile_id'],
+                    (int) $patient->therapist_id,
                 );
             }
         }
@@ -188,7 +188,7 @@ class PatientService implements IPatientService
         if ($linkNotificationContext !== null) {
             app(NotifyPatientTherapistLinkedAction::class)->execute(
                 $linkNotificationContext['patient_user_id'],
-                $linkNotificationContext['therapist_profile_id'],
+                $linkNotificationContext['therapist_user_id'],
             );
         }
 
@@ -332,9 +332,9 @@ class PatientService implements IPatientService
         return $this->patientRepository->findForTherapist($patientId, $therapistUserId);
     }
 
-    public function deactivatePatient(int $patientId, int $therapistProfileId): void
+    public function deactivatePatient(int $patientId, int $therapistUserId): void
     {
-        $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
+        $patient = $this->patientRepository->findByOwningTherapist($patientId, $therapistUserId);
         abort_unless($patient !== null, 403);
 
         // Set patients.is_active (drives the admin patient list display).
@@ -357,9 +357,9 @@ class PatientService implements IPatientService
         ]);
     }
 
-    public function reactivatePatient(int $patientId, int $therapistProfileId): void
+    public function reactivatePatient(int $patientId, int $therapistUserId): void
     {
-        $patient = $this->patientRepository->findByOwningTherapistProfile($patientId, $therapistProfileId);
+        $patient = $this->patientRepository->findByOwningTherapist($patientId, $therapistUserId);
         abort_unless($patient !== null, 403);
 
         $patient->forceFill(['is_active' => true])->save();
@@ -388,7 +388,7 @@ class PatientService implements IPatientService
         return $this->patientRepository->describeRelationshipClinicalData($patientId);
     }
 
-    private function resolveTherapistProfileId(int $therapistUserId): int
+    private function therapistProfileIdForUser(int $therapistUserId): int
     {
         return (int) TherapistProfile::query()
             ->where('user_id', $therapistUserId)
@@ -510,7 +510,7 @@ class PatientService implements IPatientService
         return null;
     }
 
-    private function notifyReportsAccessRequested(Patient $patient, int $therapistProfileId): void
+    private function notifyReportsAccessRequested(Patient $patient, int $therapistUserId): void
     {
         $fromUserId = $this->systemUserId();
 
@@ -519,10 +519,6 @@ class PatientService implements IPatientService
         }
 
         $patient->loadMissing('user');
-
-        $therapistUserId = (int) TherapistProfile::query()
-            ->where('id', $therapistProfileId)
-            ->value('user_id');
 
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,

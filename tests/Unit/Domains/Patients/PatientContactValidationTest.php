@@ -103,7 +103,7 @@ describe('admin path — AdminCreatePatientAction::execute()', function (): void
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->whereHas('user', fn ($q) => $q->where('phone', '+96172220001'))
             ->first();
 
@@ -126,7 +126,7 @@ describe('admin path — AdminCreatePatientAction::execute()', function (): void
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->whereHas('user', fn ($q) => $q
                 ->where('first_name', 'Minor')
                 ->whereNull('phone'))
@@ -181,7 +181,7 @@ describe('admin path — AdminCreatePatientAction::execute()', function (): void
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->whereHas('user', fn ($q) => $q->where('phone', '+96175555555'))
             ->first();
 

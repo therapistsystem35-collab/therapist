@@ -44,7 +44,10 @@ final class UploadInjuryDocumentFileAction
             throw new \InvalidArgumentException('Case is not linked to a patient.');
         }
 
-        $therapistProfileId = (int) $patient->therapist_id;
+        $therapistUserId = (int) $patient->therapist_id;
+        $therapistProfileId = (int) DB::table('therapist_profiles')
+            ->where('user_id', $therapistUserId)
+            ->value('id');
         $patientId = (int) $patient->id;
         $caseId = (int) $injury->id;
 
@@ -68,7 +71,7 @@ final class UploadInjuryDocumentFileAction
             $stats['quota_bytes'],
         );
 
-        $existingPath = $this->findDuplicatePath($therapistProfileId, $fileHash);
+        $existingPath = $this->findDuplicatePath($therapistUserId, $fileHash);
         $isDuplicate = $existingPath !== null;
 
         if ($isDuplicate) {
@@ -143,12 +146,12 @@ final class UploadInjuryDocumentFileAction
         return $document;
     }
 
-    private function findDuplicatePath(int $therapistProfileId, string $fileHash): ?string
+    private function findDuplicatePath(int $therapistUserId, string $fileHash): ?string
     {
         $path = DB::table('injury_documents')
             ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->where('injury_documents.file_hash', $fileHash)
             ->value('injury_documents.file_path');
 

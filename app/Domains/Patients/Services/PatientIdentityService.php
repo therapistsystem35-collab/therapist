@@ -270,17 +270,9 @@ final class PatientIdentityService implements IPatientIdentityService
 
     private function therapistLinkedToUser(int $therapistUserId, int $targetUserId): bool
     {
-        $therapistProfileId = (int) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
-            ->value('id');
-
-        if ($therapistProfileId === 0) {
-            return false;
-        }
-
         return Patient::query()
             ->where('user_id', $targetUserId)
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $therapistUserId)
             ->exists();
     }
 

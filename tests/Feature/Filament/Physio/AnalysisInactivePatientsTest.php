@@ -31,7 +31,7 @@ function analysisInactiveMakePatient(TherapistProfile $therapist, array $overrid
 
     return Patient::factory()->create(array_merge([
         'user_id' => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'created_at' => Carbon::today()->subDays(50),
     ], $overrides));
 }

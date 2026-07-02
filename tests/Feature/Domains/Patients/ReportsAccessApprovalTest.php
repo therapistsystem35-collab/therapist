@@ -163,7 +163,7 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $profile->id)
+            ->where('therapist_id', $profile->user_id)
             ->latest('id')
             ->first();
 
@@ -207,7 +207,7 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
 
         $secondPatient = Patient::query()
             ->where('user_id', $patientUser->id)
-            ->where('therapist_id', $profile2->id)
+            ->where('therapist_id', $profile2->user_id)
             ->first();
 
         expect($secondPatient)->not->toBeNull()
@@ -239,7 +239,7 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
 
         $secondPatient = Patient::query()
             ->where('user_id', $patientUser->id)
-            ->where('therapist_id', $profile2->id)
+            ->where('therapist_id', $profile2->user_id)
             ->first();
 
         expect($secondPatient)->not->toBeNull()
@@ -258,7 +258,7 @@ describe('IPatientPortalService::approveReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -280,7 +280,7 @@ describe('IPatientPortalService::approveReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -299,7 +299,7 @@ describe('IPatientPortalService::approveReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
@@ -322,7 +322,7 @@ describe('IPatientPortalService::approveReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -337,7 +337,7 @@ describe('IPatientPortalService::approveReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -364,7 +364,7 @@ describe('IPatientPortalService::declineReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -386,7 +386,7 @@ describe('IPatientPortalService::declineReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
@@ -405,7 +405,7 @@ describe('IPatientPortalService::declineReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -428,7 +428,7 @@ describe('IPatientPortalService::declineReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -443,7 +443,7 @@ describe('IPatientPortalService::declineReportsAccess', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -472,7 +472,7 @@ describe('Reports page — pending-approval card UI', function (): void {
 
         Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -489,7 +489,7 @@ describe('Reports page — pending-approval card UI', function (): void {
 
         Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 
@@ -508,7 +508,7 @@ describe('Reports page — pending-approval card UI', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -533,7 +533,7 @@ describe('Reports page — pending-approval card UI', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -561,7 +561,7 @@ describe('Reports page — pending-approval card UI', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -590,7 +590,7 @@ describe('declined status isolation', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
             'is_active' => true,
         ]);
@@ -601,7 +601,7 @@ describe('declined status isolation', function (): void {
 
         // Only reports_access_status changed — the patients row stays fully intact.
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined)
-            ->and((int) $patient->therapist_id)->toBe((int) $profile->id)
+            ->and((int) $patient->therapist_id)->toBe((int) $profile->user_id)
             ->and((int) $patient->user_id)->toBe((int) $patientUser->id)
             ->and($patient->deleted_at)->toBeNull();
 
@@ -620,7 +620,7 @@ describe('IPatientPortalService::resendReportsAccessRequest', function (): void 
 
         $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
@@ -648,7 +648,7 @@ describe('IPatientPortalService::resendReportsAccessRequest', function (): void 
 
         $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 

@@ -10,6 +10,7 @@ use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Domains\Patients\Models\Patient;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AnalyticsService implements IAnalyticsService
@@ -34,8 +35,12 @@ class AnalyticsService implements IAnalyticsService
             $prevTo,
         );
 
+        $therapistUserId = (int) DB::table('therapist_profiles')
+            ->where('id', $filter->therapistId)
+            ->value('user_id');
+
         $previous['total_patients'] = Patient::query()
-            ->where('therapist_id', $filter->therapistId)
+            ->where('therapist_id', $therapistUserId)
             ->where('created_at', '<=', $prevTo->copy()->endOfDay())
             ->count();
 

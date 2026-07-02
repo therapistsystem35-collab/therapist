@@ -58,7 +58,7 @@ final class UploadPatientDocumentFileAction
             $stats['quota_bytes'],
         );
 
-        $existingPath = $this->findDuplicatePath($therapistProfileId, $fileHash);
+        $existingPath = $this->findDuplicatePath((int) $patient->therapist_id, $fileHash);
         $isDuplicate = $existingPath !== null;
 
         if ($isDuplicate) {
@@ -132,11 +132,11 @@ final class UploadPatientDocumentFileAction
         return $document;
     }
 
-    private function findDuplicatePath(int $therapistProfileId, string $fileHash): ?string
+    private function findDuplicatePath(int $therapistUserId, string $fileHash): ?string
     {
         $path = DB::table('patient_document')
             ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->where('patient_document.file_hash', $fileHash)
             ->value('patient_document.file_path');
 

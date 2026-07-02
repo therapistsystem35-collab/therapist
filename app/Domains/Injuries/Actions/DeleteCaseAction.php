@@ -16,8 +16,12 @@ final class DeleteCaseAction
             ->with('patient')
             ->findOrFail($caseId);
 
-        $therapistProfileId = $injury->patient !== null
+        $therapistUserId = $injury->patient !== null
             ? (int) $injury->patient->therapist_id
+            : null;
+
+        $therapistProfileId = $therapistUserId !== null
+            ? (int) DB::table('therapist_profiles')->where('user_id', $therapistUserId)->value('id')
             : null;
 
         $documents = $injury->documents()->get(['id', 'file_path', 'file_size']);

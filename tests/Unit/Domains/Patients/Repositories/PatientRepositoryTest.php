@@ -34,10 +34,8 @@ it('lists only patients linked to the requesting therapist', function () {
     $owned = makePatient((int) $therapist1->user_id);
     makePatient((int) $therapist2->user_id);
 
-    // listForTherapist now takes the therapist_profiles.id directly
-    // (not the underlying users.id) — the repo no longer resolves
-    // user_id → profile_id, since that lookup belonged in the caller.
-    $results = app(IPatientRepository::class)->listForTherapist((int) $therapist1->id);
+    // listForTherapist takes the therapist user id directly.
+    $results = app(IPatientRepository::class)->listForTherapist((int) $therapist1->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($owned->id);
@@ -74,27 +72,27 @@ it('filters patients by search term for the therapist', function () {
     ]);
 
     $repo = app(IPatientRepository::class);
-    $profileId = (int) $therapist->id;
+    $therapistUserId = (int) $therapist->user_id;
 
-    expect($repo->listForTherapist($profileId, 'Aurelia'))
+    expect($repo->listForTherapist($therapistUserId, 'Aurelia'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($profileId, 'Aurelia')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, 'Aurelia')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($profileId, 'hawthorne'))
+    expect($repo->listForTherapist($therapistUserId, 'hawthorne'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($profileId, 'hawthorne')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, 'hawthorne')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($profileId, 'Aurelia Hawthorne'))
+    expect($repo->listForTherapist($therapistUserId, 'Aurelia Hawthorne'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($profileId, 'Aurelia Hawthorne')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, 'Aurelia Hawthorne')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($profileId, '71234567'))
+    expect($repo->listForTherapist($therapistUserId, '71234567'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($profileId, '71234567')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, '71234567')->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($profileId, 'aurelia.hawthorne@example.com'))
+    expect($repo->listForTherapist($therapistUserId, 'aurelia.hawthorne@example.com'))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($profileId, 'aurelia.hawthorne@example.com')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, 'aurelia.hawthorne@example.com')->first()->id)->toBe($match->id);
 
     $otherTherapist = makeTherapistProfile();
     $otherTherapistPatient = makePatient((int) $otherTherapist->user_id);
@@ -103,7 +101,7 @@ it('filters patients by search term for the therapist', function () {
         'last_name' => 'Hawthorne',
     ]);
 
-    expect($repo->listForTherapist($profileId, 'NoSuchThingZZZ'))
+    expect($repo->listForTherapist($therapistUserId, 'NoSuchThingZZZ'))
         ->toHaveCount(0);
 });
 
@@ -120,7 +118,7 @@ it('searchForTherapist returns patients matching name for this therapist', funct
     $other->user->update(['first_name' => 'Roland', 'last_name' => 'Smith']);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, 'aurelia');
+        ->searchForTherapist((int) $therapist->user_id, 'aurelia');
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($match->id);
@@ -137,7 +135,7 @@ it('searchForTherapist does not return patients belonging to another therapist',
     $foreign->user->update(['first_name' => 'Shared', 'last_name' => 'Name']);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $t1->id, 'shared');
+        ->searchForTherapist((int) $t1->user_id, 'shared');
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($mine->id);
@@ -149,12 +147,12 @@ it('searchForTherapist is case insensitive', function () {
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     $repo      = app(IPatientRepository::class);
-    $profileId = (int) $therapist->id;
+    $therapistUserId = (int) $therapist->user_id;
 
-    expect($repo->searchForTherapist($profileId, 'aurelia'))->toHaveCount(1)
-        ->and($repo->searchForTherapist($profileId, 'AURELIA'))->toHaveCount(1)
-        ->and($repo->searchForTherapist($profileId, 'AuReLiA'))->toHaveCount(1)
-        ->and($repo->searchForTherapist($profileId, 'hawthorne'))->toHaveCount(1);
+    expect($repo->searchForTherapist($therapistUserId, 'aurelia'))->toHaveCount(1)
+        ->and($repo->searchForTherapist($therapistUserId, 'AURELIA'))->toHaveCount(1)
+        ->and($repo->searchForTherapist($therapistUserId, 'AuReLiA'))->toHaveCount(1)
+        ->and($repo->searchForTherapist($therapistUserId, 'hawthorne'))->toHaveCount(1);
 });
 
 it('searchForTherapist returns an empty collection when no patient matches', function () {
@@ -163,7 +161,7 @@ it('searchForTherapist returns an empty collection when no patient matches', fun
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, 'zzznosuchname');
+        ->searchForTherapist((int) $therapist->user_id, 'zzznosuchname');
 
     expect($results)->toBeEmpty();
 });
@@ -177,7 +175,7 @@ it('searchForTherapist respects the limit parameter', function () {
     }
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, 'shared', 3);
+        ->searchForTherapist((int) $therapist->user_id, 'shared', 3);
 
     expect($results)->toHaveCount(3);
 });
@@ -191,7 +189,7 @@ it('searchForTherapist returns at most 10 results by default', function () {
     }
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, 'bulk');
+        ->searchForTherapist((int) $therapist->user_id, 'bulk');
 
     expect($results)->toHaveCount(10);
 });
@@ -206,7 +204,7 @@ it('searchForTherapist eager loads user first_name, last_name, and phone', funct
     ]);
 
     $result = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, 'aurelia')
+        ->searchForTherapist((int) $therapist->user_id, 'aurelia')
         ->first();
 
     expect($result->relationLoaded('user'))->toBeTrue()
@@ -235,7 +233,7 @@ it('searchForTherapist matches an exact stored phone number', function () {
     $noise->user->update(['phone' => '+1-555-9999']);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, '+1-555-0142');
+        ->searchForTherapist((int) $therapist->user_id, '+1-555-0142');
 
     $ids = $results->pluck('id')->all();
 
@@ -258,7 +256,7 @@ it('searchForTherapist matches a partial phone substring of digits', function ()
     // "0142" is the trailing slice of $match's phone; the repository must
     // strip non-digits from both sides before comparing.
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, '0142');
+        ->searchForTherapist((int) $therapist->user_id, '0142');
 
     $ids = $results->pluck('id')->all();
 
@@ -278,7 +276,7 @@ it('searchForTherapist ignores formatting punctuation in the phone term', functi
     // Caller types "(555) 0142" — the digits-only normalisation must still
     // find the patient even though the punctuation does not match.
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, '(555) 0142');
+        ->searchForTherapist((int) $therapist->user_id, '(555) 0142');
 
     expect($results->pluck('id')->all())->toContain($match->id);
 });
@@ -298,7 +296,7 @@ it('searchForTherapist routes a digits-only term through the phone branch (Round
     ]);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, '555');
+        ->searchForTherapist((int) $therapist->user_id, '555');
 
     expect($results->pluck('id')->all())->toContain($patient->id);
 });
@@ -324,7 +322,7 @@ it('searchForTherapist routes a term with letters through the SQL name branch (R
     ]);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, 'hassan');
+        ->searchForTherapist((int) $therapist->user_id, 'hassan');
 
     $ids = $results->pluck('id')->all();
 
@@ -346,7 +344,7 @@ it('searchForTherapist does not return another therapist patients via phone matc
     $other->user->update(['phone' => '+1-444-0142']);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $t1->id, '0142');
+        ->searchForTherapist((int) $t1->user_id, '0142');
 
     $ids = $results->pluck('id')->all();
 
@@ -369,7 +367,7 @@ it('searchForTherapist returns a single row per patient when the phone branch fi
     ]);
 
     $results = app(IPatientRepository::class)
-        ->searchForTherapist((int) $therapist->id, '2873');
+        ->searchForTherapist((int) $therapist->user_id, '2873');
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($patient->id);

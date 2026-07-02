@@ -7,7 +7,7 @@
     @php
         $injury = $this->injury;
         $patient = $this->patient;
-        $therapistUser = $patient->therapist?->user;
+        $therapistUser = $patient->therapist;
         $therapistName = trim(collect([$therapistUser?->first_name, $therapistUser?->last_name])->filter()->implode(' '));
         $therapistName = $therapistName !== '' ? \Illuminate\Support\Str::title($therapistName) : 'Therapist';
         $isActive = $injury->status === 'active';

@@ -42,13 +42,7 @@ function makePatient(?int $therapistUserId = null): Patient
     $attributes = ['user_id' => $user->id];
 
     if ($therapistUserId !== null) {
-        $profileId = (int) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
-            ->value('id');
-
-        if ($profileId !== 0) {
-            $attributes['therapist_id'] = $profileId;
-        }
+        $attributes['therapist_id'] = $therapistUserId;
     }
 
     $patient = Patient::factory()->create($attributes);

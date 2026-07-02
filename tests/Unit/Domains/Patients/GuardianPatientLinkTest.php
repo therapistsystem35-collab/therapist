@@ -93,7 +93,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
 
         Patient::factory()->create([
             'user_id' => $existingGuardian->id,
-            'therapist_id' => $therapistA->id,
+            'therapist_id' => $therapistA->user_id,
         ]);
 
         $child = app(IPatientService::class)->createForTherapist(
@@ -101,7 +101,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
                 'guardianPhone' => '+96178333333',
                 'guardianRelationship' => 'legal guardian',
             ])),
-            therapistId: (int) $therapistB->id,
+            therapistId: (int) $therapistB->user_id,
         );
 
         $link = GuardianPatient::query()->where('patient_id', $child->id)->sole();
@@ -124,7 +124,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
             ->firstOrFail();
 
@@ -160,7 +160,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
             ->firstOrFail();
 
@@ -188,7 +188,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
 
         Patient::factory()->create([
             'user_id' => $existingGuardian->id,
-            'therapist_id' => $therapistA->id,
+            'therapist_id' => $therapistA->user_id,
         ]);
 
         app(AdminCreatePatientAction::class)->execute(
@@ -198,7 +198,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapistB->id)
+            ->where('therapist_id', $therapistB->user_id)
             ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
             ->firstOrFail();
 
@@ -220,7 +220,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
         );
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapist->id)
+            ->where('therapist_id', $therapist->user_id)
             ->whereHas('user', fn ($q) => $q->where('first_name', 'Minor'))
             ->firstOrFail();
 

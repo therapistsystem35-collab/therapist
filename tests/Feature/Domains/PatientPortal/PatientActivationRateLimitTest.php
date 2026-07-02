@@ -26,7 +26,7 @@ function rateLimitPatientSetup(?string $phone = null): array
     $patientUser = User::factory()->patient()->create(['phone' => $patientPhone]);
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
     ]);
 
     return compact('patientUser', 'patient', 'therapistUser', 'profile', 'patientPhone');

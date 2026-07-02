@@ -9,7 +9,6 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Log;
@@ -56,15 +55,13 @@ class CreatePatientAction
     {
         $patient->loadMissing('user');
 
-        $therapistUserId = (int) TherapistProfile::query()
-            ->where('id', (int) $patient->therapist_id)
-            ->value('user_id');
-
         $fromUserId = $this->systemUserId();
 
         if ($fromUserId === null) {
             return;
         }
+
+        $therapistUserId = (int) $patient->therapist_id;
 
         $this->notificationService->notify(new PatientCreated(
             therapistUserId: $therapistUserId,

@@ -124,11 +124,11 @@ it('does not soft-delete user when another active patients row remains', functio
 
     Patient::factory()->create([
         'user_id' => $userId,
-        'therapist_id' => $therapist2->id,
+        'therapist_id' => $therapist2->user_id,
     ]);
 
     linkPatientToTherapist(
-        Patient::query()->where('user_id', $userId)->where('therapist_id', $therapist2->id)->first(),
+        Patient::query()->where('user_id', $userId)->where('therapist_id', $therapist2->user_id)->first(),
         (int) $therapist2->user_id,
     );
 
@@ -165,7 +165,7 @@ it('allows admin to unlink a specific patients row without removing other therap
 
     $patient2 = Patient::factory()->create([
         'user_id' => $userId,
-        'therapist_id' => $therapist2->id,
+        'therapist_id' => $therapist2->user_id,
     ]);
     linkPatientToTherapist($patient2, (int) $therapist2->user_id);
 
@@ -189,7 +189,7 @@ it('writes enriched patient.unlinked audit payload', function (): void {
 
     expect($log->old_values)->toMatchArray([
         'patient_id' => $patient->id,
-        'therapist_id' => (int) $therapist->id,
+        'therapist_id' => (int) $therapist->user_id,
         'user_id' => (int) $patient->user_id,
     ])->and($log->new_values)->toMatchArray([
         'outcome' => 'soft_deleted',

@@ -42,32 +42,32 @@ class Dashboard extends Page
      */
     public function getRecentPatientsProperty(): Collection
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return new Collection();
         }
 
         return app(IPatientRepository::class)
-            ->recentForTherapist($therapistProfileId, 5);
+            ->recentForTherapist($therapistUserId, 5);
     }
 
     /**
      * Active patient count for the "Active Patients" stat card.
      *
-     * Uses the raw `is_active` flag scoped to this therapist's profile —
+     * Uses the raw `is_active` flag scoped to this therapist's user id —
      * a single indexed scan, never a relationship traversal. Fast at any
      * patient volume.
      */
     public function getActivePatientCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
-        return app(IPatientRepository::class)->countActiveForTherapist($therapistProfileId);
+        return app(IPatientRepository::class)->countActiveForTherapist($therapistUserId);
     }
 
     /**

@@ -47,7 +47,7 @@ class PatientSeeder extends Seeder
         }
 
         $patient = Patient::firstOrCreate(
-            ['user_id' => $patientUser->id, 'therapist_id' => $therapistProfile->id],
+            ['user_id' => $patientUser->id, 'therapist_id' => $therapistProfile->user_id],
             [
                 'file_no'               => 'DEMO-P001',
                 'first_visit_date'      => now()->subMonths(2)->toDateString(),

@@ -87,16 +87,16 @@ class AdminPatientService implements IAdminPatientService
     public function setActiveStatus(int $patientId, bool $active): void
     {
         $patient = Patient::withoutGlobalScopes()->findOrFail($patientId);
-        $therapistProfileId = (int) $patient->therapist_id;
+        $therapistUserId = (int) $patient->therapist_id;
 
-        if ($therapistProfileId <= 0) {
-            throw new RuntimeException('Patient has no owning therapist profile.');
+        if ($therapistUserId <= 0) {
+            throw new RuntimeException('Patient has no owning therapist.');
         }
 
         if ($active) {
-            $this->patientService->reactivatePatient($patientId, $therapistProfileId);
+            $this->patientService->reactivatePatient($patientId, $therapistUserId);
         } else {
-            $this->patientService->deactivatePatient($patientId, $therapistProfileId);
+            $this->patientService->deactivatePatient($patientId, $therapistUserId);
         }
 
         $this->forgetAdminPatientListCaches();

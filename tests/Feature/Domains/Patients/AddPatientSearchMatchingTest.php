@@ -229,7 +229,7 @@ describe('physio add patient search — accounts with patients rows', function (
         ]);
         Patient::factory()->create([
             'user_id' => $existing->id,
-            'therapist_id' => $therapistAProfile->id,
+            'therapist_id' => $therapistAProfile->user_id,
         ]);
 
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);

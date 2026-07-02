@@ -216,7 +216,7 @@ it('finds a system user by name alone when phone is left blank', function (): vo
     ]);
     Patient::factory()->create([
         'user_id' => $existing->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $this->actingAs($therapistBUser);
@@ -256,7 +256,7 @@ it('disambiguates two same-name patients via DOB when phone is blank', function 
     ]);
     Patient::factory()->create([
         'user_id' => $younger->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $older = User::factory()->patient()->create([
@@ -267,7 +267,7 @@ it('disambiguates two same-name patients via DOB when phone is blank', function 
     ]);
     Patient::factory()->create([
         'user_id' => $older->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $this->actingAs($therapistBUser);
@@ -331,7 +331,7 @@ it('matches the stored phone when the therapist types a different formatting', f
     ]);
     Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $this->actingAs($therapistBUser);
@@ -387,7 +387,7 @@ it('exposes the matched user date of birth on the result card payload', function
     ]);
     Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $otherTherapistProfile->id,
+        'therapist_id' => $otherTherapistProfile->user_id,
     ]);
 
     $this->actingAs($therapistUser);
@@ -423,7 +423,7 @@ it('returns a result card with already_mine=false when the matched user belongs 
 
     Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $this->actingAs($therapistBUser);
@@ -455,7 +455,7 @@ it('returns a result card with already_mine=true when the matched user is alread
     ]);
     Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $therapistProfile->id,
+        'therapist_id' => $therapistProfile->user_id,
     ]);
 
     $this->actingAs($therapistUser);
@@ -491,7 +491,7 @@ it('still matches by name + DOB even when the supplied phone matches nothing', f
     ]);
     Patient::factory()->create([
         'user_id' => $existing->id,
-        'therapist_id' => $otherTherapistProfile->id,
+        'therapist_id' => $otherTherapistProfile->user_id,
     ]);
 
     $this->actingAs($therapistUser);
@@ -535,7 +535,7 @@ it('links an existing system user to this therapist via addExistingPatient', fun
 
     Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $this->actingAs($therapistBUser);
@@ -556,7 +556,7 @@ it('links an existing system user to this therapist via addExistingPatient', fun
     expect(
         Patient::query()
             ->where('user_id', $sharedUser->id)
-            ->where('therapist_id', $therapistBProfile->id)
+            ->where('therapist_id', $therapistBProfile->user_id)
             ->exists()
     )->toBeTrue();
 
@@ -613,7 +613,7 @@ it('returns multiple result cards when several patients share the searched name'
         ] + $row);
         Patient::factory()->create([
             'user_id' => $u->id,
-            'therapist_id' => $therapistAProfile->id,
+            'therapist_id' => $therapistAProfile->user_id,
         ]);
 
         return $u;
@@ -664,7 +664,7 @@ it('sorts results so the exact phone match scores higher and appears first', fun
     ]);
     Patient::factory()->create([
         'user_id' => $exact->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     // Partial match: stored contains the searched substring but is
@@ -676,7 +676,7 @@ it('sorts results so the exact phone match scores higher and appears first', fun
     ]);
     Patient::factory()->create([
         'user_id' => $partial->id,
-        'therapist_id' => $therapistAProfile->id,
+        'therapist_id' => $therapistAProfile->user_id,
     ]);
 
     $this->actingAs($therapistBUser);
@@ -715,7 +715,7 @@ it('switches to the toomany state when more than 20 candidates match', function 
         ]);
         Patient::factory()->create([
             'user_id' => $u->id,
-            'therapist_id' => $therapistAProfile->id,
+            'therapist_id' => $therapistAProfile->user_id,
         ]);
     }
 
@@ -751,7 +751,7 @@ it('caps the result list at exactly 20 entries when the candidate count is right
         ]);
         Patient::factory()->create([
             'user_id' => $u->id,
-            'therapist_id' => $therapistAProfile->id,
+            'therapist_id' => $therapistAProfile->user_id,
         ]);
     }
 
@@ -1014,7 +1014,7 @@ it('paginates by advancing $cursor in component state instead of navigating to a
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->id]);
+    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->user_id]);
 
     $this->actingAs($user);
 
@@ -1078,7 +1078,7 @@ it('clears the cursor and resets currentPage when the search or status filter ch
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->id]);
+    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->user_id]);
 
     $this->actingAs($user);
 
@@ -1113,19 +1113,19 @@ it('exposes a totalCount that respects the same filters as the row query', funct
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     $activePatients = Patient::factory()->count(7)->create([
-        'therapist_id' => $therapistProfile->id,
+        'therapist_id' => $therapistProfile->user_id,
     ]);
     foreach ($activePatients as $patient) {
         Injury::factory()->forPatient($patient)->create(['status' => 'active']);
     }
 
     Patient::factory()->count(3)->create([
-        'therapist_id' => $therapistProfile->id,
+        'therapist_id' => $therapistProfile->user_id,
     ]);
 
     $otherTherapistUser = User::factory()->therapist()->create();
     $otherTherapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $otherTherapistUser->id]);
-    Patient::factory()->count(4)->create(['therapist_id' => $otherTherapistProfile->id]);
+    Patient::factory()->count(4)->create(['therapist_id' => $otherTherapistProfile->user_id]);
 
     $this->actingAs($user);
 
@@ -1154,7 +1154,7 @@ it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with cu
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->id]);
+    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->user_id]);
 
     $this->actingAs($user);
 
@@ -1223,7 +1223,7 @@ describe('add patient modal — guardian capture', function (): void {
             ->assertDispatched('close-add-patient-modal');
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapistProfile->id)
+            ->where('therapist_id', $therapistProfile->user_id)
             ->whereHas('user', fn ($query) => $query
                 ->where('first_name', 'Minor')
                 ->where('last_name', 'Child'))

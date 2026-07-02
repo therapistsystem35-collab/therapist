@@ -75,7 +75,7 @@ class AdminPatientsExport
 
                 $therapists = $user->patients
                     ->map(function ($patient): string {
-                        $therapistUser = $patient->therapist?->user;
+                        $therapistUser = $patient->therapist;
 
                         return trim(($therapistUser?->first_name ?? '').' '.($therapistUser?->last_name ?? ''));
                     })
@@ -84,7 +84,7 @@ class AdminPatientsExport
                     ->implode(', ');
 
                 $disciplines = $user->patients
-                    ->map(fn ($patient) => $patient->therapist?->type?->value ?? '')
+                    ->map(fn ($patient) => $patient->therapist?->therapistProfile?->type?->value ?? '')
                     ->filter()
                     ->unique()
                     ->implode(', ');

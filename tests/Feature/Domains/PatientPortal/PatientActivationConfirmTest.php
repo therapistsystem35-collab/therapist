@@ -39,7 +39,7 @@ function makeB2Patient(?string $phone = null): array
     $patientUser = User::factory()->patient()->create(['phone' => $patientPhone]);
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
     ]);
 
     return compact('patientUser', 'patient', 'therapistUser', 'profile', 'patientPhone');
@@ -196,7 +196,7 @@ describe('B2 — profile activation section context', function (): void {
         $guardianUser = User::factory()->patient()->create(['phone' => '+96174444444']);
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
         GuardianPatient::factory()->create([
             'guardian_user_id' => $guardianUser->id,

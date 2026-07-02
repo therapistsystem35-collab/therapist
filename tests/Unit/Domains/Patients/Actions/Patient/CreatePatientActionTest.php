@@ -63,7 +63,7 @@ it('links the patient to the therapist via patients.therapist_id', function () {
 
     $patient = app(CreatePatientAction::class)->execute($data);
 
-    expect((int) $patient->therapist_id)->toBe((int) $therapist->id);
+    expect((int) $patient->therapist_id)->toBe((int) $therapist->user_id);
 });
 
 it('returns a Patient model instance', function () {

@@ -220,9 +220,9 @@ class PatientsList extends Page
      */
     public function getPatientsProperty(): CursorPaginator
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return new CursorPaginator(collect(), self::PER_PAGE);
         }
 
@@ -231,7 +231,7 @@ class PatientsList extends Page
             : null;
 
         return app(IPatientRepository::class)->listForTherapist(
-            therapistProfileId: $therapistProfileId,
+            therapistUserId: $therapistUserId,
             search: $this->effectiveSearchTerm(),
             status: $this->statusFilter,
             perPage: self::PER_PAGE,
@@ -250,14 +250,14 @@ class PatientsList extends Page
      */
     public function getTotalCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
         return app(IPatientRepository::class)->countForTherapist(
-            therapistProfileId: $therapistProfileId,
+            therapistUserId: $therapistUserId,
             search: $this->effectiveSearchTerm(),
             status: $this->statusFilter,
         );
@@ -281,24 +281,24 @@ class PatientsList extends Page
      */
     public function getActiveCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
-        return app(IPatientRepository::class)->countActiveForTherapist($therapistProfileId);
+        return app(IPatientRepository::class)->countActiveForTherapist($therapistUserId);
     }
 
     public function getInactiveCountProperty(): int
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return 0;
         }
 
-        return app(IPatientRepository::class)->countInactiveForTherapist($therapistProfileId);
+        return app(IPatientRepository::class)->countInactiveForTherapist($therapistUserId);
     }
 
     /**
@@ -602,7 +602,7 @@ class PatientsList extends Page
                 'dob' => $this->addForm_dob,
                 'email' => $this->addForm_email,
             ],
-            therapistProfileId: (int) (auth()->user()?->therapistProfile?->id ?? 0),
+            therapistUserId: (int) (auth()->id() ?? 0),
         );
 
         $this->searchState = $result['state'];
@@ -632,7 +632,7 @@ class PatientsList extends Page
         $this->authorize('create', Patient::class);
 
         $userId = EncryptedId::decode($encryptedUserId);
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
         // Identity fields are ignored by the service on the linking
         // path (PatientService::createForTherapist looks them up from
@@ -653,7 +653,7 @@ class PatientsList extends Page
 
         $patient = app(CreatePatientAction::class)->execute(
             $data,
-            $therapistProfileId > 0 ? $therapistProfileId : null,
+            $therapistUserId > 0 ? $therapistUserId : null,
             $userId,
         );
 
@@ -708,12 +708,12 @@ class PatientsList extends Page
             $this->addPatientCreationValidationMessages(),
         );
 
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
         try {
             $patient = app(CreatePatientAction::class)->execute(
                 $this->buildCreatePatientData((int) auth()->id()),
-                $therapistProfileId > 0 ? $therapistProfileId : null,
+                $therapistUserId > 0 ? $therapistUserId : null,
                 null,
             );
         } catch (PatientContactRequiredException) {
@@ -781,12 +781,12 @@ class PatientsList extends Page
             $this->addPatientCreationValidationMessages(),
         );
 
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) (auth()->id() ?? 0);
 
         try {
             $patient = app(CreatePatientAction::class)->execute(
                 $this->buildCreatePatientData((int) auth()->id()),
-                $therapistProfileId > 0 ? $therapistProfileId : null,
+                $therapistUserId > 0 ? $therapistUserId : null,
                 null,
             );
         } catch (PatientContactRequiredException) {
@@ -854,15 +854,15 @@ class PatientsList extends Page
         }
 
         if ($forDirectCreate) {
-            $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+            $therapistUserId = (int) (auth()->id() ?? 0);
 
-            if ($therapistProfileId <= 0) {
+            if ($therapistUserId <= 0) {
                 return false;
             }
 
             $alreadyMine = Patient::query()
                 ->where('user_id', (int) $existingUser->id)
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->exists();
 
             if (! $alreadyMine) {

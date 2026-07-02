@@ -56,7 +56,7 @@ function makePatientForPortal(?string $phone = null): array
 
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
     ]);
 
     return [
@@ -259,7 +259,7 @@ describe('NotificationDispatcher', function (): void {
         ['profile' => $profile] = makeTherapistForPortalTests();
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([
@@ -285,7 +285,7 @@ describe('NotificationDispatcher', function (): void {
         ['profile' => $profile] = makeTherapistForPortalTests();
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([
@@ -319,12 +319,12 @@ describe('NotificationDispatcher', function (): void {
 
         Patient::factory()->create([
             'user_id' => $guardianUser->id,
-            'therapist_id' => $ownProfile->id,
+            'therapist_id' => $ownProfile->user_id,
         ]);
 
         $childPatient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $childProfile->id,
+            'therapist_id' => $childProfile->user_id,
         ]);
 
         GuardianPatient::factory()->create([
@@ -590,13 +590,13 @@ describe('Patient first login — account_claimed_at stamp', function (): void {
 
         $firstPatient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $p1->id,
+            'therapist_id' => $p1->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
         $secondPatient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $p2->id,
+            'therapist_id' => $p2->user_id,
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 

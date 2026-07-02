@@ -50,7 +50,7 @@ function linkedTherapistPatient(array $userOverrides = []): array
     $user = User::factory()->patient()->create($userOverrides);
     $patient = Patient::factory()->create([
         'user_id' => $user->id,
-        'therapist_id' => $therapistProfile->id,
+        'therapist_id' => $therapistProfile->user_id,
     ]);
 
     return compact('therapist', 'therapistProfile', 'user', 'patient');
@@ -77,7 +77,9 @@ it('allows a patient to edit their own identity', function (): void {
 it('allows a guardian to edit their ward identity', function (): void {
     $childUser = User::factory()->patient()->create(['first_name' => 'Child']);
     $guardian = User::factory()->patient()->create();
-    $patient = Patient::factory()->create(['user_id' => $childUser->id]);
+    $patient = Patient::factory()->create([
+        'user_id' => $childUser->id,
+    ]);
 
     GuardianPatient::factory()->create([
         'guardian_user_id' => $guardian->id,
@@ -169,7 +171,9 @@ it('blocks an unlinked therapist regardless of blank or claimed state', function
         'account_claimed_at' => null,
     ]);
 
-    Patient::factory()->create(['user_id' => $user->id]);
+    Patient::factory()->create([
+        'user_id' => $user->id,
+    ]);
 
     expect(fn () => runSharedIdentityUpdate(
         (int) $user->id,

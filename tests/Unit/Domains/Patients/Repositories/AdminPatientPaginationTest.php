@@ -60,9 +60,9 @@ it('caches the unfiltered admin patient count', function (): void {
 
 it('returns a CursorPaginator for therapist patient list', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    Patient::factory()->count(30)->create(['therapist_id' => $therapist->id]);
+    Patient::factory()->count(30)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->id);
+    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result)->toBeInstanceOf(CursorPaginator::class)
         ->and($result->count())->toBe(20);
@@ -70,9 +70,9 @@ it('returns a CursorPaginator for therapist patient list', function (): void {
 
 it('does not overwrite patients.id with users.id on joined query', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
+    $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->id);
+    $result = app(IPatientRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result->first()->id)->toBe($patient->id);
 });

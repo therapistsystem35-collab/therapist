@@ -61,7 +61,7 @@ class Reports extends Page
             ->pluck('patient_id');
 
         return Patient::query()
-            ->with(['user', 'therapist.user'])
+            ->with(['user', 'therapist.therapistProfile'])
             ->where(function ($q) use ($userId, $guardianPatientIds): void {
                 $q->where('user_id', $userId)
                     ->orWhereIn('id', $guardianPatientIds);
@@ -99,11 +99,11 @@ class Reports extends Page
         }
 
         $pairs = $visible
-            ->filter(fn (Patient $patient): bool => $patient->therapist?->user !== null)
+            ->filter(fn (Patient $patient): bool => $patient->therapist !== null)
             ->map(fn (Patient $patient): array => [
                 'patient_id'        => (int) $patient->id,
                 'user_id'           => (int) $patient->user_id,
-                'therapist_user_id' => (int) $patient->therapist->user->id,
+                'therapist_user_id' => (int) $patient->therapist->id,
             ])
             ->values();
 
@@ -230,7 +230,7 @@ class Reports extends Page
             ->get()
             ->map(function (Notification $notice) use ($visible): ?array {
                 $patient = $visible->first(
-                    fn (Patient $row): bool => (int) $row->therapist?->user?->id === (int) $notice->from_user_id,
+                    fn (Patient $row): bool => (int) $row->therapist?->id === (int) $notice->from_user_id,
                 );
 
                 if ($patient === null || $patient->care_team_notice_dismissed_at !== null) {

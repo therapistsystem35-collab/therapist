@@ -64,11 +64,11 @@ it('computed is_active ignores the patients.is_active column', function (): void
 it('deactivates a patient column flag for admin use', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $patient = Patient::factory()->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'is_active' => true,
     ]);
 
-    app(IPatientService::class)->deactivatePatient($patient->id, $therapist->id);
+    app(IPatientService::class)->deactivatePatient($patient->id, $therapist->user_id);
 
     $raw = \Illuminate\Support\Facades\DB::table('patients')
         ->where('id', $patient->id)
@@ -80,10 +80,10 @@ it('deactivates a patient column flag for admin use', function (): void {
 it('reactivates a patient column flag for admin use', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $patient = Patient::factory()->inactive()->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
-    app(IPatientService::class)->reactivatePatient($patient->id, $therapist->id);
+    app(IPatientService::class)->reactivatePatient($patient->id, $therapist->user_id);
 
     $raw = \Illuminate\Support\Facades\DB::table('patients')
         ->where('id', $patient->id)
@@ -95,7 +95,7 @@ it('reactivates a patient column flag for admin use', function (): void {
 it('deactivate action aborts 403 if patient belongs to another therapist', function (): void {
     $therapistA = TherapistProfile::factory()->create();
     $therapistB = TherapistProfile::factory()->create();
-    $patient = Patient::factory()->create(['therapist_id' => $therapistA->id]);
+    $patient = Patient::factory()->create(['therapist_id' => $therapistA->user_id]);
 
     expect(fn () => app(IPatientService::class)->deactivatePatient($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
@@ -110,7 +110,7 @@ it('deactivate action aborts 403 if patient belongs to another therapist', funct
 it('reactivate action aborts 403 if patient belongs to another therapist', function (): void {
     $therapistA = TherapistProfile::factory()->create();
     $therapistB = TherapistProfile::factory()->create();
-    $patient = Patient::factory()->inactive()->create(['therapist_id' => $therapistA->id]);
+    $patient = Patient::factory()->inactive()->create(['therapist_id' => $therapistA->user_id]);
 
     expect(fn () => app(IPatientService::class)->reactivatePatient($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
@@ -129,7 +129,7 @@ it('countActiveForTherapist returns only patients with open cases for that thera
     $otherTherapist = TherapistProfile::factory()->create();
 
     $activePatients = Patient::factory()->count(3)->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
     foreach ($activePatients as $patient) {
         Injury::factory()->forPatient($patient)->create([
@@ -138,11 +138,11 @@ it('countActiveForTherapist returns only patients with open cases for that thera
     }
 
     Patient::factory()->count(2)->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $otherActive = Patient::factory()->count(4)->create([
-        'therapist_id' => $otherTherapist->id,
+        'therapist_id' => $otherTherapist->user_id,
     ]);
     foreach ($otherActive as $patient) {
         Injury::factory()->forPatient($patient)->create([
@@ -150,7 +150,7 @@ it('countActiveForTherapist returns only patients with open cases for that thera
         ]);
     }
 
-    $count = app(IPatientRepository::class)->countActiveForTherapist($therapist->id);
+    $count = app(IPatientRepository::class)->countActiveForTherapist($therapist->user_id);
 
     expect($count)->toBe(3);
 });

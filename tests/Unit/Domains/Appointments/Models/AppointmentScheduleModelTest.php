@@ -38,7 +38,7 @@ it('persists explicit scheduled status and rehydrates as the enum case', functio
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
         'user_id'      => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
@@ -64,7 +64,7 @@ it('casts status to AppointmentStatus enum', function () {
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
         'user_id'      => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
@@ -87,7 +87,7 @@ it('casts type to AppointmentType enum', function () {
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
         'user_id'      => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
@@ -110,7 +110,7 @@ it('casts date to Carbon instance', function () {
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
         'user_id'      => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
@@ -132,7 +132,7 @@ it('casts duration to integer', function () {
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
         'user_id'      => $patientUser->id,
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
@@ -229,8 +229,8 @@ it('multiple patients can have appointments at the same time slot', function () 
 
     $pu1 = User::factory()->create();
     $pu2 = User::factory()->create();
-    $p1 = Patient::factory()->create(['user_id' => $pu1->id, 'therapist_id' => $therapist->id]);
-    $p2 = Patient::factory()->create(['user_id' => $pu2->id, 'therapist_id' => $therapist->id]);
+    $p1 = Patient::factory()->create(['user_id' => $pu1->id, 'therapist_id' => $therapist->user_id]);
+    $p2 = Patient::factory()->create(['user_id' => $pu2->id, 'therapist_id' => $therapist->user_id]);
 
     // Both patients at 10:00 — this must NOT throw a unique constraint error
     AppointmentSchedule::create([

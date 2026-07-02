@@ -169,7 +169,7 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $child->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([

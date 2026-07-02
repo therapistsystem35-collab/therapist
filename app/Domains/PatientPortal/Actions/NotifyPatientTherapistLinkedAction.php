@@ -5,17 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Actions;
 
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 
 class NotifyPatientTherapistLinkedAction
 {
-    public function execute(int $patientUserId, int $therapistProfileId): void
+    public function execute(int $patientUserId, int $therapistUserId): void
     {
-        $therapistProfile = TherapistProfile::query()
-            ->with('user')
-            ->find($therapistProfileId);
-
-        $therapistUser = $therapistProfile?->user;
+        $therapistUser = User::query()->find($therapistUserId);
 
         if ($therapistUser === null) {
             return;

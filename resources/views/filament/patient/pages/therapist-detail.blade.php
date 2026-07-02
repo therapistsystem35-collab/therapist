@@ -6,10 +6,10 @@
 
     @php
         $relationship = $this->patient;
-        $therapistUser = $relationship->therapist?->user;
+        $therapistUser = $relationship->therapist;
         $therapistName = trim(collect([$therapistUser?->first_name, $therapistUser?->last_name])->filter()->implode(' '));
         $therapistName = $therapistName !== '' ? \Illuminate\Support\Str::title($therapistName) : 'Your therapist';
-        $therapistType = $relationship->therapist?->type?->value;
+        $therapistType = $relationship->therapist?->therapistProfile?->type?->value;
         $initials = strtoupper(substr($therapistUser?->first_name ?? '?', 0, 1)) . strtoupper(substr($therapistUser?->last_name ?? '', 0, 1));
         $isCaseActive = $relationship->injuries->where('status', 'active')->isNotEmpty();
         $injuries = $relationship->injuries;

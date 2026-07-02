@@ -1051,7 +1051,7 @@ class TherapistDetails extends Page
             $this->paymentStatus = $this->subscriptionStatus;
 
             $this->totalPatients = Patient::query()
-                ->where('therapist_id', (int) $profile->id)
+                ->where('therapist_id', (int) $profile->user_id)
                 ->count();
             $this->maxPatients = $profile->max_patients !== null
                 ? (int) $profile->max_patients

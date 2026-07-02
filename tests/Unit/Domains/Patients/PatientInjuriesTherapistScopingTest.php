@@ -17,12 +17,12 @@ it('does not treat another therapist open case as active for this patient row', 
 
     $patientForA = Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistA->id,
+        'therapist_id' => $therapistA->user_id,
     ]);
 
     Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistB->id,
+        'therapist_id' => $therapistB->user_id,
     ]);
 
     Injury::factory()->create([
@@ -35,7 +35,7 @@ it('does not treat another therapist open case as active for this patient row', 
 
     $patientForB = Patient::query()
         ->where('user_id', $sharedUser->id)
-        ->where('therapist_id', $therapistB->id)
+        ->where('therapist_id', $therapistB->user_id)
         ->firstOrFail();
 
     expect($patientForB->is_active)->toBeFalse()
@@ -52,12 +52,12 @@ it('countActiveForTherapist ignores open cases owned by another therapist for th
 
     Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistA->id,
+        'therapist_id' => $therapistA->user_id,
     ]);
 
     Patient::factory()->create([
         'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistB->id,
+        'therapist_id' => $therapistB->user_id,
     ]);
 
     Injury::factory()->create([
@@ -66,6 +66,6 @@ it('countActiveForTherapist ignores open cases owned by another therapist for th
         'status' => 'active',
     ]);
 
-    expect(app(IPatientRepository::class)->countActiveForTherapist($therapistA->id))->toBe(1)
-        ->and(app(IPatientRepository::class)->countActiveForTherapist($therapistB->id))->toBe(0);
+    expect(app(IPatientRepository::class)->countActiveForTherapist($therapistA->user_id))->toBe(1)
+        ->and(app(IPatientRepository::class)->countActiveForTherapist($therapistB->user_id))->toBe(0);
 });

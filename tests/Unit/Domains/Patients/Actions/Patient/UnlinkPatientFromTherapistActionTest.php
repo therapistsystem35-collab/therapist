@@ -80,7 +80,7 @@ it('keeps patients.therapist_id intact on the soft-deleted row after unlink', fu
     // The row is soft-deleted; withTrashed is required to read it.
     $row = Patient::withTrashed()->find($patient->id);
     expect($row)->not->toBeNull()
-        ->and((int) $row->therapist_id)->toBe((int) $therapist->id)
+        ->and((int) $row->therapist_id)->toBe((int) $therapist->user_id)
         ->and($row->deleted_at)->not->toBeNull();
 });
 
@@ -92,7 +92,7 @@ it('does not return patients belonging to another therapist', function (): void 
     $patientB = makePatient((int) $therapistB->user_id);
 
     $ownedByA = Patient::query()
-        ->where('therapist_id', (int) $therapistA->id)
+        ->where('therapist_id', (int) $therapistA->user_id)
         ->pluck('id')
         ->all();
 

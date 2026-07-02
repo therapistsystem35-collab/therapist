@@ -386,7 +386,7 @@ class PatientCaseDetail extends Page
         // Ownership check
         abort_unless(
             \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
-                ->where('therapist_id', auth()->user()->therapistProfile->id)
+                ->where('therapist_id', auth()->id())
                 ->exists(),
             403
         );
@@ -540,7 +540,7 @@ class PatientCaseDetail extends Page
         $patient = $document->injury?->patient;
         abort_unless(
             $patient !== null
-                && (int) $patient->therapist_id === (int) auth()->user()?->therapistProfile?->id,
+                && (int) $patient->therapist_id === (int) auth()->id(),
             403,
         );
 
@@ -609,7 +609,7 @@ class PatientCaseDetail extends Page
 
         app(DeleteInjuryDocumentAction::class)->execute(
             documentId: (int) $this->deletingDocumentId,
-            therapistProfileId: (int) $patient->therapist_id,
+            therapistProfileId: (int) (auth()->user()?->therapistProfile?->id ?? 0),
         );
 
         $this->deletingDocumentId = null;

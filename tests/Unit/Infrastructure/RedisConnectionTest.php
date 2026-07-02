@@ -66,28 +66,28 @@ it('cache stores and retrieves values via redis', function (): void {
 
 it('patient count is cached after first call', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    $cacheKey = PatientRepository::activePatientCountKey((int) $therapist->id);
+    $cacheKey = PatientRepository::activePatientCountKey((int) $therapist->user_id);
 
     Cache::forget($cacheKey);
 
     $count1 = app(IPatientRepository::class)
-        ->countActiveForTherapist((int) $therapist->id);
+        ->countActiveForTherapist((int) $therapist->user_id);
 
     expect(Cache::has($cacheKey))->toBeTrue();
 
     $count2 = app(IPatientRepository::class)
-        ->countActiveForTherapist((int) $therapist->id);
+        ->countActiveForTherapist((int) $therapist->user_id);
 
     expect($count1)->toBe($count2);
 });
 
 it('patient count cache is invalidated when patient is created', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    $cacheKey = PatientRepository::activePatientCountKey((int) $therapist->id);
+    $cacheKey = PatientRepository::activePatientCountKey((int) $therapist->user_id);
 
     // Prime the cache.
     app(IPatientRepository::class)
-        ->countActiveForTherapist((int) $therapist->id);
+        ->countActiveForTherapist((int) $therapist->user_id);
 
     expect(Cache::has($cacheKey))->toBeTrue();
 
@@ -97,7 +97,7 @@ it('patient count cache is invalidated when patient is created', function (): vo
     // wired up, not re-running the whole service path here.
     $user = User::factory()->create();
     Patient::factory()->create([
-        'therapist_id' => $therapist->id,
+        'therapist_id' => $therapist->user_id,
         'user_id' => $user->id,
         'is_active' => true,
     ]);

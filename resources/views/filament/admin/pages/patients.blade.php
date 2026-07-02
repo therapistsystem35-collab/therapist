@@ -360,7 +360,7 @@
                             $fileNo = $firstPatient?->file_no ?? '—';
                             $firstRecord = $user->patients->first();
                             $therapist = $firstRecord?->therapist;
-                            $therapistUser = $therapist?->user;
+                            $therapistUser = $therapist;
                             $therapistName = trim(($therapistUser?->first_name ?? '').' '.($therapistUser?->last_name ?? ''));
                         @endphp
                         <div class="patient-card">
@@ -380,7 +380,7 @@
                                 @if ($therapistName !== '')
                                     <span>{{ $therapistUser?->first_name }} {{ $therapistUser?->last_name }}</span>
                                     <span>
-                                        {{ $therapist?->type?->value ?? '—' }}
+                                        {{ $therapist?->therapistProfile?->type?->value ?? '—' }}
                                         @if ($user->patients->count() > 1)
                                             <span class="patients-page__more-therapists">+{{ $user->patients->count() - 1 }} more</span>
                                         @endif

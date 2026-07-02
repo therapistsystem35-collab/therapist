@@ -633,9 +633,17 @@ class Patients extends Page
                 return false;
             }
 
+            $therapistUserId = (int) TherapistProfile::query()
+                ->whereKey($this->addTherapistProfileId)
+                ->value('user_id');
+
+            if ($therapistUserId <= 0) {
+                return false;
+            }
+
             $alreadyLinked = Patient::withoutGlobalScopes()
                 ->where('user_id', (int) $existingUser->id)
-                ->where('therapist_id', $this->addTherapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->exists();
 
             if (! $alreadyLinked) {

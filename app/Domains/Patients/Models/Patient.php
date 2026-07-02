@@ -7,7 +7,6 @@ namespace App\Domains\Patients\Models;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 
 class Patient extends Model
 {
@@ -84,7 +82,7 @@ class Patient extends Model
 
     public function therapist(): BelongsTo
     {
-        return $this->belongsTo(TherapistProfile::class, 'therapist_id');
+        return $this->belongsTo(User::class, 'therapist_id');
     }
 
     public function appointments(): HasMany
@@ -122,19 +120,10 @@ class Patient extends Model
         $relation = $this->hasMany(Injury::class, 'user_id', 'user_id');
 
         if ($this->exists && $this->therapist_id !== null) {
-            $therapistUserId = (int) TherapistProfile::query()
-                ->where('id', $this->therapist_id)
-                ->value('user_id');
-
-            if ($therapistUserId > 0) {
-                return $relation->where('injuries.therapist_id', $therapistUserId);
-            }
+            return $relation->where('injuries.therapist_id', $this->therapist_id);
         }
 
-        return $relation->whereColumn(
-            'injuries.therapist_id',
-            DB::raw('(SELECT user_id FROM therapist_profiles WHERE therapist_profiles.id = patients.therapist_id LIMIT 1)'),
-        );
+        return $relation->whereColumn('injuries.therapist_id', 'patients.therapist_id');
     }
 
     public function fullName(): string

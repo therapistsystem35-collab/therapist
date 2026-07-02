@@ -323,7 +323,7 @@ class PatientDetail extends Page
             : '';
         $dob = $user?->date_of_birth;
         $createdAt = $statusPatient?->created_at;
-        $createdByUser = $firstPatient?->therapist?->user;
+        $createdByUser = $firstPatient?->therapist;
         $createdByName = $createdByUser !== null
             ? trim(($createdByUser->first_name ?? '').' '.($createdByUser->last_name ?? ''))
             : '';

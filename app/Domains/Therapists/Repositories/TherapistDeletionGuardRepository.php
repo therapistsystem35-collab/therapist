@@ -19,7 +19,7 @@ class TherapistDeletionGuardRepository implements ITherapistDeletionGuardReposit
             ->value('id');
 
         if ($therapistProfileId !== 0
-            && DB::table('patients')->where('therapist_id', $therapistProfileId)->exists()) {
+            && DB::table('patients')->where('therapist_id', $therapistUserId)->exists()) {
             $reasons[] = 'This therapist has linked patient relationships.';
         }
 

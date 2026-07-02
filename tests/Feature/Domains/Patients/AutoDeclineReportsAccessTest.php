@@ -27,7 +27,7 @@ function makePendingPatient(?string $pendingSince = null): array
     $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         'pending_since' => $pendingSince ?? now()->subDays(8),
     ]);
@@ -107,7 +107,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: null,
         );
 
-        $firstPatient = app(IPatientService::class)->createForTherapist($dto1, (int) $p1->id, (int) $patientUser->id);
+        $firstPatient = app(IPatientService::class)->createForTherapist($dto1, (int) $p1->user_id, (int) $patientUser->id);
 
         expect($firstPatient->pending_since)->toBeNull();
 
@@ -123,7 +123,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: null,
         );
 
-        $secondPatient = app(IPatientService::class)->createForTherapist($dto2, (int) $p2->id, (int) $patientUser->id);
+        $secondPatient = app(IPatientService::class)->createForTherapist($dto2, (int) $p2->user_id, (int) $patientUser->id);
 
         $secondPatient->refresh();
         expect($secondPatient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -144,7 +144,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: '+96170000001',
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $p1->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $p1->user_id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);

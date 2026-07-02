@@ -70,9 +70,9 @@ class AdminPatientRepository implements IAdminPatientRepository
         return User::query()
             ->with([
                 'patients' => fn ($q) => $q->withoutGlobalScopes(),
-                'patients.therapist.user',
-                'patients.therapist.user.subscriptions' => fn ($q) => $q->orderByDesc('id'),
-                'patients.therapist.user.subscriptions.plan',
+                'patients.therapist',
+                'patients.therapist.subscriptions' => fn ($q) => $q->orderByDesc('id'),
+                'patients.therapist.subscriptions.plan',
             ])
             ->whereHas(
                 'patients',
@@ -94,7 +94,7 @@ class AdminPatientRepository implements IAdminPatientRepository
             ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
             ->with([
                 'patients' => fn ($q) => $q->withoutGlobalScopes()
-                    ->with(['therapist.user']),
+                    ->with(['therapist.therapistProfile']),
             ]);
 
         if (! blank($filters->search)) {
@@ -114,7 +114,7 @@ class AdminPatientRepository implements IAdminPatientRepository
 
             $query->whereHas('patients', function (Builder $pq) use ($term): void {
                 $pq->withoutGlobalScopes()
-                    ->whereHas('therapist.user', function (Builder $tq) use ($term): void {
+                    ->whereHas('therapist', function (Builder $tq) use ($term): void {
                         $tq->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
                             ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
                             ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])

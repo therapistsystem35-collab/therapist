@@ -24,7 +24,7 @@ function caseReportPatient(TherapistProfile $profile, array $overrides = []): ar
     $patientUser = User::factory()->patient()->create(['is_active' => true]);
     $patient = Patient::factory()->create(array_merge([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ], $overrides));
 
@@ -95,7 +95,7 @@ it('rejects download for pending or declined relationships', function (): void {
     $pendingUser = User::factory()->patient()->create(['is_active' => true]);
     $pendingPatient = Patient::factory()->create([
         'user_id' => $pendingUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Pending->value,
     ]);
     $pendingCase = Injury::factory()->forPatient($pendingPatient)->closed()->create([
@@ -105,7 +105,7 @@ it('rejects download for pending or declined relationships', function (): void {
     $declinedUser = User::factory()->patient()->create(['is_active' => true]);
     $declinedPatient = Patient::factory()->create([
         'user_id' => $declinedUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Declined->value,
     ]);
     $declinedCase = Injury::factory()->forPatient($declinedPatient)->closed()->create([
@@ -131,7 +131,7 @@ it('scopes case detail access to the therapist on the patient relationship', fun
 
     $patientA = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profileA->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ]);
 

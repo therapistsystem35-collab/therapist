@@ -11,7 +11,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -61,14 +60,14 @@ class PatientRepository implements IPatientRepository
      * PatientService / UnlinkPatientFromTherapistAction (which bust it
      * on mutation). Always use this helper — never inline the key.
      */
-    public static function activePatientCountKey(int $therapistProfileId): string
+    public static function activePatientCountKey(int $therapistUserId): string
     {
-        return "therapist:{$therapistProfileId}:active_patient_count";
+        return "therapist:{$therapistUserId}:active_patient_count";
     }
 
-    public static function inactivePatientCountKey(int $therapistProfileId): string
+    public static function inactivePatientCountKey(int $therapistUserId): string
     {
-        return "therapist:{$therapistProfileId}:inactive_patient_count";
+        return "therapist:{$therapistUserId}:inactive_patient_count";
     }
     /**
      * Paginated patient list for the physio panel.
@@ -109,13 +108,13 @@ class PatientRepository implements IPatientRepository
      *     entirely.
      */
     public function listForTherapist(
-        int $therapistProfileId,
+        int $therapistUserId,
         ?string $search = null,
         ?string $status = null,
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
-        return $this->buildFilteredPatientQuery($therapistProfileId, $search, $status)
+        return $this->buildFilteredPatientQuery($therapistUserId, $search, $status)
             ->with('user')
             ->select('patients.*')
             ->orderBy('patients.id')
@@ -123,7 +122,7 @@ class PatientRepository implements IPatientRepository
     }
 
     public function countForTherapist(
-        int $therapistProfileId,
+        int $therapistUserId,
         ?string $search = null,
         ?string $status = null,
     ): int {
@@ -132,7 +131,7 @@ class PatientRepository implements IPatientRepository
         // filter chain would be a silent UI bug factory). We skip
         // select() / with() / orderBy() on purpose — count(*) ignores
         // them and the planner picks idx_patients_therapist_id.
-        return $this->buildFilteredPatientQuery($therapistProfileId, $search, $status)
+        return $this->buildFilteredPatientQuery($therapistUserId, $search, $status)
             ->count();
     }
 
@@ -144,12 +143,12 @@ class PatientRepository implements IPatientRepository
      * whether they want hydrated rows (list) or a scalar count.
      */
     private function buildFilteredPatientQuery(
-        int $therapistProfileId,
+        int $therapistUserId,
         ?string $search,
         ?string $status,
     ): \Illuminate\Database\Eloquent\Builder {
         return Patient::query()
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->join('users', 'users.id', '=', 'patients.user_id')
             ->when(! blank($search), function ($q) use ($search): void {
                 $term = '%'.$search.'%';
@@ -186,25 +185,25 @@ class PatientRepository implements IPatientRepository
      * `$limit`, never paginated — the dashboard never needs more than
      * a handful. Eager loads `user` to keep the blade free of N+1.
      */
-    public function recentForTherapist(int $therapistProfileId, int $limit = 5): Collection
+    public function recentForTherapist(int $therapistUserId, int $limit = 5): Collection
     {
         return Patient::query()
             ->with('user')
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $therapistUserId)
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
     }
 
-    public function findByOwningTherapistProfile(int $patientId, int $therapistProfileId): ?Patient
+    public function findByOwningTherapist(int $patientId, int $therapistUserId): ?Patient
     {
         return Patient::query()
             ->whereKey($patientId)
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $therapistUserId)
             ->first();
     }
 
-    public function countActiveForTherapist(int $therapistProfileId): int
+    public function countActiveForTherapist(int $therapistUserId): int
     {
         // Redis-backed cache. The dashboard hits this on every load,
         // and the underlying COUNT(*) is the only query the panel
@@ -214,16 +213,16 @@ class PatientRepository implements IPatientRepository
         // / unlink, so the cache cannot serve a stale number across a
         // mutation in the same request cycle.
         return (int) Cache::remember(
-            self::activePatientCountKey($therapistProfileId),
+            self::activePatientCountKey($therapistUserId),
             self::ACTIVE_COUNT_TTL_SECONDS,
             fn (): int => Patient::query()
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
                 ->count(),
         );
     }
 
-    public function countInactiveForTherapist(int $therapistProfileId): int
+    public function countInactiveForTherapist(int $therapistUserId): int
     {
         // Same caching contract as countActiveForTherapist — the two
         // counts feed sibling stat cards on the physio patients list
@@ -232,10 +231,10 @@ class PatientRepository implements IPatientRepository
         // the same cadence even if a future mutation path forgets to
         // bust one of them explicitly.
         return (int) Cache::remember(
-            self::inactivePatientCountKey($therapistProfileId),
+            self::inactivePatientCountKey($therapistUserId),
             self::ACTIVE_COUNT_TTL_SECONDS,
             fn (): int => Patient::query()
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
                 ->count(),
         );
@@ -303,7 +302,7 @@ class PatientRepository implements IPatientRepository
         );
     }
 
-    public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection
+    public function searchDropdown(int $therapistUserId, ?string $term = null, int $limit = 5): SupportCollection
     {
         // Dropdown widget feed: searches ALL users with role='patient' across
         // the whole system (NOT scoped to this therapist's patients). The
@@ -323,17 +322,17 @@ class PatientRepository implements IPatientRepository
                 'users.gender',
                 DB::raw('('
                     .'SELECT p.file_no FROM patients p '
-                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistId} AND p.deleted_at IS NULL "
+                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistUserId} AND p.deleted_at IS NULL "
                     .'LIMIT 1'
                     .') as file_no'),
                 DB::raw('('
                     .'SELECT p.id FROM patients p '
-                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistId} AND p.deleted_at IS NULL "
+                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistUserId} AND p.deleted_at IS NULL "
                     .'LIMIT 1'
                     .') as patient_id'),
                 DB::raw('EXISTS('
                     .'SELECT 1 FROM patients p '
-                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistId} AND p.deleted_at IS NULL"
+                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistUserId} AND p.deleted_at IS NULL"
                     .') as is_my_patient'),
             );
 
@@ -363,16 +362,10 @@ class PatientRepository implements IPatientRepository
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
-        $therapistProfileId = $this->resolveTherapistProfileId($therapistUserId);
-
-        if ($therapistProfileId === 0) {
-            return null;
-        }
-
         return Patient::query()
             ->with('user')
             ->whereKey($patientId)
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $therapistUserId)
             ->first();
     }
 
@@ -437,7 +430,7 @@ class PatientRepository implements IPatientRepository
         return $patient->fresh(['user']);
     }
 
-    public function searchForTherapist(int $therapistId, string $term, int $limit = 10): SupportCollection
+    public function searchForTherapist(int $therapistUserId, string $term, int $limit = 10): SupportCollection
     {
         $term      = trim($term);
         $termLower = strtolower($term);
@@ -464,7 +457,7 @@ class PatientRepository implements IPatientRepository
 
         if ($isPhoneSearch) {
             $candidates = Patient::query()
-                ->where('therapist_id', $therapistId)
+                ->where('therapist_id', $therapistUserId)
                 ->with('user:id,first_name,middle_name,last_name,phone')
                 ->get();
 
@@ -481,7 +474,7 @@ class PatientRepository implements IPatientRepository
         $needle = '%'.$termLower.'%';
 
         return Patient::query()
-            ->where('therapist_id', $therapistId)
+            ->where('therapist_id', $therapistUserId)
             ->with('user:id,first_name,middle_name,last_name,phone')
             ->whereHas('user', function ($q) use ($needle): void {
                 $q->whereRaw(
@@ -513,9 +506,7 @@ class PatientRepository implements IPatientRepository
             return new RelationshipClinicalDataCounts;
         }
 
-        $therapistUserId = (int) TherapistProfile::query()
-            ->where('id', $patient->therapist_id)
-            ->value('user_id');
+        $therapistUserId = (int) $patient->therapist_id;
 
         if ($therapistUserId === 0) {
             return new RelationshipClinicalDataCounts;
@@ -568,12 +559,5 @@ class PatientRepository implements IPatientRepository
         return Patient::query()
             ->where('user_id', $userId)
             ->exists();
-    }
-
-    private function resolveTherapistProfileId(int $therapistUserId): int
-    {
-        return (int) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
-            ->value('id');
     }
 }

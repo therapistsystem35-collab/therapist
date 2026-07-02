@@ -26,7 +26,7 @@ function profilePatientContext(array $userOverrides = []): array
 
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
     ]);
 
     return compact('patientUser', 'patient', 'profile');
@@ -137,7 +137,7 @@ describe('Profile save', function (): void {
 
         Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         $this->actingAs($patientUser);
@@ -164,7 +164,7 @@ describe('Profile save', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $childUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([
@@ -214,7 +214,7 @@ describe('Profile password section', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $childUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([
@@ -239,12 +239,12 @@ describe('Profile identity selector', function (): void {
 
         Patient::factory()->create([
             'user_id' => $guardianUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         $childPatient = Patient::factory()->create([
             'user_id' => $childUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([

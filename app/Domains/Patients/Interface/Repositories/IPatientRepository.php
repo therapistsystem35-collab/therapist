@@ -17,9 +17,8 @@ interface IPatientRepository
     /**
      * Paginated patient list for the physio panel.
      *
-     * `$therapistProfileId` is the `therapist_profiles.id` (not the
-     * underlying user_id) so the implementation can scope directly via
-     * `patients.therapist_id` without an extra lookup.
+     * `$therapistUserId` is the therapist's `users.id` so the implementation
+     * can scope directly via `patients.therapist_id` without an extra lookup.
      *
      * `$cursor` is an explicit Cursor object (NOT pulled from the
      * request). The Livewire page owns the cursor as component state
@@ -32,7 +31,7 @@ interface IPatientRepository
      * forbidden here.
      */
     public function listForTherapist(
-        int $therapistProfileId,
+        int $therapistUserId,
         ?string $search = null,
         ?string $status = null,
         int $perPage = 20,
@@ -53,7 +52,7 @@ interface IPatientRepository
      * "of N" total drifts from the rows actually returned.
      */
     public function countForTherapist(
-        int $therapistProfileId,
+        int $therapistUserId,
         ?string $search = null,
         ?string $status = null,
     ): int;
@@ -62,9 +61,9 @@ interface IPatientRepository
      * Most-recent patients for the dashboard "Recent Patients" panel.
      * Always bounded by `$limit`; never paginated.
      */
-    public function recentForTherapist(int $therapistProfileId, int $limit = 5): Collection;
+    public function recentForTherapist(int $therapistUserId, int $limit = 5): Collection;
 
-    public function searchDropdown(int $therapistId, ?string $term = null, int $limit = 5): SupportCollection;
+    public function searchDropdown(int $therapistUserId, ?string $term = null, int $limit = 5): SupportCollection;
 
     /**
      * Full system list of patient accounts eligible for Add Patient
@@ -83,20 +82,20 @@ interface IPatientRepository
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**
-     * Resolve a patient by id scoped directly to a `therapist_profiles.id`
-     * (not the therapist user_id). Used by deactivate/reactivate flows
-     * where the caller already knows the owning profile id.
+     * Resolve a patient by id scoped directly to a therapist `users.id`.
+     * Used by deactivate/reactivate flows where the caller already knows
+     * the owning therapist user id.
      */
-    public function findByOwningTherapistProfile(int $patientId, int $therapistProfileId): ?Patient;
+    public function findByOwningTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**
      * Count of patients with at least one open case (`injuries.status = active`)
-     * owned by the given therapist profile. Powers the physio patients list
+     * owned by the given therapist user. Powers the physio patients list
      * "Active Patients" stat card (Redis-cached, 60s TTL).
      */
-    public function countActiveForTherapist(int $therapistProfileId): int;
+    public function countActiveForTherapist(int $therapistUserId): int;
 
-    public function countInactiveForTherapist(int $therapistProfileId): int;
+    public function countInactiveForTherapist(int $therapistUserId): int;
 
     public function patientUserEmailExists(string $email): bool;
 
@@ -122,7 +121,7 @@ interface IPatientRepository
      * The match is case-insensitive — the implementation lowercases
      * `$term` before binding so callers do not need to pre-normalize.
      */
-    public function searchForTherapist(int $therapistId, string $term, int $limit = 10): SupportCollection;
+    public function searchForTherapist(int $therapistUserId, string $term, int $limit = 10): SupportCollection;
 
     public function hasClinicalData(int $patientId): bool;
 

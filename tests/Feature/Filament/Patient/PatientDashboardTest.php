@@ -27,7 +27,7 @@ function dashboardPatient(array $overrides = []): array
     $patientUser = User::factory()->patient()->create(array_merge(['is_active' => true], $overrides));
     $patient     = Patient::factory()->create([
         'user_id'               => $patientUser->id,
-        'therapist_id'          => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ]);
 
@@ -71,12 +71,12 @@ describe('My Files landing — stats strip', function (): void {
 
         $patient1 = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p1->id,
+            'therapist_id'          => $p1->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p2->id,
+            'therapist_id'          => $p2->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -102,12 +102,12 @@ describe('My Files landing — therapist cards', function (): void {
 
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p1->id,
+            'therapist_id'          => $p1->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p2->id,
+            'therapist_id'          => $p2->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -157,7 +157,7 @@ describe('guardian viewing a child account', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id'      => $childUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         GuardianPatient::factory()->create([
@@ -187,7 +187,7 @@ describe('guardian viewing a child account', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id'               => $childUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -217,13 +217,13 @@ describe('guardian who is also a patient', function (): void {
 
         Patient::factory()->create([
             'user_id'               => $guardianUser->id,
-            'therapist_id'          => $ownProfile->id,
+            'therapist_id' => $ownProfile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
         $childPatient = Patient::factory()->create([
             'user_id'               => $childUser->id,
-            'therapist_id'          => $childProfile->id,
+            'therapist_id' => $childProfile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -255,11 +255,11 @@ describe('care team notice dismissal', function (): void {
 
         $patient1 = Patient::factory()->create([
             'user_id'      => $patientUser->id,
-            'therapist_id' => $p1->id,
+            'therapist_id' => $p1->user_id,
         ]);
         $patient2 = Patient::factory()->create([
             'user_id'      => $patientUser->id,
-            'therapist_id' => $p2->id,
+            'therapist_id' => $p2->user_id,
         ]);
 
         \App\Domains\Notifications\Models\Notification::query()->create([
@@ -338,7 +338,7 @@ describe('My Files page — list and navigation', function (): void {
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -356,7 +356,7 @@ describe('My Files page — list and navigation', function (): void {
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -373,7 +373,7 @@ describe('My Files page — approved relationship', function (): void {
         ['profile' => $profile] = dashboardTherapist();
         $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -412,7 +412,7 @@ describe('My Files page — approved relationship', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = dashboardTherapist();
         $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -437,7 +437,7 @@ describe('My Files page — pending relationship', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
             'pending_since'         => now()->subDays(2),
         ]);
@@ -465,7 +465,7 @@ describe('My Files page — declined relationship', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
@@ -486,12 +486,12 @@ describe('My Files page — declined relationship', function (): void {
 
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p1->id,
+            'therapist_id'          => $p1->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p2->id,
+            'therapist_id'          => $p2->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
@@ -516,12 +516,12 @@ describe('My Files page — declined relationship', function (): void {
 
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p1->id,
+            'therapist_id'          => $p1->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $p2->id,
+            'therapist_id'          => $p2->user_id,
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 
@@ -546,7 +546,7 @@ describe('My Files page — declined relationship', function (): void {
         ['profile' => $profile] = dashboardTherapist();
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 

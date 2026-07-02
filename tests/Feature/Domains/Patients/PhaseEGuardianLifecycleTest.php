@@ -62,7 +62,7 @@ function phaseECreateGuardianManagedChild(): array
             'guardianLastName' => 'Haddad',
             'guardianPhone' => '+96178111111',
         ])),
-        (int) $profile->id,
+        (int) $therapistUser->id,
     );
 
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();

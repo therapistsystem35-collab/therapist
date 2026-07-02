@@ -20,15 +20,15 @@ class PatientPolicy
             return false;
         }
 
-        $therapistProfileId = (int) ($user->therapistProfile?->id ?? 0);
+        $therapistUserId = (int) auth()->id();
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return false;
         }
 
         return Patient::query()
             ->whereKey($patient->id)
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $therapistUserId)
             ->exists();
     }
 

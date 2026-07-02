@@ -175,7 +175,7 @@ class AnalyticsTestSeeder extends Seeder
 
                     $patient = Patient::query()->create([
                         'user_id' => $user->id,
-                        'therapist_id' => $therapist->id,
+                        'therapist_id' => $therapistUser->id,
                         'file_no' => $this->generateFileNo(),
                         'profession' => fake()->randomElement($professions),
                         'reffered_by' => fake()->optional(0.5)->name(),

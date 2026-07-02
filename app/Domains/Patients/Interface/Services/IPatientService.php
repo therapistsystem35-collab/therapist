@@ -27,16 +27,16 @@ interface IPatientService
 
     /**
      * Force-deactivate a patient. Aborts 403 if the patient is not owned
-     * by the given therapist profile.
+     * by the given therapist user.
      */
-    public function deactivatePatient(int $patientId, int $therapistProfileId): void;
+    public function deactivatePatient(int $patientId, int $therapistUserId): void;
 
     /**
      * Clear a manual deactivation. The patient may still show as
      * Inactive in the UI if they have no open cases (the
      * isEffectivelyActive derived attribute decides display).
      */
-    public function reactivatePatient(int $patientId, int $therapistProfileId): void;
+    public function reactivatePatient(int $patientId, int $therapistUserId): void;
 
     public function hasClinicalData(int $patientId): bool;
 

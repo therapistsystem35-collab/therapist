@@ -682,7 +682,7 @@ class PatientProfile extends Page
         // Ownership check — same guard as mount()
         abort_unless(
             \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
-                ->where('therapist_id', auth()->user()->therapistProfile->id)
+                ->where('therapist_id', auth()->id())
                 ->exists(),
             403
         );

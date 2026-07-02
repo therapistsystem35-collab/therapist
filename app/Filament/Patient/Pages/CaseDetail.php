@@ -12,7 +12,6 @@ use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -44,13 +43,9 @@ class CaseDetail extends Page
         $injury = Injury::query()->find($injuryId);
         abort_unless($injury instanceof Injury, 404);
 
-        $therapistProfileId = TherapistProfile::query()
-            ->where('user_id', $injury->therapist_id)
-            ->value('id');
-
         $patient = Patient::query()
             ->where('user_id', $injury->user_id)
-            ->where('therapist_id', $therapistProfileId)
+            ->where('therapist_id', $injury->therapist_id)
             ->first();
 
         abort_unless($patient instanceof Patient, 404);
@@ -91,7 +86,7 @@ class CaseDetail extends Page
     public function patient(): Patient
     {
         return Patient::query()
-            ->with(['therapist.user'])
+            ->with(['therapist.therapistProfile'])
             ->findOrFail($this->patientId);
     }
 

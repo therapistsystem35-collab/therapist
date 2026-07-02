@@ -12,7 +12,6 @@ use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -253,16 +252,14 @@ class LoginResponse implements LoginResponseContract
             ->with('user')
             ->get()
             ->each(function (Patient $patient) use ($notificationService, $fromUserId): void {
-                $therapistUserId = TherapistProfile::query()
-                    ->where('id', (int) $patient->therapist_id)
-                    ->value('user_id');
+                $therapistUserId = (int) $patient->therapist_id;
 
-                if ($therapistUserId === null) {
+                if ($therapistUserId === 0) {
                     return;
                 }
 
                 $notificationService->notify(new PatientPortalActivated(
-                    therapistUserId: (int) $therapistUserId,
+                    therapistUserId: $therapistUserId,
                     fromUserId: (int) $fromUserId,
                     patientName: $patient->fullName(),
                 ));

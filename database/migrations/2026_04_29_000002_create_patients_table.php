@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('patients', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('therapist_id')->constrained('therapist_profiles')->cascadeOnDelete();
+            $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
             $table->string('file_no')->unique();
             $table->string('mother_name')->nullable();
             $table->string('father_name')->nullable();

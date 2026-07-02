@@ -30,15 +30,17 @@ final class StorageRepository implements IStorageRepository
 
     public function getFileCount(int $therapistProfileId): int
     {
+        $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
+
         $patientDocCount = (int) DB::table('patient_document')
             ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->count();
 
         $injuryDocCount = (int) DB::table('injury_documents')
             ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->count();
 
         return $patientDocCount + $injuryDocCount;
@@ -46,16 +48,18 @@ final class StorageRepository implements IStorageRepository
 
     public function calculateActualUsedBytes(int $therapistProfileId): int
     {
+        $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
+
         $patientBytes = DB::table('patient_document')
             ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->whereNotNull('patient_document.file_size')
             ->sum('patient_document.file_size');
 
         $injuryBytes = DB::table('injury_documents')
             ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
             ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistProfileId)
+            ->where('patients.therapist_id', $therapistUserId)
             ->whereNotNull('injury_documents.file_size')
             ->sum('injury_documents.file_size');
 
@@ -127,5 +131,12 @@ final class StorageRepository implements IStorageRepository
             ->orderByRaw('used_percent DESC NULLS LAST')
             ->orderBy('therapist_profiles.id')
             ->paginate($perPage);
+    }
+
+    private function therapistUserIdForProfile(int $therapistProfileId): int
+    {
+        return (int) DB::table('therapist_profiles')
+            ->where('id', $therapistProfileId)
+            ->value('user_id');
     }
 }

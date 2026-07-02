@@ -81,7 +81,7 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
         $guardianOverrides,
     );
 
-    $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->id);
+    $patient = app(IPatientService::class)->createForTherapist($data, (int) $therapistUser->id);
 
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
@@ -118,14 +118,14 @@ function crossGuardianScenario(): array
 
     $patientA = Patient::factory()->create([
         'user_id' => $childA->id,
-        'therapist_id' => $profileA->id,
+        'therapist_id' => $profileA->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         'pending_since' => now(),
     ]);
 
     $patientB = Patient::factory()->create([
         'user_id' => $childB->id,
-        'therapist_id' => $profileB->id,
+        'therapist_id' => $profileB->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         'pending_since' => now(),
     ]);
@@ -332,7 +332,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
         ]);
 
@@ -350,7 +350,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 
@@ -368,7 +368,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
 
@@ -386,7 +386,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
         $patient = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
             'pending_since' => now()->subHours(20),
         ]);
@@ -455,11 +455,11 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
 
         $patient1 = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $p1->id,
+            'therapist_id' => $p1->user_id,
         ]);
         $patient2 = Patient::factory()->create([
             'user_id' => $patientUser->id,
-            'therapist_id' => $p2->id,
+            'therapist_id' => $p2->user_id,
         ]);
 
         $admin = User::factory()->admin()->create();

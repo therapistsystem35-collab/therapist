@@ -16,7 +16,6 @@ use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;
@@ -164,11 +163,7 @@ final class PatientPortalService implements IPatientPortalService
     {
         $patient = $this->repository->findWithUser($patientId);
 
-        $therapistProfileId = (int) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
-            ->value('id');
-
-        abort_unless($therapistProfileId > 0 && (int) $patient->therapist_id === $therapistProfileId, Response::HTTP_FORBIDDEN);
+        abort_unless((int) $patient->therapist_id === $therapistUserId, Response::HTTP_FORBIDDEN);
 
         if ($patient->reports_access_status !== PatientReportsAccessStatus::Declined) {
             return false;
@@ -211,9 +206,7 @@ final class PatientPortalService implements IPatientPortalService
 
         $patient->loadMissing('user');
 
-        $therapistUserId = (int) TherapistProfile::query()
-            ->where('id', (int) $patient->therapist_id)
-            ->value('user_id');
+        $therapistUserId = (int) $patient->therapist_id;
 
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,

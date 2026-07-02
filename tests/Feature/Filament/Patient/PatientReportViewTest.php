@@ -23,7 +23,7 @@ function viewTestPatient(TherapistProfile $profile, array $overrides = []): arra
     $patientUser = User::factory()->patient()->create(['is_active' => true]);
     $patient = Patient::factory()->create(array_merge([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ], $overrides));
 
@@ -85,7 +85,7 @@ describe('case report view route', function (): void {
         $pendingUser = User::factory()->patient()->create(['is_active' => true]);
         $pendingPatient = Patient::factory()->create([
             'user_id' => $pendingUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 
@@ -170,7 +170,7 @@ describe('session report view route', function (): void {
         $pendingUser = User::factory()->patient()->create(['is_active' => true]);
         $pendingPatient = Patient::factory()->create([
             'user_id' => $pendingUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         ]);
 

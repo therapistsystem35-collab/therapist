@@ -353,7 +353,7 @@ describe('Activation link — phone-less child with guardian-only', function ():
 
         Patient::factory()->create([
             'user_id' => $guardianUser->id,
-            'therapist_id' => $profile->id,
+            'therapist_id' => $profile->user_id,
         ]);
 
         $data = therapistCreatePatientData((int) $therapistUser->id, guardianPatientData((int) $therapistUser->id, [

@@ -674,7 +674,7 @@ it('rename custom category refreshes Quick Entry category options', function ():
     $this->actingAs($user);
 
     $custom = TransactionCategory::create([
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profileA->id,
         'type'         => 'expense',
         'name'         => 'Old Label',
     ]);
@@ -702,7 +702,7 @@ it('delete custom category clears Quick Entry selection and dispatches finance-c
     $this->actingAs($user);
 
     $custom = TransactionCategory::create([
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profileA->id,
         'type'         => 'expense',
         'name'         => 'Disposable',
     ]);

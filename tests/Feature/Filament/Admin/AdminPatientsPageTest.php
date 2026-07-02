@@ -73,7 +73,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->assertDispatched('close-admin-add-patient-modal');
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapistProfile->id)
+            ->where('therapist_id', $therapistProfile->user_id)
             ->whereHas('user', fn ($query) => $query
                 ->where('first_name', 'Minor')
                 ->where('last_name', 'Child'))
@@ -135,7 +135,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->assertDispatched('close-admin-add-patient-modal');
 
         $patient = Patient::query()
-            ->where('therapist_id', $therapistProfile->id)
+            ->where('therapist_id', $therapistProfile->user_id)
             ->whereHas('user', fn ($query) => $query
                 ->where('first_name', 'PhoneOnly')
                 ->where('last_name', 'Patient')

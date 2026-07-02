@@ -16,12 +16,12 @@ trait AuthorizesPhysioPatientAccess
 
     protected function authorizePatientOwnership(int $patientId): void
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        $therapistUserId = $this->therapistUserId();
 
-        $owns = $therapistProfileId !== 0
+        $owns = $therapistUserId !== 0
             && Patient::query()
                 ->where('id', $patientId)
-                ->where('therapist_id', $therapistProfileId)
+                ->where('therapist_id', $therapistUserId)
                 ->exists();
 
         abort_unless($owns, 403);

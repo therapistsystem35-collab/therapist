@@ -940,7 +940,7 @@ class Appointments extends Page
                 // PatientRepository — the component never touches Eloquent.
                 abort_unless(
                     app(IPatientRepository::class)
-                        ->findByOwningTherapistProfile($this->selectedPatientId, $this->therapistId()) !== null,
+                        ->findByOwningTherapist($this->selectedPatientId, (int) auth()->id()) !== null,
                     403,
                 );
 

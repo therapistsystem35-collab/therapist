@@ -32,7 +32,7 @@ function phaseDMakePendingPatient(?string $pendingSince = null): array
     $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => $profile->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Pending->value,
         'pending_since' => $pendingSince ?? now()->subDays(8),
     ]);
