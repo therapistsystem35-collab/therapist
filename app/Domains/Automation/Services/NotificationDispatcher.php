@@ -7,6 +7,7 @@ namespace App\Domains\Automation\Services;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\System_Loggings\Models\SystemError;
@@ -38,16 +39,12 @@ final class NotificationDispatcher implements INotificationDispatcher
 
         $body = $this->buildMessage($patient, $activationUrl);
 
-        $token = str_contains($activationUrl, '/activate/')
-            ? last(explode('/activate/', $activationUrl))
-            : $activationUrl;
-
         try {
             $this->messageChannel->send(new MessageData(
                 to: $phone,
                 body: $body,
-                variables: ['1' => $token],
-                contentSid: (string) config('services.twilio.whatsapp_activation_template'),
+                variables: ActivationWhatsAppVariables::fromActivationUrl($activationUrl),
+                contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
             ));
         } catch (MessageDeliveryException $e) {
             try {

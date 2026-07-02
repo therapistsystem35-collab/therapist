@@ -205,6 +205,7 @@ class Therapists extends Page
 
         try {
             $dto = CreateTherapistDTO::fromArray($this->createData);
+            $passwordBlank = trim((string) ($this->createData['password'] ?? '')) === '';
 
             $this->createAction->execute($dto);
         } catch (UniqueConstraintViolationException $exception) {
@@ -223,10 +224,21 @@ class Therapists extends Page
 
         $this->resetPage();
 
-        Notification::make()
-            ->title('Therapist created successfully')
-            ->success()
-            ->send();
+        if ($passwordBlank && session()->pull('therapist_activation_whatsapp_failed')) {
+            Notification::make()
+                ->title('Therapist created, but activation WhatsApp failed')
+                ->body('The account was saved. Resend the activation link from Therapist Details after checking Twilio configuration.')
+                ->warning()
+                ->send();
+        } else {
+            Notification::make()
+                ->title('Therapist created successfully')
+                ->body($passwordBlank
+                    ? 'An activation link was sent by WhatsApp so the therapist can set their password.'
+                    : null)
+                ->success()
+                ->send();
+        }
 
         $this->closeCreateTherapistModal();
     }
