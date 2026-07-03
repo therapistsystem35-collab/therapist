@@ -221,15 +221,18 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $user->is_active ? 'success' : 'danger' }}">
+                                            <span
+                                                wire:key="therapist-account-badge-{{ $profile->id }}-{{ $user->is_active ? 'on' : 'off' }}"
+                                                class="admin-dashboard__badge admin-dashboard__badge--{{ $user->is_active ? 'success' : 'danger' }}"
+                                            >
                                                 {{ $user->is_active ? 'Active' : 'Suspended' }}
                                             </span>
                                         </td>
                                         <td class="therapists-page__col-active">
-                                            <x-therapist-active-toggle
-                                                :is-active="(bool) $user->is_active"
-                                                wire:click="setTherapistActive({{ $profile->id }}, {{ json_encode(! (bool) $user->is_active) }})"
-                                            />
+                                            @include('filament.admin.TherapistPage.partials.therapist-active-toggle-control', [
+                                                'therapistId' => $profile->id,
+                                                'isActive' => (bool) $user->is_active,
+                                            ])
                                         </td>
                                         <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
                                             <div class="therapists-page__row-actions" role="group">

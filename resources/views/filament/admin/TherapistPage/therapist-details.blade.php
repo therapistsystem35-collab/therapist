@@ -193,6 +193,7 @@
                 <div class="therapist-details__header-right">
                     <div class="therapist-details__badges" aria-label="Therapist badges">
                         <span
+                            wire:key="account-status-badge-{{ $isActive ? 'on' : 'off' }}"
                             class="admin-dashboard__badge admin-dashboard__badge--{{ $accountVariant }}"
                             title="Account status"
                         >
@@ -245,11 +246,10 @@
 
                         <div class="therapist-details__account-toggle">
                             <span class="therapist-details__account-toggle-label">Account active</span>
-                            <x-therapist-active-toggle
-                                :is-active="$this->isActive"
-                                x-on:click="livewire().toggleTherapistActive()"
-                                wire-target="toggleTherapistActive"
-                            />
+                            @include('filament.admin.TherapistPage.partials.therapist-active-toggle-control', [
+                                'therapistId' => $therapistId,
+                                'isActive' => $isActive,
+                            ])
                         </div>
                     </div>
                 </div>

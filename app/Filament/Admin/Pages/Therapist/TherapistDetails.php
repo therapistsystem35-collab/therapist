@@ -896,9 +896,21 @@ class TherapistDetails extends Page
         }
     }
 
-    public function toggleTherapistActive(): void
+    public function setTherapistActive(int $therapistId, bool $isActive): void
     {
-        $this->setTherapistActive(! $this->isActive);
+        if ($this->therapistId === null || $this->therapistId !== $therapistId) {
+            return;
+        }
+
+        $this->toggleAction->execute($therapistId, $isActive);
+
+        $this->isActive = $isActive;
+        $this->accountStatus = $isActive ? 'Active' : 'Suspended';
+
+        Notification::make()
+            ->title($isActive ? 'Therapist activated' : 'Therapist deactivated')
+            ->status($isActive ? 'success' : 'warning')
+            ->send();
     }
 
     public function resendActivationLink(): void
@@ -941,23 +953,6 @@ class TherapistDetails extends Page
                 'error',
             );
         }
-    }
-
-    public function setTherapistActive(bool $isActive): void
-    {
-        if ($this->therapistId === null || $this->therapistId <= 0) {
-            return;
-        }
-
-        $this->toggleAction->execute((int) $this->therapistId, $isActive);
-
-        $this->isActive = $isActive;
-        $this->accountStatus = $isActive ? 'Active' : 'Suspended';
-
-        Notification::make()
-            ->title($isActive ? 'Therapist activated' : 'Therapist deactivated')
-            ->status($isActive ? 'success' : 'warning')
-            ->send();
     }
 
     public function getTitle(): string
