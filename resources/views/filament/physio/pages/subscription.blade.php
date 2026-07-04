@@ -8,6 +8,9 @@
         $periods = $previewPayload['periods'] ?? [1, 3, 6, 12];
         $plans = $previewPayload['plans'] ?? [];
         $hasActiveSubscription = (bool) ($accountContext['has_active_subscription'] ?? false);
+        $canCancelSubscription = (bool) ($accountContext['can_cancel_subscription'] ?? false);
+        $cancellationGraceEndsAtLabel = $accountContext['cancellation_grace_ends_at_label']
+            ?? now()->addDays(7)->format('M j, Y');
     @endphp
 
     <script>
@@ -22,6 +25,7 @@
             plans: window.physioSubscriptionPlansPayload?.plans || [],
             hasActiveSubscription: @js($hasActiveSubscription),
             subscribeModalOpen: false,
+            cancelModalOpen: false,
             pendingPlan: null,
             periodLabel(months) {
                 return months === 1 ? '1 month' : months + ' months';
@@ -58,8 +62,16 @@
                 this.pendingPlan = null;
                 this.$wire.resetSubscribeModal();
             },
+            openCancelModal() {
+                this.cancelModalOpen = true;
+            },
+            closeCancelModal() {
+                this.cancelModalOpen = false;
+                this.$wire.resetCancelSubscriptionModal();
+            },
         }"
-        x-effect="document.body.style.overflow = subscribeModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (subscribeModalOpen || cancelModalOpen) ? 'hidden' : ''"
+        x-on:close-cancel-subscription-modal.window="closeCancelModal()"
     >
         <div class="plans-view-mode__shell">
             @include('filament.physio.pages.partials.current-subscription-banner', [
@@ -98,30 +110,48 @@
                     @foreach ($plans as $plan)
                         @include('filament.physio.pages.partials.subscription-plan-card', [
                             'plan' => $plan,
-                            'hasActiveSubscription' => $hasActiveSubscription,
                         ])
                     @endforeach
                 </div>
             @endif
 
-            @if ($hasActiveSubscription)
+            @if ($canCancelSubscription)
                 <div class="physio-subscription-page-footer">
                     <button
                         type="button"
                         class="physio-subscription-page-footer__cancel-btn"
-                        disabled
-                        aria-disabled="true"
-                        title="Cancellation will be available soon"
+                        x-on:click="openCancelModal()"
                     >
                         Cancel subscription
                     </button>
                     <p class="physio-subscription-page-footer__hint">
-                        Subscription cancellation will be available in a future update.
+                        You can cancel anytime. A 7-day grace period applies after cancellation.
                     </p>
                 </div>
             @endif
+
+            <section
+                class="physio-subscription-history"
+                aria-labelledby="physio-subscription-history-heading"
+            >
+                <div class="physio-subscription-history__head">
+                    <div>
+                        <h2 id="physio-subscription-history-heading" class="physio-subscription-history__title">
+                            Subscription history
+                        </h2>
+                        <p class="physio-subscription-history__subtitle">
+                            Past plan assignments and extensions recorded on your account.
+                        </p>
+                    </div>
+                </div>
+
+                @livewire(\App\Filament\Physio\Livewire\SubscriptionHistoryTable::class)
+            </section>
         </div>
 
         @include('filament.physio.pages.partials.subscribe-confirmation-modal')
+        @include('filament.physio.pages.partials.cancel-subscription-modal', [
+            'graceEndsAtLabel' => $cancellationGraceEndsAtLabel,
+        ])
     </div>
 </x-filament::page>

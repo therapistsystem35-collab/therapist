@@ -76,7 +76,8 @@ it('shows current plan banner and cancel footer when subscription is active', fu
         ->assertSee('Enterprise')
         ->assertSee('Last subscription recorded on')
         ->assertSee('Cancel subscription')
-        ->assertSee('Access until');
+        ->assertSee('Access until')
+        ->assertSee('Subscribe');
 });
 
 it('shows registered plan info when subscription is expired', function (): void {
@@ -106,7 +107,7 @@ it('shows registered plan info when subscription is expired', function (): void 
         ->assertSee('Legacy Plan')
         ->assertSee('Expired')
         ->assertSee('Subscribe')
-        ->assertDontSee('Cancel subscription');
+        ->assertDontSee('You can cancel anytime');
 });
 
 it('shows registered plan name instead of manual extension in the banner', function (): void {
@@ -146,10 +147,10 @@ it('shows registered plan name instead of manual extension in the banner', funct
 
     Livewire::test(Subscription::class)
         ->assertSuccessful()
+        ->assertSee('Your registered plan')
         ->assertSee('Professional')
         ->assertSee('3 months')
-        ->assertSee('$99')
-        ->assertDontSee('Manual extension');
+        ->assertSee('$99');
 });
 
 it('shows active discount on plan cards when discount is valid and not expired', function (): void {
@@ -247,7 +248,7 @@ it('shows subscribe buttons when subscription is not active', function (): void 
         ->assertSuccessful()
         ->assertSee('Subscribe')
         ->assertDontSee('Your registered plan')
-        ->assertDontSee('Cancel subscription');
+        ->assertDontSee('You can cancel anytime');
 });
 
 it('shows not offered state when plan does not support the default billing period', function (): void {
@@ -310,4 +311,50 @@ it('shows an empty state when only zero-price plans exist', function (): void {
         ->assertSuccessful()
         ->assertSee('No plans available')
         ->assertDontSee('Free Tier');
+});
+
+it('renders subscription history section on the subscription page', function (): void {
+    $user = physioSubscriptionTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Page History Plan']);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+        'total_price' => 59.00,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Subscription history')
+        ->assertSee('Past plan assignments and extensions recorded on your account.')
+        ->assertSee('Page History Plan')
+        ->assertSee('$59')
+        ->assertSee('Recorded');
+});
+
+it('does not expose another therapist subscription history on the subscription page', function (): void {
+    $user = physioSubscriptionTherapist();
+    $otherUser = physioSubscriptionTherapist();
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Private Other Plan',
+        'price' => 0,
+        'is_active' => false,
+    ]);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $otherUser->id,
+        'plan_id' => $plan->id,
+        'total_price' => 999.00,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Subscription history')
+        ->assertSee('No subscription history yet.')
+        ->assertDontSee('$999');
 });

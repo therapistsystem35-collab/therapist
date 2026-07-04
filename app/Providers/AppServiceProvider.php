@@ -98,6 +98,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionCancellationService::class,
+            \App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\IDiscountSubscriptionPlanService::class,
             \App\Domains\Subscriptions\Services\DiscountSubscriptionPlanService::class,
         );
@@ -149,6 +154,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Livewire\Livewire::component(
+            'app.filament.physio.livewire.subscription-history-table',
+            \App\Filament\Physio\Livewire\SubscriptionHistoryTable::class,
+        );
+
+        \Livewire\Livewire::component(
             'app.filament.admin.livewire.therapist-validity-days-table',
             \App\Filament\Admin\Livewire\TherapistValidityDaysTable::class,
         );
@@ -165,6 +175,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Subscriptions\Models\SubscriptionPlan::class,
             \App\Domains\Subscriptions\Policies\SubscriptionPlanPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Subscriptions\Models\Subscription::class,
+            \App\Domains\Subscriptions\Policies\SubscriptionPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(

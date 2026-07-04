@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Users\Models\User;
@@ -28,13 +29,26 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
         $latestSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id)
             ?? $this->subscriptionRepository->findLatestForTherapist((int) $therapistUser->id);
 
+        $latestPlanSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id);
+        $isCancelledGracePeriod = $latestPlanSubscription !== null
+            && $latestPlanSubscription->cancelled_at !== null
+            && $hasActiveSubscription;
+
+        $canCancelSubscription = $hasActiveSubscription
+            && $this->subscriptionRepository->findLatestCancellablePlanSubscriptionForTherapist((int) $therapistUser->id) !== null;
+
         return [
             'has_active_subscription' => $hasActiveSubscription,
             'subscription_ends_at' => $endsAt?->toIso8601String(),
             'subscription_ends_at_label' => $endsAt?->format('M j, Y'),
             'days_remaining' => $this->resolveDaysRemaining($endsAt),
+            'can_cancel_subscription' => $canCancelSubscription,
+            'is_cancelled_grace_period' => $isCancelledGracePeriod,
+            'cancellation_grace_ends_at_label' => now()
+                ->addDays(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
+                ->format('M j, Y'),
             'current_plan' => $latestSubscription !== null
-                ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription)
+                ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
                 : null,
         ];
     }
@@ -50,7 +64,7 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
      *     max_storage_label: string|null,
      * }|null
      */
-    private function formatCurrentPlan(Subscription $subscription, bool $hasActiveSubscription): array
+    private function formatCurrentPlan(Subscription $subscription, bool $hasActiveSubscription, bool $isCancelledGracePeriod): array
     {
         $planJson = is_array($subscription->plan_json) ? $subscription->plan_json : [];
         $planName = SubscriptionTableRowFormatter::truncate(
@@ -63,11 +77,17 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
         $maxStorageMb = $subscription->plan?->max_storage_mb
             ?? (isset($planJson['max_storage_mb']) ? (int) $planJson['max_storage_mb'] : null);
 
+        $statusLabel = match (true) {
+            $isCancelledGracePeriod => 'Cancelled',
+            $hasActiveSubscription => 'Active',
+            default => 'Expired',
+        };
+
         return [
             'plan_name' => $planName !== '—' ? $planName : 'Current plan',
             'duration_label' => SubscriptionTableRowFormatter::formatDuration($subscription->duration),
             'total_price_label' => SubscriptionTableRowFormatter::formatMoney($subscription->total_price),
-            'status_label' => $hasActiveSubscription ? 'Active' : 'Expired',
+            'status_label' => $statusLabel,
             'registered_at_label' => $subscription->created_at?->format('M j, Y') ?? '—',
             'max_patients' => $maxPatients,
             'max_storage_label' => $maxStorageMb !== null

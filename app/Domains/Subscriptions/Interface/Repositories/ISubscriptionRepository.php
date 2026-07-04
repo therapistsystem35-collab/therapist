@@ -10,15 +10,24 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 interface ISubscriptionRepository
 {
     /**
-     * @param  array{search?: string|null, status?: string|null}  $filters
+     * @param  array{search?: string|null, status?: string|null, order?: string|null, date?: string|null}  $filters
      */
     public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator;
 
     public function countForTherapist(int $therapistUserId): int;
 
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function listCreatedDatesForTherapist(int $therapistUserId): array;
+
     public function findLatestForTherapist(int $therapistUserId): ?Subscription;
 
     public function findLatestPlanSubscriptionForTherapist(int $therapistUserId): ?Subscription;
+
+    public function findLatestCancellablePlanSubscriptionForTherapist(int $therapistUserId): ?Subscription;
+
+    public function markCancelled(Subscription $subscription, \Illuminate\Support\Carbon $cancelledAt): Subscription;
 
     /**
      * @param  array<string, mixed>  $data

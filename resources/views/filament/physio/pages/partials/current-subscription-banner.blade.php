@@ -2,6 +2,8 @@
     @php
         $currentPlan = $accountContext['current_plan'];
         $isActive = (bool) ($accountContext['has_active_subscription'] ?? false);
+        $isCancelledGracePeriod = (bool) ($accountContext['is_cancelled_grace_period'] ?? false);
+        $badgeVariant = $isCancelledGracePeriod ? 'cancelled' : ($isActive ? 'active' : 'expired');
     @endphp
 
     <section
@@ -17,8 +19,14 @@
                     <p class="physio-subscription-current__subtitle">
                         Last subscription recorded on {{ $currentPlan['registered_at_label'] }}
                     </p>
+                    @if ($isCancelledGracePeriod)
+                        <p class="physio-subscription-current__grace-note">
+                            Your plan was cancelled. Access continues until
+                            {{ $accountContext['subscription_ends_at_label'] ?? '—' }} so you can renew or choose another plan.
+                        </p>
+                    @endif
                 </div>
-                <span class="physio-subscription-current__badge physio-subscription-current__badge--{{ $isActive ? 'active' : 'expired' }}">
+                <span class="physio-subscription-current__badge physio-subscription-current__badge--{{ $badgeVariant }}">
                     {{ $currentPlan['status_label'] }}
                 </span>
             </div>

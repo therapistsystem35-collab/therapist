@@ -14,6 +14,9 @@ interface ITherapistSubscriptionAccountService
      *     subscription_ends_at: string|null,
      *     subscription_ends_at_label: string|null,
      *     days_remaining: int|null,
+     *     can_cancel_subscription: bool,
+     *     is_cancelled_grace_period: bool,
+     *     cancellation_grace_ends_at_label: string,
      *     current_plan: array{
      *         plan_name: string,
      *         duration_label: string,

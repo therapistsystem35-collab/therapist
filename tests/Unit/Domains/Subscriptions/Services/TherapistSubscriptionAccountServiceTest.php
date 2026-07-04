@@ -40,7 +40,9 @@ it('reports active subscription when subscription_ends_at is in the future', fun
         ->and($context['current_plan']['duration_label'])->toBe('3 months')
         ->and($context['current_plan']['total_price_label'])->toBe('$147')
         ->and($context['current_plan']['max_patients'])->toBe(100)
-        ->and($context['days_remaining'])->toBe(20);
+        ->and($context['days_remaining'])->toBe(20)
+        ->and($context['can_cancel_subscription'])->toBeTrue()
+        ->and($context['is_cancelled_grace_period'])->toBeFalse();
 });
 
 it('reports inactive subscription when subscription_ends_at is in the past', function (): void {
@@ -144,4 +146,26 @@ it('prefers latest plan subscription over a newer manual extension row', functio
     expect($context['current_plan']['plan_name'])->toBe('Professional')
         ->and($context['current_plan']['duration_label'])->toBe('3 months')
         ->and($context['current_plan']['total_price_label'])->toBe('$99');
+});
+
+it('reports cancelled grace period when latest plan subscription is cancelled but access remains', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(5),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Grace Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'cancelled_at' => now()->subDay(),
+    ]);
+
+    $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);
+
+    expect($context['has_active_subscription'])->toBeTrue()
+        ->and($context['can_cancel_subscription'])->toBeFalse()
+        ->and($context['is_cancelled_grace_period'])->toBeTrue()
+        ->and($context['current_plan']['status_label'])->toBe('Cancelled');
 });

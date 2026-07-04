@@ -108,17 +108,15 @@
         </li>
     </ul>
 
-    @if (! $hasActiveSubscription)
-        <template x-if="planPeriodById({{ $planId }})?.available">
-            <div class="plans-view-mode__subscribe-wrap">
-                <button
-                    type="button"
-                    class="plans-view-mode__subscribe-btn"
-                    x-on:click="openSubscribeModal(planById({{ $planId }}))"
-                >
-                    Subscribe
-                </button>
-            </div>
-        </template>
-    @endif
+    <template x-if="planPeriodById({{ $planId }})?.available">
+        <div class="plans-view-mode__subscribe-wrap">
+            <button
+                type="button"
+                class="plans-view-mode__subscribe-btn"
+                x-on:click="openSubscribeModal(planById({{ $planId }}))"
+            >
+                Subscribe
+            </button>
+        </div>
+    </template>
 </article>
