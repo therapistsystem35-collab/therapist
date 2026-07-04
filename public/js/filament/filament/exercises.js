@@ -183,10 +183,6 @@ window.physioExercisesPage = function (options) {
             return false;
         }
 
-        if (state.selectedTargetMuscle !== '' && trimmed(exercise.target_munscle) !== state.selectedTargetMuscle) {
-            return false;
-        }
-
         if (state.librarySource === 'default' && !exercise.is_default) {
             return false;
         }
@@ -207,33 +203,8 @@ window.physioExercisesPage = function (options) {
 
         var hasDesc = hasText(exercise.desc);
         var hasInstr = hasText(exercise.instructions);
-        var hasEquip = hasText(exercise.equipment_needed);
 
         if (state.contentFilter === 'fully_documented' && (!hasDesc || !hasInstr)) {
-            return false;
-        }
-
-        if (state.descriptionFilter === 'has' && !hasDesc) {
-            return false;
-        }
-
-        if (state.descriptionFilter === 'missing' && hasDesc) {
-            return false;
-        }
-
-        if (state.instructionsFilter === 'has' && !hasInstr) {
-            return false;
-        }
-
-        if (state.instructionsFilter === 'missing' && hasInstr) {
-            return false;
-        }
-
-        if (state.equipmentFilter === 'has' && !hasEquip) {
-            return false;
-        }
-
-        if (state.equipmentFilter === 'without' && hasEquip) {
             return false;
         }
 
@@ -350,12 +321,8 @@ window.physioExercisesPage = function (options) {
         search: '',
         selectedBodyArea: '',
         selectedDifficulty: '',
-        selectedTargetMuscle: '',
         librarySource: 'all',
         activeStatus: 'all',
-        equipmentFilter: 'all',
-        descriptionFilter: 'all',
-        instructionsFilter: 'all',
         contentFilter: '',
         showModal: false,
         editModalOpen: false,
@@ -415,28 +382,10 @@ window.physioExercisesPage = function (options) {
             this.$watch('selectedDifficulty', function () {
                 self.resetExercisePaging();
             });
-            this.$watch('selectedTargetMuscle', function () {
-                self.resetExercisePaging();
-            });
             this.$watch('librarySource', function () {
                 self.resetExercisePaging();
             });
             this.$watch('activeStatus', function () {
-                self.resetExercisePaging();
-            });
-            this.$watch('equipmentFilter', function () {
-                self.resetExercisePaging();
-            });
-            this.$watch('descriptionFilter', function () {
-                if (self.descriptionFilter !== 'all') {
-                    self.contentFilter = '';
-                }
-                self.resetExercisePaging();
-            });
-            this.$watch('instructionsFilter', function () {
-                if (self.instructionsFilter !== 'all') {
-                    self.contentFilter = '';
-                }
                 self.resetExercisePaging();
             });
             this.$watch('contentFilter', function () {
@@ -845,11 +794,7 @@ window.physioExercisesPage = function (options) {
                 trimmed(this.search) !== '' ||
                 this.selectedBodyArea !== '' ||
                 this.selectedDifficulty !== '' ||
-                this.selectedTargetMuscle !== '' ||
                 this.activeStatus !== 'all' ||
-                this.equipmentFilter !== 'all' ||
-                this.descriptionFilter !== 'all' ||
-                this.instructionsFilter !== 'all' ||
                 this.contentFilter !== ''
             );
         },
@@ -863,12 +808,8 @@ window.physioExercisesPage = function (options) {
             this.search = '';
             this.selectedBodyArea = '';
             this.selectedDifficulty = '';
-            this.selectedTargetMuscle = '';
             this.librarySource = 'all';
             this.activeStatus = 'all';
-            this.equipmentFilter = 'all';
-            this.descriptionFilter = 'all';
-            this.instructionsFilter = 'all';
             this.contentFilter = '';
             this.resetExercisePaging();
         },

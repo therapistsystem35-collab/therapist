@@ -112,7 +112,6 @@
 
 @media (min-width: 768px) {
     .fi-panel-physio :is(
-            .exercises-page__header,
             .billing-page__header,
             .appointments-page__header,
             .notif-page__header
@@ -121,6 +120,15 @@
         align-items: flex-end;
         justify-content: space-between;
         gap: 1rem;
+    }
+
+    .fi-panel-physio .exercises-page__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .fi-panel-physio .exercises-page__header-row {
+        width: 100%;
     }
 }
 
@@ -381,7 +389,6 @@ body:has(.physio-page-shell--flush) .fi-panel-physio .physio-page-shell {
     .appointments-page,
     .cal-wrap,
     .plans-view-mode,
-    .plans-view-mode__shell,
     .tm-settings-page,
     .notif-page,
     .is-page,

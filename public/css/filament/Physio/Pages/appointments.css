@@ -118,13 +118,50 @@
 
 /* ── Status legend ───────────────────────────────────────────── */
 .legend-bar {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
-    padding: 8px 18px; background: #f9fafb;
-    border-bottom: 1px solid #f3f4f6; font-size: 11px; color: #6b7280;
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 8px 18px;
+    background: #f9fafb;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 11px;
+    color: #6b7280;
 }
-.leg { display: flex; align-items: center; gap: 5px; }
+
+.legend-bar--types {
+    padding-block: 6px;
+    background: #fafafa;
+}
+
+.legend-bar__label {
+    font-weight: 500;
+    color: #9ca3af;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.leg {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
 .leg-dot {
-    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.leg-dot--square {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
 }
 .dot-scheduled { background: #378add; }
 .dot-completed { background: #888780; }

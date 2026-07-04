@@ -296,12 +296,58 @@
                 </a>
             </div>
 
+            {{-- Patient records (always visible, above tabs) --}}
+            <div id="section-patient-records" class="pp-card">
+                <div class="pp-card-head" style="margin-bottom:14px;">
+                    <div>
+                        <p class="pp-section-label">Patient records</p>
+                        <p class="pp-section-sub">Click a folder to view and manage records.</p>
+                    </div>
+                </div>
+
+                <div class="pp-folder-grid">
+                    <button type="button" class="pp-folder pp-folder--cases" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
+                        <div class="pp-folder-icon" style="background:#e6f1fb;"><i class="ti ti-folder" style="color:#207FBF;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Cases</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $cases->count() > 0 ? '#207FBF' : '#9ca3af' }};">{{ $cases->count() > 0 ? $cases->count().' '.($cases->count() === 1 ? 'case' : 'cases') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Injury &amp; rehab episodes</p>
+                    </button>
+
+                    <a href="{{ $medicalHistoryUrl }}" class="pp-folder pp-folder--medical">
+                        <div class="pp-folder-icon" style="background:#fef3c7;"><i class="ti ti-heart-rate-monitor" style="color:#d97706;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Medical History</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $medicalCount > 0 ? '#d97706' : '#9ca3af' }};">{{ $medicalCount > 0 ? $medicalCount.' '.($medicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Chronic diseases, allergies</p>
+                    </a>
+
+                    <a href="{{ $surgicalHistoryUrl }}" class="pp-folder pp-folder--surgical">
+                        <div class="pp-folder-icon" style="background:#fce7f3;"><i class="ti ti-cut" style="color:#db2777;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Surgical History</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $surgicalCount > 0 ? '#db2777' : '#9ca3af' }};">{{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Past surgeries &amp; dates</p>
+                    </a>
+
+                    <a href="{{ $rehabilitationUrl }}" class="pp-folder pp-folder--rehab">
+                        <div class="pp-folder-icon" style="background:#d1fae5;"><i class="ti ti-activity" style="color:#059669;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Rehabilitation</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $rehabCount > 0 ? '#059669' : '#9ca3af' }};">{{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Previous rehab records</p>
+                    </a>
+
+                    <a href="{{ $patientFilesUrl }}" class="pp-folder pp-folder--documents">
+                        <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-files" style="color:#6b7280;" aria-hidden="true"></i></div>
+                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Documents</p>
+                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $documentsCount > 0 ? '#374151' : '#9ca3af' }};">{{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">Scans, reports, uploads</p>
+                    </a>
+                </div>
+            </div>
+
             {{-- Tab navigation --}}
             <nav class="pp-tabs" role="tablist" aria-label="Patient profile sections">
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'overview' }" :aria-selected="activeTab === 'overview'" x-on:click="goToTab('overview')">Overview</button>
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Clinical Intake</button>
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'insurance' }" :aria-selected="activeTab === 'insurance'" x-on:click="goToTab('insurance')">Insurance &amp; Referral</button>
-                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'records' }" :aria-selected="activeTab === 'records'" x-on:click="goToTab('records')">Records</button>
             </nav>
 
             {{-- ═══ OVERVIEW TAB ═══ --}}
@@ -910,7 +956,7 @@
                                                     wire:click="updateMedication"
                                                     wire:loading.attr="disabled"
                                                     wire:target="updateMedication"
-                                                    style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                                                    style="font-size:11px; color:#ffffff; background:#207FBF; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
                                                 <x-loading.busy-button wire-target="updateMedication" idle-label="Save" busy-label="Saving…" />
                                             </button>
                                             <button type="button" wire:click="cancelEditMedication" wire:loading.attr="disabled" wire:target="updateMedication" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
@@ -960,7 +1006,7 @@
                                     <td class="hidden md:table-cell" style="padding:10px 8px; font-size:13px; color:#374151;">—</td>
                                     <td style="padding:10px 8px;">
                                         <div style="display:flex; gap:8px;">
-                                            <button type="button" wire:click="editMedication({{ (int) $medication->id }})" style="font-size:11px; color:#185FA5; background:none; border:none; cursor:pointer;">Edit</button>
+                                            <button type="button" wire:click="editMedication({{ (int) $medication->id }})" style="font-size:11px; color:#207FBF; background:none; border:none; cursor:pointer;">Edit</button>
                                             <button type="button" wire:click="confirmDeleteMedication({{ (int) $medication->id }})" style="font-size:11px; color:#dc2626; background:none; border:none; cursor:pointer;">Delete</button>
                                         </div>
                                     </td>
@@ -1003,7 +1049,7 @@
                                                 wire:click="saveMedication"
                                                 wire:loading.attr="disabled"
                                                 wire:target="saveMedication"
-                                                style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                                                style="font-size:11px; color:#ffffff; background:#207FBF; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
                                             <x-loading.busy-button wire-target="saveMedication" idle-label="Save" busy-label="Saving…" />
                                         </button>
                                         <button type="button" wire:click="cancelAddMedication" wire:loading.attr="disabled" wire:target="saveMedication" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
@@ -1055,55 +1101,6 @@
             </div>
 
             </div>{{-- /clinical tab --}}
-
-            {{-- ═══ RECORDS TAB ═══ --}}
-            <div x-show="activeTab === 'records'" x-cloak class="pp-tab-panel">
-
-            {{-- ═══ F. Patient Records / Folders ═══ --}}
-            <div style="margin-top:4px;">
-                <p class="pp-section-label" style="margin-bottom:4px;">Patient records</p>
-                <p style="font-size:12px;color:#b0b7c3;margin:0 0 14px;">Click a folder to view and manage records.</p>
-
-                <div class="pp-folder-grid">
-                    <button type="button" class="pp-folder" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
-                        <div class="pp-folder-icon" style="background:#dbeafe;"><i class="ti ti-folder" style="color:#2563eb;" aria-hidden="true"></i></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Cases</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $cases->count() > 0 ? '#2563eb' : '#9ca3af' }};">{{ $cases->count() > 0 ? $cases->count().' '.($cases->count() === 1 ? 'case' : 'cases') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Injury &amp; rehab episodes</p>
-                    </button>
-
-                    <a href="{{ $medicalHistoryUrl }}" class="pp-folder">
-                        <div class="pp-folder-icon" style="background:#fef3c7;"><i class="ti ti-heart-rate-monitor" style="color:#d97706;" aria-hidden="true"></i></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Medical History</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $medicalCount > 0 ? '#d97706' : '#9ca3af' }};">{{ $medicalCount > 0 ? $medicalCount.' '.($medicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Chronic diseases, allergies</p>
-                    </a>
-
-                    <a href="{{ $surgicalHistoryUrl }}" class="pp-folder">
-                        <div class="pp-folder-icon" style="background:#fce7f3;"><i class="ti ti-cut" style="color:#db2777;" aria-hidden="true"></i></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Surgical History</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $surgicalCount > 0 ? '#db2777' : '#9ca3af' }};">{{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Past surgeries &amp; dates</p>
-                    </a>
-
-                    <a href="{{ $rehabilitationUrl }}" class="pp-folder">
-                        <div class="pp-folder-icon" style="background:#d1fae5;"><i class="ti ti-activity" style="color:#059669;" aria-hidden="true"></i></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Rehabilitation</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $rehabCount > 0 ? '#059669' : '#9ca3af' }};">{{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Previous rehab records</p>
-                    </a>
-
-
-                    <a href="{{ $patientFilesUrl }}" class="pp-folder">
-                        <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-files" style="color:#6b7280;" aria-hidden="true"></i></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Documents</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $documentsCount > 0 ? '#374151' : '#9ca3af' }};">{{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Scans, reports, uploads</p>
-                    </a>
-                </div>
-            </div>
-
-            </div>{{-- /records tab --}}
 
         @endif
 

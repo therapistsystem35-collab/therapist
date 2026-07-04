@@ -2,7 +2,7 @@
     <article class="exercise-stat-card">
         <p class="exercise-stat-label">In your library</p>
         <p class="exercise-stat-value" x-text="formatCount(libraryStats.total)"></p>
-        <p class="exercise-stat-meta">Default stock + your custom exercises</p>
+        <p class="exercise-stat-meta">Default stock + custom</p>
     </article>
     <article class="exercise-stat-card exercise-stat-card--accent">
         <p class="exercise-stat-label">Default library</p>
@@ -22,26 +22,6 @@
         <p class="exercise-stat-value" x-text="formatCount(filteredExercises.length)"></p>
         <p class="exercise-stat-meta" x-text="filterMatchMeta()"></p>
     </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">Fully documented</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.fullyDocumented)"></p>
-        <p class="exercise-stat-meta">Description + instructions</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">With equipment</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.withEquipment)"></p>
-        <p class="exercise-stat-meta">Lists gear or tools</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">Body areas</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.distinctBodyAreas)"></p>
-        <p class="exercise-stat-meta">Unique regions covered</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">Difficulty spread</p>
-        <p class="exercise-stat-value exercise-stat-value--compact" x-text="libraryStats.difficultySpread"></p>
-        <p class="exercise-stat-meta">Beginner / intermediate / advanced</p>
-    </article>
 </section>
 
 <section class="exercises-filters" aria-label="Filter exercises">
@@ -50,7 +30,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" />
             </svg>
-            <input type="search" placeholder="Search name, muscle, equipment, instructions…" x-model.debounce.200ms="search" autocomplete="off" />
+            <input type="search" placeholder="Search exercises…" x-model.debounce.200ms="search" autocomplete="off" />
         </div>
     </div>
 
@@ -96,39 +76,6 @@
                 <template x-for="level in difficultyOptions" :key="'diff-' + level">
                     <option x-bind:value="level" x-text="formatDifficultyLabel(level)"></option>
                 </template>
-            </select>
-        </label>
-        <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Target muscle</span>
-            <select class="filter-select" x-model="selectedTargetMuscle">
-                <option value="">All muscles</option>
-                <template x-for="muscle in targetMuscleOptions" :key="'tm-' + muscle">
-                    <option x-bind:value="muscle" x-text="formatTargetMuscleLabel(muscle)"></option>
-                </template>
-            </select>
-        </label>
-        <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Equipment</span>
-            <select class="filter-select" x-model="equipmentFilter">
-                <option value="all">Any</option>
-                <option value="has">With equipment</option>
-                <option value="without">Without equipment</option>
-            </select>
-        </label>
-        <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Description</span>
-            <select class="filter-select" x-model="descriptionFilter">
-                <option value="all">Any</option>
-                <option value="has">Has description</option>
-                <option value="missing">Missing description</option>
-            </select>
-        </label>
-        <label class="exercises-filters__field">
-            <span class="exercises-filters__label">Instructions</span>
-            <select class="filter-select" x-model="instructionsFilter">
-                <option value="all">Any</option>
-                <option value="has">Has instructions</option>
-                <option value="missing">Missing instructions</option>
             </select>
         </label>
     </div>

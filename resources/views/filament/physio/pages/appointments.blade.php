@@ -339,6 +339,7 @@
         {{-- Status legend — four dots, one per enum case. Inline colors keep
              this self-contained even if the page-level CSS forgets a class. --}}
         <div class="legend-bar" aria-hidden="true">
+            <span class="legend-bar__label">STATUS:</span>
             <div class="leg"><div class="leg-dot" style="background:#378add;"></div> Scheduled</div>
             <div class="leg"><div class="leg-dot" style="background:#888780;"></div> Completed</div>
             <div class="leg"><div class="leg-dot" style="background:#e24b4a;"></div> Missed</div>
@@ -348,18 +349,17 @@
         {{-- Type legend — only shown in week/day views where blocks carry
              type-coloured left borders. Hidden in month view (status counts
              only) to avoid implying type coding that isn't rendered. --}}
-        <div x-show="calView !== 'month'"
-             style="display:flex;align-items:center;flex-wrap:wrap;gap:14px;
-                    padding:6px 18px;background:#fafafa;
-                    border-bottom:1px solid #f3f4f6;font-size:11px;color:#6b7280;"
-             aria-hidden="true">
-            <span style="font-weight:500;color:#9ca3af;font-size:10px;letter-spacing:.04em;">
-                TYPE:
-            </span>
-            <div class="leg"><div class="leg-dot" style="background:#7c3aed;border-radius:2px;width:10px;height:10px;"></div> Initial</div>
-            <div class="leg"><div class="leg-dot" style="background:#1a7abf;border-radius:2px;width:10px;height:10px;"></div> Follow-up</div>
-            <div class="leg"><div class="leg-dot" style="background:#d97706;border-radius:2px;width:10px;height:10px;"></div> Re-assessment</div>
-            <div class="leg"><div class="leg-dot" style="background:#059669;border-radius:2px;width:10px;height:10px;"></div> Discharge</div>
+        <div
+            class="legend-bar legend-bar--types"
+            x-show="calView !== 'month'"
+            x-cloak
+            aria-hidden="true"
+        >
+            <span class="legend-bar__label">TYPE:</span>
+            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#7c3aed;"></div> Initial</div>
+            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#1a7abf;"></div> Follow-up</div>
+            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#d97706;"></div> Re-assessment</div>
+            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#059669;"></div> Discharge</div>
         </div>
 
         {{-- ── MONTHLY VIEW ───────────────────────────────────────────── --}}

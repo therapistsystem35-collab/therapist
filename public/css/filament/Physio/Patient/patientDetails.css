@@ -3,7 +3,15 @@
    ───────────────────────────────────────────────────────── */
 
 /* page shell */
-.pp-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
+.pp-page {
+    --pp-primary: #207fbf;
+    --pp-primary-hover: #1a6fa8;
+    --pp-primary-soft: #e6f1fb;
+    --pp-primary-border: #b3d9ef;
+    background: #f9fafb;
+    min-height: 100vh;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
+}
 
 /* top header */
 .pp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -13,7 +21,7 @@
 .pp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
 
 /* section typography */
-.pp-section-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9CA3AF; margin: 0; }
+.pp-section-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #111827; margin: 0; }
 .pp-section-sub { font-size: 12px; color: #b0b7c3; margin: 3px 0 0; }
 
 /* field display */
@@ -22,14 +30,14 @@
 .pp-field-empty { font-size: 14px; color: #d1d5db; }
 
 /* badges */
-.pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #dbeafe; color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
+.pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #e6f1fb; color: #207fbf; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
 .pp-meta-tag { font-size: 12px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 99px; padding: 3px 11px; color: #374151; white-space: nowrap; }
 .pp-badge-active { font-size: 11px; font-weight: 600; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
 .pp-badge-inactive { font-size: 11px; font-weight: 600; background: #f3f4f6; color: #6b7280; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
 
 /* buttons */
-.pp-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
-.pp-btn-primary:hover { background: #1e40af; }
+.pp-btn-primary { font-size: 13px; font-weight: 500; background: #207fbf; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+.pp-btn-primary:hover { background: #1a6fa8; }
 .pp-btn-secondary { font-size: 13px; color: #374151; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
 .pp-btn-secondary:hover { background: #f9fafb; }
 .pp-btn-link { font-size: 13px; color: #6b7280; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
@@ -41,12 +49,37 @@
 
 /* grids */
 .pp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }
-.pp-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 24px; }
+.pp-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
 
-/* stat strip */
-.pp-stat-tile { background: #f9fafb; border-radius: 10px; padding: 14px 18px; border: 1px solid #f3f4f6; }
-.pp-stat-label { font-size: 10px; font-weight: 700; color: #b0b7c3; text-transform: uppercase; letter-spacing: .07em; margin: 0 0 6px; }
-.pp-stat-value { font-size: 15px; font-weight: 600; color: #111827; margin: 0; }
+/* stat strip — match .pp-card shell (flat border, no shadow) */
+.pp-stat-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.15rem 1.25rem;
+}
+
+.pp-stat-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--physio-muted, #6b7280);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0;
+}
+
+.pp-stat-value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    color: #111827;
+    margin: 0;
+    line-height: 1.3;
+}
 
 /* profile tabs */
 .pp-tabs {
@@ -124,13 +157,23 @@
 
 /* folder cards */
 .pp-folder-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.pp-folder { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; cursor: pointer; transition: box-shadow .12s, background .1s; text-decoration: none; color: inherit; display: block; width: 100%; text-align: left; }
+.pp-folder { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; cursor: pointer; transition: box-shadow .12s, background .1s, border-color .12s; text-decoration: none; color: inherit; display: block; width: 100%; text-align: left; }
 .pp-folder:hover { background: #f9fafb; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.pp-folder--cases { border-left-width: 3px; border-left-color: #207fbf; }
+.pp-folder--cases:hover { border-left-color: #1a6fa8; }
+.pp-folder--medical { border-left-width: 3px; border-left-color: #d97706; }
+.pp-folder--medical:hover { border-left-color: #b45309; }
+.pp-folder--surgical { border-left-width: 3px; border-left-color: #db2777; }
+.pp-folder--surgical:hover { border-left-color: #be185d; }
+.pp-folder--rehab { border-left-width: 3px; border-left-color: #059669; }
+.pp-folder--rehab:hover { border-left-color: #047857; }
+.pp-folder--documents { border-left-width: 3px; border-left-color: #6b7280; }
+.pp-folder--documents:hover { border-left-color: #4b5563; }
 .pp-folder-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; font-size: 20px; }
 
 /* form inputs */
 .pp-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #111827; background: #fff; outline: none; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
-.pp-inp:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.1); }
+.pp-inp:focus { border-color: #207fbf; box-shadow: 0 0 0 3px rgba(32, 127, 191, .1); }
 .pp-inp-label { display: block; font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
 
 /* table */
@@ -208,11 +251,11 @@
     margin-top: 1px;
 }
 .pp-callout--info {
-    background: #eff6ff;
-    border: 1px solid #dbeafe;
-    color: #1e40af;
+    background: #e6f1fb;
+    border: 1px solid #e6f1fb;
+    color: #1a6fa8;
 }
-.pp-callout--info .pp-callout__icon { color: #3b82f6; }
+.pp-callout--info .pp-callout__icon { color: #207fbf; }
 .pp-callout--warning {
     background: #fffbeb;
     border: 1px solid #fde68a;
@@ -267,10 +310,13 @@
 .pp-dropdown-sep { border: none; border-top: 1px solid #f3f4f6; margin: 4px 0; }
 
 /* stat tile CTA */
-.pp-stat-cta { font-size: 11px; font-weight: 500; color: #1d4ed8; background: none; border: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; text-decoration: none; }
-.pp-stat-cta:hover { color: #1e40af; text-decoration: underline; }
-.pp-stat-tile--link { cursor: pointer; transition: box-shadow .12s, border-color .12s; text-decoration: none; color: inherit; display: block; }
-.pp-stat-tile--link:hover { border-color: #d1d5db; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.pp-stat-cta { font-size: 11px; font-weight: 500; color: #207fbf; background: none; border: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; text-decoration: none; }
+.pp-stat-cta:hover { color: #1a6fa8; text-decoration: underline; }
+.pp-stat-tile--link { cursor: pointer; text-decoration: none; color: inherit; transition: background 0.12s, border-color 0.12s; }
+.pp-stat-tile--link:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+}
 
 /* responsive */
 @media (max-width: 768px) {
@@ -279,7 +325,7 @@
     .pp-grid-3 { grid-template-columns: 1fr; }
     .pp-folder-grid { grid-template-columns: 1fr 1fr; }
     .pp-header { flex-direction: column; align-items: stretch; gap: 12px; }
-    .pp-stat-tile { padding: 12px 14px; }
+    .pp-stat-tile { padding: 1rem 1.1rem; }
 }
 @media (max-width: 480px) {
     .pp-folder-grid { grid-template-columns: 1fr; }
@@ -862,7 +908,7 @@
 }
 
 .pp-page .portal-activation__input:focus {
-    border-color: #1d4ed8;
+    border-color: #207fbf;
     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
 }
 
@@ -919,7 +965,7 @@
 .pp-page .patient-guardian-details {
     margin-top: 1.25rem;
     padding: 1rem 1.1rem;
-    border: 1px solid #dbeafe;
+    border: 1px solid #e6f1fb;
     border-radius: 12px;
     background: linear-gradient(180deg, #f8fbff 0%, #f3f8ff 100%);
 }
@@ -938,8 +984,8 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #1d4ed8;
-    background: #dbeafe;
+    color: #207fbf;
+    background: #e6f1fb;
 }
 
 .pp-page .patient-guardian-details__badge-icon {
@@ -1005,8 +1051,8 @@
     justify-content: center;
     font-size: 14px;
     font-weight: 700;
-    color: #1d4ed8;
-    background: #eff6ff;
+    color: #207fbf;
+    background: #e6f1fb;
 }
 
 .pp-page .patient-guardian-details__meta {
@@ -1034,8 +1080,8 @@
     border-radius: 999px;
     font-size: 11px;
     font-weight: 600;
-    color: #1d4ed8;
-    background: #eff6ff;
+    color: #207fbf;
+    background: #e6f1fb;
 }
 
 .pp-page .patient-guardian-details__sub {
@@ -1049,7 +1095,7 @@
 }
 
 .pp-page .portal-activation--guardian {
-    border: 1px solid #dbeafe;
+    border: 1px solid #e6f1fb;
     border-radius: 12px;
     padding: 1rem 1.1rem;
     background: #ffffff;
@@ -1062,7 +1108,7 @@
     margin-top: 0.85rem;
     padding: 0.75rem 0.85rem;
     border-radius: 10px;
-    border: 1px solid #dbeafe;
+    border: 1px solid #e6f1fb;
     background: #f8fbff;
 }
 
@@ -1074,8 +1120,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #1d4ed8;
-    background: #dbeafe;
+    color: #207fbf;
+    background: #e6f1fb;
 }
 
 .pp-page .portal-activation__guardian-icon svg {
@@ -1103,7 +1149,7 @@
     margin-left: 0.35rem;
     font-size: 11px;
     font-weight: 600;
-    color: #1d4ed8;
+    color: #207fbf;
 }
 
 .pp-page .portal-activation__guardian-phone {
