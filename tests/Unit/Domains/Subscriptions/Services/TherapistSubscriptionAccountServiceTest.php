@@ -49,6 +49,27 @@ it('reports inactive subscription when subscription_ends_at is in the past', fun
         'subscription_ends_at' => now()->subDay(),
     ]);
 
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Starter']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+    ]);
+
+    $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);
+
+    expect($context['has_active_subscription'])->toBeFalse()
+        ->and($context['current_plan']['plan_name'])->toBe('Starter')
+        ->and($context['current_plan']['status_label'])->toBe('Expired');
+});
+
+it('returns no registered plan when therapist has no subscription records', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
     $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);
 
     expect($context['has_active_subscription'])->toBeFalse()
@@ -80,4 +101,47 @@ it('uses the latest subscription record for the therapist user id', function ():
 
     expect($context['current_plan']['plan_name'])->toBe('Growth')
         ->and($context['current_plan']['duration_label'])->toBe('6 months');
+});
+
+it('prefers latest plan subscription over a newer manual extension row', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(80),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Professional',
+        'max_patients' => 50,
+        'max_storage_mb' => 2048,
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 3,
+        'total_price' => 99.00,
+        'plan_json' => [
+            'id' => $plan->id,
+            'name' => $plan->name,
+            'max_patients' => 50,
+            'max_storage_mb' => 2048,
+        ],
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => null,
+        'duration' => 0,
+        'total_price' => 0,
+        'plan_json' => [
+            'type' => 'manual_extension',
+            'days_added' => 1,
+        ],
+    ]);
+
+    $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);
+
+    expect($context['current_plan']['plan_name'])->toBe('Professional')
+        ->and($context['current_plan']['duration_label'])->toBe('3 months')
+        ->and($context['current_plan']['total_price_label'])->toBe('$99');
 });

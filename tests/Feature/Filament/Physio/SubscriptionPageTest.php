@@ -72,10 +72,160 @@ it('shows current plan banner and cancel footer when subscription is active', fu
 
     Livewire::test(Subscription::class)
         ->assertSuccessful()
-        ->assertSee('Your current plan')
+        ->assertSee('Your registered plan')
         ->assertSee('Enterprise')
+        ->assertSee('Last subscription recorded on')
         ->assertSee('Cancel subscription')
         ->assertSee('Access until');
+});
+
+it('shows registered plan info when subscription is expired', function (): void {
+    $user = physioSubscriptionTherapist();
+    $user->therapistProfile?->update([
+        'subscription_ends_at' => now()->subDays(3),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Legacy Plan',
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+        'total_price' => 49.00,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Your registered plan')
+        ->assertSee('Legacy Plan')
+        ->assertSee('Expired')
+        ->assertSee('Subscribe')
+        ->assertDontSee('Cancel subscription');
+});
+
+it('shows registered plan name instead of manual extension in the banner', function (): void {
+    $user = physioSubscriptionTherapist();
+    $user->therapistProfile?->update([
+        'subscription_ends_at' => now()->addDays(80),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Professional',
+        'price' => 99.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 2048,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 3,
+        'total_price' => 99.00,
+    ]);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => null,
+        'duration' => 0,
+        'total_price' => 0,
+        'plan_json' => [
+            'type' => 'manual_extension',
+            'days_added' => 1,
+        ],
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Professional')
+        ->assertSee('3 months')
+        ->assertSee('$99')
+        ->assertDontSee('Manual extension');
+});
+
+it('shows active discount on plan cards when discount is valid and not expired', function (): void {
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Growth',
+        'price' => 50.0,
+        'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'discount_type' => \App\Domains\Subscriptions\Enums\DiscountType::Percentage,
+        'discount_value' => 10,
+        'is_active' => true,
+        'expiry_date' => now()->addWeek(),
+        'has_1_month' => false,
+        'has_3_month' => true,
+        'has_6_month' => false,
+        'has_12_month' => false,
+    ]);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Growth')
+        ->assertSee('Promo')
+        ->assertSee('10% off');
+
+    $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(
+        activeOnly: true,
+        excludeZeroPrice: true,
+    );
+
+    $growth = collect($payload['plans'])->firstWhere('name', 'Growth');
+
+    expect($growth['active_discount']['periods_label'])->toBe('3 months');
+});
+
+it('does not show discount when discount is expired', function (): void {
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Starter',
+        'price' => 29.0,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'discount_type' => \App\Domains\Subscriptions\Enums\DiscountType::Percentage,
+        'discount_value' => 15,
+        'is_active' => true,
+        'expiry_date' => now()->subDay(),
+        'has_1_month' => true,
+    ]);
+
+    $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(
+        activeOnly: true,
+        excludeZeroPrice: true,
+    );
+
+    $starter = collect($payload['plans'])->firstWhere('name', 'Starter');
+
+    expect($starter['active_discount'])->toBeNull()
+        ->and($starter['periods']['1']['has_discount'])->toBeFalse();
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Starter')
+        ->assertDontSee('15% off');
 });
 
 it('shows subscribe buttons when subscription is not active', function (): void {
@@ -96,7 +246,7 @@ it('shows subscribe buttons when subscription is not active', function (): void 
     Livewire::test(Subscription::class)
         ->assertSuccessful()
         ->assertSee('Subscribe')
-        ->assertDontSee('Your current plan')
+        ->assertDontSee('Your registered plan')
         ->assertDontSee('Cancel subscription');
 });
 

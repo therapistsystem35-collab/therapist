@@ -173,6 +173,19 @@
     color: #047857;
 }
 
+.plans-view-mode__card-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.plans-view-mode__badge--promo {
+    background: rgba(32, 127, 191, 0.12);
+    color: var(--color-primary);
+}
+
 .plans-view-mode__pricing {
     padding: 0.85rem 0;
     border-top: 1px solid var(--color-border);
@@ -409,13 +422,32 @@
     align-items: center;
     padding: 0.3rem 0.75rem;
     border-radius: 999px;
-    background: rgba(76, 175, 147, 0.14);
-    color: #047857;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     flex-shrink: 0;
+}
+
+.physio-subscription-current__badge--active {
+    background: rgba(76, 175, 147, 0.14);
+    color: #047857;
+}
+
+.physio-subscription-current__badge--expired {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.physio-subscription-current--expired {
+    border-color: rgba(220, 38, 38, 0.18);
+    background: linear-gradient(135deg, #fef2f2 0%, #ffffff 55%, #fff7ed 100%);
+}
+
+.physio-subscription-current__subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
+    color: var(--color-muted);
 }
 
 .physio-subscription-current__grid {
@@ -536,6 +568,12 @@
 
 .physio-subscribe-summary__value--discount {
     color: #047857;
+}
+
+.physio-subscribe-summary__discount-note {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--color-muted);
 }
 
 .physio-subscribe-summary__price-original {

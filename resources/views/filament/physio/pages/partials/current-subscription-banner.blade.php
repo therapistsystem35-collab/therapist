@@ -1,17 +1,26 @@
-@if ($accountContext['has_active_subscription'] && $accountContext['current_plan'] !== null)
+@if ($accountContext['current_plan'] !== null)
     @php
         $currentPlan = $accountContext['current_plan'];
+        $isActive = (bool) ($accountContext['has_active_subscription'] ?? false);
     @endphp
 
-    <section class="physio-subscription-current" aria-label="Your current subscription">
+    <section
+        class="physio-subscription-current {{ $isActive ? '' : 'physio-subscription-current--expired' }}"
+        aria-label="Your registered subscription"
+    >
         <div class="physio-subscription-current__glow" aria-hidden="true"></div>
         <div class="physio-subscription-current__inner">
             <div class="physio-subscription-current__head">
                 <div>
-                    <p class="physio-subscription-current__eyebrow">Your current plan</p>
+                    <p class="physio-subscription-current__eyebrow">Your registered plan</p>
                     <h2 class="physio-subscription-current__title">{{ $currentPlan['plan_name'] }}</h2>
+                    <p class="physio-subscription-current__subtitle">
+                        Last subscription recorded on {{ $currentPlan['registered_at_label'] }}
+                    </p>
                 </div>
-                <span class="physio-subscription-current__badge">{{ $currentPlan['status_label'] }}</span>
+                <span class="physio-subscription-current__badge physio-subscription-current__badge--{{ $isActive ? 'active' : 'expired' }}">
+                    {{ $currentPlan['status_label'] }}
+                </span>
             </div>
 
             <div class="physio-subscription-current__grid">
@@ -29,7 +38,7 @@
                         {{ $accountContext['subscription_ends_at_label'] ?? '—' }}
                     </span>
                 </div>
-                @if ($accountContext['days_remaining'] !== null)
+                @if ($isActive && $accountContext['days_remaining'] !== null)
                     <div class="physio-subscription-current__stat">
                         <span class="physio-subscription-current__stat-label">Time remaining</span>
                         <span class="physio-subscription-current__stat-value">

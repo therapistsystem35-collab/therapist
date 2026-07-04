@@ -64,8 +64,74 @@ class SubscriptionPlanPreviewService
             'max_storage_mb' => (int) $plan->max_storage_mb,
             'max_storage_label' => SubscriptionPlanPricing::formatStorage((int) $plan->max_storage_mb),
             'is_active' => (bool) $plan->is_active,
+            'active_discount' => $this->formatActiveDiscount($activeDiscount, $plan),
             'periods' => $periodPricing,
         ];
+    }
+
+    /**
+     * @return array{
+     *     label: string,
+     *     expiry_date: string|null,
+     *     expiry_label: string,
+     *     periods: list<int>,
+     *     periods_label: string,
+     * }|null
+     */
+    private function formatActiveDiscount(?DiscountSubscriptionPlan $discount, SubscriptionPlan $plan): ?array
+    {
+        if ($discount === null || ! SubscriptionPlanPricing::isDiscountCurrentlyValid($discount)) {
+            return null;
+        }
+
+        $periods = [];
+
+        foreach (SubscriptionPlanPricing::billingPeriodMonths() as $months) {
+            if (SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months)) {
+                $periods[] = $months;
+            }
+        }
+
+        if ($periods === []) {
+            foreach (SubscriptionPlanPricing::billingPeriodMonths() as $months) {
+                if (SubscriptionPlanPricing::planSupportsPeriod($plan, $months)) {
+                    $periods[] = $months;
+                }
+            }
+        }
+
+        if ($periods === []) {
+            return null;
+        }
+
+        return [
+            'label' => SubscriptionPlanPricing::formatDiscountLabel($discount),
+            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
+            'expiry_label' => $discount->expiry_date !== null
+                ? 'Valid until '.$discount->expiry_date->format('M j, Y')
+                : 'No expiry date',
+            'periods' => $periods,
+            'periods_label' => $this->formatDiscountPeriodsLabel($periods),
+        ];
+    }
+
+    /**
+     * @param  list<int>  $months
+     */
+    private function formatDiscountPeriodsLabel(array $months): string
+    {
+        $labels = array_map(
+            static fn (int $value): string => SubscriptionPlanPricing::periodLabel($value),
+            $months,
+        );
+
+        if (count($labels) === 1) {
+            return $labels[0];
+        }
+
+        $last = array_pop($labels);
+
+        return implode(', ', $labels).' & '.$last;
     }
 
     /**

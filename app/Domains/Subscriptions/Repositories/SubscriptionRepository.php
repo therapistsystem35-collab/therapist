@@ -59,4 +59,14 @@ class SubscriptionRepository implements ISubscriptionRepository
             ->orderByDesc('id')
             ->first();
     }
+
+    public function findLatestPlanSubscriptionForTherapist(int $therapistUserId): ?Subscription
+    {
+        return Subscription::query()
+            ->with(['plan:id,name,max_patients,max_storage_mb'])
+            ->where('therapist_id', $therapistUserId)
+            ->whereNotNull('plan_id')
+            ->orderByDesc('id')
+            ->first();
+    }
 }

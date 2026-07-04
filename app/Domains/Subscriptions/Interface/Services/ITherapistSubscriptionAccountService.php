@@ -19,6 +19,7 @@ interface ITherapistSubscriptionAccountService
      *         duration_label: string,
      *         total_price_label: string,
      *         status_label: string,
+     *         registered_at_label: string,
      *         max_patients: int|null,
      *         max_storage_label: string|null,
      *     }|null,

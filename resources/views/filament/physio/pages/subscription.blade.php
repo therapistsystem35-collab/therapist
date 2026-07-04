@@ -33,6 +33,12 @@
 
                 return plan.periods[String(this.selectedMonths)] || null;
             },
+            planById(id) {
+                return this.plans.find((plan) => plan.id === id) ?? null;
+            },
+            planPeriodById(id) {
+                return this.planPeriod(this.planById(id));
+            },
             pendingPeriodPricing() {
                 if (!this.pendingPlan) {
                     return null;
@@ -89,114 +95,12 @@
                 </div>
             @else
                 <div class="plans-view-mode__grid" aria-live="polite">
-                    <template x-for="plan in plans" :key="plan.id">
-                        <article
-                            class="plans-view-mode__card"
-                            x-bind:class="{
-                                'plans-view-mode__card--unavailable': !planPeriod(plan)?.available,
-                            }"
-                            x-bind:aria-label="plan.name + ' plan card'"
-                        >
-                            <div class="plans-view-mode__card-top">
-                                <div>
-                                    <h3 class="plans-view-mode__card-name" x-text="plan.name"></h3>
-                                    <p
-                                        class="plans-view-mode__card-desc"
-                                        x-text="plan.desc !== '' ? plan.desc : 'Subscription tier'"
-                                    ></p>
-                                </div>
-                                <span class="plans-view-mode__badge plans-view-mode__badge--success">Active</span>
-                            </div>
-
-                            <div class="plans-view-mode__pricing" aria-label="Price for selected period">
-                                <template x-if="planPeriod(plan)?.available">
-                                    <div class="plans-view-mode__pricing-inner">
-                                        <template x-if="planPeriod(plan)?.has_discount">
-                                            <div class="plans-view-mode__price-stack">
-                                                <span
-                                                    class="plans-view-mode__price-original"
-                                                    x-text="planPeriod(plan)?.base_total_label"
-                                                ></span>
-                                                <span
-                                                    class="plans-view-mode__price-amount"
-                                                    x-text="planPeriod(plan)?.discounted_total_label"
-                                                ></span>
-                                            </div>
-                                        </template>
-                                        <template x-if="!planPeriod(plan)?.has_discount">
-                                            <span
-                                                class="plans-view-mode__price-amount"
-                                                x-text="planPeriod(plan)?.base_total_label"
-                                            ></span>
-                                        </template>
-                                        <p class="plans-view-mode__price-period">
-                                            for <span x-text="periodLabel(selectedMonths)"></span>
-                                        </p>
-                                        <p class="plans-view-mode__price-monthly">
-                                            <span x-text="plan.monthly_price_label"></span> / month
-                                        </p>
-                                    </div>
-                                </template>
-                                <template x-if="!planPeriod(plan)?.available">
-                                    <div class="plans-view-mode__pricing-unavailable">
-                                        <p class="plans-view-mode__pricing-unavailable-title">Not offered</p>
-                                        <p class="plans-view-mode__pricing-unavailable-copy">
-                                            This plan is not available for
-                                            <span x-text="periodLabel(selectedMonths)"></span>.
-                                        </p>
-                                    </div>
-                                </template>
-                            </div>
-
-                            <template x-if="planPeriod(plan)?.available && planPeriod(plan)?.has_discount">
-                                <div class="plans-view-mode__discount-badge" aria-label="Active discount">
-                                    <x-heroicon-o-tag class="plans-view-mode__discount-icon" />
-                                    <div class="plans-view-mode__discount-copy">
-                                        <span class="plans-view-mode__discount-label" x-text="planPeriod(plan)?.discount?.label"></span>
-                                        <span class="plans-view-mode__discount-expiry" x-text="planPeriod(plan)?.discount?.expiry_label"></span>
-                                    </div>
-                                </div>
-                            </template>
-
-                            <div class="plans-view-mode__meta" aria-label="Plan limits">
-                                <div class="plans-view-mode__meta-item">
-                                    <span class="plans-view-mode__meta-label">Max patients</span>
-                                    <span class="plans-view-mode__meta-value" x-text="'Up to ' + Number(plan.max_patients).toLocaleString()"></span>
-                                </div>
-                                <div class="plans-view-mode__meta-item">
-                                    <span class="plans-view-mode__meta-label">Storage</span>
-                                    <span class="plans-view-mode__meta-value" x-text="plan.max_storage_label"></span>
-                                </div>
-                            </div>
-
-                            <ul class="plans-view-mode__features" aria-label="Included features">
-                                <li class="plans-view-mode__feature">
-                                    <span class="plans-view-mode__check" aria-hidden="true">
-                                        <x-heroicon-o-check class="plans-view-mode__check-icon" />
-                                    </span>
-                                    <span x-text="'Up to ' + Number(plan.max_patients).toLocaleString() + ' patients'"></span>
-                                </li>
-                                <li class="plans-view-mode__feature">
-                                    <span class="plans-view-mode__check" aria-hidden="true">
-                                        <x-heroicon-o-check class="plans-view-mode__check-icon" />
-                                    </span>
-                                    <span x-text="plan.max_storage_label + ' total storage'"></span>
-                                </li>
-                            </ul>
-
-                            <template x-if="planPeriod(plan)?.available && !hasActiveSubscription">
-                                <div class="plans-view-mode__subscribe-wrap">
-                                    <button
-                                        type="button"
-                                        class="plans-view-mode__subscribe-btn"
-                                        x-on:click="openSubscribeModal(plan)"
-                                    >
-                                        Subscribe
-                                    </button>
-                                </div>
-                            </template>
-                        </article>
-                    </template>
+                    @foreach ($plans as $plan)
+                        @include('filament.physio.pages.partials.subscription-plan-card', [
+                            'plan' => $plan,
+                            'hasActiveSubscription' => $hasActiveSubscription,
+                        ])
+                    @endforeach
                 </div>
             @endif
 

@@ -85,6 +85,8 @@ it('builds preview pricing with active period discounts', function () {
         ->and($growth['periods']['3']['base_total'])->toBe(150.0)
         ->and($growth['periods']['3']['discounted_total'])->toBe(135.0)
         ->and($growth['periods']['3']['has_discount'])->toBeTrue()
+        ->and($growth['active_discount']['label'])->toBe('10% off')
+        ->and($growth['active_discount']['periods'])->toBe([3])
         ->and($growth['periods']['6']['available'])->toBeFalse();
 });
 

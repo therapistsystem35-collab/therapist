@@ -45,14 +45,19 @@
                     </div>
                     <div
                         class="physio-subscribe-summary__row"
-                        x-show="pendingPeriodPricing()?.has_discount"
+                        x-show="pendingPlan?.active_discount"
                         x-cloak
                     >
                         <span class="physio-subscribe-summary__label">Discount</span>
-                        <span
-                            class="physio-subscribe-summary__value physio-subscribe-summary__value--discount"
-                            x-text="pendingPeriodPricing()?.discount?.label"
-                        ></span>
+                        <span class="physio-subscribe-summary__value physio-subscribe-summary__value--discount">
+                            <span x-text="pendingPlan?.active_discount?.label"></span>
+                            <template x-if="! pendingPeriodPricing()?.has_discount">
+                                <span
+                                    class="physio-subscribe-summary__discount-note"
+                                    x-text="' (applies to ' + (pendingPlan?.active_discount?.periods_label || '') + ')'"
+                                ></span>
+                            </template>
+                        </span>
                     </div>
                     <div class="physio-subscribe-summary__row">
                         <span class="physio-subscribe-summary__label">Max patients</span>

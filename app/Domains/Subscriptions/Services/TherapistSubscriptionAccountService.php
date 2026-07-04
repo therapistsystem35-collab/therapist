@@ -25,17 +25,16 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
         $endsAt = $therapistUser->therapistProfile?->subscription_ends_at;
         $hasActiveSubscription = $endsAt !== null && $endsAt->isFuture();
 
-        $latestSubscription = $this->subscriptionRepository->findLatestForTherapist((int) $therapistUser->id);
+        $latestSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id)
+            ?? $this->subscriptionRepository->findLatestForTherapist((int) $therapistUser->id);
 
         return [
             'has_active_subscription' => $hasActiveSubscription,
             'subscription_ends_at' => $endsAt?->toIso8601String(),
             'subscription_ends_at_label' => $endsAt?->format('M j, Y'),
             'days_remaining' => $this->resolveDaysRemaining($endsAt),
-            'current_plan' => $hasActiveSubscription
-                ? ($latestSubscription !== null
-                    ? $this->formatCurrentPlan($latestSubscription)
-                    : $this->fallbackCurrentPlan())
+            'current_plan' => $latestSubscription !== null
+                ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription)
                 : null,
         ];
     }
@@ -46,11 +45,12 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
      *     duration_label: string,
      *     total_price_label: string,
      *     status_label: string,
+     *     registered_at_label: string,
      *     max_patients: int|null,
      *     max_storage_label: string|null,
      * }|null
      */
-    private function formatCurrentPlan(Subscription $subscription): array
+    private function formatCurrentPlan(Subscription $subscription, bool $hasActiveSubscription): array
     {
         $planJson = is_array($subscription->plan_json) ? $subscription->plan_json : [];
         $planName = SubscriptionTableRowFormatter::truncate(
@@ -67,7 +67,8 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
             'plan_name' => $planName !== '—' ? $planName : 'Current plan',
             'duration_label' => SubscriptionTableRowFormatter::formatDuration($subscription->duration),
             'total_price_label' => SubscriptionTableRowFormatter::formatMoney($subscription->total_price),
-            'status_label' => 'Active',
+            'status_label' => $hasActiveSubscription ? 'Active' : 'Expired',
+            'registered_at_label' => $subscription->created_at?->format('M j, Y') ?? '—',
             'max_patients' => $maxPatients,
             'max_storage_label' => $maxStorageMb !== null
                 ? SubscriptionPlanPricing::formatStorage($maxStorageMb)
@@ -102,27 +103,5 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
         }
 
         return (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay(), false);
-    }
-
-    /**
-     * @return array{
-     *     plan_name: string,
-     *     duration_label: string,
-     *     total_price_label: string,
-     *     status_label: string,
-     *     max_patients: int|null,
-     *     max_storage_label: string|null,
-     * }
-     */
-    private function fallbackCurrentPlan(): array
-    {
-        return [
-            'plan_name' => 'Active subscription',
-            'duration_label' => '—',
-            'total_price_label' => '—',
-            'status_label' => 'Active',
-            'max_patients' => null,
-            'max_storage_label' => null,
-        ];
     }
 }
