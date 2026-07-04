@@ -92,6 +92,8 @@
         x-on:close-edit-exercise-modal.window="editModalOpen = false"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
+        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
         <header class="exercise-details-header">
             <div class="exercise-details-header-top">
                 <p class="exercise-details-eyebrow">Exercise library</p>

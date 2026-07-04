@@ -6,11 +6,15 @@ namespace App\Domains\Storage\Repositories;
 
 use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 final class StorageRepository implements IStorageRepository
 {
+    private const int DEFAULT_QUOTA_MB = 5120;
+
     public function __construct(
         private readonly IFileUsageRepository $fileUsageRepository,
     ) {}
@@ -28,45 +32,19 @@ final class StorageRepository implements IStorageRepository
             ->where('id', $therapistProfileId)
             ->value('max_storage');
 
-        return (int) ($value ?? 5120);
+        return (int) ($value ?? self::DEFAULT_QUOTA_MB);
     }
 
     public function getFileCount(int $therapistProfileId): int
     {
         $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
 
-        $patientDocCount = (int) DB::table('patient_document')
-            ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
-            ->count();
-
-        $injuryDocCount = (int) DB::table('injury_documents')
-            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
-            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
-            ->count();
-
-        return $patientDocCount + $injuryDocCount;
+        return $this->fileUsageRepository->countFilesForTherapist($therapistUserId);
     }
 
     public function calculateActualUsedBytes(int $therapistProfileId): int
     {
-        $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
-
-        $patientBytes = DB::table('patient_document')
-            ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
-            ->whereNotNull('patient_document.file_size')
-            ->sum('patient_document.file_size');
-
-        $injuryBytes = DB::table('injury_documents')
-            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
-            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
-            ->whereNotNull('injury_documents.file_size')
-            ->sum('injury_documents.file_size');
-
-        return (int) ($patientBytes + $injuryBytes);
+        return $this->getUsedBytes($therapistProfileId);
     }
 
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void
@@ -78,18 +56,15 @@ final class StorageRepository implements IStorageRepository
 
     public function getSystemStats(): array
     {
-        $row = DB::table('therapist_profiles')
+        $row = $this->therapistUsageBaseQuery()
             ->selectRaw("
-                COALESCE(SUM(storage_used_bytes), 0)                          AS total_used_bytes,
-                COUNT(CASE WHEN storage_used_bytes * 100.0 /
-                    NULLIF(COALESCE(max_storage, 5120)::BIGINT * 1024 * 1024, 0) >= 95
-                    THEN 1 END)                                               AS at_limit_count,
-                COUNT(CASE WHEN storage_used_bytes * 100.0 /
-                    NULLIF(COALESCE(max_storage, 5120)::BIGINT * 1024 * 1024, 0) >= 80
-                    AND storage_used_bytes * 100.0 /
-                    NULLIF(COALESCE(max_storage, 5120)::BIGINT * 1024 * 1024, 0) < 95
-                    THEN 1 END)                                               AS near_limit_count,
-                COUNT(*)                                                       AS total_therapists
+                COALESCE(SUM(COALESCE(file_usage_totals.used_bytes, 0)), 0) AS total_used_bytes,
+                COUNT(*) AS total_therapists,
+                COUNT(CASE WHEN {$this->usedPercentSql('file_usage_totals.used_bytes', 'therapist_profiles.max_storage')} >= 95
+                    THEN 1 END) AS at_limit_count,
+                COUNT(CASE WHEN {$this->usedPercentSql('file_usage_totals.used_bytes', 'therapist_profiles.max_storage')} >= 80
+                    AND {$this->usedPercentSql('file_usage_totals.used_bytes', 'therapist_profiles.max_storage')} < 95
+                    THEN 1 END) AS near_limit_count
             ")
             ->first();
 
@@ -103,27 +78,27 @@ final class StorageRepository implements IStorageRepository
 
     public function listWithUsage(string $search, int $perPage): LengthAwarePaginator
     {
-        return DB::table('therapist_profiles')
+        return $this->therapistUsageBaseQuery()
             ->join('users', 'users.id', '=', 'therapist_profiles.user_id')
             ->select([
                 'therapist_profiles.id',
-                'therapist_profiles.storage_used_bytes',
-                'therapist_profiles.max_storage',
+                DB::raw('COALESCE(file_usage_totals.used_bytes, 0) AS storage_used_bytes'),
+                DB::raw('COALESCE(file_usage_totals.file_count, 0) AS file_count'),
+                DB::raw('COALESCE(therapist_profiles.max_storage, '.self::DEFAULT_QUOTA_MB.') AS max_storage'),
                 DB::raw("CONCAT(users.first_name, ' ', users.last_name) AS full_name"),
                 'users.email',
                 'users.phone',
                 DB::raw("
                     ROUND(
-                        therapist_profiles.storage_used_bytes * 100.0 /
-                        NULLIF(COALESCE(therapist_profiles.max_storage, 5120)::BIGINT * 1024 * 1024, 0),
+                        {$this->usedPercentSql('file_usage_totals.used_bytes', 'therapist_profiles.max_storage')},
                         1
                     ) AS used_percent
                 "),
             ])
-            ->when(! blank($search), function ($query) use ($search): void {
+            ->when(! blank($search), function (Builder $query) use ($search): void {
                 $term = '%'.mb_strtolower($search).'%';
-                $query->where(function ($q) use ($term): void {
-                    $q->whereRaw('LOWER(users.first_name) LIKE ?', [$term])
+                $query->where(function (Builder $inner) use ($term): void {
+                    $inner->whereRaw('LOWER(users.first_name) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$term])
                         ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?", [$term])
                         ->orWhereRaw('LOWER(users.email) LIKE ?', [$term])
@@ -134,6 +109,40 @@ final class StorageRepository implements IStorageRepository
             ->orderByRaw('used_percent DESC NULLS LAST')
             ->orderBy('therapist_profiles.id')
             ->paginate($perPage);
+    }
+
+    private function therapistUsageBaseQuery(): Builder
+    {
+        return DB::table('therapist_profiles')
+            ->leftJoinSub(
+                $this->fileUsageTotalsSubquery(),
+                'file_usage_totals',
+                function (JoinClause $join): void {
+                    $join->on('file_usage_totals.uploaded_by', '=', 'therapist_profiles.user_id');
+                },
+            );
+    }
+
+    private function fileUsageTotalsSubquery(): Builder
+    {
+        return DB::table('file_usage')
+            ->select([
+                'uploaded_by',
+                DB::raw('COALESCE(SUM(file_size), 0) AS used_bytes'),
+                DB::raw('COUNT(*) AS file_count'),
+            ])
+            ->whereNotNull('uploaded_by')
+            ->groupBy('uploaded_by');
+    }
+
+    private function usedPercentSql(string $usedBytesColumn, string $quotaMbColumn): string
+    {
+        return sprintf(
+            'COALESCE(%1$s, 0) * 100.0 / NULLIF(COALESCE(%2$s, %3$d)::BIGINT * 1024 * 1024, 0)',
+            $usedBytesColumn,
+            $quotaMbColumn,
+            self::DEFAULT_QUOTA_MB,
+        );
     }
 
     private function therapistUserIdForProfile(int $therapistProfileId): int

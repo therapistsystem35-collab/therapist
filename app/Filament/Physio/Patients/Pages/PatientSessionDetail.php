@@ -24,6 +24,7 @@ use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,7 @@ use Livewire\Attributes\Locked;
 class PatientSessionDetail extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
 
     public string $encryptedPatientId = '';
@@ -236,6 +238,30 @@ class PatientSessionDetail extends Page
         $session->load(['sessionExercises.exercise', 'therapist']);
 
         return $session;
+    }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        $patient = $this->patient;
+        $case = $this->case;
+        $session = $this->session;
+        if ($patient === null || $case === null || $session === null) {
+            return [
+                $this->patientsListBreadcrumbItem(),
+                ['label' => 'Session', 'url' => null],
+            ];
+        }
+
+        return $this->patientSessionDetailPageBreadcrumbItems(
+            $patient,
+            $case,
+            $this->encryptedPatientId,
+            $this->encryptedCaseId,
+            'Session '.$session->session_date->format('M d, Y'),
+        );
     }
 
     public function getExercisesProperty(): Collection

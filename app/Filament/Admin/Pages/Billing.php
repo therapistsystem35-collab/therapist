@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
+use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -21,6 +23,13 @@ class Billing extends Page
 
     protected static ?int $navigationSort = 21;
 
+    protected IAdminBillingService $billingService;
+
+    public function boot(IAdminBillingService $billingService): void
+    {
+        $this->billingService = $billingService;
+    }
+
     public function getHeading(): string|Htmlable|null
     {
         return null;
@@ -29,5 +38,27 @@ class Billing extends Page
     public function getSubheading(): string|Htmlable|null
     {
         return null;
+    }
+
+    /**
+     * @return array{
+     *     total_paid: float,
+     *     total_paid_formatted: string,
+     *     paid_count: int,
+     *     failed_count: int,
+     *     outstanding_count: int,
+     * }
+     */
+    public function getBillingStatsProperty(): array
+    {
+        $stats = $this->billingService->statsGlobal();
+
+        return [
+            'total_paid' => $stats['total_paid'],
+            'total_paid_formatted' => PaymentTableRowFormatter::formatMoney($stats['total_paid']),
+            'paid_count' => $stats['paid_count'],
+            'failed_count' => $stats['failed_count'],
+            'outstanding_count' => $stats['outstanding_count'],
+        ];
     }
 }

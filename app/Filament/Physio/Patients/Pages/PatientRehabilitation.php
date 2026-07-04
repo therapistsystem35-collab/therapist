@@ -16,12 +16,14 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 
 class PatientRehabilitation extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
 
     public string $encryptedPatientId = '';
@@ -91,6 +93,18 @@ class PatientRehabilitation extends Page
         $this->authorize('view', $this->patient);
 
         $this->loadRecords();
+    }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        return $this->patientSectionPageBreadcrumbItems(
+            $this->patient,
+            $this->encryptedPatientId,
+            'Rehabilitation',
+        );
     }
 
     public function loadRecords(): void

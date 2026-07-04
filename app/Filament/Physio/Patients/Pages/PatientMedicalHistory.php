@@ -18,12 +18,14 @@ use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRequest;
 use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRequest;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 
 class PatientMedicalHistory extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
 
     public string $encryptedPatientId = '';
@@ -91,6 +93,18 @@ class PatientMedicalHistory extends Page
         $this->authorize('view', $this->patient);
 
         $this->loadRecords();
+    }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        return $this->patientSectionPageBreadcrumbItems(
+            $this->patient,
+            $this->encryptedPatientId,
+            'Medical History',
+        );
     }
 
     public function loadRecords(): void

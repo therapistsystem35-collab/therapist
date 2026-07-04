@@ -760,14 +760,6 @@
     flex-wrap: wrap;
 }
 
-.patients-page__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
 .patients-page__header-actions {
     display: flex;
     align-items: flex-start;
@@ -839,19 +831,6 @@
 
 .dark .patients-page__export-note {
     color: #64748b;
-}
-
-.patients-page__heading {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #111827;
-}
-
-.patients-page__subheading {
-    margin: 0.25rem 0 0;
-    font-size: 0.8125rem;
-    color: #6b7280;
 }
 
 .patients-page__primary-btn {

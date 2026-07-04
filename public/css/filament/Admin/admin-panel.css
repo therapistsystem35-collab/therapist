@@ -75,72 +75,99 @@
     padding-block: 0.35rem 0.5rem;
 }
 
-.fi-panel-admin .fi-breadcrumbs {
-    font-size: 0.8125rem;
-    color: var(--admin-muted);
-}
-
-.fi-panel-admin .fi-breadcrumbs a {
-    color: var(--admin-primary);
-    font-weight: 600;
-}
-
-.fi-panel-admin .fi-breadcrumbs a:hover {
-    color: #2f5288;
-}
-
-.dark .fi-panel-admin .fi-breadcrumbs a:hover {
-    color: #93b4e8;
-}
-
-/* Shared in-page header layout */
-.fi-panel-admin :is(
-        .admin-dashboard__header,
-        .patients-page__header,
-        .exercises-page__header,
-        .templates-page__header,
-        .billing-page__header,
-        .therapists-page__header,
-        .tm-settings-page__header,
-        .subscription-plans-page__header,
-        .storage-page__header,
-        .notif-page__header
-    ) {
+/* Unified in-page header */
+.fi-panel-admin .admin-page-header {
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
-    margin-bottom: 1.25rem;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
 }
 
 @media (min-width: 768px) {
-    .fi-panel-admin :is(
-            .billing-page__header,
-            .therapists-page__header,
-            .storage-page__header,
-            .subscription-plans-page__header,
-            .notif-page__header
-        ) {
+    .fi-panel-admin .admin-page-header {
         flex-direction: row;
-        align-items: flex-end;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 1rem;
     }
+
+    .fi-panel-admin .admin-page-header__actions {
+        flex-shrink: 0;
+        padding-top: 0.15rem;
+    }
 }
 
-/* Shared page title typography */
+.fi-panel-admin .admin-page-header__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.fi-panel-admin .admin-page-header__leading {
+    flex-shrink: 0;
+}
+
+.fi-panel-admin .admin-page-header__copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.fi-panel-admin .admin-page-header__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.fi-panel-admin .admin-page-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--admin-text);
+}
+
+.fi-panel-admin .admin-page-header__subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--admin-muted);
+    max-width: 70ch;
+}
+
+.fi-panel-admin .admin-page-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.fi-panel-admin .admin-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.65rem;
+}
+
+.fi-panel-admin .admin-page-header .therapist-details__quick-actions,
+.fi-panel-admin .admin-page-header .patient-detail__header-actions,
+.fi-panel-admin .admin-page-header .plan-details-page__header-actions {
+    justify-content: flex-end;
+}
+
+@media (max-width: 767px) {
+    .fi-panel-admin .admin-page-header .therapist-details__quick-actions,
+    .fi-panel-admin .admin-page-header .patient-detail__header-actions,
+    .fi-panel-admin .admin-page-header .plan-details-page__header-actions {
+        width: 100%;
+    }
+}
+
+/* Detail pages — entity title inside cards still uses shared typography */
 .fi-panel-admin :is(
-        .admin-dashboard__title,
-        .patients-page__heading,
-        .exercises-page__title,
-        .templates-page__title,
-        .billing-page__title,
-        .therapists-page__title,
-        .tm-settings-page__title,
-        .subscription-plans-page__title,
-        .storage-page__title,
-        .notif-page__title,
-        .therapist-details__title,
-        .patient-detail__title,
         .admin-exercise-details__title
     ) {
     margin: 0;
@@ -149,24 +176,6 @@
     letter-spacing: -0.03em;
     line-height: 1.15;
     color: var(--admin-text);
-}
-
-.fi-panel-admin :is(
-        .admin-dashboard__subtitle,
-        .patients-page__subheading,
-        .exercises-page__intro,
-        .billing-page__subtitle,
-        .therapists-page__subtitle,
-        .tm-settings-page__subtitle,
-        .subscription-plans-page__subtitle,
-        .storage-page__subtitle,
-        .notif-page__subtitle
-    ) {
-    margin: 0.35rem 0 0;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    color: var(--admin-muted);
-    max-width: 70ch;
 }
 
 .fi-panel-admin .fi-page-content {

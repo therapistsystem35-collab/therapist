@@ -457,30 +457,6 @@ textarea.tm-input,
     padding: 1.25rem;
 }
 
-.tm-settings-page__header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-bottom: 1rem;
-}
-
-.tm-settings-page__title {
-    margin: 0;
-    font-size: 1.55rem;
-    font-weight: 950;
-    letter-spacing: -0.03em;
-    color: #111827;
-    line-height: 1.15;
-}
-
-.tm-settings-page__subtitle {
-    margin: 0;
-    color: #6b7280;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    max-width: 76ch;
-}
-
 .tm-settings-grid {
     display: flex;
     flex-direction: column;

@@ -17,6 +17,7 @@ use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Injuries\Requests\UpdateCaseRequest;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -25,6 +26,7 @@ use Livewire\Attributes\Locked;
 class PatientCases extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
 
     public string $encryptedPatientId = '';
@@ -75,6 +77,15 @@ class PatientCases extends Page
     #[Locked]
     public ?int $editingCaseId = null;
 
+    public string $search = '';
+
+    public int $page = 1;
+
+    public int $perPage = 10;
+
+    /** @var list<int> */
+    private const PER_PAGE_OPTIONS = [10, 25, 50];
+
     protected static ?string $slug = 'patients/cases';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -122,6 +133,22 @@ class PatientCases extends Page
             ->findForTherapist($this->patientId, $this->therapistUserId());
     }
 
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return [
+                $this->patientsListBreadcrumbItem(),
+                ['label' => 'Cases', 'url' => null],
+            ];
+        }
+
+        return $this->patientCasesPageBreadcrumbItems($patient, $this->encryptedPatientId);
+    }
+
     public function getCasesProperty(): Collection
     {
         $patient = $this->patient;
@@ -140,6 +167,74 @@ class PatientCases extends Page
                 };
             })
             ->values();
+    }
+
+    public function getFilteredCasesProperty(): Collection
+    {
+        $term = mb_strtolower(trim($this->search));
+
+        if ($term === '') {
+            return $this->cases;
+        }
+
+        return $this->cases
+            ->filter(function (Injury $case) use ($term): bool {
+                $title = mb_strtolower(trim((string) ($case->title ?? '')));
+
+                return str_contains($title, $term);
+            })
+            ->values();
+    }
+
+    public function getCasesTotalProperty(): int
+    {
+        return $this->filteredCases->count();
+    }
+
+    public function getCasesLastPageProperty(): int
+    {
+        return max(1, (int) ceil($this->casesTotal / max(1, $this->perPage)));
+    }
+
+    public function getEffectivePageProperty(): int
+    {
+        return max(1, min($this->page, $this->casesLastPage));
+    }
+
+    public function getPaginatedCasesProperty(): Collection
+    {
+        $offset = ($this->effectivePage - 1) * $this->perPage;
+
+        return $this->filteredCases
+            ->slice($offset, $this->perPage)
+            ->values();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getPerPageOptionsProperty(): array
+    {
+        return self::PER_PAGE_OPTIONS;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, self::PER_PAGE_OPTIONS, true)) {
+            $this->perPage = self::PER_PAGE_OPTIONS[0];
+        }
+
+        $this->page = 1;
+    }
+
+    public function gotoPage(int $page): void
+    {
+        $this->page = max(1, min($page, $this->casesLastPage));
     }
 
     public function resetCreateCaseForm(): void

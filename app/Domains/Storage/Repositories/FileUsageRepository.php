@@ -41,6 +41,13 @@ final class FileUsageRepository implements IFileUsageRepository
             ->sum('file_size');
     }
 
+    public function countFilesForTherapist(int $therapistUserId): int
+    {
+        return (int) FileUsage::query()
+            ->where('uploaded_by', $therapistUserId)
+            ->count();
+    }
+
     public function dailyBytesSeriesForTherapist(int $therapistUserId, Carbon $from, Carbon $to): array
     {
         $rows = FileUsage::query()

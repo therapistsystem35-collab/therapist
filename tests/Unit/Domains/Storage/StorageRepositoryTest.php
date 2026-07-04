@@ -2,11 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Models\InjuryDocument;
-use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Repositories\StorageRepository;
 use Illuminate\Support\Facades\DB;
 
@@ -31,88 +28,93 @@ it('reads used bytes from file_usage by therapist user id', function (): void {
     expect(app(IStorageRepository::class)->getUsedBytes((int) $therapist->id))->toBe(1500);
 });
 
-it('counts both patient_document and injury_documents in getFileCount', function (): void {
+it('counts files from file_usage in getFileCount', function (): void {
     $therapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-    $case = Injury::factory()->create([
-        'user_id' => $patient->user_id,
-        'therapist_id' => $therapist->user_id,
-    ]);
+    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
 
-    PatientDocument::query()->create([
-        'user_id' => $patient->user_id,
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
         'uploaded_by' => $therapist->user_id,
-        'file_path' => 'patients/1/2/a.pdf',
+        'source_type' => 'patient_document',
+        'source_id' => 1,
         'file_name' => 'a.pdf',
-        'file_type' => 'pdf',
         'file_size' => 1024,
-        'formatted_file_size' => '1.00 KB',
-        'file_hash' => hash('sha256', 'a'),
-        'category' => null,
+        'file_path' => 'patients/1/a.pdf',
     ]);
 
-    InjuryDocument::query()->create([
-        'injury_id' => $case->id,
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
         'uploaded_by' => $therapist->user_id,
-        'file_path' => 'cases/1/2/3/b.pdf',
+        'source_type' => 'injury_document',
+        'source_id' => 2,
         'file_name' => 'b.pdf',
-        'file_type' => 'pdf',
         'file_size' => 2048,
-        'formatted_file_size' => '2.00 KB',
-        'file_hash' => hash('sha256', 'b'),
-        'category' => null,
+        'file_path' => 'cases/1/b.pdf',
     ]);
 
     expect(app(IStorageRepository::class)->getFileCount((int) $therapist->id))->toBe(2);
 });
 
-it('calculates actual used bytes from both document tables', function (): void {
+it('calculates actual used bytes from file_usage', function (): void {
     $therapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-    $case = Injury::factory()->create([
-        'user_id' => $patient->user_id,
-        'therapist_id' => $therapist->user_id,
-    ]);
+    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
 
-    PatientDocument::query()->create([
-        'user_id' => $patient->user_id,
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
         'uploaded_by' => $therapist->user_id,
-        'file_path' => 'patients/1/2/a.pdf',
+        'source_type' => 'patient_document',
+        'source_id' => 1,
         'file_name' => 'a.pdf',
-        'file_type' => 'pdf',
         'file_size' => 1000,
-        'formatted_file_size' => '1000 B',
-        'file_hash' => hash('sha256', 'a'),
-        'category' => null,
+        'file_path' => 'patients/1/a.pdf',
     ]);
 
-    InjuryDocument::query()->create([
-        'injury_id' => $case->id,
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
         'uploaded_by' => $therapist->user_id,
-        'file_path' => 'cases/1/2/3/b.pdf',
+        'source_type' => 'injury_document',
+        'source_id' => 2,
         'file_name' => 'b.pdf',
-        'file_type' => 'pdf',
         'file_size' => 500,
-        'formatted_file_size' => '500 B',
-        'file_hash' => hash('sha256', 'b'),
-        'category' => null,
+        'file_path' => 'cases/1/b.pdf',
     ]);
 
     expect(app(StorageRepository::class)->calculateActualUsedBytes((int) $therapist->id))->toBe(1500);
 });
 
-it('returns aggregate system stats', function (): void {
+it('returns aggregate system stats from file_usage and therapist profile quotas', function (): void {
     $therapistA = makeTherapistProfile();
     $therapistB = makeTherapistProfile();
+    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
 
     DB::table('therapist_profiles')->where('id', $therapistA->id)->update([
-        'storage_used_bytes' => 5 * 1024 * 1024 * 1024,
+        'storage_used_bytes' => 999999999,
         'max_storage' => 5120,
     ]);
 
     DB::table('therapist_profiles')->where('id', $therapistB->id)->update([
-        'storage_used_bytes' => 4 * 1024 * 1024 * 1024,
+        'storage_used_bytes' => 888888888,
         'max_storage' => 5120,
+    ]);
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $therapistA->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'a.pdf',
+        'file_size' => 5 * 1024 * 1024 * 1024,
+        'file_path' => 'patients/1/a.pdf',
+    ]);
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $therapistB->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 2,
+        'file_name' => 'b.pdf',
+        'file_size' => 4 * 1024 * 1024 * 1024,
+        'file_path' => 'patients/1/b.pdf',
     ]);
 
     $stats = app(IStorageRepository::class)->getSystemStats();
@@ -122,22 +124,46 @@ it('returns aggregate system stats', function (): void {
         ->and($stats['at_limit_count'])->toBeGreaterThanOrEqual(1);
 });
 
-it('lists therapists ordered by used_percent descending', function (): void {
+it('lists therapists ordered by file_usage used_percent descending', function (): void {
     $low = makeTherapistProfile();
     $high = makeTherapistProfile();
+    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
 
     DB::table('therapist_profiles')->where('id', $low->id)->update([
-        'storage_used_bytes' => 100 * 1024 * 1024,
+        'storage_used_bytes' => 999999999,
         'max_storage' => 5120,
     ]);
 
     DB::table('therapist_profiles')->where('id', $high->id)->update([
-        'storage_used_bytes' => 4 * 1024 * 1024 * 1024,
+        'storage_used_bytes' => 1,
         'max_storage' => 5120,
     ]);
 
-    $paginator = app(IStorageRepository::class)->listWithUsage('', 50);
-    $ids = $paginator->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $low->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'low.pdf',
+        'file_size' => 100 * 1024 * 1024,
+        'file_path' => 'patients/1/low.pdf',
+    ]);
 
-    expect(array_search((int) $high->id, $ids, true))->toBeLessThan(array_search((int) $low->id, $ids, true));
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $high->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 2,
+        'file_name' => 'high.pdf',
+        'file_size' => 4 * 1024 * 1024 * 1024,
+        'file_path' => 'patients/1/high.pdf',
+    ]);
+
+    $paginator = app(IStorageRepository::class)->listWithUsage('', 50);
+    $rows = $paginator->getCollection()->keyBy(fn ($row): int => (int) $row->id);
+
+    expect((float) $rows[(int) $high->id]->used_percent)
+        ->toBeGreaterThan((float) $rows[(int) $low->id]->used_percent)
+        ->and((int) $rows[(int) $high->id]->storage_used_bytes)->toBe(4 * 1024 * 1024 * 1024)
+        ->and((int) $rows[(int) $low->id]->file_count)->toBe(1);
 });

@@ -6,10 +6,10 @@
 
 <x-filament::page>
     <div class="admin-dashboard">
-        <header class="admin-dashboard__header">
-            <h1 class="admin-dashboard__title">Admin Dashboard</h1>
-            <p class="admin-dashboard__subtitle">Central control center for therapists, patients, billing, storage, and platform health.</p>
-        </header>
+        <x-ui.admin-page-header
+            title="Admin Dashboard"
+            subtitle="Central control center for therapists, patients, billing, storage, and platform health."
+        />
 
         @php
             // Same byte formatter as admin Storage page (storage.blade.php).

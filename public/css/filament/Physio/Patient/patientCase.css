@@ -104,10 +104,6 @@
     margin-inline: auto;
 }
 
-.physio-case-breadcrumb a {
-    text-decoration: none;
-}
-
 .physio-case-detail-grid {
     display: grid;
     gap: 1.5rem;
@@ -183,10 +179,136 @@
 /* Case list page (cl-*) */
 .cl-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
 .cl-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.cl-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #f3f4f6;
+    background: #ffffff;
+}
+.cl-search {
+    position: relative;
+    flex: 1 1 auto;
+    max-width: 420px;
+}
+.cl-search__icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 1rem;
+    height: 1rem;
+    color: #94a3b8;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+.cl-search input {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    border-radius: 12px;
+    border: 1px solid #dbe3ed;
+    font-size: 14px;
+    color: #0f172a;
+    background: #ffffff;
+    box-sizing: border-box;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.cl-search input:focus {
+    outline: none;
+    border-color: rgba(32, 127, 191, 0.5);
+    box-shadow: 0 0 0 4px rgba(32, 127, 191, 0.12);
+}
+.cl-toolbar__meta {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+.cl-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 13px;
+    color: #6b7280;
+}
+.cl-per-page__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+.cl-per-page__select {
+    min-width: 4.5rem;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #dbe3ed;
+    font-size: 13px;
+    color: #111827;
+    background: #ffffff;
+    cursor: pointer;
+}
+.cl-per-page__select:focus {
+    outline: none;
+    border-color: rgba(32, 127, 191, 0.5);
+    box-shadow: 0 0 0 4px rgba(32, 127, 191, 0.12);
+}
+.cl-pagination {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #f3f4f6;
+    background: #ffffff;
+}
+@media (max-width: 640px) {
+    .cl-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 1rem;
+    }
+    .cl-search {
+        max-width: none;
+    }
+    .cl-toolbar__meta {
+        justify-content: flex-end;
+    }
+    .cl-pagination {
+        padding: 1rem;
+    }
+}
 .cl-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
 .cl-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; }
 .cl-table tr:hover td { background: #f9fafb; }
 .cl-badge-done { font-size: 11px; font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
 .cl-badge-pending { font-size: 11px; font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
 .cl-btn-primary { font-size: 13px; font-weight: 500; background: #207fbf; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.cl-btn-primary:hover { background: #1a6fa8; }
+.cases-page__header-actions { display: flex; align-items: center; flex-shrink: 0; }
+.cl-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.cl-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #374151;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.cl-icon-btn:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+    color: #111827;
+}
+.cl-icon-btn--view {
+    color: #207fbf;
+    border-color: #b5d4f4;
+}
+.cl-icon-btn--view:hover {
+    background: #eff8ff;
+    border-color: #93c5fd;
+    color: #1a6fa8;
+}
+.cl-icon-btn .pp-icon { width: 0.9375rem; height: 0.9375rem; }
 @media (max-width: 768px) { .cl-page { padding: 0.125rem 0 0.5rem; } }

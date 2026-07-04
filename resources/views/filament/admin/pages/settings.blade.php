@@ -70,14 +70,10 @@
         x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
         x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen) ? 'hidden' : ''"
     >
-            <header class="tm-settings-page__header">
-                <div>
-                    <h1 class="tm-settings-page__title">Settings</h1>
-                    <p class="tm-settings-page__subtitle">
-                        System-level configuration, notifications, and account security for your admin profile.
-                    </p>
-                </div>
-            </header>
+            <x-ui.admin-page-header
+                title="Settings"
+                subtitle="System-level configuration, notifications, and account security for your admin profile."
+            />
 
             <section class="tm-settings-grid" aria-label="Settings sections">
                 <div class="tm-settings-column">

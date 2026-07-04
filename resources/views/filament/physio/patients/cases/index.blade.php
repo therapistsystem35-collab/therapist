@@ -2,7 +2,11 @@
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
-    $cases = $this->cases;
+    $cases = $this->paginatedCases;
+    $casesTotal = $this->casesTotal;
+    $hasAnyCases = $this->cases->isNotEmpty();
+    $isSearching = trim($this->search) !== '';
+    $rowOffset = ($this->effectivePage - 1) * $this->perPage;
 
     $clBodyAreaStyle = static function (?string $area): string {
         $a = strtolower(trim((string) $area));
@@ -21,9 +25,10 @@
         return 'background:#f3f4f6;color:#6b7280;';
     };
 @endphp
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}">
+<link href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}" rel="stylesheet">
+<link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
 <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
 <div class="cases-page cl-page p-4! md:px-8! md:py-4!"
@@ -47,36 +52,46 @@
     x-text="patientInfoToastMsg"
   ></div>
 
-  {{-- Breadcrumb --}}
-  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
-       style="color:#9ca3af; text-decoration:none;">Patients</a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)"
-       style="color:#9ca3af; text-decoration:none;">
-      {{ $patient->fullName() }}
-    </a>
-    › Cases
-  </p>
+  <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-  {{-- Page title --}}
-  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
-    Cases
-  </p>
+  <header class="cases-page__header">
+    <div>
+      <h1 class="cases-page__title">Cases</h1>
+    </div>
+    <div class="cases-page__header-actions">
+      <button type="button" class="cl-btn-primary"
+              x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
+        <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" />
+        New case
+      </button>
+    </div>
+  </header>
 
   {{-- Cases card --}}
   <div class="cl-card">
 
-    {{-- Card header --}}
-    <div style="display:flex; justify-content:space-between; align-items:center;
-                padding:16px 24px; border-bottom:1px solid #f3f4f6;">
-      <p style="font-size:13px; color:#6b7280;">
-        {{ $cases->count() }} {{ Str::plural('case', $cases->count()) }} found
-      </p>
-      <button type="button" class="cl-btn-primary"
-              x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
-        + New Case
-      </button>
+    <div class="cl-toolbar">
+      <div class="cl-search">
+        <x-heroicon-o-magnifying-glass class="cl-search__icon" aria-hidden="true" />
+        <input
+          type="search"
+          wire:model.live.debounce.300ms="search"
+          placeholder="Search by case title…"
+          autocomplete="off"
+          aria-label="Search cases by title"
+        />
+      </div>
+
+      <div class="cl-toolbar__meta">
+        <label class="cl-per-page" for="cases-per-page">
+          <span class="cl-per-page__label">Rows</span>
+          <select id="cases-per-page" wire:model.live="perPage" class="cl-per-page__select">
+            @foreach ($this->perPageOptions as $option)
+              <option value="{{ $option }}">{{ $option }}</option>
+            @endforeach
+          </select>
+        </label>
+      </div>
     </div>
 
     {{-- Table (desktop / tablet) --}}
@@ -90,7 +105,7 @@
           <th>Assessment</th>
           <th>Status</th>
           <th>Start date</th>
-          <th style="width:180px;"></th>
+          <th style="width:88px;"></th>
         </tr>
       </thead>
       <tbody>
@@ -102,7 +117,7 @@
 
           {{-- # --}}
           <td style="padding:14px 24px; font-size:12px; color:#9ca3af;">
-            {{ $index + 1 }}
+            {{ $rowOffset + $index + 1 }}
           </td>
 
           {{-- Title --}}
@@ -192,20 +207,19 @@
 
           {{-- Actions --}}
           <td style="padding:14px 24px 14px 12px;">
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="cl-row-actions">
               <button type="button"
-                      style="font-size:12px; font-weight:500; color:#374151;
-                             border:1px solid #e5e7eb; border-radius:8px;
-                             padding:6px 12px; background:#ffffff; cursor:pointer;"
+                      class="cl-icon-btn"
+                      aria-label="Edit case"
+                      title="Edit case"
                       x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
-                Edit
+                <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
               </button>
               <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
-                 style="font-size:12px; font-weight:500; color:#185FA5;
-                        border:1px solid #B5D4F4; border-radius:8px;
-                        padding:6px 12px; text-decoration:none;
-                        display:inline-block; background:#ffffff;">
-                View Details
+                 class="cl-icon-btn cl-icon-btn--view"
+                 aria-label="View case details"
+                 title="View case details">
+                <x-physio.icon name="eye" class="pp-icon" aria-hidden="true" />
               </a>
             </div>
           </td>
@@ -214,9 +228,14 @@
         @empty
         <tr>
           <td colspan="8" style="padding:48px 24px; text-align:center;">
-            <i class="ti ti-folder" style="font-size:40px;color:#d1d5db;display:block;margin-bottom:12px;margin-left:auto;margin-right:auto;" aria-hidden="true"></i>
-            <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases yet.</p>
-            <p style="font-size:12px; color:#9ca3af;">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
+            <x-physio.icon name="folder" class="pp-icon pp-icon--empty mx-auto!" aria-hidden="true" />
+            @if ($isSearching && $hasAnyCases)
+              <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases match your search.</p>
+              <p style="font-size:12px; color:#9ca3af;">Try a different title or clear the search field.</p>
+            @else
+              <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases yet.</p>
+              <p style="font-size:12px; color:#9ca3af;">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
+            @endif
           </td>
         </tr>
         @endforelse
@@ -268,25 +287,43 @@
             </span>
           </div>
 
-          <div class="flex gap-2">
+          <div class="cl-row-actions justify-end!">
             <button type="button"
-                    class="flex-1 text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white text-gray-700 border-gray-200"
+                    class="cl-icon-btn min-h-[44px]! min-w-[44px]!"
+                    aria-label="Edit case"
+                    title="Edit case"
                     x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
-              Edit
+              <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
             </button>
             <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
-               class="flex-1 text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium rounded-lg border bg-white"
-               style="color:#185FA5; border-color:#B5D4F4;">
-              View Details
+               class="cl-icon-btn cl-icon-btn--view min-h-[44px]! min-w-[44px]!"
+               aria-label="View case details"
+               title="View case details">
+              <x-physio.icon name="eye" class="pp-icon" aria-hidden="true" />
             </a>
           </div>
         </div>
       @empty
         <div class="p-6 text-center">
-          <p class="text-sm font-medium text-gray-500 mb-1">No cases yet.</p>
-          <p class="text-xs text-gray-400">Click + New Case to create the first case for this patient.</p>
+          @if ($isSearching && $hasAnyCases)
+            <p class="text-sm font-medium text-gray-500 mb-1">No cases match your search.</p>
+            <p class="text-xs text-gray-400">Try a different title or clear the search field.</p>
+          @else
+            <p class="text-sm font-medium text-gray-500 mb-1">No cases yet.</p>
+            <p class="text-xs text-gray-400">Click + New Case to create the first case for this patient.</p>
+          @endif
         </div>
       @endforelse
+    </div>
+
+    <div class="cl-pagination">
+      <x-ui.pagination-numbered
+        :total="$casesTotal"
+        :per-page="$this->perPage"
+        :current-page="$this->effectivePage"
+        :last-page="$this->casesLastPage"
+        label="cases"
+      />
     </div>
 
   </div>

@@ -51,38 +51,32 @@
             <div class="physio-dashboard__quick-grid">
                 <a
                     href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}"
-                    class="physio-dashboard__quick-link physio-dashboard__quick-link--primary"
+                    class="physio-dashboard__quick-link physio-dashboard__quick-link--patient"
                 >
-                    <span class="physio-dashboard__quick-icon" aria-hidden="true">
-                        <x-heroicon-o-user-plus class="size-4" />
-                    </span>
+                    <x-heroicon-o-user-plus class="physio-dashboard__quick-icon" aria-hidden="true" />
                     Add patient
                     <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-heroicon-o-chevron-right class="size-4" />
+                        <x-heroicon-o-chevron-right />
                     </span>
                 </a>
                 <a
                     href="{{ \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio') }}"
-                    class="physio-dashboard__quick-link physio-dashboard__quick-link--secondary"
+                    class="physio-dashboard__quick-link physio-dashboard__quick-link--schedule"
                 >
-                    <span class="physio-dashboard__quick-icon" aria-hidden="true">
-                        <x-heroicon-o-calendar class="size-4" />
-                    </span>
+                    <x-heroicon-o-calendar class="physio-dashboard__quick-icon" aria-hidden="true" />
                     Schedule appointment
                     <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-heroicon-o-chevron-right class="size-4" />
+                        <x-heroicon-o-chevron-right />
                     </span>
                 </a>
                 <a
                     href="{{ \App\Filament\Physio\Pages\Notifications::getUrl(panel: 'physio') }}"
-                    class="physio-dashboard__quick-link physio-dashboard__quick-link--success"
+                    class="physio-dashboard__quick-link physio-dashboard__quick-link--notifications"
                 >
-                    <span class="physio-dashboard__quick-icon physio-dashboard__quick-icon--success" aria-hidden="true">
-                        <x-heroicon-o-bell class="size-4" />
-                    </span>
+                    <x-heroicon-o-bell class="physio-dashboard__quick-icon" aria-hidden="true" />
                     Notifications
                     <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-heroicon-o-chevron-right class="size-4" />
+                        <x-heroicon-o-chevron-right />
                     </span>
                 </a>
             </div>

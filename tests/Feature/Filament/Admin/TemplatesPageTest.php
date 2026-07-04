@@ -25,7 +25,7 @@ it('returns templates page over HTTP at admin-dashboard/templates', function () 
     $response = $this->actingAs($admin)->get('/admin-dashboard/templates');
 
     $response->assertOk();
-    $response->assertSee('templates-page__toolbar', false);
+    $response->assertSee('admin-page-header', false);
     $response->assertSee('Create template', false);
 });
 

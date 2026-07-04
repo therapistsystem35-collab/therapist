@@ -39,6 +39,15 @@
             ['key' => 'has_6_month', 'label' => '6 months'],
             ['key' => 'has_12_month', 'label' => '12 months'],
         ];
+
+        $planBillingPeriodsAttr = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string {
+            return collect([
+                $plan->has_1_month ? '1' : null,
+                $plan->has_3_month ? '3' : null,
+                $plan->has_6_month ? '6' : null,
+                $plan->has_12_month ? '12' : null,
+            ])->filter()->implode(',');
+        };
     @endphp
 
     <script>
@@ -162,15 +171,11 @@
         x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
-            <header class="subscription-plans-page__header">
-                <div>
-                    <h1 class="subscription-plans-page__title">Subscription Plans</h1>
-                    <p class="subscription-plans-page__subtitle">Configure plans, limits, and pricing tiers for subscribers.</p>
-                </div>
-            </header>
-
-            <section class="subscription-plans-page__toolbar" aria-label="Plans toolbar">
-                <div class="subscription-plans-page__toolbar-left">
+            <x-ui.admin-page-header
+                title="Subscription Plans"
+                subtitle="Configure plans, limits, and pricing tiers for subscribers."
+            >
+                <x-slot:actions>
                     <button
                         class="subscription-plans-page__primary-btn"
                         type="button"
@@ -193,35 +198,37 @@
                         </svg>
                         View mode
                     </a>
-                </div>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
 
-                <div class="subscription-plans-page__toolbar-right" wire:ignore>
-                    <div class="subscription-plans-page__toolbar-filters">
-                        <div class="subscription-plans-page__filter-group">
-                            <label class="subscription-plans-page__label" for="plan-status-filter">
-                                Plan status
-                            </label>
+            <section class="subscription-plans-page__grid-section" aria-label="Subscription plan cards">
+                @if ($this->plans->isNotEmpty())
+                    <div class="subscription-plans-page__section-head subscription-plans-page__section-head--filters">
+                        <div class="subscription-plans-page__filters-bar" wire:ignore>
                             <select
                                 id="plan-status-filter"
                                 class="subscription-plans-page__select"
-                                aria-label="Filter plans by status (local only)"
+                                aria-label="Filter plans by status"
                             >
                                 <option value="all">All statuses</option>
                                 <option value="active">Active</option>
                                 <option value="inactive">Inactive</option>
                             </select>
+
+                            <select
+                                id="plan-billing-filter"
+                                class="subscription-plans-page__select"
+                                aria-label="Filter plans by billing period"
+                            >
+                                <option value="all">All billing periods</option>
+                                <option value="1">1 month</option>
+                                <option value="3">3 months</option>
+                                <option value="6">6 months</option>
+                                <option value="12">12 months</option>
+                            </select>
                         </div>
                     </div>
-                </div>
-            </section>
-
-            <section class="subscription-plans-page__grid-section" aria-label="Subscription plan cards">
-                <div class="subscription-plans-page__section-head">
-                    <h2 class="subscription-plans-page__section-title">Plan offerings</h2>
-                    <p class="subscription-plans-page__section-subtitle">
-                        Active plans appear as selectable options for new subscribers.
-                    </p>
-                </div>
+                @endif
 
                 @if ($this->plans->isEmpty())
                     <div
@@ -249,7 +256,7 @@
                         aria-live="polite"
                     >
                         <p class="subscription-plans-page__filter-empty-title">No plans match this filter</p>
-                        <p class="subscription-plans-page__filter-empty-sub">Adjust the plan status filter to see matching plans.</p>
+                        <p class="subscription-plans-page__filter-empty-sub">Adjust the filters to see matching plans.</p>
                     </div>
 
                     <div class="subscription-plans-page__grid" id="subscription-plans-cards-grid">
@@ -260,12 +267,14 @@
                                 $stateBadge = $isActive ? 'success' : 'neutral';
                                 $stateLabel = $isActive ? 'Active' : 'Inactive';
                                 $planActiveAttr = $isActive ? '1' : '0';
+                                $planPeriodsAttr = $planBillingPeriodsAttr($plan);
                             @endphp
 
                             <article
                                 class="subscription-plans-page__plan subscription-plans-page__plan--{{ $stateClass }}"
                                 aria-label="{{ $plan->name }} plan card"
                                 data-subscription-plan-active="{{ $planActiveAttr }}"
+                                data-subscription-plan-periods="{{ $planPeriodsAttr }}"
                                 data-plan-row="{{ e(json_encode($planRowPayload($plan), JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)) }}"
                             >
                                 <div class="subscription-plans-page__plan-top">
@@ -371,10 +380,12 @@
                     aria-label="Plan comparison"
                 >
                     <div class="subscription-plans-page__section-head subscription-plans-page__section-head--tight">
-                        <h2 class="subscription-plans-page__section-title">Comparison</h2>
-                        <p class="subscription-plans-page__section-subtitle">
-                            A quick admin view of tier limits and capabilities.
-                        </p>
+                        <div class="subscription-plans-page__section-copy">
+                            <h2 class="subscription-plans-page__section-title">Comparison</h2>
+                            <p class="subscription-plans-page__section-subtitle">
+                                A quick admin view of tier limits and capabilities.
+                            </p>
+                        </div>
                     </div>
 
                     <div class="subscription-plans-page__table-wrap">
@@ -388,8 +399,12 @@
                                             $badge = $isActive ? 'success' : 'neutral';
                                             $label = $isActive ? 'Active' : 'Inactive';
                                             $planActiveAttr = $isActive ? '1' : '0';
+                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
                                         @endphp
-                                        <th data-subscription-plan-active="{{ $planActiveAttr }}">
+                                        <th
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
+                                        >
                                             <div class="subscription-plans-page__table-tier">
                                                 <span class="subscription-plans-page__table-tier-name">{{ $plan->name }}</span>
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--{{ $badge }}">{{ $label }}</span>
@@ -403,22 +418,40 @@
                                 <tr>
                                     <td>Price</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">{{ $formatPrice($plan) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
+                                        >{{ $formatPrice($plan) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Storage limit</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
+                                        >{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Max patients</td>
                                     @foreach ($this->plans as $plan)
-                                        @php $planActiveAttr = (bool) $plan->is_active ? '1' : '0'; @endphp
-                                        <td data-subscription-plan-active="{{ $planActiveAttr }}">Up to {{ number_format((int) $plan->max_patients) }}</td>
+                                        @php
+                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
+                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
+                                        @endphp
+                                        <td
+                                            data-subscription-plan-active="{{ $planActiveAttr }}"
+                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
+                                        >Up to {{ number_format((int) $plan->max_patients) }}</td>
                                     @endforeach
                                 </tr>
                             </tbody>

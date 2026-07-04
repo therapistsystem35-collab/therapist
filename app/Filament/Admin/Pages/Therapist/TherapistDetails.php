@@ -34,6 +34,7 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
@@ -47,6 +48,8 @@ use Throwable;
 
 class TherapistDetails extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
+
     public ?int $therapistId = null;
 
     public string $therapistName = '';

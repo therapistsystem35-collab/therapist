@@ -17,6 +17,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -29,6 +30,7 @@ use UnitEnum;
 
 class PatientDetail extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
     use ManagesPatientPortalActivation;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';

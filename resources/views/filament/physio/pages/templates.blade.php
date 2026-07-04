@@ -3,8 +3,6 @@
 
     @php
         $createUrl = \App\Filament\Physio\Templates\EditTemplate::getUrl(panel: 'physio');
-        $detailsUrl = \App\Filament\Physio\Templates\TemplateDetails::getUrl(panel: 'physio');
-        $previewUrl = \App\Filament\Physio\Templates\PreviewTemplate::getUrl(panel: 'physio');
     @endphp
 
     <div class="templates-page">
@@ -16,9 +14,6 @@
         </header>
 
         <div class="templates-toolbar">
-            <div class="templates-actions">
-                <a href="{{ $createUrl }}" class="create-template-btn">+ Create template</a>
-            </div>
             <div class="templates-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -27,89 +22,75 @@
                 </svg>
                 <input type="search" name="templates_search" placeholder="Search templates…" autocomplete="off" />
             </div>
+            <div class="templates-actions">
+                <a href="{{ $createUrl }}" class="create-template-btn">+ Create template</a>
+            </div>
         </div>
 
         <div class="templates-list" role="list">
-            <article class="template-card template-library-card" role="listitem">
-                <div class="template-library-body">
-                    <div class="template-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <path
-                                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm-1 2l5 5h-4a1 1 0 0 1-1-1V4ZM8 12h8v2H8v-2Zm0 4h8v2H8v-2Z"
-                            />
-                        </svg>
-                    </div>
-                    <div class="template-card-main">
-                        <h2 class="template-title">Patient intake</h2>
-                        <p class="template-description">
-                            Collect demographics, chief complaint, and medical history before the first visit.
-                        </p>
-                        <div class="template-meta" aria-label="Template stats">
-                            <span>8 questions</span>
-                            <span>Updated Mar 2</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="template-card-actions template-library-actions">
-                    <a href="{{ $detailsUrl }}" class="secondary-btn">View</a>
-                    <a href="{{ $createUrl }}" class="secondary-btn">Edit</a>
-                    <a href="{{ $previewUrl }}" class="secondary-btn">Preview</a>
-                </div>
-            </article>
+            @foreach ($this->getDummyTemplates() as $template)
+                @php
+                    $iconTone = (string) ($template['icon_tone'] ?? 'primary');
+                    $iconClass = 'template-icon';
 
-            <article class="template-card template-library-card" role="listitem">
-                <div class="template-library-body">
-                    <div class="template-icon success" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <path
-                                d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-9 14l-4-4l1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8Z"
-                            />
-                        </svg>
-                    </div>
-                    <div class="template-card-main">
-                        <h2 class="template-title">Pain assessment (VAS)</h2>
-                        <p class="template-description">
-                            Numeric pain scale plus aggravating and relieving factors for follow-ups.
-                        </p>
-                        <div class="template-meta" aria-label="Template stats">
-                            <span>5 questions</span>
-                            <span>Updated Feb 18</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="template-card-actions template-library-actions">
-                    <a href="{{ $detailsUrl }}" class="secondary-btn">View</a>
-                    <a href="{{ $createUrl }}" class="secondary-btn">Edit</a>
-                    <a href="{{ $previewUrl }}" class="secondary-btn">Preview</a>
-                </div>
-            </article>
+                    if ($iconTone === 'success') {
+                        $iconClass .= ' success';
+                    } elseif ($iconTone === 'accent') {
+                        $iconClass .= ' accent';
+                    }
+                @endphp
 
-            <article class="template-card template-library-card" role="listitem">
-                <div class="template-library-body">
-                    <div class="template-icon accent" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <path
-                                d="M12 3a9 9 0 1 0 9 9a9.01 9.01 0 0 0-9-9Zm1 13h-2v-2h2v2Zm0-4h-2V7h2v5Z"
-                            />
-                        </svg>
-                    </div>
-                    <div class="template-card-main">
-                        <h2 class="template-title">Discharge summary</h2>
-                        <p class="template-description">
-                            Structured wrap-up with goals met, home program, and next steps.
-                        </p>
-                        <div class="template-meta" aria-label="Template stats">
-                            <span>6 questions</span>
-                            <span>Updated Jan 7</span>
+                <article class="template-card template-library-card" role="listitem" wire:key="physio-template-{{ $template['key'] }}">
+                    <div class="template-library-body">
+                        <div class="{{ $iconClass }}" aria-hidden="true">
+                            @if ($iconTone === 'success')
+                                <svg viewBox="0 0 24 24">
+                                    <path
+                                        d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-9 14l-4-4l1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8Z"
+                                    />
+                                </svg>
+                            @elseif ($iconTone === 'accent')
+                                <svg viewBox="0 0 24 24">
+                                    <path
+                                        d="M12 3a9 9 0 1 0 9 9a9.01 9.01 0 0 0-9-9Zm1 13h-2v-2h2v2Zm0-4h-2V7h2v5Z"
+                                    />
+                                </svg>
+                            @else
+                                <svg viewBox="0 0 24 24">
+                                    <path
+                                        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm-1 2l5 5h-4a1 1 0 0 1-1-1V4ZM8 12h8v2H8v-2Zm0 4h8v2H8v-2Z"
+                                    />
+                                </svg>
+                            @endif
+                        </div>
+                        <div class="template-card-main">
+                            <h2 class="template-title">{{ $template['name'] }}</h2>
+                            <p class="template-description">{{ $template['description'] }}</p>
+                            <div class="template-meta" aria-label="Template stats">
+                                <span>{{ (int) $template['question_count'] }} questions</span>
+                                <span>Updated {{ $template['updated_label'] }}</span>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="template-card-actions template-library-actions">
-                    <a href="{{ $detailsUrl }}" class="secondary-btn">View</a>
-                    <a href="{{ $createUrl }}" class="secondary-btn">Edit</a>
-                    <a href="{{ $previewUrl }}" class="secondary-btn">Preview</a>
-                </div>
-            </article>
+                    <div class="template-card-actions template-library-actions">
+                        <a
+                            href="{{ $this->detailsUrlFor($template['key']) }}"
+                            class="secondary-btn"
+                            wire:navigate="false"
+                        >View</a>
+                        <a
+                            href="{{ $this->editUrlFor($template['key']) }}"
+                            class="secondary-btn"
+                            wire:navigate="false"
+                        >Edit</a>
+                        <a
+                            href="{{ $this->previewUrlFor($template['key']) }}"
+                            class="secondary-btn"
+                            wire:navigate="false"
+                        >Preview</a>
+                    </div>
+                </article>
+            @endforeach
         </div>
     </div>
 </x-filament::page>

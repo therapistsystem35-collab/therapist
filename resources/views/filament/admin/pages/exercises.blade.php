@@ -25,19 +25,16 @@
         x-on:admin-exercises-library-updated.window="applyLibraryUpdate($event.detail)"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
-            <header class="exercises-page__header">
-                <div class="exercises-page__header-row">
-                    <div class="exercises-page__header-copy">
-                        <h1 class="exercises-page__title">Exercises</h1>
-                        <p class="exercises-page__intro">
-                            Platform-wide exercise library overview. Filters apply only in the browser and do not reload the page.
-                        </p>
-                    </div>
+            <x-ui.admin-page-header
+                title="Exercises"
+                subtitle="Platform-wide exercise library overview. Filters apply only in the browser and do not reload the page."
+            >
+                <x-slot:actions>
                     <button type="button" class="exercises-page__btn-add" x-on:click="createModalOpen = true">
                         Add exercise
                     </button>
-                </div>
-            </header>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
 
             <section class="exercises-page__stats" aria-label="Exercise library statistics">
                 <article class="exercises-page__stat-card">

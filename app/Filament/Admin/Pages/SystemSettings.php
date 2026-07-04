@@ -39,7 +39,7 @@ class SystemSettings extends Page
 
     protected static ?string $title = 'Settings';
 
-    protected static ?int $navigationSort = 32;
+    protected static ?int $navigationSort = 34;
 
     public function getHeading(): string|Htmlable|null
     {

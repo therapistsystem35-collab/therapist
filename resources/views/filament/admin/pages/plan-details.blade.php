@@ -253,70 +253,81 @@
         x-on:close-toggle-discount-modal.window="discountToggleOpen = false; discountToggling = false; pendingDiscount = null; toggleBlocked = false; toggleBlockReason = ''"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || viewSubscriptionOpen || discountCreateModalOpen || viewDiscountOpen || discountToggleOpen) ? 'hidden' : ''"
     >
-            <div class="plan-details-page__toolbar" aria-label="Plan actions">
-                <button
-                    type="button"
-                    class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $plan->is_active ? 'active' : 'inactive' }}"
-                    x-on:click="openEditPlanModal()"
-                >
-                    Edit
-                </button>
-                @if ($plan->subscriptions->isEmpty())
-                    <button
-                        type="button"
-                        class="plan-details-page__delete-btn plan-details-page__delete-btn--enabled"
-                        x-on:click.stop="deleteModalOpen = true"
-                        title="Delete this subscription plan"
-                    >
-                        Delete
-                    </button>
-                @else
-                    <button
-                        type="button"
-                        class="plan-details-page__delete-btn plan-details-page__delete-btn--blocked"
-                        disabled
-                        aria-disabled="true"
-                        title="Remove or reassign all subscriptions before deleting this plan."
-                    >
-                        Delete
-                    </button>
-                @endif
-            </div>
+            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
+            <x-ui.admin-page-header
+                :title="$plan->name"
+                subtitle="Review limits, pricing, subscriptions, and discounts for this plan."
+            >
+                <x-slot:actions>
+                    <div class="plan-details-page__header-actions" aria-label="Plan actions">
+                        <button
+                            type="button"
+                            class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $plan->is_active ? 'active' : 'inactive' }}"
+                            x-on:click="openEditPlanModal()"
+                        >
+                            Edit
+                        </button>
+                        @if ($plan->subscriptions->isEmpty())
+                            <button
+                                type="button"
+                                class="plan-details-page__delete-btn plan-details-page__delete-btn--enabled"
+                                x-on:click.stop="deleteModalOpen = true"
+                                title="Delete this subscription plan"
+                            >
+                                Delete
+                            </button>
+                        @else
+                            <button
+                                type="button"
+                                class="plan-details-page__delete-btn plan-details-page__delete-btn--blocked"
+                                disabled
+                                aria-disabled="true"
+                                title="Remove or reassign all subscriptions before deleting this plan."
+                            >
+                                Delete
+                            </button>
+                        @endif
+                    </div>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
 
             <section class="plan-details-page__section" aria-labelledby="plan-general-heading">
-                <h2 id="plan-general-heading" class="plan-details-page__section-title">General information</h2>
-                <div class="plan-details-page__info-grid">
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Plan name</p>
-                        <p class="plan-details-page__info-value">{{ $plan->name }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Price</p>
-                        <p class="plan-details-page__info-value">{{ $formatPlanPrice($plan) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Status</p>
-                        <p class="plan-details-page__info-value">{{ $plan->is_active ? 'Active' : 'Inactive' }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Max patients</p>
-                        <p class="plan-details-page__info-value">{{ number_format((int) $plan->max_patients) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Storage limit</p>
-                        <p class="plan-details-page__info-value">{{ $formatStorage((int) $plan->max_storage_mb) }}</p>
-                    </div>
-                    <div class="plan-details-page__info">
-                        <p class="plan-details-page__info-label">Billing periods</p>
-                        <p class="plan-details-page__info-value">{{ $formatBillingPeriods($plan) }}</p>
-                    </div>
-                    @if ($plan->desc !== null && $plan->desc !== '')
-                        <div class="plan-details-page__info plan-details-page__desc-block">
-                            <p class="plan-details-page__info-label">Description</p>
-                            <p class="plan-details-page__info-value plan-details-page__info-value--clamp" title="{{ $plan->desc }}">{{ $plan->desc }}</p>
+                <article class="plan-details-page__section-card">
+                    <h2 id="plan-general-heading" class="plan-details-page__section-title">General information</h2>
+                    <div class="plan-details-page__info-grid">
+                        <div class="plan-details-page__info">
+                            <p class="plan-details-page__info-label">Plan name</p>
+                            <p class="plan-details-page__info-value">{{ $plan->name }}</p>
                         </div>
-                    @endif
-                </div>
+                        <div class="plan-details-page__info">
+                            <p class="plan-details-page__info-label">Price</p>
+                            <p class="plan-details-page__info-value">{{ $formatPlanPrice($plan) }}</p>
+                        </div>
+                        <div class="plan-details-page__info">
+                            <p class="plan-details-page__info-label">Status</p>
+                            <p class="plan-details-page__info-value">{{ $plan->is_active ? 'Active' : 'Inactive' }}</p>
+                        </div>
+                        <div class="plan-details-page__info">
+                            <p class="plan-details-page__info-label">Max patients</p>
+                            <p class="plan-details-page__info-value">{{ number_format((int) $plan->max_patients) }}</p>
+                        </div>
+                        <div class="plan-details-page__info">
+                            <p class="plan-details-page__info-label">Storage limit</p>
+                            <p class="plan-details-page__info-value">{{ $formatStorage((int) $plan->max_storage_mb) }}</p>
+                        </div>
+                        <div class="plan-details-page__info">
+                            <p class="plan-details-page__info-label">Billing periods</p>
+                            <p class="plan-details-page__info-value">{{ $formatBillingPeriods($plan) }}</p>
+                        </div>
+                        @if ($plan->desc !== null && $plan->desc !== '')
+                            <div class="plan-details-page__info plan-details-page__desc-block">
+                                <p class="plan-details-page__info-label">Description</p>
+                                <p class="plan-details-page__info-value plan-details-page__info-value--clamp" title="{{ $plan->desc }}">{{ $plan->desc }}</p>
+                            </div>
+                        @endif
+                    </div>
+                </article>
             </section>
 
             <section class="plan-details-page__section" aria-labelledby="plan-subscriptions-heading">

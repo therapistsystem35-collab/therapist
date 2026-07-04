@@ -46,74 +46,64 @@
         }"
         x-effect="document.body.style.overflow = removeGuardianModalOpen ? 'hidden' : ''"
     >
-                {{-- ─── Back link ─────────────────────────────────────── --}}
-                <a
-                    href="{{ \App\Filament\Admin\Pages\Patients::getUrl(panel: 'admin') }}"
-                    class="patient-detail__back"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="m15 18-6-6 6-6"/>
-                    </svg>
-                    Back to patients
-                </a>
+        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
+        @php
+            $patientHeaderSubtitle = (string) ($patient['file_no'] ?? '—');
+            if (! empty($patient['discipline'])) {
+                $patientHeaderSubtitle .= ' · ' . $patient['discipline'];
+            }
+        @endphp
+        <x-ui.admin-page-header
+            :title="$patient['name'] ?? '—'"
+            :subtitle="$patientHeaderSubtitle"
+        >
+            <x-slot:leading>
+                <span class="patient-detail__avatar" aria-hidden="true">
+                    {{ $patient['initials'] ?? '—' }}
+                </span>
+            </x-slot:leading>
+
+            <x-slot:meta>
+                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $statusVariant }}">
+                    {{ $statusLabel }}
+                </span>
+            </x-slot:meta>
+
+            <x-slot:actions>
+                <div class="patient-detail__header-actions">
+                    <div class="patient-detail__account-toggle">
+                        <span class="patient-detail__account-toggle-label">Account active</span>
+                        <x-therapist-active-toggle
+                            :is-active="$this->isAccountActive"
+                            wire:click="togglePatientActive"
+                            wire-target="togglePatientActive"
+                            activate-label="Activate patient account"
+                            deactivate-label="Deactivate patient account"
+                        />
+                    </div>
+                    @if ($contextPatient?->therapist !== null)
+                        <a
+                            href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->id)]) }}"
+                            target="_blank"
+                            rel="noopener"
+                            class="patient-detail__btn patient-detail__btn--secondary"
+                        >
+                            View in therapist panel
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 3h7v7"/>
+                                <path d="M10 14 21 3"/>
+                                <path d="M21 14v7H3V3h7"/>
+                            </svg>
+                        </a>
+                    @endif
+                </div>
+            </x-slot:actions>
+        </x-ui.admin-page-header>
 
                 <div class="patient-detail__layout detail-layout">
                     {{-- ─── LEFT COLUMN ─────────────────────────────────── --}}
                     <div class="patient-detail__left">
-
-                        {{-- Header card --}}
-                        <article class="patient-detail__card patient-detail__header-card">
-                            <div class="patient-detail__header-row">
-                                <span class="patient-detail__avatar" aria-hidden="true">
-                                    {{ $patient['initials'] ?? '—' }}
-                                </span>
-                                <div class="patient-detail__header-meta">
-                                    <div class="patient-detail__header-title-row">
-                                        <h1 class="patient-detail__title">
-                                            {{ $patient['name'] ?? '—' }}
-                                        </h1>
-                                        <span class="admin-dashboard__badge admin-dashboard__badge--{{ $statusVariant }}">
-                                            {{ $statusLabel }}
-                                        </span>
-                                    </div>
-                                    <p class="patient-detail__subtitle">
-                                        {{ $patient['file_no'] ?? '—' }}
-                                        @if (! empty($patient['discipline']))
-                                            <span class="patient-detail__divider" aria-hidden="true">·</span>
-                                            {{ $patient['discipline'] }}
-                                        @endif
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="patient-detail__header-actions">
-                                <div class="patient-detail__account-toggle">
-                                    <span class="patient-detail__account-toggle-label">Account active</span>
-                                    <x-therapist-active-toggle
-                                        :is-active="$this->isAccountActive"
-                                        wire:click="togglePatientActive"
-                                        wire-target="togglePatientActive"
-                                        activate-label="Activate patient account"
-                                        deactivate-label="Deactivate patient account"
-                                    />
-                                </div>
-                                @if ($contextPatient?->therapist !== null)
-                                    <a
-                                        href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->id)]) }}"
-                                        target="_blank"
-                                        rel="noopener"
-                                        class="patient-detail__btn patient-detail__btn--secondary"
-                                    >
-                                        View in therapist panel
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M14 3h7v7"/>
-                                            <path d="M10 14 21 3"/>
-                                            <path d="M21 14v7H3V3h7"/>
-                                        </svg>
-                                    </a>
-                                @endif
-                            </div>
-                        </article>
 
                         <article class="patient-detail__card">
                             <header class="patient-detail__card-head patient-detail__card-head--split">

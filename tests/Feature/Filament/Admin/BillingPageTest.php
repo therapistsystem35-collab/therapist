@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminPaymentsTable;
+use App\Filament\Admin\Pages\Billing;
+use Livewire\Livewire;
+
+function adminBillingTherapist(array $userOverrides = []): User
+{
+    $user = User::factory()->therapist()->create($userOverrides);
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+
+    return $user;
+}
+
+function actingAsAdminUser(): User
+{
+    $admin = User::factory()->admin()->create();
+    test()->actingAs($admin);
+
+    return $admin;
+}
+
+it('renders admin billing stats and payment rows from the payments table', function (): void {
+    actingAsAdminUser();
+
+    $therapist = adminBillingTherapist([
+        'first_name' => 'Maya',
+        'last_name' => 'Chen',
+        'email' => 'maya.chen@example.com',
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Admin Billing Professional']);
+
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    Payment::factory()->paid()->create([
+        'subscription_id' => $subscription->id,
+        'amount' => 99.00,
+        'invoice_number' => 'INV-ADMIN-001',
+    ]);
+
+    Payment::factory()->failed()->create([
+        'subscription_id' => $subscription->id,
+        'amount' => 49.00,
+        'invoice_number' => 'INV-ADMIN-FAILED',
+    ]);
+
+    Livewire::test(Billing::class)
+        ->assertSuccessful()
+        ->assertSee('Billing')
+        ->assertSee('Total paid')
+        ->assertSee('$99 USD')
+        ->assertSee('Paid payments')
+        ->assertSee('1')
+        ->assertSee('Failed payments')
+        ->assertSet('billingStats.outstanding_count', 0);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->assertSuccessful()
+        ->assertSee('Maya Chen')
+        ->assertSee('maya.chen@example.com')
+        ->assertSee('Admin Billing Professional')
+        ->assertSee('$99 USD')
+        ->assertSee('Paid')
+        ->assertSee('Failed');
+});
+
+it('filters admin payments by therapist search', function (): void {
+    actingAsAdminUser();
+
+    $visibleTherapist = adminBillingTherapist([
+        'first_name' => 'Visible',
+        'last_name' => 'Therapist',
+        'email' => 'visible.therapist@example.com',
+    ]);
+
+    $hiddenTherapist = adminBillingTherapist([
+        'first_name' => 'Hidden',
+        'last_name' => 'Therapist',
+        'email' => 'hidden.therapist@example.com',
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Search Filter Plan']);
+
+    $visibleSubscription = Subscription::factory()->create([
+        'therapist_id' => $visibleTherapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $hiddenSubscription = Subscription::factory()->create([
+        'therapist_id' => $hiddenTherapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    Payment::factory()->paid()->create([
+        'subscription_id' => $visibleSubscription->id,
+        'invoice_number' => 'INV-VISIBLE-SEARCH',
+    ]);
+
+    Payment::factory()->paid()->create([
+        'subscription_id' => $hiddenSubscription->id,
+        'invoice_number' => 'INV-HIDDEN-SEARCH',
+    ]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->set('paymentSearch', 'visible.therapist@example.com')
+        ->assertSee('INV-VISIBLE-SEARCH')
+        ->assertDontSee('INV-HIDDEN-SEARCH');
+});
+
+it('filters admin payments by status and plan', function (): void {
+    actingAsAdminUser();
+
+    $therapist = adminBillingTherapist();
+    $includedPlan = SubscriptionPlan::factory()->create(['name' => 'Included Admin Plan']);
+    $excludedPlan = SubscriptionPlan::factory()->create(['name' => 'Excluded Admin Plan']);
+
+    $includedSubscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $includedPlan->id,
+    ]);
+
+    $excludedSubscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $excludedPlan->id,
+    ]);
+
+    Payment::factory()->paid()->create([
+        'subscription_id' => $includedSubscription->id,
+        'invoice_number' => 'INV-STATUS-PAID',
+    ]);
+
+    Payment::factory()->failed()->create([
+        'subscription_id' => $excludedSubscription->id,
+        'invoice_number' => 'INV-STATUS-FAILED',
+    ]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->set('paymentStatusFilter', 'paid')
+        ->set('paymentPlanFilter', (string) $includedPlan->id)
+        ->assertSee('INV-STATUS-PAID')
+        ->assertDontSee('INV-STATUS-FAILED');
+});
+
+it('paginates admin payment rows', function (): void {
+    actingAsAdminUser();
+
+    $therapist = adminBillingTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Pagination Plan']);
+
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    foreach (range(1, 11) as $index) {
+        Payment::factory()->paid()->create([
+            'subscription_id' => $subscription->id,
+            'invoice_number' => 'INV-PAGE-'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+        ]);
+    }
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->set('paymentPerPage', 10)
+        ->assertSee('INV-PAGE-01')
+        ->assertDontSee('INV-PAGE-11')
+        ->call('gotoPage', 2)
+        ->assertSee('INV-PAGE-11');
+});
+
+it('truncates long therapist and plan names in admin payment rows', function (): void {
+    actingAsAdminUser();
+
+    $therapist = adminBillingTherapist([
+        'first_name' => 'VeryLongFirstNameThatShouldBeTruncated',
+        'last_name' => 'VeryLongLastNameThatShouldBeTruncated',
+        'email' => 'verylongemailaddressthatshouldbetruncated@example.com',
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Enterprise Premium Unlimited Professional Plus Plan Name',
+    ]);
+
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    Payment::factory()->paid()->create([
+        'subscription_id' => $subscription->id,
+        'invoice_number' => 'INV-TRUNCATE-TEST',
+    ]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->assertSee('VeryLongFirstNameThatShouldBe...')
+        ->assertSee('verylongemailaddressthatshou...')
+        ->assertSee('Enterprise Premium Unlimited...')
+        ->assertSee('INV-TRUNCATE-TEST');
+});
+
+it('shows empty state when no payments exist', function (): void {
+    actingAsAdminUser();
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->assertSuccessful()
+        ->assertSee('No payments yet.');
+});

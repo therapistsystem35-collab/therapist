@@ -13,14 +13,7 @@
     x-text="patientInfoToastMsg"
   ></div>
 
-  <p class="cn-breadcrumb truncate max-w-xs md:max-w-none">
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)">
-      {{ $patient->fullName() }}
-    </a>
-    › Clinical Notes
-  </p>
+  <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
   <p class="cn-title">Clinical Notes</p>
 

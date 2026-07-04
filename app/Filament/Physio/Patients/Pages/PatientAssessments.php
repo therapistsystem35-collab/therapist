@@ -14,12 +14,14 @@ use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 
 class PatientAssessments extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
 
     public string $encryptedPatientId = '';
@@ -91,6 +93,18 @@ class PatientAssessments extends Page
         $this->authorize('view', $this->patient);
 
         $this->loadAllAssessments();
+    }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        return $this->patientSectionPageBreadcrumbItems(
+            $this->patient,
+            $this->encryptedPatientId,
+            'Clinical Notes',
+        );
     }
 
     public function loadAllAssessments(): void

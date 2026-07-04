@@ -20,46 +20,6 @@ main.fi-main:has(.therapists-page) {
 
 }
 
-.therapists-page__header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-bottom: 1rem;
-}
-
-@media (min-width: 768px) {
-    .therapists-page__header {
-        flex-direction: row;
-        align-items: flex-end;
-        justify-content: space-between;
-    }
-}
-
-.therapists-page__title {
-    margin: 0;
-    font-size: 1.55rem;
-    font-weight: 850;
-    letter-spacing: -0.03em;
-    color: #111827;
-    line-height: 1.15;
-}
-
-.therapists-page__subtitle {
-    margin: 0;
-    color: #6b7280;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    max-width: 62ch;
-}
-
-.dark .therapists-page__title {
-    color: #f8fafc;
-}
-
-.dark .therapists-page__subtitle {
-    color: #94a3b8;
-}
-
 .therapists-page__toolbar {
     display: flex;
     flex-direction: row;

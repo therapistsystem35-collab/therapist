@@ -129,67 +129,61 @@
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.physio-dashboard__quick-link--primary {
-    background: var(--physio-primary, #207fbf);
-    border-color: var(--physio-primary, #207fbf);
-    color: #ffffff;
-}
-
-.physio-dashboard__quick-link--primary:hover {
-    background: #1a6fa8;
-    border-color: #1a6fa8;
-    color: #ffffff;
-}
-
-.physio-dashboard__quick-link--primary .physio-dashboard__quick-icon {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: transparent;
-    color: #ffffff;
-}
-
-.physio-dashboard__quick-link--secondary {
+.physio-dashboard__quick-link--patient {
     background: var(--physio-primary-soft, rgba(32, 127, 191, 0.1));
     border-color: rgba(32, 127, 191, 0.25);
     color: var(--physio-primary, #207fbf);
 }
 
-.physio-dashboard__quick-link--secondary:hover {
+.physio-dashboard__quick-link--patient:hover {
     background: rgba(32, 127, 191, 0.16);
     border-color: rgba(32, 127, 191, 0.4);
 }
 
-.physio-dashboard__quick-link--success {
+.physio-dashboard__quick-link--schedule {
+    background: rgba(124, 58, 237, 0.1);
+    border-color: rgba(124, 58, 237, 0.22);
+    color: #6d28d9;
+}
+
+.physio-dashboard__quick-link--schedule:hover {
+    background: rgba(124, 58, 237, 0.16);
+    border-color: rgba(124, 58, 237, 0.38);
+}
+
+.physio-dashboard__quick-link--notifications {
     background: var(--physio-success-soft, rgba(76, 175, 147, 0.12));
     border-color: rgba(76, 175, 147, 0.35);
     color: #2f7a62;
 }
 
-.physio-dashboard__quick-link--success:hover {
+.physio-dashboard__quick-link--notifications:hover {
     background: rgba(76, 175, 147, 0.2);
     border-color: rgba(76, 175, 147, 0.5);
 }
 
-.physio-dashboard__quick-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 0.55rem;
-    background: var(--physio-surface, #ffffff);
-    border: 1px solid var(--physio-border, #e5e7eb);
-    color: var(--physio-primary, #207fbf);
+.physio-dashboard__quick-icon,
+.physio-dashboard__quick-icon svg {
+    width: 1rem;
+    height: 1rem;
     flex-shrink: 0;
-}
-
-.physio-dashboard__quick-icon--success {
-    color: var(--physio-success, #4caf93);
+    color: inherit;
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
 }
 
 .physio-dashboard__quick-chevron {
     margin-left: auto;
     display: inline-flex;
     opacity: 0.7;
+}
+
+.physio-dashboard__quick-chevron svg {
+    width: 0.875rem;
+    height: 0.875rem;
 }
 
 .physio-dashboard__lower {

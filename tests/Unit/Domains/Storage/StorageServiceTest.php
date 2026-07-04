@@ -88,10 +88,21 @@ it('caches admin system stats for 60 seconds', function (): void {
     Cache::flush();
 
     $therapist = makeTherapistProfile();
+    $patientUser = User::factory()->patient()->create();
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'a.pdf',
+        'file_size' => 1024,
+        'file_path' => 'patients/1/a.pdf',
+    ]);
 
     DB::table('therapist_profiles')
         ->where('id', $therapist->id)
-        ->update(['storage_used_bytes' => 1024]);
+        ->update(['storage_used_bytes' => 999999]);
 
     $service = app(IStorageService::class);
     $cacheKey = 'admin:storage:stats';
@@ -103,9 +114,15 @@ it('caches admin system stats for 60 seconds', function (): void {
     expect($stats['total_used_bytes'])->toBeGreaterThanOrEqual(1024)
         ->and(Cache::has($cacheKey))->toBeTrue();
 
-    DB::table('therapist_profiles')
-        ->where('id', $therapist->id)
-        ->update(['storage_used_bytes' => 999999]);
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 2,
+        'file_name' => 'b.pdf',
+        'file_size' => 999999,
+        'file_path' => 'patients/1/b.pdf',
+    ]);
 
     expect($service->getSystemStats()['total_used_bytes'])->toBe($stats['total_used_bytes']);
 });

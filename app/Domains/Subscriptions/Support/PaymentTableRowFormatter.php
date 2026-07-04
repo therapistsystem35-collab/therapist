@@ -12,6 +12,12 @@ final class PaymentTableRowFormatter
 {
     private const PLAN_NAME_LIMIT = 28;
 
+    private const THERAPIST_NAME_LIMIT = 36;
+
+    private const THERAPIST_EMAIL_LIMIT = 32;
+
+    private const INVOICE_NUMBER_LIMIT = 24;
+
     /**
      * @return array<string, mixed>
      */
@@ -32,6 +38,51 @@ final class PaymentTableRowFormatter
             'status_variant' => $status['variant'],
             'invoice_number' => self::formatInvoiceNumber($payment),
             'display_date' => self::formatDisplayDate($payment),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function formatAdminRow(Payment $payment): array
+    {
+        $payment->loadMissing([
+            'subscription.plan',
+            'subscription.therapist.therapistProfile',
+        ]);
+
+        $status = self::resolveStatus($payment);
+        $planName = self::resolvePlanName($payment);
+        $truncatedPlan = self::truncate($planName, self::PLAN_NAME_LIMIT);
+
+        $therapist = $payment->subscription?->therapist;
+        $fullName = $therapist?->fullName() ?? '—';
+        $truncatedName = self::truncate($fullName, self::THERAPIST_NAME_LIMIT);
+
+        $email = trim((string) ($therapist?->email ?? ''));
+        $truncatedEmail = self::truncate($email !== '' ? $email : '—', self::THERAPIST_EMAIL_LIMIT);
+
+        $invoiceRaw = self::formatInvoiceNumber($payment);
+        $truncatedInvoice = self::truncate($invoiceRaw, self::INVOICE_NUMBER_LIMIT);
+
+        $billingDate = $payment->paid_at ?? $payment->created_at;
+
+        return [
+            'id' => (int) $payment->id,
+            'therapist_name' => $truncatedName['text'],
+            'therapist_name_title' => $truncatedName['title'],
+            'therapist_email' => $truncatedEmail['text'],
+            'therapist_email_title' => $truncatedEmail['title'],
+            'therapist_initials' => $therapist !== null ? $therapist->initials() : '—',
+            'therapist_profile_id' => $therapist?->therapistProfile?->id,
+            'plan_name' => $truncatedPlan['text'],
+            'plan_name_title' => $truncatedPlan['title'],
+            'amount' => self::formatMoney($payment->amount, $payment->currency),
+            'status_label' => $status['label'],
+            'status_variant' => $status['variant'],
+            'billing_date' => $billingDate !== null ? $billingDate->format('Y-m-d') : '—',
+            'invoice_number' => $truncatedInvoice['text'],
+            'invoice_number_title' => $truncatedInvoice['title'],
         ];
     }
 

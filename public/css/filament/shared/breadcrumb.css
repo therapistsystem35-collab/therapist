@@ -1,0 +1,137 @@
+/* Shared breadcrumb styling — admin + physio panels (Filament header + tl-breadcrumb component) */
+
+.tl-breadcrumb {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: #6b7280;
+    margin: 0 0 1rem;
+}
+
+.tl-breadcrumb__link {
+    color: #207fbf;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tl-breadcrumb__link:hover {
+    color: #1a6a9e;
+}
+
+.tl-breadcrumb__current {
+    color: inherit;
+    font-weight: 400;
+}
+
+.fi-panel-admin .tl-breadcrumb {
+    color: var(--admin-muted, #6b7280);
+}
+
+.fi-panel-admin .tl-breadcrumb__link {
+    color: var(--admin-primary, #3e6ab3);
+}
+
+.fi-panel-admin .tl-breadcrumb__link:hover {
+    color: #2f5288;
+}
+
+.fi-panel-physio .tl-breadcrumb {
+    color: var(--physio-muted, #6b7280);
+}
+
+.fi-panel-physio .tl-breadcrumb__link {
+    color: var(--physio-primary, #207fbf);
+}
+
+.fi-panel-physio .tl-breadcrumb__link:hover {
+    color: #1a6a9e;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio) .fi-breadcrumbs {
+    font-size: 0.8125rem;
+    margin-bottom: 0.75rem;
+}
+
+.fi-panel-admin .fi-breadcrumbs {
+    color: var(--admin-muted, #6b7280);
+}
+
+.fi-panel-physio .fi-breadcrumbs {
+    color: var(--physio-muted, #6b7280);
+}
+
+.fi-panel-admin .fi-breadcrumbs a {
+    color: var(--admin-primary, #3e6ab3);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fi-panel-physio .fi-breadcrumbs a {
+    color: var(--physio-primary, #207fbf);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fi-panel-admin .fi-breadcrumbs a:hover {
+    color: #2f5288;
+}
+
+.fi-panel-physio .fi-breadcrumbs a:hover {
+    color: #1a6a9e;
+}
+
+.dark .fi-panel-admin .fi-breadcrumbs a:hover,
+.dark .fi-panel-admin .tl-breadcrumb__link:hover {
+    color: #93b4e8;
+}
+
+.dark .fi-panel-physio .fi-breadcrumbs a:hover,
+.dark .fi-panel-physio .tl-breadcrumb__link:hover {
+    color: #7ec8f0;
+}
+
+/* Prefer in-page breadcrumb; hide duplicate Filament header block only (not page content) */
+.fi-page:has(.tl-breadcrumb) .fi-breadcrumbs {
+    display: none !important;
+}
+
+.fi-page:has(.tl-breadcrumb) .fi-page-header-main-ctn > header.fi-header {
+    display: none !important;
+}
+
+.tl-breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tl-breadcrumb__list--truncate {
+    max-width: 20rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    .tl-breadcrumb__list--truncate {
+        max-width: none;
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+    }
+}
+
+.tl-breadcrumb__item {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.tl-breadcrumb__item + .tl-breadcrumb__item::before {
+    content: '/';
+    margin-inline: 0.35rem;
+    color: inherit;
+    font-weight: 400;
+}

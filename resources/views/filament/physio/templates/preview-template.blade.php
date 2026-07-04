@@ -1,24 +1,24 @@
 <x-filament::page>
-    @assets
-        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
-    @endassets
+    <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
 
-    <div class="template-preview-mode">
-        <div class="preview-shell">
-            <div class="preview-topbar">
-                <button type="button" class="secondary-btn preview-back-btn" data-nav-url="{{ url('/physio-dashboard/templates/create') }}">
-                    Back to Editor
-                </button>
-                <span class="preview-mode-badge">Preview Mode</span>
+    <div class="templates-page template-preview-page">
+        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
+        <header class="templates-page__header">
+            <div>
+                <h1 class="templates-page__title">Preview template</h1>
+                <p class="templates-page__subtitle">See how patients will experience this form before publishing.</p>
+            </div>
+        </header>
+
+        <section class="physio-section-card template-preview-card" aria-labelledby="template-preview-form-heading">
+            <div class="physio-section-card__head">
+                <h2 id="template-preview-form-heading" class="physio-section-card__title">{{ $this->templateName() }}</h2>
+                <p class="physio-section-card__subtitle">{{ $this->templateDescription() }}</p>
             </div>
 
             <div class="template-preview">
-                <div class="template-preview-header">
-                    <p class="templates-eyebrow">Patient Form Preview</p>
-                    <h2>Patient Intake Form</h2>
-                    <p>See how patients will experience this form before publishing it.</p>
-                </div>
-
                 <div class="field-group">
                     <label for="patient-name">Name <span class="required-indicator">*</span></label>
                     <input id="patient-name" type="text" placeholder="Enter patient name">
@@ -49,16 +49,9 @@
                         <span>Worst pain</span>
                     </div>
                     <div class="scale-options">
-                        <button type="button">1</button>
-                        <button type="button">2</button>
-                        <button type="button">3</button>
-                        <button type="button">4</button>
-                        <button type="button">5</button>
-                        <button type="button">6</button>
-                        <button type="button">7</button>
-                        <button type="button">8</button>
-                        <button type="button">9</button>
-                        <button type="button">10</button>
+                        @foreach (range(1, 10) as $level)
+                            <button type="button">{{ $level }}</button>
+                        @endforeach
                     </div>
                 </div>
 
@@ -80,10 +73,11 @@
                     </div>
                 </div>
 
-                <button type="button" class="template-preview-submit">Submit Form</button>
+                <div class="template-preview-footer">
+                    <p class="template-preview-note">Submit is disabled in preview mode.</p>
+                    <button type="button" class="template-preview-submit" disabled>Submit form</button>
+                </div>
             </div>
-        </div>
+        </section>
     </div>
-    <script src="{{ asset('js/filament/filament/preview-template.js') }}"></script>
 </x-filament::page>
-

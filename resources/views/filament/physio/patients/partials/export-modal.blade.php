@@ -38,12 +38,12 @@
                         x-on:click="setScope('full')"
                     >
                         <span class="tm-export-scope-card__icon" aria-hidden="true">
-                            <i class="ti ti-file-text"></i>
+                            <x-physio.icon name="file-text" class="pp-icon pp-icon--md" />
                         </span>
                         <span class="tm-export-scope-card__title">Full record</span>
                         <span class="tm-export-scope-card__desc">All sections &amp; history</span>
                         <span class="tm-export-scope-card__check" x-show="scope === 'full'" x-cloak aria-hidden="true">
-                            <i class="ti ti-check"></i>
+                            <x-physio.icon name="check" class="pp-icon pp-icon--sm" />
                         </span>
                     </button>
 
@@ -54,12 +54,12 @@
                         x-on:click="setScope('case')"
                     >
                         <span class="tm-export-scope-card__icon" aria-hidden="true">
-                            <i class="ti ti-folders"></i>
+                            <x-physio.icon name="folder-open" class="pp-icon pp-icon--md" />
                         </span>
                         <span class="tm-export-scope-card__title">Cases only</span>
                         <span class="tm-export-scope-card__desc">Sessions &amp; notes</span>
                         <span class="tm-export-scope-card__check" x-show="scope === 'case'" x-cloak aria-hidden="true">
-                            <i class="ti ti-check"></i>
+                            <x-physio.icon name="check" class="pp-icon pp-icon--sm" />
                         </span>
                     </button>
                 </div>
@@ -132,7 +132,7 @@
                 "
             >
                 <span x-show="! exportSubmitting">
-                    <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
+                    <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" />
                     Download PDF
                 </span>
                 <span x-show="exportSubmitting" x-cloak>Generating PDF…</span>

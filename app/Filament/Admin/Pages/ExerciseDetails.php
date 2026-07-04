@@ -20,6 +20,7 @@ use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -31,6 +32,7 @@ use UnitEnum;
 
 class ExerciseDetails extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesAdminExercisePayload;
 
     private const SESSION_USAGE_PER_PAGE = 50;

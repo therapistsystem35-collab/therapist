@@ -54,17 +54,7 @@
         ></div>
     </template>
 
-    <p class="pcd-breadcrumb truncate max-w-xs md:max-w-none">
-        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
-        <span class="pcd-breadcrumb__sep">›</span>
-        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)">
-            {{ $patient->fullName() }}
-        </a>
-        <span class="pcd-breadcrumb__sep">›</span>
-        <a class="pcd-breadcrumb__link" href="{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id=@eid($patient->id)">Cases</a>
-        <span class="pcd-breadcrumb__sep">›</span>
-        <span class="pcd-breadcrumb__current">{{ $case->title ?? 'Case Detail' }}</span>
-    </p>
+    <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
     <p class="pcd-page-title text-xl! md:text-2xl!">{{ $case->title ?? 'Case Detail' }}</p>
 

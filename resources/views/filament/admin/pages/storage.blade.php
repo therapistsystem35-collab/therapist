@@ -72,12 +72,10 @@
     @endphp
 
     <div class="storage-page">
-        <header class="storage-page__header">
-            <div>
-                <h1 class="storage-page__title">Storage</h1>
-                <p class="storage-page__subtitle">Monitor file storage usage across all therapists.</p>
-            </div>
-        </header>
+        <x-ui.admin-page-header
+            title="Storage"
+            subtitle="Monitor file storage usage across all therapists."
+        />
 
     <div class="strg-stat-grid"
          style="display:grid; grid-template-columns:repeat(3,1fr);
@@ -200,7 +198,7 @@
                                     : ($usedPercent >= 80 ? 'warning' : 'normal');
                             $usedLabel = $formatBytes((int) $therapist->storage_used_bytes);
                             $quotaLabel = $formatQuotaMb((int) $therapist->max_storage);
-                            $fileCount = $this->therapistFileCount((int) $therapist->id);
+                            $fileCount = (int) ($therapist->file_count ?? 0);
                             $encId = \App\Core\Support\EncryptedId::encode((int) $therapist->id);
                             $viewUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(
                                 ['therapist_id' => encrypt((int) $therapist->id)],
@@ -320,7 +318,7 @@
                         : ($usedPercent >= 80 ? 'warning' : 'normal');
                 $usedLabel = $formatBytes((int) $therapist->storage_used_bytes);
                 $quotaLabel = $formatQuotaMb((int) $therapist->max_storage);
-                $fileCount = $this->therapistFileCount((int) $therapist->id);
+                $fileCount = (int) ($therapist->file_count ?? 0);
                 $encId = \App\Core\Support\EncryptedId::encode((int) $therapist->id);
                 $viewUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(
                     ['therapist_id' => encrypt((int) $therapist->id)],

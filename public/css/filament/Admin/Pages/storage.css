@@ -3,46 +3,6 @@
 
 }
 
-.storage-page__header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-bottom: 1rem;
-}
-
-@media (min-width: 768px) {
-    .storage-page__header {
-        flex-direction: row;
-        align-items: flex-end;
-        justify-content: space-between;
-    }
-}
-
-.storage-page__title {
-    margin: 0;
-    font-size: 1.55rem;
-    font-weight: 950;
-    letter-spacing: -0.03em;
-    color: #111827;
-    line-height: 1.15;
-}
-
-.storage-page__subtitle {
-    margin: 0;
-    color: #6b7280;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    max-width: 64ch;
-}
-
-.dark .storage-page__title {
-    color: #f8fafc;
-}
-
-.dark .storage-page__subtitle {
-    color: #94a3b8;
-}
-
 /* Summary cards */
 .storage-page__summary {
     display: grid;

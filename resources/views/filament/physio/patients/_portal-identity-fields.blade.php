@@ -27,14 +27,14 @@
         </div>
         @if ($hasEditableFields)
             <button type="button" class="pp-btn-edit" aria-label="Edit portal identity" x-show="!editing" x-on:click="editing = true">
-                <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
             </button>
         @endif
     </div>
 
     @if ($sectionLockNotice)
         <div class="pp-callout pp-callout--info" role="status">
-            <i class="ti ti-info-circle pp-callout__icon" aria-hidden="true"></i>
+            <x-physio.icon name="info-circle" class="pp-callout__icon" aria-hidden="true" />
             <p style="margin:0;">{{ $sectionLockNotice }}</p>
         </div>
     @endif
@@ -104,7 +104,7 @@
                     <p class="pp-field-label">
                         First name
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -121,7 +121,7 @@
                     <p class="pp-field-label">
                         Last name
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -138,7 +138,7 @@
                     <p class="pp-field-label">
                         Middle name
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -155,7 +155,7 @@
                     <p class="pp-field-label">
                         Nationality
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -182,7 +182,7 @@
                     <p class="pp-field-label">
                         Gender
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -203,7 +203,7 @@
                     <p class="pp-field-label">
                         Blood type
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -225,7 +225,7 @@
                     <p class="pp-field-label">
                         Date of birth
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -248,7 +248,7 @@
                     <p class="pp-field-label">
                         Email
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -265,7 +265,7 @@
                     <p class="pp-field-label">
                         Tel.
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)
@@ -286,7 +286,7 @@
                         Address
                         <span style="font-size:10px;font-weight:400;color:#94a3b8;">(Town · District / Caza · Street · Building · Floor)</span>
                         @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
                         @endunless
                     </p>
                     @if ($editable)

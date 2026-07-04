@@ -18,6 +18,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,6 +28,7 @@ use Livewire\WithFileUploads;
 class PatientFiles extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use WithFileUploads;
 
@@ -92,6 +94,18 @@ class PatientFiles extends Page
     public function getTitle(): string
     {
         return 'Documents';
+    }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        return $this->patientSectionPageBreadcrumbItems(
+            $this->patient,
+            $this->encryptedPatientId,
+            'Documents',
+        );
     }
 
     public function loadDocuments(): void

@@ -132,25 +132,24 @@
         x-on:close-edit-template-modal.window="closeEditTemplateModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
-            <header class="templates-page__header">
-                <div>
-                    <h1 class="templates-page__title">Templates</h1>
-                </div>
-            </header>
-
-            <section class="templates-page__toolbar" aria-label="Template actions">
-                <button
-                    type="button"
-                    class="templates-page__primary-btn"
-                    x-on:click="createModalOpen = true"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M12 5v14"></path>
-                        <path d="M5 12h14"></path>
-                    </svg>
-                    Create template
-                </button>
-            </section>
+            <x-ui.admin-page-header
+                title="Templates"
+                subtitle="Manage form templates for admin and therapist workflows."
+            >
+                <x-slot:actions>
+                    <button
+                        type="button"
+                        class="templates-page__primary-btn"
+                        x-on:click="createModalOpen = true"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M12 5v14"></path>
+                            <path d="M5 12h14"></path>
+                        </svg>
+                        Create template
+                    </button>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
 
             <section class="templates-page__grid-section" aria-label="Template library">
                 @if ($this->templates->isEmpty())

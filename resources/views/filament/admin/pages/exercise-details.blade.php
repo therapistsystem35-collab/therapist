@@ -55,6 +55,8 @@
         x-on:admin-exercise-details-updated.window="if ($event.detail.exercise) { exercise = $event.detail.exercise }"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
+            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
             <header class="admin-exercise-details__header">
                 <div class="admin-exercise-details__header-main">
                     <p class="admin-exercise-details__eyebrow">Exercise</p>

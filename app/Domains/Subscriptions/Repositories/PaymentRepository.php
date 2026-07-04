@@ -59,6 +59,45 @@ class PaymentRepository implements IPaymentRepository
         ];
     }
 
+    public function paginateAll(array $filters, int $perPage, int $page = 1): LengthAwarePaginator
+    {
+        return $this->queryAll($filters)
+            ->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    public function countAll(): int
+    {
+        return Payment::query()->count();
+    }
+
+    public function statsGlobal(): array
+    {
+        $baseQuery = Payment::query();
+
+        $totalPaid = (float) (clone $baseQuery)
+            ->where('status', PaymentStatus::Paid)
+            ->sum('amount');
+
+        $paidCount = (int) (clone $baseQuery)
+            ->where('status', PaymentStatus::Paid)
+            ->count();
+
+        $failedCount = (int) (clone $baseQuery)
+            ->where('status', PaymentStatus::Failed)
+            ->count();
+
+        $outstandingCount = (int) (clone $baseQuery)
+            ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::Overdue])
+            ->count();
+
+        return [
+            'total_paid' => $totalPaid,
+            'paid_count' => $paidCount,
+            'failed_count' => $failedCount,
+            'outstanding_count' => $outstandingCount,
+        ];
+    }
+
     /**
      * @param  array{status?: string|null, order?: string|null}  $filters
      * @return Builder<Payment>
@@ -85,6 +124,65 @@ class PaymentRepository implements IPaymentRepository
             if ($paymentStatus !== null) {
                 $query->where('status', $paymentStatus);
             }
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array{
+     *     status?: string|null,
+     *     order?: string|null,
+     *     search?: string|null,
+     *     plan_id?: int|string|null,
+     * }  $filters
+     * @return Builder<Payment>
+     */
+    private function queryAll(array $filters): Builder
+    {
+        $query = Payment::query()
+            ->with([
+                'subscription.plan:id,name',
+                'subscription.therapist:id,first_name,middle_name,last_name,email',
+                'subscription.therapist.therapistProfile:id,user_id',
+            ]);
+
+        $order = (string) ($filters['order'] ?? 'newest');
+
+        if ($order === 'oldest') {
+            $query->orderByRaw('COALESCE(paid_at, created_at) ASC');
+        } else {
+            $query->orderByRaw('COALESCE(paid_at, created_at) DESC');
+        }
+
+        $status = (string) ($filters['status'] ?? 'all');
+
+        if ($status !== 'all' && $status !== '') {
+            $paymentStatus = PaymentStatus::tryFrom($status);
+
+            if ($paymentStatus !== null) {
+                $query->where('status', $paymentStatus);
+            }
+        }
+
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+
+            $query->whereHas('subscription.therapist', static function (Builder $therapistQuery) use ($like): void {
+                $therapistQuery->where('email', 'like', $like)
+                    ->orWhereRaw(
+                        "CONCAT(COALESCE(first_name, ''), ' ', COALESCE(middle_name, ''), ' ', COALESCE(last_name, '')) LIKE ?",
+                        [$like],
+                    );
+            });
+        }
+
+        $planId = $filters['plan_id'] ?? null;
+
+        if ($planId !== null && $planId !== '' && $planId !== 'all') {
+            $query->whereHas('subscription', static fn (Builder $subscriptionQuery): Builder => $subscriptionQuery->where('plan_id', (int) $planId));
         }
 
         return $query;

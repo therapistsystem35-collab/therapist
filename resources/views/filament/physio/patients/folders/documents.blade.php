@@ -25,16 +25,7 @@
   </script>
   @endif
 
-  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
-       style="color:#9ca3af; text-decoration:none;">Patients</a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)"
-       style="color:#9ca3af; text-decoration:none;">
-      {{ $patient->fullName() }}
-    </a>
-    › Documents
-  </p>
+  <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
   <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
     Documents

@@ -28,6 +28,7 @@ use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -38,6 +39,7 @@ use Livewire\WithFileUploads;
 class PatientCaseDetail extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use ManagesPhysicalExamination;
     use WithFileUploads;
@@ -215,6 +217,28 @@ class PatientCaseDetail extends Page
         ]);
 
         return $case;
+    }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    public function getPageBreadcrumbItems(): array
+    {
+        $patient = $this->patient;
+        $case = $this->case;
+        if ($patient === null || $case === null) {
+            return [
+                $this->patientsListBreadcrumbItem(),
+                ['label' => 'Case Detail', 'url' => null],
+            ];
+        }
+
+        return $this->patientCaseDetailPageBreadcrumbItems(
+            $patient,
+            $case,
+            $this->encryptedPatientId,
+            $this->encryptedCaseId,
+        );
     }
 
     public function getSessionsProperty(): Collection

@@ -26,12 +26,7 @@
        style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; background-color: #16a34a; color: #ffffff; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);"
        x-text="patientInfoToastMsg"></div>
 
-  <p class="mh-breadcrumb truncate max-w-xs md:max-w-none">
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients">Patients</a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)">{{ $patient->fullName() }}</a>
-    › Medical History
-  </p>
+  <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
   <p class="mh-title">Medical History</p>
 

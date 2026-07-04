@@ -1,5 +1,5 @@
 /**
- * Client-side only: filters plan cards and comparison columns by is_active.
+ * Client-side only: filters plan cards and comparison columns.
  * Does not trigger Livewire / server requests.
  */
 function subscriptionPlansStatusFilterMatches(filter, activeAttr) {
@@ -16,8 +16,19 @@ function subscriptionPlansStatusFilterMatches(filter, activeAttr) {
     return true;
 }
 
-function subscriptionPlansRowMatchesFilters(statusFilter, activeAttr) {
-    return subscriptionPlansStatusFilterMatches(statusFilter, activeAttr);
+function subscriptionPlansBillingFilterMatches(filter, periodsAttr) {
+    if (filter === 'all') {
+        return true;
+    }
+
+    const periods = (periodsAttr ?? '').split(',').filter(Boolean);
+
+    return periods.includes(filter);
+}
+
+function subscriptionPlansRowMatchesFilters(statusFilter, billingFilter, activeAttr, periodsAttr) {
+    return subscriptionPlansStatusFilterMatches(statusFilter, activeAttr)
+        && subscriptionPlansBillingFilterMatches(billingFilter, periodsAttr);
 }
 
 function getSubscriptionPlanStatusFilter() {
@@ -26,12 +37,20 @@ function getSubscriptionPlanStatusFilter() {
     return sel ? sel.value : 'all';
 }
 
+function getSubscriptionPlanBillingFilter() {
+    const sel = document.getElementById('plan-billing-filter');
+
+    return sel ? sel.value : 'all';
+}
+
 function applySubscriptionPlanFilters() {
     const statusFilter = getSubscriptionPlanStatusFilter();
+    const billingFilter = getSubscriptionPlanBillingFilter();
 
     document.querySelectorAll('[data-subscription-plan-active]').forEach((el) => {
         const active = el.getAttribute('data-subscription-plan-active') ?? '';
-        const show = subscriptionPlansRowMatchesFilters(statusFilter, active);
+        const periods = el.getAttribute('data-subscription-plan-periods') ?? '';
+        const show = subscriptionPlansRowMatchesFilters(statusFilter, billingFilter, active, periods);
         el.style.display = show ? '' : 'none';
     });
 
@@ -44,7 +63,8 @@ function applySubscriptionPlanFilters() {
     let anyVisibleCard = false;
     cards.forEach((card) => {
         const active = card.getAttribute('data-subscription-plan-active') ?? '';
-        if (subscriptionPlansRowMatchesFilters(statusFilter, active)) {
+        const periods = card.getAttribute('data-subscription-plan-periods') ?? '';
+        if (subscriptionPlansRowMatchesFilters(statusFilter, billingFilter, active, periods)) {
             anyVisibleCard = true;
         }
     });
@@ -64,7 +84,8 @@ function applySubscriptionPlanFilters() {
         let anyVisibleCol = false;
         headerCells.forEach((th) => {
             const active = th.getAttribute('data-subscription-plan-active') ?? '';
-            if (subscriptionPlansRowMatchesFilters(statusFilter, active)) {
+            const periods = th.getAttribute('data-subscription-plan-periods') ?? '';
+            if (subscriptionPlansRowMatchesFilters(statusFilter, billingFilter, active, periods)) {
                 anyVisibleCol = true;
             }
         });
@@ -72,8 +93,8 @@ function applySubscriptionPlanFilters() {
     }
 }
 
-function bindSubscriptionPlanStatusFilter() {
-    const sel = document.getElementById('plan-status-filter');
+function bindSubscriptionPlanFilterSelect(id) {
+    const sel = document.getElementById(id);
     if (!sel || sel.dataset.spFilterBound === '1') {
         return;
     }
@@ -81,13 +102,18 @@ function bindSubscriptionPlanStatusFilter() {
     sel.addEventListener('change', applySubscriptionPlanFilters);
 }
 
+function bindSubscriptionPlanFilters() {
+    bindSubscriptionPlanFilterSelect('plan-status-filter');
+    bindSubscriptionPlanFilterSelect('plan-billing-filter');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    bindSubscriptionPlanStatusFilter();
+    bindSubscriptionPlanFilters();
     applySubscriptionPlanFilters();
 });
 
 document.addEventListener('livewire:navigated', () => {
-    bindSubscriptionPlanStatusFilter();
+    bindSubscriptionPlanFilters();
     applySubscriptionPlanFilters();
 });
 

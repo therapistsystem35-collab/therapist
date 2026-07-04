@@ -49,6 +49,7 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Models\FormEntry;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
@@ -61,6 +62,7 @@ use Livewire\Attributes\Locked;
 class PatientProfile extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use ManagesPatientPortalActivation;
 
@@ -1787,6 +1789,19 @@ class PatientProfile extends Page
         if ($v === '') {
             $this->profileForm['nationality'] = null;
         }
+    }
+
+    public function getPageBreadcrumbItems(): array
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return [
+                $this->patientsListBreadcrumbItem(),
+                ['label' => 'Patient', 'url' => null],
+            ];
+        }
+
+        return $this->patientProfilePageBreadcrumbItems($patient);
     }
 
     public function getTitle(): string

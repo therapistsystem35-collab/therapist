@@ -17,6 +17,8 @@ interface IFileUsageRepository
 
     public function sumBytesForTherapist(int $therapistUserId): int;
 
+    public function countFilesForTherapist(int $therapistUserId): int;
+
     /**
      * Daily sum of uploaded bytes per date for usage trend charts.
      *

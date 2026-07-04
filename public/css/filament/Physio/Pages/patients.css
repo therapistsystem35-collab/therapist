@@ -1618,12 +1618,6 @@
     }
 }
 
-.breadcrumb {
-    font-size: 13px;
-    color: #888;
-    margin-bottom: 6px;
-}
-
 .content-panel {
     margin-top: 12px;
     background: white;
@@ -2487,13 +2481,6 @@ a.physio-pp-btn-save {
     background: #ffffff;
     padding: 1.5rem;
     box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
-}
-
-.case-breadcrumb {
-    margin: 0 0 0.5rem 0;
-    color: #6b7280;
-    font-size: 0.8125rem;
-    font-weight: 600;
 }
 
 .case-detail-title {

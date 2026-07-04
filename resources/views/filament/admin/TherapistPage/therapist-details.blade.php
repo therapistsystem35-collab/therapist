@@ -43,7 +43,6 @@
 </style>
 
 <x-filament::page>
-    <div>
     @include('filament.shared.notify-toast')
 
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
@@ -178,36 +177,37 @@
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
         x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
     >
-            <header class="therapist-details__header">
-                <div class="therapist-details__identity">
+            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
+            <x-ui.admin-page-header
+                :title="$therapistName"
+                :subtitle="$therapistEmail"
+            >
+                <x-slot:leading>
                     <div class="therapist-details__avatar" aria-hidden="true">
                         {{ $therapistAvatarInitials }}
                     </div>
-                    <div class="therapist-details__identity-copy">
-                        <h1 class="therapist-details__title">{{ $therapistName }}</h1>
-                        <p class="therapist-details__email">{{ $therapistEmail }}</p>
-                    </div>
-                </div>
+                </x-slot:leading>
 
-                <div class="therapist-details__header-right">
-                    <div class="therapist-details__badges" aria-label="Therapist badges">
+                <x-slot:meta>
+                    <span
+                        wire:key="account-status-badge-{{ $isActive ? 'on' : 'off' }}"
+                        class="admin-dashboard__badge admin-dashboard__badge--{{ $accountVariant }}"
+                        title="Account status"
+                    >
+                        {{ $accountStatus }}
+                    </span>
+                    @if ($subscriptionPlan !== '' && $subscriptionStatus !== '')
                         <span
-                            wire:key="account-status-badge-{{ $isActive ? 'on' : 'off' }}"
-                            class="admin-dashboard__badge admin-dashboard__badge--{{ $accountVariant }}"
-                            title="Account status"
+                            class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionVariant }}"
+                            title="Subscription"
                         >
-                            {{ $accountStatus }}
+                            {{ $subscriptionPlan }} · {{ $subscriptionStatus }}
                         </span>
-                        @if ($subscriptionPlan !== '' && $subscriptionStatus !== '')
-                            <span
-                                class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionVariant }}"
-                                title="Subscription"
-                            >
-                                {{ $subscriptionPlan }} · {{ $subscriptionStatus }}
-                            </span>
-                        @endif
-                    </div>
+                    @endif
+                </x-slot:meta>
 
+                <x-slot:actions>
                     <div class="therapist-details__quick-actions" aria-label="Quick actions">
                         <button
                             type="button"
@@ -251,8 +251,8 @@
                             ])
                         </div>
                     </div>
-                </div>
-            </header>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
 
             <section class="therapist-details__overview" aria-label="Overview cards">
                 <article class="therapist-details__overview-card">
@@ -452,6 +452,4 @@
         $planSubscriptionJsVer = is_file($planSubscriptionJsPath) ? (string) filemtime($planSubscriptionJsPath) : (string) time();
     @endphp
     <script src="{{ asset('js/filament/Therapist/therapist-plan-subscription-form.js') }}?v={{ $planSubscriptionJsVer }}"></script>
-
-    </div>
 </x-filament::page>

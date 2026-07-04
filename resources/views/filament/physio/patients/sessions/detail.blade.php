@@ -28,25 +28,7 @@
   <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
        style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
 
-  {{-- Breadcrumb --}}
-  <p class="truncate max-w-xs md:max-w-none" style="font-size:12px; color:#9ca3af; margin-bottom:6px;">
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients"
-       style="color:#9ca3af; text-decoration:none;">Patients</a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/profile?patient_id=@eid($patient->id)"
-       style="color:#9ca3af; text-decoration:none;">
-      {{ $patient->fullName() }}
-    </a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id=@eid($patient->id)"
-       style="color:#9ca3af; text-decoration:none;">Cases</a>
-    ›
-    <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
-       style="color:#9ca3af; text-decoration:none;">
-      {{ $case->title ?? 'Case' }}
-    </a>
-    › Session {{ $session->session_date->format('M d, Y') }}
-  </p>
+  <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
   {{-- Page title --}}
   <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">

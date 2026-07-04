@@ -59,48 +59,49 @@
         x-on:close-admin-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen || blockedModalOpen) ? 'hidden' : ''"
     >
-            <header class="patients-page__header">
-                <div class="patients-page__header-text">
-                    <h1 class="patients-page__heading">Patients</h1>
-                    <p class="patients-page__subheading">Manage patient accounts across the platform.</p>
-                </div>
-                <div class="patients-page__header-actions admin-page-actions">
-                    <div class="patients-page__export-wrap">
+            <x-ui.admin-page-header
+                title="Patients"
+                subtitle="Manage patient accounts across the platform."
+            >
+                <x-slot:actions>
+                    <div class="patients-page__header-actions admin-page-actions">
+                        <div class="patients-page__export-wrap">
+                            <button
+                                type="button"
+                                class="patients-page__export-btn"
+                                wire:click="exportExcel"
+                                wire:loading.attr="disabled"
+                                wire:target="exportExcel"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading.remove wire:target="exportExcel">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="12" y1="18" x2="12" y2="12"/>
+                                    <polyline points="9 15 12 18 15 15"/>
+                                </svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading wire:target="exportExcel" class="patients-page__export-spinner">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                                </svg>
+                                <span wire:loading.remove wire:target="exportExcel">Export Excel</span>
+                                <span wire:loading wire:target="exportExcel">Generating…</span>
+                            </button>
+                            @if ($search || $therapistSearch || $statusFilter)
+                                <span class="patients-page__export-note">Exporting filtered results</span>
+                            @endif
+                        </div>
                         <button
                             type="button"
-                            class="patients-page__export-btn"
-                            wire:click="exportExcel"
-                            wire:loading.attr="disabled"
-                            wire:target="exportExcel"
+                            class="patients-page__primary-btn"
+                            x-on:click="createModalOpen = true"
                         >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading.remove wire:target="exportExcel">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                <polyline points="14 2 14 8 20 8"/>
-                                <line x1="12" y1="18" x2="12" y2="12"/>
-                                <polyline points="9 15 12 18 15 15"/>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading wire:target="exportExcel" class="patients-page__export-spinner">
-                                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                            </svg>
-                            <span wire:loading.remove wire:target="exportExcel">Export Excel</span>
-                            <span wire:loading wire:target="exportExcel">Generating…</span>
+                            Add patient
                         </button>
-                        @if ($search || $therapistSearch || $statusFilter)
-                            <span class="patients-page__export-note">Exporting filtered results</span>
-                        @endif
                     </div>
-                    <button
-                        type="button"
-                        class="patients-page__primary-btn"
-                        x-on:click="createModalOpen = true"
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14"/>
-                        </svg>
-                        Add patient
-                    </button>
-                </div>
-            </header>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
 
             {{-- ─── Stat cards ─────────────────────────────────────────── --}}
             <section class="patients-page__stats admin-stat-cards" aria-label="Patient statistics">

@@ -41,6 +41,24 @@ This document provides an overview of reusable UI components in the system.
 
 ## 🏗️ Layout Components
 
+### `ui/breadcrumb.blade.php`
+
+**Purpose:** Panel-aligned breadcrumb trail for physio/admin flow pages
+
+**Props:**
+- `items` (required) — list of `['label' => string, 'url' => ?string]`; last segment uses `url: null` for the current page
+- `truncate` (optional, default `false`) — mobile truncation via `tl-breadcrumb__list--truncate`
+
+**Usage:**
+
+```blade
+<x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+```
+
+**Styling:** [`public/css/filament/shared/breadcrumb.css`](public/css/filament/shared/breadcrumb.css) — matches Filament `.fi-breadcrumbs` (primary links, muted current segment).
+
+---
+
 ### `layout/page-header.blade.php`
 
 **Purpose:** Page header component

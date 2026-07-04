@@ -11,6 +11,7 @@ use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -18,6 +19,7 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ExerciseDetails extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesPhysioExerciseWrite;
     protected static string|BackedEnum|null $navigationIcon = null;
 

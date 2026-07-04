@@ -1,22 +1,19 @@
 <x-filament::page>
-    @assets
-        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
-    @endassets
+    <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
 
     <div class="templates-page template-builder-page">
+        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-        <div class="templates-header">
+        <header class="templates-page__header">
             <div>
-                <p class="templates-eyebrow">Template Builder</p>
-                <h1>Edit Template</h1>
-                <p>Adjust the questions and structure of this template.</p>
+                <h1 class="templates-page__title">Create template</h1>
+                <p class="templates-page__subtitle">Build questions and structure for a reusable patient form.</p>
             </div>
-            <div class="templates-actions">
-                <button type="button" class="secondary-btn" data-nav-url="{{ url('/physio-dashboard/templates/preview') }}">
-                    Preview Template
-                </button>
+            <div class="templates-page__header-actions">
+                <a href="{{ $this->previewUrl() }}" class="template-details-secondary-btn" wire:navigate="false">Preview</a>
             </div>
-        </div>
+        </header>
 
         <div class="builder-layout">
             <div class="builder-main">
@@ -132,7 +129,7 @@
             </div>
             <div class="builder-footer-actions">
                 <button type="button" class="secondary-btn">Cancel</button>
-                <button type="button" class="secondary-btn" data-nav-url="{{ url('/physio-dashboard/templates/preview') }}">Preview Template</button>
+                <button type="button" class="secondary-btn" data-nav-url="{{ $this->previewUrl() }}">Preview Template</button>
                 <button type="button" class="create-template-btn">Save Template</button>
             </div>
         </div>

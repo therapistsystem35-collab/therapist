@@ -54,6 +54,8 @@
         .patients-page,
         .exercises-page,
         .exercise-details-page,
+        .template-details-page,
+        .template-builder-page,
         .templates-page,
         .billing-page,
         .analytics-page,
@@ -61,7 +63,16 @@
         .plans-view-mode,
         .tm-settings-page,
         .notif-page,
-        .is-page
+        .is-page,
+        .pp-page,
+        .mh-page,
+        .cn-page,
+        .sh-page,
+        .rh-page,
+        .doc-page,
+        .cl-page,
+        .cases-page,
+        .case-detail-page
     )
     .fi-page-header-main-ctn
     > header.fi-header {
@@ -70,24 +81,6 @@
 
 .fi-panel-physio .fi-page-header-main-ctn:has(.fi-breadcrumbs) {
     padding-block: 0.35rem 0.5rem;
-}
-
-.fi-panel-physio .fi-breadcrumbs {
-    font-size: 0.8125rem;
-    color: var(--physio-muted);
-}
-
-.fi-panel-physio .fi-breadcrumbs a {
-    color: var(--physio-primary);
-    font-weight: 600;
-}
-
-.fi-panel-physio .fi-breadcrumbs a:hover {
-    color: #1a6a9e;
-}
-
-.dark .fi-panel-physio .fi-breadcrumbs a:hover {
-    color: #7ec8f0;
 }
 
 /* Shared in-page header layout */
@@ -102,7 +95,8 @@
         .plans-view-mode__header,
         .tm-settings-page__header,
         .notif-page__header,
-        .is-page__header
+        .is-page__header,
+        .cases-page__header
     ) {
     display: flex;
     flex-direction: column;
@@ -114,7 +108,9 @@
     .fi-panel-physio :is(
             .billing-page__header,
             .appointments-page__header,
-            .notif-page__header
+            .notif-page__header,
+            .templates-page__header,
+            .cases-page__header
         ) {
         flex-direction: row;
         align-items: flex-end;
@@ -145,7 +141,9 @@
         .tm-settings-page__title,
         .notif-page__title,
         .is-page__title,
-        .exercise-details-title
+        .cases-page__title,
+        .exercise-details-title,
+        .template-details-title
     ) {
     margin: 0;
     font-size: 1.55rem;
@@ -166,6 +164,7 @@
         .plans-view-mode__subtitle,
         .tm-settings-page__subtitle,
         .is-page__subtitle,
+        .cases-page__subtitle,
         .notif-page__subtitle
     ) {
     margin: 0.35rem 0 0;
@@ -312,13 +311,6 @@
     box-sizing: border-box;
 }
 
-body:has(.template-preview-mode) .fi-panel-physio .physio-page-shell,
-body:has(.physio-page-shell--flush) .fi-panel-physio .physio-page-shell {
-    max-width: none;
-    padding: 0;
-    gap: 0;
-}
-
 .fi-panel-physio .physio-section-card {
     border-radius: 1rem;
     border: 1px solid var(--physio-border);
@@ -382,6 +374,8 @@ body:has(.physio-page-shell--flush) .fi-panel-physio .physio-page-shell {
     .physio-dashboard,
     .exercises-page,
     .exercise-details-page,
+    .template-details-page,
+    .template-preview-page,
     .templates-page,
     .billing-page,
     .physio-billing,

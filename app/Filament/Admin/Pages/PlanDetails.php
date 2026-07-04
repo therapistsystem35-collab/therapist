@@ -19,6 +19,7 @@ use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -29,6 +30,7 @@ use Livewire\WithPagination;
 
 class PlanDetails extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
     use WithPagination;
 
     protected static ?string $slug = 'plan-details';

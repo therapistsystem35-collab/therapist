@@ -6,11 +6,14 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 
 class SubscriptionPlansViewMode extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
+
     protected static ?string $slug = 'subscription-plans/view-mode';
 
     protected static bool $shouldRegisterNavigation = false;

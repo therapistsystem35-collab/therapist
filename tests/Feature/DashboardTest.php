@@ -47,7 +47,9 @@ test('physio dashboard renders refreshed UI copy and semantic classes', function
     $response->assertSeeText('Recent patients');
 
     $response->assertSee('physio-dashboard__stat', false);
-    $response->assertSee('physio-dashboard__quick-link--primary', false);
+    $response->assertSee('physio-dashboard__quick-link--patient', false);
+    $response->assertSee('physio-dashboard__quick-link--schedule', false);
+    $response->assertSee('physio-dashboard__quick-link--notifications', false);
     $response->assertSee('physio-section-card', false);
     $response->assertSee('physio-page-shell', false);
 });

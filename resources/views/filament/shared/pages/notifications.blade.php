@@ -45,7 +45,44 @@
         x-effect="document.body.style.overflow = (deleteConfirmOpen || markAllConfirmOpen) ? 'hidden' : ''"
     >
         <div class="notif-page__inner">
-        <header class="notif-page__header">
+        @if (filament()->getId() === 'admin')
+            <x-ui.admin-page-header
+                :title="$this->panelTitle"
+                :subtitle="$this->panelSubtitle"
+            >
+                @if ($unreadCount > 0)
+                    <x-slot:actions>
+                        <button
+                            type="button"
+                            x-on:click="markAllConfirmOpen = true"
+                            class="notif-page__mark-all"
+                        >
+                            Mark all as read
+                        </button>
+                    </x-slot:actions>
+                @endif
+            </x-ui.admin-page-header>
+        @elseif (filament()->getId() === 'physio')
+            <header class="notif-page__header">
+                <div>
+                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
+                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
+                </div>
+
+                @if ($unreadCount > 0)
+                    <div class="notif-page__header-actions">
+                        <button
+                            type="button"
+                            x-on:click="markAllConfirmOpen = true"
+                            class="notif-page__mark-all"
+                        >
+                            Mark all as read
+                        </button>
+                    </div>
+                @endif
+            </header>
+        @else
+            <header class="notif-page__header">
                 <div class="notif-page__header-text">
                     <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
                     <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
@@ -63,6 +100,7 @@
                     </div>
                 @endif
             </header>
+        @endif
 
             <div class="notif-filter-tabs">
                 <button

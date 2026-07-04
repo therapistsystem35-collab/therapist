@@ -23,10 +23,6 @@
         href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}"
         rel="stylesheet"
     >
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
-    >
 
 
     <div
@@ -155,7 +151,6 @@
                 $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
-                $patientsListUrl = \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio');
                 $casesUrl = \Filament\Facades\Filament::getUrl().'/patients/cases?patient_id='.rawurlencode($this->encryptedPatientId);
                 $activeCasesCount = $cases->where('status', 'active')->count();
                 $totalCasesCount  = $cases->count();
@@ -169,46 +164,20 @@
                 x-text="patientInfoToastMsg"
             ></div>
 
-            {{-- breadcrumb --}}
-            <nav style="font-size:12px;color:#9ca3af;margin-bottom:16px;">
-                <a href="{{ $patientsListUrl }}" style="color:#9ca3af;text-decoration:none;" onmouseover="this.style.color='#374151'" onmouseout="this.style.color='#9ca3af'">Patients</a>
-                <span style="margin:0 6px;color:#d1d5db;">›</span>
-                <span style="color:#374151;">{{ $patient->fullName() }}</span>
-            </nav>
+            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
             {{-- header row --}}
-            <div class="pp-header" style="margin-bottom:6px;">
-                <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+            <div class="pp-header">
+                <div class="pp-header-identity">
                     <div class="pp-avatar" aria-hidden="true">{{ strtoupper($patient->initials()) }}</div>
-                    <div style="min-width:0;">
-                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                            <span style="font-size:21px;font-weight:700;color:#111827;line-height:1.2;">{{ $patient->fullName() }}</span>
-                            @if ($patient->is_active)
-                                <span class="pp-badge-active">
-                                    <span style="width:6px;height:6px;background:#059669;border-radius:50%;display:inline-block;"></span>
-                                    Active
-                                </span>
-                            @else
-                                <span class="pp-badge-inactive">
-                                    <span style="width:6px;height:6px;background:#9ca3af;border-radius:50%;display:inline-block;"></span>
-                                    Inactive
-                                </span>
-                            @endif
-                        </div>
-                        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
-                            <span class="pp-meta-tag" style="font-weight:600;">{{ $patient->file_no }}</span>
-                            @if ($ageYrs)<span class="pp-meta-tag">{{ $ageYrs }}</span>@endif
-                            @if ($genderFull)<span class="pp-meta-tag">{{ $genderFull }}</span>@endif
-                            @if ($patient->phone)<span class="pp-meta-tag">{{ $patient->phone }}</span>@endif
-                        </div>
-                    </div>
+                    <h1 class="pp-header-name">{{ $patient->fullName() }}</h1>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div class="pp-header-actions">
                     <button type="button" class="pp-btn-secondary" x-on:click="openBookingModal()">
-                        <i class="ti ti-calendar-event" style="font-size:14px;" aria-hidden="true"></i> Schedule
+                        <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Schedule
                     </button>
                     <button type="button" class="pp-btn-primary" x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
-                        <i class="ti ti-plus" style="font-size:14px;" aria-hidden="true"></i> New case
+                        <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
                     </button>
                     {{-- ⋯ overflow menu --}}
                     <div class="pp-overflow-menu" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
@@ -219,7 +188,7 @@
                             aria-label="More actions"
                             :aria-expanded="open"
                         >
-                            <i class="ti ti-dots-vertical" aria-hidden="true"></i>
+                            <x-physio.icon name="dots-vertical" class="pp-icon pp-icon--md" aria-hidden="true" />
                         </button>
                         <div
                             class="pp-dropdown"
@@ -231,21 +200,83 @@
                             x-transition:enter-end="opacity-100 scale-100"
                         >
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
-                                <i class="ti ti-download" style="font-size:14px;" aria-hidden="true"></i> Export record
+                                <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" /> Export record
                             </button>
                             @if ($this->canResendPortalActivation)
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; $wire.resendActivationLinkFromMenu()">
-                                <i class="ti ti-send" style="font-size:14px;" aria-hidden="true"></i> Resend activation link
+                                <x-physio.icon name="send" class="pp-icon pp-icon--sm" aria-hidden="true" /> Resend activation link
                             </button>
                             @endif
                             <hr class="pp-dropdown-sep">
                             <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
-                                <i class="ti ti-unlink" style="font-size:14px;" aria-hidden="true"></i> Remove from list
+                                <x-physio.icon name="unlink" class="pp-icon pp-icon--sm" aria-hidden="true" /> Remove from list
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {{-- patient information --}}
+            <section class="pp-card pp-patient-info-card" aria-labelledby="pp-patient-info-heading">
+                <div class="pp-card-head pp-patient-info-card__head">
+                    <div>
+                        <h2 id="pp-patient-info-heading" class="pp-section-label">Patient information</h2>
+                        <p class="pp-section-sub">Key demographics and contact details</p>
+                    </div>
+                    @if ($patient->is_active)
+                        <span class="pp-badge-active">
+                            <span class="pp-badge-active__dot" aria-hidden="true"></span>
+                            Active
+                        </span>
+                    @else
+                        <span class="pp-badge-inactive">
+                            <span class="pp-badge-inactive__dot" aria-hidden="true"></span>
+                            Inactive
+                        </span>
+                    @endif
+                </div>
+
+                <div class="pp-patient-info-grid">
+                    <div>
+                        <p class="pp-field-label">File number</p>
+                        <p class="pp-field-value">{{ $patient->file_no }}</p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Age</p>
+                        <p class="{{ $ageYrs ? 'pp-field-value' : 'pp-field-empty' }}">{{ $ageYrs ?? '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Gender</p>
+                        <p class="{{ $genderFull ? 'pp-field-value' : 'pp-field-empty' }}">{{ $genderFull ?? '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Date of birth</p>
+                        <p class="{{ $patient->user?->date_of_birth ? 'pp-field-value' : 'pp-field-empty' }}">
+                            @if ($patient->user?->date_of_birth)
+                                {{ $patient->user->date_of_birth->format('M d, Y') }}
+                            @else
+                                —
+                            @endif
+                        </p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Phone</p>
+                        <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Email</p>
+                        <p class="{{ $patient->user?->email ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->email ?: '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Nationality</p>
+                        <p class="{{ ($natDisplay ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="pp-field-label">Blood type</p>
+                        <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
+                    </div>
+                </div>
+            </section>
 
             {{-- stat strip --}}
             <div class="pp-grid-3" style="margin-bottom:16px;">
@@ -275,7 +306,7 @@
                     @else
                         <p class="pp-stat-value" style="color:#d1d5db;">Not scheduled</p>
                         <button type="button" class="pp-stat-cta" x-on:click="openBookingModal()">
-                            <i class="ti ti-calendar-plus" style="font-size:11px;" aria-hidden="true"></i> Book now
+                            <x-physio.icon name="calendar-plus" class="pp-icon pp-icon--xs" aria-hidden="true" /> Book now
                         </button>
                     @endif
                 </div>
@@ -307,35 +338,35 @@
 
                 <div class="pp-folder-grid">
                     <button type="button" class="pp-folder pp-folder--cases" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
-                        <div class="pp-folder-icon" style="background:#e6f1fb;"><i class="ti ti-folder" style="color:#207FBF;" aria-hidden="true"></i></div>
+                        <div class="pp-folder-icon pp-folder-icon--cases"><x-physio.icon name="folder" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
                         <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Cases</p>
                         <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $cases->count() > 0 ? '#207FBF' : '#9ca3af' }};">{{ $cases->count() > 0 ? $cases->count().' '.($cases->count() === 1 ? 'case' : 'cases') : 'Not filled' }}</p>
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Injury &amp; rehab episodes</p>
                     </button>
 
                     <a href="{{ $medicalHistoryUrl }}" class="pp-folder pp-folder--medical">
-                        <div class="pp-folder-icon" style="background:#fef3c7;"><i class="ti ti-heart-rate-monitor" style="color:#d97706;" aria-hidden="true"></i></div>
+                        <div class="pp-folder-icon pp-folder-icon--medical"><x-physio.icon name="heart-monitor" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
                         <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Medical History</p>
                         <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $medicalCount > 0 ? '#d97706' : '#9ca3af' }};">{{ $medicalCount > 0 ? $medicalCount.' '.($medicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Chronic diseases, allergies</p>
                     </a>
 
                     <a href="{{ $surgicalHistoryUrl }}" class="pp-folder pp-folder--surgical">
-                        <div class="pp-folder-icon" style="background:#fce7f3;"><i class="ti ti-cut" style="color:#db2777;" aria-hidden="true"></i></div>
+                        <div class="pp-folder-icon pp-folder-icon--surgical"><x-physio.icon name="scissors" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
                         <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Surgical History</p>
                         <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $surgicalCount > 0 ? '#db2777' : '#9ca3af' }};">{{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Past surgeries &amp; dates</p>
                     </a>
 
                     <a href="{{ $rehabilitationUrl }}" class="pp-folder pp-folder--rehab">
-                        <div class="pp-folder-icon" style="background:#d1fae5;"><i class="ti ti-activity" style="color:#059669;" aria-hidden="true"></i></div>
+                        <div class="pp-folder-icon pp-folder-icon--rehab"><x-physio.icon name="activity" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
                         <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Rehabilitation</p>
                         <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $rehabCount > 0 ? '#059669' : '#9ca3af' }};">{{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Previous rehab records</p>
                     </a>
 
                     <a href="{{ $patientFilesUrl }}" class="pp-folder pp-folder--documents">
-                        <div class="pp-folder-icon" style="background:#f3f4f6;"><i class="ti ti-files" style="color:#6b7280;" aria-hidden="true"></i></div>
+                        <div class="pp-folder-icon pp-folder-icon--documents"><x-physio.icon name="files" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
                         <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Documents</p>
                         <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $documentsCount > 0 ? '#374151' : '#9ca3af' }};">{{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}</p>
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Scans, reports, uploads</p>
@@ -418,7 +449,7 @@
                                 wire:loading.attr="disabled"
                                 wire:target="resendReportsAccessRequest"
                             >
-                                <i class="ti ti-send" style="font-size:13px;" aria-hidden="true"></i>
+                                <x-physio.icon name="send" class="pp-icon pp-icon--sm" aria-hidden="true" />
                                 Resend access request
                             </button>
                         @endif
@@ -450,7 +481,7 @@
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
                         <p class="pp-section-label" style="margin:0;">Emergency contact</p>
                         <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
-                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                            <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
                         </button>
                     </div>
 
@@ -458,7 +489,7 @@
                     <div x-show="!editing">
                         @if (! $patient->emergency_contact_name && ! $patient->emergency_contact_relation && ! $patient->family_tel)
                             <div class="pp-section-empty">
-                                <i class="ti ti-phone-off" aria-hidden="true"></i>
+                                <x-physio.icon name="phone-off" class="pp-icon pp-icon--empty" aria-hidden="true" />
                                 <p class="pp-section-empty-title">No emergency contact recorded</p>
                                 <p class="pp-section-empty-sub">Add a contact name, relationship, and phone number.</p>
                             </div>
@@ -526,7 +557,7 @@
                         <p class="pp-section-sub">Fill when clinically relevant</p>
                     </div>
                     <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
-                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                        <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
                     </button>
                 </div>
 
@@ -670,7 +701,7 @@
                 <div class="pp-card-head">
                     <p class="pp-section-label">Insurance</p>
                     <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
-                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                        <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
                     </button>
                 </div>
 
@@ -678,7 +709,7 @@
                 <div x-show="!editing">
                     @if (! $patient->insurance_provider && ! $patient->insurance_holder_name && ! $patient->insurance_phone)
                         <div class="pp-section-empty">
-                            <i class="ti ti-shield-off" aria-hidden="true"></i>
+                            <x-physio.icon name="shield-off" class="pp-icon pp-icon--empty" aria-hidden="true" />
                             <p class="pp-section-empty-title">No insurance on file</p>
                             <p class="pp-section-empty-sub">Add provider and policy details when available.</p>
                         </div>
@@ -734,7 +765,7 @@
                     <p class="pp-section-label">Referral &amp; Clinical Intake</p>
                     @if (! $this->editingReferral)
                         <button type="button" class="pp-btn-edit" wire:click="editReferral">
-                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                            <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
                         </button>
                     @endif
                 </div>
@@ -851,7 +882,7 @@
                 <div class="pp-card-head">
                     <p class="pp-section-label">Activities</p>
                     <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">
-                        <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                        <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
                     </button>
                 </div>
 
@@ -907,7 +938,7 @@
                     <p class="pp-section-label">Medication / Antecedents</p>
                     @if (! $this->showAddMedication)
                         <button type="button" class="pp-btn-edit" wire:click="showAddMedicationForm">
-                            <i class="ti ti-plus" style="font-size:13px;" aria-hidden="true"></i> Add
+                            <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> Add
                         </button>
                     @endif
                 </div>
@@ -1068,7 +1099,7 @@
                     <p class="pp-section-label">Note</p>
                     @if (! $this->editingNote)
                         <button type="button" class="pp-btn-edit" wire:click="editNote">
-                            <i class="ti ti-pencil" style="font-size:13px;" aria-hidden="true"></i> Edit
+                            <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
                         </button>
                     @endif
                 </div>

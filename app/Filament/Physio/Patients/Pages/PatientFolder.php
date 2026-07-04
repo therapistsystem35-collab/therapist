@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Pages\Page;
@@ -15,6 +16,7 @@ use Filament\Pages\Page;
 class PatientFolder extends Page
 {
     use AuthorizesPhysioPatientAccess;
+    use ConvertsFilamentBreadcrumbsToPageItems;
     use DecryptsRouteIds;
 
     public string $encryptedPatientId = '';
