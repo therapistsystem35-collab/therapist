@@ -5,8 +5,6 @@
 @endphp
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-
     <div class="admin-dashboard">
         @php
             // Same byte formatter as admin Storage page (storage.blade.php).

@@ -6,15 +6,11 @@
  * Filament panel CSS, so every breakpoint lives as a raw @media.
  * ──────────────────────────────────────────────────────────────── */
 
-.admin-page-shell:has(.patient-detail),
-.admin-page-shell__card.patient-detail {
+.patient-detail {
     overflow-x: visible;
     overflow-y: visible;
     min-width: 0;
     max-width: 100%;
-}
-
-.patient-detail {
     padding: 1.25rem;
     display: flex;
     flex-direction: column;

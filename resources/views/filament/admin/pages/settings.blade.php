@@ -3,7 +3,7 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <div
-        class="admin-page-shell"
+        class="tm-settings-page"
         x-data="{
             confirmModalOpen: false,
             settingsSaveSubmitting: false,
@@ -70,7 +70,6 @@
         x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
         x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen) ? 'hidden' : ''"
     >
-        <div class="admin-page-shell__card tm-settings-page">
             <header class="tm-settings-page__header">
                 <div>
                     <h1 class="tm-settings-page__title">Settings</h1>
@@ -255,7 +254,6 @@
                     </article>
                 </div>
             </section>
-        </div>
 
         <x-settings-save-confirm-modal
             dialog-id="admin-settings-save-confirm"

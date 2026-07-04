@@ -8,7 +8,6 @@ use App\Domains\Notifications\DTOs\NotificationFilterData;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
 use Filament\Pages\Page;
-use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 
 abstract class BaseNotificationsPage extends Page
@@ -32,11 +31,6 @@ abstract class BaseNotificationsPage extends Page
     protected int $loadMoreStep = 15;
 
     protected string $view = 'filament.shared.pages.notifications';
-
-    public function getMaxContentWidth(): Width | string | null
-    {
-        return Width::FiveExtraLarge;
-    }
 
     public function mount(): void
     {

@@ -15,7 +15,7 @@
     <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ $paginationCssVer }}" rel="stylesheet">
 
     <div
-        class="admin-page-shell"
+        class="patients-page"
         x-data="{
             createModalOpen: false,
             deleteModalOpen: @entangle('showDeleteModal'),
@@ -59,8 +59,6 @@
         x-on:close-admin-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen || blockedModalOpen) ? 'hidden' : ''"
     >
-        <div class="admin-page-shell__card patients-page">
-
             <header class="patients-page__header">
                 <div class="patients-page__header-text">
                     <h1 class="patients-page__heading">Patients</h1>
@@ -437,7 +435,6 @@
                     />
                 </div>
             </section>
-        </div>
 
         <template x-teleport="body">
             <div

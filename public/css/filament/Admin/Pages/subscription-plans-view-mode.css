@@ -14,10 +14,6 @@
     --color-muted: #94a3b8;
 }
 
-.plans-view-mode__shell {
-    padding: 1.25rem;
-}
-
 .plans-view-mode__billing-bar {
     display: flex;
     flex-direction: column;

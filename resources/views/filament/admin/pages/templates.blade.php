@@ -41,6 +41,7 @@
     </script>
 
     <div
+        class="templates-page"
         x-data="{
             createModalOpen: false,
             editModalOpen: false,
@@ -131,8 +132,6 @@
         x-on:close-edit-template-modal.window="closeEditTemplateModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
-    <div class="admin-page-shell">
-        <div class="admin-page-shell__card templates-page">
             <header class="templates-page__header">
                 <div>
                     <h1 class="templates-page__title">Templates</h1>
@@ -226,12 +225,10 @@
                     </div>
                 @endif
             </section>
-        </div>
 
         @include('filament.admin.pages.partials.create-template-modal')
         <div wire:ignore>
             @include('filament.admin.pages.partials.edit-template-modal')
         </div>
-    </div>
     </div>
 </x-filament::page>

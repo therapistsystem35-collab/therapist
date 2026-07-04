@@ -33,8 +33,7 @@
             },
         }"
     >
-        <div class="admin-page-shell">
-            <div class="admin-page-shell__card plans-view-mode__shell">
+        <div class="plans-view-mode__shell">
                 <div class="plans-view-mode__billing-bar" aria-label="Billing period">
                     <span class="plans-view-mode__billing-label">Billing period</span>
                     <div class="plans-view-mode__billing-toggle" role="tablist" aria-label="Select billing months">

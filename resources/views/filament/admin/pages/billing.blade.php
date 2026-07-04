@@ -2,8 +2,7 @@
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/billing.css') }}" rel="stylesheet">
 
-    <div class="admin-page-shell">
-        <div class="admin-page-shell__card billing-page">
+    <div class="billing-page">
             <header class="billing-page__header">
                 <div>
                     <h1 class="billing-page__title">Billing</h1>
@@ -241,6 +240,5 @@
                     </table>
                 </div>
             </section>
-        </div>
     </div>
 </x-filament::page>

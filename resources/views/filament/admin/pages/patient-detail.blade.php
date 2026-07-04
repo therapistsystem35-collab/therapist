@@ -21,6 +21,7 @@
     <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
 
     <div
+        class="patient-detail"
         x-data="{
             removeGuardianModalOpen: @entangle('showRemoveGuardianModal'),
             removeGuardianSubmitting: false,
@@ -45,9 +46,6 @@
         }"
         x-effect="document.body.style.overflow = removeGuardianModalOpen ? 'hidden' : ''"
     >
-        <div class="admin-page-shell">
-            <div class="admin-page-shell__card patient-detail">
-
                 {{-- ─── Back link ─────────────────────────────────────── --}}
                 <a
                     href="{{ \App\Filament\Admin\Pages\Patients::getUrl(panel: 'admin') }}"
@@ -466,7 +464,6 @@
                     </div>
                 </div>
             </div>
-        </div>
 
         <template x-teleport="body">
             <div

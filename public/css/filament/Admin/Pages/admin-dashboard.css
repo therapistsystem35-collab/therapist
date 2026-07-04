@@ -8,7 +8,6 @@
     --admin-dash-surface: #ffffff;
     --admin-dash-radius: 1rem;
     width: 100%;
-    max-width: 80rem;
     display: flex;
     flex-direction: column;
     gap: 1.75rem;

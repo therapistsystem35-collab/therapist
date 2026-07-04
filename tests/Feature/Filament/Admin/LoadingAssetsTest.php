@@ -14,8 +14,20 @@ it('injects shared loading assets on admin panel pages', function () {
 
     expect($html)
         ->toContain('admin-panel.css')
+        ->toContain('admin-dashboard.css')
+        ->toContain('subscription-plans-page')
         ->toContain('loading.css')
         ->toContain('id="tl-nav-progress"')
         ->toContain('loading-actions.js')
         ->toContain('wire:navigate');
+});
+
+it('renders admin dashboard page content without legacy page shell wrappers', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard')
+        ->assertOk()
+        ->assertDontSee('admin-page-shell', false)
+        ->assertSee('admin-dashboard__stat', false);
 });

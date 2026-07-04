@@ -1,23 +1,169 @@
-/* Admin page shells (main content) */
-.fi-panel-admin .admin-page-shell {
+/* Admin panel — global shell tokens and Filament chrome polish */
+.fi-panel-admin {
+    --admin-primary: #3e6ab3;
+    --admin-primary-soft: rgba(62, 106, 179, 0.1);
+    --admin-success: #4caf93;
+    --admin-success-soft: rgba(76, 175, 147, 0.12);
+    --admin-danger: #dc2626;
+    --admin-danger-soft: rgba(220, 38, 38, 0.1);
+    --admin-muted: #6b7280;
+    --admin-text: #0f172a;
+    --admin-surface: #ffffff;
+    --admin-border: #e5e7eb;
+    --admin-radius-card: 0.875rem;
+    --admin-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --admin-content-inset-x: 1.25rem;
+    --admin-content-inset-y: 1.5rem;
+    --admin-content-inset-bottom: 1.25rem;
+}
+
+.dark .fi-panel-admin {
+    --admin-muted: #94a3b8;
+    --admin-text: #f8fafc;
+    --admin-surface: #0f172a;
+    --admin-border: rgba(148, 163, 184, 0.15);
+    --admin-primary-soft: rgba(62, 106, 179, 0.2);
+    --admin-success-soft: rgba(76, 175, 147, 0.15);
+    --admin-danger-soft: rgba(220, 38, 38, 0.15);
+}
+
+.fi-panel-admin .fi-sidebar.fi-main-sidebar {
+    background-color: var(--admin-surface);
+    border-inline-end: 1px solid var(--admin-border);
+}
+
+.fi-panel-admin main.fi-main {
+    background-color: #f8fafc;
+    padding-inline: 1rem;
+}
+
+.dark .fi-panel-admin main.fi-main {
+    background-color: #020617;
+}
+
+/* Compact Filament page shell — all Admin pages */
+.fi-panel-admin .fi-page-header-main-ctn {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+}
+
+.fi-panel-admin .fi-page-content {
+    row-gap: 0;
     width: 100%;
-    max-width: 72rem;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: var(--admin-content-inset-y) var(--admin-content-inset-x) var(--admin-content-inset-bottom);
+    box-sizing: border-box;
 }
 
-.fi-panel-admin .admin-page-shell__card {
+/* Full-bleed opt-out — use on pages that must span the entire main column */
+.fi-panel-admin .fi-page-content--flush {
+    max-width: none;
+    padding-inline: 0;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-admin main.fi-main {
+        padding-inline: 1.25rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .fi-panel-admin main.fi-main {
+        padding-inline: 0.75rem;
+    }
+
+    .fi-panel-admin .fi-page-header-main-ctn {
+        padding-block: 0.5rem;
+    }
+}
+
+/* Sidebar navigation (Filament v4: fi-sidebar-item-btn) */
+.fi-panel-admin .fi-sidebar-item-btn {
+    position: relative;
+}
+
+.fi-panel-admin .fi-sidebar-item-btn:hover {
+    background-color: var(--admin-primary-soft);
+}
+
+.fi-panel-admin .fi-sidebar-item.fi-active .fi-sidebar-item-btn {
+    background-color: var(--admin-primary-soft);
+    color: var(--admin-primary);
+    font-weight: 600;
+}
+
+.fi-panel-admin .fi-sidebar-item.fi-active .fi-sidebar-item-btn::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.35rem;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: var(--admin-primary);
+}
+
+/* Topbar user menu */
+.fi-panel-admin .fi-user-menu .fi-dropdown-panel {
+    border: 1px solid var(--admin-border);
+    border-radius: 0.95rem;
+    background: var(--admin-surface);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+    padding: 0.35rem;
+    min-width: 15rem;
+}
+
+.fi-panel-admin .fi-user-menu .fi-dropdown-header {
+    min-height: auto;
+    border-radius: 0.7rem;
+    padding: 0.8rem 0.85rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--admin-text);
+}
+
+.fi-panel-admin .fi-user-menu .fi-dropdown-list + .fi-dropdown-list {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--admin-border);
+}
+
+.fi-panel-admin .fi-user-menu .fi-dropdown-list-item {
+    border-radius: 0.7rem;
+    min-height: 2.5rem;
+}
+
+.fi-panel-admin .fi-user-menu .fi-dropdown-list-item:hover {
+    background: var(--admin-primary-soft);
+}
+
+.fi-panel-admin .admin-section-card {
     border-radius: 1rem;
-    border: 1px solid #e5e7eb;
-    background: #ffffff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    box-shadow: var(--admin-shadow-card);
+    padding: 1.5rem;
 }
 
-.dark .fi-panel-admin .admin-page-shell__card {
-    border-color: rgba(148, 163, 184, 0.2);
-    background: #0f172a;
-    box-shadow: none;
+.fi-panel-admin .admin-section-card__head {
+    margin-bottom: 1.25rem;
 }
 
-.fi-panel-admin .admin-page-shell__placeholder {
+.fi-panel-admin .admin-section-card__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--admin-text);
+}
+
+.fi-panel-admin .admin-section-card__subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.875rem;
+    color: var(--admin-muted);
+}
+
+.fi-panel-admin .admin-page-placeholder {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -28,7 +174,7 @@
     min-height: 14rem;
 }
 
-.fi-panel-admin .admin-page-shell__placeholder-icon {
+.fi-panel-admin .admin-page-placeholder__icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -36,37 +182,98 @@
     height: 3.5rem;
     margin-bottom: 0.35rem;
     border-radius: 0.85rem;
-    background: #eaf0f8;
-    color: #3e6ab3;
+    background: var(--admin-primary-soft);
+    color: var(--admin-primary);
 }
 
-.dark .fi-panel-admin .admin-page-shell__placeholder-icon {
+.dark .fi-panel-admin .admin-page-placeholder__icon {
     background: rgba(62, 106, 179, 0.2);
     color: #93b4e8;
 }
 
-.fi-panel-admin .admin-page-shell__placeholder-title {
+.fi-panel-admin .admin-page-placeholder__title {
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--admin-text);
     letter-spacing: -0.01em;
 }
 
-.dark .fi-panel-admin .admin-page-shell__placeholder-title {
+.dark .fi-panel-admin .admin-page-placeholder__title {
     color: #f8fafc;
 }
 
-.fi-panel-admin .admin-page-shell__placeholder-text {
+.fi-panel-admin .admin-page-placeholder__text {
     margin: 0;
     max-width: 26rem;
     font-size: 0.9rem;
     line-height: 1.5;
-    color: #6b7280;
+    color: var(--admin-muted);
 }
 
-.dark .fi-panel-admin .admin-page-shell__placeholder-text {
+.dark .fi-panel-admin .admin-page-placeholder__text {
     color: #94a3b8;
+}
+
+@media (max-width: 640px) {
+    .fi-panel-admin {
+        --admin-content-inset-x: 1rem;
+        --admin-content-inset-y: 1.125rem;
+        --admin-content-inset-bottom: 1rem;
+    }
+
+    .fi-panel-admin .admin-section-card {
+        padding: 1.25rem;
+    }
+}
+
+/* Shared page roots — layout only; fi-page-content owns the global inset */
+.fi-panel-admin :is(
+    .admin-dashboard,
+    .patients-page,
+    .exercises-page,
+    .templates-page,
+    .billing-page,
+    .therapists-page,
+    .therapist-details,
+    .patient-detail,
+    .admin-exercise-details,
+    .subscription-plans-page,
+    .plan-details-page,
+    .storage-page,
+    .tm-settings-page,
+    .plans-view-mode,
+    .plans-view-mode__shell,
+    .notif-page,
+    .admin-page-placeholder
+) {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    box-sizing: border-box;
+    padding: 0 !important;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-admin .fi-page-content > .md\:px-8\! {
+        padding-left: var(--admin-content-inset-x) !important;
+        padding-right: var(--admin-content-inset-x) !important;
+    }
+
+    .fi-panel-admin .fi-page-content > .md\:py-4\!,
+    .fi-panel-admin .fi-page-content > .md\:py-6\! {
+        padding-top: var(--admin-content-inset-y) !important;
+        padding-bottom: var(--admin-content-inset-bottom) !important;
+    }
+}
+
+/* Utility wrappers that replace the default page content shell */
+.fi-panel-admin .fi-page-content > .p-4\! {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    box-sizing: border-box;
+    padding: var(--admin-content-inset-y) var(--admin-content-inset-x) var(--admin-content-inset-bottom) !important;
 }
 
 .admin-masked-password {

@@ -113,6 +113,7 @@
     <script>window.adminPlanSubscriptionsPayload = {!! json_encode($subscriptionsById, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!};</script>
 
     <div
+        class="plan-details-page"
         x-data="{
             editModalOpen: false,
             planEditSubmitting: false,
@@ -252,8 +253,6 @@
         x-on:close-toggle-discount-modal.window="discountToggleOpen = false; discountToggling = false; pendingDiscount = null; toggleBlocked = false; toggleBlockReason = ''"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || viewSubscriptionOpen || discountCreateModalOpen || viewDiscountOpen || discountToggleOpen) ? 'hidden' : ''"
     >
-    <div class="admin-page-shell">
-        <div class="admin-page-shell__card plan-details-page">
             <div class="plan-details-page__toolbar" aria-label="Plan actions">
                 <button
                     type="button"
@@ -512,9 +511,6 @@
                     @endif
                 @endif
             </section>
-
-        </div>
-    </div>
 
     @include('filament.admin.pages.partials.add-discount-modal')
 

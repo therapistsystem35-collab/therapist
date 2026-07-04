@@ -1,6 +1,11 @@
 .patients-page {
+    --patients-primary: var(--physio-primary, #207fbf);
+    --patients-primary-hover: #1a6fa8;
+    --patients-primary-soft: #e6f1fb;
+    --patients-primary-border: #b3d9ef;
+    --patients-primary-border-strong: #7eb8dd;
     width: 100%;
-    padding: 16px 28px 24px;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
     color: #0f172a;
 }
 
@@ -74,7 +79,7 @@
 
 .physio-patients-search__input:focus {
     outline: none;
-    border-color: #3b82f6;
+    border-color: #207fbf;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
@@ -135,8 +140,8 @@
     width: 36px;
     height: 36px;
     border-radius: 9999px;
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: #e6f1fb;
+    color: #1a6fa8;
     font-size: 0.8125rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -255,7 +260,7 @@
 
 .physio-patients-dob-filter__input:focus {
     outline: none;
-    border-color: #3b82f6;
+    border-color: #207fbf;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
@@ -263,7 +268,7 @@
     flex: 0 0 auto;
     background: transparent;
     border: none;
-    color: #2563eb;
+    color: #207fbf;
     font-size: 0.875rem;
     font-weight: 500;
     padding: 6px 8px;
@@ -273,8 +278,8 @@
 }
 
 .physio-patients-clear-filters:hover {
-    background-color: #eff6ff;
-    color: #1d4ed8;
+    background-color: #e6f1fb;
+    color: #1a6fa8;
 }
 
 .physio-patients-clear-filters:focus {
@@ -363,8 +368,8 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 9999px;
-    background: #dbeafe;
-    color: #2563eb;
+    background: #e6f1fb;
+    color: #207fbf;
     font-size: 0.875rem;
     font-weight: 600;
     display: inline-flex;
@@ -425,18 +430,18 @@
     text-decoration: none;
     font-size: 0.875rem;
     font-weight: 500;
-    color: #2563eb;
+    color: #207fbf;
     padding: 0.375rem 0.75rem;
     border-radius: 0.5rem;
-    border: 1px solid #bfdbfe;
+    border: 1px solid #b3d9ef;
     background: #ffffff;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .physio-patients-action-btn:hover {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border-color: #93c5fd;
+    background: #e6f1fb;
+    color: #1a6fa8;
+    border-color: #7eb8dd;
 }
 
 .physio-patients-empty-cell {
@@ -558,7 +563,7 @@
 
 .physio-patients-field__input:focus {
     outline: none;
-    border-color: #3b82f6;
+    border-color: #207fbf;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
 }
 
@@ -581,9 +586,9 @@
     gap: 8px;
     padding: 10px 12px;
     margin: 0 0 16px;
-    background-color: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #dbeafe;
+    background-color: #e6f1fb;
+    color: #1a6fa8;
+    border: 1px solid #e6f1fb;
     border-radius: 0.5rem;
     font-size: 0.75rem;
     line-height: 1.4;
@@ -591,7 +596,7 @@
 
 .physio-patients-modal__notice-icon {
     flex: 0 0 auto;
-    color: #2563eb;
+    color: #207fbf;
 }
 
 .physio-patients-field__error {
@@ -630,13 +635,13 @@
     font-size: 0.875rem;
     font-weight: 500;
     color: #ffffff;
-    background: #2563eb;
+    background: #207fbf;
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
 
 .physio-patients-btn-submit:hover:not(:disabled) {
-    background: #1d4ed8;
+    background: #1a6fa8;
 }
 
 .physio-patients-btn-submit:disabled {
@@ -676,14 +681,14 @@
     padding: 0.625rem 1.25rem !important;
     font-size: 0.875rem !important;
     font-weight: 600 !important;
-    background: #2563eb !important;
+    background: #207fbf !important;
     color: #ffffff !important;
     border: none !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
 }
 
 .fi-page:has(.physio-patients-layout) #open-create-patient-btn:hover {
-    background: #1d4ed8 !important;
+    background: #1a6fa8 !important;
 }
 
 .patients-toolbar {
@@ -753,7 +758,7 @@
 }
 
 .add-btn {
-    background: linear-gradient(135deg, #207FBF, #1d4ed8);
+    background: linear-gradient(135deg, #207FBF, #1a6fa8);
     color: white;
     border: none;
     padding: 10px 16px;
@@ -1282,7 +1287,7 @@
 }
 
 .primary-btn {
-    background: #2563eb;
+    background: #207fbf;
     color: white;
     padding: 10px 16px;
     border-radius: 8px;
@@ -1293,7 +1298,7 @@
 }
 
 .primary-btn:hover {
-    background: #1d4ed8;
+    background: #1a6fa8;
 }
 
 .primary-btn.small,
@@ -1671,7 +1676,7 @@
 
 .field-input:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: #207fbf;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
@@ -1847,7 +1852,7 @@
 
 @media (max-width: 900px) {
     .patients-page {
-        padding: 16px;
+        padding: 0.125rem 0 0.5rem;
     }
 
     .patients-toolbar {
@@ -1972,7 +1977,7 @@ textarea.field-input {
 }
 
 .physio-pp-edit-btn:hover {
-    color: #2563eb;
+    color: #207fbf;
 }
 
 .physio-pp-icon-pencil {
@@ -2057,7 +2062,7 @@ textarea.field-input {
 
 .physio-pp-input:focus {
     border-color: transparent;
-    box-shadow: 0 0 0 2px #3b82f6;
+    box-shadow: 0 0 0 2px #207fbf;
 }
 
 .physio-pp-textarea {
@@ -2103,13 +2108,13 @@ textarea.field-input {
     font-weight: 500;
     border-radius: 0.5rem;
     padding: 0.5rem 1.25rem;
-    background: #2563eb;
+    background: #207fbf;
     color: #fff;
     transition: background-color 0.15s ease;
 }
 
 .physio-pp-btn-save:hover {
-    background: #1d4ed8;
+    background: #1a6fa8;
 }
 
 .physio-pp-btn-save:disabled {
@@ -2281,8 +2286,8 @@ a.physio-pp-btn-save {
 }
 
 .physio-pp-radio-chip:has(input:checked) {
-    border-color: #2563eb;
-    background: #eff6ff;
+    border-color: #207fbf;
+    background: #e6f1fb;
     color: #1e40af;
 }
 
@@ -2406,9 +2411,9 @@ a.physio-pp-btn-save {
     display: inline-flex;
     align-items: center;
     border-radius: 9999px;
-    border: 1px solid #dbeafe;
-    background: #eff6ff;
-    color: #1d4ed8;
+    border: 1px solid #e6f1fb;
+    background: #e6f1fb;
+    color: #1a6fa8;
     font-size: 0.75rem;
     font-weight: 600;
     padding: 0.125rem 0.5rem;
@@ -2431,10 +2436,10 @@ a.physio-pp-btn-save {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #2563eb;
+    border: 1px solid #207fbf;
     border-radius: 0.5rem;
     padding: 0.375rem 0.75rem;
-    color: #2563eb;
+    color: #207fbf;
     background: #ffffff;
     font-size: 0.8125rem;
     font-weight: 700;
@@ -2442,7 +2447,7 @@ a.physio-pp-btn-save {
 }
 
 .case-open-btn:hover {
-    background: #eff6ff;
+    background: #e6f1fb;
 }
 
 .case-empty-text {

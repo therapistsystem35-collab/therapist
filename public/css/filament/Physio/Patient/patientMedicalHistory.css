@@ -1,4 +1,4 @@
-.mh-page { background: #f9fafb; min-height: 100vh; padding: 16px 32px; }
+.mh-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
 .mh-breadcrumb { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
 .mh-breadcrumb a { color: #9ca3af; text-decoration: none; }
 .mh-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 20px; }
@@ -18,7 +18,7 @@
 .mh-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; box-sizing: border-box; }
 .mh-notes { min-width: 140px; resize: vertical; }
 @media (max-width: 768px) {
-  .mh-page { padding: 16px; }
+  .mh-page { padding: 0.125rem 0 0.5rem; }
   .mh-table-wrap { overflow-x: auto; }
   .mh-table { min-width: 640px; }
 }

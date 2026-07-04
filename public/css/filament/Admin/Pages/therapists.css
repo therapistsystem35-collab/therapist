@@ -12,17 +12,12 @@ main.fi-main:has(.therapists-page) {
     min-width: 0;
 }
 
-/* Card shell: never clip the table horizontally */
-.admin-page-shell:has(.therapists-page),
-.admin-page-shell__card.therapists-page {
+.therapists-page {
     overflow-x: visible;
     overflow-y: visible;
     min-width: 0;
     max-width: 100%;
-}
 
-.therapists-page {
-    padding: 1.25rem;
 }
 
 .therapists-page__header {

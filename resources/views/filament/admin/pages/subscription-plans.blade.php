@@ -46,6 +46,7 @@
     </script>
 
     <div
+        class="subscription-plans-page"
         x-data="{
             createModalOpen: false,
             editModalOpen: false,
@@ -161,8 +162,6 @@
         x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
-    <div class="admin-page-shell">
-        <div class="admin-page-shell__card subscription-plans-page">
             <section class="subscription-plans-page__toolbar" aria-label="Plans toolbar">
                 <div class="subscription-plans-page__toolbar-left">
                     <button
@@ -420,8 +419,6 @@
                     </div>
                 </section>
             @endif
-        </div>
-    </div>
 
     @include('filament.admin.pages.partials.add-subscription-plan-modal')
     <div wire:ignore>

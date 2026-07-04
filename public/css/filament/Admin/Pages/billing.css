@@ -1,8 +1,4 @@
 /* Billing admin page — finance-like management UI */
-.billing-page {
-    padding: 1.25rem;
-}
-
 .billing-page__header {
     display: flex;
     flex-direction: column;

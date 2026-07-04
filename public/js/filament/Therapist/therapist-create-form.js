@@ -116,10 +116,10 @@
             submitAttempted: false,
 
             pageScope() {
-                const pageShell = this.$el?.closest('.admin-page-shell');
+                const pageRoot = this.$el?.closest('.therapists-page');
 
-                if (pageShell && typeof Alpine !== 'undefined') {
-                    return Alpine.$data(pageShell);
+                if (pageRoot && typeof Alpine !== 'undefined') {
+                    return Alpine.$data(pageRoot);
                 }
 
                 return this.$root ?? null;

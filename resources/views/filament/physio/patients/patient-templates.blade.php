@@ -1,6 +1,6 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh;"
      x-data="{
          patientInfoToast: false,
          patientInfoToastMsg: '',

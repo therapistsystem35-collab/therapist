@@ -3,7 +3,7 @@
    ───────────────────────────────────────────────────────── */
 
 /* page shell */
-.pp-page { background: #f9fafb; min-height: 100vh; padding: 24px 32px; }
+.pp-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
 
 /* top header */
 .pp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -274,7 +274,7 @@
 
 /* responsive */
 @media (max-width: 768px) {
-    .pp-page { padding: 14px 16px; }
+    .pp-page { padding: 0.125rem 0 0.5rem; }
     .pp-grid-2,
     .pp-grid-3 { grid-template-columns: 1fr; }
     .pp-folder-grid { grid-template-columns: 1fr 1fr; }

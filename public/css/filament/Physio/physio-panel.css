@@ -1,8 +1,102 @@
-/* Physio panel — keep Filament layout defaults; only topbar user-menu polish. */
+/* Physio panel — global shell tokens and Filament chrome polish */
+.fi-panel-physio {
+    --physio-primary: #207fbf;
+    --physio-primary-soft: rgba(32, 127, 191, 0.1);
+    --physio-success: #4caf93;
+    --physio-success-soft: rgba(76, 175, 147, 0.12);
+    --physio-danger: #dc2626;
+    --physio-danger-soft: rgba(220, 38, 38, 0.1);
+    --physio-muted: #6b7280;
+    --physio-text: #0f172a;
+    --physio-surface: #ffffff;
+    --physio-border: #e5e7eb;
+    --physio-radius-card: 0.875rem;
+    --physio-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --physio-content-inset-x: 1.25rem;
+    --physio-content-inset-y: 1rem;
+    --physio-content-inset-bottom: 1.25rem;
+}
+
+.dark .fi-panel-physio {
+    --physio-muted: #94a3b8;
+    --physio-text: #f8fafc;
+    --physio-surface: #0f172a;
+    --physio-border: rgba(148, 163, 184, 0.15);
+    --physio-primary-soft: rgba(32, 127, 191, 0.2);
+    --physio-success-soft: rgba(76, 175, 147, 0.15);
+    --physio-danger-soft: rgba(220, 38, 38, 0.15);
+}
+
+.fi-panel-physio .fi-sidebar.fi-main-sidebar {
+    background-color: var(--physio-surface);
+    border-inline-end: 1px solid var(--physio-border);
+}
+
+.fi-panel-physio main.fi-main {
+    background-color: #f8fafc;
+    padding-inline: 1rem;
+}
+
+.dark .fi-panel-physio main.fi-main {
+    background-color: #020617;
+}
+
+/* Compact Filament page shell — all Physio pages */
+.fi-panel-physio .fi-page-header-main-ctn {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+}
+
+.fi-panel-physio .fi-page-content {
+    row-gap: 0;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-physio main.fi-main {
+        padding-inline: 1.25rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .fi-panel-physio main.fi-main {
+        padding-inline: 0.75rem;
+    }
+
+    .fi-panel-physio .fi-page-header-main-ctn {
+        padding-block: 0.5rem;
+    }
+}
+
+/* Sidebar navigation (Filament v4: fi-sidebar-item-btn) */
+.fi-panel-physio .fi-sidebar-item-btn {
+    position: relative;
+}
+
+.fi-panel-physio .fi-sidebar-item-btn:hover {
+    background-color: var(--physio-primary-soft);
+}
+
+.fi-panel-physio .fi-sidebar-item.fi-active .fi-sidebar-item-btn {
+    background-color: var(--physio-primary-soft);
+    color: var(--physio-primary);
+    font-weight: 600;
+}
+
+.fi-panel-physio .fi-sidebar-item.fi-active .fi-sidebar-item-btn::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.35rem;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: var(--physio-primary);
+}
+
+/* Topbar user menu */
 .fi-panel-physio .fi-user-menu .fi-dropdown-panel {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--physio-border);
     border-radius: 0.95rem;
-    background: #ffffff;
+    background: var(--physio-surface);
     box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
     padding: 0.35rem;
     min-width: 15rem;
@@ -14,12 +108,13 @@
     padding: 0.8rem 0.85rem;
     font-size: 0.92rem;
     font-weight: 700;
+    color: var(--physio-text);
 }
 
 .fi-panel-physio .fi-user-menu .fi-dropdown-list + .fi-dropdown-list {
     margin-top: 0.35rem;
     padding-top: 0.35rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--physio-border);
 }
 
 .fi-panel-physio .fi-user-menu .fi-dropdown-list-item {
@@ -28,5 +123,119 @@
 }
 
 .fi-panel-physio .fi-user-menu .fi-dropdown-list-item:hover {
-    background: #f5f7fa;
+    background: var(--physio-primary-soft);
+}
+
+/* Shared page utilities */
+.fi-panel-physio .physio-page-shell {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
+    color: var(--physio-text);
+    min-height: 100%;
+    box-sizing: border-box;
+}
+
+body:has(.template-preview-mode) .fi-panel-physio .physio-page-shell,
+body:has(.physio-page-shell--flush) .fi-panel-physio .physio-page-shell {
+    max-width: none;
+    padding: 0;
+    gap: 0;
+}
+
+.fi-panel-physio .physio-section-card {
+    border-radius: 1rem;
+    border: 1px solid var(--physio-border);
+    background: var(--physio-surface);
+    box-shadow: var(--physio-shadow-card);
+    padding: 1.5rem;
+}
+
+.fi-panel-physio .physio-section-card__head {
+    margin-bottom: 1.25rem;
+}
+
+.fi-panel-physio .physio-section-card__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--physio-text);
+}
+
+.fi-panel-physio .physio-section-card__subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.875rem;
+    color: var(--physio-muted);
+}
+
+.physio-sidebar-logo-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px 12px 8px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 8px;
+}
+
+.physio-sidebar-logo {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
+@media (max-width: 640px) {
+    .fi-panel-physio {
+        --physio-content-inset-x: 1rem;
+        --physio-content-inset-y: 0.875rem;
+        --physio-content-inset-bottom: 1rem;
+    }
+
+    .fi-panel-physio .physio-page-shell {
+        padding: 0.125rem 0 0.5rem;
+    }
+
+    .fi-panel-physio .physio-section-card {
+        padding: 1.25rem;
+    }
+}
+
+/* Inner content inset — fi-main provides viewport gutter; page roots pad their contents */
+.fi-panel-physio .exercises-page,
+.fi-panel-physio .templates-page,
+.fi-panel-physio .settings-page,
+.fi-panel-physio .patients-page,
+.fi-panel-physio .physio-billing,
+.fi-panel-physio .analytics-page,
+.fi-panel-physio .physio-dashboard,
+.fi-panel-physio .pp-page,
+.fi-panel-physio .mh-page,
+.fi-panel-physio .sh-page,
+.fi-panel-physio .rh-page,
+.fi-panel-physio .doc-page,
+.fi-panel-physio .cn-page,
+.fi-panel-physio .cl-page,
+.fi-panel-physio .cases-page,
+.fi-panel-physio .case-detail-page,
+.fi-panel-physio .fi-page-content > .p-4\!,
+.fi-panel-physio .tm-settings-page {
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom) !important;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-physio .fi-page-content > .md\:px-8\! {
+        padding-left: var(--physio-content-inset-x) !important;
+        padding-right: var(--physio-content-inset-x) !important;
+    }
+
+    .fi-panel-physio .fi-page-content > .md\:py-4\!,
+    .fi-panel-physio .fi-page-content > .md\:py-6\! {
+        padding-top: var(--physio-content-inset-y) !important;
+        padding-bottom: var(--physio-content-inset-bottom) !important;
+    }
 }

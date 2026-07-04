@@ -48,14 +48,13 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <div
-        class="admin-page-shell"
+        class="admin-exercise-details"
         x-data="adminExerciseDetailsPage(@js($adminExerciseDetailsAlpinePayload))"
         x-on:close-edit-exercise-details-modal.window="closeEditModal()"
         x-on:close-delete-exercise-details-modal.window="deleteModalOpen = false"
         x-on:admin-exercise-details-updated.window="if ($event.detail.exercise) { exercise = $event.detail.exercise }"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
-        <div class="admin-page-shell__card admin-exercise-details">
             <header class="admin-exercise-details__header">
                 <div class="admin-exercise-details__header-main">
                     <p class="admin-exercise-details__eyebrow">Exercise</p>

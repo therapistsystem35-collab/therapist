@@ -1,6 +1,6 @@
 .exercises-page {
     width: 100%;
-    padding: 24px 40px;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
 }
 
 .exercises-header {
@@ -869,7 +869,7 @@ a.exercise-card-btn {
 
 @media (max-width: 768px) {
     .exercises-page {
-        padding: 16px;
+        padding: 0.125rem 0 0.5rem;
     }
 
     .exercises-header {

@@ -21,3 +21,48 @@ test('authenticated physio users can access the Filament dashboard', function ()
     $response = $this->get('/physio-dashboard');
     $response->assertSuccessful();
 });
+
+test('physio dashboard renders refreshed UI copy and semantic classes', function () {
+    $user = User::factory()->therapist()->create([
+        'last_name' => 'Smith',
+    ]);
+
+    TherapistProfile::factory()
+        ->physicalTherapist()
+        ->for($user)
+        ->create();
+
+    $this->actingAs($user);
+
+    $response = $this->get('/physio-dashboard');
+    $response->assertSuccessful();
+
+    $response->assertSeeText('Welcome back, Dr. Smith');
+    $response->assertSeeText('Ready to help your patients today?');
+    $response->assertSeeText("Today's appointments", escape: false);
+    $response->assertSeeText('Upcoming sessions');
+    $response->assertSeeText('Active patients');
+    $response->assertSeeText('Quick actions');
+    $response->assertSeeText("Today's schedule", escape: false);
+    $response->assertSeeText('Recent patients');
+
+    $response->assertSee('physio-dashboard__stat', false);
+    $response->assertSee('physio-dashboard__quick-link--primary', false);
+    $response->assertSee('physio-section-card', false);
+    $response->assertSee('physio-page-shell', false);
+});
+
+test('physio panel wraps all pages in the global page shell', function () {
+    $user = User::factory()->therapist()->create();
+
+    TherapistProfile::factory()
+        ->physicalTherapist()
+        ->for($user)
+        ->create();
+
+    $this->actingAs($user);
+
+    $this->get('/physio-dashboard/patients')
+        ->assertSuccessful()
+        ->assertSee('physio-page-shell', false);
+});

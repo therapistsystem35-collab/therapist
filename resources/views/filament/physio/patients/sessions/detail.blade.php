@@ -12,7 +12,7 @@
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 
-<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh; padding:16px 32px;"
+<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh;"
      x-data="{
          patientInfoToast: false,
          patientInfoToastMsg: '',

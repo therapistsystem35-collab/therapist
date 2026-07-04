@@ -1,6 +1,6 @@
 .templates-page {
     width: 100%;
-    padding: 14px 28px 28px;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
     color: #0f172a;
 }
 
@@ -977,7 +977,7 @@ body:has(.template-preview-mode) .fi-page-content {
 
 @media (max-width: 768px) {
     .templates-page {
-        padding: 10px 12px 22px;
+        padding: 0.125rem 0 0.5rem;
     }
 
     .templates-header,

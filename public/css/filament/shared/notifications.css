@@ -7,12 +7,21 @@
 
 .notif-page {
     width: 100%;
-    max-width: 1100px;
-    margin: 0 auto;
+    max-width: none;
+    margin: 0;
     padding: 24px 32px;
     font-size: 14px;
     line-height: 1.5;
     color: #111827;
+}
+
+/* Panel shells own outer inset and content width — match other pages */
+.fi-panel-admin .notif-page,
+.fi-panel-physio .notif-page {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding: 0;
 }
 
 .notif-page__inner {
@@ -622,6 +631,11 @@
 @media (max-width: 768px) {
     .notif-page {
         padding: 16px;
+    }
+
+    .fi-panel-admin .notif-page,
+    .fi-panel-physio .notif-page {
+        padding: 0;
     }
 
     .notif-page__title {

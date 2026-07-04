@@ -52,6 +52,7 @@
     <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <div
+        class="therapist-details"
         x-data="{
             livewireId: @js($this->getId()),
             livewire() {
@@ -177,8 +178,6 @@
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
         x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
     >
-        <div class="admin-page-shell">
-        <div class="admin-page-shell__card therapist-details">
             <header class="therapist-details__header">
                 <div class="therapist-details__identity">
                     <div class="therapist-details__avatar" aria-hidden="true">
@@ -429,8 +428,6 @@
 
             @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
             @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
-        </div>
-        </div>
 
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
@@ -456,6 +453,5 @@
     @endphp
     <script src="{{ asset('js/filament/Therapist/therapist-plan-subscription-form.js') }}?v={{ $planSubscriptionJsVer }}"></script>
 
-    </div>
     </div>
 </x-filament::page>

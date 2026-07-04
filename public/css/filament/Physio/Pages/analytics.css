@@ -1,6 +1,6 @@
 .analytics-page {
     width: 100%;
-    padding: 0 4px 24px;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
     color: #111827;
 }
 

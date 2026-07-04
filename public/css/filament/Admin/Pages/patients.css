@@ -6,16 +6,12 @@
  * Variables mirror admin-dashboard.css for visual consistency.
  * ──────────────────────────────────────────────────────────────── */
 
-.admin-page-shell:has(.patients-page),
-.admin-page-shell__card.patients-page {
+.patients-page {
     overflow-x: visible;
     overflow-y: visible;
     min-width: 0;
     max-width: 100%;
-}
 
-.patients-page {
-    padding: 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 1.15rem;

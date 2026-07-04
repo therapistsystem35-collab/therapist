@@ -18,14 +18,13 @@
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <div
-        class="admin-page-shell"
+        class="exercises-page"
         x-data="adminExercisesPage(@js($adminExercisesAlpinePayload))"
         x-on:close-add-admin-exercise-modal.window="closeCreateModal()"
         x-on:close-edit-admin-exercise-modal.window="closeEditModalFromServer()"
         x-on:admin-exercises-library-updated.window="applyLibraryUpdate($event.detail)"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
-        <div class="admin-page-shell__card exercises-page">
             <header class="exercises-page__header">
                 <div class="exercises-page__header-row">
                     <div class="exercises-page__header-copy">
@@ -227,7 +226,6 @@
                     Reset filters
                 </button>
             </div>
-        </div>
 
         @include('filament.admin.pages.partials.add-admin-exercise-modal')
         <div wire:ignore>

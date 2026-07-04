@@ -132,8 +132,8 @@
                     wire:target="statusFilter"
                     class="min-h-[44px] md:min-h-0"
                     style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
-                           border:1.5px solid {{ is_null($statusFilter) ? '#2563eb' : '#e5e7eb' }};
-                           background:{{ is_null($statusFilter) ? '#2563eb' : '#ffffff' }};
+                           border:1.5px solid {{ is_null($statusFilter) ? '#207FBF' : '#e5e7eb' }};
+                           background:{{ is_null($statusFilter) ? '#207FBF' : '#ffffff' }};
                            color:{{ is_null($statusFilter) ? '#ffffff' : '#6b7280' }};
                            cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
                 >
@@ -196,7 +196,7 @@
                     style="width:100%; padding:8px 12px 8px 34px; font-size:13px;
                            border:1px solid #e5e7eb; border-radius:8px; background:#ffffff;
                            color:#111827; outline:none;"
-                    onfocus="this.style.borderColor='#3b82f6'"
+                    onfocus="this.style.borderColor='#207FBF'"
                     onblur="this.style.borderColor='#e5e7eb'"
                 >
             </div>
@@ -212,7 +212,7 @@
                 x-on:click="createModalOpen = true"
                 class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
                 style="font-size:13px; font-weight:500; padding:8px 18px; border-radius:8px;
-                       background:#1d4ed8; color:#ffffff; border:none; cursor:pointer;
+                       background:#207FBF; color:#ffffff; border:none; cursor:pointer;
                        white-space:nowrap; flex-shrink:0;"
             >
                 + Add Patient

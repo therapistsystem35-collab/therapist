@@ -5,7 +5,7 @@
     <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
 
     <div
-        class="admin-page-shell"
+        class="therapists-page"
         x-data="{
             createModalOpen: false,
             therapistCreateSubmitting: false,
@@ -53,7 +53,6 @@
         x-on:close-delete-therapist-modal.window="closeDeleteModal()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
-        <div class="admin-page-shell__card therapists-page">
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
                 <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
@@ -288,8 +287,6 @@
                     label="therapists"
                 />
             </section>
-
-        </div>
 
         @include('filament.admin.TherapistPage.AddTherapist')
 
