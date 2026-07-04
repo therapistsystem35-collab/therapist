@@ -69,6 +69,7 @@ final class UploadInjuryDocumentFileAction
             $fileSize,
             $stats['used_bytes'],
             $stats['quota_bytes'],
+            (int) $stats['quota_mb'],
         );
 
         $existingPath = $this->findDuplicatePath($therapistUserId, $fileHash);

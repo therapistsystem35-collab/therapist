@@ -921,6 +921,34 @@ it('creates a patient directly when dob and gender are provided', function (): v
     expect($patient)->not->toBeNull();
 });
 
+it('rejects direct patient create when therapist is at patient limit', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'max_patients' => 1,
+    ]);
+
+    Patient::factory()->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    $this->actingAs($user);
+
+    $beforeCount = Patient::query()->where('therapist_id', $user->id)->count();
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_phone', '+96170999222')
+        ->set('addForm_firstName', 'Blocked')
+        ->set('addForm_lastName', 'Patient')
+        ->set('addForm_dob', '1990-01-01')
+        ->set('addForm_gender', 'male')
+        ->call('createPatientDirectly')
+        ->assertNotDispatched('close-add-patient-modal');
+
+    expect(Patient::query()->where('therapist_id', $user->id)->count())->toBe($beforeCount);
+});
+
 it('redirects to patient profile after direct-create from the idle modal', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);

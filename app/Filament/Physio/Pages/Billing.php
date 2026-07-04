@@ -6,6 +6,9 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Subscriptions\Interface\Services\ITherapistBillingService;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
+use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
+use App\Domains\Therapists\Support\TherapistUsageFormatter;
+use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +18,7 @@ class Billing extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
-    protected static ?string $navigationLabel = 'Billing';
+    protected static ?string $navigationLabel = 'Billing & Usage';
 
     protected static string|UnitEnum|null $navigationGroup = 'Finance';
 
@@ -27,19 +30,60 @@ class Billing extends Page
 
     protected ITherapistBillingService $billingService;
 
-    public function boot(ITherapistBillingService $billingService): void
-    {
+    protected ITherapistUsageService $usageService;
+
+    public function boot(
+        ITherapistBillingService $billingService,
+        ITherapistUsageService $usageService,
+    ): void {
         $this->billingService = $billingService;
+        $this->usageService = $usageService;
     }
 
     public function getTitle(): string
     {
-        return 'Billing';
+        return 'Billing & Usage';
     }
 
     public function getSubheading(): ?string
     {
-        return 'Your subscription payment history.';
+        return 'Your account usage and subscription payment history.';
+    }
+
+    /**
+     * @return array{
+     *     patients: array<string, mixed>,
+     *     storage: array<string, mixed>,
+     * }
+     */
+    public function getUsageStatsProperty(): array
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return TherapistUsageFormatter::emptySnapshot();
+        }
+
+        return $this->usageService->snapshotForTherapist((int) $userId);
+    }
+
+    /**
+     * @return array{
+     *     from: string,
+     *     to: string,
+     *     patients: array{labels: list<string>, values: list<float>, has_data: bool},
+     *     storage: array{labels: list<string>, values: list<float>, has_data: bool},
+     * }
+     */
+    public function getUsageTrendsProperty(): array
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return TherapistUsageTrendBuilder::emptyTrends(30);
+        }
+
+        return $this->usageService->trendsForTherapist((int) $userId, 30);
     }
 
     /**

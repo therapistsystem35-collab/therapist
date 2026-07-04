@@ -88,6 +88,39 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->and(User::query()->find($link->guardian_user_id)?->phone)->toBe('+96170222333');
     });
 
+    it('rejects admin patient create when therapist is at patient limit', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapistUser = User::factory()->therapist()->create([
+            'first_name' => 'Capped',
+            'last_name' => 'Therapist',
+        ]);
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create([
+            'user_id' => $therapistUser->id,
+            'max_patients' => 1,
+        ]);
+
+        Patient::factory()->create([
+            'therapist_id' => $therapistUser->id,
+        ]);
+
+        $this->actingAs($admin);
+
+        $beforeCount = Patient::query()->where('therapist_id', $therapistUser->id)->count();
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170999333')
+            ->set('addForm_firstName', 'Blocked')
+            ->set('addForm_lastName', 'Patient')
+            ->set('addForm_dob', '2010-01-01')
+            ->set('addForm_gender', 'female')
+            ->call('selectAddTherapist', (int) $therapistProfile->id, 'Capped Therapist')
+            ->call('createPatientDirectly')
+            ->assertNotDispatched('close-admin-add-patient-modal');
+
+        expect(Patient::query()->where('therapist_id', $therapistUser->id)->count())->toBe($beforeCount);
+    });
+
     it('surfaces a friendly error when neither patient phone nor guardian details are provided', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);

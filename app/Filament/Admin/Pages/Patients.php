@@ -10,6 +10,7 @@ use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exports\AdminPatientsExport;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
@@ -431,6 +432,14 @@ class Patients extends Page
                 ->send();
 
             return;
+        } catch (PatientLimitExceededException $exception) {
+            Notification::make()
+                ->title('Patient limit reached')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
         }
 
         $this->closeAddModal();
@@ -472,6 +481,14 @@ class Patients extends Page
             Notification::make()
                 ->title('Contact details required')
                 ->body('Add the patient\'s phone number, or check Guardian and fill in their contact details.')
+                ->danger()
+                ->send();
+
+            return;
+        } catch (PatientLimitExceededException $exception) {
+            Notification::make()
+                ->title('Patient limit reached')
+                ->body($exception->getMessage())
                 ->danger()
                 ->send();
 

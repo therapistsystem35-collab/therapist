@@ -9,6 +9,8 @@ use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription as SubscriptionPage;
@@ -93,4 +95,61 @@ it('rejects subscribe for an invalid billing period', function (): void {
     Livewire::test(SubscriptionPage::class)
         ->call('confirmSubscribe', (int) $plan->id, 99)
         ->assertHasErrors();
+});
+
+it('rejects subscribe when patient usage exceeds the selected plan limit', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 2,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Patient::factory()->count(3)->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->call('confirmSubscribe', (int) $plan->id, 1)
+        ->assertNotDispatched('close-subscribe-modal')
+        ->assertNotDispatched('therapist-subscriptions-changed');
+
+    expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0);
+});
+
+it('rejects subscribe when storage usage exceeds the selected plan limit', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 10,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    FileUsage::query()->create([
+        'user_id' => $user->id,
+        'uploaded_by' => $user->id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'large.pdf',
+        'file_size' => 11 * 1024 * 1024,
+        'file_path' => 'patients/1/large.pdf',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->call('confirmSubscribe', (int) $plan->id, 1)
+        ->assertNotDispatched('close-subscribe-modal');
+
+    expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0);
 });

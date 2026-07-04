@@ -56,6 +56,7 @@ final class UploadPatientDocumentFileAction
             $fileSize,
             $stats['used_bytes'],
             $stats['quota_bytes'],
+            (int) $stats['quota_mb'],
         );
 
         $existingPath = $this->findDuplicatePath((int) $patient->therapist_id, $fileHash);

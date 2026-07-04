@@ -13,6 +13,8 @@ use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
+use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
+use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
@@ -506,14 +508,28 @@ class PatientCaseDetail extends Page
         // File I/O delegated to UploadInjuryDocumentFileAction. Page
         // never touches Storage:: directly — that would be
         // infrastructure leaking into the presentation layer.
-        app(UploadInjuryDocumentFileAction::class)->execute(
-            new UploadInjuryDocumentFileData(
-                injuryId: $case->id,
-                uploadedBy: (int) auth()->id(),
-                file: $file,
-                category: $this->caseUploadCategory ?: null,
-            ),
-        );
+        try {
+            app(UploadInjuryDocumentFileAction::class)->execute(
+                new UploadInjuryDocumentFileData(
+                    injuryId: $case->id,
+                    uploadedBy: (int) auth()->id(),
+                    file: $file,
+                    category: $this->caseUploadCategory ?: null,
+                ),
+            );
+        } catch (StorageQuotaExceededException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+
+            return;
+        } catch (UploadRateLimitException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+
+            return;
+        } catch (\InvalidArgumentException $e) {
+            $this->addError('caseUploadFile', $e->getMessage());
+
+            return;
+        }
 
         $this->showDocumentUpload = false;
         $this->caseUploadFile = null;

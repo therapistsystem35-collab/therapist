@@ -9,11 +9,23 @@ use App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
+
+function selfSubscribeData(TherapistProfile $profile, SubscriptionPlan $plan, int $durationMonths = 1): SubscribeTherapistPlanData
+{
+    return new SubscribeTherapistPlanData(
+        therapistProfileId: (int) $profile->id,
+        therapistUserId: (int) $profile->user_id,
+        planId: (int) $plan->id,
+        durationMonths: $durationMonths,
+    );
+}
 
 it('subscribes via demo payment and cancels prior active rows', function (): void {
     Carbon::setTestNow('2026-07-04 12:00:00');
@@ -82,4 +94,147 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
         ->and($payment?->provider_response['card']['brand'] ?? null)->toBe('visa');
 
     Carbon::setTestNow();
+});
+
+it('rejects self-subscribe when patient count exceeds plan max_patients', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 25.0,
+        'max_patients' => 2,
+        'max_storage_mb' => 10240,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Patient::factory()->count(3)->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    $service = app(TherapistSelfSubscriptionService::class);
+
+    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+        ->toThrow(\DomainException::class, 'This plan allows up to 2 patients, but you already have 3.');
+
+    expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0)
+        ->and(Payment::query()->count())->toBe(0);
+});
+
+it('rejects self-subscribe when storage usage exceeds plan max_storage_mb', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 25.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 10,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    FileUsage::query()->create([
+        'user_id' => $user->id,
+        'uploaded_by' => $user->id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'large.pdf',
+        'file_size' => 11 * 1024 * 1024,
+        'file_path' => 'patients/1/large.pdf',
+    ]);
+
+    $service = app(TherapistSelfSubscriptionService::class);
+
+    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+        ->toThrow(\DomainException::class, 'This plan allows 10 MB of storage, but you already use 11 MB.');
+
+    expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0);
+});
+
+it('allows self-subscribe when usage equals plan limits', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 25.0,
+        'max_patients' => 2,
+        'max_storage_mb' => 10,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Patient::factory()->count(2)->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    FileUsage::query()->create([
+        'user_id' => $user->id,
+        'uploaded_by' => $user->id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'exact.pdf',
+        'file_size' => 10 * 1024 * 1024,
+        'file_path' => 'patients/1/exact.pdf',
+    ]);
+
+    $subscription = app(TherapistSelfSubscriptionService::class)->subscribeViaDemoPayment(
+        selfSubscribeData($profile, $plan),
+    );
+
+    expect($subscription->status)->toBe(SubscriptionStatus::Active)
+        ->and($profile->fresh()->max_patients)->toBe(2)
+        ->and($profile->fresh()->max_storage)->toBe(10);
+});
+
+it('rejects self-subscribe when profile limits are unlimited but plan caps are below usage', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'max_patients' => -1,
+        'max_storage' => -1,
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 25.0,
+        'max_patients' => 2,
+        'max_storage_mb' => 10,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Patient::factory()->count(3)->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    $service = app(TherapistSelfSubscriptionService::class);
+
+    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+        ->toThrow(\DomainException::class, 'you already have 3');
+});
+
+it('allows self-subscribe with unlimited plan limits and writes -1 to profile', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'max_patients' => 10,
+        'max_storage' => 512,
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 25.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+    $plan->forceFill([
+        'max_patients' => -1,
+        'max_storage_mb' => -1,
+    ])->saveQuietly();
+
+    Patient::factory()->count(5)->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    app(TherapistSelfSubscriptionService::class)->subscribeViaDemoPayment(
+        selfSubscribeData($profile, $plan),
+    );
+
+    $profile->refresh();
+
+    expect($profile->max_patients)->toBe(-1)
+        ->and($profile->max_storage)->toBe(-1);
 });

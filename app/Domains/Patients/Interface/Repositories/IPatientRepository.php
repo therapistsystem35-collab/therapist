@@ -10,6 +10,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 
 interface IPatientRepository
@@ -56,6 +57,13 @@ interface IPatientRepository
         ?string $search = null,
         ?string $status = null,
     ): int;
+
+    /**
+     * Daily count of patients created per date for usage trend charts.
+     *
+     * @return array<string, int> keyed by Y-m-d
+     */
+    public function dailyCreatedSeriesForTherapist(int $therapistUserId, Carbon $from, Carbon $to): array;
 
     /**
      * Most-recent patients for the dashboard "Recent Patients" panel.

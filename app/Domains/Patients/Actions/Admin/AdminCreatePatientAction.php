@@ -20,6 +20,7 @@ use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -37,6 +38,7 @@ class AdminCreatePatientAction
         private readonly IGuardianService $guardianService,
         private readonly IPatientPortalService $patientPortalService,
         private readonly INotificationService $notificationService,
+        private readonly TherapistProfileUsageGuard $profileUsageGuard,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
@@ -100,6 +102,11 @@ class AdminCreatePatientAction
 
                 return $patientUser;
             }
+
+            $this->profileUsageGuard->assertCanAddPatient(
+                $therapistUserId,
+                TherapistProfileUsageGuard::AUDIENCE_ADMIN,
+            );
 
             $fileNo = $this->generateFileNo();
 

@@ -13,6 +13,7 @@ use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -41,10 +42,11 @@ final class StorageService implements IStorageService
     {
         $usedBytes = $this->cachedUsedBytes($therapistProfileId);
         $quotaMb = $this->repository->getQuotaMb($therapistProfileId);
-        $quotaBytes = $quotaMb * 1024 * 1024;
+        $isUnlimited = TherapistUsageFormatter::isUnlimited($quotaMb);
+        $quotaBytes = $isUnlimited ? 0 : $quotaMb * 1024 * 1024;
         $fileCount = $this->repository->getFileCount($therapistProfileId);
-        $usedPercent = $this->calculateUsedPercent($usedBytes, $quotaBytes);
-        $quotaLabel = $this->formatQuotaMb($quotaMb);
+        $usedPercent = $isUnlimited ? 0.0 : $this->calculateUsedPercent($usedBytes, $quotaBytes);
+        $quotaLabel = $isUnlimited ? 'Unlimited' : $this->formatQuotaMb($quotaMb);
 
         return [
             'used_bytes' => $usedBytes,
@@ -54,9 +56,13 @@ final class StorageService implements IStorageService
             'used_percent' => $usedPercent,
             'usage_label' => $this->formatBytes($usedBytes),
             'quota_label' => $quotaLabel,
-            'used_label' => $this->formatBytes($usedBytes).' / '.$quotaLabel,
-            'status' => $this->resolveStatus($usedPercent),
-            'remaining_label' => $this->formatBytes(max(0, $quotaBytes - $usedBytes)),
+            'used_label' => $isUnlimited
+                ? $this->formatBytes($usedBytes).' / Unlimited'
+                : $this->formatBytes($usedBytes).' / '.$quotaLabel,
+            'status' => $isUnlimited ? 'normal' : $this->resolveStatus($usedPercent),
+            'remaining_label' => $isUnlimited
+                ? 'Unlimited'
+                : $this->formatBytes(max(0, $quotaBytes - $usedBytes)),
         ];
     }
 

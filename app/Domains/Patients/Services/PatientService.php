@@ -19,6 +19,7 @@ use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -35,6 +36,7 @@ class PatientService implements IPatientService
         private readonly IGuardianService $guardianService,
         private readonly IPatientPortalService $patientPortalService,
         private readonly INotificationService $notificationService,
+        private readonly TherapistProfileUsageGuard $profileUsageGuard,
     ) {}
 
     public function createForTherapist(
@@ -106,6 +108,8 @@ class PatientService implements IPatientService
 
                 return $this->patientRepository->findWithUser((int) $alreadyLinked->id);
             }
+
+            $this->profileUsageGuard->assertCanAddPatient($resolvedTherapistUserId);
 
             $fileNo = $this->generateFileNo();
 

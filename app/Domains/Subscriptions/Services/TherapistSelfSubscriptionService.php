@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -18,6 +16,7 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
@@ -26,16 +25,13 @@ use Illuminate\Support\Facades\Log;
 
 final class TherapistSelfSubscriptionService implements ITherapistSelfSubscriptionService
 {
-    private const BYTES_PER_MB = 1024 * 1024;
-
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
         private readonly ISubscriptionRepository $subscriptionRepository,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly IAuditLogService $auditLogService,
-        private readonly IPatientRepository $patientRepository,
-        private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly SubscriptionPlanUsageGuard $planUsageGuard,
     ) {}
 
     public function subscribeViaDemoPayment(SubscribeTherapistPlanData $data): Subscription
@@ -60,7 +56,11 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             throw new DomainException('The selected duration is not available for this plan.');
         }
 
-        $this->assertPlanCoversCurrentUsage($plan, $data->therapistUserId);
+        $this->planUsageGuard->assertFitsCurrentUsage(
+            $plan,
+            $data->therapistUserId,
+            SubscriptionPlanUsageGuard::AUDIENCE_THERAPIST,
+        );
 
         $discount = $this->resolveDiscountForPeriod($data->planId, $data->durationMonths);
 
@@ -72,7 +72,9 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             $discount,
         );
 
-        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice): Subscription {
+        $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
+
+        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits): Subscription {
             $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);
 
             $subscription = $this->subscriptionRepository->create([
@@ -90,8 +92,8 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
 
             $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
-                'max_patients' => (int) $plan->max_patients,
-                'max_storage' => (int) $plan->max_storage_mb,
+                'max_patients' => $profileLimits['max_patients'],
+                'max_storage' => $profileLimits['max_storage'],
             ]);
 
             return $subscription;
@@ -118,31 +120,6 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
         ]);
 
         return $subscription;
-    }
-
-    private function assertPlanCoversCurrentUsage(SubscriptionPlan $plan, int $therapistUserId): void
-    {
-        $currentPatients = $this->patientRepository->countForTherapist($therapistUserId);
-        $planMaxPatients = (int) $plan->max_patients;
-
-        if ($planMaxPatients < $currentPatients) {
-            throw new DomainException(sprintf(
-                'This plan allows up to %d patients, but you already have %d. Choose a plan with a higher patient limit.',
-                $planMaxPatients,
-                $currentPatients,
-            ));
-        }
-
-        $usedBytes = $this->fileUsageRepository->sumBytesForTherapist($therapistUserId);
-        $planBytes = (int) $plan->max_storage_mb * self::BYTES_PER_MB;
-
-        if ($planBytes < $usedBytes) {
-            throw new DomainException(sprintf(
-                'This plan allows %d MB of storage, but you already use %d MB. Choose a plan with more storage.',
-                (int) $plan->max_storage_mb,
-                (int) ceil($usedBytes / self::BYTES_PER_MB),
-            ));
-        }
     }
 
     private function resolveDiscountForPeriod(int $planId, int $durationMonths): ?DiscountSubscriptionPlan

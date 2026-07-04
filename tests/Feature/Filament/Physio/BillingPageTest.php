@@ -5,10 +5,13 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\TherapistPaymentsTable;
 use App\Filament\Physio\Pages\Billing;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 function physioBillingTherapist(): User
@@ -44,6 +47,7 @@ it('renders billing stats and payment rows for the authenticated therapist', fun
 
     Livewire::test(Billing::class)
         ->assertSuccessful()
+        ->assertSee('Billing & Usage')
         ->assertSee('Total paid')
         ->assertSee('$99 USD')
         ->assertSee('Paid payments')
@@ -153,4 +157,43 @@ it('calculates outstanding count from pending and overdue payments', function ()
     Livewire::test(Billing::class)
         ->assertSuccessful()
         ->assertSet('billingStats.outstanding_count', 2);
+});
+
+it('renders usage trend chart payload on the billing page', function (): void {
+    Carbon::setTestNow('2026-04-10 12:00:00');
+
+    $user = physioBillingTherapist();
+
+    Patient::factory()->create([
+        'therapist_id' => $user->id,
+        'created_at' => Carbon::parse('2026-04-09 10:00:00'),
+    ]);
+
+    $fileUsage = FileUsage::query()->create([
+        'user_id' => $user->id,
+        'uploaded_by' => $user->id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'scan.pdf',
+        'file_size' => 1024 * 1024,
+        'file_path' => 'patients/1/scan.pdf',
+    ]);
+    $fileUsage->forceFill([
+        'created_at' => Carbon::parse('2026-04-09 11:00:00'),
+        'updated_at' => Carbon::parse('2026-04-09 11:00:00'),
+    ])->saveQuietly();
+
+    $this->actingAs($user);
+
+    Livewire::test(Billing::class)
+        ->assertSuccessful()
+        ->assertSee('New patients per day (last 30 days)')
+        ->assertSee('Storage uploaded per day (last 30 days)')
+        ->assertSeeHtml('physio-usage-patients-chart')
+        ->assertSeeHtml('physio-usage-storage-chart')
+        ->assertSeeHtml('physio-usage-trends-payload')
+        ->assertSet('usageTrends.patients.has_data', true)
+        ->assertSet('usageTrends.storage.has_data', true);
+
+    Carbon::setTestNow();
 });

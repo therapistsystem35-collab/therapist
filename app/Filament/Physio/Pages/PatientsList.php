@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
@@ -651,11 +652,21 @@ class PatientsList extends Page
             email: $existingUser->email !== null ? (string) $existingUser->email : null,
         );
 
-        $patient = app(CreatePatientAction::class)->execute(
-            $data,
-            $therapistUserId > 0 ? $therapistUserId : null,
-            $userId,
-        );
+        try {
+            $patient = app(CreatePatientAction::class)->execute(
+                $data,
+                $therapistUserId > 0 ? $therapistUserId : null,
+                $userId,
+            );
+        } catch (PatientLimitExceededException $exception) {
+            Notification::make()
+                ->title('Patient limit reached')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $this->closeAddModal();
 
@@ -729,6 +740,14 @@ class PatientsList extends Page
                 ->send();
 
             return;
+        } catch (PatientLimitExceededException $exception) {
+            Notification::make()
+                ->title('Patient limit reached')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
         } catch (\RuntimeException $exception) {
             if ($this->mapCreatePatientRuntimeException($exception)) {
                 return;
@@ -798,6 +817,14 @@ class PatientsList extends Page
             Notification::make()
                 ->title('Contact details required')
                 ->body('Add the patient\'s phone number, or check Guardian and fill in their contact details.')
+                ->danger()
+                ->send();
+
+            return;
+        } catch (PatientLimitExceededException $exception) {
+            Notification::make()
+                ->title('Patient limit reached')
+                ->body($exception->getMessage())
                 ->danger()
                 ->send();
 

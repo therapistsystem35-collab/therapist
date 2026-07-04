@@ -6,6 +6,7 @@ namespace App\Domains\Storage\Support;
 
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -20,6 +21,7 @@ final class UploadGuard
         int $incomingFileBytes,
         int $currentUsedBytes,
         int $quotaBytes,
+        int $quotaMb = 0,
     ): void {
         $rateLimitKey = "upload:therapist:{$therapistProfileId}";
         $allowed = RateLimiter::attempt(
@@ -33,6 +35,10 @@ final class UploadGuard
             throw new UploadRateLimitException(
                 'Too many uploads. Please wait a moment before uploading again.',
             );
+        }
+
+        if (TherapistUsageFormatter::isUnlimited($quotaMb)) {
+            return;
         }
 
         if (($currentUsedBytes + $incomingFileBytes) > $quotaBytes) {

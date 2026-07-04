@@ -230,6 +230,42 @@ it('rejects invalid file names during inline edit', function (): void {
     expect($document->fresh()->file_name)->toBe('valid.pdf');
 });
 
+it('rejects upload when therapist storage quota would be exceeded', function (): void {
+    Storage::fake('local');
+    Storage::fake('r2');
+    config(['livewire.temporary_file_upload.disk' => 'local']);
+
+    $user = physioTherapistUser();
+    $profile = $user->therapistProfile;
+    $profile->forceFill(['max_storage' => 1])->saveQuietly();
+
+    $patient = makePatient((int) $user->id);
+
+    \App\Domains\Storage\Models\FileUsage::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $user->id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'existing.bin',
+        'file_size' => 1024 * 1024,
+        'file_path' => 'patients/'.$user->id.'/'.$patient->id.'/existing.bin',
+    ]);
+
+    cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientFiles::class)
+        ->call('openUploadForm')
+        ->set('uploadFile', TemporaryUploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))
+        ->call('uploadDocument')
+        ->assertDispatched('notify', type: 'error')
+        ->assertSet('showUploadForm', true);
+
+    expect(PatientDocument::query()->where('user_id', $patient->user_id)->count())->toBe(0);
+});
+
 it('forbids inline edit for a therapist who does not own the patient', function (): void {
     $owner = physioTherapistUser();
     $intruder = physioTherapistUser();

@@ -21,6 +21,7 @@ use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Carbon;
 
 class PatientRepository implements IPatientRepository
 {
@@ -133,6 +134,26 @@ class PatientRepository implements IPatientRepository
         // them and the planner picks idx_patients_therapist_id.
         return $this->buildFilteredPatientQuery($therapistUserId, $search, $status)
             ->count();
+    }
+
+    public function dailyCreatedSeriesForTherapist(int $therapistUserId, Carbon $from, Carbon $to): array
+    {
+        $rows = Patient::query()
+            ->withTrashed()
+            ->where('therapist_id', $therapistUserId)
+            ->whereBetween(DB::raw('DATE(created_at)'), [$from->toDateString(), $to->toDateString()])
+            ->selectRaw('DATE(created_at) AS activity_date, COUNT(*) AS total')
+            ->groupByRaw('DATE(created_at)')
+            ->orderBy('activity_date')
+            ->get();
+
+        $indexed = [];
+
+        foreach ($rows as $row) {
+            $indexed[Carbon::parse((string) $row->activity_date)->toDateString()] = (int) $row->total;
+        }
+
+        return $indexed;
     }
 
     /**
