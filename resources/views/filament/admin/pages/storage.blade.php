@@ -1,4 +1,6 @@
 <x-filament::page>
+    <link href="{{ asset('css/filament/Admin/Pages/storage.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/storage.css')) }}" rel="stylesheet">
+
     <style>
         .strg-bar-track {
             width: 100%; height: 8px; background: #e5e7eb;
@@ -68,6 +70,14 @@
 
         $totalUsedLabel = $formatBytes((int) $systemStats['total_used_bytes']);
     @endphp
+
+    <div class="storage-page">
+        <header class="storage-page__header">
+            <div>
+                <h1 class="storage-page__title">Storage</h1>
+                <p class="storage-page__subtitle">Monitor file storage usage across all therapists.</p>
+            </div>
+        </header>
 
     <div class="strg-stat-grid"
          style="display:grid; grid-template-columns:repeat(3,1fr);
@@ -406,4 +416,5 @@
         'currentMb' => $quotaModalCurrentMb,
         'therapistName' => $quotaModalTherapistName,
     ])
+    </div>
 </x-filament::page>

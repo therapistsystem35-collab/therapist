@@ -21,6 +21,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -127,6 +128,11 @@ class PlanDetails extends Page
     public function getTitle(): string
     {
         return 'Plan details';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
     }
 
     /**

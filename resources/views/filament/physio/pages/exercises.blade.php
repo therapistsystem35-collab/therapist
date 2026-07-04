@@ -21,13 +21,17 @@
         x-on:exercise-created.window="if ($event.detail && $event.detail.exercise) { upsertExerciseRow($event.detail.exercise); }"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen || showDeleteModal) ? 'hidden' : ''"
     >
-        <div class="exercises-header">
-            <div class="exercises-actions">
-                <button type="button" class="new-exercise-btn" x-on:click="createModalOpen = true; $wire.resetCreateForm()">
+        <header class="exercises-page__header">
+            <div class="exercises-page__header-row">
+                <div class="exercises-page__header-copy">
+                    <h1 class="exercises-page__title">Exercises</h1>
+                    <p class="exercises-page__intro">Manage your exercise library and assign to patients.</p>
+                </div>
+                <button type="button" class="new-exercise-btn exercises-page__btn-add" x-on:click="createModalOpen = true; $wire.resetCreateForm()">
                     + New Exercise
                 </button>
             </div>
-        </div>
+        </header>
 
         @include('filament.physio.pages.partials.exercises-stats-filters')
 

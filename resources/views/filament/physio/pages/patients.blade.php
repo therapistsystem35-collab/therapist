@@ -66,6 +66,13 @@
         x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
+        <header class="patients-page__header">
+            <div class="patients-page__header-text">
+                <h1 class="patients-page__heading">Patients</h1>
+                <p class="patients-page__subheading">Search, filter, and access patient records quickly.</p>
+            </div>
+        </header>
+
         {{--
             Stat cards — overview of the therapist's caseload. Sits
             above the filter bar so the totals stay visible regardless

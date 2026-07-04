@@ -48,7 +48,7 @@ class Patients extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
-    protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
+    protected static string|UnitEnum|null $navigationGroup = 'People';
 
     protected string $view = 'filament.admin.pages.patients';
 

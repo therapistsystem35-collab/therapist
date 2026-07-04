@@ -1,6 +1,5 @@
 .templates-page {
     width: 100%;
-    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
     color: #0f172a;
 }
 
@@ -42,7 +41,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-left: auto;
 }
 
 .create-template-btn,
@@ -76,7 +74,12 @@
 }
 
 .templates-toolbar {
-    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0;
     padding: 14px 16px;
     border-radius: 18px;
     background: #ffffff;

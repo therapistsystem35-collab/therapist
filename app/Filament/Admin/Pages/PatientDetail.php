@@ -21,6 +21,7 @@ use App\Filament\Concerns\ManagesPatientPortalActivation;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use RuntimeException;
@@ -32,7 +33,7 @@ class PatientDetail extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
-    protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
+    protected static string|UnitEnum|null $navigationGroup = 'People';
 
     protected string $view = 'filament.admin.pages.patient-detail';
 
@@ -109,6 +110,16 @@ class PatientDetail extends Page
     public function getTitle(): string
     {
         return 'Patient details';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 
     public function getBreadcrumbs(): array

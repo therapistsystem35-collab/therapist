@@ -14,6 +14,7 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
@@ -22,7 +23,7 @@ class SubscriptionPlans extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string|UnitEnum|null $navigationGroup = 'BUSINESS';
+    protected static string|UnitEnum|null $navigationGroup = 'Business';
 
     protected string $view = 'filament.admin.pages.subscription-plans';
 
@@ -33,6 +34,16 @@ class SubscriptionPlans extends Page
     protected ?string $subheading = 'Configure plans, limits, and pricing tiers for subscribers.';
 
     protected static ?int $navigationSort = 20;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
 
     public array $createData = [
         'name' => '',

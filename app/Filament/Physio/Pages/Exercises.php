@@ -16,6 +16,7 @@ use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -102,9 +103,14 @@ class Exercises extends Page
         return 'Exercises';
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable|null
     {
-        return 'Manage your exercise library and assign to patients';
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 
     public function updated(string $propertyName, mixed $value = null): void

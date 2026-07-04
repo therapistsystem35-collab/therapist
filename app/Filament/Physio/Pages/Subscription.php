@@ -17,6 +17,7 @@ use BackedEnum;
 use DomainException;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
@@ -51,6 +52,16 @@ class Subscription extends Page
     public function getTitle(): string
     {
         return 'Subscription';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 
     /**

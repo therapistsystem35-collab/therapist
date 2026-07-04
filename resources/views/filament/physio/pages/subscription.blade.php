@@ -85,6 +85,13 @@
         x-on:close-cancel-subscription-modal.window="closeCancelModal()"
         x-on:close-subscribe-modal.window="closeSubscribeModal()"
     >
+        <header class="plans-view-mode__header">
+            <div>
+                <h1 class="plans-view-mode__title">Subscription</h1>
+                <p class="plans-view-mode__subtitle">Compare plans, manage billing periods, and update your TheraLink subscription.</p>
+            </div>
+        </header>
+
         <div class="plans-view-mode__shell">
             @include('filament.physio.pages.partials.current-subscription-banner', [
                 'accountContext' => $accountContext,

@@ -8,13 +8,17 @@
     @endphp
 
     <div class="templates-page">
-        <div class="templates-header">
+        <header class="templates-page__header">
+            <div>
+                <h1 class="templates-page__title">Templates</h1>
+                <p class="templates-page__subtitle">Build reusable patient intake and assessment forms.</p>
+            </div>
+        </header>
+
+        <div class="templates-toolbar">
             <div class="templates-actions">
                 <a href="{{ $createUrl }}" class="create-template-btn">+ Create template</a>
             </div>
-        </div>
-
-        <div class="templates-toolbar">
             <div class="templates-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path

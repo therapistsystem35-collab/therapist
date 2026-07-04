@@ -21,7 +21,7 @@
      Alpine handles: view toggle, modal open/close (no server round-trip)
 ═══════════════════════════════════════════════════════════════ --}}
 <div
-    class="cal-wrap"
+    class="cal-wrap appointments-page"
     x-data="{
         calView: @entangle('calendarView'),
         appointmentModalOpen: false,
@@ -95,6 +95,13 @@
             x-text="toastMsg"
         ></div>
     </template>
+
+    <header class="appointments-page__header">
+        <div>
+            <h1 class="appointments-page__title">Appointments</h1>
+            <p class="appointments-page__subtitle">Manage your schedule, book sessions, and track patient visits.</p>
+        </div>
+    </header>
 
     {{-- ── STAT CARDS ─────────────────────────────────────────────── --}}
     {{-- The three tiles are tuned for "what does the therapist need to act

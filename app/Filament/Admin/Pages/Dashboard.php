@@ -10,13 +10,14 @@ use App\Domains\Therapists\Services\TherapistService;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
+use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 class Dashboard extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-squares-2x2';
 
-    protected static string|UnitEnum|null $navigationGroup = 'MAIN';
+    protected static string|UnitEnum|null $navigationGroup = null;
 
     protected string $view = 'filament.admin.pages.dashboard';
 
@@ -27,6 +28,16 @@ class Dashboard extends Page
     protected ?string $subheading = 'Central control center for therapists, patients, billing, storage, and platform health.';
 
     protected static ?int $navigationSort = 1;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
 
     public static function getRoutePath(Panel $panel): string
     {

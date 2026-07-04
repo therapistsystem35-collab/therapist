@@ -66,7 +66,7 @@ class Exercises extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
+    protected static string|UnitEnum|null $navigationGroup = 'Library';
 
     protected string $view = 'filament.admin.pages.exercises';
 

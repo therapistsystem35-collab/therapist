@@ -45,19 +45,24 @@
         x-effect="document.body.style.overflow = (deleteConfirmOpen || markAllConfirmOpen) ? 'hidden' : ''"
     >
         <div class="notif-page__inner">
-            <div class="notif-page__header">
-                <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
+        <header class="notif-page__header">
+                <div class="notif-page__header-text">
+                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
+                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
+                </div>
 
                 @if ($unreadCount > 0)
-                    <button
-                        type="button"
-                        x-on:click="markAllConfirmOpen = true"
-                        class="notif-page__mark-all"
-                    >
-                        Mark all as read
-                    </button>
+                    <div class="notif-page__header-actions">
+                        <button
+                            type="button"
+                            x-on:click="markAllConfirmOpen = true"
+                            class="notif-page__mark-all"
+                        >
+                            Mark all as read
+                        </button>
+                    </div>
                 @endif
-            </div>
+            </header>
 
             <div class="notif-filter-tabs">
                 <button

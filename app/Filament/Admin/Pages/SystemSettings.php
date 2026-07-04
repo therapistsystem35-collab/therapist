@@ -31,7 +31,7 @@ class SystemSettings extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static string|UnitEnum|null $navigationGroup = 'CONFIGURATION';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     protected string $view = 'filament.admin.pages.settings';
 
@@ -39,7 +39,7 @@ class SystemSettings extends Page
 
     protected static ?string $title = 'Settings';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 32;
 
     public function getHeading(): string|Htmlable|null
     {

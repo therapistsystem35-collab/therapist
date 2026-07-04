@@ -5,6 +5,13 @@
     >
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
 <div class="analytics-page">
+        <header class="analytics-page__header">
+            <div>
+                <h1 class="analytics-page__title">Analytics</h1>
+                <p class="analytics-page__subtitle">Track sessions, caseload trends, and clinical insights for your practice.</p>
+            </div>
+        </header>
+
         {{-- Toolbar --}}
         <div class="analytics-card analytics-toolbar">
             <div class="analytics-period-pills">

@@ -35,13 +35,20 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => '#3E6AB3',
                 'success' => '#4CAF93',
             ])
-            ->collapsibleNavigationGroups(false)
+            ->collapsibleNavigationGroups(true)
             ->navigationGroups([
-                NavigationGroup::make('MAIN')->collapsible(false),
-                NavigationGroup::make('MANAGEMENT')->collapsible(false),
-                NavigationGroup::make('BUSINESS')->collapsible(false),
-                NavigationGroup::make('SYSTEM')->collapsible(false),
-                NavigationGroup::make('CONFIGURATION')->collapsible(false),
+                NavigationGroup::make('People')
+                    ->label('People')
+                    ->collapsible(),
+                NavigationGroup::make('Library')
+                    ->label('Library')
+                    ->collapsible(),
+                NavigationGroup::make('Business')
+                    ->label('Business')
+                    ->collapsible(),
+                NavigationGroup::make('System')
+                    ->label('System')
+                    ->collapsible(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
@@ -50,7 +57,7 @@ class AdminPanelProvider extends PanelProvider
                     ->url('http://localhost:4005')
                     ->openUrlInNewTab()
                     ->icon('heroicon-o-document-text')
-                    ->group('SYSTEM')
+                    ->group('System')
                     ->sort(30),
             ])
             ->middleware([

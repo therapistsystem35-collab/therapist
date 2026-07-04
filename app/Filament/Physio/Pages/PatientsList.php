@@ -21,6 +21,7 @@ use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Cache;
@@ -1046,9 +1047,14 @@ class PatientsList extends Page
         return 'Patients';
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable|null
     {
-        return 'Search, filter, and access patient records quickly.';
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 
 }

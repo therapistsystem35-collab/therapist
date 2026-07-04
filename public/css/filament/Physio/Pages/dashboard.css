@@ -1,34 +1,14 @@
 /* Physio home dashboard — scoped to dashboard page */
-.fi-page:has(.physio-dashboard) .fi-page-header-main-ctn > header.fi-header {
-    display: none !important;
-}
-
 .physio-dashboard {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
     width: 100%;
-    max-width: 80rem;
-    margin-inline: auto;
     box-sizing: border-box;
 }
 
 .physio-dashboard__header {
     margin-bottom: 0;
-}
-
-.physio-dashboard__title {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--physio-text, #0f172a);
-}
-
-.physio-dashboard__subtitle {
-    margin: 0.35rem 0 0;
-    font-size: 0.9rem;
-    color: var(--physio-muted, #6b7280);
 }
 
 .physio-dashboard__section-label {

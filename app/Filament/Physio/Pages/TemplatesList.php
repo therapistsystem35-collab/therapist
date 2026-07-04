@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Physio\Pages;
 
 use BackedEnum;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 
 class TemplatesList extends Page
 {
@@ -22,9 +25,14 @@ class TemplatesList extends Page
         return 'Templates';
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable|null
     {
-        return 'Build reusable patient intake and assessment forms.';
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 }
 

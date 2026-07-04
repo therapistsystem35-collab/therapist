@@ -102,6 +102,15 @@ abstract class BaseNotificationsPage extends Page
         return 'Notifications';
     }
 
+    public function getPanelSubtitleProperty(): string
+    {
+        return match (filament()->getId()) {
+            'physio' => 'Alerts, updates, and activity for your practice.',
+            'admin' => 'Platform alerts and system activity across TheraLink.',
+            default => 'Your notifications and activity updates.',
+        };
+    }
+
     public function setTab(string $tab): void
     {
         $this->activeTab = $tab;

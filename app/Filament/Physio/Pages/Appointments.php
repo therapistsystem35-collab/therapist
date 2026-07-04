@@ -27,6 +27,7 @@ use BackedEnum;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -42,6 +43,16 @@ class Appointments extends Page
     protected static ?string $title = 'Appointments';
 
     protected static ?int $navigationSort = 2;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
 
     // ─── Repository — injected for read queries only ──────────────────────────
     // Writes always go through Action classes resolved via app() at call time.

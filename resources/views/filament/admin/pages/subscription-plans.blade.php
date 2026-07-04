@@ -162,6 +162,13 @@
         x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
+            <header class="subscription-plans-page__header">
+                <div>
+                    <h1 class="subscription-plans-page__title">Subscription Plans</h1>
+                    <p class="subscription-plans-page__subtitle">Configure plans, limits, and pricing tiers for subscribers.</p>
+                </div>
+            </header>
+
             <section class="subscription-plans-page__toolbar" aria-label="Plans toolbar">
                 <div class="subscription-plans-page__toolbar-left">
                     <button

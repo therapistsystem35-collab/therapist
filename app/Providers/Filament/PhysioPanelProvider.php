@@ -39,10 +39,14 @@ class PhysioPanelProvider extends PanelProvider
                 'success' => '#4CAF93',
             ])
             ->darkMode(false)
-            ->collapsibleNavigationGroups(false)
+            ->collapsibleNavigationGroups(true)
             ->navigationGroups([
-                NavigationGroup::make('Finance')->collapsible(false),
-                NavigationGroup::make('System')->collapsible(false),
+                NavigationGroup::make('Finance')
+                    ->label('Finance')
+                    ->collapsed(),
+                NavigationGroup::make('System')
+                    ->label('System')
+                    ->collapsed(),
             ])
             ->userMenuItems([
                 'account' => fn (Action $action): Action => $action

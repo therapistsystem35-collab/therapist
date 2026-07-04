@@ -21,6 +21,7 @@ use App\Domains\Therapists\Support\TherapistValidationRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,13 +36,23 @@ class Therapists extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
 
-    protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
+    protected static string|UnitEnum|null $navigationGroup = 'People';
 
     protected string $view = 'filament.admin.TherapistPage.therapists';
 
     protected static ?string $title = 'Therapists';
 
     protected static ?int $navigationSort = 10;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
 
     public string $search = '';
 

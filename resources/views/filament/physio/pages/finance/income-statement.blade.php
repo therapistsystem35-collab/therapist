@@ -283,6 +283,13 @@
         x-on:finance-category-delete-blocked.window="onFinanceCategoryDeleteBlocked($event.detail)"
         x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || manageCategoriesOpen) ? 'hidden' : ''"
     >
+        <header class="is-page__header">
+            <div>
+                <h1 class="is-page__title">Income Statement</h1>
+                <p class="is-page__subtitle">Track income, expenses, and profitability over time.</p>
+            </div>
+        </header>
+
         <div class="is-toolbar">
             <div class="is-toolbar-main">
             <div class="is-period-pills">

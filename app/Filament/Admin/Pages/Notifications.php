@@ -12,9 +12,9 @@ class Notifications extends BaseNotificationsPage
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';
 
-    protected static ?int $navigationSort = 90;
+    protected static ?int $navigationSort = 33;
 
-    protected static string|UnitEnum|null $navigationGroup = 'SYSTEM';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     public static function getSlug(?\Filament\Panel $panel = null): string
     {

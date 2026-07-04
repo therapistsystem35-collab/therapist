@@ -1,7 +1,14 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Physio/Pages/billing.css') }}" rel="stylesheet">
 
-    <div class="physio-billing">
+    <div class="billing-page physio-billing">
+        <header class="billing-page__header">
+            <div>
+                <h1 class="billing-page__title">Billing &amp; Usage</h1>
+                <p class="billing-page__subtitle">Your account usage and subscription payment history.</p>
+            </div>
+        </header>
+
         <section class="physio-billing__section-card" aria-labelledby="physio-billing-usage-heading">
             <div class="physio-billing__section-head">
                 <h2 id="physio-billing-usage-heading" class="physio-billing__section-title">Account usage</h2>

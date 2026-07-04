@@ -11,6 +11,7 @@ use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use BackedEnum;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -45,9 +46,14 @@ class Billing extends Page
         return 'Billing & Usage';
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable|null
     {
-        return 'Your account usage and subscription payment history.';
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
     }
 
     /**

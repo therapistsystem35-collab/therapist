@@ -22,7 +22,7 @@ class StoragePage extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-circle-stack';
 
-    protected static string|UnitEnum|null $navigationGroup = 'SYSTEM';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     protected static ?string $navigationLabel = 'Storage';
 
@@ -57,7 +57,12 @@ class StoragePage extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Monitor file storage usage across all therapists.';
+        return null;
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
     }
 
     public function updatedSearch(): void

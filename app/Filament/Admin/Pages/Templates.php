@@ -18,6 +18,7 @@ use App\Domains\Users\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -79,7 +80,7 @@ class Templates extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
-    protected static string|UnitEnum|null $navigationGroup = 'MANAGEMENT';
+    protected static string|UnitEnum|null $navigationGroup = 'Library';
 
     protected static ?string $navigationLabel = 'Templates';
 
@@ -90,6 +91,16 @@ class Templates extends Page
     protected static ?string $title = 'Templates';
 
     protected static ?int $navigationSort = 12;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
 
     protected CreateAdminTemplateAction $createAction;
 

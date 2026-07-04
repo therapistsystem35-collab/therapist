@@ -53,6 +53,13 @@
         x-on:close-delete-therapist-modal.window="closeDeleteModal()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
     >
+            <header class="therapists-page__header">
+                <div>
+                    <h1 class="therapists-page__title">Therapists</h1>
+                    <p class="therapists-page__subtitle">Manage therapist accounts, subscriptions, and platform access.</p>
+                </div>
+            </header>
+
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
                 <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
