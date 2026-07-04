@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -34,9 +35,89 @@ it('renders subscription history for the authenticated therapist', function (): 
         ->assertSuccessful()
         ->assertSee('History Professional')
         ->assertSee('$120')
-        ->assertSee('Recorded')
+        ->assertSee('Active')
         ->assertSee('Newest first')
-        ->assertSee('All dates');
+        ->assertSee('All dates')
+        ->assertSee('All records');
+});
+
+it('includes validity days rows in subscription history', function (): void {
+    $user = physioHistoryTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Mixed History Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+        'total_price' => 50.00,
+    ]);
+
+    AddValidityDay::factory()->create([
+        'therapist_id' => $user->id,
+        'therapist_profile_id' => (int) $user->therapistProfile?->id,
+        'days' => 7,
+        'notes' => 'Cancellation grace period — 7 days to renew or subscribe',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionHistoryTable::class)
+        ->assertSuccessful()
+        ->assertSee('Mixed History Plan')
+        ->assertSee('Validity days')
+        ->assertSee('Granted')
+        ->assertSee('7 days')
+        ->assertSeeHtml('physio-subscription-history__note-btn')
+        ->assertSee('Validity days note');
+});
+
+it('filters subscription history to subscriptions only', function (): void {
+    $user = physioHistoryTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Only Subscriptions Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    AddValidityDay::factory()->create([
+        'therapist_id' => $user->id,
+        'therapist_profile_id' => (int) $user->therapistProfile?->id,
+        'days' => 3,
+        'notes' => 'Manual extension',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionHistoryTable::class)
+        ->set('subscriptionRecordTypeFilter', 'subscriptions')
+        ->assertSee('Only Subscriptions Plan')
+        ->assertDontSee('Granted');
+});
+
+it('filters subscription history to validity days only', function (): void {
+    $user = physioHistoryTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Hidden Subscription Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    AddValidityDay::factory()->create([
+        'therapist_id' => $user->id,
+        'therapist_profile_id' => (int) $user->therapistProfile?->id,
+        'days' => 5,
+        'notes' => 'Extra validity',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionHistoryTable::class)
+        ->set('subscriptionRecordTypeFilter', 'validity_days')
+        ->assertSee('Validity days')
+        ->assertSee('5 days')
+        ->assertDontSee('Hidden Subscription Plan');
 });
 
 it('does not show another therapist subscriptions', function (): void {
@@ -137,5 +218,5 @@ it('shows empty state when filters match no rows', function (): void {
 
     Livewire::test(SubscriptionHistoryTable::class)
         ->set('subscriptionDateFilter', now()->subDays(10)->format('Y-m-d'))
-        ->assertSee('No subscriptions match the selected filters.');
+        ->assertSee('No records match the selected filters.');
 });

@@ -24,6 +24,34 @@ final class ValidityDayRowFormatter
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public static function formatHistoryRow(AddValidityDay $record): array
+    {
+        $notes = self::truncate($record->notes, self::NOTES_LIMIT);
+        $notesFull = $record->notes !== null ? trim($record->notes) : '';
+
+        return [
+            'id' => (int) $record->id,
+            'record_type' => 'validity_days',
+            'sort_at' => $record->created_at?->getTimestamp() ?? 0,
+            'plan_name' => [
+                'text' => 'Validity days',
+                'title' => $notes['title'] !== '' ? $notes['title'] : ($notes['text'] !== '—' ? $notes['text'] : ''),
+            ],
+            'duration' => self::formatDays((int) $record->days),
+            'total_price' => '—',
+            'discount' => ['text' => '—', 'title' => ''],
+            'status_label' => 'Granted',
+            'status_variant' => 'info',
+            'notes' => $notes,
+            'notes_full' => $notesFull,
+            'has_notes' => $notesFull !== '',
+            'created_at' => self::formatCreatedAt($record),
+        ];
+    }
+
     public static function formatDays(int $days): string
     {
         return $days === 1 ? '1 day' : $days.' days';

@@ -6,6 +6,8 @@ namespace App\Console\Commands;
 
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
@@ -20,6 +22,12 @@ class CheckSubscriptionExpiryCommand extends Command
     protected $signature = 'theralink:check-subscription-expiry';
 
     protected $description = 'Sends in-app notifications for subscription expiry at 7d, 1d, and past-due.';
+
+    public function __construct(
+        private readonly ISubscriptionRepository $subscriptionRepository,
+    ) {
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -65,6 +73,14 @@ class CheckSubscriptionExpiryCommand extends Command
                     ->where('therapist_id', (int) $user->id)
                     ->latest('id')
                     ->value('plan_id');
+
+                $latestPlanSubscription = $this->subscriptionRepository
+                    ->findLatestPlanSubscriptionForTherapist((int) $user->id);
+
+                if ($latestPlanSubscription !== null
+                    && $latestPlanSubscription->status !== SubscriptionStatus::Expired) {
+                    $this->subscriptionRepository->markExpired($latestPlanSubscription);
+                }
 
                 Log::warning('Subscription: plan expired', [
                     'therapist_user_id' => (int) $user->id,

@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
+use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
+use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
+use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use BackedEnum;
 use DomainException;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class Subscription extends Page
 {
@@ -127,6 +132,73 @@ class Subscription extends Page
 
         $this->dispatch('therapist-subscriptions-changed');
         $this->dispatch('close-cancel-subscription-modal');
+    }
+
+    public function confirmSubscribe(int $planId, int $durationMonths, SubscribeTherapistToPlanAction $action): void
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            abort(403);
+        }
+
+        $this->authorize('subscribe', SubscriptionModel::class);
+
+        $profile = $user->therapistProfile;
+
+        if ($profile === null) {
+            Notification::make()
+                ->title('Unable to subscribe')
+                ->body('Therapist profile not found.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $allowedPeriods = SubscriptionPlanPricing::billingPeriodMonths();
+
+        Validator::validate(
+            [
+                'planId' => $planId,
+                'durationMonths' => $durationMonths,
+            ],
+            [
+                'planId' => ['required', 'integer', 'exists:subscription_plans,id'],
+                'durationMonths' => ['required', 'integer', 'in:'.implode(',', $allowedPeriods)],
+            ],
+            [],
+            [
+                'planId' => 'plan',
+                'durationMonths' => 'billing period',
+            ],
+        );
+
+        try {
+            $subscription = $action->execute(new SubscribeTherapistPlanData(
+                therapistProfileId: (int) $profile->id,
+                therapistUserId: (int) $user->id,
+                planId: $planId,
+                durationMonths: $durationMonths,
+            ));
+        } catch (DomainException $exception) {
+            Notification::make()
+                ->title('Unable to complete subscription')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Subscription active')
+            ->body('Your '.$subscription->plan?->name.' plan is now active.')
+            ->success()
+            ->send();
+
+        $this->dispatch('therapist-subscriptions-changed');
+        $this->dispatch('close-subscribe-modal');
     }
 
     public function resetSubscribeModal(): void

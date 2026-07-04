@@ -156,10 +156,9 @@ it('reports cancelled grace period when latest plan subscription is cancelled bu
 
     $plan = SubscriptionPlan::factory()->create(['name' => 'Grace Plan']);
 
-    Subscription::factory()->create([
+    Subscription::factory()->cancelled()->create([
         'therapist_id' => $user->id,
         'plan_id' => $plan->id,
-        'cancelled_at' => now()->subDay(),
     ]);
 
     $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);

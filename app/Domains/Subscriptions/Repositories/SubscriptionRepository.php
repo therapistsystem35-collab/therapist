@@ -4,14 +4,32 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Repositories;
 
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class SubscriptionRepository implements ISubscriptionRepository
 {
     public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator
+    {
+        return $this->queryForTherapist($therapistUserId, $filters)
+            ->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    public function listForTherapist(int $therapistUserId, array $filters): Collection
+    {
+        return $this->queryForTherapist($therapistUserId, $filters)->get();
+    }
+
+    /**
+     * @param  array{search?: string|null, status?: string|null, order?: string|null, date?: string|null}  $filters
+     * @return Builder<Subscription>
+     */
+    private function queryForTherapist(int $therapistUserId, array $filters): Builder
     {
         $query = Subscription::query()
             ->with(['plan:id,name'])
@@ -33,10 +51,12 @@ class SubscriptionRepository implements ISubscriptionRepository
 
         $status = (string) ($filters['status'] ?? 'all');
 
-        if ($status === 'active') {
-            $query->whereNull('cancelled_at');
-        } elseif ($status === 'cancelled') {
-            $query->whereNotNull('cancelled_at');
+        if ($status === SubscriptionStatus::Active->value) {
+            $query->where('status', SubscriptionStatus::Active);
+        } elseif ($status === SubscriptionStatus::Cancelled->value) {
+            $query->where('status', SubscriptionStatus::Cancelled);
+        } elseif ($status === SubscriptionStatus::Expired->value) {
+            $query->where('status', SubscriptionStatus::Expired);
         }
 
         $search = trim((string) ($filters['search'] ?? ''));
@@ -50,11 +70,15 @@ class SubscriptionRepository implements ISubscriptionRepository
             });
         }
 
-        return $query->paginate($perPage, ['*'], 'page', $page);
+        return $query;
     }
 
     public function create(array $data): Subscription
     {
+        if (! array_key_exists('status', $data)) {
+            $data['status'] = SubscriptionStatus::Active;
+        }
+
         return Subscription::query()->create($data);
     }
 
@@ -108,7 +132,7 @@ class SubscriptionRepository implements ISubscriptionRepository
             ->with(['plan:id,name,max_patients,max_storage_mb'])
             ->where('therapist_id', $therapistUserId)
             ->whereNotNull('plan_id')
-            ->whereNull('cancelled_at')
+            ->where('status', SubscriptionStatus::Active)
             ->orderByDesc('id')
             ->first();
     }
@@ -117,8 +141,35 @@ class SubscriptionRepository implements ISubscriptionRepository
     {
         $subscription->update([
             'cancelled_at' => $cancelledAt,
+            'status' => SubscriptionStatus::Cancelled,
         ]);
 
         return $subscription->refresh();
+    }
+
+    public function markExpired(Subscription $subscription): Subscription
+    {
+        if ($subscription->status === SubscriptionStatus::Expired) {
+            return $subscription;
+        }
+
+        $subscription->update([
+            'status' => SubscriptionStatus::Expired,
+        ]);
+
+        return $subscription->refresh();
+    }
+
+    public function cancelActiveRowsForTherapist(int $therapistUserId): int
+    {
+        $cancelledAt = now();
+
+        return Subscription::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', SubscriptionStatus::Active)
+            ->update([
+                'status' => SubscriptionStatus::Cancelled,
+                'cancelled_at' => $cancelledAt,
+            ]);
     }
 }

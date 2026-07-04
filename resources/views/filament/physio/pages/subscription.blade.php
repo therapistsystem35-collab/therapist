@@ -72,6 +72,7 @@
         }"
         x-effect="document.body.style.overflow = (subscribeModalOpen || cancelModalOpen) ? 'hidden' : ''"
         x-on:close-cancel-subscription-modal.window="closeCancelModal()"
+        x-on:close-subscribe-modal.window="closeSubscribeModal()"
     >
         <div class="plans-view-mode__shell">
             @include('filament.physio.pages.partials.current-subscription-banner', [

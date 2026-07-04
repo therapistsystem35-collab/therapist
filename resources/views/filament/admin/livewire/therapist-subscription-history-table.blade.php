@@ -14,7 +14,7 @@
             <span class="plan-details-page__filter-label">Status</span>
             <select class="plan-details-page__filter-input" wire:model.live="subscriptionStatusFilter">
                 <option value="all">All</option>
-                <option value="active">Recorded</option>
+                <option value="active">Active</option>
                 <option value="cancelled">Cancelled</option>
             </select>
         </label>

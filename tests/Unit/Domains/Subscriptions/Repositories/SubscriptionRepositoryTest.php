@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
@@ -103,10 +104,9 @@ it('finds the latest cancellable plan subscription and ignores cancelled and man
     $user = User::factory()->therapist()->create();
     $plan = SubscriptionPlan::factory()->create(['name' => 'Cancellable Plan']);
 
-    Subscription::factory()->create([
+    Subscription::factory()->cancelled()->create([
         'therapist_id' => $user->id,
         'plan_id' => $plan->id,
-        'cancelled_at' => now()->subDay(),
     ]);
 
     $activePlanSubscription = Subscription::factory()->create([
@@ -143,5 +143,73 @@ it('marks a subscription as cancelled', function (): void {
 
     $subscription->refresh();
 
-    expect($subscription->cancelled_at?->toDateTimeString())->toBe($cancelledAt->toDateTimeString());
+    expect($subscription->cancelled_at?->toDateTimeString())->toBe($cancelledAt->toDateTimeString())
+        ->and($subscription->status)->toBe(SubscriptionStatus::Cancelled);
+});
+
+it('marks a subscription as expired idempotently', function (): void {
+    $user = User::factory()->therapist()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Expire Plan']);
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    app(SubscriptionRepository::class)->markExpired($subscription);
+
+    $subscription->refresh();
+
+    expect($subscription->status)->toBe(SubscriptionStatus::Expired);
+
+    app(SubscriptionRepository::class)->markExpired($subscription);
+
+    expect($subscription->refresh()->status)->toBe(SubscriptionStatus::Expired);
+});
+
+it('cancels all active rows for a therapist', function (): void {
+    $user = User::factory()->therapist()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Bulk Cancel Plan']);
+
+    $first = Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $second = Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $alreadyCancelled = Subscription::factory()->cancelled()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $updated = app(SubscriptionRepository::class)->cancelActiveRowsForTherapist((int) $user->id);
+
+    expect($updated)->toBe(2)
+        ->and($first->refresh()->status)->toBe(SubscriptionStatus::Cancelled)
+        ->and($first->cancelled_at)->not->toBeNull()
+        ->and($second->refresh()->status)->toBe(SubscriptionStatus::Cancelled)
+        ->and($alreadyCancelled->refresh()->status)->toBe(SubscriptionStatus::Cancelled);
+});
+
+it('filters therapist subscriptions by status column', function (): void {
+    $user = User::factory()->therapist()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Status Filter Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    Subscription::factory()->cancelled()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $repository = app(SubscriptionRepository::class);
+
+    expect($repository->paginateForTherapist((int) $user->id, ['status' => 'active'], 10)->total())->toBe(1)
+        ->and($repository->paginateForTherapist((int) $user->id, ['status' => 'cancelled'], 10)->total())->toBe(1);
 });

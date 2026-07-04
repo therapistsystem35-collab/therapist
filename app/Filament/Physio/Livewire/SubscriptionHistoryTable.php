@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Livewire;
 
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
+use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionHistoryService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionHistoryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -21,13 +20,15 @@ final class SubscriptionHistoryTable extends Component
 
     public string $subscriptionDateFilter = 'all';
 
+    public string $subscriptionRecordTypeFilter = TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
+
     public int $subscriptionPerPage = 10;
 
-    private ISubscriptionRepository $subscriptionRepository;
+    private ITherapistSubscriptionHistoryService $historyService;
 
-    public function boot(ISubscriptionRepository $subscriptionRepository): void
+    public function boot(ITherapistSubscriptionHistoryService $historyService): void
     {
-        $this->subscriptionRepository = $subscriptionRepository;
+        $this->historyService = $historyService;
     }
 
     public function updatedSubscriptionOrderFilter(): void
@@ -36,6 +37,11 @@ final class SubscriptionHistoryTable extends Component
     }
 
     public function updatedSubscriptionDateFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSubscriptionRecordTypeFilter(): void
     {
         $this->resetPage();
     }
@@ -59,7 +65,7 @@ final class SubscriptionHistoryTable extends Component
             return view('filament.physio.livewire.subscription-history-table', [
                 'subscriptionsPaginator' => null,
                 'subscriptionRows' => [],
-                'subscriptionTotalForTherapist' => 0,
+                'historyTotalForTherapist' => 0,
                 'availableDates' => [],
             ]);
         }
@@ -69,27 +75,30 @@ final class SubscriptionHistoryTable extends Component
             : 10;
 
         $order = $this->subscriptionOrderFilter === 'oldest' ? 'oldest' : 'newest';
+        $recordType = in_array($this->subscriptionRecordTypeFilter, [
+            TherapistSubscriptionHistoryService::RECORD_TYPE_ALL,
+            TherapistSubscriptionHistoryService::RECORD_TYPE_SUBSCRIPTIONS,
+            TherapistSubscriptionHistoryService::RECORD_TYPE_VALIDITY_DAYS,
+        ], true)
+            ? $this->subscriptionRecordTypeFilter
+            : TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
 
-        $paginator = $this->subscriptionRepository->paginateForTherapist(
+        $paginator = $this->historyService->paginateForTherapist(
             (int) $therapistUserId,
             [
                 'order' => $order,
                 'date' => $this->subscriptionDateFilter,
+                'record_type' => $recordType,
             ],
             $perPage,
             $this->getPage(),
         );
 
-        $subscriptionRows = $paginator->getCollection()
-            ->map(static fn (Subscription $subscription): array => SubscriptionTableRowFormatter::formatRow($subscription))
-            ->values()
-            ->all();
-
         return view('filament.physio.livewire.subscription-history-table', [
             'subscriptionsPaginator' => $paginator,
-            'subscriptionRows' => $subscriptionRows,
-            'subscriptionTotalForTherapist' => $this->subscriptionRepository->countForTherapist((int) $therapistUserId),
-            'availableDates' => $this->subscriptionRepository->listCreatedDatesForTherapist((int) $therapistUserId),
+            'subscriptionRows' => $paginator->items(),
+            'historyTotalForTherapist' => $this->historyService->countForTherapist((int) $therapistUserId),
+            'availableDates' => $this->historyService->listCreatedDatesForTherapist((int) $therapistUserId),
         ]);
     }
 }

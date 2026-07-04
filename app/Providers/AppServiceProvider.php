@@ -98,8 +98,33 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionHistoryService::class,
+            \App\Domains\Subscriptions\Services\TherapistSubscriptionHistoryService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\ITherapistBillingService::class,
+            \App\Domains\Subscriptions\Services\TherapistBillingService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionCancellationService::class,
             \App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository::class,
+            \App\Domains\Subscriptions\Repositories\PaymentRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
+            \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\ITherapistSelfSubscriptionService::class,
+            \App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService::class,
         );
 
         $this->app->bind(
@@ -156,6 +181,11 @@ class AppServiceProvider extends ServiceProvider
         \Livewire\Livewire::component(
             'app.filament.physio.livewire.subscription-history-table',
             \App\Filament\Physio\Livewire\SubscriptionHistoryTable::class,
+        );
+
+        \Livewire\Livewire::component(
+            'app.filament.physio.livewire.therapist-payments-table',
+            \App\Filament\Physio\Livewire\TherapistPaymentsTable::class,
         );
 
         \Livewire\Livewire::component(

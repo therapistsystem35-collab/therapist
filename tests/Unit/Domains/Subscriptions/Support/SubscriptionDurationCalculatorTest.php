@@ -30,3 +30,16 @@ it('extends from now when the current end date is in the past', function (): voi
 
     Carbon::setTestNow();
 });
+
+it('resolves extension base from a future end date or now when lapsed', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $future = now()->addDays(12);
+
+    expect(SubscriptionDurationCalculator::extensionBase($future)->toDateTimeString())
+        ->toBe($future->toDateTimeString())
+        ->and(SubscriptionDurationCalculator::extensionBase(now()->subDay())->toDateTimeString())
+        ->toBe(now()->toDateTimeString());
+
+    Carbon::setTestNow();
+});

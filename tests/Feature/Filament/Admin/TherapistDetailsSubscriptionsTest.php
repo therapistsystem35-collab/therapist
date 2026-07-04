@@ -30,7 +30,7 @@ it('renders subscription history section on therapist details page', function ()
         ->assertSee('Extend subscription')
         ->assertSee('Professional Plan')
         ->assertSee('$149.99')
-        ->assertSee('Recorded');
+        ->assertSee('Active');
 });
 
 it('filters therapist subscriptions by status', function (): void {
@@ -38,10 +38,9 @@ it('filters therapist subscriptions by status', function (): void {
     $profile = TherapistProfile::factory()->create();
     $plan = SubscriptionPlan::factory()->create(['name' => 'History Cancelled Plan']);
 
-    Subscription::factory()->create([
+    Subscription::factory()->cancelled()->create([
         'therapist_id' => $profile->user_id,
         'plan_id' => $plan->id,
-        'cancelled_at' => now(),
     ]);
 
     $this->actingAs($admin);
@@ -95,5 +94,5 @@ it('refreshes subscription history when therapist-subscriptions-changed is dispa
     $table
         ->dispatch('therapist-subscriptions-changed')
         ->assertSee('Fresh Plan')
-        ->assertSee('Recorded');
+        ->assertSee('Active');
 });

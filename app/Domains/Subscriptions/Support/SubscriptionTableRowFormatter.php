@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use Illuminate\Support\Str;
 
@@ -15,10 +16,15 @@ final class SubscriptionTableRowFormatter
 
     private const NOTES_LIMIT = 42;
 
+    public static function formatRow(Subscription $subscription): array
+    {
+        return self::formatHistoryRow($subscription);
+    }
+
     /**
      * @return array<string, mixed>
      */
-    public static function formatRow(Subscription $subscription): array
+    public static function formatHistoryRow(Subscription $subscription): array
     {
         $planName = self::resolvePlanName($subscription);
 
@@ -29,6 +35,8 @@ final class SubscriptionTableRowFormatter
 
         return [
             'id' => (int) $subscription->id,
+            'record_type' => 'subscription',
+            'sort_at' => $subscription->created_at?->getTimestamp() ?? 0,
             'plan_name' => self::truncate($planName, self::PLAN_NAME_LIMIT),
             'duration' => self::formatDuration($subscription->duration),
             'total_price' => self::formatMoney($subscription->total_price),
@@ -37,6 +45,8 @@ final class SubscriptionTableRowFormatter
             'notes' => self::truncate($notes, self::NOTES_LIMIT),
             'status_label' => $status['label'],
             'status_variant' => $status['variant'],
+            'notes_full' => '',
+            'has_notes' => false,
             'created_at' => self::formatCreatedAt($subscription),
         ];
     }
@@ -55,11 +65,11 @@ final class SubscriptionTableRowFormatter
      */
     public static function resolveStatus(Subscription $subscription): array
     {
-        if ($subscription->cancelled_at !== null) {
-            return ['label' => 'Cancelled', 'variant' => 'danger'];
-        }
-
-        return ['label' => 'Recorded', 'variant' => 'success'];
+        return match ($subscription->status) {
+            SubscriptionStatus::Cancelled => ['label' => 'Cancelled', 'variant' => 'danger'],
+            SubscriptionStatus::Expired => ['label' => 'Expired', 'variant' => 'gray'],
+            SubscriptionStatus::Active => ['label' => 'Active', 'variant' => 'success'],
+        };
     }
 
     /**

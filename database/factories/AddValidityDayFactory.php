@@ -21,10 +21,15 @@ class AddValidityDayFactory extends Factory
      */
     public function definition(): array
     {
+        $days = fake()->numberBetween(1, 90);
+        $fromDate = now();
+
         return [
             'therapist_id' => User::factory()->therapist(),
             'therapist_profile_id' => TherapistProfile::factory(),
-            'days' => fake()->numberBetween(1, 90),
+            'days' => $days,
+            'from_date' => $fromDate,
+            'to_date' => $fromDate->copy()->addDays($days),
             'notes' => fake()->optional()->sentence(),
         ];
     }

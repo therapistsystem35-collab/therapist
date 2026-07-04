@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\Models\AddValidityDay;
+use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
@@ -46,7 +47,7 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
         ->assertHasNoErrors()
         ->assertDispatched('therapist-subscriptions-changed')
         ->assertSee('Starter Plan')
-        ->assertSee('Recorded');
+        ->assertSee('Active');
 
     $profile->refresh();
 
@@ -58,6 +59,12 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
         ->and($profile->max_patients)->toBe(75)
         ->and($profile->max_storage)->toBe(2048)
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
+
+    $payment = Payment::query()->where('subscription_id', $subscription?->id)->first();
+
+    expect($payment)->not->toBeNull()
+        ->and($payment?->invoice_number)->toStartWith('INV-')
+        ->and($payment?->provider_response)->toBeArray();
 });
 
 it('rejects plan assignment when therapist has more patients than the plan allows', function (): void {
@@ -154,10 +161,8 @@ it('assigns manual days without a plan', function (): void {
         'subscription_ends_at' => now()->addDays(5),
     ]);
 
-    $expectedEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-        $profile->subscription_ends_at,
-        15,
-    );
+    $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
+    $expectedEndsAt = $fromDate->copy()->addDays(15);
 
     $this->actingAs($admin);
 
@@ -181,7 +186,9 @@ it('assigns manual days without a plan', function (): void {
         ->and($validityDay)->not->toBeNull()
         ->and($validityDay->days)->toBe(15)
         ->and((int) $validityDay->therapist_profile_id)->toBe((int) $profile->id)
-        ->and($validityDay->notes)->toBe('Courtesy extension');
+        ->and($validityDay->notes)->toBe('Courtesy extension')
+        ->and($validityDay->from_date?->toDateTimeString())->toBe($fromDate->toDateTimeString())
+        ->and($validityDay->to_date?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString());
 });
 
 it('assigns manual days when values are passed explicitly from the form', function (): void {
@@ -190,10 +197,8 @@ it('assigns manual days when values are passed explicitly from the form', functi
         'subscription_ends_at' => now()->addDays(5),
     ]);
 
-    $expectedEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-        $profile->subscription_ends_at,
-        20,
-    );
+    $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
+    $expectedEndsAt = $fromDate->copy()->addDays(20);
 
     $this->actingAs($admin);
 
@@ -210,6 +215,8 @@ it('assigns manual days when values are passed explicitly from the form', functi
     expect($validityDay)->not->toBeNull()
         ->and($validityDay->days)->toBe(20)
         ->and($validityDay->notes)->toBe('Pushed from form')
+        ->and($validityDay->from_date?->toDateTimeString())->toBe($fromDate->toDateTimeString())
+        ->and($validityDay->to_date?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString());
 });
 

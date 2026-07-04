@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Models;
 
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Users\Models\User;
 use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,7 @@ class Subscription extends Model
         'discount_json',
         'discount_id',
         'total_price',
+        'status',
         'cancelled_at',
         'notes',
     ];
@@ -40,6 +42,7 @@ class Subscription extends Model
             'discount_id' => 'integer',
             'duration' => 'integer',
             'total_price' => 'decimal:2',
+            'status' => SubscriptionStatus::class,
             'cancelled_at' => 'datetime',
         ];
     }

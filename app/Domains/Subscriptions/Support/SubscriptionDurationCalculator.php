@@ -15,7 +15,7 @@ final class SubscriptionDurationCalculator
         return $months * self::DAYS_PER_MONTH;
     }
 
-    public static function extendFromCurrent(?Carbon $currentEndsAt, int $daysToAdd): Carbon
+    public static function extensionBase(?Carbon $currentEndsAt): Carbon
     {
         $base = $currentEndsAt ?? now();
 
@@ -23,7 +23,12 @@ final class SubscriptionDurationCalculator
             $base = now();
         }
 
-        return $base->copy()->addDays($daysToAdd);
+        return $base->copy();
+    }
+
+    public static function extendFromCurrent(?Carbon $currentEndsAt, int $daysToAdd): Carbon
+    {
+        return self::extensionBase($currentEndsAt)->addDays($daysToAdd);
     }
 
     /**

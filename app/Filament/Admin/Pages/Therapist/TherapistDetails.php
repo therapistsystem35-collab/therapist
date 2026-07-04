@@ -16,6 +16,7 @@ use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
@@ -1082,6 +1083,10 @@ class TherapistDetails extends Page
             $this->therapistHasKnownPassword = $user->hasKnownPassword();
 
             $subscription = $user->subscriptions()->latest('id')->first();
+            $latestPlanSubscription = $user->subscriptions()
+                ->whereNotNull('plan_id')
+                ->latest('id')
+                ->first();
 
             $this->therapistName = $user->fullName();
             $this->therapistEmail = $user->email;
@@ -1098,9 +1103,19 @@ class TherapistDetails extends Page
 
             $subscriptionExpired = $profile->subscription_ends_at !== null
                 && $profile->subscription_ends_at->isPast();
-            $this->subscriptionStatus = $profile->subscription_ends_at === null && $subscription === null
-                ? 'None'
-                : ($subscriptionExpired ? 'Expired' : 'Active');
+
+            if ($profile->subscription_ends_at === null && $latestPlanSubscription === null) {
+                $this->subscriptionStatus = 'None';
+            } elseif ($latestPlanSubscription !== null) {
+                $this->subscriptionStatus = match ($latestPlanSubscription->status) {
+                    SubscriptionStatus::Cancelled => 'Cancelled',
+                    SubscriptionStatus::Expired => 'Expired',
+                    SubscriptionStatus::Active => $subscriptionExpired ? 'Expired' : 'Active',
+                };
+            } else {
+                $this->subscriptionStatus = $subscriptionExpired ? 'Expired' : 'Active';
+            }
+
             $this->paymentStatus = $this->subscriptionStatus;
 
             $this->totalPatients = Patient::query()

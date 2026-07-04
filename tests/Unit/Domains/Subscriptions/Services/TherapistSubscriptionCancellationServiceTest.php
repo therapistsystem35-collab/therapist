@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
@@ -34,9 +36,20 @@ it('cancels the latest plan subscription and resets subscription ends at to seve
     $subscription->refresh();
     $profile->refresh();
 
+    $validityDay = AddValidityDay::query()->where('therapist_id', $user->id)->first();
+    $subscriptionCount = Subscription::query()->where('therapist_id', $user->id)->count();
+
     expect($subscription->cancelled_at)->not->toBeNull()
+        ->and($subscription->status)->toBe(SubscriptionStatus::Cancelled)
         ->and($newEndsAt->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString())
-        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString());
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString())
+        ->and($validityDay)->not->toBeNull()
+        ->and($validityDay?->days)->toBe(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
+        ->and((int) $validityDay?->therapist_profile_id)->toBe((int) $profile->id)
+        ->and($validityDay?->notes)->toContain('Cancellation grace period')
+        ->and($validityDay?->from_date?->toDateTimeString())->toBe(now()->toDateTimeString())
+        ->and($validityDay?->to_date?->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString())
+        ->and($subscriptionCount)->toBe(1);
 
     Carbon::setTestNow();
 });
@@ -60,10 +73,9 @@ it('throws when the latest plan subscription is already cancelled', function ():
 
     $plan = SubscriptionPlan::factory()->create(['name' => 'Already Cancelled Plan']);
 
-    Subscription::factory()->create([
+    Subscription::factory()->cancelled()->create([
         'therapist_id' => $user->id,
         'plan_id' => $plan->id,
-        'cancelled_at' => now()->subDay(),
     ]);
 
     app(TherapistSubscriptionCancellationService::class)->cancelForTherapist(
@@ -101,8 +113,14 @@ it('ignores manual extension rows when finding a cancellable plan subscription',
 
     $planSubscription->refresh();
 
+    $validityDay = AddValidityDay::query()->where('therapist_id', $user->id)->first();
+
     expect($planSubscription->cancelled_at)->not->toBeNull()
-        ->and($profile->refresh()->subscription_ends_at?->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString());
+        ->and($planSubscription->status)->toBe(SubscriptionStatus::Cancelled)
+        ->and($profile->refresh()->subscription_ends_at?->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString())
+        ->and($validityDay)->not->toBeNull()
+        ->and($validityDay?->days)->toBe(7)
+        ->and(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(2);
 
     Carbon::setTestNow();
 });

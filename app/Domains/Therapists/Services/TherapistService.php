@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Services;
 
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -43,6 +46,8 @@ class TherapistService implements ITherapistService
         private readonly ITherapistRepository $therapistRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly INotificationService $notificationService,
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
@@ -95,14 +100,19 @@ class TherapistService implements ITherapistService
                 }
             }
 
-            Subscription::create([
+            $totalPrice = $this->computeTotalPrice($plan, $dto->durationMonths, $discount);
+
+            $subscription = Subscription::create([
                 'therapist_id' => $user->id,
                 'plan_id' => $dto->planId,
                 'plan_json' => $plan !== null ? $this->buildPlanSnapshot($plan) : null,
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,
-                'total_price' => $this->computeTotalPrice($plan, $dto->durationMonths, $discount),
+                'total_price' => $totalPrice,
+                'status' => SubscriptionStatus::Active,
             ]);
+
+            $this->paymentGateway->charge($subscription, $totalPrice);
 
             return $profile;
         });
@@ -221,14 +231,21 @@ class TherapistService implements ITherapistService
                 $months = $dto->durationMonths ?? 1;
                 $plan = SubscriptionPlan::query()->find($dto->planId);
 
-                Subscription::create([
+                $this->subscriptionRepository->cancelActiveRowsForTherapist((int) $profile->user->id);
+
+                $totalPrice = $plan !== null ? (float) $plan->price : 0.0;
+
+                $subscription = Subscription::create([
                     'therapist_id' => $profile->user->id,
                     'plan_id' => $dto->planId,
                     'plan_json' => $plan !== null ? $this->buildPlanSnapshot($plan) : null,
                     'discount_json' => null,
                     'discount_id' => null,
-                    'total_price' => $plan !== null ? (float) $plan->price : 0.0,
+                    'total_price' => $totalPrice,
+                    'status' => SubscriptionStatus::Active,
                 ]);
+
+                $this->paymentGateway->charge($subscription, $totalPrice);
 
                 $this->logPlanChange($profile, null, $dto->planId);
 

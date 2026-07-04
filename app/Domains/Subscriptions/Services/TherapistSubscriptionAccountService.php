@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -31,11 +32,17 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
 
         $latestPlanSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id);
         $isCancelledGracePeriod = $latestPlanSubscription !== null
-            && $latestPlanSubscription->cancelled_at !== null
+            && $latestPlanSubscription->status === SubscriptionStatus::Cancelled
             && $hasActiveSubscription;
 
         $canCancelSubscription = $hasActiveSubscription
             && $this->subscriptionRepository->findLatestCancellablePlanSubscriptionForTherapist((int) $therapistUser->id) !== null;
+
+        $cancellationGraceEndsAtLabel = $isCancelledGracePeriod && $endsAt !== null
+            ? $endsAt->format('M j, Y')
+            : now()
+                ->addDays(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
+                ->format('M j, Y');
 
         return [
             'has_active_subscription' => $hasActiveSubscription,
@@ -44,9 +51,7 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
             'days_remaining' => $this->resolveDaysRemaining($endsAt),
             'can_cancel_subscription' => $canCancelSubscription,
             'is_cancelled_grace_period' => $isCancelledGracePeriod,
-            'cancellation_grace_ends_at_label' => now()
-                ->addDays(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
-                ->format('M j, Y'),
+            'cancellation_grace_ends_at_label' => $cancellationGraceEndsAtLabel,
             'current_plan' => $latestSubscription !== null
                 ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
                 : null,
@@ -79,8 +84,8 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
 
         $statusLabel = match (true) {
             $isCancelledGracePeriod => 'Cancelled',
-            $hasActiveSubscription => 'Active',
-            default => 'Expired',
+            ! $hasActiveSubscription && $subscription->status === SubscriptionStatus::Active => 'Expired',
+            default => SubscriptionTableRowFormatter::resolveStatus($subscription)['label'],
         };
 
         return [

@@ -42,7 +42,7 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         ->assertSee('Billing period')
         ->assertSee('Subscribe')
         ->assertSee('Confirm subscription')
-        ->assertSee('Payment processing will be enabled soon')
+        ->assertSee('Demo checkout completes instantly')
         ->assertDontSee('Free Tier');
 });
 
@@ -332,7 +332,7 @@ it('renders subscription history section on the subscription page', function ():
         ->assertSee('Past plan assignments and extensions recorded on your account.')
         ->assertSee('Page History Plan')
         ->assertSee('$59')
-        ->assertSee('Recorded');
+        ->assertSee('Active');
 });
 
 it('does not expose another therapist subscription history on the subscription page', function (): void {

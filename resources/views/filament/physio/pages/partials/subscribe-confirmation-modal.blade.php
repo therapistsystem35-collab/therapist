@@ -72,8 +72,7 @@
                     </div>
                 </div>
                 <p class="tm-hint" style="margin-top: 1rem;">
-                    Payment processing will be enabled soon. You can review your selection now;
-                    checkout will be available in a future update.
+                    Demo checkout completes instantly — no card required. A real payment gateway can be connected later.
                 </p>
             </div>
         </div>
@@ -89,11 +88,12 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                disabled
-                aria-disabled="true"
-                title="Payment integration coming soon"
+                x-bind:disabled="! pendingPlan"
+                wire:loading.attr="disabled"
+                x-on:click="$wire.confirmSubscribe(pendingPlan.id, selectedMonths)"
             >
-                Confirm &amp; subscribe
+                <span wire:loading.remove wire:target="confirmSubscribe">Confirm &amp; subscribe</span>
+                <span wire:loading wire:target="confirmSubscribe">Processing…</span>
             </button>
         </div>
     </div>

@@ -26,6 +26,8 @@ class AddValidityDay extends Model
         'therapist_id',
         'therapist_profile_id',
         'days',
+        'from_date',
+        'to_date',
         'notes',
     ];
 
@@ -33,6 +35,8 @@ class AddValidityDay extends Model
     {
         return [
             'days' => 'integer',
+            'from_date' => 'datetime',
+            'to_date' => 'datetime',
         ];
     }
 

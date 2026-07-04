@@ -7,6 +7,8 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
@@ -36,6 +38,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         private readonly IAuditLogService $auditLogService,
         private readonly IPatientRepository $patientRepository,
         private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly ISubscriptionPaymentGateway $paymentGateway,
     ) {}
 
     public function assignPlan(AssignPlanSubscriptionData $data): Subscription
@@ -64,8 +67,15 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         // Assigning a plan resets the window: the new end date is measured from now
         // plus the selected duration, ignoring any remaining time on the old subscription.
         $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
+        $totalPrice = SubscriptionPlanPricing::computeTotal(
+            (float) $plan->price,
+            $data->durationMonths,
+            $discount,
+        );
 
-        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt): Subscription {
+        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice): Subscription {
+            $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);
+
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => $data->planId,
@@ -73,12 +83,11 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'plan_json' => $this->buildPlanSnapshot($plan),
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,
-                'total_price' => SubscriptionPlanPricing::computeTotal(
-                    (float) $plan->price,
-                    $data->durationMonths,
-                    $discount,
-                ),
+                'total_price' => $totalPrice,
+                'status' => SubscriptionStatus::Active,
             ]);
+
+            $this->paymentGateway->charge($subscription, $totalPrice);
 
             $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
@@ -122,12 +131,10 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
 
         // Manual extensions add the requested days on top of the current end date
         // (resetting to "now" first when the existing window has already lapsed).
-        $newEndsAt = SubscriptionDurationCalculator::extendFromCurrent(
-            $profile->subscription_ends_at,
-            $data->days,
-        );
+        $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
+        $newEndsAt = $fromDate->copy()->addDays($data->days);
 
-        $subscription = DB::transaction(function () use ($profile, $data, $newEndsAt): Subscription {
+        $subscription = DB::transaction(function () use ($profile, $data, $fromDate, $newEndsAt): Subscription {
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => null,
@@ -139,12 +146,15 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'discount_id' => null,
                 'total_price' => 0,
                 'notes' => $data->notes,
+                'status' => SubscriptionStatus::Active,
             ]);
 
             $this->addValidityDayRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'therapist_profile_id' => (int) $profile->id,
                 'days' => $data->days,
+                'from_date' => $fromDate,
+                'to_date' => $newEndsAt,
                 'notes' => $data->notes,
             ]);
 

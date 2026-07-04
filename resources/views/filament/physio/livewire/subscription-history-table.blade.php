@@ -1,5 +1,28 @@
-<div class="physio-subscription-history__table-block">
+<div
+    class="physio-subscription-history__table-block"
+    x-data="{
+        validityNoteModalOpen: false,
+        validityNoteText: '',
+        openValidityNoteModal(note) {
+            this.validityNoteText = note;
+            this.validityNoteModalOpen = true;
+        },
+        closeValidityNoteModal() {
+            this.validityNoteModalOpen = false;
+            this.validityNoteText = '';
+        },
+    }"
+    x-effect="document.body.style.overflow = validityNoteModalOpen ? 'hidden' : ''"
+>
     <div class="physio-subscription-history__filters" role="search">
+        <label class="physio-subscription-history__filter-field">
+            <span class="physio-subscription-history__filter-label">Show</span>
+            <select class="physio-subscription-history__filter-input" wire:model.live="subscriptionRecordTypeFilter">
+                <option value="all">All records</option>
+                <option value="subscriptions">Subscriptions only</option>
+                <option value="validity_days">Validity days only</option>
+            </select>
+        </label>
         <label class="physio-subscription-history__filter-field">
             <span class="physio-subscription-history__filter-label">Order</span>
             <select class="physio-subscription-history__filter-input" wire:model.live="subscriptionOrderFilter">
@@ -28,10 +51,10 @@
 
     @if (count($subscriptionRows) === 0)
         <p class="physio-subscription-history__empty">
-            @if ($subscriptionTotalForTherapist === 0)
+            @if ($historyTotalForTherapist === 0)
                 No subscription history yet.
             @else
-                No subscriptions match the selected filters.
+                No records match the selected filters.
             @endif
         </p>
     @else
@@ -45,11 +68,14 @@
                         <th class="physio-subscription-history__col-discount">Discount</th>
                         <th class="physio-subscription-history__col-status">Status</th>
                         <th class="physio-subscription-history__col-created">Created</th>
+                        <th class="physio-subscription-history__col-actions">
+                            <span class="sr-only">Actions</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($subscriptionRows as $row)
-                        <tr wire:key="physio-subscription-{{ $row['id'] }}">
+                        <tr wire:key="physio-history-{{ $row['record_type'] }}-{{ $row['id'] }}">
                             <td class="physio-subscription-history__col-plan">
                                 <span
                                     class="physio-subscription-history__cell-text"
@@ -74,6 +100,8 @@
                                 @php
                                     $statusVariant = match ($row['status_variant']) {
                                         'success' => 'success',
+                                        'info' => 'info',
+                                        'gray' => 'gray',
                                         default => 'danger',
                                     };
                                 @endphp
@@ -87,6 +115,18 @@
                             <td class="physio-subscription-history__col-created">
                                 <span class="physio-subscription-history__cell-datetime">{{ $row['created_at'] }}</span>
                             </td>
+                            <td class="physio-subscription-history__col-actions">
+                                @if (($row['record_type'] ?? '') === 'validity_days' && ($row['has_notes'] ?? false))
+                                    <button
+                                        type="button"
+                                        class="physio-subscription-history__note-btn"
+                                        aria-label="View validity days note"
+                                        x-on:click="openValidityNoteModal(@js($row['notes_full']))"
+                                    >
+                                        <x-heroicon-o-chat-bubble-left-ellipsis class="physio-subscription-history__note-icon" />
+                                    </button>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -99,4 +139,46 @@
             </div>
         @endif
     @endif
+
+    <div
+        class="tm-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="physio-validity-note-title"
+        x-bind:class="{ 'is-open': validityNoteModalOpen }"
+        x-cloak
+        x-on:click.self="closeValidityNoteModal()"
+        x-on:keydown.escape.window="validityNoteModalOpen && closeValidityNoteModal()"
+    >
+        <div class="tm-modal physio-subscription-history__note-modal" x-on:click.stop>
+            <div class="tm-modal__header">
+                <div>
+                    <h2 id="physio-validity-note-title" class="tm-modal__title">Validity days note</h2>
+                    <p class="tm-modal__subtitle">Details for this extension.</p>
+                </div>
+                <button
+                    type="button"
+                    class="tm-modal__close"
+                    aria-label="Close"
+                    x-on:click="closeValidityNoteModal()"
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="physio-subscription-history__note-body">
+                <p class="physio-subscription-history__note-text" x-text="validityNoteText"></p>
+            </div>
+            <div class="tm-footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-on:click="closeValidityNoteModal()"
+                >
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
