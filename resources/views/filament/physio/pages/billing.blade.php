@@ -2,10 +2,10 @@
     <link href="{{ asset('css/filament/Physio/Pages/billing.css') }}" rel="stylesheet">
 
     <div class="physio-billing">
-        <section class="physio-billing__usage">
-            <div class="physio-billing__usage-head">
-                <h2 class="physio-billing__usage-title">Account usage</h2>
-                <p class="physio-billing__usage-subtitle">Current consumption against your plan limits.</p>
+        <section class="physio-billing__section-card" aria-labelledby="physio-billing-usage-heading">
+            <div class="physio-billing__section-head">
+                <h2 id="physio-billing-usage-heading" class="physio-billing__section-title">Account usage</h2>
+                <p class="physio-billing__section-subtitle">Current consumption against your plan limits.</p>
             </div>
 
             <div class="physio-billing__usage-grid">
@@ -91,10 +91,10 @@
             </div>
         </section>
 
-        <section class="physio-billing__payments">
-            <div class="physio-billing__payments-head">
-                <h2 class="physio-billing__payments-title">Payments</h2>
-                <p class="physio-billing__payments-subtitle">Subscription charges and transaction summary.</p>
+        <section class="physio-billing__section-card" aria-labelledby="physio-billing-payments-heading">
+            <div class="physio-billing__section-head">
+                <h2 id="physio-billing-payments-heading" class="physio-billing__section-title">Payments</h2>
+                <p class="physio-billing__section-subtitle">Subscription charges and transaction summary.</p>
             </div>
 
             <div class="physio-billing__stats">
@@ -143,10 +143,10 @@
                 </article>
             </div>
 
-            <div class="physio-billing__history">
-                <div class="physio-billing__history-head">
-                    <h3 class="physio-billing__history-title">Payment history</h3>
-                    <p class="physio-billing__history-subtitle">All subscription charges for your account.</p>
+            <div class="physio-billing__subsection">
+                <div class="physio-billing__subsection-head">
+                    <h3 class="physio-billing__subsection-title">Payment history</h3>
+                    <p class="physio-billing__subsection-subtitle">All subscription charges for your account.</p>
                 </div>
 
                 @livewire(\App\Filament\Physio\Livewire\TherapistPaymentsTable::class)

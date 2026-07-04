@@ -8,13 +8,7 @@
     @endphp
 
     <div class="templates-page">
-        <p class="templates-eyebrow">Library</p>
-
         <div class="templates-header">
-            <div>
-                <h1 class="templates-library-title">Template library</h1>
-                <p>Build reusable patient intake and assessment forms.</p>
-            </div>
             <div class="templates-actions">
                 <a href="{{ $createUrl }}" class="create-template-btn">+ Create template</a>
             </div>

@@ -15,9 +15,10 @@
 
 .templates-header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
+    justify-content: flex-end;
+    align-items: center;
     gap: 16px;
+    margin-bottom: 4px;
 }
 
 .templates-header h1 {

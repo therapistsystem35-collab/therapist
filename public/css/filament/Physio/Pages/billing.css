@@ -5,6 +5,9 @@
     --color-muted: #6b7280;
     --radius-card: 0.875rem;
     --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
     width: 100%;
     padding: 0.75rem 1.75rem 1.25rem;
     color: #0f172a;
@@ -17,17 +20,19 @@
     color: #f8fafc;
 }
 
-.physio-billing__usage {
-    margin-bottom: 1.75rem;
+.physio-billing__section-card {
+    border-radius: 1rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    padding: 1.5rem;
 }
 
-.physio-billing__usage-head,
-.physio-billing__payments-head {
+.physio-billing__section-head {
     margin-bottom: 1.25rem;
 }
 
-.physio-billing__usage-title,
-.physio-billing__payments-title {
+.physio-billing__section-title {
     margin: 0;
     font-size: 1.15rem;
     font-weight: 600;
@@ -35,13 +40,11 @@
     color: #0f172a;
 }
 
-.dark .physio-billing__usage-title,
-.dark .physio-billing__payments-title {
+.dark .physio-billing__section-title {
     color: #f8fafc;
 }
 
-.physio-billing__usage-subtitle,
-.physio-billing__payments-subtitle {
+.physio-billing__section-subtitle {
     margin: 0.35rem 0 0;
     font-size: 0.875rem;
     color: var(--color-muted);
@@ -56,9 +59,12 @@
 .physio-billing__usage-card {
     border-radius: var(--radius-card);
     border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
+    background: #f8fafc;
     padding: 1.25rem;
+}
+
+.dark .physio-billing__usage-card {
+    background: rgba(15, 23, 42, 0.45);
 }
 
 .physio-billing__usage-card-head {
@@ -176,12 +182,6 @@
     color: #cbd5e1;
 }
 
-.physio-billing__payments {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
 .physio-billing__stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -191,10 +191,13 @@
 .physio-billing__stat-card {
     border-radius: var(--radius-card);
     border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
+    background: #f8fafc;
     padding: 1.25rem;
     transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.dark .physio-billing__stat-card {
+    background: rgba(15, 23, 42, 0.45);
 }
 
 .physio-billing__stat-card:hover {
@@ -262,19 +265,17 @@
     color: var(--color-muted);
 }
 
-.physio-billing__history {
-    border-radius: var(--radius-card);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-    padding: 1.25rem;
+.physio-billing__subsection {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
 }
 
-.physio-billing__history-head {
+.physio-billing__subsection-head {
     margin-bottom: 1.25rem;
 }
 
-.physio-billing__history-title {
+.physio-billing__subsection-title {
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
@@ -282,11 +283,11 @@
     color: #0f172a;
 }
 
-.dark .physio-billing__history-title {
+.dark .physio-billing__subsection-title {
     color: #f8fafc;
 }
 
-.physio-billing__history-subtitle {
+.physio-billing__subsection-subtitle {
     margin: 0.35rem 0 0;
     font-size: 0.875rem;
     color: var(--color-muted);
@@ -477,6 +478,10 @@
 @media (max-width: 640px) {
     .physio-billing {
         padding: 0.5rem 0.75rem 1rem;
+    }
+
+    .physio-billing__section-card {
+        padding: 1.25rem;
     }
 
     .physio-billing__stats,
