@@ -90,8 +90,6 @@ class PatientSessionDetail extends Page
 
     public string $deleteSessionConfirmText = '';
 
-    public bool $showAddExercise = false;
-
     public ?int $exerciseForm_exercise_id = null;
 
     public ?int $exerciseForm_sets = null;
@@ -137,6 +135,13 @@ class PatientSessionDetail extends Page
      */
     #[Locked]
     public ?int $deletingExerciseId = null;
+
+    public int $exercisePage = 1;
+
+    public int $exercisePerPage = 10;
+
+    /** @var list<int> */
+    private const EXERCISE_PER_PAGE_OPTIONS = [10, 25, 50];
 
     public static function canAccess(): bool
     {
@@ -274,9 +279,80 @@ class PatientSessionDetail extends Page
             ->listForSession($this->sessionId);
     }
 
-    public function getAvailableExercisesProperty(): Collection
+    public function getExercisesTotalProperty(): int
     {
-        return app(IExerciseRepository::class)->allOrderedByName();
+        return $this->exercises->count();
+    }
+
+    public function getExercisesLastPageProperty(): int
+    {
+        return max(1, (int) ceil($this->exercisesTotal / max(1, $this->exercisePerPage)));
+    }
+
+    public function getEffectiveExercisePageProperty(): int
+    {
+        return max(1, min($this->exercisePage, $this->exercisesLastPage));
+    }
+
+    public function getPaginatedExercisesProperty(): Collection
+    {
+        $offset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
+
+        return $this->exercises
+            ->slice($offset, $this->exercisePerPage)
+            ->values();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getExercisePerPageOptionsProperty(): array
+    {
+        return self::EXERCISE_PER_PAGE_OPTIONS;
+    }
+
+    public function updatedExercisePerPage(): void
+    {
+        if (! in_array($this->exercisePerPage, self::EXERCISE_PER_PAGE_OPTIONS, true)) {
+            $this->exercisePerPage = self::EXERCISE_PER_PAGE_OPTIONS[0];
+        }
+
+        $this->exercisePage = 1;
+    }
+
+    public function gotoExercisePage(int $page): void
+    {
+        $this->exercisePage = max(1, min($page, $this->exercisesLastPage));
+    }
+
+    public function getAvailableExercisesForCreateProperty(): Collection
+    {
+        return $this->availableExercisesForSelect();
+    }
+
+    /**
+     * Exercises not yet assigned to this session. When editing, pass the
+     * current library exercise id so it remains selectable.
+     */
+    public function availableExercisesForSelect(?int $keepExerciseId = null): Collection
+    {
+        $assignedIds = $this->exercises
+            ->pluck('exercise_id')
+            ->filter(static fn ($id): bool => $id !== null)
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($keepExerciseId !== null) {
+            $assignedIds = $assignedIds->filter(
+                static fn (int $id): bool => $id !== $keepExerciseId
+            );
+        }
+
+        return app(IExerciseRepository::class)
+            ->allOrderedByName()
+            ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
+            ->values();
     }
 
     public function initSessionEditFields(?WorkoutSession $session = null): void
@@ -374,10 +450,18 @@ class PatientSessionDetail extends Page
         );
     }
 
-    public function showAddExerciseForm(): void
+    public function updated(string $propertyName, mixed $value = null): void
     {
-        $this->showAddExercise = true;
-        $this->editingExerciseId = null;
+        if (! str_starts_with($propertyName, 'exerciseForm_')) {
+            return;
+        }
+
+        $this->validateOnly($propertyName, SessionFormRules::exerciseFormRules('exerciseForm'), $this->exerciseFormMessages());
+    }
+
+    public function resetCreateExerciseForm(): void
+    {
+        $this->resetValidation();
         $this->exerciseForm_exercise_id = null;
         $this->exerciseForm_sets = null;
         $this->exerciseForm_reps = null;
@@ -387,16 +471,11 @@ class PatientSessionDetail extends Page
         $this->exerciseForm_notes = null;
     }
 
-    public function cancelAddExercise(): void
-    {
-        $this->showAddExercise = false;
-    }
-
     public function saveExercise(): void
     {
         $session = $this->ensureSession();
 
-        $this->validate(SessionFormRules::exerciseFormRules('exerciseForm'));
+        $this->validate(SessionFormRules::exerciseFormRules('exerciseForm'), $this->exerciseFormMessages());
 
         $duplicateExists = SessionExercise::query()
             ->where('session_id', $session->id)
@@ -422,8 +501,10 @@ class PatientSessionDetail extends Page
 
         app(AddExerciseToSessionAction::class)->execute($data);
 
-        $this->showAddExercise = false;
+        $this->resetCreateExerciseForm();
+        $this->exercisePage = $this->exercisesLastPage;
         $this->dispatch('notify', message: 'Exercise added.');
+        $this->dispatch('close-add-session-exercise-modal');
     }
 
     /**
@@ -447,8 +528,8 @@ class PatientSessionDetail extends Page
             403
         );
 
+        $this->gotoExercisePageFor($exerciseId);
         $this->editingExerciseId = $exerciseId;
-        $this->showAddExercise = false;
         $this->exerciseEditForm_exercise_id = $exercise->exercise_id;
         $this->exerciseEditForm_sets = $exercise->sets;
         $this->exerciseEditForm_reps = $exercise->reps;
@@ -525,6 +606,7 @@ class PatientSessionDetail extends Page
             403
         );
 
+        $this->gotoExercisePageFor($exerciseId);
         $this->deletingExerciseId = $exerciseId;
     }
 
@@ -548,7 +630,49 @@ class PatientSessionDetail extends Page
         app(RemoveExerciseFromSessionAction::class)->execute($sessionExercise);
 
         $this->deletingExerciseId = null;
+
+        if ($this->exercisePage > $this->exercisesLastPage) {
+            $this->exercisePage = $this->exercisesLastPage;
+        }
+
         $this->dispatch('notify', message: 'Exercise removed.');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function exerciseFormMessages(): array
+    {
+        return [
+            'exerciseForm_exercise_id.required' => 'Please select an exercise.',
+            'exerciseForm_exercise_id.exists' => 'The selected exercise is invalid.',
+            'exerciseForm_sets.required_without_all' => 'Enter at least one of sets, reps, or duration.',
+            'exerciseForm_reps.required_without_all' => 'Enter at least one of sets, reps, or duration.',
+            'exerciseForm_duration_seconds.required_without_all' => 'Enter at least one of sets, reps, or duration.',
+            'exerciseForm_sets.min' => 'Sets must be at least 1.',
+            'exerciseForm_sets.max' => 'Sets cannot exceed 20.',
+            'exerciseForm_reps.min' => 'Reps must be at least 1.',
+            'exerciseForm_reps.max' => 'Reps cannot exceed 500.',
+            'exerciseForm_duration_seconds.min' => 'Duration must be at least 1 second.',
+            'exerciseForm_duration_seconds.max' => 'Duration cannot exceed 86,400 seconds.',
+            'exerciseForm_weight.min' => 'Weight cannot be negative.',
+            'exerciseForm_weight.max' => 'Weight cannot exceed 1,000 kg.',
+            'exerciseForm_equipment.max' => 'Equipment cannot exceed 255 characters.',
+            'exerciseForm_notes.max' => 'Notes cannot exceed 1,000 characters.',
+        ];
+    }
+
+    private function gotoExercisePageFor(int $sessionExerciseId): void
+    {
+        $index = $this->exercises->search(
+            static fn (SessionExercise $exercise): bool => $exercise->id === $sessionExerciseId
+        );
+
+        if ($index === false) {
+            return;
+        }
+
+        $this->exercisePage = (int) floor(((int) $index) / max(1, $this->exercisePerPage)) + 1;
     }
 
     /**

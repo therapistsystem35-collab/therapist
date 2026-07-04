@@ -25,6 +25,15 @@
         'shield-off' => 'heroicon-o-shield-exclamation',
         'check' => 'heroicon-o-check',
         'eye' => 'heroicon-o-eye',
+        'trash' => 'heroicon-o-trash',
+        'archive-box' => 'heroicon-o-archive-box',
+        'arrow-path' => 'heroicon-o-arrow-path',
+        'x-mark' => 'heroicon-o-x-mark',
+        'arrow-right' => 'heroicon-o-arrow-right',
+        'document' => 'heroicon-o-document',
+        'upload' => 'heroicon-o-arrow-up-tray',
+        'exclamation-triangle' => 'heroicon-o-exclamation-triangle',
+        'numbered-circle' => 'heroicon-o-clipboard-document-list',
         default => 'heroicon-o-question-mark-circle',
     };
 @endphp

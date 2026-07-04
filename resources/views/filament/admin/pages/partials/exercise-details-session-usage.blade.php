@@ -1,50 +1,30 @@
 <section class="exercises-page__stats admin-exercise-details__usage-stats" aria-label="Session usage statistics">
-    <article class="exercises-page__stat-card">
+    <article class="exercises-page__stat-card admin-exercise-details__usage-stat-card admin-exercise-details__usage-stat-card--records">
         <p class="exercises-page__stat-label">Matching records</p>
         <p class="exercises-page__stat-value" x-text="formatCount(sessionUsage.stats.total)"></p>
         <p class="exercises-page__stat-meta" x-show="sessionUsage.pagination.capped" x-cloak>Capped at 5,000 rows (100 pages)</p>
         <p class="exercises-page__stat-meta" x-show="!sessionUsage.pagination.capped" x-cloak>Rows matching current filters</p>
     </article>
-    <article class="exercises-page__stat-card">
-        <p class="exercises-page__stat-label">Unique patients</p>
-        <p class="exercises-page__stat-value" x-text="formatCount(sessionUsage.stats.unique_patients)"></p>
-        <p class="exercises-page__stat-meta">Distinct patient accounts</p>
-    </article>
-    <article class="exercises-page__stat-card">
+    <article class="exercises-page__stat-card admin-exercise-details__usage-stat-card admin-exercise-details__usage-stat-card--sessions">
         <p class="exercises-page__stat-label">Unique sessions</p>
         <p class="exercises-page__stat-value" x-text="formatCount(sessionUsage.stats.unique_sessions)"></p>
-        <p class="exercises-page__stat-meta">Distinct workout sessions</p>
-    </article>
-    <article class="exercises-page__stat-card">
-        <p class="exercises-page__stat-label">Date range</p>
-        <p class="exercises-page__stat-value admin-exercise-details__usage-date-range" x-text="sessionUsageDateRangeLabel()"></p>
-        <p class="exercises-page__stat-meta">Earliest to latest session date</p>
+        <p class="exercises-page__stat-meta">
+            Across <span x-text="formatCount(sessionUsage.stats.unique_patients)"></span>
+            <span x-text="sessionUsage.stats.unique_patients === 1 ? 'patient account' : 'patient accounts'"></span>
+        </p>
     </article>
 </section>
 
 <div class="exercises-page__filters admin-exercise-details__usage-filters" aria-label="Filter session usage">
-    <div class="exercises-page__filter-search">
-        <svg class="exercises-page__filter-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="currentColor" d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z"/>
-        </svg>
-        <input type="search" class="exercises-page__filter-input" placeholder="Search IDs or therapist name…" x-model.debounce.300ms="sessionUsage.filters.search" autocomplete="off" />
-    </div>
+    <div class="admin-exercise-details__usage-filters-row">
+        <div class="exercises-page__filter-search admin-exercise-details__usage-search">
+            <svg class="exercises-page__filter-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z"/>
+            </svg>
+            <input type="search" class="exercises-page__filter-input" placeholder="Search patient or therapist name…" x-model.debounce.300ms="sessionUsage.filters.search" autocomplete="off" />
+        </div>
 
-    <div class="admin-exercise-details__usage-quick-filters" aria-label="Quick date filters">
-        <span class="admin-exercise-details__usage-quick-label">Date</span>
-        <button type="button" class="admin-exercise-details__usage-chip" x-bind:class="{ 'admin-exercise-details__usage-chip--active': sessionUsage.filters.date_preset === 'all' }" x-on:click="setSessionUsageDatePreset('all')">All</button>
-        <button type="button" class="admin-exercise-details__usage-chip" x-bind:class="{ 'admin-exercise-details__usage-chip--active': sessionUsage.filters.date_preset === '7d' }" x-on:click="setSessionUsageDatePreset('7d')">7 days</button>
-        <button type="button" class="admin-exercise-details__usage-chip" x-bind:class="{ 'admin-exercise-details__usage-chip--active': sessionUsage.filters.date_preset === '30d' }" x-on:click="setSessionUsageDatePreset('30d')">30 days</button>
-        <button type="button" class="admin-exercise-details__usage-chip" x-bind:class="{ 'admin-exercise-details__usage-chip--active': sessionUsage.filters.date_preset === '90d' }" x-on:click="setSessionUsageDatePreset('90d')">90 days</button>
-        <button type="button" class="admin-exercise-details__usage-chip" x-bind:class="{ 'admin-exercise-details__usage-chip--active': sessionUsage.filters.date_preset === 'custom' }" x-on:click="setSessionUsageDatePreset('custom')">Custom</button>
-    </div>
-
-    <div class="exercises-page__filter-row">
-        <label class="exercises-page__filter-field">
-            <span class="exercises-page__filter-label">Patient ID</span>
-            <input type="number" min="1" class="exercises-page__filter-select admin-exercise-details__usage-id-input" placeholder="Any" x-model.debounce.300ms="sessionUsage.filters.patient_user_id" />
-        </label>
-        <label class="exercises-page__filter-field">
+        <label class="exercises-page__filter-field admin-exercise-details__usage-therapist">
             <span class="exercises-page__filter-label">Therapist</span>
             <select class="exercises-page__filter-select" x-model="sessionUsage.filters.therapist_id">
                 <option value="">All therapists</option>
@@ -53,37 +33,15 @@
                 </template>
             </select>
         </label>
-        <label class="exercises-page__filter-field">
-            <span class="exercises-page__filter-label">Injury ID</span>
-            <input type="number" min="1" class="exercises-page__filter-select admin-exercise-details__usage-id-input" placeholder="Any" x-model.debounce.300ms="sessionUsage.filters.injury_id" />
-        </label>
-        <label class="exercises-page__filter-field">
-            <span class="exercises-page__filter-label">Session ID</span>
-            <input type="number" min="1" class="exercises-page__filter-select admin-exercise-details__usage-id-input" placeholder="Any" x-model.debounce.300ms="sessionUsage.filters.session_id" />
-        </label>
-        <label class="exercises-page__filter-field">
-            <span class="exercises-page__filter-label">Session exercise ID</span>
-            <input type="number" min="1" class="exercises-page__filter-select admin-exercise-details__usage-id-input" placeholder="Any" x-model.debounce.300ms="sessionUsage.filters.session_exercise_id" />
-        </label>
+
+        <div class="exercises-page__filter-actions admin-exercise-details__usage-filter-actions">
+            <button type="button" class="exercises-page__btn-secondary" x-on:click="resetSessionUsageFilters()">Reset filters</button>
+        </div>
     </div>
 
-    <div class="exercises-page__filter-row" x-show="sessionUsage.filters.date_preset === 'custom'" x-cloak>
-        <label class="exercises-page__filter-field">
-            <span class="exercises-page__filter-label">From</span>
-            <input type="date" class="exercises-page__filter-select" x-model="sessionUsage.filters.date_from" />
-        </label>
-        <label class="exercises-page__filter-field">
-            <span class="exercises-page__filter-label">To</span>
-            <input type="date" class="exercises-page__filter-select" x-model="sessionUsage.filters.date_to" />
-        </label>
-    </div>
-
-    <div class="exercises-page__filter-actions">
-        <button type="button" class="exercises-page__btn-secondary" x-on:click="resetSessionUsageFilters()">Reset filters</button>
-        <p class="exercises-page__filter-summary" x-show="sessionUsageHasActiveFilters()" x-cloak>
-            Filters active — page <span x-text="sessionUsage.pagination.current_page"></span> of <span x-text="sessionUsage.pagination.last_page"></span>
-        </p>
-    </div>
+    <p class="exercises-page__filter-summary admin-exercise-details__usage-filter-summary" x-show="sessionUsageHasActiveFilters()" x-cloak>
+        Filters active — page <span x-text="sessionUsage.pagination.current_page"></span> of <span x-text="sessionUsage.pagination.last_page"></span>
+    </p>
 </div>
 
 <div
@@ -107,9 +65,6 @@
                 <tr>
                     <th scope="col">Patient ID</th>
                     <th scope="col">Therapist</th>
-                    <th scope="col">Injury ID</th>
-                    <th scope="col">Session ID</th>
-                    <th scope="col">Session exercise ID</th>
                     <th scope="col">Date</th>
                 </tr>
             </thead>
@@ -118,9 +73,6 @@
                     <tr>
                         <td data-label="Patient ID"><span x-text="row.patient_user_id ? '#' + row.patient_user_id : '—'"></span></td>
                         <td data-label="Therapist" x-text="row.therapist_name"></td>
-                        <td data-label="Injury ID"><span x-text="row.injury_id ? '#' + row.injury_id : '—'"></span></td>
-                        <td data-label="Session ID" x-text="'#' + row.session_id"></td>
-                        <td data-label="Session exercise ID" x-text="'#' + row.session_exercise_id"></td>
                         <td data-label="Date" x-text="row.date || '—'"></td>
                     </tr>
                 </template>

@@ -15,18 +15,22 @@
         || filled($examErgoGait);
 @endphp
 <div class="pex-card" wire:key="physical-exam-card-{{ $caseId }}">
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap;gap:8px;">
-        <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin:0;">Physical Examination</p>
-        <div style="display:flex;align-items:center;gap:8px;">
+    <div class="pex-card__head">
+        <p class="pcd-section-label">Physical Examination</p>
+        <div class="pex-card__head-actions">
             @if ($editingExamTab !== null)
-                <button type="button" class="pex-btn-secondary" wire:click="cancelExamEdit">Cancel</button>
-                <button type="button" class="pex-btn-primary" wire:click="savePhysicalExamination" wire:loading.attr="disabled" wire:target="savePhysicalExamination">
-                    <span wire:loading.remove wire:target="savePhysicalExamination"><i class="ti ti-check" style="font-size:12px;"></i> Save examination</span>
+                <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelExamEdit">Cancel</button>
+                <button type="button" class="pcd-btn pcd-btn--primary-sm" wire:click="savePhysicalExamination" wire:loading.attr="disabled" wire:target="savePhysicalExamination">
+                    <span wire:loading.remove wire:target="savePhysicalExamination" class="pcd-btn__inline">
+                        <x-physio.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Save examination</span>
+                    </span>
                     <span wire:loading wire:target="savePhysicalExamination">Saving…</span>
                 </button>
             @else
-                <button type="button" class="pex-edit-btn" wire:click="openExamEdit">
-                    <i class="ti ti-pencil" style="font-size:12px;"></i> Edit
+                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" wire:click="openExamEdit">
+                    <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Edit examination</span>
                 </button>
             @endif
         </div>
@@ -34,8 +38,8 @@
 
     <div style="padding:14px 24px 0;">
         <div class="cd-exam-step-label">
-            <i class="ti ti-circle-1-filled" aria-hidden="true"></i>
-            Complete this examination first — then write the diagnosis in Case Info below.
+            <x-physio.icon name="numbered-circle" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+            Complete this examination first — then write the diagnosis in Case Info above.
         </div>
     </div>
 
@@ -198,8 +202,8 @@
             </div>
 
             <div class="cd-pain-ref-note">
-                <i class="ti ti-info-circle" aria-hidden="true"></i>
-                Cause and onset date are recorded in Case Info below.
+                <x-physio.icon name="info-circle" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                Cause and onset date are recorded in Case Info above.
             </div>
 
             <div class="pex-grid-2">

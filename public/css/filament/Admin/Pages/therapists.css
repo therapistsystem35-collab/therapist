@@ -328,7 +328,7 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__name-title {
     margin: 0;
-    font-weight: 850;
+    font-weight: 400;
     letter-spacing: -0.01em;
     line-height: 1.2;
 }
@@ -406,7 +406,7 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__phone {
     color: #6b7280;
-    font-weight: 850;
+    font-weight: 400;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -699,7 +699,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__name-link {
     color: inherit;
     text-decoration: none;
-    font-weight: 850;
+    font-weight: 400;
 }
 
 .therapists-page__name-link:hover {

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -35,6 +36,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => '#3E6AB3',
                 'success' => '#4CAF93',
             ])
+            ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->collapsibleNavigationGroups(true)
             ->navigationGroups([
                 NavigationGroup::make('People')

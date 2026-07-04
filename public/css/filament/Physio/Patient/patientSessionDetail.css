@@ -1,1 +1,100 @@
-/* placeholder */
+/**
+ * Patient session detail — page-specific overrides.
+ * Shared button/chrome: patientCaseDetail.css
+ * Markup: resources/views/filament/physio/patients/sessions/detail.blade.php
+ */
+
+.psd-section-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #111827;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+}
+
+@media (min-width: 768px) {
+    .psd-section-title {
+        font-size: 1.0625rem;
+    }
+}
+
+.psd-exercises-table .pcd-table__th {
+    color: #111827;
+}
+
+.psd-exercises-table .pcd-table__th--action {
+    text-align: right;
+    padding-right: 24px;
+    width: 110px;
+}
+
+.psd-exercises-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.5rem;
+    border-bottom: 1px solid #f3f4f6;
+    background: #ffffff;
+}
+
+.psd-exercises-toolbar__count {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.psd-exercises-toolbar__per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.psd-exercises-toolbar__per-page-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+
+.psd-exercises-toolbar__select {
+    min-width: 4.5rem;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #dbe3ed;
+    font-size: 13px;
+    color: #111827;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.psd-exercises-toolbar__select:focus {
+    outline: none;
+    border-color: rgba(32, 127, 191, 0.5);
+    box-shadow: 0 0 0 4px rgba(32, 127, 191, 0.12);
+}
+
+.psd-exercises-pagination {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #f3f4f6;
+    background: #ffffff;
+}
+
+@media (max-width: 640px) {
+    .psd-exercises-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 1rem;
+    }
+
+    .psd-exercises-toolbar__per-page {
+        justify-content: space-between;
+    }
+
+    .psd-exercises-pagination {
+        padding: 1rem;
+    }
+}

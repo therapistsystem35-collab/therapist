@@ -151,9 +151,8 @@ it('renders edit and delete actions on the admin details page', function (): voi
         ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
 
     $response->assertOk();
-    $response->assertSee('admin-exercise-details__action-btn--edit', false);
-    $response->assertSee('admin-exercise-details__action-btn--delete', false);
-    $response->assertSee('admin-exercise-details__action-btn--delete-enabled', false);
+    $response->assertSee('subscription-plans-page__edit-btn', false);
+    $response->assertSee('plan-details-page__delete-btn', false);
     $response->assertSee('Delete exercise?', false);
 });
 
@@ -178,8 +177,8 @@ it('renders the session usage section shell with stats and filters', function ()
     $response->assertOk();
     $response->assertSee('Session usage', false);
     $response->assertSee('Matching records', false);
-    $response->assertSee('Unique patients', false);
-    $response->assertSee('Search IDs or therapist name', false);
+    $response->assertSee('Unique sessions', false);
+    $response->assertSee('Search patient or therapist name', false);
 });
 
 it('loads empty session usage data when the exercise is not used in sessions', function (): void {

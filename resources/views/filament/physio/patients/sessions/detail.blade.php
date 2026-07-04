@@ -5,35 +5,64 @@
     $case = $this->case;
     $session = $this->session;
     $exercises = $this->exercises;
-    $availableExercises = $this->availableExercises;
+    $paginatedExercises = $this->paginatedExercises;
+    $exercisesTotal = $this->exercisesTotal;
+    $availableExercisesForCreate = $this->availableExercisesForCreate;
+    $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
 @endphp
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
 <link rel="stylesheet"
+  href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
+<link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 
-<div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh;"
+<div class="case-detail-page p-4! md:px-8! md:py-4!"
      x-data="{
-         patientInfoToast: false,
-         patientInfoToastMsg: '',
+         createExerciseModalOpen: false,
+         createExerciseSubmitting: false,
          saveSessionSubmitting: false,
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
-         saveExerciseSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
      }"
-     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
-  <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
-       style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
+     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || $wire.showDeleteSessionModal) ? 'hidden' : ''">
+
+  @include('filament.shared.notify-toast')
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-  {{-- Page title --}}
-  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
-    Session — {{ $session->session_date->format('M d, Y') }}
-  </p>
+  <header class="pcd-page-header">
+    <h1 class="pcd-page-title text-xl! md:text-2xl!">
+      Session — {{ $session->session_date->format('M d, Y') }}
+    </h1>
+
+    <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
+      <button
+        type="button"
+        wire:click="editSession"
+        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
+      >
+        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+        <span class="pcd-btn__label">Edit Session</span>
+      </button>
+      <button
+        type="button"
+        wire:click="openDeleteSessionModal"
+        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit w-full! md:w-auto!"
+      >
+        <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+        <span class="pcd-btn__label">Delete Session</span>
+      </button>
+    </div>
+  </header>
 
   {{-- HEADER CARD --}}
   <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
@@ -75,26 +104,6 @@
         </span>
 
       </div>
-
-      {{-- Action buttons --}}
-      <div class="flex! flex-col md:flex-row md:items-center! gap-2 w-full md:w-auto" style="display:flex; gap:8px; align-items:center;">
-
-        <button wire:click="editSession"
-          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-          style="font-size:12px; color:#374151; background:#ffffff;
-                 border:1px solid #e5e7eb; border-radius:8px;
-                 padding:7px 16px; cursor:pointer;">
-          Edit Session
-        </button>
-        <button wire:click="openDeleteSessionModal"
-          class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-          style="font-size:12px; color:#A32D2D; background:#ffffff;
-                 border:1px solid #F09595; border-radius:8px;
-                 padding:7px 16px; cursor:pointer;">
-          Delete Session
-        </button>
-
-      </div>
     </div>
   </div>
 
@@ -102,19 +111,8 @@
   <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
               border-radius:12px; padding:20px 24px; margin-bottom:12px;">
 
-    <div style="display:flex; justify-content:space-between;
-                align-items:center; margin-bottom:16px;">
-      <p style="font-size:11px; font-weight:500; color:#9ca3af;
-                text-transform:uppercase; letter-spacing:0.07em;">
-        Session Info
-      </p>
-      @if(!$editingSession)
-        <button wire:click="editSession"
-          style="font-size:12px; color:#9ca3af; background:none;
-                 border:none; cursor:pointer;">
-          ✎ Edit
-        </button>
-      @endif
+    <div style="margin-bottom:16px;">
+      <h2 class="psd-section-title">Session Info</h2>
     </div>
 
     @if(!$editingSession)
@@ -237,20 +235,16 @@
                        resize:vertical; box-sizing:border-box;"></textarea>
     </div>
 
-    <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-      <button wire:click="cancelSession"
-        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-        style="font-size:13px; color:#6b7280; background:none;
-               border:none; cursor:pointer; padding:6px 12px;">
+    <div class="pcd-form-actions flex-col-reverse! md:flex-row!">
+      <button type="button"
+              wire:click="cancelSession"
+              class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0">
         Cancel
       </button>
       <button type="button"
               x-bind:disabled="saveSessionSubmitting"
               x-on:click="runWire('saveSessionSubmitting', () => $wire.saveSession())"
-        class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-        style="font-size:13px; font-weight:500; color:#ffffff;
-               background:#185FA5; border:none; border-radius:8px;
-               padding:8px 20px; cursor:pointer;">
+              class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0">
         <x-loading.busy-button alpine-busy="saveSessionSubmitting" idle-label="Save changes" busy-label="Saving…" />
       </button>
     </div>
@@ -266,62 +260,53 @@
     <div style="display:flex; justify-content:space-between;
                 align-items:center; padding:16px 24px;
                 border-bottom:1px solid #f3f4f6;">
-      <p style="font-size:11px; font-weight:500; color:#9ca3af;
-                text-transform:uppercase; letter-spacing:0.07em;">
-        Exercises
-      </p>
-      @if(!$showAddExercise)
-      <button wire:click="showAddExerciseForm"
-        style="font-size:11px; padding:4px 12px; color:#185FA5;
-               border:1px solid #B5D4F4; border-radius:8px;
-               background:transparent; cursor:pointer;">
-        + Add Exercise
+      <h2 class="psd-section-title">Exercises</h2>
+      <button type="button"
+              x-on:click="createExerciseModalOpen = true; $wire.resetCreateExerciseForm()"
+              class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit">
+        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+        <span class="pcd-btn__label">Add Exercise</span>
       </button>
-      @endif
     </div>
 
-    <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
+    @if($exercisesTotal > 0)
+    <div class="psd-exercises-toolbar">
+      <p class="psd-exercises-toolbar__count">
+        {{ $exercisesTotal }} {{ $exercisesTotal === 1 ? 'exercise' : 'exercises' }}
+      </p>
+      <label class="psd-exercises-toolbar__per-page" for="session-exercises-per-page">
+        <span class="psd-exercises-toolbar__per-page-label">Rows</span>
+        <select id="session-exercises-per-page" wire:model.live="exercisePerPage" class="psd-exercises-toolbar__select">
+          @foreach ($this->exercisePerPageOptions as $option)
+            <option value="{{ $option }}">{{ $option }}</option>
+          @endforeach
+        </select>
+      </label>
+    </div>
+    @endif
+
+    <table class="pcd-table psd-exercises-table hidden md:table">
       <thead>
-        <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 24px;
-                     text-align:left; width:40px;">#</th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Exercise
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Sets
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Reps
-          </th>
-          <th class="hidden xl:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Weight
-          </th>
-          <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Duration
-          </th>
-          <th class="hidden xl:table-cell" style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                     letter-spacing:0.05em; padding:10px 12px; text-align:left;">
-            Notes
-          </th>
-          <th style="width:120px;"></th>
+        <tr>
+          <th class="pcd-table__th pcd-table__th--num">#</th>
+          <th class="pcd-table__th">Exercise</th>
+          <th class="pcd-table__th">Sets</th>
+          <th class="pcd-table__th">Reps</th>
+          <th class="pcd-table__th hidden xl:table-cell">Weight</th>
+          <th class="pcd-table__th">Duration</th>
+          <th class="pcd-table__th hidden xl:table-cell">Notes</th>
+          <th class="pcd-table__th pcd-table__th--action">Actions</th>
         </tr>
       </thead>
       <tbody>
 
-        @forelse($exercises as $index => $ex)
+        @forelse($paginatedExercises as $index => $ex)
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
           <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
             <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">
-              {{ $index + 1 }}
+              {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:8px 12px;">
               <select wire:model="exerciseEditForm_exercise_id"
@@ -329,7 +314,7 @@
                        padding:6px 8px; font-size:12px; outline:none;
                        background:#ffffff;">
                 <option value="">Select exercise</option>
-                @foreach($availableExercises as $availEx)
+                @foreach($this->availableExercisesForSelect($ex->exercise_id) as $availEx)
                   <option value="{{ $availEx->id }}">
                     {{ $availEx->name }}
                   </option>
@@ -341,47 +326,48 @@
             </td>
             <td style="padding:8px 12px;">
               <input type="number" wire:model="exerciseEditForm_sets"
-                min="1" placeholder="Sets"
+                min="1" max="20" placeholder="Sets"
                 style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
             <td style="padding:8px 12px;">
               <input type="number" wire:model="exerciseEditForm_reps"
-                min="1" placeholder="Reps"
+                min="1" max="500" placeholder="Reps"
                 style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
             <td class="hidden xl:table-cell" style="padding:8px 12px;">
               <input type="number" wire:model="exerciseEditForm_weight"
-                min="0" step="0.5" placeholder="kg"
+                min="0" max="1000" step="0.5" placeholder="kg"
                 style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
             <td style="padding:8px 12px;">
               <input type="number" wire:model="exerciseEditForm_duration_seconds"
-                min="1" placeholder="sec"
+                min="1" max="86400" placeholder="sec"
                 style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
             <td class="hidden xl:table-cell" style="padding:8px 12px;">
               <input type="text" wire:model="exerciseEditForm_notes"
+                maxlength="1000"
                 placeholder="Notes..."
                 style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
                        padding:6px 8px; font-size:12px; outline:none;">
             </td>
             <td style="padding:8px 12px;">
-              <div style="display:flex; gap:6px;">
+              <div class="pcd-row-actions">
                 <button type="button"
                         x-bind:disabled="updateExerciseSubmitting"
                         x-on:click="runWire('updateExerciseSubmitting', () => $wire.updateExercise())"
-                  style="font-size:11px; color:#ffffff; background:#185FA5;
-                         border:none; border-radius:6px;
-                         padding:4px 10px; cursor:pointer;">
+                        class="pcd-btn pcd-btn--primary-sm pcd-btn--compact">
                   <x-loading.busy-button alpine-busy="updateExerciseSubmitting" idle-label="Save" busy-label="Saving…" />
                 </button>
-                <button wire:click="cancelEditExercise"
-                  style="font-size:11px; color:#6b7280; background:none;
-                         border:none; cursor:pointer;">Cancel</button>
+                <button type="button"
+                        wire:click="cancelEditExercise"
+                        class="pcd-btn pcd-btn--ghost pcd-btn--compact">
+                  Cancel
+                </button>
               </div>
             </td>
           </tr>
@@ -396,18 +382,18 @@
               </p>
             </td>
             <td style="padding:12px;">
-              <div style="display:flex; gap:6px;">
+              <div class="pcd-row-actions">
                 <button type="button"
                         x-bind:disabled="removeExerciseSubmitting"
                         x-on:click="runWire('removeExerciseSubmitting', () => $wire.removeExercise())"
-                  style="font-size:11px; color:#ffffff; background:#dc2626;
-                         border:none; border-radius:6px;
-                         padding:4px 10px; cursor:pointer;">
+                        class="pcd-btn pcd-btn--danger-solid pcd-btn--compact">
                   <x-loading.busy-button alpine-busy="removeExerciseSubmitting" idle-label="Remove" busy-label="Removing…" />
                 </button>
-                <button wire:click="cancelRemoveExercise"
-                  style="font-size:11px; color:#6b7280; background:none;
-                         border:none; cursor:pointer;">Cancel</button>
+                <button type="button"
+                        wire:click="cancelRemoveExercise"
+                        class="pcd-btn pcd-btn--ghost pcd-btn--compact">
+                  Cancel
+                </button>
               </div>
             </td>
           </tr>
@@ -418,7 +404,7 @@
               onmouseover="this.style.background='#f9fafb'"
               onmouseout="this.style.background='transparent'">
             <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">
-              {{ $index + 1 }}
+              {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:12px; font-size:13px;
                        font-weight:500; color:#111827;">
@@ -446,21 +432,28 @@
                  ? \Illuminate\Support\Str::limit($ex->notes, 30)
                  : '—' }}
             </td>
-            <td style="padding:12px;">
-              <div style="display:flex; gap:8px;">
-                <button wire:click="editExercise({{ $ex->id }})"
-                  style="font-size:11px; color:#185FA5; background:none;
-                         border:none; cursor:pointer;">Edit</button>
-                <button wire:click="confirmRemoveExercise({{ $ex->id }})"
-                  style="font-size:11px; color:#dc2626; background:none;
-                         border:none; cursor:pointer;">Remove</button>
+            <td class="pcd-table__td pcd-table__td--right">
+              <div class="pcd-row-actions">
+                <button type="button"
+                        wire:click="editExercise({{ $ex->id }})"
+                        class="pcd-icon-btn pcd-icon-btn--edit"
+                        aria-label="Edit {{ $ex->exercise?->name ?? 'exercise' }}"
+                        title="Edit">
+                  <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                </button>
+                <button type="button"
+                        wire:click="confirmRemoveExercise({{ $ex->id }})"
+                        class="pcd-icon-btn pcd-icon-btn--danger"
+                        aria-label="Remove {{ $ex->exercise?->name ?? 'exercise' }}"
+                        title="Remove">
+                  <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                </button>
               </div>
             </td>
           </tr>
           @endif
 
         @empty
-          @if(!$showAddExercise)
           <tr>
             <td colspan="8"
               style="padding:32px 24px; text-align:center;
@@ -468,85 +461,14 @@
               No exercises added yet.
             </td>
           </tr>
-          @endif
         @endforelse
-
-        {{-- ADD NEW ROW --}}
-        @if($showAddExercise)
-        <tr style="background:#f0f9ff; border-bottom:1px solid #f3f4f6;">
-          <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">
-            {{ $exercises->count() + 1 }}
-          </td>
-          <td style="padding:8px 12px;">
-            <select wire:model="exerciseForm_exercise_id"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;
-                     background:#ffffff;">
-              <option value="">Select exercise *</option>
-              @foreach($availableExercises as $availEx)
-                <option value="{{ $availEx->id }}">
-                  {{ $availEx->name }}
-                </option>
-              @endforeach
-            </select>
-            @error('exerciseForm_exercise_id')
-              <p style="font-size:10px; color:#dc2626;">{{ $message }}</p>
-            @enderror
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="number" wire:model="exerciseForm_sets"
-              min="1" placeholder="Sets"
-              style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="number" wire:model="exerciseForm_reps"
-              min="1" placeholder="Reps"
-              style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td class="hidden xl:table-cell" style="padding:8px 12px;">
-            <input type="number" wire:model="exerciseForm_weight"
-              min="0" step="0.5" placeholder="kg"
-              style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="number" wire:model="exerciseForm_duration_seconds"
-              min="1" placeholder="sec"
-              style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td class="hidden xl:table-cell" style="padding:8px 12px;">
-            <input type="text" wire:model="exerciseForm_notes"
-              placeholder="Notes..."
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
-                     padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px;">
-            <div style="display:flex; gap:6px;">
-              <button type="button"
-                      x-bind:disabled="saveExerciseSubmitting"
-                      x-on:click="runWire('saveExerciseSubmitting', () => $wire.saveExercise())"
-                style="font-size:11px; color:#ffffff; background:#185FA5;
-                       border:none; border-radius:6px;
-                       padding:4px 10px; cursor:pointer;">
-                <x-loading.busy-button alpine-busy="saveExerciseSubmitting" idle-label="Save" busy-label="Saving…" />
-              </button>
-              <button wire:click="cancelAddExercise"
-                style="font-size:11px; color:#6b7280; background:none;
-                       border:none; cursor:pointer;">Cancel</button>
-            </div>
-          </td>
-        </tr>
-        @endif
 
       </tbody>
     </table>
 
     {{-- Mobile exercise card list — replaces table below md. --}}
     <div class="block md:hidden divide-y divide-gray-100">
-      @forelse($exercises as $index => $ex)
+      @forelse($paginatedExercises as $index => $ex)
         @if($editingExerciseId === $ex->id || $deletingExerciseId === $ex->id)
           {{-- Skip on mobile when editing/deleting; user must use desktop for inline editing.
                Avoids broken table-row layout on mobile. --}}
@@ -573,27 +495,46 @@
                 <span>{{ $ex->duration_seconds }} sec</span>
               @endif
             </div>
-            <div class="flex gap-2">
-              <button wire:click="editExercise({{ $ex->id }})"
-                class="flex-1 min-h-[44px] text-sm rounded-lg border border-blue-200 bg-white" style="color:#185FA5;">
-                Edit
+            <div class="pcd-row-actions">
+              <button type="button"
+                      wire:click="editExercise({{ $ex->id }})"
+                      class="pcd-icon-btn pcd-icon-btn--edit min-h-[44px]! min-w-[44px]!"
+                      aria-label="Edit {{ $ex->exercise?->name ?? 'exercise' }}"
+                      title="Edit">
+                <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
               </button>
-              <button wire:click="confirmRemoveExercise({{ $ex->id }})"
-                class="flex-1 min-h-[44px] text-sm rounded-lg border border-red-200 bg-white text-red-600">
-                Remove
+              <button type="button"
+                      wire:click="confirmRemoveExercise({{ $ex->id }})"
+                      class="pcd-icon-btn pcd-icon-btn--danger min-h-[44px]! min-w-[44px]!"
+                      aria-label="Remove {{ $ex->exercise?->name ?? 'exercise' }}"
+                      title="Remove">
+                <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
               </button>
             </div>
           </div>
         @endif
       @empty
-        @if(!$showAddExercise)
           <div class="p-6 text-center">
             <p class="text-sm text-gray-400">No exercises added yet.</p>
           </div>
-        @endif
       @endforelse
     </div>
+
+    @if($exercisesTotal > 0)
+    <div class="psd-exercises-pagination">
+      <x-ui.pagination-numbered
+        :total="$exercisesTotal"
+        :per-page="$this->exercisePerPage"
+        :current-page="$this->effectiveExercisePage"
+        :last-page="$this->exercisesLastPage"
+        on-page="gotoExercisePage"
+        label="exercises"
+      />
+    </div>
+    @endif
   </div>
+
+  @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
 
   {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
   {{-- Server-side guard in deleteSession() still validates as defence- --}}
@@ -653,12 +594,11 @@
           style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
         >
 
-        <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-3" style="display:flex;gap:12px;justify-content:flex-end;">
+        <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">
           <button
             type="button"
             wire:click="closeDeleteSessionModal"
-            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-            style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
+            class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0"
           >
             Cancel
           </button>
@@ -666,10 +606,8 @@
             type="button"
             x-bind:disabled="confirmText !== 'DELETE' || deleteSessionSubmitting"
             x-on:click="runWire('deleteSessionSubmitting', () => $wire.deleteSession())"
-            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-            x-bind:style="confirmText === 'DELETE'
-                ? 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;border:none;background:#ef4444;color:#fff;transition:background 0.2s;'
-                : 'padding:8px 20px;border-radius:8px;font-size:13px;cursor:not-allowed;border:none;background:#fca5a5;color:#fff;transition:background 0.2s;'"
+            class="pcd-btn pcd-btn--danger-solid w-full! md:w-auto! min-h-[44px] md:min-h-0"
+            x-bind:class="{ 'opacity-50 cursor-not-allowed': confirmText !== 'DELETE' }"
           >
             <x-loading.busy-button alpine-busy="deleteSessionSubmitting" idle-label="Delete Session" busy-label="Deleting…" />
           </button>

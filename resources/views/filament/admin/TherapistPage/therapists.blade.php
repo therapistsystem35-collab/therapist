@@ -178,7 +178,6 @@
                                     <th>Phone Number</th>
                                     <th>Email</th>
                                     <th>Subscription</th>
-                                    <th>Account</th>
                                     <th class="therapists-page__col-active">Active</th>
                                     <th class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">Actions</th>
                                 </tr>
@@ -224,14 +223,6 @@
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--neutral">None</span>
                                             @endif
                                         </td>
-                                        <td>
-                                            <span
-                                                wire:key="therapist-account-badge-{{ $profile->id }}-{{ $user->is_active ? 'on' : 'off' }}"
-                                                class="admin-dashboard__badge admin-dashboard__badge--{{ $user->is_active ? 'success' : 'danger' }}"
-                                            >
-                                                {{ $user->is_active ? 'Active' : 'Suspended' }}
-                                            </span>
-                                        </td>
                                         <td class="therapists-page__col-active">
                                             @include('filament.admin.TherapistPage.partials.therapist-active-toggle-control', [
                                                 'therapistId' => $profile->id,
@@ -263,7 +254,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="therapists-page__empty">
+                                        <td colspan="6" class="therapists-page__empty">
                                             No therapists found.
                                         </td>
                                     </tr>

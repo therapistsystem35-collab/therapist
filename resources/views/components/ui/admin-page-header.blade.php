@@ -13,7 +13,13 @@
 
         <div class="admin-page-header__copy">
             <div class="admin-page-header__title-row">
-                <h1 class="admin-page-header__title">{{ $title }}</h1>
+                <h1 class="admin-page-header__title">
+                    @isset($heading)
+                        {{ $heading }}
+                    @else
+                        {{ $title }}
+                    @endisset
+                </h1>
 
                 @isset($meta)
                     <div class="admin-page-header__meta">

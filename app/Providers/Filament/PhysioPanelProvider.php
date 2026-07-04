@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use Filament\Actions\Action;
@@ -38,6 +39,7 @@ class PhysioPanelProvider extends PanelProvider
                 'primary' => '#207Fbf',
                 'success' => '#4CAF93',
             ])
+            ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)
             ->collapsibleNavigationGroups(true)
             ->navigationGroups([

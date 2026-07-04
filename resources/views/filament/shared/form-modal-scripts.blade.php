@@ -1,9 +1,15 @@
 @php
     $validationJsPath = public_path('js/filament/form-modal-validation.js');
     $therapistCreateJsPath = public_path('js/filament/Therapist/therapist-create-form.js');
+    $adminExercisesJsPath = public_path('js/filament/admin/admin-exercises-list.js');
+    $adminExerciseDetailsJsPath = public_path('js/filament/admin/admin-exercise-details.js');
     $validationJsVer = is_file($validationJsPath) ? (string) filemtime($validationJsPath) : (string) time();
     $therapistCreateJsVer = is_file($therapistCreateJsPath) ? (string) filemtime($therapistCreateJsPath) : (string) time();
+    $adminExercisesJsVer = is_file($adminExercisesJsPath) ? (string) filemtime($adminExercisesJsPath) : (string) time();
+    $adminExerciseDetailsJsVer = is_file($adminExerciseDetailsJsPath) ? (string) filemtime($adminExerciseDetailsJsPath) : (string) time();
 @endphp
 
 <script src="{{ asset('js/filament/form-modal-validation.js') }}?v={{ $validationJsVer }}"></script>
 <script src="{{ asset('js/filament/Therapist/therapist-create-form.js') }}?v={{ $therapistCreateJsVer }}"></script>
+<script src="{{ asset('js/filament/admin/admin-exercises-list.js') }}?v={{ $adminExercisesJsVer }}"></script>
+<script src="{{ asset('js/filament/admin/admin-exercise-details.js') }}?v={{ $adminExerciseDetailsJsVer }}"></script>

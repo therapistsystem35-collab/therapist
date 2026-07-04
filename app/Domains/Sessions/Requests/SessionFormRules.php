@@ -8,7 +8,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
 use App\Domains\Sessions\Support\SessionFieldGuard;
 use Closure;
-use Illuminate\Validation\Rule;
 
 final class SessionFormRules
 {
@@ -60,21 +59,21 @@ final class SessionFormRules
                 'integer',
                 'min:1',
                 'max:20',
-                Rule::requiredWithoutAll("{$prefix}_reps", "{$prefix}_duration_seconds"),
+                "required_without_all:{$prefix}_reps,{$prefix}_duration_seconds",
             ],
             "{$prefix}_reps" => [
                 'nullable',
                 'integer',
                 'min:1',
                 'max:500',
-                Rule::requiredWithoutAll("{$prefix}_sets", "{$prefix}_duration_seconds"),
+                "required_without_all:{$prefix}_sets,{$prefix}_duration_seconds",
             ],
             "{$prefix}_duration_seconds" => [
                 'nullable',
                 'integer',
                 'min:1',
                 'max:86400',
-                Rule::requiredWithoutAll("{$prefix}_sets", "{$prefix}_reps"),
+                "required_without_all:{$prefix}_sets,{$prefix}_reps",
             ],
             "{$prefix}_weight" => ['nullable', 'numeric', 'min:0', 'max:1000'],
             "{$prefix}_equipment" => ['nullable', 'string', 'max:255'],

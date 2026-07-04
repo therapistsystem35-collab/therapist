@@ -30,7 +30,11 @@
                 subtitle="Platform-wide exercise library overview. Filters apply only in the browser and do not reload the page."
             >
                 <x-slot:actions>
-                    <button type="button" class="exercises-page__btn-add" x-on:click="createModalOpen = true">
+                    <button
+                        type="button"
+                        class="exercises-page__btn-add"
+                        x-on:click="createModalOpen = true; $wire.resetCreateForm()"
+                    >
                         Add exercise
                     </button>
                 </x-slot:actions>
@@ -229,6 +233,4 @@
             @include('filament.admin.pages.partials.edit-admin-exercise-modal')
         </div>
     </div>
-
-    <script src="{{ asset('js/filament/admin/admin-exercises-list.js') }}"></script>
 </x-filament::page>

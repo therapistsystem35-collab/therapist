@@ -98,14 +98,7 @@ window.adminExerciseDetailsPage = function (payload) {
     function emptySessionUsageFilters() {
         return {
             search: '',
-            patient_user_id: '',
             therapist_id: '',
-            injury_id: '',
-            session_id: '',
-            session_exercise_id: '',
-            date_preset: 'all',
-            date_from: '',
-            date_to: '',
         };
     }
 
@@ -161,14 +154,7 @@ window.adminExerciseDetailsPage = function (payload) {
             var self = this;
             var filterKeys = [
                 'search',
-                'patient_user_id',
                 'therapist_id',
-                'injury_id',
-                'session_id',
-                'session_exercise_id',
-                'date_preset',
-                'date_from',
-                'date_to',
             ];
             filterKeys.forEach(function (key) {
                 self.$watch('sessionUsage.filters.' + key, function (next, prev) {
@@ -195,14 +181,7 @@ window.adminExerciseDetailsPage = function (payload) {
 
             return {
                 search: String(filters.search || '').trim(),
-                patient_user_id: String(filters.patient_user_id || '').trim(),
                 therapist_id: String(filters.therapist_id || '').trim(),
-                injury_id: String(filters.injury_id || '').trim(),
-                session_id: String(filters.session_id || '').trim(),
-                session_exercise_id: String(filters.session_exercise_id || '').trim(),
-                date_preset: String(filters.date_preset || 'all'),
-                date_from: String(filters.date_from || '').trim(),
-                date_to: String(filters.date_to || '').trim(),
             };
         },
         sessionUsageHasActiveFilters() {
@@ -210,15 +189,11 @@ window.adminExerciseDetailsPage = function (payload) {
 
             return (
                 String(filters.search || '').trim() !== '' ||
-                String(filters.patient_user_id || '').trim() !== '' ||
-                String(filters.therapist_id || '').trim() !== '' ||
-                String(filters.injury_id || '').trim() !== '' ||
-                String(filters.session_id || '').trim() !== '' ||
-                String(filters.session_exercise_id || '').trim() !== '' ||
-                String(filters.date_preset || 'all') !== 'all' ||
-                String(filters.date_from || '').trim() !== '' ||
-                String(filters.date_to || '').trim() !== ''
+                String(filters.therapist_id || '').trim() !== ''
             );
+        },
+        resetSessionUsageFilters() {
+            this.clearSessionUsageFilters();
         },
         sessionUsageDateRangeLabel() {
             var stats = this.sessionUsage.stats || emptySessionUsageStats();
@@ -233,13 +208,6 @@ window.adminExerciseDetailsPage = function (payload) {
             }
 
             return '—';
-        },
-        setSessionUsageDatePreset(preset) {
-            this.sessionUsage.filters.date_preset = preset;
-            if (preset !== 'custom') {
-                this.sessionUsage.filters.date_from = '';
-                this.sessionUsage.filters.date_to = '';
-            }
         },
         clearSessionUsageFilters() {
             this.sessionUsage.filters = emptySessionUsageFilters();

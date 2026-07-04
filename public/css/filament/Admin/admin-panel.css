@@ -75,6 +75,15 @@
     padding-block: 0.35rem 0.5rem;
 }
 
+.fi-panel-admin .fi-page:has(.admin-exercise-details) .fi-page-header-main-ctn {
+    padding-block: 0;
+    gap: 0;
+}
+
+.fi-panel-admin .fi-page:has(.admin-exercise-details) .fi-page-content {
+    padding-top: 0.65rem;
+}
+
 /* Unified in-page header */
 .fi-panel-admin .admin-page-header {
     display: flex;

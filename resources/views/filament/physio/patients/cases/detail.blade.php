@@ -10,10 +10,6 @@
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
->
 
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
@@ -56,116 +52,242 @@
 
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-    <p class="pcd-page-title text-xl! md:text-2xl!">{{ $case->title ?? 'Case Detail' }}</p>
+    <header class="pcd-page-header">
+        <h1 class="pcd-page-title text-xl! md:text-2xl!">{{ $case->title ?? 'Case Detail' }}</h1>
 
-    <div class="pcd-card pcd-header-card p-4! md:p-6!">
-        <div class="pcd-header-card__inner flex-col! md:flex-row! items-stretch! md:items-start!">
-            <div>
-                <div class="pcd-badges-row">
-                    @if ($case->status === 'active')
-                        <span class="pcd-badge pcd-badge--status-active">
-                            <span class="pcd-badge__dot pcd-badge__dot--green"></span>
-                            Active
-                        </span>
-                    @elseif ($case->status === 'on_hold')
-                        <span class="pcd-badge pcd-badge--status-hold">
-                            <span class="pcd-badge__dot pcd-badge__dot--amber"></span>
-                            On Hold
-                        </span>
-                    @else
-                        <span class="pcd-badge pcd-badge--status-closed">
-                            <span class="pcd-badge__dot pcd-badge__dot--gray"></span>
-                            Closed
-                        </span>
-                    @endif
+        <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
+                wire:click="editCaseInfo"
+            >
+                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Edit Case</span>
+            </button>
 
-                    @if ($case->body_area)
-                        @php
-                            $ba = strtolower((string) $case->body_area);
-                            $baStyle = str_contains($ba, 'spine') || str_contains($ba, 'neck') || str_contains($ba, 'back')
-                                ? 'background:#f3e8ff;color:#7c3aed;'
-                                : (preg_match('/shoulder|elbow|wrist/', $ba) ? 'background:#dbeafe;color:#1d4ed8;' : (preg_match('/hip|knee|ankle/', $ba) ? 'background:#d1fae5;color:#065f46;' : 'background:#f3f4f6;color:#6b7280;'));
-                        @endphp
-                        <span class="pcd-badge" style="{{ $baStyle }}padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;">{{ $case->body_area }}</span>
-                    @endif
+            <button
+                type="button"
+                x-on:click="openExportModal()"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
+            >
+                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Export case</span>
+            </button>
 
-                    @if ($case->severity === 'severe')
-                        <span class="pcd-badge pcd-badge--sev-severe">Severe</span>
-                    @elseif ($case->severity === 'moderate')
-                        <span class="pcd-badge pcd-badge--sev-moderate">Moderate</span>
-                    @elseif ($case->severity === 'mild')
-                        <span class="pcd-badge pcd-badge--sev-mild">Mild</span>
-                    @endif
-                </div>
-
-                <p class="pcd-meta-line">
-                    Started: {{ $case->injury_date?->format('M d, Y') ?? '—' }}
-                    @if ($case->end_date)
-                        · Closed: {{ $case->end_date->format('M d, Y') }}
-                    @else
-                        · <span class="pcd-meta-line__ongoing">Ongoing</span>
-                    @endif
-                </p>
-            </div>
-
-            <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
-                <button type="button" class="pcd-btn pcd-btn--secondary w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="editCaseInfo">Edit Case</button>
-
-                <button
-                    type="button"
-                    x-on:click="openExportModal()"
-                    class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                    style="border:1px solid #e5e7eb; color:#374151; background:#ffffff;
-                           border-radius:8px; padding:6px 14px; font-size:13px; font-weight:500;
-                           cursor:pointer; display:inline-flex; align-items:center; gap:6px;"
-                >
-                    <i class="ti ti-download" style="font-size:13px" aria-hidden="true"></i>
-                    Export case
-                </button>
-
-                @if ($case->status !== 'closed')
-                    @if ($showCloseConfirm)
-                        <span class="pcd-close-confirm-label">Are you sure?</span>
-                        <button type="button"
-                                class="pcd-btn pcd-btn--danger-solid w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                                wire:click="closeCase"
-                                wire:loading.attr="disabled"
-                                wire:target="closeCase">
-                            <x-loading.busy-button wire-target="closeCase" idle-label="Yes, close" busy-label="Closing…" />
-                        </button>
-                        <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCloseCase">Cancel</button>
-                    @else
-                        <button type="button" class="pcd-btn pcd-btn--secondary w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="confirmCloseCase">Close Case</button>
-                    @endif
-                @else
+            @if ($case->status !== 'closed')
+                @if ($showCloseConfirm)
+                    <span class="pcd-close-confirm-label">Are you sure?</span>
                     <button type="button"
-                            class="pcd-btn pcd-btn--success-outline w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            wire:click="reopenCase"
+                            class="pcd-btn pcd-btn--danger-solid pcd-btn--section-edit w-full! md:w-auto!"
+                            wire:click="closeCase"
                             wire:loading.attr="disabled"
-                            wire:target="reopenCase">
-                        <x-loading.busy-button wire-target="reopenCase" idle-label="Reopen Case" busy-label="Reopening…" />
+                            wire:target="closeCase">
+                        <x-loading.busy-button wire-target="closeCase" idle-label="Yes, close" busy-label="Closing…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit w-full! md:w-auto!" wire:click="cancelCloseCase">Cancel</button>
+                @else
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
+                        wire:click="confirmCloseCase"
+                    >
+                        <x-physio.icon name="archive-box" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Close Case</span>
                     </button>
                 @endif
-
-                <button
-                    type="button"
-                    wire:click="openDeleteCaseModal"
-                    class="pcd-btn pcd-btn--danger-outline w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                >
-                    Delete Case
+            @else
+                <button type="button"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit w-full! md:w-auto!"
+                        wire:click="reopenCase"
+                        wire:loading.attr="disabled"
+                        wire:target="reopenCase">
+                    <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="reopenCase" aria-hidden="true" />
+                    <span class="pcd-btn__label">
+                        <x-loading.busy-button wire-target="reopenCase" idle-label="Reopen Case" busy-label="Reopening…" />
+                    </span>
                 </button>
-            </div>
+            @endif
+
+            <button
+                type="button"
+                wire:click="openDeleteCaseModal"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit w-full! md:w-auto!"
+            >
+                <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Delete Case</span>
+            </button>
         </div>
-    </div>
+    </header>
 
     <div class="cd-page-stack">
+
+    @php
+        $physicalAssessment = $case->physicalAssessments->first();
+        $caseHasAssessment = $physicalAssessment?->isFilled() ?? false;
+
+        $caseSeverityLabel = match ($case->severity) {
+            'severe' => 'Severe',
+            'moderate' => 'Moderate',
+            'mild' => 'Mild',
+            default => null,
+        };
+    @endphp
+
+    {{-- ═══ CASE INFO ═══ --}}
+    <div id="case-info-section" class="pcd-card pcd-case-info">
+        <p class="pcd-section-label pcd-case-info__title">Case Info</p>
+
+        @if (! $editingCaseInfo)
+            <div class="pcd-case-info-grid">
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Status</p>
+                    <div class="pcd-case-meta-readonly__value">
+                        @if ($case->status === 'active')
+                            <span class="pcd-badge pcd-badge--status-active">
+                                <span class="pcd-badge__dot pcd-badge__dot--green"></span>
+                                Active
+                            </span>
+                        @elseif ($case->status === 'on_hold')
+                            <span class="pcd-badge pcd-badge--status-hold">
+                                <span class="pcd-badge__dot pcd-badge__dot--amber"></span>
+                                On Hold
+                            </span>
+                        @else
+                            <span class="pcd-badge pcd-badge--status-closed">
+                                <span class="pcd-badge__dot pcd-badge__dot--gray"></span>
+                                Closed
+                            </span>
+                        @endif
+                    </div>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Body area</p>
+                    <p class="pcd-info-v">{{ $case->body_area ?: '—' }}</p>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Severity</p>
+                    <p class="pcd-info-v {{ $caseSeverityLabel ? '' : 'pcd-info-v--muted' }}">{{ $caseSeverityLabel ?? '—' }}</p>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Timeline</p>
+                    <p class="pcd-info-v pcd-info-v--compact">
+                        {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                        @if ($case->end_date)
+                            → {{ $case->end_date->format('M d, Y') }}
+                        @else
+                            · <span class="pcd-meta-line__ongoing">Ongoing</span>
+                        @endif
+                    </p>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Case type</p>
+                    <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Cause</p>
+                    <p class="pcd-info-v">{{ $case->cause ?? '—' }}</p>
+                </div>
+                <div class="pcd-case-info-field pcd-case-info-field--wide">
+                    <p class="pcd-info-k">Diagnosis</p>
+                    @if (blank($case->diagnose))
+                        <p class="pcd-info-v pcd-info-v--muted">—</p>
+                        @if (! $caseHasAssessment)
+                            <p class="pcd-case-info-hint">Complete the Physical Examination section first, then write the diagnosis here.</p>
+                        @endif
+                    @else
+                        <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose }}</p>
+                    @endif
+                </div>
+                <div class="pcd-case-info-field pcd-case-info-field--wide">
+                    <p class="pcd-info-k">Notes</p>
+                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
+                </div>
+            </div>
+        @else
+            <div class="pcd-case-info-grid pcd-case-info-grid--readonly">
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Status</p>
+                    <div class="pcd-case-meta-readonly__value">
+                        @if ($case->status === 'active')
+                            <span class="pcd-badge pcd-badge--status-active">
+                                <span class="pcd-badge__dot pcd-badge__dot--green"></span>
+                                Active
+                            </span>
+                        @elseif ($case->status === 'on_hold')
+                            <span class="pcd-badge pcd-badge--status-hold">
+                                <span class="pcd-badge__dot pcd-badge__dot--amber"></span>
+                                On Hold
+                            </span>
+                        @else
+                            <span class="pcd-badge pcd-badge--status-closed">
+                                <span class="pcd-badge__dot pcd-badge__dot--gray"></span>
+                                Closed
+                            </span>
+                        @endif
+                    </div>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Body area</p>
+                    <p class="pcd-info-v">{{ $case->body_area ?: '—' }}</p>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Severity</p>
+                    <p class="pcd-info-v {{ $caseSeverityLabel ? '' : 'pcd-info-v--muted' }}">{{ $caseSeverityLabel ?? '—' }}</p>
+                </div>
+                <div class="pcd-case-info-field">
+                    <p class="pcd-info-k">Timeline</p>
+                    <p class="pcd-info-v pcd-info-v--compact">
+                        {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                        @if ($case->end_date)
+                            → {{ $case->end_date->format('M d, Y') }}
+                        @else
+                            · <span class="pcd-meta-line__ongoing">Ongoing</span>
+                        @endif
+                    </p>
+                </div>
+            </div>
+
+            <div class="pcd-case-info-grid pcd-case-info-grid--edit">
+                <div class="pcd-case-info-field">
+                    <label class="pcd-label pcd-label--compact" for="pcd-case-injury-type">Case type</label>
+                    <input id="pcd-case-injury-type" class="pcd-input pcd-input--compact" type="text" wire:model="caseEdit_injury_type" placeholder="e.g. Sports injury">
+                </div>
+                <div class="pcd-case-info-field">
+                    <label class="pcd-label pcd-label--compact" for="pcd-case-cause">Cause</label>
+                    <input id="pcd-case-cause" class="pcd-input pcd-input--compact" type="text" wire:model="caseEdit_cause" placeholder="e.g. Fall, accident...">
+                </div>
+                <div class="pcd-case-info-field pcd-case-info-field--wide">
+                    <label class="pcd-label pcd-label--compact" for="pcd-case-diagnose">Diagnosis</label>
+                    <textarea id="pcd-case-diagnose" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_diagnose" rows="2" placeholder="Write the diagnosis after completing the physical assessment…"></textarea>
+                </div>
+                <div class="pcd-case-info-field pcd-case-info-field--wide">
+                    <label class="pcd-label pcd-label--compact" for="pcd-case-notes">Notes</label>
+                    <textarea id="pcd-case-notes" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_notes" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div class="pcd-form-actions pcd-form-actions--compact flex-col-reverse! md:flex-row!">
+                <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCaseInfo">Cancel</button>
+                <button type="button"
+                        class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
+                        wire:click="saveCaseInfo"
+                        wire:loading.attr="disabled"
+                        wire:target="saveCaseInfo">
+                    <x-loading.busy-button wire-target="saveCaseInfo" idle-label="Save changes" busy-label="Saving…" />
+                </button>
+            </div>
+        @endif
+    </div>
 
     <div class="pcd-card pcd-card--table">
         <div class="pcd-card__toolbar">
             <p class="pcd-section-label">Sessions</p>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end">
                 @if ($case->status !== 'closed')
-                    <button type="button" class="pcd-btn pcd-btn--primary-sm" wire:click="openSessionModal">+ New Session</button>
+                    <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit" wire:click="openSessionModal">
+                        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">New Session</span>
+                    </button>
                 @endif
             </div>
         </div>
@@ -278,121 +400,19 @@
         </div>
     </div>
 
-    @php
-        $physicalAssessment = $case->physicalAssessments->first();
-        $caseHasAssessment = $physicalAssessment?->isFilled() ?? false;
-    @endphp
-
     {{-- ═══ PHYSICAL EXAMINATION ═══ --}}
     @include('filament.physio.patients.partials.physical-examination-card')
 
-    {{-- ═══ CASE INFO (after physical examination) ═══ --}}
-    <div id="case-info-section" class="pcd-card pcd-case-info p-4! md:p-6!">
-        <div class="pcd-case-info__head">
-            <p class="pcd-section-label">Case Info</p>
-            @if (! $editingCaseInfo)
-                <button type="button" class="pcd-btn pcd-btn--link-edit" wire:click="editCaseInfo">✎ Edit</button>
-            @endif
-        </div>
-
-        @if (! $editingCaseInfo)
-            {{-- Top 2-col grid: case metadata filled at creation --}}
-            <div class="pcd-info-grid grid-cols-1! md:grid-cols-2!">
-                <div>
-                    <p class="pcd-info-k">Case type</p>
-                    <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
-                </div>
-                <div>
-                    <p class="pcd-info-k">Cause</p>
-                    <p class="pcd-info-v">{{ $case->cause ?? '—' }}</p>
-                </div>
-            </div>
-
-            {{-- Divider --}}
-            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
-
-            {{-- Diagnosis — full width, clinical conclusion --}}
-            <div style="margin-bottom:14px;">
-                <p class="pcd-info-k">Diagnosis</p>
-                @if (blank($case->diagnose))
-                    <p class="pcd-info-v" style="color:#9ca3af;">—</p>
-                    @if (! $caseHasAssessment)
-                        <div class="cd-diagnosis-hint">
-                            <i class="ti ti-arrow-right" style="font-size:11px;"></i>
-                            Complete the Physical Examination above first, then write the diagnosis here.
-                        </div>
-                    @endif
-                @else
-                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose }}</p>
-                @endif
-            </div>
-
-            {{-- Divider --}}
-            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
-
-            {{-- Notes — full width --}}
-            <div>
-                <p class="pcd-info-k">Notes</p>
-                <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
-            </div>
-        @else
-            {{-- Edit mode: metadata grid --}}
-            <div class="pcd-form-grid grid-cols-1! md:grid-cols-2!">
-                <div>
-                    <label class="pcd-label" for="pcd-case-injury-type">Case type</label>
-                    <input id="pcd-case-injury-type" class="pcd-input" type="text" wire:model="caseEdit_injury_type" placeholder="e.g. Sports injury">
-                </div>
-                <div>
-                    <label class="pcd-label" for="pcd-case-cause">Cause</label>
-                    <input id="pcd-case-cause" class="pcd-input" type="text" wire:model="caseEdit_cause" placeholder="e.g. Fall, accident...">
-                </div>
-            </div>
-
-            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
-
-            {{-- Diagnosis full-width --}}
-            <div style="margin-bottom:14px;">
-                <label class="pcd-label" for="pcd-case-diagnose">Diagnosis</label>
-                <textarea id="pcd-case-diagnose" class="pcd-textarea" wire:model="caseEdit_diagnose" rows="3" placeholder="Write the diagnosis after completing the physical assessment…"></textarea>
-            </div>
-
-            <hr style="border:none;border-top:1px solid #f3f4f6;margin:16px 0;">
-
-            {{-- Notes full-width --}}
-            <div style="margin-bottom:4px;">
-                <label class="pcd-label" for="pcd-case-notes">Notes</label>
-                <textarea id="pcd-case-notes" class="pcd-textarea" wire:model="caseEdit_notes" rows="3"></textarea>
-            </div>
-
-            <div class="pcd-form-actions flex-col-reverse! md:flex-row!">
-                <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="cancelCaseInfo">Cancel</button>
-                <button type="button"
-                        class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                        wire:click="saveCaseInfo"
-                        wire:loading.attr="disabled"
-                        wire:target="saveCaseInfo">
-                    <x-loading.busy-button wire-target="saveCaseInfo" idle-label="Save changes" busy-label="Saving…" />
-                </button>
-            </div>
-        @endif
-    </div>
-
-    <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
-            border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-
-      <div style="display:flex; justify-content:space-between;
-                  align-items:center; margin-bottom:16px;">
-        <p style="font-size:11px; font-weight:500; color:#9ca3af;
-                  text-transform:uppercase; letter-spacing:0.07em;">
-          Documents
-        </p>
+    <div class="pcd-card pcd-card--table pcd-documents-card">
+      <div class="pcd-card__toolbar pcd-documents-card__toolbar">
+        <p class="pcd-section-label">Documents</p>
         <button wire:click="openDocumentUpload"
           x-show="! $wire.showDocumentUpload"
           x-cloak
-          style="font-size:11px; padding:4px 12px; color:#185FA5;
-                 border:1px solid #B5D4F4; border-radius:8px;
-                 background:transparent; cursor:pointer;">
-          + Upload
+          type="button"
+          class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit">
+          <x-physio.icon name="upload" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+          <span class="pcd-btn__label">Upload</span>
         </button>
       </div>
 
@@ -400,40 +420,29 @@
       {{-- $showDocumentUpload boolean is still the single source of truth. --}}
       <div x-show="$wire.showDocumentUpload"
            x-cloak
-           style="padding:16px; background:#f9fafb; border-radius:8px;
-                  margin-bottom:16px; border:1px solid #e5e7eb;">
-        <div class="grid! grid-cols-1! md:grid-cols-2!" style="display:grid; grid-template-columns:1fr 1fr;
-                    gap:12px; margin-bottom:12px;">
+           class="pcd-documents-upload">
+        <div class="pcd-documents-upload__grid">
           <div>
             <x-loading.upload-progress>
-              <label style="display:block; font-size:13px; font-weight:500;
-                            color:#374151; margin-bottom:6px;">
-                File <span style="color:#dc2626;">*</span>
+              <label class="pcd-label">
+                File <span class="pcd-req">*</span>
               </label>
 
               <input type="file"
                      wire:model="caseUploadFile"
                      accept=".pdf,.jpg,.jpeg,.png"
-                     style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                            padding:8px 12px; font-size:13px; background:#ffffff;
-                            box-sizing:border-box;">
+                     class="pcd-input pcd-input--file">
 
               @error('caseUploadFile')
-                <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
+                <p class="pcd-field-error">{{ $message }}</p>
               @enderror
 
-              <p style="font-size:11px; color:#9ca3af; margin-top:4px;">
-                PDF, JPG, PNG — max 25MB
-              </p>
+              <p class="pcd-field-hint">PDF, JPG, PNG — max 25MB</p>
             </x-loading.upload-progress>
           </div>
           <div>
-            <label style="display:block; font-size:13px; font-weight:500;
-                          color:#374151; margin-bottom:6px;">Category</label>
-            <select wire:model="caseUploadCategory"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                     padding:9px 12px; font-size:13px; background:#ffffff;
-                     outline:none; box-sizing:border-box;">
+            <label class="pcd-label">Category</label>
+            <select wire:model="caseUploadCategory" class="pcd-input">
               <option value="">— Select —</option>
               <option value="X-ray">X-ray</option>
               <option value="MRI / CT scan">MRI / CT scan</option>
@@ -446,98 +455,98 @@
             </select>
           </div>
         </div>
-        <div class="flex! flex-col-reverse md:flex-row md:justify-end! gap-2 md:gap-2.5" style="display:flex; justify-content:flex-end; gap:10px;">
-          <button type="button" wire:click="cancelDocumentUpload"
-            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-            style="font-size:13px; color:#6b7280; background:none;
-                   border:none; cursor:pointer; padding:6px 12px;">
+        <div class="pcd-documents-upload__actions">
+          <button type="button" wire:click="cancelDocumentUpload" class="pcd-btn pcd-btn--ghost">
             Cancel
           </button>
           <button type="button"
                   wire:click="uploadCaseDocument"
                   wire:loading.attr="disabled"
                   wire:target="uploadCaseDocument"
-            class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-            style="font-size:13px; font-weight:500; color:#ffffff;
-                   background:#185FA5; border:none; border-radius:8px;
-                   padding:8px 20px; cursor:pointer;">
+                  class="pcd-btn pcd-btn--primary-sm">
             <x-loading.busy-button wire-target="uploadCaseDocument" idle-label="Upload" busy-label="Uploading…" />
           </button>
         </div>
       </div>
 
       @if($case->documents->count() > 0)
-      <table class="hidden md:table" style="width:100%; border-collapse:collapse;">
+      <table class="pcd-table pcd-table--docs hidden md:table">
         <thead>
-          <tr style="border-bottom:1px solid #f3f4f6;">
-            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                       letter-spacing:0.05em; padding:8px 0; text-align:left;">
-              File
-            </th>
-            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                       letter-spacing:0.05em; padding:8px; text-align:left;">
-              Category
-            </th>
-            <th style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                       letter-spacing:0.05em; padding:8px; text-align:left;">
-              Date
-            </th>
-            <th style="width:100px;"></th>
+          <tr>
+            <th class="pcd-table__th pcd-table__th--file">File</th>
+            <th class="pcd-table__th pcd-table__th--category">Category</th>
+            <th class="pcd-table__th pcd-table__th--type">Type</th>
+            <th class="pcd-table__th pcd-table__th--size">Size</th>
+            <th class="pcd-table__th pcd-table__th--date">Date</th>
+            <th class="pcd-table__th pcd-table__th--action">Actions</th>
           </tr>
         </thead>
         <tbody>
           @foreach($case->documents as $document)
 
             @if($deletingDocumentId === $document->id)
-            <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
-              <td colspan="3" style="padding:12px 0;">
-                <p style="font-size:13px; color:#dc2626; margin:0;">
+            <tr class="pcd-table__row pcd-table__row--danger">
+              <td colspan="5" class="pcd-table__td">
+                <p class="pcd-docs-delete-prompt">
                   Delete <strong>{{ $document->file_name ?? 'Document' }}</strong>?
                 </p>
               </td>
-              <td style="padding:12px 0;">
-                <div style="display:flex; gap:6px;">
+              <td class="pcd-table__td pcd-table__td--right">
+                <div class="pcd-row-actions">
                   <button type="button"
                           wire:click="deleteCaseDocument"
                           wire:loading.attr="disabled"
                           wire:target="deleteCaseDocument"
-                    style="font-size:11px; color:#ffffff; background:#dc2626;
-                           border:none; border-radius:6px;
-                           padding:4px 10px; cursor:pointer;">
+                          class="pcd-btn pcd-btn--danger-solid pcd-btn--compact">
                     <x-loading.busy-button wire-target="deleteCaseDocument" idle-label="Delete" busy-label="Deleting…" />
                   </button>
-                  <button wire:click="cancelDeleteDocument"
-                    style="font-size:11px; color:#6b7280; background:none;
-                           border:none; cursor:pointer;">Cancel</button>
+                  <button type="button" wire:click="cancelDeleteDocument" class="pcd-btn pcd-btn--ghost pcd-btn--compact">
+                    Cancel
+                  </button>
                 </div>
               </td>
             </tr>
 
             @else
-            <tr style="border-bottom:1px solid #f9fafb;">
-              <td style="padding:12px 0; font-size:13px;
-                         font-weight:500; color:#111827;">
-                {{ $document->file_name ?? 'Document' }}
+            @php
+                $documentFileName = (string) ($document->file_name ?? 'Document');
+                $documentFileType = strtoupper((string) ($document->file_type ?: pathinfo($documentFileName, PATHINFO_EXTENSION) ?: '—'));
+            @endphp
+            <tr class="pcd-table__row">
+              <td class="pcd-table__td pcd-table__td--truncate">
+                <span class="pcd-table__truncate pcd-table__truncate--file" title="{{ $documentFileName }}">
+                  {{ Str::limit($documentFileName, 24) }}
+                </span>
               </td>
-              <td style="padding:12px 8px; font-size:13px; color:#374151;">
-                {{ $document->category ?? '—' }}
+              <td class="pcd-table__td pcd-table__td--truncate">
+                <span class="pcd-table__truncate" title="{{ $document->category ?? '—' }}">
+                  {{ $document->category ?? '—' }}
+                </span>
               </td>
-              <td style="padding:12px 8px; font-size:13px; color:#374151;">
+              <td class="pcd-table__td pcd-table__td--type">
+                {{ $documentFileType }}
+              </td>
+              <td class="pcd-table__td pcd-table__td--size">
+                {{ $document->displayFileSize() }}
+              </td>
+              <td class="pcd-table__td pcd-table__td--nowrap">
                 {{ $document->created_at->format('M d, Y') }}
               </td>
-              <td style="padding:12px 0;">
-                <div style="display:flex; gap:8px;">
+              <td class="pcd-table__td pcd-table__td--right">
+                <div class="pcd-row-actions">
                   <button type="button"
                           wire:click="downloadCaseDocument('{{ \App\Core\Support\EncryptedId::encode($document->id) }}')"
-                     style="font-size:11px; border:1px solid #B5D4F4; border-radius:6px;
-                            padding:4px 10px; background:#ffffff; color:#185FA5;
-                            cursor:pointer;">
-                    Download
+                          class="pcd-icon-btn pcd-icon-btn--download"
+                          aria-label="Download {{ $document->file_name ?? 'document' }}"
+                          title="Download">
+                    <x-physio.icon name="download" class="pcd-icon" aria-hidden="true" />
                   </button>
-                  <button wire:click="confirmDeleteDocument({{ $document->id }})"
-                    style="font-size:11px; color:#dc2626; background:none;
-                           border:none; cursor:pointer;">
-                    Delete
+                  <button type="button"
+                          wire:click="confirmDeleteDocument({{ $document->id }})"
+                          class="pcd-icon-btn pcd-icon-btn--danger"
+                          aria-label="Delete {{ $document->file_name ?? 'document' }}"
+                          title="Delete">
+                    <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                   </button>
                 </div>
               </td>
@@ -549,43 +558,56 @@
       </table>
 
       {{-- Mobile card list for case documents (< md breakpoint). --}}
-      <div class="block md:hidden divide-y divide-gray-100">
+      <div class="block md:hidden pcd-documents-mobile">
         @foreach($case->documents as $document)
           @if($deletingDocumentId === $document->id)
-            <div class="p-4 bg-red-50 flex flex-col gap-3">
-              <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name ?? 'Document' }}</strong>?</p>
-              <div class="flex gap-2">
+            <div class="pcd-documents-mobile__item pcd-documents-mobile__item--danger">
+              <p class="pcd-docs-delete-prompt">Delete <strong>{{ $document->file_name ?? 'Document' }}</strong>?</p>
+              <div class="pcd-row-actions pcd-row-actions--stretch">
                 <button type="button"
                         wire:click="deleteCaseDocument"
                         wire:loading.attr="disabled"
                         wire:target="deleteCaseDocument"
-                  class="flex-1 min-h-[44px] text-sm text-white rounded-lg" style="background:#dc2626; border:none;">
+                        class="pcd-btn pcd-btn--danger-solid pcd-btn--compact flex-1! min-h-[44px]!">
                   <x-loading.busy-button wire-target="deleteCaseDocument" idle-label="Delete" busy-label="Deleting…" />
                 </button>
-                <button wire:click="cancelDeleteDocument" class="flex-1 min-h-[44px] text-sm text-gray-600 rounded-lg border border-gray-200 bg-white">Cancel</button>
+                <button type="button" wire:click="cancelDeleteDocument" class="pcd-btn pcd-btn--ghost pcd-btn--compact flex-1! min-h-[44px]!">
+                  Cancel
+                </button>
               </div>
             </div>
           @else
-            <div class="p-4 flex flex-col gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">📄</span>
-                <p class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate">{{ $document->file_name ?? 'Document' }}</p>
+            <div class="pcd-documents-mobile__item">
+              <div class="pcd-documents-mobile__main">
+                <x-physio.icon name="document" class="pcd-icon pcd-icon--md pcd-documents-mobile__icon" aria-hidden="true" />
+                <div class="pcd-documents-mobile__copy min-w-0">
+                  <p class="pcd-documents-mobile__name" title="{{ $document->file_name ?? 'Document' }}">
+                    {{ Str::limit($document->file_name ?? 'Document', 24) }}
+                  </p>
+                  <div class="pcd-documents-mobile__meta">
+                    @if($document->category)
+                      <span class="pcd-documents-mobile__category" title="{{ $document->category }}">{{ $document->category }}</span>
+                    @endif
+                    <span class="pcd-documents-mobile__type">{{ strtoupper((string) ($document->file_type ?: pathinfo((string) ($document->file_name ?? ''), PATHINFO_EXTENSION) ?: '—')) }}</span>
+                    <span class="pcd-documents-mobile__size">{{ $document->displayFileSize() }}</span>
+                    <span class="pcd-documents-mobile__date">{{ $document->created_at->format('M d, Y') }}</span>
+                  </div>
+                </div>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                @if($document->category)
-                  <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ $document->category }}</span>
-                @endif
-                <span class="text-xs text-gray-500 ml-auto">{{ $document->created_at->format('M d, Y') }}</span>
-              </div>
-              <div class="flex gap-2">
+              <div class="pcd-row-actions">
                 <button type="button"
                         wire:click="downloadCaseDocument('{{ \App\Core\Support\EncryptedId::encode($document->id) }}')"
-                   class="flex-1 text-center min-h-[44px] inline-flex items-center justify-center text-sm rounded-lg border bg-white" style="color:#185FA5; border-color:#B5D4F4;">
-                  Download
+                        class="pcd-icon-btn pcd-icon-btn--download min-h-[44px]! min-w-[44px]!"
+                        aria-label="Download {{ $document->file_name ?? 'document' }}"
+                        title="Download">
+                  <x-physio.icon name="download" class="pcd-icon" aria-hidden="true" />
                 </button>
-                <button wire:click="confirmDeleteDocument({{ $document->id }})"
-                  class="flex-1 min-h-[44px] text-sm text-red-600 rounded-lg border border-red-200 bg-white">
-                  Delete
+                <button type="button"
+                        wire:click="confirmDeleteDocument({{ $document->id }})"
+                        class="pcd-icon-btn pcd-icon-btn--danger min-h-[44px]! min-w-[44px]!"
+                        aria-label="Delete {{ $document->file_name ?? 'document' }}"
+                        title="Delete">
+                  <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -596,8 +618,7 @@
       @else
         <p x-show="! $wire.showDocumentUpload"
            x-cloak
-           style="font-size:13px; color:#9ca3af; font-style:italic;
-                  text-align:center; padding:24px 0;">
+           class="pcd-docs-empty">
           No documents uploaded yet.
         </p>
       @endif
@@ -620,7 +641,9 @@
                         <p class="pcd-modal-kicker">New Session</p>
                         <p class="pcd-modal-title">Log Session</p>
                     </div>
-                    <button type="button" class="pcd-modal-close" wire:click="closeSessionModal">✕</button>
+                    <button type="button" class="pcd-modal-close" wire:click="closeSessionModal" aria-label="Close">
+                        <x-physio.icon name="x-mark" class="pcd-icon pcd-icon--md" aria-hidden="true" />
+                    </button>
                 </div>
 
                 <div class="pcd-modal-field">
@@ -692,9 +715,7 @@
             >
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
                     <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
-                        <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                        </svg>
+                        <x-physio.icon name="exclamation-triangle" class="pcd-icon pcd-icon--md" style="color:#ef4444;" aria-hidden="true" />
                     </div>
                     <div>
                         <div style="font-size:16px;font-weight:600;color:#111827;">Delete Case</div>
