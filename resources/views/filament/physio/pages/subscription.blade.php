@@ -50,6 +50,17 @@
 
                 return this.planPeriod(this.pendingPlan);
             },
+            newAccessEndsLabel() {
+                const daysToAdd = this.selectedMonths * 30;
+                const end = new Date();
+                end.setDate(end.getDate() + daysToAdd);
+
+                return end.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                });
+            },
             formatPeriodTab(months) {
                 return months === 1 ? '1 mo' : months + ' mo';
             },
@@ -150,7 +161,10 @@
             </section>
         </div>
 
-        @include('filament.physio.pages.partials.subscribe-confirmation-modal')
+        @include('filament.physio.pages.partials.subscribe-confirmation-modal', [
+            'hasActiveSubscription' => $hasActiveSubscription,
+            'accountContext' => $accountContext,
+        ])
         @include('filament.physio.pages.partials.cancel-subscription-modal', [
             'graceEndsAtLabel' => $cancellationGraceEndsAtLabel,
         ])

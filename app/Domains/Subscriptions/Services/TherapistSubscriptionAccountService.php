@@ -44,6 +44,10 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
                 ->addDays(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
                 ->format('M j, Y');
 
+        $currentPlan = $latestSubscription !== null
+            ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
+            : null;
+
         return [
             'has_active_subscription' => $hasActiveSubscription,
             'subscription_ends_at' => $endsAt?->toIso8601String(),
@@ -52,9 +56,11 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
             'can_cancel_subscription' => $canCancelSubscription,
             'is_cancelled_grace_period' => $isCancelledGracePeriod,
             'cancellation_grace_ends_at_label' => $cancellationGraceEndsAtLabel,
-            'current_plan' => $latestSubscription !== null
-                ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
+            'current_plan_id' => $latestPlanSubscription?->plan_id !== null
+                ? (int) $latestPlanSubscription->plan_id
                 : null,
+            'current_plan_name' => $currentPlan['plan_name'] ?? null,
+            'current_plan' => $currentPlan,
         ];
     }
 

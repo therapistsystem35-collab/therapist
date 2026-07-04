@@ -42,7 +42,10 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         ->assertSee('Billing period')
         ->assertSee('Subscribe')
         ->assertSee('Confirm subscription')
+        ->assertSee('Before you confirm')
+        ->assertSee('Your new plan starts today')
         ->assertSee('Demo checkout completes instantly')
+        ->assertDontSee('cancelled immediately')
         ->assertDontSee('Free Tier');
 });
 
@@ -77,7 +80,11 @@ it('shows current plan banner and cancel footer when subscription is active', fu
         ->assertSee('Last subscription recorded on')
         ->assertSee('Cancel subscription')
         ->assertSee('Access until')
-        ->assertSee('Subscribe');
+        ->assertSee('Subscribe')
+        ->assertSee('Before you confirm')
+        ->assertSee('cancelled immediately')
+        ->assertSee('will not carry over')
+        ->assertSee('Patient and storage limits will update to match the new plan');
 });
 
 it('shows registered plan info when subscription is expired', function (): void {

@@ -71,9 +71,51 @@
                         <span class="physio-subscribe-summary__value" x-text="pendingPlan?.max_storage_label"></span>
                     </div>
                 </div>
-                <p class="tm-hint" style="margin-top: 1rem;">
-                    Demo checkout completes instantly — no card required. A real payment gateway can be connected later.
-                </p>
+
+                <div class="physio-subscribe-confirmation__notice" role="note">
+                    <p class="physio-subscribe-confirmation__notice-title">Before you confirm</p>
+                    <ul class="physio-subscribe-confirmation__notice-list">
+                        @if ($hasActiveSubscription)
+                            <li>
+                                Your current plan (<strong>{{ $accountContext['current_plan_name'] ?? 'your current plan' }}</strong>) will be
+                                <strong>cancelled immediately</strong> when you confirm.
+                            </li>
+                            <li>
+                                Any remaining time on your current subscription
+                                @if (($accountContext['days_remaining'] ?? null) !== null && ($accountContext['subscription_ends_at_label'] ?? null) !== null)
+                                    @php
+                                        $daysRemaining = (int) $accountContext['days_remaining'];
+                                        $daysLabel = match (true) {
+                                            $daysRemaining === 0 => 'ends today',
+                                            $daysRemaining === 1 => '1 day left',
+                                            default => number_format($daysRemaining).' days left',
+                                        };
+                                    @endphp
+                                    (<strong>{{ $daysLabel }}</strong>, access until <strong>{{ $accountContext['subscription_ends_at_label'] }}</strong>)
+                                @endif
+                                <strong>will not carry over</strong>.
+                            </li>
+                            <li>
+                                Your new <strong x-text="pendingPlan?.name"></strong> plan starts today; access
+                                continues until <strong x-text="newAccessEndsLabel()"></strong>.
+                            </li>
+                            <li>Patient and storage limits will update to match the new plan.</li>
+                        @else
+                            <li>
+                                Your new plan starts today and runs for
+                                <strong x-text="periodLabel(selectedMonths)"></strong>.
+                            </li>
+                            <li>
+                                Access continues until <strong x-text="newAccessEndsLabel()"></strong>.
+                            </li>
+                            <li>Your patient and storage limits will be set to this plan&apos;s caps.</li>
+                        @endif
+                        <li>
+                            Demo checkout completes instantly — no card required. A real payment gateway can be
+                            connected later.
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>
 

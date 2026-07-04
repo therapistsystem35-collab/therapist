@@ -83,6 +83,8 @@ class Subscription extends Page
                 'can_cancel_subscription' => false,
                 'is_cancelled_grace_period' => false,
                 'cancellation_grace_ends_at_label' => now()->addDays(7)->format('M j, Y'),
+                'current_plan_id' => null,
+                'current_plan_name' => null,
                 'current_plan' => null,
             ];
         }

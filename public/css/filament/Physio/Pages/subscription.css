@@ -604,6 +604,33 @@
     text-decoration: line-through;
 }
 
+.physio-subscribe-confirmation__notice {
+    margin-top: 1rem;
+    border: 1px solid #bae6fd;
+    border-radius: 0.875rem;
+    background: #e0f2fe;
+    padding: 1rem 1.1rem;
+}
+
+.physio-subscribe-confirmation__notice-title {
+    margin: 0 0 0.65rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #0c4a6e;
+}
+
+.physio-subscribe-confirmation__notice-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    color: #075985;
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.physio-subscribe-confirmation__notice-list li + li {
+    margin-top: 0.45rem;
+}
+
 .plans-view-mode__empty {
     display: flex;
     flex-direction: column;
