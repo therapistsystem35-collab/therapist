@@ -44,6 +44,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->string('reports_access_status')->default('not_applicable');
             $table->timestamp('pending_since')->nullable();
+            $table->timestamp('care_team_notice_dismissed_at')->nullable();
             $table->softDeletes();
             $table->timestamps();
 

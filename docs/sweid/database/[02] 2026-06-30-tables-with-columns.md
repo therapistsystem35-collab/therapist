@@ -1,10 +1,10 @@
 # Database tables & columns
 
-**Source:** [`database/migrations`](../../../database/migrations) (full scan, consolidated with all alter migrations)
-**Updated:** 2026-06-30
+**Source:** [`database/migrations`](../../../database/migrations) (full scan, consolidated create migrations)
+**Updated:** 2026-07-04
 **Total:** 48 tables
 
-This document lists every table and its **final column set** after applying all create + alter migrations (renames, drops, and added columns are already merged). Types reflect the Laravel `Blueprint` calls. `timestamps` = `created_at` + `updated_at`.
+This document lists every table and its **final column set** as defined in create migrations. Types reflect the Laravel `Blueprint` calls. `timestamps` = `created_at` + `updated_at`.
 
 ---
 
@@ -81,15 +81,15 @@ This document lists every table and its **final column set** after applying all 
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | bigint | PK |
-| `user_id` | FK → users | Nullable, cascade on delete (added later) |
+| `user_id` | FK → users | Nullable, cascade on delete |
 | `from_user_id` | FK → users | Cascade on delete |
 | `to_user_id` | FK → users | Cascade on delete |
 | `title` | string | |
-| `body` | text | Nullable (added later) |
+| `body` | text | Nullable |
 | `message` | text | |
 | `type` | string | |
-| `read_at` | timestamp | Nullable (added later) |
-| `severity` | string | Nullable (added later) |
+| `read_at` | timestamp | Nullable |
+| `severity` | string | Nullable |
 | `status` | string | Default `unread` |
 | timestamps | | |
 
@@ -121,7 +121,7 @@ This document lists every table and its **final column set** after applying all 
 | `role` | enum(admin, therapist, patient) | Default `therapist` |
 | `is_active` | boolean | Default `true` |
 | `portal_enabled_at` | timestamp | Nullable |
-| `account_claimed_at` | timestamp | Nullable (added later) |
+| `account_claimed_at` | timestamp | Nullable |
 | `otp_code` | string(255) | Nullable |
 | `otp_expires_at` | timestamp | Nullable |
 | `otp_attempts` | unsignedInteger | Default 0 |
@@ -130,10 +130,9 @@ This document lists every table and its **final column set** after applying all 
 | `locked_until` | timestamp | Nullable |
 | `blocked_at` | timestamp | Nullable |
 | `remember_token` | string | |
-| `deleted_at` | timestamp | Soft deletes (added later) |
+| `deleted_at` | timestamp | Soft deletes |
 | timestamps | | |
 
-> Removed by later migrations: `account_activated`, `activated_at`, `is_temporary_password`.
 > Functional indexes: `LOWER(last_name)`, `LOWER(first_name)`.
 
 ### `device_fingerprints`
@@ -178,12 +177,11 @@ This document lists every table and its **final column set** after applying all 
 | `clinic_address` | string | Nullable |
 | `storage_used_bytes` | unsignedBigInteger | Default 0 |
 | `currency` | string | Default `USD` |
-| `subscription_ends_at` | timestamp | Nullable (added later) |
-| `max_patients` | unsignedInteger | Nullable (added later) |
-| `max_storage` | unsignedInteger | Nullable, MB (added later) |
+| `lbp_rate` | decimal(15,2) | Unsigned, default 90000 |
+| `subscription_ends_at` | timestamp | Nullable |
+| `max_patients` | unsignedInteger | Nullable |
+| `max_storage` | unsignedInteger | Nullable, MB |
 | timestamps | | |
-
-> Removed by later migration: `storage_quota_mb` (value migrated into `max_storage`).
 
 ---
 
@@ -194,7 +192,7 @@ This document lists every table and its **final column set** after applying all 
 |--------|------|-------|
 | `id` | bigint | PK |
 | `user_id` | FK → users | Cascade on delete |
-| `therapist_id` | FK → therapist_profiles | Cascade on delete |
+| `therapist_id` | FK → users | Cascade on delete |
 | `file_no` | string | Unique |
 | `mother_name` | string | Nullable |
 | `father_name` | string | Nullable |
@@ -225,7 +223,7 @@ This document lists every table and its **final column set** after applying all 
 | `is_active` | boolean | Default `true` |
 | `reports_access_status` | string | Default `not_applicable` |
 | `pending_since` | timestamp | Nullable |
-| `care_team_notice_dismissed_at` | timestamp | Nullable (added later) |
+| `care_team_notice_dismissed_at` | timestamp | Nullable |
 | `deleted_at` | timestamp | Soft deletes |
 | timestamps | | |
 
@@ -236,7 +234,7 @@ This document lists every table and its **final column set** after applying all 
 |--------|------|-------|
 | `id` | bigint | PK |
 | `patient_id` | FK → patients | Cascade on delete |
-| `therapist_id` | FK → therapist_profiles | Cascade on delete |
+| `therapist_id` | FK → users | Cascade on delete |
 | `first_visited_at` | timestamp | Nullable |
 | `last_visited_at` | timestamp | Nullable |
 | `visits_count` | unsignedInteger | Default 1 |
@@ -348,7 +346,7 @@ This document lists every table and its **final column set** after applying all 
 | `end_date` | date | Nullable |
 | `status` | string | Nullable |
 | `notes` | text | Nullable |
-| `report_generated_at` | timestamp | Nullable (added later) |
+| `report_generated_at` | timestamp | Nullable |
 | timestamps | | |
 
 > Indexes: `(user_id, therapist_id)`, `(template_id, status)`, `(user_id, status)`.
@@ -549,7 +547,7 @@ This document lists every table and its **final column set** after applying all 
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | bigint | PK |
-| `therapist_id` | FK → therapist_profiles | Cascade on delete |
+| `therapist_id` | FK → users | Cascade on delete |
 | `patient_id` | FK → patients | Nullable, null on delete |
 | `guest_patient_name` | string(150) | Nullable |
 | `injury_id` | FK → injuries | Nullable, null on delete |
@@ -579,10 +577,10 @@ This document lists every table and its **final column set** after applying all 
 | `max_storage_mb` | unsignedInteger | Default 1024 |
 | `desc` | text | Nullable |
 | `is_active` | boolean | Default `true` |
-| `has_1_month` | boolean | Default `false` (added later) |
-| `has_3_month` | boolean | Default `false` (added later) |
-| `has_6_month` | boolean | Default `false` (added later) |
-| `has_12_month` | boolean | Default `false` (added later) |
+| `has_1_month` | boolean | Default `false` |
+| `has_3_month` | boolean | Default `false` |
+| `has_6_month` | boolean | Default `false` |
+| `has_12_month` | boolean | Default `false` |
 | timestamps | | |
 
 ### `discount_subscription_plans`
@@ -617,7 +615,7 @@ This document lists every table and its **final column set** after applying all 
 | `notes` | text | Nullable |
 | timestamps | | |
 
-> Removed by later migrations: `status`, `start_date`, `end_date`, `renewal_date`, `auto_renew`, `trial_ends_at`. Indexes: `therapist_id`.
+> Index: `therapist_id`.
 
 ### `payments`
 | Column | Type | Notes |
@@ -646,7 +644,7 @@ This document lists every table and its **final column set** after applying all 
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | bigint | PK |
-| `therapist_id` | FK → therapist_profiles | Nullable, cascade on delete |
+| `therapist_id` | FK → users | Nullable, cascade on delete |
 | `type` | string | `income` \| `expense` |
 | `name` | string | |
 | timestamps | | |
@@ -657,7 +655,7 @@ This document lists every table and its **final column set** after applying all 
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | bigint | PK |
-| `therapist_id` | FK → therapist_profiles | Cascade on delete |
+| `therapist_id` | FK → users | Cascade on delete |
 | `transaction_category_id` | FK → transaction_categories | Restrict on delete |
 | `type` | string | `income` \| `expense` (denormalized) |
 | `description` | string | Nullable |
@@ -703,12 +701,12 @@ This document lists every table and its **final column set** after applying all 
 |--------|------|-------|
 | `id` | bigint | PK |
 | `therapist_id` | FK → users | Cascade on delete |
-| `therapist_profile_id` | bigint | Plain column (FK constraint dropped later) |
+| `therapist_profile_id` | unsignedBigInteger | Plain column, no FK |
 | `days` | unsignedSmallInteger | Days added to subscription |
 | `notes` | text | Nullable |
 | timestamps | | |
 
-> Removed by later migration: `ends_at`. Index: `(therapist_id, id)`.
+> Index: `(therapist_id, id)`.
 
 ---
 
@@ -772,7 +770,6 @@ This document lists every table and its **final column set** after applying all 
 | `2026_06_16_000001_cleanup_orphaned_income_rent_category.php` | Remove orphaned `transaction_categories` row |
 | `2026_06_16_000002_consolidate_utility_expense_categories.php` | Merge utility expense categories |
 | `2026_06_16_000003_cleanup_orphaned_internet_custom_category.php` | Remove orphaned internet category row |
-| `2026_06_20_000003_backfill_account_claimed_at_for_activated_patients.php` | Backfill `users.account_claimed_at` |
 
 ---
 

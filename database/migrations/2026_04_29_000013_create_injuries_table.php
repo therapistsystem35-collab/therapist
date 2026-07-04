@@ -25,6 +25,7 @@ return new class extends Migration
             $table->date('end_date')->nullable();
             $table->string('status')->nullable();
             $table->text('notes')->nullable();
+            $table->timestamp('report_generated_at')->nullable();
             $table->timestamps();
 
             $table->index(['user_id', 'therapist_id']);

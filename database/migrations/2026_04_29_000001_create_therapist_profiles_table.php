@@ -16,9 +16,12 @@ return new class extends Migration
             $table->enum('type', ['Physical Therapist']);
             $table->string('license_nb')->nullable();
             $table->string('clinic_address')->nullable();
-            $table->unsignedBigInteger('storage_quota_mb')->default(5120);
             $table->unsignedBigInteger('storage_used_bytes')->default(0);
             $table->string('currency')->default('USD');
+            $table->decimal('lbp_rate', 15, 2)->unsigned()->default(90000);
+            $table->timestamp('subscription_ends_at')->nullable();
+            $table->unsignedInteger('max_patients')->nullable();
+            $table->unsignedInteger('max_storage')->nullable();
             $table->timestamps();
         });
     }

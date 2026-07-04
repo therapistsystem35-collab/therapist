@@ -10,22 +10,39 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Seeder;
 
 class PatientSeeder extends Seeder
 {
+    public const DEMO_PATIENT_EMAIL = 'patient1@example.com';
+
     /**
      * Seed a demo patient account for local development.
+     *
+     * Requires {@see DemoTherapistAccountSeeder} to run first.
      *
      * - Patient portal: /patient-dashboard
      * - Credentials: patient1@example.com / password
      */
     public function run(): void
     {
+        $therapistUser = User::query()
+            ->where('email', DemoTherapistAccountSeeder::DEMO_THERAPIST_EMAIL)
+            ->first();
+
+        if ($therapistUser === null) {
+            $this->command?->warn(
+                'Demo therapist "'.DemoTherapistAccountSeeder::DEMO_THERAPIST_EMAIL.'" not found. Run DemoTherapistAccountSeeder first.',
+            );
+
+            return;
+        }
+
+        $therapistUserId = (int) $therapistUser->id;
+
         $patientUser = User::firstOrCreate(
-            ['email' => 'patient1@example.com'],
+            ['email' => self::DEMO_PATIENT_EMAIL],
             [
                 'first_name'         => 'Sarah',
                 'middle_name'        => null,
@@ -40,14 +57,8 @@ class PatientSeeder extends Seeder
             ],
         );
 
-        $therapistProfile = TherapistProfile::first();
-
-        if ($therapistProfile === null) {
-            return;
-        }
-
         $patient = Patient::firstOrCreate(
-            ['user_id' => $patientUser->id, 'therapist_id' => $therapistProfile->user_id],
+            ['user_id' => $patientUser->id, 'therapist_id' => $therapistUserId],
             [
                 'file_no'               => 'DEMO-P001',
                 'first_visit_date'      => now()->subMonths(2)->toDateString(),
@@ -61,8 +72,6 @@ class PatientSeeder extends Seeder
                 'reports_access_status' => PatientReportsAccessStatus::Approved->value,
             ])->save();
         }
-
-        $therapistUserId = (int) $therapistProfile->user_id;
 
         $this->seedCases($patientUser, $therapistUserId);
         $this->seedDocuments($patientUser, $therapistUserId);

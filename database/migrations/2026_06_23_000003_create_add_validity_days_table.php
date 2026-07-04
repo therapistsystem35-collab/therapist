@@ -13,11 +13,8 @@ return new class extends Migration
         Schema::create('add_validity_days', function (Blueprint $table) {
             $table->id();
             $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('therapist_profile_id')->constrained('therapist_profiles')->cascadeOnDelete();
-            // Number of days added to the therapist's subscription window.
+            $table->unsignedBigInteger('therapist_profile_id');
             $table->unsignedSmallInteger('days');
-            // Snapshot of the resulting subscription end date after applying the days.
-            $table->timestamp('ends_at')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();
 

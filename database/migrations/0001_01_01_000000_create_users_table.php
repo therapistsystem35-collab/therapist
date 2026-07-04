@@ -30,10 +30,8 @@ return new class extends Migration
             $table->timestamp('two_factor_confirmed_at')->nullable();
             $table->enum('role', ['admin', 'therapist', 'patient'])->default('therapist');
             $table->boolean('is_active')->default(true);
-            $table->boolean('account_activated')->default(false);
-            $table->timestamp('activated_at')->nullable();
             $table->timestamp('portal_enabled_at')->nullable();
-            $table->boolean('is_temporary_password')->default(false);
+            $table->timestamp('account_claimed_at')->nullable();
             $table->string('otp_code', 255)->nullable();
             $table->timestamp('otp_expires_at')->nullable();
             $table->unsignedInteger('otp_attempts')->default(0);
@@ -42,6 +40,7 @@ return new class extends Migration
             $table->timestamp('locked_until')->nullable();
             $table->timestamp('blocked_at')->nullable();
             $table->rememberToken();
+            $table->softDeletes();
             $table->timestamps();
         });
 
