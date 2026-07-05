@@ -892,3 +892,22 @@ a.exercise-card-btn {
         flex-direction: column;
     }
 }
+
+.exercise-card-actions .pcd-btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    justify-content: center;
+    text-decoration: none;
+}
+
+.exercise-card-actions .pcd-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.exercises-page__header-row .pcd-btn {
+    flex-shrink: 0;
+}
+
+.exercises-filters__foot .pcd-btn {
+    flex-shrink: 0;
+}

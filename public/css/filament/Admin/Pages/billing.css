@@ -71,6 +71,12 @@
     flex-shrink: 0;
 }
 
+.billing-page__stat-icon svg {
+    width: 1rem;
+    height: 1rem;
+    display: block;
+}
+
 .billing-page__stat-icon--success {
     background: rgba(76, 175, 147, 0.12);
     color: #2f7a62;

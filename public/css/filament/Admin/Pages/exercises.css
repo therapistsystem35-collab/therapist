@@ -564,6 +564,12 @@
     padding-top: 0.65rem;
 }
 
+.exercises-page__card-actions .pcd-btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    justify-content: center;
+    text-decoration: none;
+}
+
 .exercises-page__card-action-btn {
     flex: 1 1 calc(50% - 0.25rem);
     min-width: 4.5rem;

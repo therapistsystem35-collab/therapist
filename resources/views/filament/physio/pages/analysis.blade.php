@@ -1,8 +1,5 @@
 <x-filament::page>
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
-    >
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
 <div class="analytics-page">
         <header class="analytics-page__header">
@@ -38,7 +35,9 @@
                 <span class="date-to">to</span>
                 <input type="date" id="analytics-date-to" wire:model="dateTo" aria-label="To date">
                 @if (! blank($dateFrom) && ! blank($dateTo))
-                    <button type="button" class="analytics-btn-clear-range" wire:click="clearDateRange" aria-label="Clear date range">✕ Clear</button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" wire:click="clearDateRange" aria-label="Clear date range">
+                        <span class="pcd-btn__label">Clear</span>
+                    </button>
                 @endif
             </div>
 
@@ -80,34 +79,34 @@
                 "
                 @analytics-export-finished.window="unlockExports()"
             >
-                <button type="button" class="analytics-btn-apply" wire:click="applyFilters">Apply</button>
+                <button type="button" class="pcd-btn pcd-btn--primary pcd-btn--section-edit" wire:click="applyFilters">
+                    <span class="pcd-btn__label">Apply</span>
+                </button>
                 <button
                     type="button"
-                    class="analytics-btn-outline"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                     :disabled="exportLocked"
                     @click="if (!lockExports('pdf')) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
                     wire:click="exportPdf"
                     wire:loading.attr="disabled"
                     wire:target="exportPdf, exportExcel"
                 >
-                    <i class="ti ti-file-text" aria-hidden="true" x-show="!(exportLocked && exportType === 'pdf')"></i>
-                    <i class="ti ti-loader-2 analytics-btn-spinner" aria-hidden="true" x-show="exportLocked && exportType === 'pdf'" x-cloak></i>
-                    <span x-show="!(exportLocked && exportType === 'pdf')">Export PDF</span>
-                    <span x-show="exportLocked && exportType === 'pdf'" x-cloak>Downloading…</span>
+                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" x-show="!(exportLocked && exportType === 'pdf')" aria-hidden="true" />
+                    <span class="pcd-btn__label" x-show="!(exportLocked && exportType === 'pdf')">Export PDF</span>
+                    <span class="pcd-btn__label" x-show="exportLocked && exportType === 'pdf'" x-cloak>Downloading…</span>
                 </button>
                 <button
                     type="button"
-                    class="analytics-btn-outline"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                     :disabled="exportLocked"
                     @click="if (!lockExports('excel')) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
                     wire:click="exportExcel"
                     wire:loading.attr="disabled"
                     wire:target="exportPdf, exportExcel"
                 >
-                    <i class="ti ti-file-spreadsheet" aria-hidden="true" x-show="!(exportLocked && exportType === 'excel')"></i>
-                    <i class="ti ti-loader-2 analytics-btn-spinner" aria-hidden="true" x-show="exportLocked && exportType === 'excel'" x-cloak></i>
-                    <span x-show="!(exportLocked && exportType === 'excel')">Export Excel</span>
-                    <span x-show="exportLocked && exportType === 'excel'" x-cloak>Downloading…</span>
+                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" x-show="!(exportLocked && exportType === 'excel')" aria-hidden="true" />
+                    <span class="pcd-btn__label" x-show="!(exportLocked && exportType === 'excel')">Export Excel</span>
+                    <span class="pcd-btn__label" x-show="exportLocked && exportType === 'excel'" x-cloak>Downloading…</span>
                 </button>
             </div>
         </div>
@@ -115,8 +114,8 @@
         {{-- Stat cards --}}
         <div class="analytics-stat-grid" wire:loading.class="opacity-60">
             <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon" style="background:#e6f1fb;">
-                    <i class="ti ti-calendar-check" style="color:#1a7abf;" aria-hidden="true"></i>
+                <div class="analytics-stat-icon analytics-stat-icon--calendar">
+                    <x-ui.icon name="calendar-check" class="analytics-stat-icon__svg" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="analytics-stat-label">Sessions completed</p>
@@ -127,8 +126,8 @@
                 </div>
             </div>
             <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon" style="background:#eaf3de;">
-                    <i class="ti ti-users" style="color:#3b6d11;" aria-hidden="true"></i>
+                <div class="analytics-stat-icon analytics-stat-icon--patients">
+                    <x-ui.icon name="users" class="analytics-stat-icon__svg" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="analytics-stat-label">Total patients</p>
@@ -139,8 +138,8 @@
                 </div>
             </div>
             <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon" style="background:#faeeda;">
-                    <i class="ti ti-user-plus" style="color:#854f0b;" aria-hidden="true"></i>
+                <div class="analytics-stat-icon analytics-stat-icon--new-patients">
+                    <x-ui.icon name="user-plus" class="analytics-stat-icon__svg" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="analytics-stat-label">New patients</p>
@@ -151,8 +150,8 @@
                 </div>
             </div>
             <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon" style="background:#fcebeb;">
-                    <i class="ti ti-user-x" style="color:#a32d2d;" aria-hidden="true"></i>
+                <div class="analytics-stat-icon analytics-stat-icon--noshow">
+                    <x-ui.icon name="user-x" class="analytics-stat-icon__svg" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="analytics-stat-label">No-show rate</p>
@@ -194,7 +193,7 @@
                         <canvas id="chart-booked-vs-completed"></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'ti-calendar-off'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'calendar-off'])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card">
@@ -217,7 +216,7 @@
                         @endforeach
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'ti-chart-donut-off'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-donut-off'])
                 @endif
             </div>
         </div>
@@ -246,7 +245,7 @@
                         <canvas id="chart-cases-opened-closed"></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'ti-folder-off'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'folder-off'])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card">
@@ -258,7 +257,7 @@
                         <canvas id="chart-peak-hours"></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'ti-clock-off'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'clock-off'])
                 @endif
             </div>
         </div>
@@ -274,7 +273,7 @@
                         <canvas id="chart-body-areas"></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'ti-body-scan'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'body-scan'])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card">
@@ -285,7 +284,7 @@
                         <canvas id="chart-case-severity"></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'ti-chart-pie-off'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-pie-off'])
                 @endif
                 <div class="analytics-legend analytics-legend--center">
                     @foreach ($caseSeverity['legend'] ?? [] as $item)
@@ -339,7 +338,7 @@
                         <canvas id="chart-busiest-days"></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'ti-calendar-off'])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card analytics-inactive-card">
@@ -351,15 +350,14 @@
                             <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
                             <button
                                 type="button"
-                                class="analytics-btn-outline analytics-btn-outline--compact"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact"
                                 wire:click="exportInactivePatients"
                                 wire:loading.attr="disabled"
                                 wire:target="exportInactivePatients"
                             >
-                                <i class="ti ti-file-spreadsheet" aria-hidden="true" wire:loading.remove wire:target="exportInactivePatients"></i>
-                                <i class="ti ti-loader-2 analytics-btn-spinner" aria-hidden="true" wire:loading wire:target="exportInactivePatients"></i>
-                                <span wire:loading.remove wire:target="exportInactivePatients">Export</span>
-                                <span wire:loading wire:target="exportInactivePatients">Exporting…</span>
+                                <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportInactivePatients" aria-hidden="true" />
+                                <span class="pcd-btn__label" wire:loading.remove wire:target="exportInactivePatients">Export</span>
+                                <span class="pcd-btn__label" wire:loading wire:target="exportInactivePatients">Exporting…</span>
                             </button>
                         </div>
                     @endif
@@ -413,7 +411,7 @@
                             @empty
                                 <tr>
                                     <td colspan="4" class="analytics-inactive-empty">
-                                        <i class="ti ti-circle-check" aria-hidden="true"></i>
+                                        <x-ui.icon name="check-circle" class="analytics-inactive-empty__icon" aria-hidden="true" />
                                         <p>No inactive patients with open cases</p>
                                     </td>
                                 </tr>

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
-use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
@@ -19,9 +18,13 @@ use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
@@ -31,6 +34,24 @@ class PatientFiles extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use WithFileUploads;
+
+    public const FILE_NAME_MAX_LENGTH = 200;
+
+    public const TABLE_FILE_NAME_PREVIEW_LENGTH = 16;
+
+    public const TABLE_CATEGORY_PREVIEW_LENGTH = 16;
+
+    /** @var list<string> */
+    public const DOCUMENT_CATEGORIES = [
+        'X-ray',
+        'MRI / CT scan',
+        'Lab result',
+        'Referral letter',
+        'Insurance document',
+        'Consent form',
+        'Progress report',
+        'Other',
+    ];
 
     public string $encryptedPatientId = '';
 
@@ -89,6 +110,10 @@ class PatientFiles extends Page
         $this->authorize('view', $this->patient);
 
         $this->loadDocuments();
+
+        if (is_string(session('error')) && session('error') !== '') {
+            $this->notifyError(session('error'));
+        }
     }
 
     public function getTitle(): string
@@ -108,6 +133,55 @@ class PatientFiles extends Page
         );
     }
 
+    /**
+     * @return list<string>
+     */
+    public function documentCategories(): array
+    {
+        return self::DOCUMENT_CATEGORIES;
+    }
+
+    public function fileNameMaxLength(): int
+    {
+        return self::FILE_NAME_MAX_LENGTH;
+    }
+
+    public function formatFileNamePreview(?string $fileName): string
+    {
+        if (! filled($fileName)) {
+            return 'Unknown';
+        }
+
+        return Str::limit((string) $fileName, self::TABLE_FILE_NAME_PREVIEW_LENGTH);
+    }
+
+    public function formatCategoryPreview(?string $category): string
+    {
+        if (! filled($category)) {
+            return '';
+        }
+
+        return Str::limit((string) $category, self::TABLE_CATEGORY_PREVIEW_LENGTH);
+    }
+
+    public function isFileNameTruncated(?string $fileName): bool
+    {
+        if (! filled($fileName)) {
+            return false;
+        }
+
+        return mb_strlen((string) $fileName) > self::TABLE_FILE_NAME_PREVIEW_LENGTH;
+    }
+
+    public function isCategoryTruncated(?string $category): bool
+    {
+        if (! filled($category)) {
+            return false;
+        }
+
+        return mb_strlen((string) $category) > self::TABLE_CATEGORY_PREVIEW_LENGTH;
+    }
+
     public function loadDocuments(): void
     {
         $this->documents = app(IPatientDocumentService::class)
@@ -121,6 +195,8 @@ class PatientFiles extends Page
         $this->showUploadForm = true;
         $this->uploadCategory = null;
         $this->uploadFile = null;
+        $this->editingDocumentId = null;
+        $this->deletingDocumentId = null;
     }
 
     public function cancelUpload(): void
@@ -128,18 +204,25 @@ class PatientFiles extends Page
         $this->showUploadForm = false;
         $this->uploadCategory = null;
         $this->uploadFile = null;
+        $this->resetValidation(['uploadFile', 'uploadCategory']);
     }
 
     public function uploadDocument(): void
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
+        $this->validateDocument([
             'uploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
-            'uploadCategory' => ['nullable', 'string', 'max:100'],
+            'uploadCategory' => ['nullable', 'string', 'max:100', Rule::in(self::DOCUMENT_CATEGORIES)],
+        ], [
+            'uploadFile.required' => 'Please choose a file to upload.',
+            'uploadFile.mimes' => 'Only PDF, JPG, PNG, and WEBP files are allowed.',
+            'uploadFile.max' => 'File size may not exceed 25MB.',
+            'uploadCategory.in' => 'Please select a valid category.',
         ]);
 
         if (! $this->uploadFile instanceof TemporaryUploadedFile) {
+            $this->notifyError('Please wait for the file to finish processing, then try again.');
             $this->addError('uploadFile', 'Please wait for the file to finish processing, then try again.');
 
             return;
@@ -162,13 +245,14 @@ class PatientFiles extends Page
             $this->reset('uploadFile', 'uploadCategory');
             $this->showUploadForm = false;
             $this->loadDocuments();
-            $this->dispatch('notify', type: 'success', message: 'Document uploaded successfully.');
-        } catch (StorageQuotaExceededException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        } catch (UploadRateLimitException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        } catch (\InvalidArgumentException $e) {
-            $this->addError('uploadFile', $e->getMessage());
+            $this->notifySuccess('Document uploaded successfully.');
+        } catch (StorageQuotaExceededException $exception) {
+            $this->notifyError($exception->getMessage());
+        } catch (UploadRateLimitException $exception) {
+            $this->notifyError($exception->getMessage());
+        } catch (\InvalidArgumentException $exception) {
+            $this->notifyError($exception->getMessage());
+            $this->addError('uploadFile', $exception->getMessage());
         }
     }
 
@@ -176,18 +260,17 @@ class PatientFiles extends Page
     {
         $this->authorize('view', $this->patient);
 
-        $document = app(IPatientDocumentService::class)->findById($documentId);
-        abort_unless($document instanceof PatientDocument, 404);
-        abort_unless($document->user_id === $this->patient->user_id, 403);
+        $document = $this->findOwnedDocument($documentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return null;
+        }
 
         try {
             $signedUrl = app(DownloadPatientDocumentAction::class)->execute($document);
         } catch (PatientDocumentFileNotFoundException) {
-            $this->dispatch(
-                'notify',
-                message: 'This file could not be found. It may have been removed from storage.',
-                error: true,
-            );
+            $this->notifyError('This file could not be found. It may have been removed from storage.');
 
             return null;
         }
@@ -199,11 +282,15 @@ class PatientFiles extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $document = app(IPatientDocumentService::class)->findById($documentId);
-        abort_unless($document instanceof PatientDocument, 404);
-        abort_unless($document->user_id === $this->patient->user_id, 403);
+        $document = $this->findOwnedDocument($documentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
 
         $this->deletingDocumentId = null;
+        $this->showUploadForm = false;
 
         $pathInfo = pathinfo($document->file_name);
         $this->editFileName = $pathInfo['filename'] ?? $document->file_name;
@@ -229,28 +316,35 @@ class PatientFiles extends Page
     {
         $this->authorize('update', $this->patient);
 
-        abort_unless($this->editingDocumentId !== null, 400);
+        if ($this->editingDocumentId === null) {
+            $this->notifyError('Document not found.');
 
-        $document = app(IPatientDocumentService::class)->findById($this->editingDocumentId);
-        abort_unless($document instanceof PatientDocument, 404);
-        abort_unless($document->user_id === $this->patient->user_id, 403);
+            return;
+        }
 
-        $this->validate([
+        $document = $this->findOwnedDocument($this->editingDocumentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
+
+        $this->validateDocument([
             'editFileName' => [
                 'required',
                 'string',
                 'min:1',
-                'max:200',
+                'max:'.self::FILE_NAME_MAX_LENGTH,
                 'regex:/^[^\/\\\\.]+$/',
             ],
             'editCategory' => [
                 'nullable',
                 'string',
-                'in:MRI,X-Ray,Scan,Referral Letter,Insurance,Lab Results,Report,Other',
+                Rule::in(self::DOCUMENT_CATEGORIES),
             ],
         ], [
             'editFileName.required' => 'File name cannot be empty.',
-            'editFileName.max' => 'File name is too long (max 200 characters).',
+            'editFileName.max' => 'File name may not exceed '.self::FILE_NAME_MAX_LENGTH.' characters.',
             'editFileName.regex' => 'File name cannot contain dots, slashes, or path separators.',
             'editCategory.in' => 'Please select a valid category.',
         ]);
@@ -265,7 +359,7 @@ class PatientFiles extends Page
 
         $this->cancelEditDocument();
         $this->loadDocuments();
-        $this->dispatch('notify', message: 'Document updated.');
+        $this->notifySuccess('Document updated.');
     }
 
     public function confirmDelete(int $id): void
@@ -273,6 +367,7 @@ class PatientFiles extends Page
         $this->authorize('update', $this->patient);
 
         $this->cancelEditDocument();
+        $this->showUploadForm = false;
         $this->deletingDocumentId = $id;
     }
 
@@ -285,9 +380,12 @@ class PatientFiles extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $document = app(IPatientDocumentService::class)->findById($documentId);
-        abort_unless($document instanceof PatientDocument, 404);
-        abort_unless($document->user_id === $this->patient->user_id, 403);
+        $document = $this->findOwnedDocument($documentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
 
         $therapistProfile = auth()->user()?->therapistProfile;
         if ($therapistProfile === null) {
@@ -302,9 +400,64 @@ class PatientFiles extends Page
 
             $this->deletingDocumentId = null;
             $this->loadDocuments();
-            $this->dispatch('notify', type: 'success', message: 'Document deleted.');
+            $this->notifySuccess('Document deleted.');
         } catch (ModelNotFoundException) {
-            $this->dispatch('notify', type: 'error', message: 'Document not found.');
+            $this->notifyError('Document not found.');
         }
+    }
+
+    /**
+     * @param  array<string, array<int, mixed>>  $rules
+     * @param  array<string, string>  $messages
+     */
+    private function validateDocument(array $rules, array $messages = []): void
+    {
+        try {
+            $this->validate($rules, $messages);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+    }
+
+    private function notifySuccess(string $message): void
+    {
+        Notification::make()
+            ->title($message)
+            ->success()
+            ->send();
+    }
+
+    private function notifyError(string $message): void
+    {
+        Notification::make()
+            ->title($message)
+            ->danger()
+            ->send();
+    }
+
+    private function notifyValidationFailure(ValidationException $exception): void
+    {
+        $messages = collect($exception->errors())
+            ->flatten()
+            ->take(3)
+            ->implode("\n");
+
+        Notification::make()
+            ->title('Please fix the highlighted fields')
+            ->body($messages !== '' ? $messages : null)
+            ->danger()
+            ->send();
+    }
+
+    private function findOwnedDocument(int $documentId): ?PatientDocument
+    {
+        $document = app(IPatientDocumentService::class)->findById($documentId);
+        if (! $document instanceof PatientDocument || $document->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $document;
     }
 }

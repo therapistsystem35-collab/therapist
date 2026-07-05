@@ -1,9 +1,16 @@
 <x-filament-panels::page>
     @push('styles')
         <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
+        @if (filament()->getId() === 'physio')
+            <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+        @endif
         <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
     @endpush
+
+    @php
+        $isPhysioPanel = filament()->getId() === 'physio';
+    @endphp
 
     @php
         $notifications = $this->notifications;
@@ -55,9 +62,17 @@
                         <button
                             type="button"
                             x-on:click="markAllConfirmOpen = true"
-                            class="notif-page__mark-all"
+                            @class([
+                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
+                                'notif-page__mark-all' => ! $isPhysioPanel,
+                            ])
                         >
-                            Mark all as read
+                            @if ($isPhysioPanel)
+                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Mark all as read</span>
+                            @else
+                                Mark all as read
+                            @endif
                         </button>
                     </x-slot:actions>
                 @endif
@@ -74,9 +89,17 @@
                         <button
                             type="button"
                             x-on:click="markAllConfirmOpen = true"
-                            class="notif-page__mark-all"
+                            @class([
+                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
+                                'notif-page__mark-all' => ! $isPhysioPanel,
+                            ])
                         >
-                            Mark all as read
+                            @if ($isPhysioPanel)
+                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Mark all as read</span>
+                            @else
+                                Mark all as read
+                            @endif
                         </button>
                     </div>
                 @endif
@@ -93,9 +116,17 @@
                         <button
                             type="button"
                             x-on:click="markAllConfirmOpen = true"
-                            class="notif-page__mark-all"
+                            @class([
+                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
+                                'notif-page__mark-all' => ! $isPhysioPanel,
+                            ])
                         >
-                            Mark all as read
+                            @if ($isPhysioPanel)
+                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Mark all as read</span>
+                            @else
+                                Mark all as read
+                            @endif
                         </button>
                     </div>
                 @endif
@@ -178,7 +209,7 @@
                         wire:click="clearDateRange"
                         class="notif-date-clear"
                     >
-                        <x-heroicon-o-x-mark style="width:14px;height:14px;" />
+                        <x-ui.icon name="x-mark" class="notif-date-clear__icon" />
                         Clear
                     </button>
                 @endif
@@ -221,25 +252,48 @@
                     <button
                         type="button"
                         wire:click="bulkMarkAsRead"
-                        class="notif-bulk-bar__btn notif-bulk-bar__btn--read"
+                        @class([
+                            'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact' => $isPhysioPanel,
+                            'notif-bulk-bar__btn notif-bulk-bar__btn--read' => ! $isPhysioPanel,
+                        ])
                     >
-                        <x-heroicon-o-check style="width:14px;height:14px;" />
-                        Mark as read
+                        @if ($isPhysioPanel)
+                            <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Mark as read</span>
+                        @else
+                            <x-ui.icon name="check" class="notif-bulk-bar__btn-icon" />
+                            Mark as read
+                        @endif
                     </button>
                     <button
                         type="button"
                         x-on:click="deleteConfirmOpen = true"
-                        class="notif-bulk-bar__btn notif-bulk-bar__btn--delete"
+                        @class([
+                            'pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit pcd-btn--compact' => $isPhysioPanel,
+                            'notif-bulk-bar__btn notif-bulk-bar__btn--delete' => ! $isPhysioPanel,
+                        ])
                     >
-                        <x-heroicon-o-trash style="width:14px;height:14px;" />
-                        Delete
+                        @if ($isPhysioPanel)
+                            <x-ui.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Delete</span>
+                        @else
+                            <x-ui.icon name="trash" class="notif-bulk-bar__btn-icon" />
+                            Delete
+                        @endif
                     </button>
                     <button
                         type="button"
                         wire:click="$set('selectedIds', [])"
-                        class="notif-bulk-bar__btn notif-bulk-bar__btn--deselect"
+                        @class([
+                            'pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact' => $isPhysioPanel,
+                            'notif-bulk-bar__btn notif-bulk-bar__btn--deselect' => ! $isPhysioPanel,
+                        ])
                     >
-                        Clear
+                        @if ($isPhysioPanel)
+                            <span class="pcd-btn__label">Clear</span>
+                        @else
+                            Clear
+                        @endif
                     </button>
                 </div>
             @endif
@@ -247,7 +301,7 @@
             @if ($pinnedSecurityAlerts->isNotEmpty())
                 <div class="notif-pinned-section" wire:key="notif-pinned-security">
                     <p class="notif-pinned-section__label">
-                        <x-heroicon-o-shield-exclamation class="notif-pinned-section__icon" />
+                        <x-ui.icon name="shield-exclamation" class="notif-pinned-section__icon" />
                         Security alerts
                     </p>
                     @foreach ($pinnedSecurityAlerts as $notification)
@@ -292,7 +346,7 @@
             @empty
                 @if ($pinnedSecurityAlerts->isEmpty())
                 <div class="notif-empty">
-                    <x-heroicon-o-bell class="notif-empty__icon" />
+                    <x-ui.icon name="bell" class="notif-empty__icon" />
                     <p class="notif-empty__title">No notifications yet.</p>
                     <p class="notif-empty__subtitle">Notifications will appear here when there is activity.</p>
                 </div>
@@ -307,16 +361,30 @@
                         wire:loading.attr="disabled"
                         wire:target="loadMore"
                         type="button"
-                        class="notif-load-more-btn"
+                        @class([
+                            'pcd-btn pcd-btn--secondary pcd-btn--section-edit' => $isPhysioPanel,
+                            'notif-load-more-btn' => ! $isPhysioPanel,
+                        ])
                     >
                         <span wire:loading.remove wire:target="loadMore">
-                            Load more
-                            <span class="notif-load-more-btn__count">
-                                ({{ $loadedCount }} of {{ $totalFilteredCount }})
-                            </span>
+                            @if ($isPhysioPanel)
+                                <span class="pcd-btn__label">
+                                    Load more
+                                    ({{ $loadedCount }} of {{ $totalFilteredCount }})
+                                </span>
+                            @else
+                                Load more
+                                <span class="notif-load-more-btn__count">
+                                    ({{ $loadedCount }} of {{ $totalFilteredCount }})
+                                </span>
+                            @endif
                         </span>
                         <span wire:loading wire:target="loadMore">
-                            Loading&hellip;
+                            @if ($isPhysioPanel)
+                                <span class="pcd-btn__label">Loading&hellip;</span>
+                            @else
+                                Loading&hellip;
+                            @endif
                         </span>
                     </button>
                 </div>

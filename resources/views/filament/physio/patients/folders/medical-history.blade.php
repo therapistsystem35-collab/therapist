@@ -104,16 +104,18 @@
                 <td>
                   <div class="pcd-row-actions">
                     <button type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
-                            wire:click="edit({{ $record->id }})">
-                      <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                      <span class="pcd-btn__label">Edit</span>
+                            class="pcd-icon-btn pcd-icon-btn--edit"
+                            wire:click="edit({{ $record->id }})"
+                            aria-label="Edit {{ $record->chronic_disease }}"
+                            title="Edit">
+                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
                     </button>
                     <button type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red"
-                            wire:click="confirmDelete({{ $record->id }})">
-                      <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                      <span class="pcd-btn__label">Delete</span>
+                            class="pcd-icon-btn pcd-icon-btn--danger"
+                            wire:click="confirmDelete({{ $record->id }})"
+                            aria-label="Delete {{ $record->chronic_disease }}"
+                            title="Delete">
+                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -265,16 +267,18 @@
                 <td>
                   <div class="pcd-row-actions">
                     <button type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
-                            wire:click="edit({{ $record->id }})">
-                      <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                      <span class="pcd-btn__label">Edit</span>
+                            class="pcd-icon-btn pcd-icon-btn--edit"
+                            wire:click="edit({{ $record->id }})"
+                            aria-label="Edit {{ $record->allergies }}"
+                            title="Edit">
+                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
                     </button>
                     <button type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red"
-                            wire:click="confirmDelete({{ $record->id }})">
-                      <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                      <span class="pcd-btn__label">Delete</span>
+                            class="pcd-icon-btn pcd-icon-btn--danger"
+                            wire:click="confirmDelete({{ $record->id }})"
+                            aria-label="Delete {{ $record->allergies }}"
+                            title="Delete">
+                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                     </button>
                   </div>
                 </td>

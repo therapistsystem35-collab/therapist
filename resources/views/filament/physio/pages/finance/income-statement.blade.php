@@ -1,4 +1,5 @@
 <x-filament::page>
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
@@ -316,7 +317,9 @@
                 <span>to</span>
                 <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
                 @if (!blank($dateFrom) && !blank($dateTo))
-                    <button type="button" class="is-btn-clear" wire:click="clearDateRange">✕ Clear</button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" wire:click="clearDateRange">
+                        <span class="pcd-btn__label">Clear</span>
+                    </button>
                 @endif
             </div>
             </div>
@@ -324,14 +327,14 @@
             <div class="is-toolbar-actions">
                 <button
                     type="button"
-                    class="is-btn-outline"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                     wire:click="exportPdf"
                     wire:loading.attr="disabled"
                     wire:target="exportPdf"
                 >
-                    <i class="ti ti-file-text" aria-hidden="true"></i>
-                    <span wire:loading.remove wire:target="exportPdf">Export PDF</span>
-                    <span wire:loading wire:target="exportPdf">Generating…</span>
+                    <x-physio.icon name="file-text" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportPdf" aria-hidden="true" />
+                    <span class="pcd-btn__label" wire:loading.remove wire:target="exportPdf">Export PDF</span>
+                    <span class="pcd-btn__label" wire:loading wire:target="exportPdf">Generating…</span>
                 </button>
             </div>
         </div>
@@ -405,9 +408,11 @@
                             <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
                             <button
                                 type="button"
-                                class="is-category-footer-btn"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                 x-on:click="openManageCategories()"
-                            >Manage</button>
+                            >
+                                <span class="pcd-btn__label">Manage</span>
+                            </button>
                         </div>
                         <select
                             id="is-create-cat"
@@ -436,11 +441,13 @@
                                     >
                                     <button
                                         type="button"
-                                        class="is-btn-add-cat"
+                                        class="pcd-btn pcd-btn--primary pcd-btn--primary-sm pcd-btn--section-edit"
                                         wire:click="addNewCategoryInCreate"
                                         wire:loading.attr="disabled"
                                         wire:target="addNewCategoryInCreate"
-                                    >Add</button>
+                                    >
+                                        <span class="pcd-btn__label">Add</span>
+                                    </button>
                                 </div>
                                 @error('newCategoryName')<span class="is-error">{{ $message }}</span>@enderror
                             </div>
@@ -500,7 +507,7 @@
 
                     {{-- Submit --}}
                     <div class="is-field is-field--submit">
-                        <button type="submit" class="is-btn-submit" x-bind:disabled="transactionCreateSubmitting">
+                        <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit" x-bind:disabled="transactionCreateSubmitting">
                             <x-loading.busy-button alpine-busy="transactionCreateSubmitting" idle-label="Save" busy-label="Saving…" />
                         </button>
                     </div>
@@ -633,18 +640,22 @@
                                     <div class="is-table-actions">
                                         <button
                                             type="button"
-                                            class="is-btn-icon"
+                                            class="pcd-icon-btn pcd-icon-btn--edit"
                                             title="Edit"
                                             x-on:click.stop="openEditById({{ (int) $tx->id }})"
                                             aria-label="Edit transaction"
-                                        ><i class="ti ti-pencil" aria-hidden="true"></i></button>
+                                        >
+                                            <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                                        </button>
                                         <button
                                             type="button"
-                                            class="is-btn-icon delete"
+                                            class="pcd-icon-btn pcd-icon-btn--danger"
                                             title="Delete"
                                             x-on:click.stop="openDeleteModal({{ (int) $tx->id }}, @js($txDesc))"
                                             aria-label="Delete transaction"
-                                        ><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                        >
+                                            <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                                        </button>
                                     </div>
                                 </td>
                             </tr>

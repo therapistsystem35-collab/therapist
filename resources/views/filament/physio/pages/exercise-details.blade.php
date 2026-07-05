@@ -19,6 +19,7 @@
 @endphp
 
 <x-filament::page>
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
@@ -102,19 +103,21 @@
                         @if ($canEdit)
                             <button
                                 type="button"
-                                class="exercise-details-edit-btn"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
                                 x-on:click="openEditModalPatternA()"
                             >
-                                Edit
+                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Edit</span>
                             </button>
                         @endif
                         @if ($canDelete)
                             <button
                                 type="button"
-                                class="exercise-details-delete-btn"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit w-full! md:w-auto!"
                                 x-on:click="openDeleteModalPatternA()"
                             >
-                                Delete
+                                <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Delete</span>
                             </button>
                         @endif
                     </div>

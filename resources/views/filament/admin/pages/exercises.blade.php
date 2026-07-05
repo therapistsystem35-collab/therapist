@@ -14,6 +14,7 @@
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/exercises.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
@@ -32,10 +33,11 @@
                 <x-slot:actions>
                     <button
                         type="button"
-                        class="exercises-page__btn-add"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
                         x-on:click="createModalOpen = true; $wire.resetCreateForm()"
                     >
-                        Add exercise
+                        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Add exercise</span>
                     </button>
                 </x-slot:actions>
             </x-ui.admin-page-header>
@@ -125,8 +127,8 @@
                     </label>
 
                     <div class="exercises-page__filter-actions">
-                        <button type="button" class="exercises-page__btn-secondary" x-on:click="clearFilters()">
-                            Clear filters
+                        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" x-on:click="clearFilters()">
+                            <span class="pcd-btn__label">Clear filters</span>
                         </button>
                     </div>
                 </div>
@@ -185,14 +187,15 @@
 
                             <div class="exercises-page__card-actions">
                                 <a
-                                    class="exercises-page__card-action-btn exercises-page__card-action-btn--view exercises-page__card-action-btn--enabled"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                                     :href="exerciseDetailHref(ex.id)"
                                 >
-                                    View
+                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    <span class="pcd-btn__label">View</span>
                                 </a>
                                 <button
                                     type="button"
-                                    class="exercises-page__card-action-btn exercises-page__card-action-btn--edit exercises-page__card-action-btn--enabled"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                     x-bind:disabled="editingCardId === ex.id"
                                     x-bind:aria-busy="editingCardId === ex.id ? 'true' : 'false'"
                                     x-on:click="
@@ -202,8 +205,9 @@
                                         openEditExerciseModal(ex);
                                     "
                                 >
-                                    <span x-show="editingCardId !== ex.id">Edit</span>
-                                    <span x-show="editingCardId === ex.id" x-cloak>Loading…</span>
+                                    <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" x-show="editingCardId !== ex.id" aria-hidden="true" />
+                                    <span class="pcd-btn__label" x-show="editingCardId !== ex.id">Edit</span>
+                                    <span class="pcd-btn__label" x-show="editingCardId === ex.id" x-cloak>Loading…</span>
                                 </button>
                             </div>
                         </li>
@@ -211,8 +215,8 @@
                 </ul>
 
                 <div class="exercises-page__load-more" x-show="hasMoreFilteredCards" x-cloak>
-                    <button type="button" class="exercises-page__load-more-btn" x-on:click="loadMoreCards()">
-                        Load more
+                    <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="loadMoreCards()">
+                        <span class="pcd-btn__label">Load more</span>
                     </button>
                 </div>
             </div>
@@ -223,8 +227,8 @@
                     <span x-show="exercises.length > 0">Try clearing filters or changing your search.</span>
                     <span x-show="exercises.length === 0">There are no exercises in the database yet.</span>
                 </p>
-                <button type="button" class="exercises-page__btn-secondary" x-on:click="clearFilters()" x-show="exercises.length > 0">
-                    Reset filters
+                <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" x-on:click="clearFilters()" x-show="exercises.length > 0">
+                    <span class="pcd-btn__label">Reset filters</span>
                 </button>
             </div>
 

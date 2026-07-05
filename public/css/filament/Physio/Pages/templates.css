@@ -1063,3 +1063,13 @@
     }
 }
 
+.template-library-actions .pcd-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.templates-actions .pcd-btn {
+    text-decoration: none;
+    white-space: nowrap;
+}

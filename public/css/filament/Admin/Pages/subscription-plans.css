@@ -685,13 +685,26 @@
     text-overflow: ellipsis;
 }
 
-.subscription-plans-page__plan-actions {
+.subscription-plans-page__header-actions {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+.subscription-plans-page__plan-actions {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.5rem;
     padding-top: 0.1rem;
+}
+
+.subscription-plans-page__plan-actions .pcd-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    text-decoration: none;
 }
 
 .subscription-plans-page__view-btn {

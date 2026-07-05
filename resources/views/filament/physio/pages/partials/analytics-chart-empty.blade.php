@@ -1,12 +1,13 @@
 @props([
     'height' => 220,
-    'icon' => 'ti-chart-bar-off',
+    'icon' => 'chart-bar',
 ])
 
 <div
-    style="height: {{ (int) $height }}px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;"
+    class="analytics-chart-empty"
+    style="height: {{ (int) $height }}px;"
 >
-    <i class="ti {{ $icon }}" style="font-size: 28px; color: #d1d5db;" aria-hidden="true"></i>
-    <p style="font-size: 13px; color: #9ca3af; margin: 0;">No data for this period</p>
-    <p style="font-size: 12px; color: #d1d5db; margin: 0;">Try selecting a wider date range</p>
+    <x-ui.icon :name="$icon" class="analytics-chart-empty__icon" aria-hidden="true" />
+    <p class="analytics-chart-empty__text">No data for this period</p>
+    <p class="analytics-chart-empty__hint">Try selecting a wider date range</p>
 </div>

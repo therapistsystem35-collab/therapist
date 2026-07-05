@@ -1,5 +1,6 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/subscription-plans.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
@@ -176,28 +177,24 @@
                 subtitle="Configure plans, limits, and pricing tiers for subscribers."
             >
                 <x-slot:actions>
-                    <button
-                        class="subscription-plans-page__primary-btn"
-                        type="button"
-                        x-on:click="createModalOpen = true"
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 5v14"></path>
-                            <path d="M5 12h14"></path>
-                        </svg>
-                        Add plan
-                    </button>
-                    <a
-                        href="{{ \App\Filament\Admin\Pages\SubscriptionPlansViewMode::getUrl(panel: 'admin') }}"
-                        class="subscription-plans-page__secondary-btn"
-                        wire:navigate
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M2.036 12.322a1 1 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"></path>
-                            <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
-                        </svg>
-                        View mode
-                    </a>
+                    <div class="subscription-plans-page__header-actions admin-page-actions">
+                        <button
+                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                            type="button"
+                            x-on:click="createModalOpen = true"
+                        >
+                            <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Add plan</span>
+                        </button>
+                        <a
+                            href="{{ \App\Filament\Admin\Pages\SubscriptionPlansViewMode::getUrl(panel: 'admin') }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                            wire:navigate
+                        >
+                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">View mode</span>
+                        </a>
+                    </div>
                 </x-slot:actions>
             </x-ui.admin-page-header>
 
@@ -354,17 +351,19 @@
                                 <div class="subscription-plans-page__plan-actions" aria-label="Plan actions">
                                     <a
                                         href="{{ \App\Filament\Admin\Pages\PlanDetails::getUrl(['plan_id' => (int) $plan->id], panel: 'admin') }}"
-                                        class="subscription-plans-page__view-btn"
+                                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                                         wire:navigate
                                     >
-                                        View
+                                        <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                        <span class="pcd-btn__label">View</span>
                                     </a>
                                     <button
-                                        class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $stateClass }}"
+                                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                         type="button"
                                         x-on:click="openEditPlanModalById({{ (int) $plan->id }}, $event)"
                                     >
-                                        Edit
+                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                        <span class="pcd-btn__label">Edit</span>
                                     </button>
                                 </div>
                             </article>

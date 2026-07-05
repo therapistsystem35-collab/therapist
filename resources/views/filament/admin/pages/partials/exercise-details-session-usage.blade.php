@@ -35,7 +35,9 @@
         </label>
 
         <div class="exercises-page__filter-actions admin-exercise-details__usage-filter-actions">
-            <button type="button" class="exercises-page__btn-secondary" x-on:click="resetSessionUsageFilters()">Reset filters</button>
+            <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" x-on:click="resetSessionUsageFilters()">
+                <span class="pcd-btn__label">Reset filters</span>
+            </button>
         </div>
     </div>
 

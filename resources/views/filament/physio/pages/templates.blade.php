@@ -1,4 +1,5 @@
 <x-filament::page>
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
 
     @php
@@ -23,7 +24,10 @@
                 <input type="search" name="templates_search" placeholder="Search templates…" autocomplete="off" />
             </div>
             <div class="templates-actions">
-                <a href="{{ $createUrl }}" class="create-template-btn">+ Create template</a>
+                <a href="{{ $createUrl }}" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Create template</span>
+                </a>
             </div>
         </div>
 
@@ -64,19 +68,28 @@
                     <div class="template-card-actions template-library-actions">
                         <a
                             href="{{ $this->detailsUrlFor($template['key']) }}"
-                            class="secondary-btn"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                             wire:navigate="false"
-                        >View</a>
+                        >
+                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">View</span>
+                        </a>
                         <a
                             href="{{ $this->editUrlFor($template['key']) }}"
-                            class="secondary-btn"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                             wire:navigate="false"
-                        >Edit</a>
+                        >
+                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Edit</span>
+                        </a>
                         <a
                             href="{{ $this->previewUrlFor($template['key']) }}"
-                            class="secondary-btn"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                             wire:navigate="false"
-                        >Preview</a>
+                        >
+                            <x-physio.icon name="document" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Preview</span>
+                        </a>
                     </div>
                 </article>
             @endforeach

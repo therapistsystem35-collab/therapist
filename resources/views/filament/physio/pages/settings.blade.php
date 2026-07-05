@@ -1,4 +1,5 @@
 <x-filament::page>
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <style>
@@ -321,7 +322,9 @@
                         </div>
                     </div>
                     <div class="tm-settings-card__actions">
-                        <button type="submit" class="tm-btn tm-btn--primary">Save changes</button>
+                        <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                            <span class="pcd-btn__label">Save changes</span>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -374,7 +377,11 @@
                     @enderror
                 </div>
 
-                <button type="submit" class="tm-btn tm-btn--primary">Save currency</button>
+                <div class="tm-settings-card__actions mt-4">
+                    <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                        <span class="pcd-btn__label">Save currency</span>
+                    </button>
+                </div>
             </form>
         </div>
 
@@ -520,7 +527,9 @@
                     </div>
                 </div>
                 <div class="tm-settings-card__actions">
-                    <button type="submit" class="tm-btn tm-btn--primary">Change password</button>
+                    <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                        <span class="pcd-btn__label">Change password</span>
+                    </button>
                 </div>
             </form>
         </div>

@@ -1,5 +1,6 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
     <div
@@ -99,7 +100,9 @@
                             </div>
 
                             <div class="tm-settings-card__actions">
-                                <button type="submit" class="tm-btn tm-btn--primary">Save</button>
+                                <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                                    <span class="pcd-btn__label">Save</span>
+                                </button>
                             </div>
                         </form>
                     </article>
@@ -187,7 +190,9 @@
                             </div>
 
                             <div class="tm-settings-card__actions">
-                                <button type="submit" class="tm-btn tm-btn--primary">Change password</button>
+                                <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                                    <span class="pcd-btn__label">Change password</span>
+                                </button>
                             </div>
                         </form>
                     </article>
@@ -244,7 +249,9 @@
                             </div>
 
                             <div class="tm-settings-card__actions">
-                                <button type="button" class="tm-btn tm-btn--primary" disabled>Save</button>
+                                <button type="button" class="pcd-btn pcd-btn--primary pcd-btn--section-edit" disabled>
+                                    <span class="pcd-btn__label">Save</span>
+                                </button>
                             </div>
                         </form>
                     </article>

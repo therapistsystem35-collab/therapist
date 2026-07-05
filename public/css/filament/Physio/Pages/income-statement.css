@@ -1040,3 +1040,25 @@ body:has(.is-page .tm-overlay.is-open) .fi-no {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+.is-toolbar-actions .pcd-btn {
+    flex-shrink: 0;
+}
+
+.is-date-range .pcd-btn {
+    flex-shrink: 0;
+}
+
+.is-field--submit .pcd-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.is-new-category-row .pcd-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.is-field-label-row .pcd-btn {
+    flex-shrink: 0;
+}

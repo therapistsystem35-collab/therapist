@@ -70,8 +70,8 @@
     </div>
 
     <div class="exercises-filters__foot">
-        <button type="button" class="secondary-btn exercises-filters__clear" x-show="sessionUsageHasActiveFilters()" x-on:click="resetSessionUsageFilters()" x-cloak>
-            Reset filters
+        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit exercises-filters__clear" x-show="sessionUsageHasActiveFilters()" x-on:click="resetSessionUsageFilters()" x-cloak>
+            <span class="pcd-btn__label">Reset filters</span>
         </button>
         <p class="exercises-filters__summary" x-show="sessionUsageHasActiveFilters()" x-cloak>
             Filters active — page <strong x-text="sessionUsagePagination.current_page"></strong> of <strong x-text="sessionUsagePagination.last_page"></strong>

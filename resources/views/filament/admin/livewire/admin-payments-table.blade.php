@@ -130,9 +130,9 @@
                                     <summary aria-label="Actions for {{ $row['therapist_name'] }}">
                                         <span class="billing-page__actions-trigger">
                                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                                <circle cx="5" cy="12" r="1.75"></circle>
-                                                <circle cx="12" cy="12" r="1.75"></circle>
-                                                <circle cx="19" cy="12" r="1.75"></circle>
+                                                <circle cx="5" cy="12" r="1.75"/>
+                                                <circle cx="12" cy="12" r="1.75"/>
+                                                <circle cx="19" cy="12" r="1.75"/>
                                             </svg>
                                         </span>
                                     </summary>

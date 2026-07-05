@@ -6,6 +6,7 @@
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
@@ -139,14 +140,11 @@
                 <x-slot:actions>
                     <button
                         type="button"
-                        class="templates-page__primary-btn"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
                         x-on:click="createModalOpen = true"
                     >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M12 5v14"></path>
-                            <path d="M5 12h14"></path>
-                        </svg>
-                        Create template
+                        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Create template</span>
                     </button>
                 </x-slot:actions>
             </x-ui.admin-page-header>
@@ -207,16 +205,13 @@
                                 <footer class="templates-page__card-footer">
                                     <button
                                         type="button"
-                                        class="templates-page__edit-btn"
+                                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact w-full!"
                                         x-bind:disabled="templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }}"
                                         x-on:click="openEditTemplateModalById({{ (int) $template->id }})"
                                     >
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                        </svg>
-                                        <span class="tl-loading-busy-label" x-show="!(templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }})">Edit template</span>
-                                        <span class="tl-loading-busy-label" x-show="templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }}" x-cloak>Loading…</span>
+                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" x-show="!(templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }})" aria-hidden="true" />
+                                        <span class="pcd-btn__label" x-show="!(templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }})">Edit template</span>
+                                        <span class="pcd-btn__label" x-show="templateEditSubmitting && editingTemplateIdLocal === {{ (int) $template->id }}" x-cloak>Loading…</span>
                                     </button>
                                 </footer>
                             </article>

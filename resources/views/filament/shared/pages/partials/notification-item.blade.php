@@ -22,20 +22,20 @@
 
     <div class="notif-icon notif-icon--{{ $severity }} {{ $isSecurity ? 'notif-icon--security' : '' }}">
         @if ($isSecurity)
-            <x-heroicon-o-shield-exclamation />
+            <x-ui.icon name="shield-exclamation" />
         @else
             @switch($severity)
                 @case('danger')
-                    <x-heroicon-o-exclamation-circle />
+                    <x-ui.icon name="exclamation-circle" />
                     @break
                 @case('warning')
-                    <x-heroicon-o-exclamation-triangle />
+                    <x-ui.icon name="exclamation-triangle" />
                     @break
                 @case('success')
-                    <x-heroicon-o-check-circle />
+                    <x-ui.icon name="check-circle" />
                     @break
                 @default
-                    <x-heroicon-o-bell />
+                    <x-ui.icon name="bell" />
             @endswitch
         @endif
     </div>

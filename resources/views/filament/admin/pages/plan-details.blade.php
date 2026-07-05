@@ -1,5 +1,6 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/subscription-plans.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
@@ -260,32 +261,35 @@
                 subtitle="Review limits, pricing, subscriptions, and discounts for this plan."
             >
                 <x-slot:actions>
-                    <div class="plan-details-page__header-actions" aria-label="Plan actions">
+                    <div class="plan-details-page__header-actions admin-page-actions" aria-label="Plan actions">
                         <button
                             type="button"
-                            class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $plan->is_active ? 'active' : 'inactive' }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                             x-on:click="openEditPlanModal()"
                         >
-                            Edit
+                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Edit</span>
                         </button>
                         @if ($plan->subscriptions->isEmpty())
                             <button
                                 type="button"
-                                class="plan-details-page__delete-btn plan-details-page__delete-btn--enabled"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit"
                                 x-on:click.stop="deleteModalOpen = true"
                                 title="Delete this subscription plan"
                             >
-                                Delete
+                                <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Delete</span>
                             </button>
                         @else
                             <button
                                 type="button"
-                                class="plan-details-page__delete-btn plan-details-page__delete-btn--blocked"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit"
                                 disabled
                                 aria-disabled="true"
                                 title="Remove or reassign all subscriptions before deleting this plan."
                             >
-                                Delete
+                                <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Delete</span>
                             </button>
                         @endif
                     </div>
@@ -376,14 +380,12 @@
                                         <td class="plan-details-page__col-actions">
                                             <button
                                                 type="button"
-                                                class="plan-details-page__view-btn"
+                                                class="pcd-icon-btn pcd-icon-btn--edit"
                                                 title="View full subscription details"
                                                 aria-label="View full subscription details"
                                                 x-on:click.stop.prevent="openViewSubscription({{ (int) $sub->id }})"
                                             >
-                                                <svg class="plan-details-page__view-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
-                                                </svg>
+                                                <x-physio.icon name="eye" class="pcd-icon" aria-hidden="true" />
                                             </button>
                                         </td>
                                     </tr>
@@ -399,7 +401,7 @@
                     <h2 id="plan-discounts-heading" class="plan-details-page__section-title">Discounts</h2>
                     <button
                         type="button"
-                        class="plan-details-page__add-btn"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
                         @if ($discountHasActive)
                             disabled
                             aria-disabled="true"
@@ -408,10 +410,8 @@
                             x-on:click="discountCreateModalOpen = true"
                         @endif
                     >
-                        <svg class="plan-details-page__add-btn-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        Add discount
+                        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Add discount</span>
                     </button>
                 </div>
 
@@ -499,14 +499,12 @@
                                         <td class="plan-details-page__col-actions">
                                             <button
                                                 type="button"
-                                                class="plan-details-page__view-btn"
+                                                class="pcd-icon-btn pcd-icon-btn--edit"
                                                 title="View full discount details"
                                                 aria-label="View full discount details"
                                                 x-on:click.stop.prevent="openViewDiscount(@js($row))"
                                             >
-                                                <svg class="plan-details-page__view-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
-                                                </svg>
+                                                <x-physio.icon name="eye" class="pcd-icon" aria-hidden="true" />
                                             </button>
                                         </td>
                                     </tr>

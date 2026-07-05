@@ -1,6 +1,45 @@
 .doc-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
+.doc-title { font-size: 22px; font-weight: 500; color: #111827; margin: 0 0 20px; }
 .doc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.doc-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
-.doc-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; vertical-align: middle; }
+.doc-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid #f3f4f6; }
+.doc-section-label { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #111827; }
+.doc-btn-primary { font-size: 13px; font-weight: 500; background: var(--physio-primary, #207fbf); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; transition: background-color 0.15s ease; }
+.doc-btn-primary:hover { background: #1a6fa8; }
+.doc-upload-panel { padding: 20px 24px; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.doc-upload-title { font-size: 13px; font-weight: 500; color: #111827; margin: 0 0 16px; }
+.doc-upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.doc-upload-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.doc-field-label { display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+.doc-field-required { color: #dc2626; }
+.doc-inp, .doc-select { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; font-size: 13px; background: #fff; outline: none; box-sizing: border-box; }
+.doc-inp:focus, .doc-select:focus { border-color: var(--physio-primary, #207fbf); box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.1); }
+.doc-field-hint { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+.doc-field-error { font-size: 11px; color: #dc2626; margin: 4px 0 0; }
+.doc-table-wrap { overflow-x: auto; }
+.doc-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+.doc-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #111827; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.doc-table th.doc-table__file { padding-left: 24px; }
+.doc-table th.doc-table__actions { width: 130px; }
+.doc-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.doc-table td.doc-table__file { padding-left: 24px; }
 .doc-table tr:hover td { background: #f9fafb; }
-@media (max-width: 768px) { .doc-page { padding: 0.125rem 0 0.5rem; } }
+.doc-table tr.doc-row--edit td { background: #f9fafb; }
+.doc-table tr.doc-row--delete td { background: #fef2f2; }
+.doc-file-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.doc-file-name { font-size: 13px; font-weight: 500; color: #111827; margin: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-category-badge { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; background: #f3f4f6; color: #374151; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+.doc-edit-name { display: flex; align-items: center; gap: 4px; }
+.doc-edit-ext { font-size: 13px; color: #9ca3af; user-select: none; }
+.doc-delete-msg { padding: 12px 24px; font-size: 13px; color: #dc2626; margin: 0; }
+.doc-empty { padding: 48px 24px; text-align: center; }
+.doc-empty__icon { font-size: 40px; color: #d1d5db; display: block; margin-bottom: 12px; }
+.doc-empty__title { font-size: 14px; font-weight: 500; color: #6b7280; margin: 0 0 4px; }
+.doc-empty__desc { font-size: 12px; color: #9ca3af; max-width: 360px; margin: 0 auto; }
+.doc-mobile-card { padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.doc-mobile-card--delete { background: #fef2f2; }
+.doc-mobile-card--edit { background: #f9fafb; }
+@media (max-width: 768px) {
+  .doc-page { padding: 0.125rem 0 0.5rem; }
+  .doc-upload-grid { grid-template-columns: 1fr; }
+  .doc-upload-actions { flex-direction: column-reverse; }
+}

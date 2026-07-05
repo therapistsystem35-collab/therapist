@@ -848,4 +848,9 @@ textarea.tm-input,
     .tm-settings-card__actions .tm-btn {
         width: 100%;
     }
+
+    .tm-settings-card__actions .pcd-btn {
+        width: 100%;
+        justify-content: center;
+    }
 }

@@ -175,6 +175,11 @@
     border-top: 1px solid #f3f4f6;
 }
 
+.templates-page__card-footer .pcd-btn {
+    width: 100%;
+    justify-content: center;
+}
+
 .dark .templates-page__card-footer {
     border-top-color: rgba(148, 163, 184, 0.15);
 }

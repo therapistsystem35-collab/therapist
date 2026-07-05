@@ -43,6 +43,7 @@
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/exercises.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/subscription-plans.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
@@ -78,26 +79,27 @@
                 </x-slot:meta>
 
                 <x-slot:actions>
-                    <div class="plan-details-page__header-actions" aria-label="Exercise actions">
+                    <div class="plan-details-page__header-actions admin-page-actions" aria-label="Exercise actions">
                         <button
                             type="button"
-                            class="subscription-plans-page__edit-btn subscription-plans-page__edit-btn--{{ $isActive ? 'active' : 'inactive' }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                             x-on:click="editModalOpen = true"
                         >
-                            Edit
+                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Edit</span>
                         </button>
                         <button
                             type="button"
-                            class="plan-details-page__delete-btn {{ $canDelete ? 'plan-details-page__delete-btn--enabled' : 'plan-details-page__delete-btn--blocked' }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit"
                             @disabled(! $canDelete)
                             @if (! $canDelete) title="{{ $deleteDisabledTitle }}" @endif
-                            x-bind:class="exercise.can_delete ? 'plan-details-page__delete-btn--enabled' : 'plan-details-page__delete-btn--blocked'"
                             x-bind:disabled="!exercise.can_delete"
                             x-bind:aria-disabled="exercise.can_delete ? 'false' : 'true'"
                             x-bind:title="exercise.can_delete ? 'Delete this exercise' : @js($deleteDisabledTitle)"
                             x-on:click="exercise.can_delete && (deleteModalOpen = true)"
                         >
-                            Delete
+                            <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Delete</span>
                         </button>
                     </div>
                 </x-slot:actions>

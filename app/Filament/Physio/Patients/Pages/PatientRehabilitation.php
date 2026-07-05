@@ -4,27 +4,39 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\Rehabilitation\CreateRehabilitationAction;
 use App\Domains\Patients\Actions\Rehabilitation\DeleteRehabilitationAction;
 use App\Domains\Patients\Actions\Rehabilitation\UpdateRehabilitationAction;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
+use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Interface\Services\IRehabilitationService;
-use App\Core\Support\EncryptedId;
-use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 class PatientRehabilitation extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+
+    public const CONDITION_MAX_LENGTH = 255;
+
+    public const TREATMENT_TYPE_MAX_LENGTH = 255;
+
+    public const DURATION_MAX_LENGTH = 100;
+
+    public const CLINIC_MAX_LENGTH = 255;
+
+    public const NOTES_MAX_LENGTH = 2000;
 
     public string $encryptedPatientId = '';
 
@@ -118,6 +130,7 @@ class PatientRehabilitation extends Page
         $this->authorize('update', $this->patient);
         $this->showAddForm = true;
         $this->editingId = null;
+        $this->deletingId = null;
         $this->resetAddForm();
     }
 
@@ -140,42 +153,45 @@ class PatientRehabilitation extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
-            'form_condition' => ['required', 'string', 'max:255'],
-            'form_treatment_type' => ['nullable', 'string', 'max:255'],
-            'form_duration' => ['nullable', 'string', 'max:100'],
-            'form_clinic' => ['nullable', 'string', 'max:255'],
-            'form_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $this->validateRehabilitation($this->storeRules());
 
         $data = new CreateRehabilitationData(
             patientUserId: $this->patient->user_id,
-            condition: (string) $this->form_condition,
-            treatmentType: $this->form_treatment_type,
-            duration: $this->form_duration,
-            clinic: $this->form_clinic,
-            notes: $this->form_notes,
+            condition: trim((string) $this->form_condition),
+            treatmentType: $this->emptyToNull($this->form_treatment_type),
+            duration: $this->emptyToNull($this->form_duration),
+            clinic: $this->emptyToNull($this->form_clinic),
+            notes: $this->emptyToNull($this->form_notes),
         );
 
-        app(CreateRehabilitationAction::class)->execute($data);
+        try {
+            app(CreateRehabilitationAction::class)->execute($data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
 
         $this->showAddForm = false;
         $this->resetAddForm();
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Rehabilitation record added.');
+        $this->notifySuccess('Rehabilitation record added.');
     }
 
     public function edit(int $id): void
     {
         $this->authorize('update', $this->patient);
 
-        $record = app(IRehabilitationService::class)->findById($id);
-        if (! $record instanceof PreviousRehabilation || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord($id);
+        if (! $record instanceof PreviousRehabilation) {
+            $this->notifyError('Record not found.');
+
             return;
         }
 
         $this->editingId = $id;
         $this->showAddForm = false;
+        $this->deletingId = null;
         $this->editForm_condition = $record->condition;
         $this->editForm_treatment_type = $record->treatment_type;
         $this->editForm_duration = $record->duration;
@@ -192,39 +208,42 @@ class PatientRehabilitation extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
-            'editForm_condition' => ['required', 'string', 'max:255'],
-            'editForm_treatment_type' => ['nullable', 'string', 'max:255'],
-            'editForm_duration' => ['nullable', 'string', 'max:100'],
-            'editForm_clinic' => ['nullable', 'string', 'max:255'],
-            'editForm_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $this->validateRehabilitation($this->updateRules());
 
-        $record = app(IRehabilitationService::class)
-            ->findById((int) $this->editingId);
-        if (! $record instanceof PreviousRehabilation || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord((int) $this->editingId);
+        if (! $record instanceof PreviousRehabilation) {
+            $this->notifyError('Record not found.');
+
             return;
         }
 
         $data = new UpdateRehabilitationData(
-            condition: (string) $this->editForm_condition,
-            treatmentType: $this->editForm_treatment_type,
-            duration: $this->editForm_duration,
-            clinic: $this->editForm_clinic,
-            notes: $this->editForm_notes,
+            condition: trim((string) $this->editForm_condition),
+            treatmentType: $this->emptyToNull($this->editForm_treatment_type),
+            duration: $this->emptyToNull($this->editForm_duration),
+            clinic: $this->emptyToNull($this->editForm_clinic),
+            notes: $this->emptyToNull($this->editForm_notes),
         );
 
-        app(UpdateRehabilitationAction::class)->execute($record, $data);
+        try {
+            app(UpdateRehabilitationAction::class)->execute($record, $data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
 
         $this->editingId = null;
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Rehabilitation record updated.');
+        $this->notifySuccess('Rehabilitation record updated.');
     }
 
     public function confirmDelete(int $id): void
     {
         $this->authorize('update', $this->patient);
         $this->deletingId = $id;
+        $this->editingId = null;
+        $this->showAddForm = false;
     }
 
     public function cancelDelete(): void
@@ -236,9 +255,10 @@ class PatientRehabilitation extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $record = app(IRehabilitationService::class)
-            ->findById((int) $this->deletingId);
-        if (! $record instanceof PreviousRehabilation || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord((int) $this->deletingId);
+        if (! $record instanceof PreviousRehabilation) {
+            $this->notifyError('Record not found.');
+
             return;
         }
 
@@ -246,6 +266,145 @@ class PatientRehabilitation extends Page
 
         $this->deletingId = null;
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Record deleted.');
+        $this->notifySuccess('Rehabilitation record deleted.');
+    }
+
+    public function conditionMaxLength(): int
+    {
+        return self::CONDITION_MAX_LENGTH;
+    }
+
+    public function treatmentTypeMaxLength(): int
+    {
+        return self::TREATMENT_TYPE_MAX_LENGTH;
+    }
+
+    public function durationMaxLength(): int
+    {
+        return self::DURATION_MAX_LENGTH;
+    }
+
+    public function clinicMaxLength(): int
+    {
+        return self::CLINIC_MAX_LENGTH;
+    }
+
+    public function notesMaxLength(): int
+    {
+        return self::NOTES_MAX_LENGTH;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function storeRules(): array
+    {
+        return [
+            'form_condition' => ['required', 'string', 'max:'.self::CONDITION_MAX_LENGTH],
+            'form_treatment_type' => ['nullable', 'string', 'max:'.self::TREATMENT_TYPE_MAX_LENGTH],
+            'form_duration' => ['nullable', 'string', 'max:'.self::DURATION_MAX_LENGTH],
+            'form_clinic' => ['nullable', 'string', 'max:'.self::CLINIC_MAX_LENGTH],
+            'form_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function updateRules(): array
+    {
+        return [
+            'editForm_condition' => ['required', 'string', 'max:'.self::CONDITION_MAX_LENGTH],
+            'editForm_treatment_type' => ['nullable', 'string', 'max:'.self::TREATMENT_TYPE_MAX_LENGTH],
+            'editForm_duration' => ['nullable', 'string', 'max:'.self::DURATION_MAX_LENGTH],
+            'editForm_clinic' => ['nullable', 'string', 'max:'.self::CLINIC_MAX_LENGTH],
+            'editForm_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @param  array<string, array<int, mixed>>  $rules
+     */
+    private function validateRehabilitation(array $rules): void
+    {
+        try {
+            $this->validate($rules, $this->validationMessages());
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function validationMessages(): array
+    {
+        return [
+            'form_condition.required' => 'Condition is required.',
+            'form_condition.max' => 'Condition may not exceed '.self::CONDITION_MAX_LENGTH.' characters.',
+            'editForm_condition.required' => 'Condition is required.',
+            'editForm_condition.max' => 'Condition may not exceed '.self::CONDITION_MAX_LENGTH.' characters.',
+            'form_treatment_type.max' => 'Treatment type may not exceed '.self::TREATMENT_TYPE_MAX_LENGTH.' characters.',
+            'editForm_treatment_type.max' => 'Treatment type may not exceed '.self::TREATMENT_TYPE_MAX_LENGTH.' characters.',
+            'form_duration.max' => 'Duration may not exceed '.self::DURATION_MAX_LENGTH.' characters.',
+            'editForm_duration.max' => 'Duration may not exceed '.self::DURATION_MAX_LENGTH.' characters.',
+            'form_clinic.max' => 'Clinic / facility may not exceed '.self::CLINIC_MAX_LENGTH.' characters.',
+            'editForm_clinic.max' => 'Clinic / facility may not exceed '.self::CLINIC_MAX_LENGTH.' characters.',
+            'form_notes.max' => 'Notes may not exceed '.self::NOTES_MAX_LENGTH.' characters.',
+            'editForm_notes.max' => 'Notes may not exceed '.self::NOTES_MAX_LENGTH.' characters.',
+        ];
+    }
+
+    private function notifySuccess(string $message): void
+    {
+        Notification::make()
+            ->title($message)
+            ->success()
+            ->send();
+    }
+
+    private function notifyError(string $message): void
+    {
+        Notification::make()
+            ->title($message)
+            ->danger()
+            ->send();
+    }
+
+    private function notifyValidationFailure(ValidationException $exception): void
+    {
+        $messages = collect($exception->errors())
+            ->flatten()
+            ->take(3)
+            ->implode("\n");
+
+        Notification::make()
+            ->title('Please fix the highlighted fields')
+            ->body($messages !== '' ? $messages : null)
+            ->danger()
+            ->send();
+    }
+
+    private function findOwnedRecord(int $id): ?PreviousRehabilation
+    {
+        $record = app(IRehabilitationService::class)->findById($id);
+        if (! $record instanceof PreviousRehabilation || $record->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $record;
+    }
+
+    private function emptyToNull(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 }

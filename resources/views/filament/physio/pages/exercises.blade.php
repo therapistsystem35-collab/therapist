@@ -1,4 +1,5 @@
 <x-filament::page>
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
 
@@ -27,8 +28,13 @@
                     <h1 class="exercises-page__title">Exercises</h1>
                     <p class="exercises-page__intro">Manage your exercise library and assign to patients.</p>
                 </div>
-                <button type="button" class="new-exercise-btn exercises-page__btn-add" x-on:click="createModalOpen = true; $wire.resetCreateForm()">
-                    + New Exercise
+                <button
+                    type="button"
+                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit w-full! md:w-auto!"
+                    x-on:click="createModalOpen = true; $wire.resetCreateForm()"
+                >
+                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">New exercise</span>
                 </button>
             </div>
         </header>
@@ -79,20 +85,21 @@
 
                     <div class="exercise-card-actions">
                         <a
-                            class="exercise-card-btn exercise-card-btn--view"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                             x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
                         >
-                            View
+                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">View</span>
                         </a>
                         <button
                             type="button"
-                            class="exercise-card-btn exercise-card-btn--edit"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                             x-bind:disabled="!exercise.can_edit"
                             x-bind:title="exercise.can_edit ? 'Edit exercise' : 'Default library exercises cannot be edited'"
-                            x-bind:class="{ 'exercise-card-btn--edit-disabled': !exercise.can_edit }"
                             x-on:click="openEditModal(exercise)"
                         >
-                            Edit
+                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Edit</span>
                         </button>
                     </div>
                 </div>
@@ -100,8 +107,8 @@
             </div>
 
             <div class="exercise-load-more" x-show="hasMoreFilteredExercises" x-cloak>
-                <button type="button" class="load-more-btn" x-on:click="loadMore()">
-                    Load more
+                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="loadMore()">
+                    <span class="pcd-btn__label">Load more</span>
                 </button>
             </div>
         </div>

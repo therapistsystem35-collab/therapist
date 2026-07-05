@@ -72,8 +72,8 @@
     </div>
 
     <div class="exercises-filters__foot">
-        <button type="button" class="secondary-btn exercises-filters__clear" x-show="hasActiveFilters()" x-on:click="clearFilters()" x-cloak>
-            Clear filters
+        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit exercises-filters__clear" x-show="hasActiveFilters()" x-on:click="clearFilters()" x-cloak>
+            <span class="pcd-btn__label">Clear filters</span>
         </button>
         <p class="exercises-filters__summary" x-cloak>
             Showing <strong x-text="formatCount(visibleFilteredExercises.length)"></strong> on screen ·

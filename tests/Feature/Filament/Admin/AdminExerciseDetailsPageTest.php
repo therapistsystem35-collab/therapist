@@ -151,8 +151,8 @@ it('renders edit and delete actions on the admin details page', function (): voi
         ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
 
     $response->assertOk();
-    $response->assertSee('subscription-plans-page__edit-btn', false);
-    $response->assertSee('plan-details-page__delete-btn', false);
+    $response->assertSee('pcd-btn--secondary-blue', false);
+    $response->assertSee('pcd-btn--secondary-red', false);
     $response->assertSee('Delete exercise?', false);
 });
 

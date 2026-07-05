@@ -35,7 +35,7 @@ it('uploads a patient document and refreshes the list', function (): void {
         ->call('uploadDocument')
         ->assertHasNoErrors()
         ->assertSet('showUploadForm', false)
-        ->assertDispatched('notify', type: 'success', message: 'Document uploaded successfully.')
+        ->assertNotified()
         ->assertSee('scan.pdf')
         ->assertSee('MRI / CT scan');
 
@@ -43,6 +43,23 @@ it('uploads a patient document and refreshes the list', function (): void {
     Storage::disk('r2')->assertExists(
         (string) PatientDocument::query()->where('user_id', $patient->user_id)->value('file_path'),
     );
+});
+
+it('closes the upload form when cancel is triggered', function (): void {
+    $user = physioTherapistUser();
+    $patient = makePatient((int) $user->id);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientFiles::class)
+        ->call('openUploadForm')
+        ->assertSet('showUploadForm', true)
+        ->set('uploadCategory', 'X-ray')
+        ->call('cancelUpload')
+        ->assertSet('showUploadForm', false)
+        ->assertSet('uploadCategory', null)
+        ->assertSet('uploadFile', null);
 });
 
 it('redirects to a signed url when the owning therapist downloads via livewire', function (): void {
@@ -117,7 +134,7 @@ it('notifies when the file is missing from storage', function (): void {
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientFiles::class)
         ->call('downloadDocument', $document->id)
-        ->assertDispatched('notify', message: 'This file could not be found. It may have been removed from storage.', error: true);
+        ->assertNotified();
 });
 
 it('shows formatted file size in the documents table', function (): void {
@@ -156,7 +173,7 @@ it('allows inline edit of file name and category', function (): void {
         'file_type' => 'pdf',
         'file_size' => 1024,
         'formatted_file_size' => '1.00 KB',
-        'category' => 'MRI',
+        'category' => 'MRI / CT scan',
         'uploaded_by' => $user->id,
     ]);
 
@@ -166,18 +183,18 @@ it('allows inline edit of file name and category', function (): void {
         ->assertSet('editingDocumentId', $document->id)
         ->assertSet('editFileName', 'file_tree')
         ->assertSet('editFileExtension', '.pdf')
-        ->assertSet('editCategory', 'MRI')
+        ->assertSet('editCategory', 'MRI / CT scan')
         ->set('editFileName', 'renamed_tree')
-        ->set('editCategory', 'X-Ray')
+        ->set('editCategory', 'X-ray')
         ->call('saveDocumentEdit')
         ->assertSet('editingDocumentId', null)
-        ->assertDispatched('notify', message: 'Document updated.')
+        ->assertNotified()
         ->assertSee('renamed_tree.pdf')
-        ->assertSee('X-Ray');
+        ->assertSee('X-ray');
 
     $document->refresh();
     expect($document->file_name)->toBe('renamed_tree.pdf')
-        ->and($document->category)->toBe('X-Ray');
+        ->and($document->category)->toBe('X-ray');
 });
 
 it('cancels inline edit without saving changes', function (): void {
@@ -260,7 +277,7 @@ it('rejects upload when therapist storage quota would be exceeded', function ():
         ->call('openUploadForm')
         ->set('uploadFile', TemporaryUploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))
         ->call('uploadDocument')
-        ->assertDispatched('notify', type: 'error')
+        ->assertNotified()
         ->assertSet('showUploadForm', true);
 
     expect(PatientDocument::query()->where('user_id', $patient->user_id)->count())->toBe(0);

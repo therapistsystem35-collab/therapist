@@ -10,40 +10,14 @@
     gap: 0.5rem;
 }
 
-/* Header actions: stronger edit tint (pairs with subscription-plans-page__edit-btn base rules) */
-.plan-details-page__header-actions .subscription-plans-page__edit-btn {
-    border-color: rgba(62, 106, 179, 0.42);
-    background: rgba(234, 240, 248, 0.65);
-    color: #2f5596;
-    transition:
-        transform 0.12s ease,
-        background-color 0.15s ease,
-        border-color 0.15s ease,
-        color 0.15s ease;
+.plan-details-page__header-actions .pcd-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
-.plan-details-page__header-actions .subscription-plans-page__edit-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-    border-color: rgba(62, 106, 179, 0.62);
-    background: rgba(220, 232, 247, 0.92);
-    color: #25467d;
-}
-
-.plan-details-page__header-actions .subscription-plans-page__edit-btn:disabled {
-    opacity: 0.65;
-    cursor: wait;
-}
-
-.dark .plan-details-page__header-actions .subscription-plans-page__edit-btn {
-    border-color: rgba(147, 180, 232, 0.42);
-    background: rgba(62, 106, 179, 0.18);
-    color: #c8daf6;
-}
-
-.dark .plan-details-page__header-actions .subscription-plans-page__edit-btn:hover:not(:disabled) {
-    border-color: rgba(147, 180, 232, 0.62);
-    background: rgba(62, 106, 179, 0.28);
-    color: #e8effc;
+.plan-details-page__col-actions .pcd-icon-btn {
+    margin-inline: auto;
 }
 
 .plan-details-page__delete-btn {
