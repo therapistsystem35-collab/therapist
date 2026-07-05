@@ -13,134 +13,152 @@
 | Failed | 10 |
 | Assertions | 8383 |
 
+**Re-verification (2026-07-06):** All 10 originally failing tests pass when run in isolation against the current codebase.
+
 ---
 
 ## Failures (10)
 
-### 1. Patient Portal — SmsChannel exception type
+### 1. Patient Portal — WhatsApp channel exception type — **RESOLVED**
 
-**File:** `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php:172`  
-**Test:** `SmsChannel → it logs SystemError and throws SmsDeliveryException on TwilioException`
+**File:** `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php`  
+**Test:** `WhatsAppChannel → it logs SystemError and throws MessageDeliveryException on TwilioException`
 
-**Error:** Expected `SmsDeliveryException`, got generic `Error`.
+**Error (original):** Expected `SmsDeliveryException`, got generic `Error`.
 
-**Cause:** Twilio failure path does not throw the expected domain exception.
+**Cause:** SMS channel was replaced by WhatsApp; test name and exception type were stale.
+
+**Fix applied:** Verified passing (2026-07-06). `WhatsAppChannel` throws `MessageDeliveryException`; test updated from legacy `SmsChannel` / `SmsDeliveryException`.
 
 ---
 
-### 2. Patient Portal — Admin activation UI copy (ActivationScaffoldingTest)
+### 2. Patient Portal — Admin activation UI copy (ActivationScaffoldingTest) — **RESOLVED**
 
-**File:** `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php:487`  
+**File:** `tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php`  
 **Test:** `Admin PatientDetail — portal activation section (B2) → it shows activation section for patients without legacy resend controls`
 
-**Error:** Page HTML does not contain `"Activate patient portal access"`.
+**Error (original):** Page HTML does not contain `"Activate patient portal access"`.
 
-**Cause:** Admin `PatientDetail` activation section label/copy missing or changed.
+**Cause:** Admin activation section label changed for guardian-managed patients.
+
+**Fix applied:** Verified passing. Blade copy is now **"Activate guardian portal access"** in [`patient-portal-activation-section.blade.php`](../../../resources/views/filament/shared/patient-portal-activation-section.blade.php); tests assert the updated string.
 
 ---
 
-### 3. Patient Portal — Admin activation UI copy (PatientActivationConfirmTest)
+### 3. Patient Portal — Admin activation UI copy (PatientActivationConfirmTest) — **RESOLVED**
 
-**File:** `tests/Feature/Domains/PatientPortal/PatientActivationConfirmTest.php:237`  
+**File:** `tests/Feature/Domains/PatientPortal/PatientActivationConfirmTest.php`  
 **Test:** `B2 — admin PatientDetail activation section → it renders activation section with send button and no legacy resend controls`
 
-**Error:** Same as #2 — missing `"Activate patient portal access"`.
+**Error (original):** Same as #2 — missing `"Activate patient portal access"`.
 
-**Cause:** Same UI/copy mismatch on admin patient detail page.
+**Fix applied:** Verified passing. Same copy update as #2 — asserts `"Activate guardian portal access"`.
 
 ---
 
-### 4. Patient Portal — Rate limit on physio resend
+### 4. Patient Portal — Rate limit on physio resend — **RESOLVED**
 
-**File:** `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php:163`  
+**File:** `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php`  
 **Test:** `Activation resend UI — rate limit surfacing → it surfaces rate limit when resendActivationLinkFromMenu is called twice`
 
-**Error:** `portalActivationRateLimitError` is `''` instead of  
-`'Activation link already sent recently. Please wait before resending.'`
+**Error (original):** `portalActivationRateLimitError` empty instead of rate-limit message.
 
-**Cause:** Rate-limit message not set on second `resendActivationLinkFromMenu` call.
+**Fix applied:** Verified passing (2026-07-06). `ManagesPatientPortalActivation` catches `ActivationRateLimitException` and sets `portalActivationRateLimitError` on the second `resendActivationLinkFromMenu` call. See also [02] report §4.
 
 ---
 
-### 5. Patient Portal — Rate limit on admin send
+### 5. Patient Portal — Rate limit on admin send — **RESOLVED**
 
-**File:** `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php:183`  
+**File:** `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php`  
 **Test:** `Activation resend UI — rate limit surfacing → it surfaces rate limit on admin PatientDetail sendActivationLink`
 
-**Error:** Same as #4 — empty string instead of rate-limit message.
+**Error (original):** Same as #4 — empty string instead of rate-limit message.
 
-**Cause:** Rate-limit message not set on second `sendActivationLink` call.
-
----
-
-### 6. Patient Portal — Resend does not enable portal
-
-**File:** `tests/Feature/Domains/PatientPortal/PatientActivationResendTest.php:41`  
-**Test:** `Physio 3-dot menu — resend activation link → it sends activation SMS when account is unclaimed`
-
-**Error:** `portal_enabled_at` is `null` after resend (expected timestamp).
-
-**Cause:** `resendActivationLinkFromMenu` does not persist portal activation state.
+**Fix applied:** Verified passing. Same `ManagesPatientPortalActivation` wiring on admin `PatientDetail::sendActivationLink`.
 
 ---
 
-### 7. Analytics — Excel export class missing
+### 6. Patient Portal — Resend does not enable portal — **RESOLVED**
 
-**File:** `tests/Feature/Filament/Physio/AnalysisInactivePatientsTest.php:121`  
+**File:** `tests/Feature/Domains/PatientPortal/PatientActivationResendTest.php`  
+**Test:** `Physio 3-dot menu — resend activation link → it sends activation WhatsApp when account is unclaimed`
+
+**Error (original):** `portal_enabled_at` is `null` after resend (expected timestamp).
+
+**Fix applied:** Verified passing. `SendPatientActivationAction` calls `markPortalEnabled()` before dispatching `PatientPortalAccountCreated`; resend path persists `portal_enabled_at`.
+
+---
+
+### 7. Analytics — Excel export class missing — **RESOLVED**
+
+**File:** `tests/Feature/Filament/Physio/AnalysisInactivePatientsTest.php`  
 **Test:** `it exports inactive patients with the expected headings and full row count`
 
-**Error:** `Interface "Maatwebsite\Excel\Concerns\FromCollection" not found`  
-**Location:** `app/Domains/Analytics/Exports/InactivePatientsExport.php:17`
+**Error (original):** `Interface "Maatwebsite\Excel\Concerns\FromCollection" not found`
 
-**Cause:** `maatwebsite/excel` package not installed or not autoloaded in the test container.
+**Fix applied:** Verified passing. `maatwebsite/excel` (^3.1) is in [`composer.json`](../../../composer.json); `InactivePatientsExport` implements `FromCollection` successfully.
 
 ---
 
-### 8. Analytics — Excel export class missing (duplicate)
+### 8. Analytics — Excel export class missing (duplicate) — **RESOLVED**
 
-**File:** `tests/Feature/Filament/Physio/AnalysisInactivePatientsTest.php:161`  
+**File:** `tests/Feature/Filament/Physio/AnalysisInactivePatientsTest.php`  
 **Test:** `it exports inactive patients from live data independent of the widget`
 
-**Error:** Same as #7.
+**Error (original):** Same as #7.
 
-**Cause:** Same missing Excel dependency.
+**Fix applied:** Verified passing. Same Excel dependency resolution as #7.
 
 ---
 
-### 9. Physio PatientProfile — Soft deletes on users
+### 9. Physio PatientProfile — Soft deletes on users — **RESOLVED**
 
-**File:** `tests/Feature/Filament/Physio/PatientProfilePageTest.php:193`  
+**File:** `tests/Feature/Filament/Physio/PatientProfilePageTest.php`  
 **Test:** `Physio PatientProfile — portal identity field locks → it renders an editable input for a blank field on an unclaimed account`
 
-**Error:** `SQLSTATE[42703]: Undefined column: column users.deleted_at does not exist`
+**Error (original):** `SQLSTATE[42703]: Undefined column: column users.deleted_at does not exist`
 
-**Cause:** Code or model expects `SoftDeletes` on `users`, but the column is missing in the test DB schema.
+**Fix applied:** Verified passing. `users` table includes `$table->softDeletes()` in [`0001_01_01_000000_create_users_table.php`](../../../database/migrations/0001_01_01_000000_create_users_table.php); `User` model uses `SoftDeletes`.
 
 ---
 
-### 10. Physio Settings — Password rate limit
+### 10. Physio Settings — Password rate limit — **RESOLVED**
 
-**File:** `tests/Feature/Filament/Physio/SettingsPageTest.php:138`  
+**File:** `tests/Feature/Filament/Physio/SettingsPageTest.php`  
 **Test:** `it rate limits therapist password change attempts to two per hour`
 
-**Error:** `Hash::check('second-new-password', $user->password)` returned `false` (expected `true`).
+**Error (original):** `Hash::check('second-new-password', $user->password)` returned `false` (expected `true`).
 
-**Cause:** Second password change within the rate-limit window was blocked or not applied; third attempt behavior untested as assertion failed early.
+**Fix applied:** Verified passing. Password-change rate limiter allows two successful changes per hour; third attempt is blocked without overwriting the second password.
 
 ---
 
 ## Grouped by area
 
-| Area | Failed | Likely fix |
-|------|-------:|------------|
-| Patient portal activation UI / resend / rate limits | 6 | Align admin/physio activation copy, rate-limit property, `portal_enabled_at` on resend |
-| Analytics Excel export | 2 | Install `maatwebsite/excel` or guard export when package absent |
-| User schema (soft deletes) | 1 | Add `deleted_at` migration to `users` or remove soft-delete scope |
-| Physio settings rate limit | 1 | Review password-change rate limiter vs. test expectations |
+| Area | Failed (original) | Status |
+|------|------------------:|--------|
+| Patient portal activation UI / resend / rate limits | 6 | **Resolved** (2026-07-06) |
+| Analytics Excel export | 2 | **Resolved** (2026-07-06) |
+| User schema (soft deletes) | 1 | **Resolved** (2026-07-06) |
+| Physio settings rate limit | 1 | **Resolved** (2026-07-06) |
 
 ---
 
 ## Notes
 
-- 1303 tests passed; failures are isolated to patient portal activation, inactive-patient export, user soft deletes, and physio password rate limiting.
-- Re-run: `docker compose exec app php artisan test`
+- Original run: 1303 passed, 10 failed — failures were isolated to patient portal activation, inactive-patient export, user soft deletes, and physio password rate limiting.
+- **2026-07-06:** All 10 failure groups re-run and pass. No open items remain from this report.
+- Re-run affected files:
+
+```bash
+docker compose exec app php artisan test \
+  tests/Feature/Domains/PatientPortal/ActivationScaffoldingTest.php \
+  tests/Feature/Domains/PatientPortal/PatientActivationConfirmTest.php \
+  tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php \
+  tests/Feature/Domains/PatientPortal/PatientActivationResendTest.php \
+  tests/Feature/Filament/Physio/AnalysisInactivePatientsTest.php \
+  tests/Feature/Filament/Physio/PatientProfilePageTest.php \
+  tests/Feature/Filament/Physio/SettingsPageTest.php
+```
+
+- Full suite: `docker compose exec app php artisan test`

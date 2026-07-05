@@ -36,6 +36,7 @@ function activationRateLimitKey(User $patientUser): string
 {
     $targetUser = app(IAccountActivationService::class)->resolveActivationTargetUser($patientUser);
 
+    // Must match AccountActivationService::assertActivationSendAllowed() key format.
     return 'portal-activation:'.$targetUser->id;
 }
 

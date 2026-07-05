@@ -219,6 +219,9 @@ describe('Batch 3 — storage quota', function (): void {
 
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
+        $usedBytes = 3 * 1024 * 1024 * 1024;
+        expect(app(IStorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
+
         expect(fn () => app(IStorageService::class)->updateQuota(new UpdateStorageQuotaData(
             therapistProfileId: (int) $profile->id,
             quotaMb: 1024,
@@ -235,6 +238,9 @@ describe('Batch 3 — storage quota', function (): void {
         batch3SeedStorageUsage($profile, 3 * 1024 * 1024 * 1024);
 
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
+
+        $usedBytes = 3 * 1024 * 1024 * 1024;
+        expect(app(IStorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
 
         $this->actingAs($admin);
 
