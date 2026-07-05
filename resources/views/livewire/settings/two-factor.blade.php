@@ -185,7 +185,7 @@ new class extends Component {
         $loadingJsVer = is_file($loadingJsPath) ? (string) filemtime($loadingJsPath) : (string) time();
     @endphp
     <link href="{{ asset('css/filament/loading.css') }}?v={{ $loadingCssVer }}" rel="stylesheet">
-    <script src="{{ asset('js/filament/loading-actions.js') }}?v={{ $loadingJsVer }}"></script>
+    <script data-navigate-once src="{{ asset('js/filament/loading-actions.js') }}?v={{ $loadingJsVer }}"></script>
 
     @include('partials.settings-heading')
 

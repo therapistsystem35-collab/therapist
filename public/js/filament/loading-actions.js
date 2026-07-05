@@ -1,4 +1,4 @@
-window.tlRunWire = function tlRunWire(ctx, flag, callback) {
+window.tlRunWire = window.tlRunWire || function tlRunWire(ctx, flag, callback) {
     if (! ctx || ctx[flag]) {
         return undefined;
     }
@@ -17,134 +17,156 @@ window.tlRunWire = function tlRunWire(ctx, flag, callback) {
     });
 };
 
-(function initTheraLinkLoading() {
-    const NAV_PENDING_KEY = 'tl-nav-pending';
+(function initTheraLinkNavProgress() {
+    if (window.__tlNavProgressInitialized) {
+        return;
+    }
 
-    const initNavProgress = () => {
-        const bar = document.getElementById('tl-nav-progress');
-        if (! bar || bar.dataset.tlNavBound === '1') {
-            return;
+    window.__tlNavProgressInitialized = true;
+
+    const NAV_PENDING_KEY = 'tl-nav-pending';
+    let hideFallbackTimer = null;
+    let safetyTimer = null;
+
+    const getBar = () => document.getElementById('tl-nav-progress');
+
+    const clearTimers = () => {
+        clearTimeout(hideFallbackTimer);
+        clearTimeout(safetyTimer);
+        hideFallbackTimer = null;
+        safetyTimer = null;
+    };
+
+    const hide = () => {
+        const bar = getBar();
+        if (bar) {
+            bar.classList.remove('is-active');
         }
 
-        bar.dataset.tlNavBound = '1';
-
-        const show = () => bar.classList.add('is-active');
-        const hide = () => {
-            bar.classList.remove('is-active');
-
-            try {
-                sessionStorage.removeItem(NAV_PENDING_KEY);
-            } catch (error) {
-                // ignore storage failures
-            }
-        };
+        clearTimers();
 
         try {
-            if (sessionStorage.getItem(NAV_PENDING_KEY) === '1') {
-                show();
-            }
+            sessionStorage.removeItem(NAV_PENDING_KEY);
         } catch (error) {
             // ignore storage failures
         }
+    };
 
-        document.addEventListener('livewire:navigate', show);
-        document.addEventListener('livewire:navigated', hide);
-        document.addEventListener('livewire:navigate-error', hide);
+    const show = () => {
+        const bar = getBar();
+        if (! bar) {
+            return;
+        }
 
-        const isSameOriginNavigation = (anchor) => {
-            if (! anchor || anchor.hasAttribute('download')) {
-                return false;
+        bar.classList.add('is-active');
+
+        clearTimeout(safetyTimer);
+        safetyTimer = setTimeout(hide, 12000);
+    };
+
+    const scheduleHideFallback = (delayMs = 400) => {
+        clearTimeout(hideFallbackTimer);
+        hideFallbackTimer = setTimeout(hide, delayMs);
+    };
+
+    try {
+        sessionStorage.removeItem(NAV_PENDING_KEY);
+    } catch (error) {
+        // ignore storage failures
+    }
+
+    hide();
+
+    document.addEventListener('livewire:navigated', hide);
+    document.addEventListener('livewire:navigate-error', hide);
+
+    window.addEventListener('popstate', () => {
+        hide();
+        scheduleHideFallback(400);
+    });
+
+    window.addEventListener('pageshow', hide);
+
+    const isSameOriginNavigation = (anchor) => {
+        if (! anchor || anchor.hasAttribute('download')) {
+            return false;
+        }
+
+        const target = anchor.getAttribute('target');
+        if (target && target !== '_self') {
+            return false;
+        }
+
+        const href = anchor.getAttribute('href');
+        if (
+            ! href
+            || href.startsWith('#')
+            || href.startsWith('mailto:')
+            || href.startsWith('tel:')
+            || href.startsWith('javascript:')
+        ) {
+            return false;
+        }
+
+        let url;
+
+        try {
+            url = new URL(href, window.location.href);
+        } catch (error) {
+            return false;
+        }
+
+        if (url.origin !== window.location.origin) {
+            return false;
+        }
+
+        if (
+            url.pathname === window.location.pathname
+            && url.search === window.location.search
+            && ! url.hash
+        ) {
+            return false;
+        }
+
+        return true;
+    };
+
+    const shouldTrackNavigation = (anchor) => {
+        if (! isSameOriginNavigation(anchor)) {
+            return false;
+        }
+
+        return (
+            anchor.closest('.fi-body') !== null
+            || anchor.hasAttribute('wire:navigate')
+            || anchor.hasAttribute('wire:navigate.hover')
+        );
+    };
+
+    document.addEventListener(
+        'click',
+        (event) => {
+            if (event.defaultPrevented || event.button !== 0) {
+                return;
             }
 
-            const target = anchor.getAttribute('target');
-            if (target && target !== '_self') {
-                return false;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
             }
 
-            const href = anchor.getAttribute('href');
-            if (
-                ! href
-                || href.startsWith('#')
-                || href.startsWith('mailto:')
-                || href.startsWith('tel:')
-                || href.startsWith('javascript:')
-            ) {
-                return false;
+            const anchor = event.target.closest('a[href]');
+            if (! shouldTrackNavigation(anchor)) {
+                return;
             }
-
-            let url;
 
             try {
-                url = new URL(href, window.location.href);
+                sessionStorage.setItem(NAV_PENDING_KEY, '1');
             } catch (error) {
-                return false;
+                // ignore storage failures
             }
 
-            if (url.origin !== window.location.origin) {
-                return false;
-            }
-
-            if (
-                url.pathname === window.location.pathname
-                && url.search === window.location.search
-                && ! url.hash
-            ) {
-                return false;
-            }
-
-            return true;
-        };
-
-        const shouldTrackNavigation = (anchor) => {
-            if (! isSameOriginNavigation(anchor)) {
-                return false;
-            }
-
-            return (
-                anchor.closest('.fi-body') !== null
-                || anchor.hasAttribute('wire:navigate')
-                || anchor.hasAttribute('wire:navigate.hover')
-            );
-        };
-
-        document.addEventListener(
-            'click',
-            (event) => {
-                if (event.defaultPrevented || event.button !== 0) {
-                    return;
-                }
-
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                    return;
-                }
-
-                const anchor = event.target.closest('a[href]');
-                if (! shouldTrackNavigation(anchor)) {
-                    return;
-                }
-
-                try {
-                    sessionStorage.setItem(NAV_PENDING_KEY, '1');
-                } catch (error) {
-                    // ignore storage failures
-                }
-
-                show();
-            },
-            true,
-        );
-
-        window.addEventListener('pageshow', hide);
-        window.addEventListener('load', hide);
-    };
-
-    const bootstrap = () => {
-        initNavProgress();
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootstrap);
-    } else {
-        bootstrap();
-    }
+            show();
+        },
+        true,
+    );
 })();

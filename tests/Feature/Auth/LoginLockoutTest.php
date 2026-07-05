@@ -93,7 +93,8 @@ it('throttles credential spraying by IP across non-existent emails', function ()
 
     $response
         ->assertRedirect(route('login'))
-        ->assertSessionHas('error');
+        ->assertSessionHas('error')
+        ->assertSessionDoesntHaveErrors('email');
 
     expect($response->getSession()->get('error'))
         ->toContain('Too many login attempts');

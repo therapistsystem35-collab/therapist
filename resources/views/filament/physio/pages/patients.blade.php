@@ -1,6 +1,5 @@
 <x-filament::page>
     @include('filament.physio.patients._responsive-utils')
-    @include('filament.shared.loading-assets')
     <link
         href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
         rel="stylesheet"

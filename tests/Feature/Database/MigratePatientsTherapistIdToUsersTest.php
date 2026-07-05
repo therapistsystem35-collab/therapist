@@ -22,3 +22,9 @@ it('stores therapist user id on new patient rows', function (): void {
 
     expect($stored)->toBe((int) $profile->user_id);
 });
+
+it('factory default therapist_id references users.id', function (): void {
+    $patient = Patient::factory()->create();
+
+    expect(User::query()->whereKey($patient->therapist_id)->exists())->toBeTrue();
+});

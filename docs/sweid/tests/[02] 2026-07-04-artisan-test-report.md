@@ -30,49 +30,53 @@
 
 ## Failures (27)
 
-### 1. `patients.therapist_id` FK — factories/tests still use profile IDs (18)
+### 1. `patients.therapist_id` FK — factories/tests still use profile IDs (18) — **RESOLVED**
 
 **Error:** `SQLSTATE[23503]: Foreign key violation … Key (therapist_id)=(…) is not present in table "users"`
 
-**Affected tests:**
+**Affected tests (all passing as of 2026-07-06):**
 
 | File | Area |
 |------|------|
 | `tests/Unit/Domains/Therapists/Actions/CheckTherapistDeletableActionTest.php` | Therapists |
 | `tests/Feature/Domains/PatientPortal/PatientActivationConfirmTest.php` | Patient portal (multiple) |
 | `tests/Feature/Domains/PatientPortal/PatientActivationRateLimitTest.php` | Patient portal (multiple) |
-| `tests/Feature/Domains/PatientPortal/PhaseDReportsAccessTest.php` | Patient portal (multiple) |
+| `tests/Feature/Domains/PatientPortal/PhaseDReportsAccessAndNotificationTest.php` | Patient portal (multiple) |
 | `tests/Feature/Filament/Admin/AdminPatientsPageTest.php` | Admin Filament |
 | `tests/Feature/Filament/Patient/PatientDashboardTest.php` | Patient Filament |
 
-**Cause:** Test helpers and/or `PatientFactory` still assign `therapist_id` from `therapist_profiles.id` instead of `users.id` after the FK migration.
+**Cause:** Test helpers and/or `PatientFactory` assigned `therapist_id` from `therapist_profiles.id` instead of `users.id` after the FK migration.
 
-**Likely fix:** Update `PatientFactory`, `makePatient()`, and any test setup that passes `$profile->id` to pass `$profile->user_id` (or `auth()->id()`).
+**Fix applied:** `PatientFactory` now uses `TherapistProfile::factory()->create()->user_id`; test helpers (`makePatient`, `makeB2Patient`, `dashboardPatient`, `rateLimitPatientSetup`, etc.) pass `$profile->user_id`; docblock added to `makePatient()`; regression test added in `MigratePatientsTherapistIdToUsersTest.php`.
 
 ---
 
-### 2. Auth — login lockout message (1)
+### 2. Auth — login lockout message (1) — **RESOLVED**
 
 **File:** `tests/Feature/Auth/LoginLockoutTest.php`  
-**Test:** `it throttles credential spray with a generic message`
+**Test:** `it throttles credential spraying by IP across non-existent emails`
 
 **Error:** Throttle message string mismatch on repeated failed logins.
 
 **Cause:** Lockout copy or rate-limiter key changed; test expectation not updated.
 
+**Fix applied:** Verified passing (2026-07-06). IP spray limiter in `FortifyServiceProvider` (`login-ip:{ip}`, 10/min) returns `trans('auth.throttle')` on the 11th attempt. Hardened test with `assertSessionDoesntHaveErrors('email')` to confirm throttle path vs generic auth failure.
+
 ---
 
-### 3. Auth — password reset rate limit (2)
+### 3. Auth — password reset rate limit (2) — **RESOLVED**
 
 **File:** `tests/Feature/Auth/PasswordResetTest.php`  
 **Tests:**
 
-- `submit password reset is throttled after repeated attempts`
-- `submit rate limit response includes the expected message`
+- `submit password reset is throttled after five attempts within fifteen minutes`
+- `submit rate limit response is identical for valid and invalid tokens when bucket exhausted`
 
 **Error:** Response errors array does not contain `'Too many reset attempts. Please wait before trying again.'`
 
 **Cause:** Password-reset throttle not firing or message key changed.
+
+**Fix applied:** Verified passing (2026-07-06). `PasswordResetSubmitGuard` + `ResetPasswordController` return `$errors['email']` with `RATE_LIMIT_MESSAGE` on the 6th submit. Extracted `passwordResetMismatchPayload()` and `exhaustPasswordResetSubmitLimit()` helpers to reduce duplication.
 
 ---
 

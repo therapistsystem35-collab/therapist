@@ -46,6 +46,35 @@ function clearPasswordResetSubmitRateLimit(string $email, string $ip = '127.0.0.
     RateLimiter::clear(PasswordResetSubmitGuard::key($email, $ip));
 }
 
+/**
+ * @param  array{token: string, email: string}  $credentials
+ * @param  array<string, mixed>  $overrides
+ * @return array{token: string, email: string, password: string, password_confirmation: string}
+ */
+function passwordResetMismatchPayload(array $credentials, array $overrides = []): array
+{
+    return array_merge([
+        'token' => $credentials['token'],
+        'email' => $credentials['email'],
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'different-password',
+    ], $overrides);
+}
+
+/**
+ * @param  array{token: string, email: string, password: string, password_confirmation: string}  $payload
+ */
+function exhaustPasswordResetSubmitLimit(array $payload, bool $assertPasswordErrors = true): void
+{
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $response = test()->post(route('password'.'.'.'update'), $payload);
+
+        if ($assertPasswordErrors) {
+            $response->assertSessionHasErrors(['password']);
+        }
+    }
+}
+
 test('reset password link screen can be rendered', function () {
     $response = $this->get(route('password'.'.'.'request'));
 
@@ -437,18 +466,8 @@ test('submit password reset is throttled after five attempts within fifteen minu
     $credentials = passwordResetCredentialsFor($user);
     clearPasswordResetSubmitRateLimit($credentials['email']);
 
-    $payload = [
-        'token' => $credentials['token'],
-        'email' => $credentials['email'],
-        'password' => 'new-secure-password',
-        'password_confirmation' => 'different-password',
-    ];
-
-    for ($attempt = 0; $attempt < 5; $attempt++) {
-        $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
-            ->post(route('password'.'.'.'update'), $payload)
-            ->assertSessionHasErrors(['password']);
-    }
+    $payload = passwordResetMismatchPayload($credentials);
+    exhaustPasswordResetSubmitLimit($payload);
 
     $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
         ->post(route('password'.'.'.'update'), $payload)
@@ -499,16 +518,8 @@ test('submit rate limit response is identical for valid and invalid tokens when 
     $credentials = passwordResetCredentialsFor($user);
     clearPasswordResetSubmitRateLimit($credentials['email']);
 
-    $validTokenPayload = [
-        'token' => $credentials['token'],
-        'email' => $credentials['email'],
-        'password' => 'new-secure-password',
-        'password_confirmation' => 'different-password',
-    ];
-
-    for ($attempt = 0; $attempt < 5; $attempt++) {
-        $this->post(route('password'.'.'.'update'), $validTokenPayload);
-    }
+    $validTokenPayload = passwordResetMismatchPayload($credentials);
+    exhaustPasswordResetSubmitLimit($validTokenPayload, assertPasswordErrors: false);
 
     $validTokenThrottled = $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
         ->post(route('password'.'.'.'update'), $validTokenPayload);
@@ -519,16 +530,10 @@ test('submit rate limit response is identical for valid and invalid tokens when 
 
     clearPasswordResetSubmitRateLimit($credentials['email']);
 
-    $invalidTokenPayload = [
+    $invalidTokenPayload = passwordResetMismatchPayload($credentials, [
         'token' => 'invalid-reset-token',
-        'email' => $credentials['email'],
-        'password' => 'new-secure-password',
-        'password_confirmation' => 'different-password',
-    ];
-
-    for ($attempt = 0; $attempt < 5; $attempt++) {
-        $this->post(route('password'.'.'.'update'), $invalidTokenPayload);
-    }
+    ]);
+    exhaustPasswordResetSubmitLimit($invalidTokenPayload, assertPasswordErrors: false);
 
     $invalidTokenThrottled = $this->from(route('password'.'.'.'reset', ['token' => 'invalid-reset-token']))
         ->post(route('password'.'.'.'update'), $invalidTokenPayload);

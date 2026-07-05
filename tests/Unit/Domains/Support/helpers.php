@@ -29,6 +29,11 @@ function linkPatientToTherapist(Patient $patient, int $therapistUserId): void
     ]);
 }
 
+/**
+ * Create a patient row for tests.
+ *
+ * @param  int|null  $therapistUserId  Must be `users.id`, never `therapist_profiles.id`.
+ */
 function makePatient(?int $therapistUserId = null): Patient
 {
     $user = User::factory()->patient()->create([
