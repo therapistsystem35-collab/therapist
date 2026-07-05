@@ -27,6 +27,7 @@ use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
@@ -42,6 +43,7 @@ class PatientCaseDetail extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use ManagesPhysicalExamination;
+    use NotifiesWithFilament;
     use WithFileUploads;
 
     public string $encryptedPatientId = '';
@@ -284,7 +286,7 @@ class PatientCaseDetail extends Page
         $case = $this->ensureCase();
 
         if ($case->status === 'closed') {
-            $this->dispatch('notify', message: 'Cannot add sessions to a closed case.');
+            $this->notifyError('Cannot add sessions to a closed case.');
 
             return;
         }
@@ -312,7 +314,7 @@ class PatientCaseDetail extends Page
         app(CreateSessionAction::class)->execute($data);
 
         $this->showSessionModal = false;
-        $this->dispatch('notify', message: 'Session added successfully.');
+        $this->notifySuccess('Session added successfully.');
     }
 
     public function editCaseInfo(): void
@@ -354,7 +356,7 @@ class PatientCaseDetail extends Page
         app(UpdateCaseAction::class)->execute($case, $data);
 
         $this->editingCaseInfo = false;
-        $this->dispatch('notify', message: 'Case info updated.');
+        $this->notifySuccess('Case info updated.');
     }
 
     public function confirmCloseCase(): void
@@ -387,7 +389,7 @@ class PatientCaseDetail extends Page
         app(UpdateCaseAction::class)->execute($case, $data);
 
         $this->showCloseConfirm = false;
-        $this->dispatch('notify', message: 'Case closed.');
+        $this->notifySuccess('Case closed.');
     }
 
     public function resetExportForm(): void
@@ -491,7 +493,7 @@ class PatientCaseDetail extends Page
 
         app(UpdateCaseAction::class)->execute($case, $data);
 
-        $this->dispatch('notify', message: 'Case reopened.');
+        $this->notifySuccess('Case reopened.');
     }
 
     public function openDocumentUpload(): void
@@ -542,11 +544,11 @@ class PatientCaseDetail extends Page
                 ),
             );
         } catch (StorageQuotaExceededException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
 
             return;
         } catch (UploadRateLimitException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
 
             return;
         } catch (\InvalidArgumentException $e) {
@@ -567,7 +569,7 @@ class PatientCaseDetail extends Page
         // getCaseProperty() and re-loads the documents relation.
         unset($this->case);
 
-        $this->dispatch('notify', message: 'Document uploaded successfully.');
+        $this->notifySuccess('Document uploaded successfully.');
     }
 
     public function downloadCaseDocument(string $encryptedDocId): mixed
@@ -591,7 +593,7 @@ class PatientCaseDetail extends Page
 
             return redirect()->away($url);
         } catch (InjuryDocumentFileNotFoundException) {
-            $this->dispatch('notify', type: 'error', message: 'File not found.');
+            $this->notifyError('File not found.');
 
             return null;
         }
@@ -658,7 +660,7 @@ class PatientCaseDetail extends Page
         // the documents table re-renders without the deleted row.
         unset($this->case);
 
-        $this->dispatch('notify', message: 'Document deleted.');
+        $this->notifySuccess('Document deleted.');
     }
 
     /**

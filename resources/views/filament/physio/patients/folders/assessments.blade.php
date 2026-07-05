@@ -2,16 +2,7 @@
 @include('filament.physio.patients._responsive-utils')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientAssessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientAssessments.css')) }}">
-<div class="cn-page"
-     x-data="{ patientInfoToast: false, patientInfoToastMsg: '' }"
-     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
-
-  <div
-    x-show="patientInfoToast"
-    x-cloak
-    style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; background-color: #16a34a; color: #ffffff; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);"
-    x-text="patientInfoToastMsg"
-  ></div>
+<div class="cn-page">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 

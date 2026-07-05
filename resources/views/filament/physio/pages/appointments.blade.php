@@ -33,9 +33,6 @@
         pendingDeleteAppointmentId: null,
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
-        toast: false,
-        toastMsg: '',
-        toastError: false,
         runWire(flag, callback) {
             if (this[flag]) {
                 return Promise.resolve();
@@ -89,22 +86,8 @@
     x-on:open-appointment-modal.window="appointmentModalOpen = true"
     x-on:open-appointment-detail.window="showDetail = true"
     x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false"
-    x-on:notify.window="toastMsg = $event.detail.message || ''; toastError = ($event.detail.type === 'error'); toast = true; clearTimeout(window.__apptToast); window.__apptToast = setTimeout(() => { toast = false; }, 4000)"
     x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen) ? 'hidden' : ''"
 >
-
-    <template x-teleport="body">
-        <div
-            x-show="toast"
-            x-cloak
-            class="appt-toast"
-            x-bind:class="{ 'appt-toast--error': toastError }"
-            role="status"
-            aria-live="polite"
-            x-text="toastMsg"
-        ></div>
-    </template>
-
     <header class="appointments-page__header">
         <div>
             <h1 class="appointments-page__title">Appointments</h1>

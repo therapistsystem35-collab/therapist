@@ -10,12 +10,15 @@ use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
+use App\Filament\Concerns\NotifiesWithFilament;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 class PatientTemplates extends Page
 {
+    use NotifiesWithFilament;
+
     protected static ?string $slug = 'patient-templates';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -164,7 +167,7 @@ class PatientTemplates extends Page
 
         $this->closeCreateModal();
         $this->loadMyTemplates();
-        $this->dispatch('notify', message: 'Template created.');
+        $this->notifySuccess('Template created.');
     }
 
     public function viewFields(int $id): void
@@ -217,7 +220,7 @@ class PatientTemplates extends Page
 
         $this->deletingTemplateId = null;
         $this->loadMyTemplates();
-        $this->dispatch('notify', message: 'Template deleted.');
+        $this->notifySuccess('Template deleted.');
     }
 
     public function getTitle(): string

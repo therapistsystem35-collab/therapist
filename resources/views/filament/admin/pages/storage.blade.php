@@ -41,8 +41,6 @@
         }
     </style>
 
-    @include('filament.shared.notify-toast')
-
     @php
         $formatBytes = static function (int $bytes): string {
             if ($bytes <= 0) {

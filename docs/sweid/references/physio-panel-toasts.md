@@ -1,43 +1,61 @@
 # Physio panel toasts (reference)
 
 **Source pages:** patient medical history, admin plan details, patient cases  
-**API:** Filament `Notification::make()` — no custom Blade partial or page CSS required
+**Standard:** Page helpers (`notifySuccess`, `notifyError`, `notifyValidationFailure`) on Filament Livewire pages — no custom Blade partial or page CSS required
+
+**Reference implementation:** `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php`
 
 ---
 
-## Filament notifications — `Notification::make()`
+## Page helpers (default — use this)
 
-Filament renders these automatically in the panel layout (top-right stack, icon + title, optional body, auto-dismiss). Same toast design as admin subscription plan details.
+Thin private methods on the page class. Call from actions only; no business logic in Blade.
 
-| Variant | PHP chain | Use |
-|---------|-----------|-----|
-| Success | `->title('…')->success()->send()` | Create / update / delete succeeded |
-| Error | `->title('…')->danger()->send()` | Domain failure, record not found, caught exceptions |
-| Validation | `->title('Please fix the highlighted fields')->body($messages)->danger()->send()` | Form validation failed (keep inline `@error` too) |
+| Method | Use |
+|--------|-----|
+| `notifySuccess(string $message)` | Create / update / delete succeeded |
+| `notifyError(string $message)` | Domain failure, record not found, caught exceptions |
+| `notifyValidationFailure(ValidationException $e)` | Form validation failed (keep inline `@error` too) |
 
-**Import:**
+**In actions:**
+```php
+$this->notifySuccess('Chronic condition added.');
+$this->notifyError('Record not found.');
+$this->notifyError($exception->getMessage());
+```
+
+**Validation** — wrap `$this->validate()` in try/catch, call `notifyValidationFailure()`, then rethrow:
+```php
+try {
+    $this->validate($rules, $messages);
+} catch (ValidationException $exception) {
+    $this->notifyValidationFailure($exception);
+
+    throw $exception;
+}
+```
+
+**Helper implementations** (copy onto each page that needs toasts):
 ```php
 use Filament\Notifications\Notification;
-```
+use Illuminate\Validation\ValidationException;
 
-**Success:**
-```php
-Notification::make()
-    ->title('Chronic condition added.')
-    ->success()
-    ->send();
-```
+private function notifySuccess(string $message): void
+{
+    Notification::make()
+        ->title($message)
+        ->success()
+        ->send();
+}
 
-**Error:**
-```php
-Notification::make()
-    ->title('Record not found.')
-    ->danger()
-    ->send();
-```
+private function notifyError(string $message): void
+{
+    Notification::make()
+        ->title($message)
+        ->danger()
+        ->send();
+}
 
-**Validation failure** (rethrow `ValidationException` after sending so field errors still show):
-```php
 private function notifyValidationFailure(ValidationException $exception): void
 {
     $messages = collect($exception->errors())
@@ -53,30 +71,40 @@ private function notifyValidationFailure(ValidationException $exception): void
 }
 ```
 
-Wrap `$this->validate()` in try/catch, call `notifyValidationFailure()`, then `throw $exception`.
+Filament renders these automatically in the panel layout (top-right stack, icon + title, optional body, auto-dismiss).
 
 ---
 
-## Page helpers (Livewire)
+## Direct `Notification::make()` (when helpers don't fit)
 
-Thin private methods on the page class — delegate from actions only; no business logic in Blade.
+Use **`Notification::make()` directly** only when page helpers are not appropriate:
 
-| Method | Dispatches |
-|--------|------------|
-| `notifySuccess(string $message)` | Green success toast |
-| `notifyError(string $message)` | Red danger toast |
-| `notifyValidationFailure(ValidationException $e)` | Red toast + body (up to 3 messages) |
-| `validateMedicalHistory(array $rules, array $messages)` | Validates + validation toast on failure |
+- **Traits / concerns** (e.g. shared activation logic) — no `$this` page context for private helpers
+- **One-off toast** on a page that otherwise has no toasts and won't gain more
 
-**Reference implementation:** `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php`
+```php
+use Filament\Notifications\Notification;
+
+Notification::make()
+    ->title('Chronic condition added.')
+    ->success()
+    ->send();
+
+Notification::make()
+    ->title('Record not found.')
+    ->danger()
+    ->send();
+```
+
+Do **not** use `$this->dispatch('notify')` on Filament pages.
 
 ---
 
 ## Blade
 
-**Do not** add `@include('filament.shared.notify-toast')` or inline Alpine toast markup when using this pattern. The Filament panel handles rendering.
+**Do not** add `@include('filament.shared.notify-toast')` or inline Alpine toast markup. The Filament panel handles rendering.
 
-Legacy custom toasts (`notify-toast` partial, `pcd-toast`, `patientInfoToast` Alpine) are deprecated for new physio patient folder pages — use `Notification::make()` instead.
+Legacy custom toasts (`notify-toast` partial, `pcd-toast`, `patientInfoToast` Alpine) are deprecated — migrate to page helpers above.
 
 ---
 
@@ -84,10 +112,10 @@ Legacy custom toasts (`notify-toast` partial, `pcd-toast`, `patientInfoToast` Al
 
 | Action outcome | Toast | Inline `@error` |
 |----------------|-------|-----------------|
-| Save / update / delete OK | Success | — |
-| Validation failed | Danger (title + body) | Yes — keep both |
-| Record not found | Danger | — |
-| Known domain exception (e.g. `ClinicalHistoryRequiredFieldException`) | Danger (`$e->getMessage()`) | — |
+| Save / update / delete OK | `notifySuccess('…')` | — |
+| Validation failed | `notifyValidationFailure()` | Yes — keep both |
+| Record not found | `notifyError('…')` | — |
+| Known domain exception (e.g. `ClinicalHistoryRequiredFieldException`) | `notifyError($e->getMessage())` | — |
 | Uncaught unexpected exception | — (global handler / `system_errors`) | — |
 
 Use table-specific copy where it helps (e.g. “Chronic condition deleted.” vs “Allergy deleted.”).
@@ -96,8 +124,9 @@ Use table-specific copy where it helps (e.g. “Chronic condition deleted.” vs
 
 ## Quick pick
 
+- **Filament page with toasts** → add helpers, call `notifySuccess` / `notifyError` / `notifyValidationFailure`
 - CRUD succeeded → `notifySuccess('…')`
 - Single clear failure → `notifyError('…')`
-- Form invalid → `validateMedicalHistory()` or `notifyValidationFailure()` + rethrow
-- Admin / physio Filament pages → `Notification::make()` (not `dispatch('notify')`)
-- Do not add toast markup in Blade for this pattern
+- Form invalid → `notifyValidationFailure()` + rethrow `ValidationException`
+- Trait or single one-off → `Notification::make()` directly
+- Never → `dispatch('notify')`, custom Blade/Alpine toast markup

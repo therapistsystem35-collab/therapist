@@ -659,20 +659,6 @@ a.exercise-card-btn {
     font-size: 14px;
 }
 
-.toast {
-    position: fixed;
-    right: 28px;
-    bottom: 28px;
-    z-index: 70;
-    padding: 12px 16px;
-    border-radius: 12px;
-    background: #111827;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 500;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.3);
-}
-
 .modal-backdrop {
     position: fixed;
     inset: 0;

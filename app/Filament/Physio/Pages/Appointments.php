@@ -30,6 +30,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Filament\Concerns\NotifiesWithFilament;
 use BackedEnum;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -41,6 +42,8 @@ use Throwable;
 
 class Appointments extends Page
 {
+    use NotifiesWithFilament;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
     protected string $view = 'filament.physio.pages.appointments';
@@ -673,11 +676,11 @@ class Appointments extends Page
     {
         try {
             $this->persistCalendarReschedule($id, $newDate, $newTime, null);
-            $this->dispatch('notify', type: 'success', message: 'Appointment rescheduled.');
+            $this->notifySuccess('Appointment rescheduled.');
 
             return true;
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
 
             return false;
         }
@@ -690,11 +693,11 @@ class Appointments extends Page
     {
         try {
             $this->persistCalendarReschedule($id, $newDate, $newTime, $newDuration);
-            $this->dispatch('notify', type: 'success', message: 'Appointment updated.');
+            $this->notifySuccess('Appointment updated.');
 
             return true;
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
 
             return false;
         }
@@ -1053,7 +1056,7 @@ class Appointments extends Page
         try {
             $apptId = EncryptedId::decode($encryptedId);
         } catch (Throwable) {
-            $this->dispatch('notify', type: 'error', message: 'Appointment not found.');
+            $this->notifyError('Appointment not found.');
 
             return;
         }
@@ -1061,7 +1064,7 @@ class Appointments extends Page
         $appt = $this->repository->findForTherapist($apptId, $this->therapistId());
 
         if ($appt === null) {
-            $this->dispatch('notify', type: 'error', message: 'Appointment not found.');
+            $this->notifyError('Appointment not found.');
 
             return;
         }
@@ -1169,7 +1172,7 @@ class Appointments extends Page
                 $this->resetAppointmentForm();
                 $this->invalidateCache();
 
-                $this->dispatch('notify', type: 'success', message: 'Appointment updated.');
+                $this->notifySuccess('Appointment updated.');
                 $this->dispatch('close-appointment-modal');
 
                 return;
@@ -1212,14 +1215,14 @@ class Appointments extends Page
             $this->resetAppointmentForm();
             $this->invalidateCache();
 
-            $this->dispatch('notify', type: 'success', message: 'Appointment saved.');
+            $this->notifySuccess('Appointment saved.');
             $this->dispatch('close-appointment-modal');
         } catch (AppointmentNotEditableException) {
-            $this->dispatch('notify', type: 'error', message: 'Cannot edit a closed appointment.');
+            $this->notifyError('Cannot edit a closed appointment.');
         } catch (InvalidStatusTransitionException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         }
     }
 
@@ -1400,9 +1403,9 @@ class Appointments extends Page
             $this->closeDetail();
             $this->invalidateCache();
 
-            $this->dispatch('notify', type: 'success', message: 'Appointment completed.');
+            $this->notifySuccess('Appointment completed.');
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         }
     }
 
@@ -1414,9 +1417,9 @@ class Appointments extends Page
             $this->closeDetail();
             $this->invalidateCache();
 
-            $this->dispatch('notify', type: 'success', message: 'Appointment cancelled.');
+            $this->notifySuccess('Appointment cancelled.');
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         }
     }
 
@@ -1428,9 +1431,9 @@ class Appointments extends Page
             $this->closeDetail();
             $this->invalidateCache();
 
-            $this->dispatch('notify', type: 'success', message: 'Appointment marked as no-show.');
+            $this->notifySuccess('Appointment marked as no-show.');
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         }
     }
 
@@ -1449,9 +1452,9 @@ class Appointments extends Page
             $this->closeDetail();
             $this->invalidateCache();
 
-            $this->dispatch('notify', type: 'success', message: 'Appointment set to scheduled.');
+            $this->notifySuccess('Appointment set to scheduled.');
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         }
     }
 
@@ -1463,9 +1466,9 @@ class Appointments extends Page
             $this->closeDetail();
             $this->invalidateCache();
 
-            $this->dispatch('notify', type: 'success', message: 'Appointment deleted.');
+            $this->notifySuccess('Appointment deleted.');
         } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->notifyError($e->getMessage());
         }
     }
 

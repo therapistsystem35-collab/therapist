@@ -12,9 +12,9 @@ use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Validator;
@@ -23,6 +23,7 @@ use Illuminate\Validation\ValidationException;
 class Exercises extends Page
 {
     use HandlesPhysioExerciseWrite;
+    use NotifiesWithFilament;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-play-circle';
 
     protected static ?string $navigationLabel = 'Exercises';
@@ -162,11 +163,7 @@ class Exercises extends Page
         $exercise = app(CreateExerciseAction::class)->execute($dto);
         $exerciseRow = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id());
 
-        Notification::make()
-            ->title('Exercise created')
-            ->body($exercise->name.' was saved to your library.')
-            ->success()
-            ->send();
+        $this->notifySuccess($exercise->name.' was saved to your library.');
 
         $this->resetCreateForm();
         $this->dispatch('exercise-created', exercise: $exerciseRow);
@@ -189,6 +186,7 @@ class Exercises extends Page
             $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
         } catch (ValidationException $exception) {
             $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
+            $this->notifyError($first);
 
             return ['ok' => false, 'error' => $first];
         }
@@ -215,20 +213,12 @@ class Exercises extends Page
                 ? $e->getMessage()
                 : 'Something went wrong. Please try again.';
 
-            Notification::make()
-                ->title('Could not create exercise')
-                ->body($body)
-                ->danger()
-                ->send();
+            $this->notifyError($body);
 
             return ['ok' => false, 'error' => $body];
         }
 
-        Notification::make()
-            ->title('Exercise created')
-            ->body($exercise->name.' was saved to your library.')
-            ->success()
-            ->send();
+        $this->notifySuccess($exercise->name.' was saved to your library.');
 
         return [
             'ok' => true,
@@ -245,6 +235,11 @@ class Exercises extends Page
         abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
 
         return $this->updatePhysioExercise($id, $payload);
+    }
+
+    public function notifyClientError(string $message): void
+    {
+        $this->notifyError($message);
     }
 
     /**

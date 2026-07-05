@@ -64,23 +64,7 @@
                 async confirmDeleteExercisePatternA() {
                     if (this.deleteSubmitting) return;
                     this.deleteSubmitting = true;
-                    try {
-                        var result = await $wire.deleteExercise();
-                        if (result && result.ok) {
-                            if (result.redirect) {
-                                window.location.href = result.redirect;
-                                return;
-                            }
-                            this.deleteModalOpen = false;
-                            window.location.reload();
-                            return;
-                        }
-                        this.showToast(result && result.error ? result.error : 'Could not delete exercise.');
-                    } catch (e) {
-                        this.showToast(e && e.message ? e.message : 'Could not delete exercise.');
-                    } finally {
-                        this.deleteSubmitting = false;
-                    }
+                    $wire.deleteExerciseAndRedirect().finally(() => { this.deleteSubmitting = false; });
                 },
                 async submitEditModalPatternA(formEl) {
                     if (this.editSubmitting) return;
@@ -176,10 +160,6 @@
             </header>
             @include('filament.physio.pages.partials.physio-exercise-details-session-usage')
         </section>
-
-        <div class="toast" x-show="toastVisible" x-transition.opacity.duration.200ms x-cloak>
-            <span x-text="toastMessage"></span>
-        </div>
 
         @include('filament.physio.pages.partials.exercise-details-edit-modal')
         @include('filament.physio.pages.partials.exercise-delete-confirm-modal')

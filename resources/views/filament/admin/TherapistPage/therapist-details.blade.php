@@ -37,8 +37,6 @@
 </style>
 
 <x-filament::page>
-    @include('filament.shared.notify-toast')
-
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">

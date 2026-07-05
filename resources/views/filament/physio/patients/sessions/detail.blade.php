@@ -35,8 +35,6 @@
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
      x-effect="document.body.style.overflow = (createExerciseModalOpen || $wire.showDeleteSessionModal) ? 'hidden' : ''">
 
-  @include('filament.shared.notify-toast')
-
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
   <header class="pcd-page-header">

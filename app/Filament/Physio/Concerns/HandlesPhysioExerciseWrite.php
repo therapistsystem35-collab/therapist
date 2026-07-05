@@ -10,24 +10,23 @@ use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
-use App\Filament\Physio\Pages\Exercises;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Users\Models\User;
-use Filament\Notifications\Notification;
+use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Pages\Exercises;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
+/**
+ * Requires {@see NotifiesWithFilament} on the consuming page class.
+ */
 trait HandlesPhysioExerciseWrite
 {
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array{ok: bool, exercise?: array<string, mixed>, error?: string}
-     */
     /**
      * @return array{ok: bool, redirect?: string, message?: string, error?: string}
      */
@@ -36,11 +35,7 @@ trait HandlesPhysioExerciseWrite
         $exercise = Exercise::query()->find($id);
 
         if ($exercise === null) {
-            Notification::make()
-                ->title('Exercise not found')
-                ->body('This exercise may have been deleted. Refresh the page.')
-                ->danger()
-                ->send();
+            $this->notifyError('Exercise not found. This exercise may have been deleted. Refresh the page.');
 
             return ['ok' => false, 'error' => 'Exercise not found.'];
         }
@@ -50,8 +45,12 @@ trait HandlesPhysioExerciseWrite
         try {
             app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: $id));
         } catch (ExerciseCannotBeDeleted $e) {
+            $this->notifyError($e->getMessage());
+
             return ['ok' => false, 'error' => $e->getMessage()];
         } catch (ModelNotFoundException) {
+            $this->notifyError('Exercise not found. Refresh the page.');
+
             return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
         } catch (Throwable $e) {
             report($e);
@@ -60,19 +59,18 @@ trait HandlesPhysioExerciseWrite
                 ? $e->getMessage()
                 : 'Something went wrong. Please try again.';
 
-            Notification::make()
-                ->title('Could not delete exercise')
-                ->body($body)
-                ->danger()
-                ->send();
+            $this->notifyError($body);
 
             return ['ok' => false, 'error' => $body];
         }
 
+        $message = $exercise->name.' was removed from your library.';
+        $this->notifySuccess($message);
+
         return [
             'ok' => true,
             'redirect' => Exercises::getUrl(panel: 'physio'),
-            'message' => $exercise->name.' was removed from your library.',
+            'message' => $message,
         ];
     }
 
@@ -85,11 +83,7 @@ trait HandlesPhysioExerciseWrite
         $exercise = Exercise::query()->find($id);
 
         if ($exercise === null) {
-            Notification::make()
-                ->title('Exercise not found')
-                ->body('This exercise may have been deleted. Refresh the page.')
-                ->danger()
-                ->send();
+            $this->notifyError('Exercise not found. This exercise may have been deleted. Refresh the page.');
 
             return ['ok' => false, 'error' => 'Exercise not found.'];
         }
@@ -102,6 +96,7 @@ trait HandlesPhysioExerciseWrite
             $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
         } catch (ValidationException $exception) {
             $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
+            $this->notifyError($first);
 
             return ['ok' => false, 'error' => $first];
         }
@@ -129,11 +124,7 @@ trait HandlesPhysioExerciseWrite
         try {
             $updated = app(UpdateExerciseAction::class)->execute($dto);
         } catch (ModelNotFoundException) {
-            Notification::make()
-                ->title('Exercise not found')
-                ->body('This exercise may have been deleted. Refresh the page.')
-                ->danger()
-                ->send();
+            $this->notifyError('Exercise not found. This exercise may have been deleted. Refresh the page.');
 
             return ['ok' => false, 'error' => 'Exercise not found.'];
         } catch (\Throwable $e) {
@@ -143,20 +134,12 @@ trait HandlesPhysioExerciseWrite
                 ? $e->getMessage()
                 : 'Something went wrong. Please try again.';
 
-            Notification::make()
-                ->title('Could not update exercise')
-                ->body($body)
-                ->danger()
-                ->send();
+            $this->notifyError($body);
 
             return ['ok' => false, 'error' => $body];
         }
 
-        Notification::make()
-            ->title('Exercise updated')
-            ->body($updated->name.' was saved.')
-            ->success()
-            ->send();
+        $this->notifySuccess($updated->name.' was saved.');
 
         $presenterTherapistId = $user->isPhysioTherapist() ? $therapistUserId : ($updated->user_id !== null ? (int) $updated->user_id : 0);
 

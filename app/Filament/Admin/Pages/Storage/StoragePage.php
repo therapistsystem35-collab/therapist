@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Storage;
 
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Core\Support\EncryptedId;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Services\IStorageService;
@@ -16,6 +17,7 @@ use UnitEnum;
 
 class StoragePage extends Page
 {
+    use NotifiesWithFilament;
     use WithPagination;
 
     protected static ?string $slug = 'storage';
@@ -116,7 +118,7 @@ class StoragePage extends Page
             );
 
             $this->closeQuotaModal();
-            $this->dispatch('notify', type: 'success', message: 'Storage quota updated.');
+            $this->notifySuccess('Storage quota updated.');
         } catch (InvalidArgumentException $exception) {
             $this->quotaError = $exception->getMessage();
         }

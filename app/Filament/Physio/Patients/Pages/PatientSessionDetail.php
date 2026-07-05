@@ -24,6 +24,7 @@ use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
@@ -35,6 +36,7 @@ class PatientSessionDetail extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
 
@@ -411,7 +413,7 @@ class PatientSessionDetail extends Page
         app(UpdateSessionAction::class)->execute($session, $data);
 
         $this->editingSession = false;
-        $this->dispatch('notify', message: 'Session updated successfully.');
+        $this->notifySuccess('Session updated successfully.');
     }
 
     public function openDeleteSessionModal(): void
@@ -503,7 +505,7 @@ class PatientSessionDetail extends Page
 
         $this->resetCreateExerciseForm();
         $this->exercisePage = $this->exercisesLastPage;
-        $this->dispatch('notify', message: 'Exercise added.');
+        $this->notifySuccess('Exercise added.');
         $this->dispatch('close-add-session-exercise-modal');
     }
 
@@ -587,7 +589,7 @@ class PatientSessionDetail extends Page
         app(UpdateExerciseInSessionAction::class)->execute($sessionExercise, $data);
 
         $this->editingExerciseId = null;
-        $this->dispatch('notify', message: 'Exercise updated.');
+        $this->notifySuccess('Exercise updated.');
     }
 
     /**
@@ -635,7 +637,7 @@ class PatientSessionDetail extends Page
             $this->exercisePage = $this->exercisesLastPage;
         }
 
-        $this->dispatch('notify', message: 'Exercise removed.');
+        $this->notifySuccess('Exercise removed.');
     }
 
     /**

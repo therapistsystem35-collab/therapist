@@ -28,8 +28,6 @@
     <div
         class="patients-page page-container pp-page p-4! md:px-8! md:py-6!"
         x-data="{
-            patientInfoToast: false,
-            patientInfoToastMsg: '',
             createCaseModalOpen: false,
             createCaseSubmitting: false,
             deletePatientModalOpen: false,
@@ -102,7 +100,6 @@
                 }
             },
         }"
-        @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
         x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
@@ -156,13 +153,6 @@
                 $totalCasesCount  = $cases->count();
                 $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
             @endphp
-
-            <div
-                x-show="patientInfoToast"
-                x-cloak
-                style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; background-color: #16a34a; color: #ffffff; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);"
-                x-text="patientInfoToastMsg"
-            ></div>
 
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -476,7 +466,7 @@
                 {{-- ── A2. Emergency contact (always therapist-editable) ── --}}
                 <div id="section-patient-contact"
                      x-data="{ editing: false }"
-                     x-on:notify.window="if ($event.detail.message === 'Contact details saved successfully.') editing = false">
+                     x-on:contact-details-edit-close.window="editing = false">
 
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
                         <p class="pp-section-label" style="margin:0;">Emergency contact</p>
@@ -549,7 +539,7 @@
             {{-- ═══ B. Social & Background ═══ --}}
             <div class="pp-card" id="section-social"
                  x-data="{ editing: false }"
-                 x-on:notify.window="if ($event.detail.message === 'Patient info saved successfully.') editing = false">
+                 x-on:patient-info-edit-close.window="editing = false">
 
                 <div class="pp-card-head">
                     <div>
@@ -696,7 +686,7 @@
             {{-- ═══ C. Insurance ═══ --}}
             <div class="pp-card"
                  x-data="{ editing: false }"
-                 x-on:notify.window="if ($event.detail.message === 'Insurance saved.') editing = false">
+                 x-on:insurance-edit-close.window="editing = false">
 
                 <div class="pp-card-head">
                     <p class="pp-section-label">Insurance</p>
@@ -878,7 +868,7 @@
             {{-- ═══ D2. Activities ═══ --}}
             <div class="pp-card"
                  x-data="{ editing: false }"
-                 x-on:notify.window="if ($event.detail.message === 'Activities saved.') editing = false">
+                 x-on:activities-edit-close.window="editing = false">
                 <div class="pp-card-head">
                     <p class="pp-section-label">Activities</p>
                     <button type="button" class="pp-btn-edit" x-show="!editing" x-on:click="editing = true">

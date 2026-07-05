@@ -20,7 +20,7 @@
         x-on:close-create-exercise-modal.window="createModalOpen = false"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="if ($event.detail && $event.detail.exercise) { upsertExerciseRow($event.detail.exercise); }"
-        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen || showDeleteModal) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
         <header class="exercises-page__header">
             <div class="exercises-page__header-row">
@@ -119,10 +119,6 @@
                 x-text="exercises.length > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
             ></p>
         </div>
-        </div>
-
-        <div class="toast" x-show="toastVisible" x-transition.opacity.duration.200ms x-cloak>
-            <span x-text="toastMessage"></span>
         </div>
 
         @include('filament.physio.pages.partials.create-exercise-modal')

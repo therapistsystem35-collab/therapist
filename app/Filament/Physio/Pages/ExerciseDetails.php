@@ -12,6 +12,7 @@ use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -21,6 +22,7 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesPhysioExerciseWrite;
+    use NotifiesWithFilament;
     protected static string|BackedEnum|null $navigationIcon = null;
 
     protected static ?string $navigationLabel = null;
@@ -208,10 +210,29 @@ class ExerciseDetails extends Page
         abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
 
         if ($this->exerciseId === null || $this->exerciseId <= 0) {
+            $this->notifyError('Exercise not found.');
+
             return ['ok' => false, 'error' => 'Exercise not found.'];
         }
 
         return $this->deletePhysioExercise($this->exerciseId);
+    }
+
+    public function deleteExerciseAndRedirect(): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+
+        if ($this->exerciseId === null || $this->exerciseId <= 0) {
+            $this->notifyError('Exercise not found.');
+
+            return;
+        }
+
+        $result = $this->deletePhysioExercise($this->exerciseId);
+
+        if ($result['ok'] ?? false) {
+            $this->redirect(Exercises::getUrl(panel: 'physio'));
+        }
     }
 
     public function resetEditForm(): void

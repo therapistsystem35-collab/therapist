@@ -14,6 +14,7 @@ use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,6 +24,7 @@ class PatientAssessments extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
 
@@ -205,6 +207,6 @@ class PatientAssessments extends Page
 
         $this->closeFillForm();
         $this->loadAllAssessments();
-        $this->dispatch('notify', message: 'Assessment saved.');
+        $this->notifySuccess('Assessment saved.');
     }
 }

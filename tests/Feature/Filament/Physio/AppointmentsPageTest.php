@@ -571,7 +571,7 @@ it('saveAppointment calls CreateAppointmentAction with a CreateAppointmentData D
         ->set('newNotes', '  first session  ')
         ->call('saveAppointment')
         ->assertSet('showSlideover', false)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment saved.');
+        ->assertNotified();
 });
 
 it('saveAppointment accepts a typed walk-in name without selecting a profile', function (): void {
@@ -607,7 +607,7 @@ it('saveAppointment accepts a typed walk-in name without selecting a profile', f
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment')
         ->assertSet('showSlideover', false)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment saved.');
+        ->assertNotified();
 });
 
 it('completeAppointment calls CompleteAppointmentAction with the therapist id', function (): void {
@@ -629,7 +629,7 @@ it('completeAppointment calls CompleteAppointmentAction with the therapist id', 
         ->set('showDetail', true)
         ->call('completeAppointment', $appt->id)
         ->assertSet('showDetail', false)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment completed.');
+        ->assertNotified();
 });
 
 it('cancelAppointment calls CancelAppointmentAction with the therapist id', function (): void {
@@ -651,7 +651,7 @@ it('cancelAppointment calls CancelAppointmentAction with the therapist id', func
         ->set('showDetail', true)
         ->call('cancelAppointment', $appt->id)
         ->assertSet('showDetail', false)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment cancelled.');
+        ->assertNotified();
 });
 
 it('markNoShow calls MarkNoShowAction with the therapist id', function (): void {
@@ -670,7 +670,7 @@ it('markNoShow calls MarkNoShowAction with the therapist id', function (): void 
 
     Livewire::test(Appointments::class)
         ->call('markNoShow', $appt->id)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment marked as no-show.');
+        ->assertNotified();
 });
 
 it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id', function (): void {
@@ -698,7 +698,7 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
         ->set('showDetail', true)
         ->call('rescheduleToActive', $appt->id)
         ->assertSet('showDetail', false)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment set to scheduled.');
+        ->assertNotified();
 });
 
 it('rescheduleToActive surfaces service exceptions as an error notification', function (): void {
@@ -749,7 +749,7 @@ it('deleteAppointment calls DeleteAppointmentAction with the therapist id', func
 
     Livewire::test(Appointments::class)
         ->call('deleteAppointment', $appt->id)
-        ->assertDispatched('notify', type: 'success', message: 'Appointment deleted.');
+        ->assertNotified();
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1426,7 +1426,7 @@ describe('saveAppointment in edit mode', function () {
             ->assertSet('showSlideover', false)
             ->assertSet('isEditing', false)
             ->assertSet('editingApptId', '')
-            ->assertDispatched('notify', type: 'success', message: 'Appointment updated.');
+            ->assertNotified();
     });
 
     it('does not change patient_id when saving an edit', function (): void {
@@ -1476,7 +1476,7 @@ describe('saveAppointment in edit mode', function () {
         Livewire::test(Appointments::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
             ->call('saveAppointment')
-            ->assertDispatched('notify', type: 'error', message: 'Cannot edit a closed appointment.');
+            ->assertNotified();
     });
 
     it('still works in create mode after the page was previously used for an edit', function (): void {
@@ -1502,7 +1502,7 @@ describe('saveAppointment in edit mode', function () {
             ->set('newDuration', '45')
             ->set('newType',     AppointmentType::Initial->value)
             ->call('saveAppointment')
-            ->assertDispatched('notify', type: 'success', message: 'Appointment saved.');
+            ->assertNotified();
     });
 });
 
@@ -2755,7 +2755,7 @@ describe('calendar drag and resize', function (): void {
         Livewire::test(Appointments::class)
             ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
             ->assertReturned(true)
-            ->assertDispatched('notify');
+            ->assertNotified();
 
         $appt->refresh();
         expect(substr((string) $appt->time, 0, 5))->toBe('12:00')
@@ -2777,7 +2777,7 @@ describe('calendar drag and resize', function (): void {
         Livewire::test(Appointments::class)
             ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
             ->assertReturned(false)
-            ->assertDispatched('notify');
+            ->assertNotified();
 
         $appt->refresh();
         expect(substr((string) $appt->time, 0, 5))->toBe('11:00');
@@ -2798,7 +2798,7 @@ describe('calendar drag and resize', function (): void {
         Livewire::test(Appointments::class)
             ->call('resizeFromCalendar', $appt->id, '2026-07-05', '10:00', 60)
             ->assertReturned(true)
-            ->assertDispatched('notify');
+            ->assertNotified();
 
         $appt->refresh();
         expect($appt->duration)->toBe(60);

@@ -33,24 +33,14 @@
 
 <div class="cases-page cl-page p-4! md:px-8! md:py-4!"
      x-data="{
-         patientInfoToast: false,
-         patientInfoToastMsg: '',
          createCaseModalOpen: false,
          createCaseSubmitting: false,
          editCaseModalOpen: false,
          editCaseSubmitting: false,
      }"
-     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)"
      x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
      x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
      x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen) ? 'hidden' : ''">
-
-  <div
-    x-show="patientInfoToast"
-    x-cloak
-    style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; background-color: #16a34a; color: #ffffff; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);"
-    x-text="patientInfoToastMsg"
-  ></div>
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 

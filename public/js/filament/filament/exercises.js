@@ -9,16 +9,6 @@ window.physioExercisesPage = function (options) {
 
     var SESSION_USAGE_PAGE_SIZE = 25;
 
-    var FLASH_TOAST_STORAGE_KEY = 'physio_exercises_flash_toast';
-
-    var LIMITS = {
-        nameMax: 255,
-        descMax: 5000,
-        instructionsMax: 65000,
-        targetMunscleMax: 255,
-        equipmentNeededMax: 255,
-    };
-
     function resolveWire(component) {
         if (component.$wire) {
             return component.$wire;
@@ -107,18 +97,6 @@ window.physioExercisesPage = function (options) {
             return error.message;
         }
         return 'Request failed.';
-    }
-
-    function emptyFieldErrors() {
-        return {
-            name: '',
-            desc: '',
-            instructions: '',
-            target_munscle: '',
-            body_area: '',
-            difficulety_klevel: '',
-            equipment_needed: '',
-        };
     }
 
     function selectValueOrNotSpecified(value) {
@@ -324,15 +302,10 @@ window.physioExercisesPage = function (options) {
         librarySource: 'all',
         activeStatus: 'all',
         contentFilter: '',
-        showModal: false,
         editModalOpen: false,
         editSubmitting: false,
         editingExerciseIdLocal: null,
         editDraft: emptyEditDraft(),
-        showDeleteModal: false,
-        editingId: null,
-        saving: false,
-        savingDelete: false,
         loadingList: false,
         libraryJsonUrl: options.libraryJsonUrl || '',
         detailsMode: !!options.detailsMode,
@@ -361,10 +334,6 @@ window.physioExercisesPage = function (options) {
         formatBodyAreaLabel: formatBodyAreaLabel,
         formatTargetMuscleLabel: formatTargetMuscleLabel,
         formatDifficultyLabel: formatDifficultyLabel,
-        toastMessage: '',
-        toastVisible: false,
-        toastTimer: null,
-        fieldErrors: emptyFieldErrors(),
         exercises: Array.isArray(options.initialRows) ? [...options.initialRows] : [],
         /** Max rows to render from filtered list; increases by Load more (client-side slice). */
         displayLimit: EXERCISE_PAGE_SIZE,
@@ -372,7 +341,6 @@ window.physioExercisesPage = function (options) {
         init() {
             var self = this;
             this.sortExercisesByName();
-            this.consumeFlashToast();
             this.$watch('search', function () {
                 self.resetExercisePaging();
             });
@@ -467,7 +435,10 @@ window.physioExercisesPage = function (options) {
                 this.resetExercisePaging();
             } catch (e) {
                 if (!silent) {
-                    this.showToast(formatWireError(e));
+                    var wire = resolveWire(this);
+                    if (wire && typeof wire.notifyClientError === 'function') {
+                        wire.notifyClientError('Could not load exercises.');
+                    }
                 }
             } finally {
                 if (!silent) {
@@ -827,76 +798,8 @@ window.physioExercisesPage = function (options) {
             }
             this.resetExercisePaging();
         },
-        clearFieldError(field) {
-            if (this.fieldErrors[field] !== undefined) {
-                this.fieldErrors[field] = '';
-            }
-        },
-        validateExerciseForm() {
-            var errors = emptyFieldErrors();
-            var name = String(this.form.name || '').trim();
-            if (!name) {
-                errors.name = 'Name is required.';
-            } else if (name.length > LIMITS.nameMax) {
-                errors.name = 'Name must be at most ' + LIMITS.nameMax + ' characters.';
-            }
-
-            var desc = this.form.desc === null || this.form.desc === undefined ? '' : String(this.form.desc);
-            if (desc.length > LIMITS.descMax) {
-                errors.desc = 'Description must be at most ' + LIMITS.descMax + ' characters.';
-            }
-
-            var instr =
-                this.form.instructions === null || this.form.instructions === undefined ? '' : String(this.form.instructions);
-            if (instr.length > LIMITS.instructionsMax) {
-                errors.instructions = 'Instructions must be at most ' + LIMITS.instructionsMax + ' characters.';
-            }
-
-            if (!String(this.form.target_munscle || '').trim()) {
-                errors.target_munscle = 'Choose a target muscle or Not specified.';
-            }
-
-            var eq = String(this.form.equipment_needed || '').trim();
-            if (eq.length > LIMITS.equipmentNeededMax) {
-                errors.equipment_needed = 'Equipment must be at most ' + LIMITS.equipmentNeededMax + ' characters.';
-            }
-
-            if (!String(this.form.body_area || '').trim()) {
-                errors.body_area = 'Choose a body area or Not specified.';
-            }
-
-            if (!String(this.form.difficulety_klevel || '').trim()) {
-                errors.difficulety_klevel = 'Choose a difficulty or Not specified.';
-            }
-
-            this.fieldErrors = errors;
-
-            return Object.keys(errors).every(function (k) {
-                return errors[k] === '';
-            });
-        },
-        resetForm() {
-            this.fieldErrors = emptyFieldErrors();
-            this.form = {
-                name: '',
-                desc: '',
-                instructions: '',
-                target_munscle: 'Not specified',
-                body_area: 'Not specified',
-                difficulety_klevel: 'Not specified',
-                equipment_needed: '',
-                is_active: true,
-            };
-            this.editingId = null;
-        },
-        openCreateModal() {
-            this.resetForm();
-            this.showModal = true;
-        },
         openEditModal(exercise) {
             if (!exercise || !exercise.can_edit) {
-                this.showToast('Default library exercises cannot be edited.');
-
                 return;
             }
             this.editingExerciseIdLocal = exercise.id;
@@ -954,8 +857,6 @@ window.physioExercisesPage = function (options) {
             }
 
             if (!this.editingExerciseIdLocal) {
-                this.showToast('Could not identify exercise to update.');
-
                 return;
             }
 
@@ -963,20 +864,19 @@ window.physioExercisesPage = function (options) {
                 return e.id === this.editingExerciseIdLocal;
             }, this);
             if (editingRow && !editingRow.can_edit) {
-                this.showToast('Default library exercises cannot be edited.');
-
                 return;
             }
 
             var wire = resolveWire(this);
             if (!wire || typeof wire.updateExercise !== 'function') {
-                this.showToast('Could not connect to the page. Please refresh.');
+                if (wire && typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError('Could not connect to the page. Please refresh.');
+                }
 
                 return;
             }
 
             var payload = this.editDraftPayload();
-            var editMsg = '';
             this.editSubmitting = true;
             try {
                 var updateResult = await wire.updateExercise(this.editingExerciseIdLocal, payload);
@@ -984,236 +884,18 @@ window.physioExercisesPage = function (options) {
                     if (updateResult.exercise) {
                         this.upsertExerciseRow(updateResult.exercise);
                     }
-                    editMsg = 'Exercise updated successfully.';
-                    this.showToast(editMsg);
                     this.closeEditModalFromServer();
-                } else {
-                    editMsg = updateResult && updateResult.error ? updateResult.error : 'Could not update exercise.';
-                    this.showToast(editMsg);
                 }
             } catch (e) {
-                editMsg = formatWireError(e);
-                this.showToast(editMsg);
+                if (wire && typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError(formatWireError(e));
+                }
             } finally {
                 this.editSubmitting = false;
             }
         },
-        closeModal() {
-            if (this.saving || this.showDeleteModal) {
-                return;
-            }
-            this.forceCloseModal();
-        },
-        forceCloseModal() {
-            this.showModal = false;
-            this.resetForm();
-        },
-        consumeFlashToast() {
-            try {
-                var raw = sessionStorage.getItem(FLASH_TOAST_STORAGE_KEY);
-                if (!raw) {
-                    return;
-                }
-                sessionStorage.removeItem(FLASH_TOAST_STORAGE_KEY);
-                var data = JSON.parse(raw);
-                if (data && data.message) {
-                    this.showToast(String(data.message));
-                }
-            } catch (e) {
-                /* ignore storage/parse errors */
-            }
-        },
-        queueFlashToast(message) {
-            try {
-                sessionStorage.setItem(
-                    FLASH_TOAST_STORAGE_KEY,
-                    JSON.stringify({ message: String(message || '') }),
-                );
-            } catch (e) {
-                /* ignore storage errors */
-            }
-        },
-        openDeleteModal() {
-            var row = this.exercises[0];
-            if (!row || !row.can_delete) {
-                this.showToast('This exercise cannot be deleted.');
-                return;
-            }
-            this.showDeleteModal = true;
-        },
-        closeDeleteModal() {
-            if (this.savingDelete) {
-                return;
-            }
-            this.showDeleteModal = false;
-        },
-        async confirmDeleteExercise() {
-            if (this.savingDelete || !this.detailsMode) {
-                return;
-            }
-            var row = this.exercises[0];
-            if (!row || !row.can_delete) {
-                this.showToast('This exercise cannot be deleted.');
-                this.closeDeleteModal();
-                return;
-            }
-            var wire = resolveWire(this);
-            if (!wire || typeof wire.deleteExercise !== 'function') {
-                this.showToast('Could not connect to the page. Please refresh.');
-                this.closeDeleteModal();
-                return;
-            }
-            this.savingDelete = true;
-            try {
-                var result = await wire.deleteExercise();
-                if (result && result.ok) {
-                    var redirectUrl = result.redirect || this.exercisesIndexUrl;
-                    var successMessage =
-                        result.message || (row.name ? row.name + ' was deleted.' : 'Exercise deleted successfully.');
-                    this.queueFlashToast(successMessage);
-                    if (redirectUrl) {
-                        window.location.href = redirectUrl;
-                    }
-                    return;
-                }
-                this.savingDelete = false;
-                this.closeDeleteModal();
-                this.showToast(result && result.error ? result.error : 'Could not delete exercise.');
-            } catch (e) {
-                this.savingDelete = false;
-                this.closeDeleteModal();
-                this.showToast(formatWireError(e));
-            }
-        },
-        exercisePayload() {
-            function optionalTrim(value) {
-                if (value === null || value === undefined) {
-                    return null;
-                }
-                var t = String(value).trim();
-                return t === '' ? null : t;
-            }
-
-            return {
-                name: String(this.form.name || '').trim(),
-                desc: optionalTrim(this.form.desc),
-                instructions: optionalTrim(this.form.instructions),
-                target_munscle: this.form.target_munscle,
-                body_area: this.form.body_area,
-                difficulety_klevel: this.form.difficulety_klevel,
-                equipment_needed: optionalTrim(this.form.equipment_needed),
-                is_active: !!this.form.is_active,
-            };
-        },
-        async saveExercise() {
-            if (this.saving) {
-                return;
-            }
-
-            if (!this.validateExerciseForm()) {
-                return;
-            }
-
-            var wire = resolveWire(this);
-            if (!wire) {
-                this.showToast('Could not connect to the page. Please refresh.');
-                return;
-            }
-
-            var payload = this.exercisePayload();
-
-            if (this.editingId) {
-                var editingRow = this.exercises.find(function (e) {
-                    return e.id === this.editingId;
-                }, this);
-                if (editingRow && !editingRow.can_edit) {
-                    this.showToast('Default library exercises cannot be edited.');
-
-                    return;
-                }
-                var editMsg = '';
-                this.saving = true;
-                try {
-                    var updateResult = this.detailsMode
-                        ? await wire.updateExercise(payload)
-                        : await wire.updateExercise(this.editingId, payload);
-                    if (updateResult && updateResult.ok) {
-                        if (updateResult.exercise) {
-                            this.upsertExerciseRow(updateResult.exercise);
-                        }
-                        if (this.detailsMode) {
-                            this.forceCloseModal();
-                            window.location.reload();
-                            return;
-                        }
-                        editMsg = 'Exercise updated successfully.';
-                        this.showToast(editMsg);
-                        this.forceCloseModal();
-                    } else {
-                        editMsg = updateResult && updateResult.error ? updateResult.error : 'Could not update exercise.';
-                        this.showToast(editMsg);
-                    }
-                } catch (e) {
-                    editMsg = formatWireError(e);
-                    this.showToast(editMsg);
-                } finally {
-                    this.saving = false;
-                }
-                return;
-            }
-
-            if (this.detailsMode) {
-                return;
-            }
-
-            var createMsg = '';
-            var createdOk = false;
-            this.saving = true;
-            try {
-                var result = await wire.createExercise(payload);
-                if (result && result.ok) {
-                    createdOk = true;
-                    if (result.exercise) {
-                        this.upsertExerciseRow(result.exercise);
-                    }
-                    createMsg = 'Exercise created successfully.';
-                } else {
-                    createMsg = result && result.error ? result.error : 'Could not create exercise.';
-                }
-            } catch (e) {
-                createMsg = formatWireError(e);
-            } finally {
-                this.saving = false;
-            }
-            this.showToast(createMsg);
-            if (createdOk) {
-                this.closeModal();
-            }
-        },
-        showToast(message) {
-            this.toastMessage = message;
-            this.toastVisible = true;
-
-            if (this.toastTimer) {
-                clearTimeout(this.toastTimer);
-            }
-
-            this.toastTimer = setTimeout(() => {
-                this.toastVisible = false;
-            }, 5200);
-        },
         imageAccent() {
             return '#f9fafb';
-        },
-        form: {
-            name: '',
-            desc: '',
-            instructions: '',
-            target_munscle: '',
-            body_area: 'Not specified',
-            difficulety_klevel: 'Not specified',
-            equipment_needed: '',
-            is_active: true,
         },
     };
 };

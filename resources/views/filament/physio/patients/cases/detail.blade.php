@@ -14,9 +14,6 @@
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
     x-data="{
-        toast: false,
-        toastMsg: '',
-        toastError: false,
         exportModalOpen: false,
         exportSubmitting: false,
         openExportModal() {
@@ -27,28 +24,8 @@
     }"
     x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
     x-effect="document.body.style.overflow = exportModalOpen ? 'hidden' : ''"
-    @notify.window="toastMsg = $event.detail.message; toastError = !!($event.detail.error || $event.detail.type === 'error'); toast = true;
-      clearTimeout(window.__docToast);
-      window.__docToast = setTimeout(() => toast = false, 3000)"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
-    <template x-teleport="body">
-        <div
-            x-show="toast"
-            x-cloak
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 translate-y-1"
-            x-transition:enter-end="opacity-100 translate-y-0"
-            x-transition:leave="transition ease-in duration-150"
-            x-transition:leave-start="opacity-100 translate-y-0"
-            x-transition:leave-end="opacity-0 translate-y-1"
-            class="pcd-toast"
-            x-bind:class="{ 'pcd-toast--error': toastError }"
-            role="status"
-            aria-live="polite"
-            x-text="toastMsg"
-        ></div>
-    </template>
 
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 

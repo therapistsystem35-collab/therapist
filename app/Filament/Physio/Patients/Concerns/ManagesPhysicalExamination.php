@@ -114,7 +114,7 @@ trait ManagesPhysicalExamination
         $this->editingExamTab = null;
 
         if (! $silent) {
-            $this->dispatch('notify', message: 'Physical examination saved.');
+            $this->notifySuccess('Physical examination saved.');
         }
     }
 

@@ -2,18 +2,12 @@
 @include('filament.physio.patients._responsive-utils')
 <div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh;"
      x-data="{
-         patientInfoToast: false,
-         patientInfoToastMsg: '',
          saveTemplateSubmitting: false,
          deleteTemplateSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
-     }"
-     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
-
-    <div x-show="patientInfoToast" x-cloak x-text="patientInfoToastMsg"
-         style="position:fixed; top:20px; right:20px; z-index:100; background:#111827; color:#ffffff; font-size:13px; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
+     }">
 
     <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin:0 0 4px;">My Assessment Templates</p>
     <p style="font-size:13px; color:#6b7280; margin:0 0 20px;">

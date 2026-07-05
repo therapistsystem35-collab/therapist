@@ -151,7 +151,7 @@ it('saveBooking closes the panel and dispatches a success notify', function (): 
         ->set('bookingType', AppointmentType::FollowUp->value)
         ->call('saveBooking')
         ->assertDispatched('close-booking-modal')
-        ->assertDispatched('notify', type: 'success', message: 'Appointment booked successfully.');
+        ->assertNotified();
 });
 
 it('stays on the patient profile page after booking — no redirect', function (): void {

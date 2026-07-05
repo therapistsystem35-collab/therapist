@@ -49,6 +49,7 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Models\FormEntry;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
@@ -65,6 +66,7 @@ class PatientProfile extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use ManagesPatientPortalActivation;
+    use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
 
@@ -778,9 +780,9 @@ class PatientProfile extends Page
 
             $this->resetBookingForm();
             $this->dispatch('close-booking-modal');
-            $this->dispatch('notify', type: 'success', message: 'Appointment booked successfully.');
+            $this->notifySuccess('Appointment booked successfully.');
         } catch (\Exception $e) {
-            $this->dispatch('notify', type: 'error', message: 'Could not book appointment: ' . $e->getMessage());
+            $this->notifyError('Could not book appointment: ' . $e->getMessage());
         }
     }
 
@@ -986,7 +988,7 @@ class PatientProfile extends Page
 
         $this->refreshPatientDisplayState();
 
-        $this->dispatch('notify', message: 'Portal identity saved successfully.');
+        $this->notifySuccess('Portal identity saved successfully.');
         $this->dispatch('portal-identity-edit-close');
     }
 
@@ -1039,7 +1041,8 @@ class PatientProfile extends Page
 
         $this->persistPatientContactOnly($patient);
 
-        $this->dispatch('notify', message: 'Contact details saved successfully.');
+        $this->notifySuccess('Contact details saved successfully.');
+        $this->dispatch('contact-details-edit-close');
     }
 
     public function savePatientInfo(): void
@@ -1071,7 +1074,8 @@ class PatientProfile extends Page
         $this->editingPatientInfo = false;
         $this->profileForm_email = '';
 
-        $this->dispatch('notify', message: 'Patient info saved successfully.');
+        $this->notifySuccess('Patient info saved successfully.');
+        $this->dispatch('patient-info-edit-close');
     }
 
     public function editReferral(): void
@@ -1116,7 +1120,7 @@ class PatientProfile extends Page
         $this->persistProfileDetails($patient);
         $this->editingReferral = false;
 
-        $this->dispatch('notify', message: 'Referral & diagnosis saved.');
+        $this->notifySuccess('Referral & diagnosis saved.');
     }
 
     public function saveInsurance(): void
@@ -1137,7 +1141,8 @@ class PatientProfile extends Page
 
         $this->persistProfileDetails($patient);
 
-        $this->dispatch('notify', message: 'Insurance saved.');
+        $this->notifySuccess('Insurance saved.');
+        $this->dispatch('insurance-edit-close');
     }
 
     public function saveActivities(): void
@@ -1158,7 +1163,8 @@ class PatientProfile extends Page
 
         $this->persistProfileDetails($patient);
 
-        $this->dispatch('notify', message: 'Activities saved.');
+        $this->notifySuccess('Activities saved.');
+        $this->dispatch('activities-edit-close');
     }
 
     public function editNote(): void
@@ -1197,7 +1203,7 @@ class PatientProfile extends Page
         $this->persistProfileDetails($patient);
         $this->editingNote = false;
 
-        $this->dispatch('notify', message: 'Clinical note saved.');
+        $this->notifySuccess('Clinical note saved.');
     }
 
     public function refreshMedications(): void
@@ -1288,7 +1294,7 @@ class PatientProfile extends Page
 
         $this->showAddMedication = false;
         $this->refreshMedications();
-        $this->dispatch('notify', message: 'Medication added.');
+        $this->notifySuccess('Medication added.');
     }
 
     public function editMedication(int $id): void
@@ -1383,7 +1389,7 @@ class PatientProfile extends Page
 
         $this->editingMedicationId = null;
         $this->refreshMedications();
-        $this->dispatch('notify', message: 'Medication updated.');
+        $this->notifySuccess('Medication updated.');
     }
 
     public function confirmDeleteMedication(int $id): void
@@ -1430,7 +1436,7 @@ class PatientProfile extends Page
 
         $this->deletingMedicationId = null;
         $this->refreshMedications();
-        $this->dispatch('notify', message: 'Medication deleted.');
+        $this->notifySuccess('Medication deleted.');
     }
 
     private function medicationBelongsToPatient(MedicationHistory $medication, Patient $patient): bool

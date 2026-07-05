@@ -35,6 +35,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
+use App\Filament\Concerns\NotifiesWithFilament;
 use BackedEnum;
 use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
@@ -49,6 +50,7 @@ use Throwable;
 class TherapistDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
+    use NotifiesWithFilament;
 
     public ?int $therapistId = null;
 
@@ -819,19 +821,7 @@ class TherapistDetails extends Page
         }
 
         $this->closeAdjustQuotaModal();
-        $this->dispatch('notify', type: 'error', message: $message);
-    }
-
-    private function dispatchPageToast(string $message, string $type = 'success'): void
-    {
-        $detail = json_encode([
-            'type' => $type,
-            'message' => $message,
-        ], JSON_THROW_ON_ERROR);
-
-        $this->js(<<<JS
-            window.dispatchEvent(new CustomEvent('notify', { detail: {$detail} }));
-        JS);
+        $this->notifyError($message);
     }
 
     /**
@@ -946,31 +936,25 @@ class TherapistDetails extends Page
             ));
 
             if (! $sent) {
-                $this->dispatchPageToast(
-                    'This therapist has already activated their account.',
-                    'warning',
-                );
+                $this->notifyWarning('This therapist has already activated their account.');
 
                 return;
             }
 
-            $this->dispatchPageToast(
+            $this->notifySuccess(
                 'Activation link sent. The therapist will receive a WhatsApp message to set their password.',
             );
         } catch (ActivationRateLimitException) {
-            $this->dispatchPageToast(
+            $this->notifyWarning(
                 'Activation link already sent recently. Please wait before resending.',
-                'warning',
             );
         } catch (MessageDeliveryException) {
-            $this->dispatchPageToast(
+            $this->notifyError(
                 'Could not send activation link. WhatsApp delivery failed — please try again later.',
-                'error',
             );
         } catch (Throwable) {
-            $this->dispatchPageToast(
+            $this->notifyError(
                 'Could not send activation link. Please try again.',
-                'error',
             );
         }
     }
@@ -1061,7 +1045,7 @@ class TherapistDetails extends Page
 
         $this->refreshStorageStats();
 
-        $this->dispatch('notify', type: 'success', message: 'Storage quota updated.');
+        $this->notifySuccess('Storage quota updated.');
     }
 
     protected function getViewData(): array

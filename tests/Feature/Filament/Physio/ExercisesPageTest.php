@@ -28,7 +28,8 @@ it('allows physio therapists to create an exercise', function (): void {
             'target_munscle' => 'rhomboids',
             'equipment_needed' => 'Resistance band',
             'is_active' => true,
-        ]);
+        ])
+        ->assertNotified();
 
     $row = Exercise::query()->where('name', 'Band Pull Apart')->first();
 
@@ -319,7 +320,8 @@ it('deletes an exercise from the exercise details page when allowed', function (
     Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class)
         ->call('deleteExercise')
-        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true && ($result['redirect'] ?? '') !== '');
+        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true && ($result['redirect'] ?? '') !== '')
+        ->assertNotified();
 
     expect(Exercise::query()->find($exercise->getKey()))->toBeNull();
 });
@@ -363,9 +365,38 @@ it('rejects delete from exercise details when session_exercise rows exist', func
     Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class)
         ->call('deleteExercise')
-        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === false);
+        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === false)
+        ->assertNotified();
 
     expect(Exercise::query()->find($exercise->getKey()))->not->toBeNull();
+});
+
+it('redirects to exercises library after delete from details page', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Redirect After Delete',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->call('deleteExerciseAndRedirect')
+        ->assertRedirect(Exercises::getUrl(panel: 'physio'))
+        ->assertNotified();
+
+    expect(Exercise::query()->find($exercise->getKey()))->toBeNull();
 });
 
 it('forbids physio therapists from deleting default library exercises', function (): void {
@@ -575,7 +606,8 @@ it('allows physio therapists to update their own custom exercises', function ():
             'target_munscle' => 'rectus_abdominis',
             'equipment_needed' => 'Mat',
             'is_active' => false,
-        ]);
+        ])
+        ->assertNotified();
 
     $row->refresh();
 
