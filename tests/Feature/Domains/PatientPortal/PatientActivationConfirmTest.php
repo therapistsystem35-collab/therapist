@@ -76,7 +76,7 @@ describe('Auto-send activation on patient creation', function (): void {
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         expect(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
         expect(AccountActivationToken::query()->count())->toBe(1);

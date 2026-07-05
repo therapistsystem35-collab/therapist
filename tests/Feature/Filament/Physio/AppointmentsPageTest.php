@@ -2687,3 +2687,120 @@ describe('getDetailContext', function () {
         expect($ctx['lastSession'])->toBeNull();
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// FullCalendar event feed + drag/resize Livewire handlers
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('calendar events', function (): void {
+
+    it('emits duration instead of exclusive end for sub-hour appointments', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '08:00:00',
+            'duration' => 45,
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->instance()
+            ->getCalendarEvents('2026-07-01', '2026-07-31');
+
+        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
+
+        expect($event)->not->toBeNull()
+            ->and($event)->not->toHaveKey('end')
+            ->and($event['duration'])->toBe('00:45')
+            ->and($event['start'])->toContain('08:00');
+    });
+
+    it('formats durations over 60 minutes as HH:MM without minute overflow', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '14:00:00',
+            'duration' => 90,
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->instance()
+            ->getCalendarEvents('2026-07-01', '2026-07-31');
+
+        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
+
+        expect($event['duration'])->toBe('01:30');
+    });
+});
+
+describe('calendar drag and resize', function (): void {
+
+    it('reschedules a scheduled appointment via rescheduleFromCalendar', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '10:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Scheduled->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
+            ->assertReturned(true)
+            ->assertDispatched('notify');
+
+        $appt->refresh();
+        expect(substr((string) $appt->time, 0, 5))->toBe('12:00')
+            ->and($appt->duration)->toBe(45);
+    });
+
+    it('rejects rescheduleFromCalendar for non-scheduled appointments', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '11:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Completed->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
+            ->assertReturned(false)
+            ->assertDispatched('notify');
+
+        $appt->refresh();
+        expect(substr((string) $appt->time, 0, 5))->toBe('11:00');
+    });
+
+    it('updates duration via resizeFromCalendar', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '10:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Scheduled->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('resizeFromCalendar', $appt->id, '2026-07-05', '10:00', 60)
+            ->assertReturned(true)
+            ->assertDispatched('notify');
+
+        $appt->refresh();
+        expect($appt->duration)->toBe(60);
+    });
+});

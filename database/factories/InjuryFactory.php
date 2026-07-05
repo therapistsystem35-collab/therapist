@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,7 +30,7 @@ class InjuryFactory extends Factory
             'title' => fake()->sentence(3),
             'diagnose' => fake()->sentence(),
             'injury_type' => fake()->randomElement(['Acute', 'Chronic']),
-            'body_area' => fake()->randomElement(['Knee', 'Shoulder', 'Back']),
+            'body_area' => fake()->randomElement(CaseBodyAreas::values()),
             'severity' => fake()->randomElement(['Mild', 'Moderate', 'Severe']),
             'cause' => fake()->sentence(),
             'injury_date' => fake()->date(),

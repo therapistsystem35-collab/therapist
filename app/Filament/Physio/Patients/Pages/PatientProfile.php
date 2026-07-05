@@ -250,7 +250,7 @@ class PatientProfile extends Page
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $patientId = $this->resolvePatientId();
-        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)->findForTherapist($patientId, (int) auth()->id());

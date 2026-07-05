@@ -414,9 +414,11 @@ it('forbids admins from opening physio exercise details', function (): void {
         'equipment_needed' => null,
     ]);
 
-    $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
+    $this->actingAs($admin);
 
-    $this->actingAs($admin)->get($url)->assertForbidden();
+    Livewire::withQueryParams(['exercise' => (int) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->assertForbidden();
 });
 
 it('renders advanced library stats and filters on the exercises page', function (): void {

@@ -1,5 +1,7 @@
 <x-filament-panels::page>
 
+@vite(['resources/js/filament/appointments-calendar.js'])
+
 {{-- Tabler icon webfont powers every `<i class="ti ti-…">` icon on this
      page (chevrons, stat-card icons, search/plus/X, calendar, etc.).
      Same CDN reference and pinned version used on the patients page. --}}
@@ -14,6 +16,10 @@
 <link
     rel="stylesheet"
     href="{{ asset('css/filament/Physio/Pages/appointments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments.css')) }}"
+>
+<link
+    rel="stylesheet"
+    href="{{ asset('css/filament/Physio/Pages/appointments-fullcalendar.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments-fullcalendar.css')) }}"
 >
 {{-- ═══════════════════════════════════════════════════════════════
      ROOT ALPINE COMPONENT — all UI state lives here
@@ -78,7 +84,17 @@
                 })
                 .finally(() => { this.appointmentDeleteSubmitting = false; });
         },
+        apptChangeView(view) {
+            this.calView = view;
+            $wire.set('calendarView', view);
+            var fcView = { month: 'dayGridMonth', week: 'timeGridWeek', day: 'timeGridDay' }[view] || 'timeGridDay';
+            if (window.__apptCalendar) {
+                window.__apptCalendar.changeView(fcView);
+            }
+        },
     }"
+    x-on:open-appointment-modal.window="appointmentModalOpen = true"
+    x-on:open-appointment-detail.window="showDetail = true"
     x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false"
     x-on:notify.window="toastMsg = $event.detail.message || ''; toastError = ($event.detail.type === 'error'); toast = true; clearTimeout(window.__apptToast); window.__apptToast = setTimeout(() => { toast = false; }, 4000)"
     x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen) ? 'hidden' : ''"
@@ -269,26 +285,26 @@
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div class="view-tabs" role="tablist">
                     <button
+                        type="button"
                         class="view-tab"
                         :class="{ active: calView === 'month' }"
-                        x-on:click="calView = 'month'"
-                        wire:click="$set('calendarView','month')"
+                        x-on:click="apptChangeView('month')"
                         role="tab"
                         :aria-selected="calView === 'month'"
                     >Month</button>
                     <button
+                        type="button"
                         class="view-tab"
                         :class="{ active: calView === 'week' }"
-                        x-on:click="calView = 'week'"
-                        wire:click="$set('calendarView','week')"
+                        x-on:click="apptChangeView('week')"
                         role="tab"
                         :aria-selected="calView === 'week'"
                     >Week</button>
                     <button
+                        type="button"
                         class="view-tab"
                         :class="{ active: calView === 'day' }"
-                        x-on:click="calView = 'day'"
-                        wire:click="$set('calendarView','day')"
+                        x-on:click="apptChangeView('day')"
                         role="tab"
                         :aria-selected="calView === 'day'"
                     >Day</button>
@@ -346,9 +362,7 @@
             <div class="leg"><div class="leg-dot" style="background:#d1d5db;"></div> Cancelled</div>
         </div>
 
-        {{-- Type legend — only shown in week/day views where blocks carry
-             type-coloured left borders. Hidden in month view (status counts
-             only) to avoid implying type coding that isn't rendered. --}}
+        {{-- Type legend — week/day time grids show type-coloured borders on events. --}}
         <div
             class="legend-bar legend-bar--types"
             x-show="calView !== 'month'"
@@ -362,502 +376,191 @@
             <div class="leg"><div class="leg-dot leg-dot--square" style="background:#059669;"></div> Discharge</div>
         </div>
 
-        {{-- ── MONTHLY VIEW ───────────────────────────────────────────── --}}
-        <div x-show="calView === 'month'" x-cloak>
-            <div class="appt-month-grid">
-            {{-- Day-of-week headers --}}
-            <div class="month-dow" aria-hidden="true">
-                @foreach(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as $dow)
-                    <div class="month-dow-cell">{{ $dow }}</div>
-                @endforeach
-            </div>
+        @php
+            $calendarConfig = [
+                'initialView'  => $this->getFullCalendarViewName(),
+                'initialDate'  => $this->getCalendarAnchorDate(),
+                'calendarView' => $calendarView,
+            ];
+        @endphp
+        <script
+            type="application/json"
+            id="appt-calendar-config"
+            wire:key="appt-cal-{{ $calendarView }}-{{ $currentYear }}-{{ $currentMonth }}-{{ $currentDay }}-{{ $statusFilter }}-{{ $toolbarSelectedPatientId }}"
+        >@json($calendarConfig)</script>
 
-            {{-- 42-cell grid --}}
-            <div class="month-cells" role="grid">
-                @foreach($this->getMonthGrid() as $cell)
-                    @php
-                        $cellDate     = $cell['date'];
-                        $evts         = $cell['appointments']; // Collection of (date,status,total) groups
-                        $totalEvts    = (int) $evts->sum('total');
-                        [$cy,$cm,$cd] = explode('-', $cellDate);
-                    @endphp
-                    {{-- position:relative is REQUIRED here so the absolutely-
-                         positioned "+" button anchors inside the cell — without
-                         it the button would float relative to the page. --}}
-                    <div
-                        class="m-cell appt-month-cell {{ $cell['isToday'] ? 'today' : '' }} {{ !$cell['currentMonth'] ? 'other-month' : '' }}"
-                        style="position:relative;"
-                        x-data="{ hovered: false }"
-                        x-on:mouseenter="hovered = true"
-                        x-on:mouseleave="hovered = false"
-                        wire:click="switchToDay({{ (int)$cy }}, {{ (int)$cm }}, {{ (int)$cd }})"
-                        role="gridcell"
-                        aria-label="{{ \Carbon\Carbon::parse($cellDate)->format('M d, Y') }}, {{ $totalEvts }} appointment(s)"
-                    >
-                        <div class="m-num">{{ $cell['day'] }}</div>
+        <div id="appt-fullcalendar" class="appt-fc-root" wire:ignore></div>
 
-                        {{-- Quick-add "+" — invisible-until-hover pill in the
-                             top-LEFT corner. The cell's day number and "today"
-                             circle both live at the top-RIGHT, so right-aligning
-                             the button would overlap the date label; this is a
-                             deliberate deviation from the spec sketch. The
-                             button is only rendered for current-month cells —
-                             greyed-out neighbouring days don't book. Both
-                             `.stop` modifiers are needed: `wire:click.stop`
-                             keeps the parent cell's `switchToDay` from firing,
-                             and `x-on:click.stop` keeps Alpine from also
-                             routing the click to a possible upstream handler. --}}
-                        @if($cell['currentMonth'])
-                            <button
-                                type="button"
-                                class="appt-month-add-btn"
-                                wire:click.stop="openSlideoverForDate('{{ $cell['date'] }}')"
-                                x-on:click.stop="appointmentModalOpen = true"
-                                x-show="hovered"
-                                x-transition:enter="transition ease-out duration-150"
-                                x-transition:enter-start="opacity-0"
-                                x-transition:enter-end="opacity-100"
-                                x-transition:leave="transition ease-in duration-100"
-                                x-transition:leave-start="opacity-100"
-                                x-transition:leave-end="opacity-0"
-                                style="position:absolute;top:4px;left:4px;
-                                       width:18px;height:18px;
-                                       background:transparent;border:none;
-                                       border-radius:4px;cursor:pointer;
-                                       font-size:14px;color:#d1d5db;
-                                       display:flex;align-items:center;justify-content:center;
-                                       line-height:1;"
-                                title="Add appointment for {{ \Carbon\Carbon::parse($cell['date'])->format('M d') }}"
-                                aria-label="Add appointment for {{ \Carbon\Carbon::parse($cell['date'])->format('M d, Y') }}"
-                                x-on:mouseover="$el.style.color='#1a7abf';$el.style.background='#eff8ff'"
-                                x-on:mouseout="$el.style.color='#d1d5db';$el.style.background='transparent'"
-                            >+</button>
-                        @endif
+        @script
+        <script>
+        (function () {
+            var calendar = null;
 
-                        {{-- Desktop: status count pills --}}
-                        <div class="m-events" style="display:flex;flex-direction:column;gap:2px;">
-                            @foreach($evts as $evt)
-                                <div class="m-evt {{ $evt->status->value }}">
-                                    {{ (int) $evt->total }} {{ $evt->status->label() }}
-                                </div>
-                            @endforeach
-                        </div>
+            function getLib() {
+                return window.FullCalendarLib || null;
+            }
 
-                        {{-- Mobile: colored dots only --}}
-                        @if($totalEvts > 0)
-                            <div class="m-dot-row">
-                                @foreach($evts as $evt)
-                                    @php
-                                        $dotColor = match($evt->status) {
-                                            \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled => '#378add',
-                                            \App\Domains\Appointments\Enums\AppointmentStatus::Completed => '#888780',
-                                            \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled => '#d1d5db',
-                                            \App\Domains\Appointments\Enums\AppointmentStatus::Missed    => '#e24b4a',
-                                        };
-                                    @endphp
-                                    <div class="m-dot" style="background:{{ $dotColor }}"></div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-            </div>{{-- /appt-month-grid --}}
+            function readConfig() {
+                var el = document.getElementById('appt-calendar-config');
+                if (!el || !el.textContent) {
+                    return {};
+                }
+                try {
+                    return JSON.parse(el.textContent);
+                } catch (e) {
+                    return {};
+                }
+            }
 
-            {{-- Mobile month list — only days with appointments --}}
-            <div class="appt-month-list">
-                @foreach($this->getMonthGrid() as $cell)
-                    @if($cell['currentMonth'] && $cell['appointments']->sum('total') > 0)
-                        <div
-                            class="appt-month-list-day"
-                            wire:click="switchToDay({{ (int) explode('-', $cell['date'])[0] }}, {{ (int) explode('-', $cell['date'])[1] }}, {{ (int) explode('-', $cell['date'])[2] }})"
-                            style="cursor:pointer;"
-                        >
-                            <div class="appt-month-list-day-header">
-                                {{ \Carbon\Carbon::parse($cell['date'])->format('D, M j') }}
-                            </div>
-                            @foreach($cell['appointments'] as $evtGroup)
-                                <div style="font-size:12px;padding:2px 0;color:#374151;">
-                                    {{ (int) $evtGroup->total }} {{ $evtGroup->status->label() }}
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-                @endforeach
-            </div>
-        </div>
+            function destroyCalendar() {
+                if (calendar) {
+                    calendar.destroy();
+                    calendar = null;
+                    window.__apptCalendar = null;
+                }
+            }
 
-        {{-- ── WEEKLY VIEW ────────────────────────────────────────────── --}}
-        <div x-show="calView === 'week'" x-cloak>
-            {{-- Mobile day-pill strip — Alpine-only, no Livewire round-trip --}}
-            <div class="appt-week-day-pills" x-data="{ activeDay: 0 }">
-                @foreach($this->getWeekColumnsWithPositions() as $i => $col)
-                    <button
-                        type="button"
-                        class="appt-week-day-pill"
-                        :class="{ active: activeDay === {{ $i }} }"
-                        x-on:click="activeDay = {{ $i }}"
-                    >{{ \Carbon\Carbon::parse($col['date'])->format('D j') }}</button>
-                @endforeach
-            </div>
-            <div class="week-wrap">
-                <div class="week-table">
-                    {{-- Column headers --}}
-                    <div class="week-head">
-                        <div class="week-head-spacer"></div>
-                        @foreach($this->getWeekColumnsWithPositions() as $col)
-                            <div class="week-head-cell {{ $col['isToday'] ? 'today-col' : '' }}">
-                                <div style="font-size:11px;color:inherit;">{{ $col['label'] }}</div>
-                                <div class="wh-day">{{ $col['dayNum'] }}</div>
-                            </div>
-                        @endforeach
-                    </div>
+            function buildCalendar() {
+                var lib = getLib();
+                if (!lib) {
+                    return;
+                }
 
-                    {{-- Time grid + events.
-                         Auto-scroll: collect top offsets from every .w-evt
-                         across all columns and scroll so the earliest is
-                         ~60px from the top of the viewport. --}}
-                    <div
-                        class="week-body"
-                        x-data="{}"
-                        x-init="
-                            $nextTick(() => {
-                                const tops = Array.from($el.querySelectorAll('.w-evt'))
-                                    .map(e => parseInt(e.style.top) || 0);
-                                if (tops.length === 0) return;
-                                $el.scrollTop = Math.max(0, Math.min(...tops) - 60);
-                            })
-                        "
-                    >
-                        {{-- Time labels --}}
-                        <div class="week-time-col">
-                            @foreach($this->getHourSlots() as $hour)
-                                <div class="week-time-cell">{{ $hour }}</div>
-                            @endforeach
-                        </div>
+                var config = readConfig();
+                var mountEl = document.getElementById('appt-fullcalendar');
+                if (!mountEl) {
+                    return;
+                }
 
-                        {{-- Day columns — ALL appointments shown as positioned
-                             blocks. Overlapping appointments are placed in
-                             side-by-side sub-columns. No overflow badge. --}}
-                        @foreach($this->getWeekColumnsWithPositions() as $col)
-                            @php
-                                [$cy, $cm, $cd] = explode('-', $col['date']);
-                            @endphp
-                            <div
-                                class="week-day-col {{ $col['isToday'] ? 'today-col' : '' }}"
-                                style="position:relative;"
-                            >
-                                {{-- Background hour slots --}}
-                                @foreach($this->getHourSlots() as $hour)
-                                    <div
-                                        class="week-slot"
-                                        wire:click="switchToDay({{ (int)$cy }}, {{ (int)$cm }}, {{ (int)$cd }})"
-                                    ></div>
-                                @endforeach
+                destroyCalendar();
 
-                                {{-- All appointment blocks --}}
-                                @foreach($col['positioned'] as $item)
-                                    @php
-                                        $appt      = $item['appointment'];
-                                        $colIdx    = $item['column'];
-                                        $totalCols = $item['totalColumns'];
-                                        $pos       = $this->getApptPosition(substr((string) $appt->time, 0, 5), (int) $appt->duration);
-                                        $gutterPercent = 1;
-                                        $colWidthPct   = 100 / max($totalCols, 1);
-                                        $widthPct      = $colWidthPct - $gutterPercent;
-                                        $leftPct       = $colIdx * $colWidthPct;
-                                        $firstName  = $appt->patient?->user?->first_name ?? '';
-                                        $lastName   = $appt->patient?->user?->last_name ?? '';
-                                        $fullName   = filled($appt->guest_patient_name)
-                                            ? trim($appt->guest_patient_name)
-                                            : trim($firstName . ' ' . $lastName);
-                                        // Type-driven left border — same key as
-                                        // the day view so a therapist can look
-                                        // at either grid and know "what should
-                                        // I prepare for". Status still drives
-                                        // the block background colour.
-                                        $typeBorderColor = match($appt->type) {
-                                            \App\Domains\Appointments\Enums\AppointmentType::Initial      => '#7c3aed',
-                                            \App\Domains\Appointments\Enums\AppointmentType::FollowUp     => '#1a7abf',
-                                            \App\Domains\Appointments\Enums\AppointmentType::ReAssessment => '#d97706',
-                                            \App\Domains\Appointments\Enums\AppointmentType::Discharge    => '#059669',
-                                        };
-                                        // Overdue = still 'scheduled' in the DB but the end time
-                                        // already slipped past wall-clock now. Background-only
-                                        // tint here — the type colour owns the border so two
-                                        // dimensions of information stay visible at once.
-                                        $isOverdue = $appt->status === \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
-                                                     && $appt->isPast();
-                                    @endphp
-                                    <div
-                                        class="w-evt appt-week-block {{ $appt->status->value }}"
-                                        x-data="{ tooltip: false }"
-                                        x-on:mouseenter="tooltip = true"
-                                        x-on:mouseleave="tooltip = false"
-                                        style="top:{{ $pos['top'] }}px;
-                                               height:{{ max($pos['height'], 36) }}px;
-                                               left:{{ $leftPct }}%;
-                                               width:{{ $widthPct }}%;
-                                               box-sizing:border-box;
-                                               position:absolute;
-                                               border-left:3px solid {{ $typeBorderColor }};
-                                               {{ $isOverdue ? 'background:#fef9c3;' : '' }}"
-                                        wire:click="openDetail({{ $appt->id }})"
-                                        x-on:click="showDetail = true"
-                                        title="{{ ($fullName !== '' ? $fullName : '—') }} · {{ substr((string) $appt->time, 0, 5) }} · {{ (int) $appt->duration }} min · {{ $appt->type->label() }}"
-                                    >
-                                        <div class="w-evt-name">{{ $fullName !== '' ? $fullName : '—' }}</div>
-                                        <div class="w-evt-meta">{{ substr((string) $appt->time, 0, 5) }} · {{ (int) $appt->duration }}m</div>
-                                        {{-- Type label only renders when the block is tall
-                                             enough to swallow another line — short 30-min
-                                             blocks (~28px) would clip and look messy, so we
-                                             trade a label for a clean visual instead. --}}
-                                        @if($pos['height'] >= 40)
-                                            <div style="font-size:9px;opacity:0.75;margin-top:1px;">
-                                                {{ $appt->type->label() }}
-                                            </div>
-                                        @endif
-                                        @if(! blank($appt->notes))
-                                            <div style="font-size:9px;opacity:0.75;margin-top:1px;display:flex;gap:4px;align-items:center;">
-                                                <i class="ti ti-note" aria-hidden="true"></i>
-                                            </div>
-                                        @endif
-
-                                        <div
-                                            class="appt-week-tooltip"
-                                            x-show="tooltip"
-                                            x-transition:enter="transition ease-out duration-100"
-                                            x-transition:enter-start="opacity-0 scale-95"
-                                            x-transition:enter-end="opacity-100 scale-100"
-                                            x-transition:leave="transition ease-in duration-75"
-                                            x-transition:leave-start="opacity-100 scale-100"
-                                            x-transition:leave-end="opacity-0 scale-95"
-                                        >
-                                            <div class="appt-week-tooltip-name">{{ filled($appt->guest_patient_name) ? trim($appt->guest_patient_name) : trim(($appt->patient?->user?->first_name ?? '') . ' ' . ($appt->patient?->user?->last_name ?? '')) }}</div>
-                                            <div class="appt-week-tooltip-meta">{{ \Carbon\Carbon::parse($appt->time)->format('g:i A') }} · {{ (int) $appt->duration }}min</div>
-                                            <div class="appt-week-tooltip-meta">{{ $appt->type->label() }}</div>
-                                            <div class="appt-week-tooltip-arrow"></div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── DAILY VIEW ──────────────────────────────────────────────── --}}
-        <div x-show="calView === 'day'" x-cloak>
-            @php
-                // Calculate the day's column layout once at the top of the
-                // panel — both the header badges and the side-by-side
-                // appointment grid below derive their counts from it. Going
-                // through getDayAppointmentsWithColumns() (instead of
-                // getDayAppointments() again) means a single repository
-                // call powers the entire view and the two sections can
-                // never disagree on how many rows exist.
-                $dayApptColumns = $this->getDayAppointmentsWithColumns();
-                $totalCnt       = count($dayApptColumns);
-                $scheduledCnt   = collect($dayApptColumns)->filter(
-                    fn ($i) => $i['appointment']->status === \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
-                )->count();
-                $missedCnt      = collect($dayApptColumns)->filter(
-                    fn ($i) => $i['appointment']->status === \App\Domains\Appointments\Enums\AppointmentStatus::Missed
-                )->count();
-                // Overdue = still Scheduled but end-time has elapsed. Surfaced
-                // as its own badge so the therapist sees at a glance which
-                // sessions need a status update before they leave the clinic.
-                $overdueCnt     = collect($dayApptColumns)->filter(
-                    fn ($i) => $i['appointment']->status === \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
-                              && $i['appointment']->isPast()
-                )->count();
-                $maxDayCols     = $totalCnt > 0
-                    ? (int) collect($dayApptColumns)->max('totalColumns')
-                    : 1;
-                $dayLabel       = \Carbon\Carbon::create($currentYear, $currentMonth, $currentDay)->format('D, M d Y');
-            @endphp
-
-            @php $totalHours = $this->getDayTotalHours(); @endphp
-
-            <div class="day-header">
-                <div>
-                    <div class="day-date">{{ $dayLabel }}</div>
-                </div>
-                <div class="day-badges appt-day-header-badges">
-                    <div class="day-badge total">
-                        {{ $totalCnt }} appointment{{ $totalCnt !== 1 ? 's' : '' }}
-                    </div>
-                    @if($scheduledCnt > 0)
-                        <div class="day-badge scheduled">{{ $scheduledCnt }} scheduled</div>
-                    @endif
-                    @if($missedCnt > 0)
-                        <div class="day-badge missed">{{ $missedCnt }} missed</div>
-                    @endif
-                    @if($overdueCnt > 0)
-                        <div class="day-badge"
-                             style="background:#fef9c3;color:#b45309;border:1px solid #fcd34d;">
-                            ⚠ {{ $overdueCnt }} overdue
-                        </div>
-                    @endif
-                    {{-- Booked-hours pulse — green to suggest "committed
-                         time", hidden when zero so an empty day reads as
-                         calm rather than annotated. Tracks committed
-                         (non-cancelled) duration only. --}}
-                    @if($totalHours !== '0m')
-                        <div class="day-badge"
-                             style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;display:inline-flex;align-items:center;gap:4px;">
-                            <i class="ti ti-clock" aria-hidden="true" style="font-size:11px;"></i>
-                            {{ $totalHours }} booked
-                        </div>
-                    @endif
-                </div>
-            </div>
-
-            @if($totalCnt === 0 && ($toolbarSelectedPatientId > 0 || $statusFilter !== 'all'))
-                <div class="empty-state">
-                    <i class="ti ti-search" aria-hidden="true"></i>
-                    <p>No appointments match the active filter.</p>
-                    <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Try a different filter or clear the search.</p>
-                </div>
-            @elseif($totalCnt === 0)
-                <div class="empty-state">
-                    <i class="ti ti-calendar-off" aria-hidden="true"></i>
-                    <p>No appointments scheduled for this day.</p>
-                    <button
-                        type="button"
-                        class="btn-add"
-                        style="margin-top:14px;display:inline-flex;"
-                        x-on:click="appointmentModalOpen = true; $wire.openSlideover()"
-                    >
-                        <i class="ti ti-plus" style="font-size:14px;line-height:1;" aria-hidden="true"></i>Add appointment
-                    </button>
-                </div>
-            @else
-                {{-- Auto-scroll to the first appointment of the day on render.
-                     The grid is dynamic (08–17 default, expands around the
-                     earliest/latest appt), but a 14:30-only day still loads
-                     scrolled to the top by default. $nextTick runs after the
-                     d-appt blocks are in the DOM; we read the inline top
-                     style (set by getApptPosition) and scroll the body 60px
-                     above it so the slot label just before the appointment
-                     is also visible. --}}
-                <div
-                    class="day-body appt-day-grid-container"
-                    x-data="{}"
-                    x-init="
-                        $nextTick(() => {
-                            const firstAppt = $el.querySelector('.d-appt');
-                            if (firstAppt) {
-                                const top = parseInt(firstAppt.style.top) || 0;
-                                $el.scrollTop = Math.max(0, top - 60);
+                calendar = new lib.Calendar(mountEl, {
+                    plugins: [lib.dayGridPlugin, lib.timeGridPlugin, lib.interactionPlugin],
+                    initialView: config.initialView || 'timeGridDay',
+                    initialDate: config.initialDate || undefined,
+                    headerToolbar: false,
+                    firstDay: 0,
+                    nowIndicator: true,
+                    allDaySlot: false,
+                    height: 'auto',
+                    expandRows: true,
+                    slotEventOverlap: true,
+                    dayMaxEvents: 3,
+                    editable: true,
+                    eventDurationEditable: true,
+                    eventAllow: function (dropInfo, draggedEvent) {
+                        return draggedEvent.extendedProps.status === 'scheduled';
+                    },
+                    events: function (info) {
+                        return $wire.getCalendarEvents(info.startStr, info.endStr);
+                    },
+                    dateClick: function (info) {
+                        var dateStr = info.dateStr.slice(0, 10);
+                        $wire.openSlideoverForDate(dateStr).then(function () {
+                            window.dispatchEvent(new CustomEvent('open-appointment-modal'));
+                        });
+                    },
+                    eventClick: function (info) {
+                        info.jsEvent.preventDefault();
+                        var appointmentId = info.event.extendedProps.appointment_id;
+                        if (!appointmentId) {
+                            return;
+                        }
+                        $wire.openDetail(appointmentId).then(function () {
+                            window.dispatchEvent(new CustomEvent('open-appointment-detail'));
+                        });
+                    },
+                    eventDrop: function (info) {
+                        var id = info.event.extendedProps.appointment_id;
+                        var start = info.event.start;
+                        if (!id || !start) {
+                            info.revert();
+                            return;
+                        }
+                        var newDate = start.getFullYear() + '-'
+                            + String(start.getMonth() + 1).padStart(2, '0') + '-'
+                            + String(start.getDate()).padStart(2, '0');
+                        var newTime = String(start.getHours()).padStart(2, '0') + ':'
+                            + String(start.getMinutes()).padStart(2, '0');
+                        $wire.rescheduleFromCalendar(id, newDate, newTime).then(function (ok) {
+                            if (ok === false) {
+                                info.revert();
                             }
-                        })
-                    "
-                >
-                    <div class="d-time-col">
-                        @foreach($this->getHourSlots() as $hour)
-                            <div class="d-time-cell appt-day-hour-label">{{ $hour }}</div>
-                        @endforeach
-                    </div>
-                    <div
-                        class="d-slots-col appt-day-columns-area"
-                        style="--appt-col-count: {{ $maxDayCols }};"
-                    >
-                        @foreach($this->getHourSlots() as $hour)
-                            <div class="d-slot {{ $hour === '13:00' ? 'break-slot' : '' }}"></div>
-                        @endforeach
+                        });
+                    },
+                    eventResize: function (info) {
+                        var id = info.event.extendedProps.appointment_id;
+                        var start = info.event.start;
+                        var end = info.event.end;
+                        if (!id || !start || !end) {
+                            info.revert();
+                            return;
+                        }
+                        var newDuration = Math.round((end - start) / 60000);
+                        if (newDuration < 1) {
+                            info.revert();
+                            return;
+                        }
+                        var newDate = start.getFullYear() + '-'
+                            + String(start.getMonth() + 1).padStart(2, '0') + '-'
+                            + String(start.getDate()).padStart(2, '0');
+                        var newTime = String(start.getHours()).padStart(2, '0') + ':'
+                            + String(start.getMinutes()).padStart(2, '0');
+                        $wire.resizeFromCalendar(id, newDate, newTime, newDuration).then(function (ok) {
+                            if (ok === false) {
+                                info.revert();
+                            }
+                        });
+                    },
+                });
 
-                        {{-- Side-by-side column layout: appointments that
-                             overlap in time get distinct column indexes,
-                             so a double-booked 10:00 slot renders as two
-                             half-width blocks instead of one row hiding
-                             the other. $dayApptColumns is computed once
-                             at the top of this panel so the header badges
-                             and this grid stay in lockstep. --}}
-                        @foreach($dayApptColumns as $item)
-                            @php
-                                $appt       = $item['appointment'];
-                                $col        = $item['column'];
-                                $totalCols  = $item['totalColumns'];
-                                $apptHHMM   = substr((string) $appt->time, 0, 5);
-                                $pos        = $this->getApptPosition($apptHHMM, (int) $appt->duration);
-                                $firstName  = $appt->patient?->user?->first_name ?? '';
-                                $lastName   = $appt->patient?->user?->last_name ?? '';
-                                $fullName   = filled($appt->guest_patient_name)
-                                    ? trim($appt->guest_patient_name)
-                                    : trim($firstName . ' ' . $lastName);
-                                $typeClass  = match($appt->type) {
-                                    \App\Domains\Appointments\Enums\AppointmentType::Initial      => 'initial',
-                                    \App\Domains\Appointments\Enums\AppointmentType::FollowUp     => 'follow-up',
-                                    \App\Domains\Appointments\Enums\AppointmentType::ReAssessment => 're-assessment',
-                                    \App\Domains\Appointments\Enums\AppointmentType::Discharge    => 'discharge',
-                                };
-                                // Two-dimensional encoding: status drives the
-                                // block background (already-known: did this
-                                // happen, was it cancelled, was it missed?),
-                                // type drives the left border (what should
-                                // I prepare for: initial vs follow-up vs
-                                // re-assessment vs discharge?). The legend
-                                // bar below renders both keys side by side.
-                                $typeBorderColor = match($appt->type) {
-                                    \App\Domains\Appointments\Enums\AppointmentType::Initial      => '#7c3aed',
-                                    \App\Domains\Appointments\Enums\AppointmentType::FollowUp     => '#1a7abf',
-                                    \App\Domains\Appointments\Enums\AppointmentType::ReAssessment => '#d97706',
-                                    \App\Domains\Appointments\Enums\AppointmentType::Discharge    => '#059669',
-                                };
-                                $blockHeight = max(64, (int) $pos['height']);
-                                $gutterPercent = 1;
-                                $colWidthPct = 100 / max($totalCols, 1);
-                                $widthPct    = $colWidthPct - $gutterPercent;
-                                $leftPct     = $col * $colWidthPct;
-                                // Overdue rows look identical to future scheduled
-                                // ones unless we visually distinguish them. Amber
-                                // BACKGROUND only (the type colour owns the left
-                                // border now); overdue is signalled by the yellow
-                                // tint plus the inline "⚠ Overdue" tag, leaving
-                                // the type accent intact.
-                                $isOverdue   = $appt->status === \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
-                                               && $appt->isPast();
-                            @endphp
-                            <div
-                                class="d-appt appt-day-block {{ $appt->status->value }}"
-                                style="top:{{ $pos['top'] }}px;
-                                       height:{{ $blockHeight }}px;
-                                       min-height:64px;
-                                       left:{{ $leftPct }}%;
-                                       width:{{ $widthPct }}%;
-                                       box-sizing:border-box;
-                                       overflow:hidden;
-                                       border-left:4px solid {{ $typeBorderColor }};
-                                       {{ $isOverdue ? 'background:#fef9c3;' : '' }}"
-                                wire:click="openDetail({{ $appt->id }})"
-                                x-on:click="showDetail = true"
-                                title="{{ ($fullName !== '' ? $fullName : '—') }} · {{ $apptHHMM }} · {{ (int) $appt->duration }} min · {{ $appt->type->label() }} · {{ $appt->status->label() }}{{ $isOverdue ? ' · Overdue' : '' }}"
-                            >
-                                <div class="appt-day-block-inner">
-                                    <div class="appt-day-block-row">
-                                        <span class="d-appt-name">
-                                            {{ $fullName !== '' ? $fullName : '—' }}
-                                        </span>
-                                        <span class="d-type-badge {{ $typeClass }}">{{ $appt->type->label() }}</span>
-                                    </div>
-                                    <div class="appt-day-block-time">
-                                        {{ $apptHHMM }} · {{ (int) $appt->duration }} min
-                                    </div>
-                                    <div class="appt-day-block-status">
-                                        {{ $appt->status->label() }}
-                                    </div>
-                                    @if(! blank($appt->notes))
-                                        <div class="appt-day-block-note" title="{{ $appt->notes }}">📝</div>
-                                    @endif
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-        </div>
+                calendar.render();
+                window.__apptCalendar = calendar;
+            }
+
+            function refetchEvents() {
+                if (calendar) {
+                    calendar.refetchEvents();
+                }
+            }
+
+            function syncNavigation(payload) {
+                if (!calendar || !payload) {
+                    return;
+                }
+                if (payload.date) {
+                    calendar.gotoDate(payload.date);
+                }
+                if (payload.view) {
+                    calendar.changeView(payload.view);
+                }
+            }
+
+            if (getLib()) {
+                buildCalendar();
+            } else {
+                window.addEventListener('load', buildCalendar, { once: true });
+            }
+
+            $wire.on('appointments-updated', function () {
+                setTimeout(refetchEvents, 30);
+            });
+
+            $wire.on('appointments-calendar-sync', function () {
+                var payload = arguments[0];
+                if (payload && payload.detail) {
+                    payload = payload.detail;
+                }
+                if (Array.isArray(payload)) {
+                    payload = payload[0] || {};
+                }
+                setTimeout(function () {
+                    syncNavigation(payload || {});
+                }, 30);
+            });
+        })();
+        </script>
+        @endscript
 
     </div>{{-- /cal-card --}}
 

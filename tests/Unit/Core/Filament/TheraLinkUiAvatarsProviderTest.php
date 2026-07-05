@@ -12,6 +12,7 @@ it('builds admin topbar avatars with the admin primary blue background', functio
     $user = User::factory()->admin()->create([
         'first_name' => 'Pat',
         'last_name' => 'Demo',
+        'middle_name' => null,
     ]);
 
     $url = app(TheraLinkUiAvatarsProvider::class)->get($user);
@@ -28,6 +29,7 @@ it('builds physio topbar avatars with the physio primary blue background', funct
     $user = User::factory()->therapist()->create([
         'first_name' => 'Physio',
         'last_name' => 'Demo',
+        'middle_name' => null,
     ]);
 
     $url = app(TheraLinkUiAvatarsProvider::class)->get($user);

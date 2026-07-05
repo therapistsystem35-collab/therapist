@@ -809,8 +809,15 @@ class TherapistDetails extends Page
         $this->dispatch('close-quota-limit-modal');
     }
 
-    private function failStorageQuotaSave(string $message): void
+    private function failStorageQuotaSave(string $message, bool $keepModalOpen = false): void
     {
+        if ($keepModalOpen) {
+            $this->adjustQuotaError = $message;
+            $this->showAdjustQuotaModal = true;
+
+            return;
+        }
+
         $this->closeAdjustQuotaModal();
         $this->dispatch('notify', type: 'error', message: $message);
     }
@@ -1036,7 +1043,7 @@ class TherapistDetails extends Page
                 quotaMb: (int) $this->adjustQuotaInput,
             ));
         } catch (QuotaBelowCurrentUsageException|InvalidArgumentException $exception) {
-            $this->failStorageQuotaSave($exception->getMessage());
+            $this->failStorageQuotaSave($exception->getMessage(), keepModalOpen: true);
 
             return;
         }

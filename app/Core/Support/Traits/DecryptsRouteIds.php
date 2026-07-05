@@ -31,4 +31,15 @@ trait DecryptsRouteIds
 
         return EncryptedId::decode($raw);
     }
+
+    protected function encryptedPatientIdFromRequest(int $patientId): string
+    {
+        $raw = request()->query('patient_id');
+
+        if (is_string($raw) && $raw !== '') {
+            return $raw;
+        }
+
+        return EncryptedId::encode($patientId);
+    }
 }

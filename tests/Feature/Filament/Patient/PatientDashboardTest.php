@@ -393,7 +393,7 @@ describe('My Files page — approved relationship', function (): void {
         ['profile' => $profile] = dashboardTherapist();
         $patient = Patient::factory()->create([
             'user_id'               => $patientUser->id,
-            'therapist_id'          => $profile->id,
+            'therapist_id'          => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);
 

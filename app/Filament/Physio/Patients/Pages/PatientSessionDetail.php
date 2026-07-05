@@ -156,7 +156,7 @@ class PatientSessionDetail extends Page
         $caseId = $this->decryptCaseId();
         $sessionId = $this->decryptSessionId();
 
-        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->encryptedCaseId = EncryptedId::encode($caseId);
         $this->encryptedSessionId = EncryptedId::encode($sessionId);
 

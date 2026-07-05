@@ -1,0 +1,84 @@
+/* FullCalendar skin for Physio Appointments — scoped under .appointments-page */
+.appointments-page {
+    --appt-fc-brand-blue: #1E78BE;
+    --appt-fc-brand-teal: #46AA8C;
+    --appt-fc-border: #e5e7eb;
+    --appt-fc-muted: #6b7280;
+    --appt-fc-surface: #ffffff;
+}
+
+.appointments-page .appt-fc-root {
+    min-height: 520px;
+}
+
+.appointments-page .appt-fc-root .fc {
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 13px;
+}
+
+.appointments-page .appt-fc-root .fc-col-header-cell-cushion,
+.appointments-page .appt-fc-root .fc-timegrid-axis-cushion {
+    color: var(--appt-fc-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-slot-label-cushion {
+    color: var(--appt-fc-muted);
+    font-size: 11px;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-day-number {
+    color: #374151;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 4px 6px;
+}
+
+.appointments-page .appt-fc-root .fc-day-today {
+    background: #eff8ff;
+}
+
+.appointments-page .appt-fc-root .fc-day-today .fc-daygrid-day-number {
+    color: var(--appt-fc-brand-blue);
+}
+
+.appointments-page .appt-fc-root .fc-event {
+    border-width: 0 0 0 3px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 4px;
+    cursor: pointer;
+}
+
+.appointments-page .appt-fc-root .fc-event-title {
+    font-weight: 600;
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-now-indicator-line {
+    border-color: var(--appt-fc-brand-teal);
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-now-indicator-arrow {
+    border-top-color: var(--appt-fc-brand-teal);
+    border-bottom-color: var(--appt-fc-brand-teal);
+}
+
+.appointments-page .appt-fc-root .fc-scrollgrid,
+.appointments-page .appt-fc-root .fc-scrollgrid td,
+.appointments-page .appt-fc-root .fc-scrollgrid th {
+    border-color: var(--appt-fc-border);
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-slot {
+    height: 3rem;
+}
+
+.appointments-page .appt-fc-root .fc-more-link {
+    color: var(--appt-fc-brand-blue);
+    font-weight: 600;
+    font-size: 11px;
+}

@@ -305,7 +305,7 @@ describe('admin confirmDelete — per-relationship unlink', function (): void {
         $userId = (int) $patient1->user_id;
         $patient2Id = (int) Patient::factory()->create([
             'user_id' => $userId,
-            'therapist_id' => $therapist2->id,
+            'therapist_id' => $therapist2->user_id,
         ])->id;
 
         linkPatientToTherapist(

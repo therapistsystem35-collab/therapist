@@ -177,7 +177,11 @@ describe('WhatsAppChannel', function (): void {
 
         $channel = new \App\Domains\Automation\Channels\WhatsAppChannel($failingClient);
 
-        expect(fn () => $channel->send(new MessageData(to: '+9611234567', body: 'Hi')))
+        expect(fn () => $channel->send(new MessageData(
+            to: '+9611234567',
+            body: 'Hi',
+            contentSid: 'HXtesttemplate',
+        )))
             ->toThrow(MessageDeliveryException::class);
 
         expect(SystemError::query()

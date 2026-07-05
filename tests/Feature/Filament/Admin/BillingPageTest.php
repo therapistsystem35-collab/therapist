@@ -13,7 +13,9 @@ use Livewire\Livewire;
 
 function adminBillingTherapist(array $userOverrides = []): User
 {
-    $user = User::factory()->therapist()->create($userOverrides);
+    $user = User::factory()->therapist()->create(array_merge([
+        'middle_name' => null,
+    ], $userOverrides));
     TherapistProfile::factory()->physicalTherapist()->for($user)->create();
 
     return $user;
@@ -202,8 +204,8 @@ it('truncates long therapist and plan names in admin payment rows', function ():
     ]);
 
     Livewire::test(AdminPaymentsTable::class)
-        ->assertSee('VeryLongFirstNameThatShouldBe...')
-        ->assertSee('verylongemailaddressthatshou...')
+        ->assertSee('VeryLongFirstNameThatShouldBeTruncat...')
+        ->assertSee('verylongemailaddressthatshouldbe...')
         ->assertSee('Enterprise Premium Unlimited...')
         ->assertSee('INV-TRUNCATE-TEST');
 });

@@ -6,6 +6,7 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Exceptions\InvalidSubscriptionPlanDataException;
@@ -192,12 +193,29 @@ describe('Batch 3 — therapist domain guards', function (): void {
     });
 });
 
+function batch3SeedStorageUsage(TherapistProfile $profile, int $bytes): void
+{
+    $patientUser = User::factory()->patient()->create();
+
+    FileUsage::query()->create([
+        'user_id' => $patientUser->id,
+        'uploaded_by' => $profile->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'usage.bin',
+        'file_size' => $bytes,
+        'file_path' => 'patients/1/usage.bin',
+    ]);
+}
+
 describe('Batch 3 — storage quota', function (): void {
     it('rejects quota below current usage in StorageService', function (): void {
         $profile = TherapistProfile::factory()->create([
             'max_storage' => 10240,
             'storage_used_bytes' => 3 * 1024 * 1024 * 1024,
         ]);
+
+        batch3SeedStorageUsage($profile, 3 * 1024 * 1024 * 1024);
 
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
@@ -213,6 +231,8 @@ describe('Batch 3 — storage quota', function (): void {
             'max_storage' => 10240,
             'storage_used_bytes' => 3 * 1024 * 1024 * 1024,
         ]);
+
+        batch3SeedStorageUsage($profile, 3 * 1024 * 1024 * 1024);
 
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 

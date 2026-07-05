@@ -146,7 +146,7 @@ class PatientCaseDetail extends Page
         $patientId = $this->decryptPatientId();
         $caseId = $this->decryptCaseId();
 
-        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->encryptedCaseId = EncryptedId::encode($caseId);
 
         $this->authorizePatientOwnership($patientId);

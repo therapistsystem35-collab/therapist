@@ -80,7 +80,7 @@ class PatientRehabilitation extends Page
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $patientId = $this->decryptPatientId();
-        $this->encryptedPatientId = EncryptedId::encode($patientId);
+        $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
         $patient = app(IPatientService::class)

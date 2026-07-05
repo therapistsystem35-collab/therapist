@@ -88,7 +88,7 @@ function createPhoneLessChildWithGuardian(array $overrides = []): array
         ], $overrides)),
     );
 
-    $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->id);
+    $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->user_id);
 
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
@@ -122,7 +122,7 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user->fresh();
 
         expect($messageCapture->url)->not->toBeNull()
@@ -149,7 +149,7 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user->fresh();
 
         expect(Hash::check('any-guess', (string) $user->password))->toBeFalse();
@@ -268,7 +268,7 @@ describe('Activation link — login integration', function (): void {
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user;
 
         $this->post('/login', [
@@ -360,7 +360,7 @@ describe('Activation link — phone-less child with guardian-only', function ():
             'guardianPhone' => '+96178777777',
         ]));
 
-        $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->id);
+        $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->user_id);
         $childUser = $patient->user->fresh();
 
         expect($messageCapture->url)->not->toBeNull();

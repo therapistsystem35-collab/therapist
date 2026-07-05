@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+/**
+ * getMonthGrid(), getWeekColumnsWithPositions(), getDayAppointmentsWithColumns(),
+ * getApptPosition(), getHourSlots(), getGridStartHour(), buildHourSlots(),
+ * getVisitNumber() are unused at runtime since FullCalendar migration (see
+ * appointments.blade.php) but retained for test coverage and rollback reference.
+ */
+
 namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
@@ -102,6 +109,11 @@ class Appointments extends Page
 
     // ─── Search / filter ──────────────────────────────────────────────────────
     public string $statusFilter = 'all';
+
+    public function updatedStatusFilter(): void
+    {
+        $this->dispatch('appointments-updated');
+    }
 
     // Toolbar patient filter — separate from the slide-over patient search.
     public string $toolbarPatientSearch        = '';
@@ -508,6 +520,8 @@ class Appointments extends Page
         $this->toolbarSelectedPatientId = $patientId;
         $this->toolbarPatientSearch     = $patientName;
         $this->toolbarPatientResults    = [];
+
+        $this->dispatch('appointments-updated');
     }
 
     public function clearToolbarPatient(): void
@@ -515,13 +529,233 @@ class Appointments extends Page
         $this->toolbarSelectedPatientId = 0;
         $this->toolbarPatientSearch     = '';
         $this->toolbarPatientResults    = [];
+
+        $this->dispatch('appointments-updated');
     }
 
     // ─── Calendar data ───────────────────────────────────────────────────────
 
     /**
+     * FullCalendar event feed for the visible [rangeStart, rangeEnd) window.
+     * rangeEnd follows FullCalendar's exclusive-end convention (first instant
+     * after the last visible slot). Individual appointments are returned for
+     * all views — month included — via getForRange(), not the aggregated
+     * getForMonth() dots used by the legacy CSS grid.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getCalendarEvents(string $rangeStart, string $rangeEnd): array
+    {
+        $start = Carbon::parse($rangeStart)->format('Y-m-d');
+        $endInclusive = Carbon::parse($rangeEnd)->subSecond()->format('Y-m-d');
+
+        if (Carbon::parse($start)->gt(Carbon::parse($endInclusive))) {
+            return [];
+        }
+
+        return $this->repository
+            ->getForRange(
+                therapistId: $this->therapistId(),
+                start:       $start,
+                end:         $endInclusive,
+                status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
+                patientId:   $this->toolbarSelectedPatientId > 0
+                                 ? $this->toolbarSelectedPatientId : null,
+            )
+            ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt): array
+    {
+        $timeHHMM   = substr((string) $appt->time, 0, 5);
+        $startAt    = Carbon::parse($appt->date->format('Y-m-d') . ' ' . $timeHHMM);
+        $overdue    = $appt->status === AppointmentStatus::Scheduled && $appt->isPast();
+        $displayName = $this->appointmentPatientDisplayName($appt);
+
+        return [
+            'title'       => $displayName !== '' ? $displayName : '—',
+            'start'       => $startAt->toIso8601String(),
+            'duration'    => $this->formatCalendarDuration((int) $appt->duration),
+            'color'       => $this->appointmentStatusBackgroundColor($appt->status, $overdue),
+            'borderColor' => $this->appointmentTypeBorderColor($appt->type),
+            'extendedProps' => [
+                'status'         => $appt->status->value,
+                'type'           => $appt->type->value,
+                'appointment_id' => (int) $appt->id,
+                'is_guest'       => $appt->patient_id === null,
+                'injury_id'      => $appt->injury_id !== null ? (int) $appt->injury_id : null,
+                'overdue'        => $overdue,
+            ],
+        ];
+    }
+
+    /**
+     * FullCalendar duration string (H:MM) — hours and minutes, never MM > 59.
+     */
+    private function formatCalendarDuration(int $minutes): string
+    {
+        $hours = intdiv($minutes, 60);
+        $mins  = $minutes % 60;
+
+        return sprintf('%02d:%02d', $hours, $mins);
+    }
+
+    private function appointmentStatusBackgroundColor(AppointmentStatus $status, bool $overdue): string
+    {
+        if ($overdue) {
+            return '#fef9c3';
+        }
+
+        return match ($status) {
+            AppointmentStatus::Scheduled => '#dbeafe',
+            AppointmentStatus::Completed => '#e5e7eb',
+            AppointmentStatus::Missed    => '#fecaca',
+            AppointmentStatus::Cancelled => '#f3f4f6',
+        };
+    }
+
+    private function appointmentTypeBorderColor(AppointmentType $type): string
+    {
+        return match ($type) {
+            AppointmentType::Initial      => '#7c3aed',
+            AppointmentType::FollowUp     => '#1a7abf',
+            AppointmentType::ReAssessment => '#d97706',
+            AppointmentType::Discharge    => '#059669',
+        };
+    }
+
+    /**
+     * Maps $calendarView to the FullCalendar view name used by the JS layer.
+     */
+    public function getFullCalendarViewName(): string
+    {
+        return match ($this->calendarView) {
+            'month' => 'dayGridMonth',
+            'week'  => 'timeGridWeek',
+            default => 'timeGridDay',
+        };
+    }
+
+    /**
+     * Current calendar anchor date as Y-m-d for FullCalendar initialDate / gotoDate.
+     */
+    public function getCalendarAnchorDate(): string
+    {
+        return sprintf(
+            '%04d-%02d-%02d',
+            $this->currentYear,
+            $this->currentMonth,
+            $this->currentDay,
+        );
+    }
+
+    private function dispatchCalendarSync(): void
+    {
+        $this->dispatch(
+            'appointments-calendar-sync',
+            view: $this->getFullCalendarViewName(),
+            date: $this->getCalendarAnchorDate(),
+        );
+    }
+
+    /**
+     * Drag-and-drop reschedule — date/time only, duration unchanged.
+     * Uses raw appointment id (same as openDetail()) — not encrypted, because
+     * this is an internal Livewire callback mirroring detail actions, not a
+     * client-round-tripped form field like openEdit()'s encrypted token.
+     */
+    public function rescheduleFromCalendar(int $id, string $newDate, string $newTime): bool
+    {
+        try {
+            $this->persistCalendarReschedule($id, $newDate, $newTime, null);
+            $this->dispatch('notify', type: 'success', message: 'Appointment rescheduled.');
+
+            return true;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Resize handle — updates date, time, and duration together.
+     */
+    public function resizeFromCalendar(int $id, string $newDate, string $newTime, int $newDuration): bool
+    {
+        try {
+            $this->persistCalendarReschedule($id, $newDate, $newTime, $newDuration);
+            $this->dispatch('notify', type: 'success', message: 'Appointment updated.');
+
+            return true;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Shared persistence for calendar drag/resize — delegates to RescheduleAppointmentAction.
+     */
+    private function persistCalendarReschedule(
+        int $id,
+        string $newDate,
+        string $newTime,
+        ?int $newDuration,
+    ): void {
+        $appt = $this->repository->findForTherapist($id, $this->therapistId());
+
+        if ($appt === null) {
+            throw new \RuntimeException('Appointment not found.');
+        }
+
+        if ($appt->status !== AppointmentStatus::Scheduled) {
+            throw new \RuntimeException('Only scheduled appointments can be moved on the calendar.');
+        }
+
+        $parsedDate = Carbon::createFromFormat('Y-m-d', $newDate);
+        if ($parsedDate === false) {
+            throw new \RuntimeException('Invalid appointment date.');
+        }
+
+        $timeNormalized = strlen($newTime) === 5 ? $newTime . ':00' : $newTime;
+
+        if (! preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $timeNormalized)) {
+            throw new \RuntimeException('Invalid appointment time.');
+        }
+
+        $duration = $newDuration ?? (int) $appt->duration;
+
+        $data = new UpdateAppointmentData(
+            appointmentId: $id,
+            date:          $newDate,
+            time:          $timeNormalized,
+            duration:      $duration,
+            type:          $appt->type,
+            injuryId:      $appt->injury_id !== null ? (int) $appt->injury_id : null,
+            notes:         $appt->notes,
+        );
+
+        app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
+
+        $this->invalidateCache(refreshCalendar: false);
+    }
+
+    // ─── LEGACY CSS-grid calendar helpers — INACTIVE (2026-07-05) ───────────
+    // Superseded by getCalendarEvents() + FullCalendar overlap layout.
+    // Kept for rollback and feature-test coverage; not called from Blade.
+
+    /**
      * Returns days grid for the monthly view.
      * Each cell: ['date','day','currentMonth','isToday','appointments'].
+     *
+     * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getMonthGrid(): array
     {
@@ -575,6 +809,7 @@ class Appointments extends Page
      *     date: string, label: string, dayNum: int, isToday: bool,
      *     positioned: array<int, array{appointment: mixed, column: int, totalColumns: int}>
      * }>
+     * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getWeekColumnsWithPositions(): array
     {
@@ -683,7 +918,7 @@ class Appointments extends Page
      * compute `width = 100% / totalColumns` for every row, so every column
      * keeps the same width and the day grid never reflows mid-render.
      *
-     * @return array<int, array{appointment: \App\Domains\Appointments\Models\AppointmentSchedule, column: int, totalColumns: int}>
+     * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getDayAppointmentsWithColumns(): array
     {
@@ -1237,7 +1472,7 @@ class Appointments extends Page
     // ─── Cache invalidation ──────────────────────────────────────────────────
     // Called after every write so the next read of a stat card reflects truth.
 
-    private function invalidateCache(): void
+    private function invalidateCache(bool $refreshCalendar = true): void
     {
         $tid = $this->therapistId();
 
@@ -1252,6 +1487,10 @@ class Appointments extends Page
         cache()->forget("therapist:{$tid}:appt_week_sessions");
         cache()->forget("therapist:{$tid}:appt_week_patients");
         cache()->forget("therapist:{$tid}:appt_week_cancelled");
+
+        if ($refreshCalendar) {
+            $this->dispatch('appointments-updated');
+        }
     }
 
     // ─── Navigation ──────────────────────────────────────────────────────────
@@ -1275,6 +1514,8 @@ class Appointments extends Page
             $this->currentMonth = (int) $date->month;
             $this->currentDay   = (int) $date->day;
         }
+
+        $this->dispatchCalendarSync();
     }
 
     public function navigateNext(): void
@@ -1296,6 +1537,8 @@ class Appointments extends Page
             $this->currentMonth = (int) $date->month;
             $this->currentDay   = (int) $date->day;
         }
+
+        $this->dispatchCalendarSync();
     }
 
     /**
@@ -1313,6 +1556,8 @@ class Appointments extends Page
         $this->currentMonth = (int) $today->month;
         $this->currentDay   = (int) $today->day;
         $this->calendarView = 'day';
+
+        $this->dispatchCalendarSync();
     }
 
     public function switchToDay(int $year, int $month, int $day): void
@@ -1321,6 +1566,8 @@ class Appointments extends Page
         $this->currentMonth = $month;
         $this->currentDay   = $day;
         $this->calendarView = 'day';
+
+        $this->dispatchCalendarSync();
     }
 
     // ─── PDF export ──────────────────────────────────────────────────────────
@@ -1515,19 +1762,17 @@ class Appointments extends Page
             ->format('D, M d Y');
     }
 
-    // ─── Dynamic hour grid ────────────────────────────────────────────────────
-    //
-    // The blade calls getHourSlots() 8+ times per render (once for the week
-    // time-label column + once per day column for background slots + once
-    // each for the day-view time labels and slots). The dynamic version
-    // hits the repository, so we memoize the resolved range for the
-    // lifetime of the request — Livewire reconstructs the component on
-    // every roundtrip, so this is safe per-request state, not a leak.
+    // ─── LEGACY dynamic hour grid — INACTIVE (2026-07-05) ────────────────────
+    // Superseded by FullCalendar timeGrid views; kept for rollback/tests.
+
+    /** @legacy-inactive */
     private ?array $cachedHourSlots = null;
 
     /**
      * Hour slots for the current calendar view, dynamically sized so every
      * appointment is visible regardless of when the therapist books.
+     *
+     * @legacy-inactive FullCalendar replacement — do not call from new code.
      *
      * Range rules:
      *  - Start: 1 hour before the earliest appointment start hour.
@@ -1607,8 +1852,7 @@ class Appointments extends Page
     /**
      * First hour rendered in the day/week time grid. The blade uses this
      * to position the auto-scroll target; getApptPosition() uses it to
-     * translate absolute appointment times into pixel offsets that align
-     * with the (dynamic) grid start.
+     * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getGridStartHour(): int
     {
@@ -1630,6 +1874,8 @@ class Appointments extends Page
      * the blade is actually rendering. `max(0, $top)` is a safety net
      * for the rare case where an appointment somehow sits before the
      * grid start (e.g. a stale cache between view switches).
+     *
+     * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getApptPosition(string $time, int $duration): array
     {

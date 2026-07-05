@@ -453,7 +453,6 @@
                         </article>
                     </div>
                 </div>
-            </div>
 
         <template x-teleport="body">
             <div

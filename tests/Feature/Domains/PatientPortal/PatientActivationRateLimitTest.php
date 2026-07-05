@@ -120,7 +120,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
                     'guardianPhone' => $guardianPhone,
                 ]),
             ),
-            (int) $profile->id,
+            (int) $profile->user_id,
         );
 
         $patientUser = $patient->user;

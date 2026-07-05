@@ -114,7 +114,7 @@ describe('new therapist link notification', function (): void {
                 gender: 'male',
                 phone: null,
             ),
-            (int) $p1->id,
+            (int) $p1->user_id,
             (int) $patientUser->id,
         );
 
@@ -128,7 +128,7 @@ describe('new therapist link notification', function (): void {
                 gender: 'male',
                 phone: null,
             ),
-            (int) $p2->id,
+            (int) $p2->user_id,
             (int) $patientUser->id,
         );
 
@@ -155,7 +155,7 @@ describe('new therapist link notification', function (): void {
                 gender: 'female',
                 phone: '+96170111222',
             ),
-            (int) $p1->id,
+            (int) $p1->user_id,
         );
 
         expect(Notification::query()->where('type', 'therapist_linked')->count())->toBe(0);
@@ -179,7 +179,7 @@ describe('new therapist link notification', function (): void {
                 gender: 'male',
                 phone: '+96170333444',
             ),
-            (int) $p1->id,
+            (int) $p1->user_id,
             (int) $patientUser->id,
         );
 
@@ -193,7 +193,7 @@ describe('new therapist link notification', function (): void {
                 gender: 'male',
                 phone: '+96170333444',
             ),
-            (int) $p2->id,
+            (int) $p2->user_id,
             (int) $patientUser->id,
         );
 
@@ -220,7 +220,7 @@ describe('regression — reports access and treatment timing unchanged', functio
                 gender: 'male',
                 phone: '+96170444555',
             ),
-            (int) $p1->id,
+            (int) $p1->user_id,
             (int) $patientUser->id,
         );
 
@@ -243,7 +243,7 @@ describe('regression — reports access and treatment timing unchanged', functio
                 gender: 'male',
                 phone: '+96170555666',
             ),
-            (int) $p1->id,
+            (int) $p1->user_id,
             (int) $patientUser->id,
         );
 
@@ -257,7 +257,7 @@ describe('regression — reports access and treatment timing unchanged', functio
                 gender: 'male',
                 phone: '+96170555666',
             ),
-            (int) $p2->id,
+            (int) $p2->user_id,
             (int) $patientUser->id,
         );
 

@@ -46,7 +46,7 @@ class PatientFolder extends Page
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->patientId = $this->decryptPatientId();
-        $this->encryptedPatientId = EncryptedId::encode($this->patientId);
+        $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($this->patientId);
         $this->authorizePatientOwnership($this->patientId);
 
         $patient = app(IPatientService::class)

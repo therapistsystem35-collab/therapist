@@ -20,7 +20,7 @@ it('blocks deletion when therapist has patient records', function () {
 
     \App\Domains\Patients\Models\Patient::factory()->create([
         'user_id' => $patientUser->id,
-        'therapist_id' => (int) $profile->id,
+        'therapist_id' => (int) $profile->user_id,
     ]);
 
     $result = app(CheckTherapistDeletableAction::class)->execute((int) $profile->id);
