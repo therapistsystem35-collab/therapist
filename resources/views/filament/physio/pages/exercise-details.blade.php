@@ -181,6 +181,4 @@
         @include('filament.physio.pages.partials.exercise-details-edit-modal')
         @include('filament.physio.pages.partials.exercise-delete-confirm-modal')
     </div>
-
-    <script src="{{ asset('js/filament/filament/exercises.js') }}"></script>
 </x-filament::page>

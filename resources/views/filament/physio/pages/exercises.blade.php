@@ -123,5 +123,4 @@
             @include('filament.physio.pages.partials.exercise-form-modal')
         </div>
     </div>
-    <script src="{{ asset('js/filament/filament/exercises.js') }}"></script>
 </x-filament::page>

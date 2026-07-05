@@ -4,12 +4,6 @@
         'Trial', 'None' => 'neutral',
         default => 'danger',
     };
-
-    $accountVariant = match ($accountStatus) {
-        'Active' => 'success',
-        default => 'danger',
-    };
-
 @endphp
 
 <style>
@@ -46,6 +40,7 @@
     @include('filament.shared.notify-toast')
 
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
@@ -54,8 +49,46 @@
         class="therapist-details"
         x-data="{
             livewireId: @js($this->getId()),
+            therapistId: @js($this->therapistId),
+            accountActive: @js($isActive),
+            accountStatusLabel: @js($accountStatus),
+            accountToggleSubmitting: false,
             livewire() {
                 return Livewire.find(this.livewireId);
+            },
+            syncAccountStatusFromWire() {
+                const wire = this.livewire();
+                if (!wire) {
+                    return;
+                }
+
+                this.accountActive = Boolean(wire.isActive);
+                this.accountStatusLabel = wire.accountStatus ?? (this.accountActive ? 'Active' : 'Suspended');
+            },
+            toggleAccountActive() {
+                if (this.accountToggleSubmitting) {
+                    return;
+                }
+
+                const wire = this.livewire();
+                if (!wire || !this.therapistId) {
+                    return;
+                }
+
+                const nextActive = !this.accountActive;
+                this.accountActive = nextActive;
+                this.accountStatusLabel = nextActive ? 'Active' : 'Suspended';
+                this.accountToggleSubmitting = true;
+
+                wire.setTherapistActive(this.therapistId, nextActive)
+                    .then(() => this.syncAccountStatusFromWire())
+                    .catch(() => {
+                        this.accountActive = !nextActive;
+                        this.accountStatusLabel = this.accountActive ? 'Active' : 'Suspended';
+                    })
+                    .finally(() => {
+                        this.accountToggleSubmitting = false;
+                    });
             },
             adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
             storageStats: @entangle('storageStats').live,
@@ -156,9 +189,10 @@
                 wire.submitManualDays({
                     days: formEl.querySelector('#td-md-days')?.value ?? '',
                     notes: formEl.querySelector('#td-md-notes')?.value ?? '',
-                }).finally(() => {
-                    this.manualDaysSubmitting = false;
-                });
+                }).then(() => this.syncSubscriptionSummaryFromWire())
+                    .finally(() => {
+                        this.manualDaysSubmitting = false;
+                    });
             },
             openAdjustStorageQuotaModal() {
                 const wire = this.livewire();
@@ -170,10 +204,71 @@
             storageFileCount() {
                 return new Intl.NumberFormat().format(Number(this.storageStats?.file_count ?? 0));
             },
+            subscriptionSummary: {
+                plan: @js($subscriptionPlan),
+                status: @js($subscriptionStatus),
+                renewalDate: @js($renewalDate),
+                endsAt: @js($subscriptionEndsAt),
+                endsAtHuman: @js($subscriptionEndsAtHuman),
+                daysRemaining: @js($subscriptionDaysRemaining),
+                endsState: @js($subscriptionEndsState),
+            },
+            syncSubscriptionSummaryFromWire() {
+                const wire = this.livewire();
+                if (!wire) {
+                    return;
+                }
+
+                this.subscriptionSummary = {
+                    plan: wire.subscriptionPlan ?? '',
+                    status: wire.subscriptionStatus ?? '',
+                    renewalDate: wire.renewalDate ?? '',
+                    endsAt: wire.subscriptionEndsAt ?? '',
+                    endsAtHuman: wire.subscriptionEndsAtHuman ?? '',
+                    daysRemaining: wire.subscriptionDaysRemaining ?? null,
+                    endsState: wire.subscriptionEndsState ?? 'none',
+                };
+            },
+            subscriptionStatusVariant() {
+                const status = this.subscriptionSummary.status;
+                if (status === 'Active') {
+                    return 'success';
+                }
+                if (status === 'Trial' || status === 'None') {
+                    return 'neutral';
+                }
+
+                return 'danger';
+            },
+            subscriptionEndsSubtext() {
+                if (this.subscriptionSummary.endsState === 'expired') {
+                    return `Expired ${this.subscriptionSummary.endsAtHuman}`;
+                }
+
+                return `Ends ${this.subscriptionSummary.endsAtHuman}`;
+            },
+            subscriptionEndsBadgeLabel() {
+                const daysRemaining = this.subscriptionSummary.daysRemaining;
+                if (this.subscriptionSummary.endsState === 'expired') {
+                    return 'Expired';
+                }
+                if (daysRemaining === 0) {
+                    return 'Ends today';
+                }
+                if (daysRemaining === 1) {
+                    return '1 day left';
+                }
+                if (daysRemaining !== null && daysRemaining !== undefined) {
+                    return `${daysRemaining} days left`;
+                }
+
+                return '';
+            },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal()"
-        x-on:close-manual-days-subscription-modal.window="closeManualDaysModal()"
+        x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal(); syncSubscriptionSummaryFromWire()"
+        x-on:close-manual-days-subscription-modal.window="closeManualDaysModal(); syncSubscriptionSummaryFromWire()"
+        x-on:therapist-subscriptions-changed.window="syncSubscriptionSummaryFromWire()"
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
         x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
     >
@@ -191,12 +286,11 @@
 
                 <x-slot:meta>
                     <span
-                        wire:key="account-status-badge-{{ $isActive ? 'on' : 'off' }}"
-                        class="admin-dashboard__badge admin-dashboard__badge--{{ $accountVariant }}"
+                        class="admin-dashboard__badge"
+                        x-bind:class="accountActive ? 'admin-dashboard__badge--success' : 'admin-dashboard__badge--danger'"
+                        x-text="accountStatusLabel"
                         title="Account status"
-                    >
-                        {{ $accountStatus }}
-                    </span>
+                    ></span>
                     @if ($subscriptionPlan !== '' && $subscriptionStatus !== '')
                         <span
                             class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionVariant }}"
@@ -211,44 +305,39 @@
                     <div class="therapist-details__quick-actions" aria-label="Quick actions">
                         <button
                             type="button"
-                            class="therapist-details__btn therapist-details__btn--primary"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                             x-on:click="editModalOpen = true"
                         >
-                            <span class="therapist-details__btn-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 20h9"/>
-                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
-                                </svg>
-                            </span>
-                            Edit therapist
+                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Edit therapist</span>
                         </button>
 
                         @if ($canResendActivationLink)
                             <button
                                 type="button"
-                                class="therapist-details__btn therapist-details__btn--secondary"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                                 x-on:click="livewire().resendActivationLink()"
                                 wire:loading.attr="disabled"
                                 wire:target="resendActivationLink"
                             >
-                                <span class="therapist-details__btn-inner">
-                                    <span class="therapist-details__btn-icon" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                                        </svg>
-                                    </span>
+                                <x-physio.icon name="send" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="resendActivationLink" aria-hidden="true" />
+                                <span class="pcd-btn__label">
                                     <x-loading.busy-button wire-target="resendActivationLink" idle-label="Resend activation link" busy-label="Sending…" />
                                 </span>
                             </button>
                         @endif
 
                         <div class="therapist-details__account-toggle">
-                            <span class="therapist-details__account-toggle-label">Account active</span>
-                            @include('filament.admin.TherapistPage.partials.therapist-active-toggle-control', [
-                                'therapistId' => $therapistId,
-                                'isActive' => $isActive,
-                            ])
+                            <span class="therapist-details__account-toggle-label">Active</span>
+                            <x-therapist-active-toggle
+                                reactive-state
+                                :is-active="$isActive"
+                                x-on:click="toggleAccountActive()"
+                                x-bind:class="{ 'is-on': accountActive }"
+                                x-bind:aria-checked="accountActive ? 'true' : 'false'"
+                                x-bind:aria-label="accountActive ? 'Deactivate account' : 'Activate account'"
+                                wire-target="setTherapistActive"
+                            />
                         </div>
                     </div>
                 </x-slot:actions>
@@ -262,7 +351,7 @@
 
                 <article class="therapist-details__overview-card">
                     <p class="therapist-details__overview-label">Current plan</p>
-                    <p class="therapist-details__overview-value">{{ $subscriptionPlan !== '' ? $subscriptionPlan : '—' }}</p>
+                    <p class="therapist-details__overview-value" x-text="subscriptionSummary.plan || '—'"></p>
                 </article>
             </section>
 
@@ -301,28 +390,34 @@
                     <div class="therapist-details__sub-grid">
                         <div class="therapist-details__kv">
                             <p class="therapist-details__kv-label">Current plan</p>
-                            <p class="therapist-details__kv-value">{{ $subscriptionPlan !== '' ? $subscriptionPlan : '—' }}</p>
+                            <p class="therapist-details__kv-value" x-text="subscriptionSummary.plan || '—'"></p>
                         </div>
 
                         <div class="therapist-details__kv">
                             <p class="therapist-details__kv-label">Renewal date</p>
-                            <p class="therapist-details__kv-value">{{ $renewalDate !== '' ? $renewalDate : '—' }}</p>
+                            <p class="therapist-details__kv-value" x-text="subscriptionSummary.renewalDate || '—'"></p>
                         </div>
 
                         <div class="therapist-details__kv">
                             <p class="therapist-details__kv-label">Status</p>
                             <p class="therapist-details__kv-value">
-                                @if ($subscriptionStatus !== '')
-                                    <span class="admin-dashboard__badge admin-dashboard__badge--{{ $subscriptionVariant }}">{{ $subscriptionStatus }}</span>
-                                @else
-                                    —
-                                @endif
+                                <template x-if="subscriptionSummary.status !== ''">
+                                    <span
+                                        class="admin-dashboard__badge"
+                                        x-bind:class="`admin-dashboard__badge--${subscriptionStatusVariant()}`"
+                                        x-text="subscriptionSummary.status"
+                                    ></span>
+                                </template>
+                                <template x-if="subscriptionSummary.status === ''">
+                                    <span>—</span>
+                                </template>
                             </p>
                         </div>
                     </div>
 
                     <article
-                        class="therapist-details__sub-end therapist-details__sub-end--in-card therapist-details__sub-end--{{ $subscriptionEndsState }}"
+                        class="therapist-details__sub-end therapist-details__sub-end--in-card"
+                        x-bind:class="`therapist-details__sub-end--${subscriptionSummary.endsState}`"
                         aria-label="Subscription end date"
                     >
                         <span class="therapist-details__sub-end-icon" aria-hidden="true">
@@ -334,33 +429,25 @@
                         </span>
                         <div class="therapist-details__sub-end-body">
                             <p class="therapist-details__sub-end-label">Subscription ends</p>
-                            @if ($subscriptionEndsState === 'none')
-                                <p class="therapist-details__sub-end-value">No active subscription</p>
-                                <p class="therapist-details__sub-end-sub">Assign a plan or add days to start the subscription window.</p>
-                            @else
-                                <p class="therapist-details__sub-end-value">{{ $subscriptionEndsAt }}</p>
-                                <p class="therapist-details__sub-end-sub">
-                                    @if ($subscriptionEndsState === 'expired')
-                                        Expired {{ $subscriptionEndsAtHuman }}
-                                    @else
-                                        Ends {{ $subscriptionEndsAtHuman }}
-                                    @endif
-                                </p>
-                            @endif
+                            <template x-if="subscriptionSummary.endsState === 'none'">
+                                <div>
+                                    <p class="therapist-details__sub-end-value">No active subscription</p>
+                                    <p class="therapist-details__sub-end-sub">Assign a plan or add days to start the subscription window.</p>
+                                </div>
+                            </template>
+                            <template x-if="subscriptionSummary.endsState !== 'none'">
+                                <div>
+                                    <p class="therapist-details__sub-end-value" x-text="subscriptionSummary.endsAt"></p>
+                                    <p class="therapist-details__sub-end-sub" x-text="subscriptionEndsSubtext()"></p>
+                                </div>
+                            </template>
                         </div>
-                        @if ($subscriptionEndsState !== 'none')
-                            <span class="therapist-details__sub-end-badge">
-                                @if ($subscriptionEndsState === 'expired')
-                                    Expired
-                                @elseif ($subscriptionDaysRemaining === 0)
-                                    Ends today
-                                @elseif ($subscriptionDaysRemaining === 1)
-                                    1 day left
-                                @else
-                                    {{ $subscriptionDaysRemaining }} days left
-                                @endif
-                            </span>
-                        @endif
+                        <span
+                            class="therapist-details__sub-end-badge"
+                            x-show="subscriptionSummary.endsState !== 'none'"
+                            x-cloak
+                            x-text="subscriptionEndsBadgeLabel()"
+                        ></span>
                     </article>
                 </article>
             </section>
@@ -375,11 +462,10 @@
                     <h3 class="therapist-details__section-title" style="margin:0;">Storage</h3>
                     <button
                         type="button"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                         x-on:click="openAdjustStorageQuotaModal()"
-                        style="font-size:13px; font-weight:500; color:#1a7abf; background:#ffffff;
-                               border:1px solid #bfdbfe; border-radius:8px; padding:5px 14px;
-                               cursor:pointer;">
-                        Adjust quota
+                    >
+                        <span class="pcd-btn__label">Adjust quota</span>
                     </button>
                 </div>
 

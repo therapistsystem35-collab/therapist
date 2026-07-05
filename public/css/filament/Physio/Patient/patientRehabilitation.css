@@ -4,5 +4,12 @@
 .rh-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
 .rh-table td { font-size: 13px; padding: 12px; border-bottom: 1px solid #f3f4f6; }
 .rh-table tr:hover td { background: #f9fafb; }
-.rh-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+.rh-btn-primary { font-size: 13px; font-weight: 500; background: var(--physio-primary, #207fbf); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; transition: background-color 0.15s ease; }
+.rh-btn-primary:hover { background: #1a6fa8; }
+.rh-btn-primary--sm { font-size: 11px; padding: 4px 10px; }
+.rh-link-edit { font-size: 11px; color: var(--physio-primary, #207fbf); background: none; border: none; cursor: pointer; }
+.rh-link-edit:hover { color: #1a6fa8; }
+.rh-add-row { background: var(--physio-primary-soft, rgba(32, 127, 191, 0.1)); }
+.rh-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; box-sizing: border-box; }
+.rh-inp:focus { border-color: var(--physio-primary, #207fbf); box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.1); }
 @media (max-width: 768px) { .rh-page { padding: 0.125rem 0 0.5rem; } }

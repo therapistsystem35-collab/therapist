@@ -3,6 +3,7 @@
     'wireTarget' => 'setTherapistActive',
     'activateLabel' => 'Activate account',
     'deactivateLabel' => 'Deactivate account',
+    'reactiveState' => false,
 ])
 
 <button
@@ -12,8 +13,10 @@
         'therapists-page__toggle',
         'is-on' => (bool) $isActive,
     ]) }}
-    aria-checked="{{ $isActive ? 'true' : 'false' }}"
-    aria-label="{{ $isActive ? $deactivateLabel : $activateLabel }}"
+    @unless($reactiveState)
+        aria-checked="{{ $isActive ? 'true' : 'false' }}"
+        aria-label="{{ $isActive ? $deactivateLabel : $activateLabel }}"
+    @endunless
     wire:loading.attr="disabled"
     wire:loading.class="therapists-page__toggle--loading"
     wire:target="{{ $wireTarget }}"

@@ -1,186 +1,168 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@@3.26.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientSurgicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSurgicalHistory.css')) }}">
+
 <div class="sh-page p-4! md:px-8! md:py-4!"
      x-data="{
-         patientInfoToast: false,
-         patientInfoToastMsg: '',
          saveSubmitting: false,
          updateSubmitting: false,
          deleteSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
-     }"
-     @notify.window="patientInfoToastMsg = $event.detail.message || ''; patientInfoToast = true; clearTimeout(window.__piToastT); window.__piToastT = setTimeout(() => { patientInfoToast = false }, 3000)">
-  <div
-    x-show="patientInfoToast"
-    x-cloak
-    style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; background-color: #16a34a; color: #ffffff; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);"
-    x-text="patientInfoToastMsg"
-  ></div>
+     }">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-  <p class="text-xl! md:text-2xl!" style="font-size:22px; font-weight:500; color:#111827; margin-bottom:20px;">
-    Surgical History
-  </p>
+  <p class="sh-title">Surgical History</p>
 
   <div class="sh-card">
-    <div class="flex! flex-col md:flex-row md:items-center! md:justify-between! gap-3 p-4! md:p-6!" style="display:flex; justify-content:space-between; align-items:center;
-                padding:16px 24px; border-bottom:1px solid #f3f4f6;">
-      <p style="font-size:13px; color:#6b7280;">
-        {{ $records->count() }} {{ \Illuminate\Support\Str::plural('record', $records->count()) }}
-      </p>
-      @if(!$showAddForm)
-      <button type="button" wire:click="showAdd" class="sh-btn-primary w-full! md:w-auto! min-h-[44px] md:min-h-0">
-        + Add Record
-      </button>
+    <div class="sh-card-head">
+      <p class="sh-section-label">Surgical Records</p>
+      @if (! $showAddForm && ! $editingId)
+        <button type="button" wire:click="showAdd" class="sh-btn-primary w-full! md:w-auto! min-h-[44px] md:min-h-0">
+          + Add Record
+        </button>
       @endif
     </div>
 
-    <div class="overflow-x-auto">
-    <table class="sh-table">
-      <thead>
-        <tr>
-          <th style="padding-left:24px;width:40px;">#</th>
-          <th>Surgery name</th>
-          <th>Date</th>
-          <th>Hospital</th>
-          <th>Surgeon</th>
-          <th>Outcome</th>
-          <th>Notes</th>
-          <th style="width:120px;"></th>
-        </tr>
-      </thead>
-      <tbody>
-        @forelse($records as $index => $record)
-          @if($editingId === $record->id)
-          <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-            <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
-            <td style="padding:8px 12px;">
-              <input type="text" wire:model="editForm_surgery_name" placeholder="Surgery name *"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-              @error('editForm_surgery_name')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
-            </td>
-            <td style="padding:8px 12px;">
-              <input type="date" wire:model="editForm_surgery_date"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-              @error('editForm_surgery_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
-            </td>
-            <td style="padding:8px 12px;">
-              <input type="text" wire:model="editForm_hospital" placeholder="Hospital"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-            </td>
-            <td style="padding:8px 12px;">
-              <input type="text" wire:model="editForm_surgeon" placeholder="Surgeon"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-            </td>
-            <td style="padding:8px 12px; color:#9ca3af;">—</td>
-            <td style="padding:8px 12px;">
-              <input type="text" wire:model="editForm_notes" placeholder="Notes"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-            </td>
-            <td style="padding:8px 12px;">
-              <div style="display:flex; gap:6px;">
-                <button type="button"
-                        x-bind:disabled="updateSubmitting"
-                        x-on:click="runWire('updateSubmitting', () => $wire.update())"
-                        style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
-                    <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
-                </button>
-                <button type="button" wire:click="cancelEdit" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
-              </div>
-            </td>
-          </tr>
-          @elseif($deletingId === $record->id)
-          <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
-            <td colspan="7" style="padding:12px 24px;">
-              <p style="font-size:13px; color:#dc2626;">Are you sure you want to delete this record? This cannot be undone.</p>
-            </td>
-            <td style="padding:12px;">
-              <div style="display:flex; gap:6px;">
-                <button type="button"
-                        x-bind:disabled="deleteSubmitting"
-                        x-on:click="runWire('deleteSubmitting', () => $wire.delete())"
-                        style="font-size:11px; color:#ffffff; background:#dc2626; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
-                    <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                </button>
-                <button type="button" wire:click="cancelDelete" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
-              </div>
-            </td>
-          </tr>
-          @else
-          <tr style="border-bottom:1px solid #f9fafb;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='transparent'">
-            <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">{{ $index + 1 }}</td>
-            <td style="padding:12px; font-size:13px; font-weight:500; color:#111827;">{{ $record->surgery_name }}</td>
-            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->surgery_date?->format('M d, Y') ?? '—' }}</td>
-            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->hospital ?? '—' }}</td>
-            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->surgeon ?? '—' }}</td>
-            <td style="padding:12px; font-size:13px; color:#9ca3af;">—</td>
-            <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}</td>
-            <td style="padding:12px;">
-              <div style="display:flex; gap:8px;">
-                <button type="button" wire:click="edit({{ $record->id }})" style="font-size:11px; color:#185FA5; background:none; border:none; cursor:pointer;">Edit</button>
-                <button type="button" wire:click="confirmDelete({{ $record->id }})" style="font-size:11px; color:#dc2626; background:none; border:none; cursor:pointer;">Delete</button>
-              </div>
-            </td>
-          </tr>
-          @endif
-        @empty
-          @if(!$showAddForm)
+    <div class="sh-table-wrap">
+      <table class="sh-table">
+        <thead>
           <tr>
-            <td colspan="8" style="padding:48px 24px; text-align:center;">
-              <i class="ti ti-cut" style="font-size:40px;color:#d1d5db;display:block;margin-bottom:12px;" aria-hidden="true"></i>
-              <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No surgical history records yet.</p>
-              <p style="font-size:12px; color:#9ca3af;">Click + Add Record to add the first entry.</p>
-            </td>
+            <th class="sh-table__num">#</th>
+            <th>Surgery name</th>
+            <th>Date</th>
+            <th>Hospital</th>
+            <th>Surgeon</th>
+            <th>Notes</th>
+            <th class="sh-table__actions"></th>
           </tr>
-          @endif
-        @endforelse
+        </thead>
+        <tbody>
+          @forelse ($records as $index => $record)
+            @if ($editingId === $record->id)
+              <tr class="sh-row--edit">
+                <td class="sh-table__num sh-table__num--compact">{{ $index + 1 }}</td>
+                <td style="padding:8px 12px;">
+                  <input type="text" class="sh-inp" wire:model="editForm_surgery_name" placeholder="Surgery name *">
+                  @error('editForm_surgery_name')<p class="sh-field-error">{{ $message }}</p>@enderror
+                </td>
+                <td style="padding:8px 12px;">
+                  <input type="date" class="sh-inp" wire:model="editForm_surgery_date">
+                  @error('editForm_surgery_date')<p class="sh-field-error">{{ $message }}</p>@enderror
+                </td>
+                <td style="padding:8px 12px;">
+                  <input type="text" class="sh-inp" wire:model="editForm_hospital" placeholder="Hospital">
+                </td>
+                <td style="padding:8px 12px;">
+                  <input type="text" class="sh-inp" wire:model="editForm_surgeon" placeholder="Surgeon">
+                </td>
+                <td style="padding:8px 12px;">
+                  <input type="text" class="sh-inp" wire:model="editForm_notes" placeholder="Notes">
+                </td>
+                <td style="padding:8px 12px;">
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                            x-bind:disabled="updateSubmitting"
+                            x-on:click="runWire('updateSubmitting', () => $wire.update())">
+                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEdit">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @elseif ($deletingId === $record->id)
+              <tr class="sh-row--delete">
+                <td colspan="6" class="sh-delete-msg">Delete this record? This cannot be undone.</td>
+                <td style="padding:12px;">
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
+                            x-bind:disabled="deleteSubmitting"
+                            x-on:click="runWire('deleteSubmitting', () => $wire.delete())">
+                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDelete">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @else
+              <tr>
+                <td class="sh-table__num">{{ $index + 1 }}</td>
+                <td style="font-weight:500;color:#111827;">{{ $record->surgery_name }}</td>
+                <td>{{ $record->surgery_date?->format('M d, Y') ?? '—' }}</td>
+                <td>{{ $record->hospital ?? '—' }}</td>
+                <td>{{ $record->surgeon ?? '—' }}</td>
+                <td>{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}</td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
+                            wire:click="edit({{ $record->id }})">
+                      <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                      <span class="pcd-btn__label">Edit</span>
+                    </button>
+                    <button type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red"
+                            wire:click="confirmDelete({{ $record->id }})">
+                      <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                      <span class="pcd-btn__label">Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            @endif
+          @empty
+            @if (! $showAddForm)
+              <tr>
+                <td colspan="7" class="sh-empty">
+                  <i class="ti ti-cut sh-empty__icon" aria-hidden="true"></i>
+                  <p class="sh-empty__title">No surgical history records yet.</p>
+                  <p class="sh-empty__desc">Click + Add Record to add the first entry.</p>
+                </td>
+              </tr>
+            @endif
+          @endforelse
 
-        @if($showAddForm)
-        <tr style="background:#f0f9ff; border-bottom:1px solid #f3f4f6;">
-          <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">{{ $records->count() + 1 }}</td>
-          <td style="padding:8px 12px;">
-            <input type="text" wire:model="form_surgery_name" placeholder="Surgery name *"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-            @error('form_surgery_name')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="date" wire:model="form_surgery_date"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-            @error('form_surgery_date')<p style="font-size:10px; color:#dc2626;">{{ $message }}</p>@enderror
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="text" wire:model="form_hospital" placeholder="Hospital"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px;">
-            <input type="text" wire:model="form_surgeon" placeholder="Surgeon"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px; color:#9ca3af;">—</td>
-          <td style="padding:8px 12px;">
-            <input type="text" wire:model="form_notes" placeholder="Notes"
-              style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; outline:none;">
-          </td>
-          <td style="padding:8px 12px;">
-            <div style="display:flex; gap:6px;">
-              <button type="button"
-                      x-bind:disabled="saveSubmitting"
-                      x-on:click="runWire('saveSubmitting', () => $wire.save())"
-                      style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
-                  <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
-              </button>
-              <button type="button" wire:click="cancelAdd" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
-            </div>
-          </td>
-        </tr>
-        @endif
-      </tbody>
-    </table>
+          @if ($showAddForm)
+            <tr class="sh-add-row">
+              <td class="sh-table__num sh-table__num--compact">{{ $records->count() + 1 }}</td>
+              <td style="padding:8px 12px;">
+                <input type="text" class="sh-inp" wire:model="form_surgery_name" placeholder="Surgery name *">
+                @error('form_surgery_name')<p class="sh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td style="padding:8px 12px;">
+                <input type="date" class="sh-inp" wire:model="form_surgery_date">
+                @error('form_surgery_date')<p class="sh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td style="padding:8px 12px;">
+                <input type="text" class="sh-inp" wire:model="form_hospital" placeholder="Hospital">
+              </td>
+              <td style="padding:8px 12px;">
+                <input type="text" class="sh-inp" wire:model="form_surgeon" placeholder="Surgeon">
+              </td>
+              <td style="padding:8px 12px;">
+                <input type="text" class="sh-inp" wire:model="form_notes" placeholder="Notes">
+              </td>
+              <td style="padding:8px 12px;">
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                          x-bind:disabled="saveSubmitting"
+                          x-on:click="runWire('saveSubmitting', () => $wire.save())">
+                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                  </button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelAdd">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @endif
+        </tbody>
+      </table>
     </div>
   </div>
 </div>

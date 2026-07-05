@@ -61,6 +61,17 @@ main.fi-main:has(.therapists-page) {
     align-self: flex-end;
 }
 
+.therapists-page__filterbar-right .pcd-btn {
+    min-height: 36px;
+    height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.therapists-page .pcd-icon-btn {
+    text-decoration: none;
+}
+
 @media (min-width: 1024px) {
     .therapists-page__toolbar {
         flex-wrap: nowrap;
@@ -79,12 +90,12 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__label {
     display: block;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #6b7280;
-    margin: 0 0 0.35rem;
+    margin: 0 0 0.3rem;
 }
 
 .dark .therapists-page__label {
@@ -96,9 +107,9 @@ main.fi-main:has(.therapists-page) {
     width: 100%;
     border: 1px solid #e5e7eb;
     background: #ffffff;
-    border-radius: 0.9rem;
-    padding: 0.65rem 0.85rem;
-    font-size: 0.92rem;
+    border-radius: 8px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8125rem;
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -106,9 +117,9 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__filterbar .therapists-page__input,
 .therapists-page__filterbar .therapists-page__select {
-    height: 44px;
-    padding-top: 0.55rem;
-    padding-bottom: 0.55rem;
+    height: 36px;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
 }
 
 .therapists-page__input:focus,
@@ -228,11 +239,11 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__table thead th {
     text-align: left;
-    padding: 0.85rem 1rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
+    padding: 0.7rem 1rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    font-weight: 950;
+    font-weight: 500;
     color: #6b7280;
     background: #fafbfc;
     border-bottom: 1px solid #e5e7eb;
@@ -246,10 +257,10 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__table tbody td {
-    padding: 0.85rem 1rem;
+    padding: 0.75rem 1rem;
     vertical-align: middle;
     border-bottom: 1px solid #f1f5f9;
-    font-size: 0.92rem;
+    font-size: 0.8125rem;
     color: #111827;
 }
 
@@ -328,7 +339,8 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__name-title {
     margin: 0;
-    font-weight: 400;
+    font-size: 0.8125rem;
+    font-weight: 500;
     letter-spacing: -0.01em;
     line-height: 1.2;
 }

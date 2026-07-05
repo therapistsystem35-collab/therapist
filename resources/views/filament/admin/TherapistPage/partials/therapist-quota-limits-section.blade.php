@@ -14,10 +14,11 @@
         <div class="therapist-details__subscription-actions-buttons">
             <button
                 type="button"
-                class="therapist-details__btn therapist-details__btn--primary"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                 x-on:click="quotaLimitModalOpen = true"
             >
-                Add patients
+                <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Add patients</span>
             </button>
         </div>
     </div>

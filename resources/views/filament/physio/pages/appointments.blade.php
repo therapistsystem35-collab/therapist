@@ -2,13 +2,6 @@
 
 @vite(['resources/js/filament/appointments-calendar.js'])
 
-{{-- Tabler icon webfont powers every `<i class="ti ti-…">` icon on this
-     page (chevrons, stat-card icons, search/plus/X, calendar, etc.).
-     Same CDN reference and pinned version used on the patients page. --}}
-<link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
->
 <link
     rel="stylesheet"
     href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}"
@@ -129,7 +122,7 @@
         {{-- Stat card 1: Today --}}
         <div class="stat-card">
             <div class="stat-icon blue">
-                <i class="ti ti-calendar-event" aria-hidden="true"></i>
+                <x-physio.icon name="calendar-event" class="appt-icon appt-icon--lg" aria-hidden="true" />
             </div>
             <div>
                 <div class="stat-label">Today's appointments</div>
@@ -140,7 +133,7 @@
         {{-- Stat card 2: Remaining this week --}}
         <div class="stat-card">
             <div class="stat-icon green">
-                <i class="ti ti-calendar-week" aria-hidden="true"></i>
+                <x-physio.icon name="calendar-week" class="appt-icon appt-icon--lg" aria-hidden="true" />
             </div>
             <div>
                 <div class="stat-label">Scheduled remaining</div>
@@ -151,7 +144,7 @@
         {{-- Stat card 3: Missed this week --}}
         <div class="stat-card">
             <div class="stat-icon red">
-                <i class="ti ti-user-x" aria-hidden="true"></i>
+                <x-physio.icon name="user-x" class="appt-icon appt-icon--lg" aria-hidden="true" />
             </div>
             <div>
                 <div class="stat-label">Missed this week</div>
@@ -165,7 +158,7 @@
         <div class="cal-toolbar-left appt-toolbar-top">
             {{-- Add appointment --}}
             <button type="button" class="btn-add" x-on:click="appointmentModalOpen = true; $wire.openSlideover()">
-                <i class="ti ti-plus" style="font-size:14px;line-height:1;" aria-hidden="true"></i>Add Appointment
+                <x-physio.icon name="plus" class="appt-icon appt-icon--sm" aria-hidden="true" />Add Appointment
             </button>
 
             {{-- Patient search (toolbar filter — separate from slide-over search) --}}
@@ -174,7 +167,7 @@
                 x-data="{ open: false }"
                 style="position:relative;"
             >
-                <i class="ti ti-search" aria-hidden="true"></i>
+                <x-physio.icon name="search" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
                 <input
                     type="text"
                     class="search-input"
@@ -192,13 +185,11 @@
                 @if($toolbarSelectedPatientId > 0)
                     <button
                         wire:click="clearToolbarPatient"
-                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
-                               background:none;border:none;cursor:pointer;
-                               font-size:14px;color:#9ca3af;padding:2px;"
+                        class="appt-search-clear"
                         title="Clear patient filter"
                         aria-label="Clear patient filter"
                     >
-                        <i class="ti ti-x" aria-hidden="true"></i>
+                        <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
                     </button>
                 @endif
 
@@ -263,11 +254,11 @@
             <div class="cal-header-left">
                 {{-- Prev --}}
                 <button class="nav-btn" wire:click="navigatePrev" aria-label="Previous">
-                    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+                    <x-physio.icon name="chevron-left" class="appt-icon appt-icon--md" aria-hidden="true" />
                 </button>
                 {{-- Next --}}
                 <button class="nav-btn" wire:click="navigateNext" aria-label="Next">
-                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                    <x-physio.icon name="chevron-right" class="appt-icon appt-icon--md" aria-hidden="true" />
                 </button>
                 {{-- Today --}}
                 <button class="today-btn" wire:click="goToday">Today</button>
@@ -318,35 +309,29 @@
                      server round-trip. --}}
                 <button
                     type="button"
+                    class="appt-export-btn"
                     x-bind:disabled="exportDayPdfSubmitting"
                     x-on:click="runWire('exportDayPdfSubmitting', () => $wire.exportDayPdf())"
                     x-show="calView === 'day'"
                     x-cloak
-                    style="padding:5px 12px;font-size:12px;
-                           border:1px solid #e5e7eb;border-radius:8px;
-                           background:#f9fafb;cursor:pointer;color:#374151;
-                           display:flex;align-items:center;gap:5px;"
                     title="Print today's schedule as PDF"
                     aria-label="Print today's schedule as PDF"
                 >
-                    <i class="ti ti-printer" aria-hidden="true" style="font-size:13px;"></i>
+                    <x-physio.icon name="printer" class="appt-icon appt-icon--xs" aria-hidden="true" />
                     <x-loading.busy-button alpine-busy="exportDayPdfSubmitting" idle-label="Print Day" busy-label="Generating…" />
                 </button>
 
                 <button
                     type="button"
+                    class="appt-export-btn"
                     x-bind:disabled="exportWeekScheduleSubmitting"
                     x-on:click="runWire('exportWeekScheduleSubmitting', () => $wire.exportWeekSchedule())"
                     x-show="calView === 'week'"
                     x-cloak
-                    style="padding:5px 12px;font-size:12px;
-                           border:1px solid #e5e7eb;border-radius:8px;
-                           background:#f9fafb;cursor:pointer;color:#374151;
-                           display:flex;align-items:center;gap:5px;"
                     title="Export this week's schedule as PDF"
                     aria-label="Export this week's schedule as PDF"
                 >
-                    <i class="ti ti-download" aria-hidden="true" style="font-size:13px;"></i>
+                    <x-physio.icon name="download" class="appt-icon appt-icon--xs" aria-hidden="true" />
                     <x-loading.busy-button alpine-busy="exportWeekScheduleSubmitting" idle-label="Export week" busy-label="Generating…" />
                 </button>
             </div>
@@ -642,16 +627,16 @@
                                 x-on:click="showDetail=false;$wire.closeDetail()"
                                 aria-label="Close"
                             >
-                                <i class="ti ti-x" aria-hidden="true"></i>
+                                <x-physio.icon name="x-mark" class="appt-icon appt-icon--md" aria-hidden="true" />
                             </button>
                         </div>
                         <div class="dc-body">
                             <div class="dc-row">
-                                <i class="ti ti-tag" aria-hidden="true"></i>
+                                <x-physio.icon name="tag" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
                                 <span class="d-type-badge {{ $typeClass }}">{{ $detail->type->label() }}</span>
                             </div>
                             <div class="dc-row">
-                                <i class="ti ti-circle-dot" aria-hidden="true"></i>
+                                <x-physio.icon name="status-dot" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
                                 <span class="d-status-pill {{ $statusValue }}">
                                     {{ $detail->status->label() }}
                                 </span>
@@ -666,7 +651,7 @@
                                  captured yet". --}}
                             @if(! blank($detail->patient?->user?->phone))
                                 <div class="dc-row">
-                                    <i class="ti ti-phone" aria-hidden="true"></i>
+                                    <x-physio.icon name="phone" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
                                     <a
                                         href="tel:{{ $detail->patient->user->phone }}"
                                         style="font-size:13px;color:#1a7abf;text-decoration:none;"
@@ -691,7 +676,7 @@
 
                             @if($lastSession)
                                 <div class="dc-row" style="align-items:flex-start;">
-                                    <i class="ti ti-clock" aria-hidden="true" style="margin-top:2px;"></i>
+                                    <x-physio.icon name="clock" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
                                     <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
                                         <div style="font-size:10px;font-weight:600;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;">
                                             Last Session
@@ -718,7 +703,7 @@
                             {{-- Notes row — only when present. --}}
                             @if($detail->notes)
                                 <div class="dc-row">
-                                    <i class="ti ti-note" aria-hidden="true"></i>
+                                    <x-physio.icon name="note" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
                                     <span style="font-size:12px;color:#6b7280;">{{ $detail->notes }}</span>
                                 </div>
                             @endif
@@ -787,7 +772,7 @@
                                         ], panel: 'physio') }}"
                                         class="appt-detail-secondary-btn"
                                     >
-                                        <i class="ti ti-user" aria-hidden="true" style="font-size:13px;"></i>
+                                        <x-physio.icon name="user" class="appt-icon appt-icon--sm" aria-hidden="true" />
                                         View Patient
                                     </a>
                                 @endif

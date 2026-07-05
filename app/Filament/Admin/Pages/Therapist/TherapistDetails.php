@@ -924,6 +924,15 @@ class TherapistDetails extends Page
             ->send();
     }
 
+    public function toggleTherapistActive(): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            return;
+        }
+
+        $this->setTherapistActive($this->therapistId, ! $this->isActive);
+    }
+
     public function resendActivationLink(): void
     {
         if ($this->therapistId === null || $this->therapistId <= 0 || ! $this->canResendActivationLink) {

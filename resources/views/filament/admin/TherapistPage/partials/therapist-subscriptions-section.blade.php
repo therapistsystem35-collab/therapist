@@ -14,10 +14,11 @@
         <div class="therapist-details__subscriptions-actions">
             <button
                 type="button"
-                class="therapist-details__btn therapist-details__btn--secondary"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                 x-on:click="planSubscriptionModalOpen = true"
             >
-                Assign plan
+                <x-physio.icon name="calendar-plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Assign plan</span>
             </button>
         </div>
     </div>

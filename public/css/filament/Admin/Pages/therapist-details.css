@@ -30,14 +30,35 @@
     gap: 0.65rem;
 }
 
+.therapist-details__quick-actions .pcd-btn--section-edit,
+.therapist-details__account-toggle {
+    height: 2.125rem;
+    min-height: 2.125rem;
+    max-height: 2.125rem;
+    box-sizing: border-box;
+}
+
+.therapist-details .pcd-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.therapist-details__quick-actions .pcd-btn,
+.therapist-details__subscription-actions-buttons .pcd-btn,
+.therapist-details__subscriptions-actions .pcd-btn {
+    text-decoration: none;
+}
+
 .therapist-details__account-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.5rem 0.85rem;
-    border-radius: 0.9rem;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0 10px;
+    border-radius: 8px;
     border: 1px solid #e5e7eb;
-    background: #f8fafc;
+    background: #ffffff;
 }
 
 .dark .therapist-details__account-toggle {
@@ -46,14 +67,79 @@
 }
 
 .therapist-details__account-toggle-label {
-    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
     font-weight: 500;
     color: #374151;
     white-space: nowrap;
+    line-height: 1;
 }
 
 .dark .therapist-details__account-toggle-label {
     color: #e2e8f0;
+}
+
+.therapist-details__account-toggle .therapists-page__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.therapist-details__account-toggle .therapists-page__toggle-track,
+.therapist-details__account-toggle .therapists-page__toggle-thumb,
+.therapist-details__account-toggle .therapists-page__toggle-label {
+    pointer-events: none;
+}
+
+.therapist-details__account-toggle .therapists-page__toggle-track-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.875rem;
+    height: 1.0625rem;
+}
+
+.therapist-details__account-toggle .therapists-page__toggle-track {
+    width: 1.875rem;
+    height: 1.0625rem;
+}
+
+.therapist-details__account-toggle .therapists-page__toggle-thumb {
+    top: 50%;
+    left: 0.0625rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    transform: translateY(-50%);
+}
+
+.therapist-details__account-toggle .therapists-page__toggle.is-on .therapists-page__toggle-thumb {
+    transform: translate(0.875rem, -50%);
+}
+
+.therapist-details__account-toggle .therapists-page__toggle-label,
+.therapist-details__account-toggle .therapists-page__toggle-label--busy {
+    display: none;
+}
+
+.therapist-details__account-toggle .therapists-page__toggle-loading {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.2);
+    pointer-events: none;
+}
+
+.dark .therapist-details__account-toggle .therapists-page__toggle-loading {
+    background: rgba(15, 23, 42, 0.35);
 }
 
 .therapist-details__btn {
@@ -937,6 +1023,13 @@
     50% {
         opacity: 1;
     }
+}
+
+/* Account toggle card — beat generic list toggle column layout */
+.therapist-details__account-toggle .therapists-page__toggle-track-wrap {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
 }
 
 .therapist-details__subscription-actions {

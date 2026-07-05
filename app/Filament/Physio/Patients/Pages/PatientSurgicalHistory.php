@@ -4,21 +4,23 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\SurgicalHistory\CreateSurgicalHistoryAction;
 use App\Domains\Patients\Actions\SurgicalHistory\DeleteSurgicalHistoryAction;
 use App\Domains\Patients\Actions\SurgicalHistory\UpdateSurgicalHistoryAction;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
+use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
-use App\Core\Support\EncryptedId;
-use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 class PatientSurgicalHistory extends Page
 {
@@ -118,6 +120,7 @@ class PatientSurgicalHistory extends Page
         $this->authorize('update', $this->patient);
         $this->showAddForm = true;
         $this->editingId = null;
+        $this->deletingId = null;
         $this->resetAddForm();
     }
 
@@ -140,7 +143,7 @@ class PatientSurgicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
+        $this->validateSurgicalHistory([
             'form_surgery_name' => ['required', 'string', 'max:255'],
             'form_surgery_date' => ['nullable', 'date'],
             'form_hospital' => ['nullable', 'string', 'max:255'],
@@ -157,25 +160,34 @@ class PatientSurgicalHistory extends Page
             notes: $this->form_notes,
         );
 
-        app(CreateSurgicalHistoryAction::class)->execute($data);
+        try {
+            app(CreateSurgicalHistoryAction::class)->execute($data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
 
         $this->showAddForm = false;
         $this->resetAddForm();
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Surgical history record added.');
+        $this->notifySuccess('Surgical history record added.');
     }
 
     public function edit(int $id): void
     {
         $this->authorize('update', $this->patient);
 
-        $record = app(ISurgicalHistoryService::class)->findById($id);
-        if (! $record instanceof SurgicalHistory || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord($id);
+        if (! $record instanceof SurgicalHistory) {
+            $this->notifyError('Record not found.');
+
             return;
         }
 
         $this->editingId = $id;
         $this->showAddForm = false;
+        $this->deletingId = null;
         $this->editForm_surgery_name = $record->surgery_name;
         $this->editForm_surgery_date = $record->surgery_date?->format('Y-m-d');
         $this->editForm_hospital = $record->hospital;
@@ -192,7 +204,7 @@ class PatientSurgicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validate([
+        $this->validateSurgicalHistory([
             'editForm_surgery_name' => ['required', 'string', 'max:255'],
             'editForm_surgery_date' => ['nullable', 'date'],
             'editForm_hospital' => ['nullable', 'string', 'max:255'],
@@ -200,9 +212,10 @@ class PatientSurgicalHistory extends Page
             'editForm_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $record = app(ISurgicalHistoryService::class)
-            ->findById((int) $this->editingId);
-        if (! $record instanceof SurgicalHistory || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord((int) $this->editingId);
+        if (! $record instanceof SurgicalHistory) {
+            $this->notifyError('Record not found.');
+
             return;
         }
 
@@ -214,17 +227,25 @@ class PatientSurgicalHistory extends Page
             notes: $this->editForm_notes,
         );
 
-        app(UpdateSurgicalHistoryAction::class)->execute($record, $data);
+        try {
+            app(UpdateSurgicalHistoryAction::class)->execute($record, $data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
 
         $this->editingId = null;
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Surgical history updated.');
+        $this->notifySuccess('Surgical history updated.');
     }
 
     public function confirmDelete(int $id): void
     {
         $this->authorize('update', $this->patient);
         $this->deletingId = $id;
+        $this->editingId = null;
+        $this->showAddForm = false;
     }
 
     public function cancelDelete(): void
@@ -236,9 +257,10 @@ class PatientSurgicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $record = app(ISurgicalHistoryService::class)
-            ->findById((int) $this->deletingId);
-        if (! $record instanceof SurgicalHistory || $record->user_id !== $this->patient->user_id) {
+        $record = $this->findOwnedRecord((int) $this->deletingId);
+        if (! $record instanceof SurgicalHistory) {
+            $this->notifyError('Record not found.');
+
             return;
         }
 
@@ -246,6 +268,60 @@ class PatientSurgicalHistory extends Page
 
         $this->deletingId = null;
         $this->loadRecords();
-        $this->dispatch('notify', message: 'Record deleted.');
+        $this->notifySuccess('Surgical history record deleted.');
+    }
+
+    /**
+     * @param  array<string, array<int, mixed>>  $rules
+     */
+    private function validateSurgicalHistory(array $rules): void
+    {
+        try {
+            $this->validate($rules);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+    }
+
+    private function notifySuccess(string $message): void
+    {
+        Notification::make()
+            ->title($message)
+            ->success()
+            ->send();
+    }
+
+    private function notifyError(string $message): void
+    {
+        Notification::make()
+            ->title($message)
+            ->danger()
+            ->send();
+    }
+
+    private function notifyValidationFailure(ValidationException $exception): void
+    {
+        $messages = collect($exception->errors())
+            ->flatten()
+            ->take(3)
+            ->implode("\n");
+
+        Notification::make()
+            ->title('Please fix the highlighted fields')
+            ->body($messages !== '' ? $messages : null)
+            ->danger()
+            ->send();
+    }
+
+    private function findOwnedRecord(int $id): ?SurgicalHistory
+    {
+        $record = app(ISurgicalHistoryService::class)->findById($id);
+        if (! $record instanceof SurgicalHistory || $record->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $record;
     }
 }

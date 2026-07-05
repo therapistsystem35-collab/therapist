@@ -44,6 +44,7 @@ class TemplatesList extends Page
      *     key: string,
      *     name: string,
      *     description: string,
+     *     icon: string,
      *     icon_tone: string,
      *     question_count: int,
      *     response_count: int,

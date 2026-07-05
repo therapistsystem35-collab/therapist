@@ -1,8 +1,28 @@
 .sh-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
+.sh-title { font-size: 22px; font-weight: 500; color: #111827; margin: 0 0 20px; }
 .sh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.sh-table { width: 100%; border-collapse: collapse; min-width: 800px; }
-.sh-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.sh-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid #f3f4f6; }
+.sh-section-label { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #111827; }
+.sh-btn-primary { font-size: 13px; font-weight: 500; background: var(--physio-primary, #207fbf); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; transition: background-color 0.15s ease; }
+.sh-btn-primary:hover { background: #1a6fa8; }
+.sh-table-wrap { overflow-x: auto; }
+.sh-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.sh-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #111827; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.sh-table th.sh-table__num { padding-left: 24px; width: 40px; }
+.sh-table th.sh-table__actions { width: 180px; }
 .sh-table td { font-size: 13px; padding: 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.sh-table td.sh-table__num { padding-left: 24px; color: #9ca3af; font-size: 12px; }
+.sh-table td.sh-table__num--compact { padding: 8px 24px; }
 .sh-table tr:hover td { background: #f9fafb; }
-.sh-btn-primary { font-size: 13px; font-weight: 500; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+.sh-table tr.sh-row--edit td { background: #f9fafb; }
+.sh-table tr.sh-row--delete td { background: #fef2f2; }
+.sh-add-row { background: var(--physio-primary-soft, rgba(32, 127, 191, 0.1)); }
+.sh-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; box-sizing: border-box; }
+.sh-inp:focus { border-color: var(--physio-primary, #207fbf); box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.1); }
+.sh-field-error { margin: 0; font-size: 10px; color: #dc2626; }
+.sh-empty { padding: 48px 24px; text-align: center; }
+.sh-empty__icon { font-size: 40px; color: #d1d5db; display: block; margin-bottom: 12px; }
+.sh-empty__title { font-size: 14px; font-weight: 500; color: #6b7280; margin: 0 0 4px; }
+.sh-empty__desc { font-size: 12px; color: #9ca3af; margin: 0; }
+.sh-delete-msg { padding: 12px 24px; font-size: 13px; color: #dc2626; }
 @media (max-width: 768px) { .sh-page { padding: 0.125rem 0 0.5rem; } }

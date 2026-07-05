@@ -34,15 +34,6 @@
         </div>
     </div>
 
-    <div class="exercises-filters__chips" aria-label="Quick filters">
-        <span class="exercises-filters__chips-label">Quick</span>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': librarySource === 'all' && activeStatus === 'all' && !hasAdvancedFiltersExceptSource() }" x-on:click="applyQuickFilter('all')">All</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': librarySource === 'default' }" x-on:click="applyQuickFilter('default')">Default library</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': librarySource === 'mine' && activeStatus === 'all' }" x-on:click="applyQuickFilter('mine')">My exercises</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': librarySource === 'mine' && activeStatus === 'inactive' }" x-on:click="applyQuickFilter('my_inactive')">My inactive</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': contentFilter === 'fully_documented' }" x-on:click="applyQuickFilter('documented')">Fully documented</button>
-    </div>
-
     <div class="exercises-filters__grid">
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Library source</span>

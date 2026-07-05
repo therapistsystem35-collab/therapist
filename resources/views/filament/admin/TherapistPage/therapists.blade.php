@@ -1,5 +1,6 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
@@ -146,15 +147,12 @@
 
                     <div class="therapists-page__filterbar-right" aria-label="Top action">
                         <button
-                            class="therapists-page__primary-btn"
                             type="button"
+                            class="pcd-btn pcd-btn--primary-sm"
                             x-on:click="createModalOpen = true; $dispatch('reset-therapist-create-client-errors')"
                         >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 5v14"></path>
-                                <path d="M5 12h14"></path>
-                            </svg>
-                            Add therapist
+                            <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Add therapist</span>
                         </button>
                     </div>
                 </div>
@@ -231,23 +229,20 @@
                                         </td>
                                         <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
                                             <div class="therapists-page__row-actions" role="group">
-                                                <a class="therapists-page__action-btn"
-                                                   href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
-                                                   aria-label="View">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
-                                                        <circle cx="12" cy="12" r="3"/>
-                                                    </svg>
+                                                <a
+                                                    class="pcd-icon-btn pcd-icon-btn--edit"
+                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
+                                                    aria-label="View"
+                                                >
+                                                    <x-physio.icon name="eye" class="pcd-icon" aria-hidden="true" />
                                                 </a>
                                                 <button
                                                     type="button"
-                                                    class="therapists-page__action-btn therapists-page__action-btn--danger"
+                                                    class="pcd-icon-btn pcd-icon-btn--danger"
                                                     x-on:click="openDeleteModal({{ $profile->id }}, @js($user->fullName()))"
-                                                    aria-label="Delete">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M3 6h18"/><path d="M8 6V4h8v2"/>
-                                                        <path d="M6 6l1 16h10l1-16"/>
-                                                    </svg>
+                                                    aria-label="Delete"
+                                                >
+                                                    <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                                                 </button>
                                             </div>
                                         </td>

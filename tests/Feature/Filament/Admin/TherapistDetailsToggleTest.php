@@ -42,3 +42,22 @@ it('reactivates therapist and updates isActive state', function () {
 
     expect($profile->user->fresh()->is_active)->toBeTrue();
 });
+
+it('toggles therapist active state via toggleTherapistActive', function () {
+    $admin = User::factory()->admin()->create();
+
+    $profile = TherapistProfile::factory()->create();
+    $profile->user->update(['is_active' => true]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->assertSet('isActive', true)
+        ->call('toggleTherapistActive')
+        ->assertSet('isActive', false)
+        ->call('toggleTherapistActive')
+        ->assertSet('isActive', true);
+
+    expect($profile->user->fresh()->is_active)->toBeTrue();
+});

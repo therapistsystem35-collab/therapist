@@ -267,6 +267,11 @@
 
                 try {
                     await wire.submitPlanSubscription(data);
+                    const scope = this.pageScope();
+
+                    if (scope && typeof scope.syncSubscriptionSummaryFromWire === 'function') {
+                        scope.syncSubscriptionSummaryFromWire();
+                    }
                 } catch (error) {
                     // Keep form data; server toast handles the failure message.
                 } finally {

@@ -84,9 +84,9 @@
             <td style="padding:8px 12px;">
               <div style="display:flex; gap:6px;">
                 <button type="button"
+                        class="rh-btn-primary rh-btn-primary--sm"
                         x-bind:disabled="updateSubmitting"
-                        x-on:click="runWire('updateSubmitting', () => $wire.update())"
-                        style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                        x-on:click="runWire('updateSubmitting', () => $wire.update())">
                     <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
                 </button>
                 <button type="button" wire:click="cancelEdit" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>
@@ -121,7 +121,7 @@
             <td style="padding:12px; font-size:13px; color:#374151;">{{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}</td>
             <td style="padding:12px;">
               <div style="display:flex; gap:8px;">
-                <button type="button" wire:click="edit({{ $record->id }})" style="font-size:11px; color:#185FA5; background:none; border:none; cursor:pointer;">Edit</button>
+                <button type="button" class="rh-link-edit" wire:click="edit({{ $record->id }})">Edit</button>
                 <button type="button" wire:click="confirmDelete({{ $record->id }})" style="font-size:11px; color:#dc2626; background:none; border:none; cursor:pointer;">Delete</button>
               </div>
             </td>
@@ -140,7 +140,7 @@
         @endforelse
 
         @if($showAddForm)
-        <tr style="background:#f0f9ff; border-bottom:1px solid #f3f4f6;">
+        <tr class="rh-add-row" style="border-bottom:1px solid #f3f4f6;">
           <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">{{ $records->count() + 1 }}</td>
           <td style="padding:8px 12px;">
             <input type="text" wire:model="form_condition" placeholder="Condition *"
@@ -167,9 +167,9 @@
           <td style="padding:8px 12px;">
             <div style="display:flex; gap:6px;">
               <button type="button"
+                      class="rh-btn-primary rh-btn-primary--sm"
                       x-bind:disabled="saveSubmitting"
-                      x-on:click="runWire('saveSubmitting', () => $wire.save())"
-                      style="font-size:11px; color:#ffffff; background:#185FA5; border:none; border-radius:6px; padding:4px 10px; cursor:pointer;">
+                      x-on:click="runWire('saveSubmitting', () => $wire.save())">
                   <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
               </button>
               <button type="button" wire:click="cancelAdd" style="font-size:11px; color:#6b7280; background:none; border:none; cursor:pointer;">Cancel</button>

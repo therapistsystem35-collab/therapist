@@ -6,15 +6,21 @@ namespace App\Domains\Patients\Requests;
 
 final class StoreMedicalHistoryRecordRequest
 {
+    public const NAME_MAX_LENGTH = 500;
+
+    public const NOTES_MAX_LENGTH = 2000;
+
+    public const TABLE_NOTES_PREVIEW_LENGTH = 80;
+
     /**
      * @return array<string, array<int, mixed>>
      */
     public static function chronicRules(): array
     {
         return [
-            'form_chronic_disease' => ['required', 'string', 'max:500'],
-            'form_since' => ['nullable', 'date'],
-            'form_notes' => ['nullable', 'string', 'max:2000'],
+            'form_chronic_disease' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH],
+            'form_since' => ['nullable', 'date', 'before_or_equal:today'],
+            'form_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
         ];
     }
 
@@ -24,9 +30,25 @@ final class StoreMedicalHistoryRecordRequest
     public static function allergyRules(): array
     {
         return [
-            'form_allergies' => ['required', 'string', 'max:500'],
-            'form_since' => ['nullable', 'date'],
-            'form_notes' => ['nullable', 'string', 'max:2000'],
+            'form_allergies' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH],
+            'form_since' => ['nullable', 'date', 'before_or_equal:today'],
+            'form_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        return [
+            'form_chronic_disease.required' => 'Condition name is required.',
+            'form_chronic_disease.max' => 'Condition name may not exceed '.self::NAME_MAX_LENGTH.' characters.',
+            'form_allergies.required' => 'Allergy name is required.',
+            'form_allergies.max' => 'Allergy name may not exceed '.self::NAME_MAX_LENGTH.' characters.',
+            'form_since.date' => 'Since must be a valid date.',
+            'form_since.before_or_equal' => 'Since cannot be in the future.',
+            'form_notes.max' => 'Notes may not exceed '.self::NOTES_MAX_LENGTH.' characters.',
         ];
     }
 }

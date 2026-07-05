@@ -767,6 +767,11 @@
     flex-wrap: wrap;
 }
 
+.patients-page .pcd-icon-btn,
+.patient-card-actions .pcd-btn {
+    text-decoration: none;
+}
+
 .patients-page__export-wrap {
     display: flex;
     flex-direction: column;

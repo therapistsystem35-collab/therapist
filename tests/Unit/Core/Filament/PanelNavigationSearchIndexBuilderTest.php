@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Filament\PanelNavigationSearchIndexBuilder;
+use App\Domains\Users\Models\User;
+use Filament\Facades\Filament;
+
+it('indexes admin sidebar pages and excludes external links', function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $pages = app(PanelNavigationSearchIndexBuilder::class)->build();
+    $labels = collect($pages)->pluck('label')->all();
+    $urls = collect($pages)->pluck('url')->all();
+
+    expect($labels)
+        ->toContain('Dashboard')
+        ->toContain('Patients')
+        ->toContain('Settings')
+        ->toContain('Storage')
+        ->not->toContain('Logs');
+
+    foreach ($urls as $url) {
+        expect($url)
+            ->not->toContain('{')
+            ->not->toStartWith('http://localhost:4005');
+    }
+});
+
+it('indexes physio sidebar pages without patient detail routes', function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('physio'));
+
+    $therapist = User::factory()->therapist()->create();
+    $this->actingAs($therapist);
+
+    $pages = app(PanelNavigationSearchIndexBuilder::class)->build();
+    $labels = collect($pages)->pluck('label')->all();
+    $urls = collect($pages)->pluck('url')->all();
+
+    expect($labels)
+        ->toContain('Dashboard')
+        ->toContain('Appointments')
+        ->toContain('Income Statement')
+        ->toContain('Notifications');
+
+    foreach ($urls as $url) {
+        expect($url)
+            ->not->toContain('patient-detail')
+            ->not->toContain('patient-profile')
+            ->not->toContain('{');
+    }
+});

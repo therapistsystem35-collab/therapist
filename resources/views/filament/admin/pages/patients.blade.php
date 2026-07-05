@@ -10,6 +10,7 @@
 
 <x-filament::page>
     <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ $adminDashCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/Admin/Pages/patients.css') }}?v={{ $patientsCssVer }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
     <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ $paginationCssVer }}" rel="stylesheet">
@@ -68,22 +69,15 @@
                         <div class="patients-page__export-wrap">
                             <button
                                 type="button"
-                                class="patients-page__export-btn"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                                 wire:click="exportExcel"
                                 wire:loading.attr="disabled"
                                 wire:target="exportExcel"
                             >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading.remove wire:target="exportExcel">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                    <polyline points="14 2 14 8 20 8"/>
-                                    <line x1="12" y1="18" x2="12" y2="12"/>
-                                    <polyline points="9 15 12 18 15 15"/>
-                                </svg>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" wire:loading wire:target="exportExcel" class="patients-page__export-spinner">
-                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                                </svg>
-                                <span wire:loading.remove wire:target="exportExcel">Export Excel</span>
-                                <span wire:loading wire:target="exportExcel">Generating…</span>
+                                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportExcel" aria-hidden="true" />
+                                <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm patients-page__export-spinner" wire:loading wire:target="exportExcel" aria-hidden="true" />
+                                <span class="pcd-btn__label" wire:loading.remove wire:target="exportExcel">Export Excel</span>
+                                <span class="pcd-btn__label" wire:loading wire:target="exportExcel">Generating…</span>
                             </button>
                             @if ($search || $therapistSearch || $statusFilter)
                                 <span class="patients-page__export-note">Exporting filtered results</span>
@@ -91,13 +85,11 @@
                         </div>
                         <button
                             type="button"
-                            class="patients-page__primary-btn"
+                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
                             x-on:click="createModalOpen = true"
                         >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M12 5v14M5 12h14"/>
-                            </svg>
-                            Add patient
+                            <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Add patient</span>
                         </button>
                     </div>
                 </x-slot:actions>
@@ -301,38 +293,26 @@
                                         <div class="patients-page__row-actions" role="group">
                                             @if ($detailPatientId !== null)
                                                 <a
-                                                    class="patients-page__action-btn"
+                                                    class="pcd-icon-btn pcd-icon-btn--edit"
                                                     href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}"
                                                     aria-label="View details"
                                                 >
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z"/>
-                                                        <circle cx="12" cy="12" r="3"/>
-                                                    </svg>
+                                                    <x-physio.icon name="eye" class="pcd-icon" aria-hidden="true" />
                                                 </a>
                                                 <a
-                                                    class="patients-page__action-btn"
+                                                    class="pcd-icon-btn pcd-icon-btn--edit"
                                                     href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId, 'edit' => 'identity']) }}"
                                                     aria-label="Edit"
                                                 >
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M12 20h9"/>
-                                                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
-                                                    </svg>
+                                                    <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
                                                 </a>
                                                 <button
                                                     type="button"
-                                                    class="patients-page__action-btn patients-page__action-btn--trash"
+                                                    class="pcd-icon-btn pcd-icon-btn--danger"
                                                     wire:click="openDeleteModal(@js($detailPatientId), @js($patientName), @js($therapistName), @js($user->patients->count()))"
                                                     aria-label="Unlink from therapist"
                                                 >
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <path d="M3 6h18"/>
-                                                        <path d="M8 6V4h8v2"/>
-                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
-                                                        <path d="M10 11v6"/>
-                                                        <path d="M14 11v6"/>
-                                                    </svg>
+                                                    <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                                                 </button>
                                             @endif
                                         </div>
@@ -394,17 +374,19 @@
                                 @if ($detailPatientId !== null)
                                     <a
                                         href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}"
-                                        style="display:flex;align-items:center;gap:5px;padding:6px 14px;font-size:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;cursor:pointer;text-decoration:none"
+                                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
                                     >
-                                        <span>👁</span> View
+                                        <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                        <span class="pcd-btn__label">View</span>
                                     </a>
                                 @endif
                                 <button
                                     type="button"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit"
                                     wire:click="openDeleteModal(@js($detailPatientId), @js($patientName), @js($therapistName ?? ''), @js($user->patients->count()))"
-                                    style="display:flex;align-items:center;gap:5px;padding:6px 14px;font-size:12px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#dc2626;cursor:pointer"
                                 >
-                                    <span>🗑</span> Unlink
+                                    <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    <span class="pcd-btn__label">Unlink</span>
                                 </button>
                             </div>
                         </div>
