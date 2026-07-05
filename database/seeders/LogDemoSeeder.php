@@ -20,7 +20,7 @@ final class LogDemoSeeder extends Seeder
     {
         $admin = User::query()->where('email', 'admin@example.com')->first();
         $therapist = User::query()->where('email', 'physio@example.com')->first();
-        $patient = User::query()->where('email', 'patient@example.com')->first();
+        $patient = User::query()->where('email', PatientSeeder::DEMO_PATIENT_EMAIL)->first();
 
         $this->command?->info('Writing sample warning and error logs for LogBull…');
 
@@ -40,7 +40,7 @@ final class LogDemoSeeder extends Seeder
 
         Log::warning('Auth: unauthorized access attempt', [
             'user_id' => $patient?->id ?? 999,
-            'user_email' => $patient?->email ?? 'patient@example.com',
+            'user_email' => $patient?->email ?? PatientSeeder::DEMO_PATIENT_EMAIL,
             'url' => url('/admin-dashboard'),
             'middleware' => 'EnsureUserIsAdmin',
         ]);
@@ -54,7 +54,7 @@ final class LogDemoSeeder extends Seeder
 
         Log::error('Activation: account activation failed', [
             'user_id' => $patient?->id ?? 999,
-            'user_email' => $patient?->email ?? 'patient@example.com',
+            'user_email' => $patient?->email ?? PatientSeeder::DEMO_PATIENT_EMAIL,
             'exception' => 'Simulated demo failure — password hash rejected.',
         ]);
 
@@ -78,7 +78,7 @@ final class LogDemoSeeder extends Seeder
         Log::warning('Patient: deactivated', [
             'patient_id' => 101,
             'user_id' => $patient?->id ?? 999,
-            'user_email' => $patient?->email ?? 'patient@example.com',
+            'user_email' => $patient?->email ?? PatientSeeder::DEMO_PATIENT_EMAIL,
             'by' => $admin?->id ?? 1,
             'by_email' => $admin?->email ?? 'admin@example.com',
         ]);

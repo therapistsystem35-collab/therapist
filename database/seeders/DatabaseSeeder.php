@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
      * admin@example.com    → /admin-dashboard
      * physio@example.com   → /physio-dashboard
      * patient1@example.com → /patient-dashboard  (see PatientSeeder::DEMO_PATIENT_EMAIL)
+     *
+     * DemoDataSeeder adds library, clinical, analytics, finance, and admin demo content.
      */
     public function run(): void
     {
@@ -37,5 +39,7 @@ class DatabaseSeeder extends Seeder
         $this->call(DemoTherapistAccountSeeder::class);
 
         $this->call(PatientSeeder::class);
+
+        $this->call(DemoDataSeeder::class);
     }
 }
