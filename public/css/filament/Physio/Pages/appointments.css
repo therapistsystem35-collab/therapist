@@ -83,6 +83,29 @@
     overflow: hidden;
 }
 
+/* Day / week: pin toolbar + legends, scroll time grid only */
+.cal-card--timegrid {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.cal-card--timegrid .cal-toolbar-sticky {
+    flex-shrink: 0;
+    z-index: 10;
+    background: #ffffff;
+}
+
+.cal-card--timegrid .cal-toolbar-sticky .legend-bar:last-child {
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.cal-card--timegrid .appt-fc-root {
+    flex: 1 1 auto;
+    min-height: 360px;
+    overflow: hidden;
+}
+
 /* ── Calendar header ─────────────────────────────────────────── */
 .cal-header {
     display: flex; align-items: center; justify-content: space-between;

@@ -9,3 +9,9 @@ window.FullCalendarLib = {
     timeGridPlugin,
     interactionPlugin,
 };
+
+window.dispatchEvent(new CustomEvent('fullcalendar-lib-ready'));
+
+if (document.getElementById('appt-fullcalendar') && typeof window.__apptCalendarBoot === 'function') {
+    window.__apptCalendarBoot();
+}

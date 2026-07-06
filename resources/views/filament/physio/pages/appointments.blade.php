@@ -81,6 +81,9 @@
             if (window.__apptCalendar) {
                 window.__apptCalendar.changeView(fcView);
             }
+            if (window.__apptApplyScrollMode) {
+                window.__apptApplyScrollMode(view);
+            }
         },
     }"
     x-on:open-appointment-modal.window="appointmentModalOpen = true"
@@ -230,8 +233,9 @@
     </div>
 
     {{-- ── CALENDAR CARD ───────────────────────────────────────────── --}}
-    <div class="cal-card">
+    <div class="cal-card" x-bind:class="{ 'cal-card--timegrid': calView !== 'month' }">
 
+        <div class="cal-toolbar-sticky">
         {{-- Header --}}
         <div class="cal-header">
             <div class="cal-header-left">
@@ -343,6 +347,7 @@
             <div class="leg"><div class="leg-dot leg-dot--square" style="background:#d97706;"></div> Re-assessment</div>
             <div class="leg"><div class="leg-dot leg-dot--square" style="background:#059669;"></div> Discharge</div>
         </div>
+        </div>{{-- /cal-toolbar-sticky --}}
 
         @php
             $calendarConfig = [
@@ -388,6 +393,70 @@
                 }
             }
 
+            function isTimeGridView(view) {
+                return view === 'week' || view === 'day';
+            }
+
+            function computeTimeGridHeight() {
+                var card = document.querySelector('.appointments-page .cal-card');
+                var root = document.getElementById('appt-fullcalendar');
+                if (!card || !root) {
+                    return 520;
+                }
+
+                var toolbar = card.querySelector('.cal-toolbar-sticky');
+                var toolbarH = toolbar ? toolbar.offsetHeight : 0;
+                var top = card.getBoundingClientRect().top;
+                var available = window.innerHeight - top - 24;
+
+                return Math.max(360, available - toolbarH);
+            }
+
+            function applyScrollMode(view) {
+                var isTimeGrid = isTimeGridView(view);
+                var root = document.getElementById('appt-fullcalendar');
+                if (!root) {
+                    return;
+                }
+
+                if (!isTimeGrid) {
+                    root.style.height = '';
+                    if (calendar) {
+                        calendar.setOption('height', 'auto');
+                        calendar.setOption('expandRows', true);
+                        calendar.updateSize();
+                    }
+                    return;
+                }
+
+                var height = computeTimeGridHeight();
+                root.style.height = height + 'px';
+
+                if (calendar) {
+                    calendar.setOption('height', height);
+                    calendar.setOption('expandRows', false);
+                    calendar.updateSize();
+                }
+            }
+
+            function refreshTimeGridLayout(view) {
+                applyScrollMode(view);
+                requestAnimationFrame(function () {
+                    applyScrollMode(view);
+                    if (calendar) {
+                        calendar.updateSize();
+                    }
+                });
+            }
+
+            function scheduleLayoutRefresh(view) {
+                refreshTimeGridLayout(view);
+                setTimeout(function () { refreshTimeGridLayout(view); }, 50);
+                setTimeout(function () { refreshTimeGridLayout(view); }, 250);
+            }
+
+            window.__apptApplyScrollMode = applyScrollMode;
+
             function buildCalendar() {
                 var lib = getLib();
                 if (!lib) {
@@ -395,12 +464,21 @@
                 }
 
                 var config = readConfig();
+                var view = config.calendarView || 'day';
+                var isTimeGrid = isTimeGridView(view);
                 var mountEl = document.getElementById('appt-fullcalendar');
                 if (!mountEl) {
                     return;
                 }
 
                 destroyCalendar();
+
+                var fcHeight = isTimeGrid ? computeTimeGridHeight() : 'auto';
+                if (isTimeGrid) {
+                    mountEl.style.height = fcHeight + 'px';
+                } else {
+                    mountEl.style.height = '';
+                }
 
                 calendar = new lib.Calendar(mountEl, {
                     plugins: [lib.dayGridPlugin, lib.timeGridPlugin, lib.interactionPlugin],
@@ -410,8 +488,8 @@
                     firstDay: 0,
                     nowIndicator: true,
                     allDaySlot: false,
-                    height: 'auto',
-                    expandRows: true,
+                    height: fcHeight,
+                    expandRows: !isTimeGrid,
                     slotEventOverlap: true,
                     dayMaxEvents: 3,
                     editable: true,
@@ -484,6 +562,7 @@
 
                 calendar.render();
                 window.__apptCalendar = calendar;
+                scheduleLayoutRefresh(view);
             }
 
             function refetchEvents() {
@@ -501,14 +580,86 @@
                 }
                 if (payload.view) {
                     calendar.changeView(payload.view);
+                    var viewMap = {
+                        dayGridMonth: 'month',
+                        timeGridWeek: 'week',
+                        timeGridDay: 'day',
+                    };
+                    applyScrollMode(viewMap[payload.view] || 'day');
                 }
             }
 
-            if (getLib()) {
-                buildCalendar();
-            } else {
-                window.addEventListener('load', buildCalendar, { once: true });
+            var resizeTimer = null;
+            window.addEventListener('resize', function () {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(function () {
+                    if (!document.getElementById('appt-fullcalendar')) {
+                        return;
+                    }
+                    var config = readConfig();
+                    applyScrollMode(config.calendarView || 'day');
+                }, 100);
+            });
+
+            function initCalendar() {
+                if (!document.getElementById('appt-fullcalendar')) {
+                    return;
+                }
+
+                function boot() {
+                    if (!document.getElementById('appt-fullcalendar')) {
+                        return;
+                    }
+                    if (getLib()) {
+                        buildCalendar();
+                        return true;
+                    }
+                    return false;
+                }
+
+                if (boot()) {
+                    scheduleLayoutRefresh(readConfig().calendarView || 'day');
+                    return;
+                }
+
+                var onLibReady = function () {
+                    boot();
+                };
+
+                window.addEventListener('fullcalendar-lib-ready', onLibReady);
+
+                var attempts = 0;
+                var poll = setInterval(function () {
+                    if (boot()) {
+                        clearInterval(poll);
+                        window.removeEventListener('fullcalendar-lib-ready', onLibReady);
+                        scheduleLayoutRefresh(readConfig().calendarView || 'day');
+                    } else if (++attempts >= 100) {
+                        clearInterval(poll);
+                        window.removeEventListener('fullcalendar-lib-ready', onLibReady);
+                    }
+                }, 50);
             }
+
+            window.__apptCalendarBoot = initCalendar;
+
+            initCalendar();
+            function onAppointmentsNavigated() {
+                if (!document.getElementById('appt-fullcalendar')) {
+                    return;
+                }
+                initCalendar();
+                setTimeout(initCalendar, 100);
+                setTimeout(function () {
+                    var config = readConfig();
+                    scheduleLayoutRefresh(config.calendarView || 'day');
+                }, 300);
+            }
+            if (window.__apptNavHandler) {
+                document.removeEventListener('livewire:navigated', window.__apptNavHandler);
+            }
+            window.__apptNavHandler = onAppointmentsNavigated;
+            document.addEventListener('livewire:navigated', onAppointmentsNavigated);
 
             $wire.on('appointments-updated', function () {
                 setTimeout(refetchEvents, 30);

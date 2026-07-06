@@ -11,6 +11,14 @@
     min-height: 520px;
 }
 
+.appointments-page .cal-card--timegrid .appt-fc-root {
+    min-height: 360px;
+}
+
+.appointments-page .cal-card--timegrid .appt-fc-root .fc {
+    height: 100%;
+}
+
 .appointments-page .appt-fc-root .fc {
     font-family: Inter, system-ui, sans-serif;
     font-size: 13px;
