@@ -34,6 +34,7 @@ class MedicalHistory extends Model
         return [
             'since' => 'date',
             'chronic_disease' => 'encrypted',
+            'allergies' => 'encrypted',
             'notes' => 'encrypted',
         ];
     }

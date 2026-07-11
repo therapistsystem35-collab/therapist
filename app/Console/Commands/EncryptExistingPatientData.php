@@ -14,6 +14,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 
 class EncryptExistingPatientData extends Command
 {
@@ -23,10 +25,22 @@ class EncryptExistingPatientData extends Command
 
     public function handle(): void
     {
-        $this->encryptModel(Patient::class, ['family_tel']);
+        $this->encryptModel(Patient::class, [
+            'diagnosis',
+            'clinical_note',
+            'note',
+            'pmh',
+            'family_history',
+            'emergency_contact_name',
+            'emergency_contact_relation',
+            'insurance_provider',
+            'insurance_holder_name',
+            'insurance_phone',
+            'family_tel',
+        ]);
         $this->encryptModel(\App\Domains\Users\Models\User::class, ['address']);
         $this->encryptModel(MedicationHistory::class, ['medicationm_name', 'dosage']);
-        $this->encryptModel(MedicalHistory::class, ['chronic_disease', 'notes']);
+        $this->encryptModel(MedicalHistory::class, ['chronic_disease', 'allergies', 'notes']);
         $this->encryptModel(SurgicalHistory::class, ['surgery_name', 'hospital', 'surgeon', 'notes']);
         $this->encryptModel(PreviousRehabilation::class, ['condition', 'clinic', 'notes']);
         $this->encryptModel(Injury::class, ['diagnose', 'notes', 'cause']);
@@ -49,24 +63,32 @@ class EncryptExistingPatientData extends Command
     {
         $this->info("Encrypting {$modelClass}...");
 
-        $modelClass::query()->chunk(100, function ($records) use ($fields): void {
-            foreach ($records as $record) {
-                $dirty = false;
+        /** @var \Illuminate\Database\Eloquent\Model $model */
+        $model = new $modelClass;
+        $table = $model->getTable();
+        $keyName = $model->getKeyName();
 
-                foreach ($fields as $field) {
-                    $raw = $record->getRawOriginal($field);
+        DB::table($table)
+            ->orderBy($keyName)
+            ->chunkById(100, function ($rows) use ($fields, $table, $keyName): void {
+                foreach ($rows as $row) {
+                    $updates = [];
 
-                    if (! blank($raw) && ! $this->isAlreadyEncrypted((string) $raw)) {
-                        $record->{$field} = $raw;
-                        $dirty = true;
+                    foreach ($fields as $field) {
+                        $raw = $row->{$field} ?? null;
+
+                        if (! blank($raw) && ! $this->isAlreadyEncrypted((string) $raw)) {
+                            $updates[$field] = Crypt::encryptString((string) $raw);
+                        }
+                    }
+
+                    if ($updates !== []) {
+                        DB::table($table)
+                            ->where($keyName, $row->{$keyName})
+                            ->update($updates);
                     }
                 }
-
-                if ($dirty) {
-                    $record->save();
-                }
-            }
-        });
+            }, $keyName);
 
         $this->info("Done: {$modelClass}");
     }
