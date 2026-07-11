@@ -153,7 +153,6 @@
                                         @else
                                             <span class="billing-page__action-item billing-page__action-item--disabled">View therapist</span>
                                         @endif
-                                        <span class="billing-page__action-item billing-page__action-item--notice">Resend notice</span>
                                     </div>
                                 </details>
                             </td>

@@ -477,15 +477,6 @@
     border-color: rgba(148, 163, 184, 0.22);
 }
 
-.billing-page__action-item--notice {
-    color: #b45309;
-}
-
-.billing-page__action-item--notice:hover {
-    background: rgba(245, 158, 11, 0.08);
-    border-color: rgba(245, 158, 11, 0.25);
-}
-
 .billing-page__action-item--disabled {
     color: #9ca3af;
     cursor: not-allowed;
