@@ -272,15 +272,14 @@
                                             justify-content:flex-end; gap:8px;">
                                     <button
                                         type="button"
-                                        wire:click="openQuotaModal(
-                                            @js($encId),
-                                            @js($therapist->full_name),
-                                            {{ (int) $therapist->max_storage }}
-                                        )"
+                                        disabled
+                                        aria-disabled="true"
+                                        title="Adjust quota is not available from this page yet"
                                         style="font-size:12px; padding:5px 12px;
                                                border-radius:6px; border:1px solid #e5e7eb;
-                                               background:#f9fafb; color:#374151;
-                                               cursor:pointer; font-weight:500;">
+                                               background:#f3f4f6; color:#9ca3af;
+                                               cursor:not-allowed; font-weight:500;
+                                               opacity:0.65;">
                                         Adjust quota
                                     </button>
                                     <a href="{{ $viewUrl }}"
@@ -375,14 +374,12 @@
                     <div style="display:flex; gap:8px;">
                         <button
                             type="button"
-                            wire:click="openQuotaModal(
-                                @js($encId),
-                                @js($therapist->full_name),
-                                {{ (int) $therapist->max_storage }}
-                            )"
+                            disabled
+                            aria-disabled="true"
+                            title="Adjust quota is not available from this page yet"
                             style="font-size:12px; padding:5px 12px; border-radius:6px;
-                                   border:1px solid #e5e7eb; background:#f9fafb;
-                                   color:#374151; cursor:pointer;">
+                                   border:1px solid #e5e7eb; background:#f3f4f6;
+                                   color:#9ca3af; cursor:not-allowed; opacity:0.65;">
                             Adjust quota
                         </button>
                         <a href="{{ $viewUrl }}"
