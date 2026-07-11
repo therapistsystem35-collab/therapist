@@ -260,7 +260,7 @@ final class NotificationRepository implements INotificationRepository
     {
         return match ($type) {
             'security', 'storage_full', 'subscription_expired', 'account_suspended' => 'danger',
-            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d' => 'warning',
+            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d', 'subscription_renewal_grace' => 'warning',
             'storage_80' => 'info',
             'account_reactivated' => 'success',
             default => null,

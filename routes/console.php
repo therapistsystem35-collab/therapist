@@ -11,6 +11,8 @@ Artisan::command('inspire', function () {
 
 Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
+Schedule::command('theralink:grant-subscription-expiry-grace')->dailyAt('06:00');
+
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
 
 Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob)

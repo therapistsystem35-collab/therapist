@@ -14,6 +14,7 @@ enum SystemNotificationType: string implements NotificationType
     case SUB_EXPIRY_7D       = 'subscription_expiry_7d';
     case SUB_EXPIRY_1D       = 'subscription_expiry_1d';
     case SUB_EXPIRED         = 'subscription_expired';
+    case SUB_RENEWAL_GRACE   = 'subscription_renewal_grace';
     case ACCOUNT_SUSPENDED   = 'account_suspended';
     case ACCOUNT_REACTIVATED = 'account_reactivated';
 
@@ -31,6 +32,7 @@ enum SystemNotificationType: string implements NotificationType
             self::SUB_EXPIRY_7D       => 'Subscription Expiring in 7 Days',
             self::SUB_EXPIRY_1D       => 'Subscription Expiring Tomorrow',
             self::SUB_EXPIRED         => 'Subscription Expired',
+            self::SUB_RENEWAL_GRACE   => 'Subscription Renewal Reminder',
             self::ACCOUNT_SUSPENDED   => 'Account Suspended',
             self::ACCOUNT_REACTIVATED => 'Account Reactivated',
         };
