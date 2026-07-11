@@ -48,8 +48,10 @@
             deleteConfirming: false,
             markAllConfirmOpen: false,
             markAllConfirming: false,
+            detailModalOpen: false,
         }"
-        x-effect="document.body.style.overflow = (deleteConfirmOpen || markAllConfirmOpen) ? 'hidden' : ''"
+        x-on:open-notification-detail.window="detailModalOpen = true"
+        x-effect="document.body.style.overflow = (deleteConfirmOpen || markAllConfirmOpen || detailModalOpen) ? 'hidden' : ''"
     >
         <div class="notif-page__inner">
         @if (filament()->getId() === 'admin')
@@ -490,5 +492,7 @@
                 </button>
             </x-slot>
         </x-confirm-modal>
+
+        @include('filament.shared.pages.partials.notification-detail-modal')
     </div>
 </x-filament-panels::page>

@@ -8,7 +8,9 @@ use App\Domains\Notifications\DTOs\NotificationFilterData;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
 use Filament\Pages\Page;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 
 abstract class BaseNotificationsPage extends Page
 {
@@ -27,6 +29,9 @@ abstract class BaseNotificationsPage extends Page
     public bool $showCustomDateInputs = false;
 
     public int $loadedCount = 15;
+
+    #[Locked]
+    public ?int $viewingNotificationId = null;
 
     protected int $loadMoreStep = 15;
 
@@ -147,6 +152,40 @@ abstract class BaseNotificationsPage extends Page
     public function markAsRead(int $id): void
     {
         app(INotificationService::class)->markAsRead($id, (int) auth()->id());
+    }
+
+    public function openNotificationDetail(int $id): void
+    {
+        $notification = app(INotificationService::class)->findForUser($id, (int) auth()->id());
+
+        if ($notification === null) {
+            throw new AuthorizationException('You are not allowed to view this notification.');
+        }
+
+        $this->viewingNotificationId = $id;
+
+        if ($notification->isUnread()) {
+            $this->markAsRead($id);
+        }
+
+        $this->dispatch('open-notification-detail');
+    }
+
+    public function closeNotificationDetail(): void
+    {
+        $this->viewingNotificationId = null;
+    }
+
+    public function getViewingNotificationProperty(): ?Notification
+    {
+        if ($this->viewingNotificationId === null) {
+            return null;
+        }
+
+        return app(INotificationService::class)->findForUser(
+            $this->viewingNotificationId,
+            (int) auth()->id(),
+        );
     }
 
     public function markAllAsRead(): void

@@ -9,7 +9,9 @@
 <div
     class="notif-item notif-item--{{ $severity }} {{ $isSecurity ? 'notif-item--security' : '' }} {{ $isUnread ? 'unread' : '' }} {{ $isSelected ? 'selected' : '' }}"
     wire:key="notif-item-{{ $notification->id }}"
-    @if ($isUnread) wire:click="markAsRead({{ $notification->id }})" @endif
+    role="button"
+    tabindex="0"
+    wire:click="openNotificationDetail({{ $notification->id }})"
 >
     <div class="notif-checkbox">
         <input

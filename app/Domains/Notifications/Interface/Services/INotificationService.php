@@ -6,6 +6,7 @@ namespace App\Domains\Notifications\Interface\Services;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
 use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\Models\Notification;
 use Illuminate\Support\Collection;
 
 interface INotificationService
@@ -17,6 +18,8 @@ interface INotificationService
     public function countUnread(int $userId): int;
 
     public function markAsRead(int $notificationId, int $userId): void;
+
+    public function findForUser(int $notificationId, int $userId): ?Notification;
 
     public function markAllAsRead(int $userId): void;
 

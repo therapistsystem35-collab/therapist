@@ -8,6 +8,7 @@ use App\Domains\Notifications\Contracts\NotifiableEvent;
 use App\Domains\Notifications\DTOs\NotificationFilterData;
 use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Routing\NotificationRouter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -38,11 +39,16 @@ final class NotificationService implements INotificationService
 
     public function markAsRead(int $notificationId, int $userId): void
     {
-        if ($this->repository->findForUser($notificationId, $userId) === null) {
+        if ($this->findForUser($notificationId, $userId) === null) {
             throw new AuthorizationException('You are not allowed to mark this notification as read.');
         }
 
         $this->repository->markAsRead($notificationId, $userId);
+    }
+
+    public function findForUser(int $notificationId, int $userId): ?Notification
+    {
+        return $this->repository->findForUser($notificationId, $userId);
     }
 
     public function markAllAsRead(int $userId): void

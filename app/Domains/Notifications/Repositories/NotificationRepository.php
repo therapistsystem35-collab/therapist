@@ -136,6 +136,7 @@ final class NotificationRepository implements INotificationRepository
     public function findForUser(int $notificationId, int $userId): ?Notification
     {
         return $this->baseQueryForUser($userId)
+            ->with('fromUser')
             ->where('id', $notificationId)
             ->first();
     }

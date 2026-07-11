@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Models;
 
+use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
+use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
+use App\Domains\Notifications\Enums\NotificationType;
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class Notification extends Model
 {
@@ -78,11 +83,42 @@ class Notification extends Model
 
     public function displayBody(): string
     {
-        return (string) ($this->body ?? $this->message ?? '');
+        return trim((string) ($this->body ?? $this->message ?? ''));
+    }
+
+    public function displayTypeLabel(): string
+    {
+        $resolved = $this->resolveNotificationType();
+
+        if ($resolved instanceof NotificationType) {
+            return $resolved->label();
+        }
+
+        return Str::headline(str_replace('_', ' ', (string) $this->type));
+    }
+
+    public function displayCategory(): string
+    {
+        if ($this->type === 'security') {
+            return 'System';
+        }
+
+        if (SystemNotificationType::tryFrom((string) $this->type) !== null) {
+            return 'System';
+        }
+
+        return 'Activity';
     }
 
     public function recipientUserId(): int
     {
         return (int) ($this->user_id ?? $this->to_user_id);
+    }
+
+    private function resolveNotificationType(): ?NotificationType
+    {
+        return SystemNotificationType::tryFrom((string) $this->type)
+            ?? ClinicalNotificationType::tryFrom((string) $this->type)
+            ?? PhysioNotificationType::tryFrom((string) $this->type);
     }
 }

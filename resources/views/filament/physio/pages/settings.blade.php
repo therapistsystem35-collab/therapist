@@ -1,76 +1,7 @@
 <x-filament::page>
     <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
-
-    <style>
-        .stg-bar-track {
-            width: 100%;
-            height: 8px;
-            background: #e5e7eb;
-            border-radius: 99px;
-            overflow: hidden;
-            margin-top: 8px;
-        }
-        .stg-bar-fill {
-            height: 100%;
-            border-radius: 99px;
-            transition: width 0.3s ease;
-        }
-        .stg-bar-fill.normal  { background: #1a7abf; }
-        .stg-bar-fill.warning { background: #d97706; }
-        .stg-bar-fill.full    { background: #dc2626; }
-
-        .stg-badge {
-            display: inline-block;
-            padding: 2px 10px;
-            border-radius: 99px;
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-        .stg-badge.normal  { background: #f0fdf4; color: #16a34a; }
-        .stg-badge.warning { background: #fffbeb; color: #d97706; }
-        .stg-badge.full    { background: #fef2f2; color: #dc2626; }
-
-        .stg-stat-label {
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: #9ca3af;
-            margin: 0 0 4px;
-        }
-        .stg-stat-value {
-            font-size: 14px;
-            font-weight: 600;
-            color: #111827;
-            margin: 0;
-        }
-
-        .stg-alert {
-            margin-top: 14px;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 500;
-        }
-        .stg-alert.warning {
-            background: #fffbeb;
-            color: #92400e;
-            border: 1px solid #fde68a;
-        }
-        .stg-alert.full {
-            background: #fef2f2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
-        }
-
-        @media (max-width: 640px) {
-            .stg-stats-row { flex-direction: column; gap: 12px; }
-            .stg-usage-row { flex-direction: column; align-items: flex-start; gap: 8px; }
-        }
-    </style>
+    <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/settings.css')) }}" rel="stylesheet">
 
     @php
         $tabs = [
@@ -329,140 +260,135 @@
                 </form>
             </div>
 
-            {{-- Currency card --}}
-        <div style="background:#ffffff; border:1px solid #e5e7eb;
-                    border-radius:12px; padding:24px; margin-top:24px;">
-            <h3 style="font-size:13px; font-weight:700; color:#1a7abf;
-                       letter-spacing:0.06em; text-transform:uppercase; margin:0 0 16px;">
-                CURRENCY
-            </h3>
-            <form x-on:submit.prevent="requestSettingsSave('saveCurrency', 'Currency', $el)">
-                <div class="tm-field" style="max-width:260px;">
-                    <label for="settings-currency" class="tm-label">
-                        Display currency <span class="tm-required">*</span>
-                    </label>
-                    <select
-                        id="settings-currency"
-                        class="tm-input @error('formCurrency') is-invalid @enderror"
-                        required
-                        wire:model.blur="formCurrency"
+            <div class="tm-settings-profile-pair">
+                <article class="tm-settings-card tm-settings-card--compact">
+                    <header class="tm-settings-card__head">
+                        <h2 class="tm-settings-card__title">Currency</h2>
+                    </header>
+                    <form
+                        class="tm-settings-card__body"
+                        x-on:submit.prevent="requestSettingsSave('saveCurrency', 'Currency', $el)"
                     >
-                        <option value="USD">USD ($)</option>
-                        <option value="LBP">LBP (L.L.)</option>
-                    </select>
-                    @error('formCurrency')
-                        <span class="tm-error">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div class="tm-field" style="max-width:260px;margin-top:16px;">
-                    <label for="settings-lbp-rate" class="tm-label">
-                        LBP rate <span style="font-weight:400;color:#9ca3af;">(1 USD = ? L.L)</span>
-                        <span class="tm-required">*</span>
-                    </label>
-                    <input
-                        id="settings-lbp-rate"
-                        type="text"
-                        inputmode="numeric"
-                        class="tm-input @error('formLbpRate') is-invalid @enderror"
-                        required
-                        placeholder="e.g. 89,500"
-                        x-init="$el.value = $wire.formLbpRate"
-                        x-effect="$el.value = $wire.formLbpRate"
-                        x-on:input="onLbpRateInput($event)"
-                        x-on:blur="onLbpRateBlur($event)"
-                    >
-                    @error('formLbpRate')
-                        <span class="tm-error">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div class="tm-settings-card__actions mt-4">
-                    <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
-                        <span class="pcd-btn__label">Save currency</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        @if(isset($storageStats))
-            <div style="background:#ffffff; border:1px solid #e5e7eb;
-                        border-radius:12px; padding:24px; margin-top:24px;">
-                <h3 style="font-size:13px; font-weight:700; color:#1a7abf;
-                           letter-spacing:0.06em; text-transform:uppercase; margin:0 0 16px;">
-                    STORAGE
-                </h3>
-
-                <div class="stg-usage-row" style="display:flex; align-items:center; gap:16px;">
-                    <div style="flex:1;">
-                        <div style="display:flex; align-items:center;
-                                    justify-content:space-between; margin-bottom:4px;">
-                            <span style="font-size:13px; color:#374151; font-weight:500;">
-                                {{ $storageStats['used_label'] }}
-                            </span>
-                            <span style="font-size:13px; font-weight:700; color:#111827;">
-                                {{ $storageStats['used_percent'] }}%
-                            </span>
+                        <div class="tm-field">
+                            <label for="settings-currency" class="tm-label">
+                                Display currency <span class="tm-required">*</span>
+                            </label>
+                            <select
+                                id="settings-currency"
+                                class="tm-input @error('formCurrency') is-invalid @enderror"
+                                required
+                                wire:model.blur="formCurrency"
+                            >
+                                <option value="USD">USD ($)</option>
+                                <option value="LBP">LBP (L.L.)</option>
+                            </select>
+                            @error('formCurrency')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
                         </div>
-                        <div class="stg-bar-track">
-                            <div class="stg-bar-fill {{ $storageStats['status'] }}"
-                                 style="width: {{ $storageStats['used_percent'] }}%;">
+
+                        <div class="tm-field">
+                            <label for="settings-lbp-rate" class="tm-label">
+                                LBP rate <span class="tm-label-hint">(1 USD = ? L.L)</span>
+                                <span class="tm-required">*</span>
+                            </label>
+                            <input
+                                id="settings-lbp-rate"
+                                type="text"
+                                inputmode="numeric"
+                                class="tm-input @error('formLbpRate') is-invalid @enderror"
+                                required
+                                placeholder="e.g. 89,500"
+                                x-init="$el.value = $wire.formLbpRate"
+                                x-effect="$el.value = $wire.formLbpRate"
+                                x-on:input="onLbpRateInput($event)"
+                                x-on:blur="onLbpRateBlur($event)"
+                            >
+                            @error('formLbpRate')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="tm-settings-card__actions">
+                            <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                                <span class="pcd-btn__label">Save currency</span>
+                            </button>
+                        </div>
+                    </form>
+                </article>
+
+                @if(isset($storageStats))
+                    <article class="tm-settings-card tm-settings-card--compact">
+                        <header class="tm-settings-card__head">
+                            <h2 class="tm-settings-card__title">Storage</h2>
+                        </header>
+                        <div class="tm-settings-card__body">
+                            <div class="stg-usage-row">
+                                <div class="stg-usage-row__main">
+                                    <div class="stg-usage-row__labels">
+                                        <span class="stg-usage-row__used">{{ $storageStats['used_label'] }}</span>
+                                        <span class="stg-usage-row__percent">{{ $storageStats['used_percent'] }}%</span>
+                                    </div>
+                                    <div class="stg-bar-track">
+                                        <div
+                                            class="stg-bar-fill {{ $storageStats['status'] }}"
+                                            style="width: {{ $storageStats['used_percent'] }}%;"
+                                        ></div>
+                                    </div>
+                                </div>
+                                <div class="stg-usage-row__badge">
+                                    <span class="stg-badge {{ $storageStats['status'] }}">
+                                        {{ strtoupper($storageStats['status']) }}
+                                    </span>
+                                </div>
                             </div>
+
+                            <div class="stg-stats-row">
+                                <div>
+                                    <p class="stg-stat-label">Used</p>
+                                    <p class="stg-stat-value">
+                                        {{ $storageStats['used_bytes'] <= 0
+                                            ? '0 B'
+                                            : ($storageStats['quota_mb'] >= 1024
+                                                ? round($storageStats['used_bytes'] / 1073741824, 1) . ' GB'
+                                                : round($storageStats['used_bytes'] / 1048576, 1) . ' MB') }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="stg-stat-label">Files</p>
+                                    <p class="stg-stat-value">
+                                        {{ number_format($storageStats['file_count']) }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="stg-stat-label">Remaining</p>
+                                    <p class="stg-stat-value">{{ $storageStats['remaining_label'] }}</p>
+                                </div>
+                                <div>
+                                    <p class="stg-stat-label">Quota</p>
+                                    <p class="stg-stat-value">
+                                        {{ $storageStats['quota_mb'] >= 1024
+                                            ? round($storageStats['quota_mb'] / 1024, 1) . ' GB'
+                                            : $storageStats['quota_mb'] . ' MB' }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            @if($storageStats['status'] === 'warning')
+                                <div class="stg-alert warning">
+                                    You are approaching your storage limit.
+                                    Contact your administrator to increase your quota.
+                                </div>
+                            @elseif($storageStats['status'] === 'full')
+                                <div class="stg-alert full">
+                                    Your storage is full. New file uploads are blocked.
+                                    Contact your administrator to increase your quota.
+                                </div>
+                            @endif
                         </div>
-                    </div>
-                    <div style="flex-shrink:0;">
-                        <span class="stg-badge {{ $storageStats['status'] }}">
-                            {{ strtoupper($storageStats['status']) }}
-                        </span>
-                    </div>
-                </div>
-
-                <div class="stg-stats-row"
-                     style="display:flex; gap:32px; margin-top:20px;
-                            padding-top:16px; border-top:1px solid #f3f4f6;">
-                    <div>
-                        <p class="stg-stat-label">USED</p>
-                        <p class="stg-stat-value">
-                            {{ $storageStats['used_bytes'] <= 0
-                                ? '0 B'
-                                : ($storageStats['quota_mb'] >= 1024
-                                    ? round($storageStats['used_bytes'] / 1073741824, 1) . ' GB'
-                                    : round($storageStats['used_bytes'] / 1048576, 1) . ' MB') }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="stg-stat-label">FILES</p>
-                        <p class="stg-stat-value">
-                            {{ number_format($storageStats['file_count']) }}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="stg-stat-label">REMAINING</p>
-                        <p class="stg-stat-value">{{ $storageStats['remaining_label'] }}</p>
-                    </div>
-                    <div>
-                        <p class="stg-stat-label">QUOTA</p>
-                        <p class="stg-stat-value">
-                            {{ $storageStats['quota_mb'] >= 1024
-                                ? round($storageStats['quota_mb'] / 1024, 1) . ' GB'
-                                : $storageStats['quota_mb'] . ' MB' }}
-                        </p>
-                    </div>
-                </div>
-
-                @if($storageStats['status'] === 'warning')
-                    <div class="stg-alert warning">
-                        ⚠️ You are approaching your storage limit.
-                        Contact your administrator to increase your quota.
-                    </div>
-                @elseif($storageStats['status'] === 'full')
-                    <div class="stg-alert full">
-                        🚫 Your storage is full. New file uploads are blocked.
-                        Contact your administrator to increase your quota.
-                    </div>
+                    </article>
                 @endif
             </div>
-            @endif
         </div>
 
         <div class="tm-settings-card" x-show="activeTab === 'security'" x-cloak>
