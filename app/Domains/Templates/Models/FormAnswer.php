@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Templates\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +17,13 @@ class FormAnswer extends Model
         'template_field_id',
         'value',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'value' => 'encrypted',
+        ];
+    }
 
     public function formEntry(): BelongsTo
     {
