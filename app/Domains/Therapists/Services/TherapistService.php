@@ -24,6 +24,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Therapists\Support\TherapistValidationRules;
+use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
@@ -51,6 +52,7 @@ class TherapistService implements ITherapistService
         private readonly INotificationService $notificationService,
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
+        private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
@@ -279,7 +281,16 @@ class TherapistService implements ITherapistService
     {
         $profile = $this->therapistRepository->findById($therapistId);
 
+        $wasActive = (bool) $profile->user->is_active;
         $profile->user->update(['is_active' => $isActive]);
+
+        $revokedSessionCount = 0;
+        if ($wasActive && ! $isActive) {
+            $revokedSessionCount = $this->revokeUserSessionsAction->execute(
+                $profile->user->fresh(),
+                rotateRememberToken: true,
+            );
+        }
 
         if ($isActive) {
             Log::info('Therapist: account reactivated', [
@@ -294,12 +305,16 @@ class TherapistService implements ITherapistService
                 'therapist_user_email' => $profile->user->email,
                 'deactivated_by' => auth()->id(),
                 'deactivated_by_email' => auth()->user()?->email,
+                'revoked_session_count' => $revokedSessionCount,
             ]);
         }
 
         $this->auditLogService->log(
             $isActive ? 'therapist.reactivated' : 'therapist.suspended',
             $profile,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            [],
+            $isActive ? [] : ['revoked_session_count' => $revokedSessionCount],
         );
 
         $profile->load('user');

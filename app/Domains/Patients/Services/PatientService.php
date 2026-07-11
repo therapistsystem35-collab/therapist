@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
@@ -37,6 +38,7 @@ class PatientService implements IPatientService
         private readonly IPatientPortalService $patientPortalService,
         private readonly INotificationService $notificationService,
         private readonly TherapistProfileUsageGuard $profileUsageGuard,
+        private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
     public function createForTherapist(
@@ -348,9 +350,25 @@ class PatientService implements IPatientService
         // panel middleware check. Without it, a deactivated patient can
         // still log in. Mirrors TherapistService::toggleTherapistStatus().
         $patient->load('user');
-        $patient->user?->update(['is_active' => false]);
+        $user = $patient->user;
+        $wasActive = $user !== null && (bool) $user->is_active;
+        $user?->update(['is_active' => false]);
 
-        $this->auditLogService->log('patient.deactivated', $patient);
+        $revokedSessionCount = 0;
+        if ($wasActive && $user !== null) {
+            $revokedSessionCount = $this->revokeUserSessionsAction->execute(
+                $user->fresh(),
+                rotateRememberToken: true,
+            );
+        }
+
+        $this->auditLogService->log(
+            'patient.deactivated',
+            $patient,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            [],
+            ['revoked_session_count' => $revokedSessionCount],
+        );
 
         Log::info('Patient: deactivated', [
             'patient_id' => (int) $patient->id,
@@ -358,6 +376,7 @@ class PatientService implements IPatientService
             'user_email' => $patient->user?->email,
             'by' => auth()->id(),
             'by_email' => auth()->user()?->email,
+            'revoked_session_count' => $revokedSessionCount,
         ]);
     }
 
