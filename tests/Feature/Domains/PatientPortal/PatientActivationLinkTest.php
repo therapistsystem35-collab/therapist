@@ -60,10 +60,10 @@ function extractActivationToken(string $url): string
 
 function submitActivationPassword(string $token, string $password = 'SecurePass1!'): \Illuminate\Testing\TestResponse
 {
-    return test()->post('/activate/'.$token, [
+    return test()->post('/activate/'.$token, withTurnstile([
         'password' => $password,
         'password_confirmation' => $password,
-    ]);
+    ]));
 }
 
 function sendActivationForPatient(Patient $patient, string $phone, int $actorUserId): void
@@ -271,10 +271,10 @@ describe('Activation link — login integration', function (): void {
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user;
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => $user->phone,
             'password' => 'SecurePass1!',
-        ]);
+        ]));
 
         $this->assertGuest();
     });
@@ -291,10 +291,10 @@ describe('Activation link — login integration', function (): void {
 
         submitActivationPassword($token);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171112239',
             'password' => 'SecurePass1!',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         expect($user->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-20 10:00:00');
 
@@ -333,10 +333,10 @@ describe('Activation link — phone-less child with guardian-only', function ():
         $token = extractActivationToken($capturedUrl);
         submitActivationPassword($token, 'GuardianPass1!');
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96178887777',
             'password' => 'GuardianPass1!',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         $this->assertAuthenticatedAs($guardianUser->fresh());
     });

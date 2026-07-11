@@ -14,10 +14,10 @@ describe('Phone number login', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertRedirect('/patient-dashboard');
     });
@@ -31,10 +31,10 @@ describe('Phone number login', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => '+961 71 234 567',
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertRedirect('/patient-dashboard');
     });
@@ -47,10 +47,10 @@ describe('Phone number login', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => 'patient@theralink.test',
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertRedirect('/patient-dashboard');
     });
@@ -66,10 +66,10 @@ describe('Phone number login', function (): void {
             ->physicalTherapist()
             ->create(['user_id' => $therapist->id]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => 'therapist@theralink.test',
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertRedirect('/physio-dashboard');
     });
@@ -81,10 +81,10 @@ describe('Phone number login', function (): void {
             'is_active' => true,
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => 'admin@theralink.test',
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertRedirect('/admin-dashboard');
     });
@@ -97,10 +97,10 @@ describe('Phone number login', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96179999999',
             'password' => 'password',
-        ]);
+        ]));
 
         $this->assertGuest();
     });
@@ -113,10 +113,10 @@ describe('Phone number login', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'wrong-password',
-        ]);
+        ]));
 
         $this->assertGuest();
     });

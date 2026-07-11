@@ -16,10 +16,10 @@ test('users can authenticate using the login screen', function () {
         ->physicalTherapist()
         ->create(['user_id' => $user->id]);
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'password',
-    ]);
+    ]));
 
     $response
         ->assertSessionHasNoErrors()
@@ -31,10 +31,10 @@ test('users can authenticate using the login screen', function () {
 test('therapists without a physio profile cannot access the physio dashboard after login', function () {
     $user = User::factory()->therapist()->create();
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'password',
-    ]);
+    ]));
 
     $response
         ->assertRedirect('/login')
@@ -46,10 +46,10 @@ test('therapists without a physio profile cannot access the physio dashboard aft
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'wrong-password',
-    ]);
+    ]));
 
     $response->assertSessionHasErrorsIn('email');
 
@@ -68,10 +68,10 @@ test('users with two factor enabled are redirected to two factor challenge', fun
 
     $user = User::factory()->withTwoFactor()->create();
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'password',
-    ]);
+    ]));
 
     $response->assertRedirect(route('two-factor.login'));
     $this->assertGuest();

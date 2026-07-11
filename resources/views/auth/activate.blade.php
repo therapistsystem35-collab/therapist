@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Set your password — TheraLink</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+    <x-turnstile-scripts />
 </head>
 <body>
     <div class="login-page">
@@ -63,6 +64,8 @@
                         >
                     </div>
                 </div>
+
+                <x-turnstile-widget />
 
                 <button type="submit" class="login-btn">Set password &amp; continue</button>
             </form>

@@ -99,10 +99,10 @@ function activateGuardianFromCapturedUrl(string $activationUrl, string $password
 {
     $token = (string) str($activationUrl)->afterLast('/activate/');
 
-    test()->post('/activate/'.$token, [
+    test()->post('/activate/'.$token, withTurnstile([
         'password' => $password,
         'password_confirmation' => $password,
-    ])->assertRedirect('/login');
+    ]))->assertRedirect('/login');
 }
 
 function crossGuardianScenario(): array
@@ -161,10 +161,10 @@ describe('§1 guardian-only login via /login', function (): void {
 
         activateGuardianFromCapturedUrl($context['activationUrl']);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => '+96179998888',
             'password' => 'GuardianPass1!',
-        ]);
+        ]));
 
         $response->assertRedirect('/patient-dashboard');
         $this->assertAuthenticatedAs($context['guardianUser']);
@@ -177,10 +177,10 @@ describe('§1 guardian-only login via /login', function (): void {
 
         activateGuardianFromCapturedUrl($context['activationUrl']);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96178887777',
             'password' => 'GuardianPass1!',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
     });
 });
 

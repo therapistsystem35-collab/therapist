@@ -15,7 +15,7 @@ beforeEach(function (): void {
 
 function postLoginAttempt(array $payload): \Illuminate\Testing\TestResponse
 {
-    return test()->post(route('login.store'), $payload);
+    return test()->post(route('login.store'), withTurnstile($payload));
 }
 
 function assertAuditRowExcludesSecrets(AuditLog $log, string $password, string $timezone, string $screenResolution): void

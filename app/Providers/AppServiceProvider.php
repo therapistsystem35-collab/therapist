@@ -176,6 +176,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\Auth\Contracts\IPasswordRecoveryService::class,
             \App\Core\Auth\Services\PasswordRecoveryService::class,
         );
+
+        $this->app->bind(
+            \App\Core\Security\Interface\Services\ITurnstileService::class,
+            \App\Core\Security\Services\TurnstileService::class,
+        );
     }
 
     /**

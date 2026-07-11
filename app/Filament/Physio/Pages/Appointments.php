@@ -1187,11 +1187,12 @@ class Appointments extends Page
                 // before persistence, but stopping it here keeps the abort
                 // cheap and the audit trail clean. The lookup itself lives in
                 // PatientRepository — the component never touches Eloquent.
-                abort_unless(
-                    app(IPatientRepository::class)
-                        ->findByOwningTherapist($this->selectedPatientId, (int) auth()->id()) !== null,
-                    403,
-                );
+                if (app(IPatientRepository::class)
+                    ->findByOwningTherapist($this->selectedPatientId, (int) auth()->id()) === null) {
+                    $this->notifyError('Patient not found.');
+
+                    return;
+                }
 
                 $patientId = $this->selectedPatientId;
             } else {

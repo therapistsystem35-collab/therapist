@@ -103,6 +103,7 @@ return [
 
     'middleware' => [
         'web',
+        \App\Core\Auth\Middleware\VerifyTurnstile::class,
         \App\Core\Auth\Middleware\RedirectAuthenticatedUsersByRole::class,
         \App\Core\Auth\Middleware\PreventDoubleLoginSubmission::class,
     ],
