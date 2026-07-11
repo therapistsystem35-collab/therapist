@@ -13,6 +13,7 @@ use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormAnswer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Crypt;
@@ -49,9 +50,13 @@ class EncryptExistingPatientData extends Command
             'inspection',
             'palpation',
             'functional_limitations',
+            'medications_for_problem',
+            'sensory_motor_reflexes',
+            'ergo_gait',
         ]);
         $this->encryptModel(InjuryPsychological::class, ['notes', 'mental_barriers']);
         $this->encryptModel(InjuryLifestyle::class, ['notes']);
+        $this->encryptModel(WorkoutSession::class, ['progression_evaluation', 'notes']);
         $this->encryptModel(FormAnswer::class, ['value']);
 
         $this->info('Done. All existing sensitive fields are now encrypted.');

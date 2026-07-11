@@ -25,6 +25,29 @@ it('stores family_tel encrypted in the database', function () {
     assertRawColumnEncrypted('patients', (int) $patient->id, 'family_tel', $plaintext);
 });
 
+it('stores clinical and insurance fields encrypted in the database', function () {
+    $values = [
+        'diagnosis' => 'Lumbar disc herniation L4-L5',
+        'clinical_note' => 'Patient reports chronic lower back pain.',
+        'note' => 'Prefers morning appointments.',
+        'pmh' => 'Hypertension, controlled with medication.',
+        'family_history' => 'Father had type 2 diabetes.',
+        'emergency_contact_name' => 'Sara Haddad',
+        'emergency_contact_relation' => 'Sister',
+        'insurance_provider' => 'NSSF',
+        'insurance_holder_name' => 'Ahmad Haddad',
+        'insurance_phone' => '+96170111222',
+    ];
+
+    $patient = Patient::factory()->create($values);
+    $patient = $patient->fresh();
+
+    foreach ($values as $field => $plaintext) {
+        expect($patient->{$field})->toBe($plaintext);
+        assertRawColumnEncrypted('patients', (int) $patient->id, $field, $plaintext);
+    }
+});
+
 it('does not store age as a column — calculates it from date_of_birth', function () {
     $user = User::factory()->patient()->create([
         'date_of_birth' => now()->subYears(26)->toDateString(),

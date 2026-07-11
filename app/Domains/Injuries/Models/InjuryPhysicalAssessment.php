@@ -39,7 +39,10 @@ class InjuryPhysicalAssessment extends Model
             'palpation' => 'encrypted',
             'rom_data' => 'array',
             'strength_data' => 'array',
+            'medications_for_problem' => 'encrypted',
             'functional_limitations' => 'encrypted',
+            'sensory_motor_reflexes' => 'encrypted',
+            'ergo_gait' => 'encrypted',
         ];
     }
 
