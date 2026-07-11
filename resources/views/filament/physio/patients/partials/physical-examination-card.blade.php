@@ -4,6 +4,7 @@
 @php
     $examJoints = ['neck' => 'Neck', 'shoulder' => 'Shoulder', 'elbow' => 'Elbow', 'wrist' => 'Wrist', 'hip' => 'Hip', 'knee' => 'Knee', 'ankle' => 'Ankle'];
     $examMuscles = ['deltoid' => 'Deltoid', 'bicep' => 'Bicep', 'tricep' => 'Tricep', 'hamstring' => 'Hamstring', 'quadricep' => 'Quadricep', 'gastroc' => 'Gastroc.', 'abd' => 'ABD'];
+    $isCaseClosed = ($case->status ?? null) === 'closed';
 
     $inspFilled = filled($examInspection) || filled($examPalpation);
     $romFilled = collect($romData)->contains(fn ($sides) => filled($sides['left'] ?? '') || filled($sides['right'] ?? ''))
@@ -18,6 +19,7 @@
     <div class="pex-card__head">
         <p class="pcd-section-label">Physical Examination</p>
         <div class="pex-card__head-actions">
+            @unless ($isCaseClosed)
             @if ($editingExamTab !== null)
                 <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="cancelExamEdit">Cancel</button>
                 <button type="button" class="pcd-btn pcd-btn--primary-sm" wire:click="savePhysicalExamination" wire:loading.attr="disabled" wire:target="savePhysicalExamination">
@@ -33,6 +35,7 @@
                     <span class="pcd-btn__label">Edit examination</span>
                 </button>
             @endif
+            @endunless
         </div>
     </div>
 

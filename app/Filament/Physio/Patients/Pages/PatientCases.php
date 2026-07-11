@@ -17,6 +17,8 @@ use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Injuries\Requests\UpdateCaseRequest;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Injuries\Support\CaseMutationGuard;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -28,6 +30,7 @@ class PatientCases extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
 
@@ -277,6 +280,12 @@ class PatientCases extends Page
             abort(404);
         }
 
+        if (CaseMutationGuard::isClosed($case)) {
+            $this->notifyError('This case is closed. Reopen the case to make changes.');
+
+            return;
+        }
+
         $this->editingCaseId = $caseId;
         $this->caseForm = [
             'title' => $case->title ?? '',
@@ -314,6 +323,12 @@ class PatientCases extends Page
         $case = $this->findOwnedCase((int) $this->editingCaseId, $patient);
         if (! $case instanceof Injury) {
             abort(404);
+        }
+
+        if (CaseMutationGuard::isClosed($case)) {
+            $this->notifyError('This case is closed. Reopen the case to make changes.');
+
+            return;
         }
 
         $endDate = $this->emptyToNullString($this->caseForm['end_date'] ?? null);

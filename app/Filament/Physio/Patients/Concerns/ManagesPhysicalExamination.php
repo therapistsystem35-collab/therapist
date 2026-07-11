@@ -60,6 +60,12 @@ trait ManagesPhysicalExamination
 
     public function switchExamTab(string $tab): void
     {
+        if ($this->isCaseClosed()) {
+            $this->activeExamTab = $tab;
+
+            return;
+        }
+
         if ($this->editingExamTab !== null && $this->editingExamTab !== $tab) {
             $this->savePhysicalExamination(silent: true);
         }
@@ -70,6 +76,10 @@ trait ManagesPhysicalExamination
 
     public function setExamPainLevel(int $level): void
     {
+        if ($this->isCaseClosed()) {
+            return;
+        }
+
         $this->examPainLevel = $level;
         if ($this->editingExamTab === 'pain') {
             $this->autoSaveExam();
@@ -87,6 +97,10 @@ trait ManagesPhysicalExamination
 
     public function savePhysicalExamination(bool $silent = false): void
     {
+        if (! $this->assertCaseOpenForMutation('Cannot modify physical examination on a closed case.')) {
+            return;
+        }
+
         $patient = $this->ensurePatient();
         $this->authorize('update', $patient);
 
@@ -120,6 +134,10 @@ trait ManagesPhysicalExamination
 
     public function openExamEdit(): void
     {
+        if (! $this->assertCaseOpenForMutation('Cannot modify physical examination on a closed case.')) {
+            return;
+        }
+
         $this->authorize('update', $this->ensurePatient());
         $this->editingExamTab = $this->activeExamTab;
     }

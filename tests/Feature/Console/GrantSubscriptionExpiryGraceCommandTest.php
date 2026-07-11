@@ -33,6 +33,10 @@ it('grants 3 grace days and sends renewal notification when subscription expires
         ->where('to_user_id', $user->id)
         ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
         ->first();
+    $adminNotification = Notification::query()
+        ->where('to_user_id', $admin->id)
+        ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
+        ->first();
 
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($validityDay)->not->toBeNull()
@@ -40,7 +44,10 @@ it('grants 3 grace days and sends renewal notification when subscription expires
         ->and($validityDay->notes)->toBe(SubscriptionExpiryGraceService::GRACE_NOTES)
         ->and($notification)->not->toBeNull()
         ->and((int) $notification->from_user_id)->toBe((int) $admin->id)
-        ->and($notification->title)->toBe('Subscription Expiring Tomorrow');
+        ->and($notification->title)->toBe('Subscription Expiring Tomorrow')
+        ->and($adminNotification)->not->toBeNull()
+        ->and($adminNotification->title)->toBe('Therapist Should Renew Plan')
+        ->and($adminNotification->message)->toContain('should renew their subscription plan');
 
     Carbon::setTestNow();
 });
@@ -48,7 +55,7 @@ it('grants 3 grace days and sends renewal notification when subscription expires
 it('grants 3 grace days and sends renewal notification when subscription expires today', function (): void {
     Carbon::setTestNow('2026-07-04 12:00:00');
 
-    User::factory()->admin()->create();
+    $admin = User::factory()->admin()->create();
     $user = User::factory()->therapist()->create();
     $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
         'subscription_ends_at' => now(),
@@ -65,11 +72,17 @@ it('grants 3 grace days and sends renewal notification when subscription expires
         ->where('to_user_id', $user->id)
         ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
         ->first();
+    $adminNotification = Notification::query()
+        ->where('to_user_id', $admin->id)
+        ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
+        ->first();
 
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and(AddValidityDay::query()->where('therapist_id', $user->id)->count())->toBe(1)
         ->and($notification)->not->toBeNull()
-        ->and($notification->title)->toBe('Subscription Expiring Today');
+        ->and($notification->title)->toBe('Subscription Expiring Today')
+        ->and($adminNotification)->not->toBeNull()
+        ->and($adminNotification->title)->toBe('Therapist Should Renew Plan');
 
     Carbon::setTestNow();
 });

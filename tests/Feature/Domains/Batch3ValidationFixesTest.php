@@ -229,6 +229,10 @@ describe('Batch 3 — storage quota', function (): void {
     });
 
     it('surfaces quota-below-usage error on therapist details save', function (): void {
+        if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+            test()->markTestSkipped('Adjust quota is locked until a later phase.');
+        }
+
         $admin = User::factory()->admin()->create();
         $profile = TherapistProfile::factory()->create([
             'max_storage' => 10240,

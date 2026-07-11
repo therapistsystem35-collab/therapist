@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\CheckSubscriptionExpiryCommand;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -52,6 +53,57 @@ it('does not mark active subscriptions that are still within the profile end dat
     $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
 
     expect($subscription->refresh()->status)->toBe(SubscriptionStatus::Active);
+
+    Carbon::setTestNow();
+});
+
+it('notifies admin to renew plan when subscription expires in 7 days', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->therapist()->create([
+        'first_name' => 'Sam',
+        'last_name' => 'Therapist',
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(7),
+    ]);
+
+    $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
+
+    $adminNotification = Notification::query()
+        ->where('to_user_id', $admin->id)
+        ->where('type', 'subscription_expiry_7d')
+        ->first();
+
+    expect($adminNotification)->not->toBeNull()
+        ->and($adminNotification->title)->toBe('Therapist Should Renew Plan')
+        ->and($adminNotification->message)->toContain('Sam Therapist should renew their subscription plan');
+
+    Carbon::setTestNow();
+});
+
+it('sends separate admin renewal reminders for each expiring therapist', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+
+    $admin = User::factory()->admin()->create();
+
+    $firstUser = User::factory()->therapist()->create(['first_name' => 'Alice', 'last_name' => 'One']);
+    TherapistProfile::factory()->physicalTherapist()->for($firstUser)->create([
+        'subscription_ends_at' => now()->addDays(7),
+    ]);
+
+    $secondUser = User::factory()->therapist()->create(['first_name' => 'Bob', 'last_name' => 'Two']);
+    TherapistProfile::factory()->physicalTherapist()->for($secondUser)->create([
+        'subscription_ends_at' => now()->addDays(6),
+    ]);
+
+    $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
+
+    expect(Notification::query()
+        ->where('to_user_id', $admin->id)
+        ->where('type', 'subscription_expiry_7d')
+        ->count())->toBe(2);
 
     Carbon::setTestNow();
 });

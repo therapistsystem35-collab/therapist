@@ -52,6 +52,8 @@ class TherapistDetails extends Page
     use ConvertsFilamentBreadcrumbsToPageItems;
     use NotifiesWithFilament;
 
+    public const ADJUST_STORAGE_QUOTA_ENABLED = false;
+
     public ?int $therapistId = null;
 
     public string $therapistName = '';
@@ -984,6 +986,10 @@ class TherapistDetails extends Page
 
     public function openAdjustQuotaModal(): void
     {
+        if (! self::ADJUST_STORAGE_QUOTA_ENABLED) {
+            return;
+        }
+
         if ($this->therapistId === null || $this->therapistId <= 0) {
             return;
         }
@@ -1004,6 +1010,10 @@ class TherapistDetails extends Page
 
     public function addToAdjustQuota(int $mb): void
     {
+        if (! self::ADJUST_STORAGE_QUOTA_ENABLED) {
+            return;
+        }
+
         $current = (int) $this->adjustQuotaInput;
 
         if ($current <= 0 && $this->therapistId !== null && $this->therapistId > 0) {
@@ -1015,6 +1025,10 @@ class TherapistDetails extends Page
 
     public function saveStorageQuota(): void
     {
+        if (! self::ADJUST_STORAGE_QUOTA_ENABLED) {
+            return;
+        }
+
         if ($this->therapistId === null || $this->therapistId <= 0) {
             return;
         }
@@ -1052,6 +1066,7 @@ class TherapistDetails extends Page
     {
         return array_merge(parent::getViewData(), [
             'plansPayload' => $this->plansPayload,
+            'adjustStorageQuotaEnabled' => self::ADJUST_STORAGE_QUOTA_ENABLED,
         ]);
     }
 

@@ -35,6 +35,41 @@
     }
 }
 
+/* —— Closed-case read-only callout —— */
+.pcd-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+.pcd-callout p {
+    margin: 0;
+}
+
+.pcd-callout strong {
+    font-weight: 600;
+}
+
+.pcd-callout__icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.pcd-callout--warning {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+.pcd-callout--warning .pcd-callout__icon {
+    color: #d97706;
+}
+
 /* —— Page title —— */
 .pcd-page-title {
     font-size: 22px;

@@ -113,6 +113,7 @@ class CheckSubscriptionExpiryCommand extends Command
                 fromUserId: (int) $adminUser->id,
                 title: $messages['admin']['title'],
                 message: $messages['admin']['message'],
+                distinctByMessage: true,
             )) {
                 $notified++;
             }
@@ -129,11 +130,13 @@ class CheckSubscriptionExpiryCommand extends Command
             return 'subscription_expired';
         }
 
-        if ($endsAt->diffInDays(now()) <= 1) {
+        $daysUntilExpiry = (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay());
+
+        if ($daysUntilExpiry <= 1) {
             return 'subscription_expiry_1d';
         }
 
-        if ($endsAt->diffInDays(now()) <= 7) {
+        if ($daysUntilExpiry <= 7) {
             return 'subscription_expiry_7d';
         }
 
@@ -155,8 +158,8 @@ class CheckSubscriptionExpiryCommand extends Command
                     'message' => "Your subscription expires in 7 days on {$expiryDate}.",
                 ],
                 'admin' => [
-                    'title' => 'Subscription Expiring in 7 Days',
-                    'message' => "{$therapistName}'s subscription expires in 7 days on {$expiryDate}.",
+                    'title' => 'Therapist Should Renew Plan',
+                    'message' => "{$therapistName} should renew their subscription plan — it expires in 7 days on {$expiryDate}.",
                 ],
             ],
             'subscription_expiry_1d' => [
@@ -165,8 +168,8 @@ class CheckSubscriptionExpiryCommand extends Command
                     'message' => "Your subscription expires tomorrow ({$expiryDate}). Renew now to avoid losing access.",
                 ],
                 'admin' => [
-                    'title' => 'Subscription Expiring Tomorrow',
-                    'message' => "{$therapistName}'s subscription expires tomorrow ({$expiryDate}).",
+                    'title' => 'Therapist Should Renew Plan',
+                    'message' => "{$therapistName} should renew their subscription plan — it expires tomorrow ({$expiryDate}).",
                 ],
             ],
             'subscription_expired' => [
@@ -175,8 +178,8 @@ class CheckSubscriptionExpiryCommand extends Command
                     'message' => "Your subscription expired on {$expiryDate}. Contact your administrator.",
                 ],
                 'admin' => [
-                    'title' => 'Subscription Expired',
-                    'message' => "{$therapistName}'s subscription expired on {$expiryDate}.",
+                    'title' => 'Therapist Plan Expired',
+                    'message' => "{$therapistName}'s subscription plan expired on {$expiryDate}. Follow up so they can renew.",
                 ],
             ],
             default => throw new InvalidArgumentException("Unknown subscription notification type: {$type}"),
@@ -189,12 +192,18 @@ class CheckSubscriptionExpiryCommand extends Command
         int $fromUserId,
         string $title,
         string $message,
+        bool $distinctByMessage = false,
     ): bool {
-        $exists = Notification::query()
+        $query = Notification::query()
             ->where('to_user_id', $toUserId)
             ->where('type', $type)
-            ->where('created_at', '>=', today())
-            ->exists();
+            ->where('created_at', '>=', today());
+
+        if ($distinctByMessage) {
+            $query->where('message', $message);
+        }
+
+        $exists = $query->exists();
 
         if ($exists) {
             return false;

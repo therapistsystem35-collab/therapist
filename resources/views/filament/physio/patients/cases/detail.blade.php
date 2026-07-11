@@ -4,6 +4,7 @@
     $patient = $this->patient;
     $case = $this->case;
     $sessions = $this->sessions;
+    $isCaseClosed = $case->status === 'closed';
 @endphp
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
@@ -16,6 +17,8 @@
     x-data="{
         exportModalOpen: false,
         exportSubmitting: false,
+        closeCaseModalOpen: false,
+        closeCaseSubmitting: false,
         openExportModal() {
             if (this.exportSubmitting) return;
             this.exportModalOpen = true;
@@ -23,16 +26,22 @@
         },
     }"
     x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
-    x-effect="document.body.style.overflow = exportModalOpen ? 'hidden' : ''"
+    x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
+    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
 
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
+    @if ($isCaseClosed)
+        @include('filament.physio.patients.partials.case-closed-notice')
+    @endif
+
     <header class="pcd-page-header">
         <h1 class="pcd-page-title text-xl! md:text-2xl!">{{ $case->title ?? 'Case Detail' }}</h1>
 
         <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
+            @unless ($isCaseClosed)
             <button
                 type="button"
                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
@@ -41,6 +50,7 @@
                 <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                 <span class="pcd-btn__label">Edit Case</span>
             </button>
+            @endunless
 
             <button
                 type="button"
@@ -52,26 +62,14 @@
             </button>
 
             @if ($case->status !== 'closed')
-                @if ($showCloseConfirm)
-                    <span class="pcd-close-confirm-label">Are you sure?</span>
-                    <button type="button"
-                            class="pcd-btn pcd-btn--danger-solid pcd-btn--section-edit w-full! md:w-auto!"
-                            wire:click="closeCase"
-                            wire:loading.attr="disabled"
-                            wire:target="closeCase">
-                        <x-loading.busy-button wire-target="closeCase" idle-label="Yes, close" busy-label="Closing…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit w-full! md:w-auto!" wire:click="cancelCloseCase">Cancel</button>
-                @else
-                    <button
-                        type="button"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
-                        wire:click="confirmCloseCase"
-                    >
-                        <x-physio.icon name="archive-box" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        <span class="pcd-btn__label">Close Case</span>
-                    </button>
-                @endif
+                <button
+                    type="button"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
+                    x-on:click="closeCaseModalOpen = true; $wire.openCloseCaseModal()"
+                >
+                    <x-physio.icon name="archive-box" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Close Case</span>
+                </button>
             @else
                 <button type="button"
                         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit w-full! md:w-auto!"
@@ -85,6 +83,7 @@
                 </button>
             @endif
 
+            @unless ($isCaseClosed)
             <button
                 type="button"
                 wire:click="openDeleteCaseModal"
@@ -93,6 +92,7 @@
                 <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                 <span class="pcd-btn__label">Delete Case</span>
             </button>
+            @endunless
         </div>
     </header>
 
@@ -383,6 +383,7 @@
     <div class="pcd-card pcd-card--table pcd-documents-card">
       <div class="pcd-card__toolbar pcd-documents-card__toolbar">
         <p class="pcd-section-label">Documents</p>
+        @unless ($isCaseClosed)
         <button wire:click="openDocumentUpload"
           x-show="! $wire.showDocumentUpload"
           x-cloak
@@ -391,6 +392,7 @@
           <x-physio.icon name="upload" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
           <span class="pcd-btn__label">Upload</span>
         </button>
+        @endunless
       </div>
 
       {{-- U3: upload panel visibility now lives in Alpine; the Livewire --}}
@@ -518,6 +520,7 @@
                           title="Download">
                     <x-physio.icon name="download" class="pcd-icon" aria-hidden="true" />
                   </button>
+                  @unless ($isCaseClosed)
                   <button type="button"
                           wire:click="confirmDeleteDocument({{ $document->id }})"
                           class="pcd-icon-btn pcd-icon-btn--danger"
@@ -525,6 +528,7 @@
                           title="Delete">
                     <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                   </button>
+                  @endunless
                 </div>
               </td>
             </tr>
@@ -579,6 +583,7 @@
                         title="Download">
                   <x-physio.icon name="download" class="pcd-icon" aria-hidden="true" />
                 </button>
+                @unless ($isCaseClosed)
                 <button type="button"
                         wire:click="confirmDeleteDocument({{ $document->id }})"
                         class="pcd-icon-btn pcd-icon-btn--danger min-h-[44px]! min-w-[44px]!"
@@ -586,6 +591,7 @@
                         title="Delete">
                   <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                 </button>
+                @endunless
               </div>
             </div>
           @endif
@@ -746,5 +752,7 @@
         'showScopeToggle' => false,
         'exportAction' => 'exportCase',
     ])
+
+    @include('filament.physio.patients.partials.close-case-modal')
 </div>
 </x-filament::page>

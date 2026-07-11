@@ -9,6 +9,7 @@
     $exercisesTotal = $this->exercisesTotal;
     $availableExercisesForCreate = $this->availableExercisesForCreate;
     $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
+    $isCaseClosed = $case->status === 'closed';
 @endphp
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
@@ -37,12 +38,17 @@
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
+  @if ($isCaseClosed)
+    @include('filament.physio.patients.partials.case-closed-notice')
+  @endif
+
   <header class="pcd-page-header">
     <h1 class="pcd-page-title text-xl! md:text-2xl!">
       Session — {{ $session->session_date->format('M d, Y') }}
     </h1>
 
     <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
+      @unless ($isCaseClosed)
       <button
         type="button"
         wire:click="editSession"
@@ -59,6 +65,7 @@
         <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
         <span class="pcd-btn__label">Delete Session</span>
       </button>
+      @endunless
     </div>
   </header>
 
@@ -259,12 +266,14 @@
                 align-items:center; padding:16px 24px;
                 border-bottom:1px solid #f3f4f6;">
       <h2 class="psd-section-title">Exercises</h2>
+      @unless ($isCaseClosed)
       <button type="button"
               x-on:click="createExerciseModalOpen = true; $wire.resetCreateExerciseForm()"
               class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit">
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
         <span class="pcd-btn__label">Add Exercise</span>
       </button>
+      @endunless
     </div>
 
     @if($exercisesTotal > 0)
@@ -431,6 +440,7 @@
                  : '—' }}
             </td>
             <td class="pcd-table__td pcd-table__td--right">
+              @unless ($isCaseClosed)
               <div class="pcd-row-actions">
                 <button type="button"
                         wire:click="editExercise({{ $ex->id }})"
@@ -447,6 +457,7 @@
                   <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
                 </button>
               </div>
+              @endunless
             </td>
           </tr>
           @endif
@@ -494,6 +505,7 @@
               @endif
             </div>
             <div class="pcd-row-actions">
+              @unless ($isCaseClosed)
               <button type="button"
                       wire:click="editExercise({{ $ex->id }})"
                       class="pcd-icon-btn pcd-icon-btn--edit min-h-[44px]! min-w-[44px]!"
@@ -508,6 +520,7 @@
                       title="Remove">
                 <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
               </button>
+              @endunless
             </div>
           </div>
         @endif

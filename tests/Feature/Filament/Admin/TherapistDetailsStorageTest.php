@@ -39,7 +39,37 @@ it('renders storage section with stats from storage service', function () {
         ->assertSet('storageStats.status', 'normal');
 });
 
+it('does not open adjust quota modal when feature is locked', function () {
+    if (TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+        test()->markTestSkipped('Adjust quota is enabled.');
+    }
+
+    $admin = User::factory()->admin()->create();
+
+    $profile = TherapistProfile::factory()->create([
+        'max_storage' => 5120,
+        'storage_used_bytes' => 0,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->assertSee('Available in a later phase')
+        ->call('openAdjustQuotaModal')
+        ->assertSet('showAdjustQuotaModal', false)
+        ->set('adjustQuotaInput', '10240')
+        ->call('saveStorageQuota')
+        ->assertSet('showAdjustQuotaModal', false);
+
+    expect($profile->fresh()->max_storage)->toBe(5120);
+});
+
 it('updates storage quota via adjust quota modal', function () {
+    if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+        test()->markTestSkipped('Adjust quota is locked until a later phase.');
+    }
+
     $admin = User::factory()->admin()->create();
 
     $profile = TherapistProfile::factory()->create([
@@ -66,6 +96,10 @@ it('updates storage quota via adjust quota modal', function () {
 });
 
 it('shows validation error for invalid storage quota', function () {
+    if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+        test()->markTestSkipped('Adjust quota is locked until a later phase.');
+    }
+
     $admin = User::factory()->admin()->create();
 
     $profile = TherapistProfile::factory()->create([

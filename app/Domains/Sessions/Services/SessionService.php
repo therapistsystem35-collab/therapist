@@ -58,6 +58,7 @@ class SessionService implements ISessionService
     ): WorkoutSession {
         $case = $this->resolveCase((int) $session->injury_id);
 
+        SessionFieldGuard::assertCaseAllowsMutation($case, 'Cannot modify sessions on a closed case.');
         SessionFieldGuard::assertDateWithinCase($data->sessionDate, $case);
         SessionFieldGuard::assertDuration($data->durationMinutes);
         SessionFieldGuard::assertPainLevel($data->painLevelBefore, 'Pain level before');
@@ -75,6 +76,10 @@ class SessionService implements ISessionService
 
     public function deleteSession(WorkoutSession $session): void
     {
+        $case = $this->resolveCase((int) $session->injury_id);
+
+        SessionFieldGuard::assertCaseAllowsMutation($case, 'Cannot delete sessions on a closed case.');
+
         $this->sessionRepository->deleteSession($session);
     }
 

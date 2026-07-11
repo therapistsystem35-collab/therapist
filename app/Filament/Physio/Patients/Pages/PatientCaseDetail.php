@@ -28,6 +28,7 @@ use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
@@ -42,6 +43,7 @@ class PatientCaseDetail extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use GuardsClosedPhysioCase;
     use ManagesPhysicalExamination;
     use NotifiesWithFilament;
     use WithFileUploads;
@@ -89,7 +91,7 @@ class PatientCaseDetail extends Page
 
     public ?string $caseEdit_notes = null;
 
-    public bool $showCloseConfirm = false;
+    public string $closeCaseForm_end_date = '';
 
     public bool $showDocumentUpload = false;
 
@@ -267,6 +269,10 @@ class PatientCaseDetail extends Page
 
     public function openSessionModal(): void
     {
+        if (! $this->assertCaseOpenForMutation('Cannot add sessions to a closed case.')) {
+            return;
+        }
+
         $this->showSessionModal = true;
         $this->sessionForm_date = now()->format('Y-m-d');
         $this->sessionForm_duration = null;
@@ -283,13 +289,11 @@ class PatientCaseDetail extends Page
 
     public function createSession(): void
     {
-        $case = $this->ensureCase();
-
-        if ($case->status === 'closed') {
-            $this->notifyError('Cannot add sessions to a closed case.');
-
+        if (! $this->assertCaseOpenForMutation('Cannot add sessions to a closed case.')) {
             return;
         }
+
+        $case = $this->ensureCase();
 
         if ($this->sessionForm_duration === 0) {
             $this->sessionForm_duration = null;
@@ -319,6 +323,10 @@ class PatientCaseDetail extends Page
 
     public function editCaseInfo(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $this->editingCaseInfo = true;
         $this->dispatch('scroll-to-case-info');
     }
@@ -331,6 +339,10 @@ class PatientCaseDetail extends Page
 
     public function saveCaseInfo(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $case = $this->ensureCase();
 
         $this->validate([
@@ -359,19 +371,41 @@ class PatientCaseDetail extends Page
         $this->notifySuccess('Case info updated.');
     }
 
-    public function confirmCloseCase(): void
+    public function openCloseCaseModal(): void
     {
-        $this->showCloseConfirm = true;
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        $this->closeCaseForm_end_date = now()->format('Y-m-d');
+        $this->resetErrorBag(['closeCaseForm_end_date']);
     }
 
-    public function cancelCloseCase(): void
+    public function resetCloseCaseForm(): void
     {
-        $this->showCloseConfirm = false;
+        $this->closeCaseForm_end_date = '';
+        $this->resetErrorBag(['closeCaseForm_end_date']);
     }
 
     public function closeCase(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $case = $this->ensureCase();
+
+        $endDateRules = ['required', 'date'];
+        if ($case->injury_date !== null) {
+            $endDateRules[] = 'after_or_equal:'.$case->injury_date->format('Y-m-d');
+        }
+
+        $this->validate([
+            'closeCaseForm_end_date' => $endDateRules,
+        ], [
+            'closeCaseForm_end_date.required' => 'End date is required when closing a case.',
+            'closeCaseForm_end_date.after_or_equal' => 'End date cannot be before the case start date.',
+        ]);
 
         $data = new UpdateCaseData(
             title: $case->title,
@@ -383,12 +417,13 @@ class PatientCaseDetail extends Page
             injuryDate: $case->injury_date?->format('Y-m-d'),
             notes: $case->notes,
             status: 'closed',
-            endDate: now()->format('Y-m-d'),
+            endDate: $this->closeCaseForm_end_date,
         );
 
         app(UpdateCaseAction::class)->execute($case, $data);
 
-        $this->showCloseConfirm = false;
+        $this->resetCloseCaseForm();
+        $this->dispatch('close-close-case-modal');
         $this->notifySuccess('Case closed.');
     }
 
@@ -443,6 +478,10 @@ class PatientCaseDetail extends Page
 
     public function openDeleteCaseModal(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $this->deleteConfirmText = '';
         $this->showDeleteCaseModal = true;
     }
@@ -455,6 +494,10 @@ class PatientCaseDetail extends Page
 
     public function deleteCase(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         if ($this->deleteConfirmText !== 'DELETE') {
             return;
         }
@@ -498,6 +541,10 @@ class PatientCaseDetail extends Page
 
     public function openDocumentUpload(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $this->showDocumentUpload = true;
         $this->caseUploadFile = null;
         $this->caseUploadCategory = null;
@@ -512,6 +559,10 @@ class PatientCaseDetail extends Page
 
     public function uploadCaseDocument(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $case = $this->ensureCase();
 
         $this->validate([
@@ -608,6 +659,10 @@ class PatientCaseDetail extends Page
      */
     public function confirmDeleteDocument(int $id): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $document = app(IInjuryDocumentService::class)->findById($id);
         abort_unless(
             $document instanceof InjuryDocument
@@ -625,6 +680,10 @@ class PatientCaseDetail extends Page
 
     public function deleteCaseDocument(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         if ($this->deletingDocumentId === null) {
             return;
         }
