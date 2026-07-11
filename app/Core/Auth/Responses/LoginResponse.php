@@ -53,22 +53,26 @@ class LoginResponse implements LoginResponseContract
 
     public function toResponse($request): Response
     {
-        // Check if account is blocked or locked
-        $loginUser = \App\Domains\Users\Models\User::where('email', $request->input('email', ''))->first();
-        if ($loginUser) {
-            $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($loginUser->email);
-            if ($lockStatus['locked']) {
-                \Illuminate\Support\Facades\Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+        // Prefer the authenticated user so phone-based logins still hit lock/
+        // reset logic (request "email" field may contain a phone number).
+        $loginUser = $request->user();
+        if ($loginUser instanceof User) {
+            $loginKey = \App\Core\Auth\Services\LoginAttemptService::loginKeyForUser($loginUser);
+            if ($loginKey !== '') {
+                $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($loginKey);
+                if ($lockStatus['locked']) {
+                    \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
 
-                return redirect('/login')
-                    ->withInput($request->only('email'))
-                    ->with('error', $lockStatus['message'])
-                    ->with('locked_until', $lockStatus['locked_until']?->timestamp);
+                    return redirect('/login')
+                        ->withInput($request->only('email'))
+                        ->with('error', $lockStatus['message'])
+                        ->with('locked_until', $lockStatus['locked_until']?->timestamp);
+                }
+                // Reset attempts on successful login
+                \App\Core\Auth\Services\LoginAttemptService::resetAttempts($loginKey);
             }
-            // Reset attempts on successful login
-            \App\Core\Auth\Services\LoginAttemptService::resetAttempts($loginUser->email);
         }
 
         $user = $request->user();

@@ -6,6 +6,7 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -128,4 +129,128 @@ it('counts distinct password guesses within the idempotency window', function ()
 
     $user->refresh();
     expect($user->login_attempts)->toBe(2);
+});
+
+it('increments lockout attempts for failed phone logins the same as email', function (): void {
+    $user = User::factory()->patient()->create([
+        'phone' => '+96171111222',
+        'login_attempts' => 0,
+        'locked_until' => null,
+        'blocked_at' => null,
+    ]);
+
+    for ($i = 1; $i <= 5; $i++) {
+        postFailedLogin('+96171111222', 'wrong-phone-'.$i)
+            ->assertSessionHasErrors('email');
+    }
+
+    $user->refresh();
+    expect($user->login_attempts)->toBe(5)
+        ->and($user->locked_until)->not->toBeNull()
+        ->and($user->locked_until->isFuture())->toBeTrue();
+
+    expect(LoginAttemptService::isLocked('+96171111222'))
+        ->toMatchArray(['locked' => true, 'blocked' => false]);
+
+    postFailedLogin('+96171111222', 'wrong-while-locked')
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('error');
+
+    $user->refresh();
+    expect($user->login_attempts)->toBe(5);
+});
+
+it('shares the same lockout counter across phone and email failures for one account', function (): void {
+    $user = User::factory()->patient()->create([
+        'email' => 'phone-email-lock@theralink.test',
+        'phone' => '+96171333444',
+        'login_attempts' => 0,
+        'locked_until' => null,
+        'blocked_at' => null,
+    ]);
+
+    postFailedLogin($user->email, 'wrong-via-email')->assertSessionHasErrors('email');
+    postFailedLogin('+96171333444', 'wrong-via-phone')->assertSessionHasErrors('email');
+    postFailedLogin($user->email, 'wrong-via-email-2')->assertSessionHasErrors('email');
+
+    $user->refresh();
+    expect($user->login_attempts)->toBe(3);
+});
+
+it('resets attempts after a successful phone login', function (): void {
+    $user = User::factory()->patient()->create([
+        'phone' => '+96171444555',
+        'password' => bcrypt('correct-password'),
+        'login_attempts' => 3,
+        'locked_until' => null,
+        'blocked_at' => null,
+        'is_active' => true,
+        'account_claimed_at' => now(),
+        'portal_enabled_at' => now(),
+    ]);
+
+    test()->post(route('login.store'), [
+        'email' => '+96171444555',
+        'password' => 'correct-password',
+    ])->assertRedirect('/patient-dashboard');
+
+    $user->refresh();
+    expect($user->login_attempts)->toBe(0)
+        ->and($user->locked_until)->toBeNull();
+});
+
+it('resets attempts after a successful email login', function (): void {
+    $user = User::factory()->create([
+        'password' => bcrypt('correct-password'),
+        'login_attempts' => 4,
+        'locked_until' => null,
+        'blocked_at' => null,
+        'is_active' => true,
+    ]);
+
+    test()->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'correct-password',
+    ])->assertRedirect();
+
+    $user->refresh();
+    expect($user->login_attempts)->toBe(0)
+        ->and($user->locked_until)->toBeNull();
+});
+
+it('locks the user row for update when recording a failed attempt', function (): void {
+    $user = User::factory()->create();
+    $sawForUpdate = false;
+
+    DB::listen(function ($query) use (&$sawForUpdate): void {
+        if (str_contains(strtolower($query->sql), 'for update')) {
+            $sawForUpdate = true;
+        }
+    });
+
+    LoginAttemptService::recordFailedAttempt($user->email);
+
+    expect($sawForUpdate)->toBeTrue();
+    $user->refresh();
+    expect($user->login_attempts)->toBe(1);
+});
+
+it('does not skip the stage-one lockout when many failures are recorded rapidly', function (): void {
+    $user = User::factory()->create([
+        'login_attempts' => 0,
+        'locked_until' => null,
+        'blocked_at' => null,
+    ]);
+
+    $results = [];
+    for ($i = 0; $i < LoginAttemptService::MAX_ATTEMPTS_STAGE1; $i++) {
+        $results[] = LoginAttemptService::recordFailedAttempt($user->email);
+    }
+
+    $user->refresh();
+    expect($user->login_attempts)->toBe(LoginAttemptService::MAX_ATTEMPTS_STAGE1)
+        ->and($user->locked_until)->not->toBeNull()
+        ->and($user->blocked_at)->toBeNull()
+        ->and($results[LoginAttemptService::MAX_ATTEMPTS_STAGE1 - 1]['locked'])->toBeTrue()
+        ->and($results[LoginAttemptService::MAX_ATTEMPTS_STAGE1 - 1]['attempts'])->toBe(LoginAttemptService::MAX_ATTEMPTS_STAGE1);
 });
