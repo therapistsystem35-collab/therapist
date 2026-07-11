@@ -11,34 +11,49 @@
 
         {{-- Toolbar --}}
         <div class="analytics-card analytics-toolbar">
-            <div class="analytics-period-pills">
-                <button
-                    type="button"
-                    class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                    wire:click="setPeriod('weekly')"
-                >Weekly</button>
-                <button
-                    type="button"
-                    class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                    wire:click="setPeriod('monthly')"
-                >Monthly</button>
-                <button
-                    type="button"
-                    class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                    wire:click="setPeriod('yearly')"
-                >Yearly</button>
-            </div>
+            <div class="analytics-toolbar__groups">
+                <div class="analytics-filter-group">
+                    <span class="analytics-filter-group__label">Period</span>
+                    <div class="analytics-period-pills">
+                        <button
+                            type="button"
+                            class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                            wire:click="setPeriod('weekly')"
+                        >Weekly</button>
+                        <button
+                            type="button"
+                            class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                            wire:click="setPeriod('monthly')"
+                        >Monthly</button>
+                        <button
+                            type="button"
+                            class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                            wire:click="setPeriod('yearly')"
+                        >Yearly</button>
+                    </div>
+                </div>
 
-            <div class="analytics-date-range">
-                <label for="analytics-date-from">Date range</label>
-                <input type="date" id="analytics-date-from" wire:model="dateFrom" aria-label="From date">
-                <span class="date-to">to</span>
-                <input type="date" id="analytics-date-to" wire:model="dateTo" aria-label="To date">
-                @if (! blank($dateFrom) && ! blank($dateTo))
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" wire:click="clearDateRange" aria-label="Clear date range">
-                        <span class="pcd-btn__label">Clear</span>
+                <div class="analytics-filter-group analytics-filter-group--date">
+                    <label for="analytics-date-from">Date range</label>
+                    <input type="date" id="analytics-date-from" wire:model="dateFrom" aria-label="From date">
+                    <span class="date-to">to</span>
+                    <input type="date" id="analytics-date-to" wire:model="dateTo" aria-label="To date">
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact analytics-date-range__apply"
+                        wire:click="applyFilters"
+                        wire:loading.attr="disabled"
+                        wire:target="applyFilters"
+                    >
+                        <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
+                        <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
                     </button>
-                @endif
+                    @if (! blank($dateFrom) && ! blank($dateTo))
+                        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" wire:click="clearDateRange" aria-label="Clear date range">
+                            <span class="pcd-btn__label">Clear</span>
+                        </button>
+                    @endif
+                </div>
             </div>
 
             <div
@@ -79,9 +94,6 @@
                 "
                 @analytics-export-finished.window="unlockExports()"
             >
-                <button type="button" class="pcd-btn pcd-btn--primary pcd-btn--section-edit" wire:click="applyFilters">
-                    <span class="pcd-btn__label">Apply</span>
-                </button>
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
@@ -441,11 +453,12 @@
         @json($chartPayload)
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" data-analytics-chartjs="1"></script>
     @script
     <script>
         (function () {
-            var chartInstances = {};
+            var chartInstances = window.__theralinkAnalyticsChartInstances || {};
+            window.__theralinkAnalyticsChartInstances = chartInstances;
 
             var axisGrid = { display: false };
             var yAxisLight = {
@@ -487,7 +500,9 @@
                         chartInstances[key].destroy();
                     }
                 });
-                chartInstances = {};
+                Object.keys(chartInstances).forEach(function (key) {
+                    delete chartInstances[key];
+                });
             }
 
             function peakBarBackgroundColor(ctx) {
@@ -544,7 +559,11 @@
 
             function initCharts() {
                 if (typeof Chart === 'undefined') {
-                    return;
+                    return false;
+                }
+
+                if (!document.getElementById('analytics-chart-payload')) {
+                    return false;
                 }
 
                 destroyCharts();
@@ -701,11 +720,13 @@
                         scales: { x: xAxisNoGrid, y: yAxisLight },
                     },
                 });
+
+                return true;
             }
 
             function bootstrapCharts() {
                 if (typeof Chart === 'undefined') {
-                    return;
+                    return false;
                 }
 
                 Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
@@ -717,21 +738,56 @@
                     window.__analyticsPeakHoursPluginRegistered = true;
                 }
 
-                initCharts();
+                return initCharts();
             }
 
-            // First load — component mounted, payload already in DOM
-            if (typeof Chart !== 'undefined') {
-                bootstrapCharts();
-            } else {
-                window.addEventListener('load', bootstrapCharts, { once: true });
+            function ensureChartJs(callback) {
+                if (typeof Chart !== 'undefined') {
+                    callback();
+                    return;
+                }
+
+                var script = document.querySelector('script[data-analytics-chartjs]');
+
+                if (!script) {
+                    script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js';
+                    script.dataset.analyticsChartjs = '1';
+                    script.async = true;
+                    document.head.appendChild(script);
+                }
+
+                script.addEventListener('load', callback, { once: true });
             }
 
-            // Filter / period changes — dispatched from loadAnalytics()
+            function scheduleInitCharts() {
+                if (!document.querySelector('.analytics-page')) {
+                    return;
+                }
+
+                requestAnimationFrame(function () {
+                    window.setTimeout(function () {
+                        ensureChartJs(function () {
+                            bootstrapCharts();
+                        });
+                    }, 30);
+                });
+            }
+
+            if (window.__theralinkAnalyticsNavHandler) {
+                document.removeEventListener('livewire:navigated', window.__theralinkAnalyticsNavHandler);
+                document.removeEventListener('theralink-analytics-ready', window.__theralinkAnalyticsNavHandler);
+            }
+
+            window.__theralinkAnalyticsNavHandler = scheduleInitCharts;
+            document.addEventListener('livewire:navigated', window.__theralinkAnalyticsNavHandler);
+            document.addEventListener('theralink-analytics-ready', window.__theralinkAnalyticsNavHandler);
+
+            scheduleInitCharts();
+
             $wire.on('analytics-charts-updated', function () {
-                setTimeout(initCharts, 30);
+                scheduleInitCharts();
             });
-
         })();
     </script>
     @endscript

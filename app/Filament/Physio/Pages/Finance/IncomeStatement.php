@@ -7,6 +7,8 @@ namespace App\Filament\Physio\Pages\Finance;
 use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Actions\CreateTransactionAction;
 use App\Domains\Finance\Support\CurrencyHelper;
+use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
+use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\DeleteTransactionAction;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
@@ -37,6 +39,10 @@ use UnitEnum;
 class IncomeStatement extends Page
 {
     private const PER_PAGE = 20;
+
+    private const CATEGORY_PER_PAGE = 10;
+
+    private const CATEGORY_NAME_DISPLAY_LIMIT = 40;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
@@ -69,15 +75,13 @@ class IncomeStatement extends Page
     ];
 
     // ─── Create form ──────────────────────────────────────────────────────────
-    /** @var array{type: string, transactionCategoryId: string, description: string, amount: string, transactionDate: string, newCategoryName: string, showNewCategory: bool} */
+    /** @var array{type: string, transactionCategoryId: string, description: string, amount: string, transactionDate: string} */
     public array $createData = [
-        'type'                    => 'income',
-        'transactionCategoryId'   => '',
-        'description'             => '',
-        'amount'                  => '',
-        'transactionDate'         => '',
-        'newCategoryName'         => '',
-        'showNewCategory'         => false,
+        'type'                  => 'income',
+        'transactionCategoryId' => '',
+        'description'           => '',
+        'amount'                => '',
+        'transactionDate'       => '',
     ];
 
     // ─── Edit form (Alpine draft — only used server-side on submit) ───────────
@@ -97,17 +101,36 @@ class IncomeStatement extends Page
     #[Locked]
     public ?int $deletingTransactionId = null;
 
+    // ─── Category management ──────────────────────────────────────────────────
+    public string $categoryFilterType = 'income';
+
+    /** @var array{id: ?int, name: string, type: string} */
+    public array $categoryFormData = [
+        'id'   => null,
+        'name' => '',
+        'type' => 'income',
+    ];
+
+    #[Locked]
+    public ?int $deletingCategoryId = null;
+
+    #[Locked]
+    public string $deletingCategoryName = '';
+
+    /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
+    public array $categoryRows = [];
+
+    public int $categoryCurrentPage = 1;
+
     /** Encoded cursor for transaction table pagination (not URL-tracked). */
     public ?string $cursor = null;
 
     /** 1-based page tracker for the footer alongside cursor pagination. */
     public int $currentPage = 1;
 
-    public string $currencySymbol = '$';
+    public string $displayCurrency = 'USD';
 
-    /** Populated when the manage-categories modal opens. */
-    /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
-    public array $manageCategories = [];
+    public string $currencySymbol = '$';
 
     // ─── Injected services ────────────────────────────────────────────────────
     private ITransactionService $transactionService;
@@ -125,13 +148,13 @@ class IncomeStatement extends Page
     public function mount(): void
     {
         $this->createData['transactionDate'] = Carbon::today()->toDateString();
-        $this->currencySymbol = CurrencyHelper::symbol(
-            auth()->user()?->therapistProfile?->currency ?? 'USD'
-        );
+        $this->displayCurrency = auth()->user()?->therapistProfile?->currency ?? 'USD';
+        $this->currencySymbol  = CurrencyHelper::symbol($this->displayCurrency);
         $this->loadStatement();
+        $this->loadCategoryTable();
     }
 
-    public function getTitle(): string
+    public function getTitle(): string|Htmlable
     {
         return 'Income Statement';
     }
@@ -212,17 +235,102 @@ class IncomeStatement extends Page
         $this->currentPage = 1;
     }
 
+    // ─── Display currency toggle ──────────────────────────────────────────────
+
+    public function setDisplayCurrency(string $currency): void
+    {
+        if (! in_array($currency, ['USD', 'LBP'], true)) {
+            return;
+        }
+
+        if ($this->displayCurrency === $currency) {
+            return;
+        }
+
+        $this->displayCurrency = $currency;
+        $this->currencySymbol  = CurrencyHelper::symbol($currency);
+
+        $this->dispatch(
+            'finance-display-currency-changed',
+            transactionsById: $this->buildTransactionsByIdForClient(),
+        );
+    }
+
+    public function persistDisplayCurrency(UpdateTherapistCurrencyAction $action): void
+    {
+        $therapistId = $this->resolveTherapistId();
+
+        if ($therapistId === 0) {
+            return;
+        }
+
+        $profile = auth()->user()?->therapistProfile;
+
+        if ($profile === null) {
+            return;
+        }
+
+        $previousCurrency = $profile->currency ?? 'USD';
+        $lbpRate          = (float) ($profile->lbp_rate ?? 90000.0);
+
+        if ($previousCurrency === $this->displayCurrency) {
+            return;
+        }
+
+        try {
+            $action->execute(new UpdateTherapistCurrencyData(
+                therapistUserId: $therapistId,
+                currency: $this->displayCurrency,
+                lbpRate: $lbpRate,
+            ));
+
+            Notification::make()
+                ->title('Display currency updated')
+                ->body($this->displayCurrency === 'LBP'
+                    ? 'Amounts are now shown in LBP (L.L.).'
+                    : 'Amounts are now shown in USD ($).')
+                ->success()
+                ->seconds(2)
+                ->send();
+        } catch (Throwable $e) {
+            Log::error('Income statement display currency persist failed', ['exception' => $e]);
+
+            $this->revertDisplayCurrency($previousCurrency);
+
+            Notification::make()
+                ->title('Could not save currency preference')
+                ->body('Display reverted. Please try again or update in Settings.')
+                ->danger()
+                ->seconds(4)
+                ->send();
+        }
+    }
+
+    public function revertDisplayCurrency(string $currency): void
+    {
+        if (! in_array($currency, ['USD', 'LBP'], true)) {
+            $currency = 'USD';
+        }
+
+        $this->displayCurrency = $currency;
+        $this->currencySymbol  = CurrencyHelper::symbol($currency);
+
+        $this->dispatch(
+            'display-currency-reverted',
+            currency: $currency,
+            transactionsById: $this->buildTransactionsByIdForClient(),
+        );
+    }
+
     // ─── Field-level validation ───────────────────────────────────────────────
 
     public function updated(string $propertyName): void
     {
         if ($propertyName === 'createData.type') {
             $this->createData['transactionCategoryId'] = '';
-            $this->createData['showNewCategory']     = false;
-            $this->createData['newCategoryName']     = '';
         }
 
-        foreach (['createData.', 'editData.'] as $prefix) {
+        foreach (['createData.', 'editData.', 'categoryFormData.'] as $prefix) {
             if (! str_starts_with($propertyName, $prefix)) {
                 continue;
             }
@@ -302,95 +410,187 @@ class IncomeStatement extends Page
             'description'           => '',
             'amount'                => '',
             'transactionDate'       => Carbon::today()->toDateString(),
-            'newCategoryName'       => '',
-            'showNewCategory'       => false,
         ];
 
         $this->dispatch('finance-create-amount-reset');
     }
 
-    public function addNewCategoryInCreate(CreateCustomCategoryAction $action): void
+    // ─── Category table + modals ──────────────────────────────────────────────
+
+    public function setCategoryFilterType(string $type): void
     {
-        $therapistId = $this->resolveTherapistId();
-        $name        = trim($this->createData['newCategoryName'] ?? '');
-        $type        = TransactionType::from($this->createData['type'] ?? 'income');
-
-        try {
-            $category = $action->execute($name, $type, $therapistId);
-
-            $this->createData['transactionCategoryId'] = (string) $category->id;
-            $this->createData['newCategoryName']       = '';
-            $this->createData['showNewCategory']       = false;
-
-            Notification::make()->title('Category added')->success()->seconds(2)->send();
-
-            $this->dispatch('finance-category-added', id: $category->id, name: $category->name, type: $type->value);
-        } catch (ValidationException $e) {
-            $this->notifyValidationFailed($e);
-        }
+        $this->categoryFilterType  = $type;
+        $this->categoryCurrentPage = 1;
+        $this->loadCategoryTable();
     }
 
-    // ─── Manage custom categories ─────────────────────────────────────────────
-
-    public function loadManageCategories(): void
+    public function loadCategoryTable(): void
     {
         $therapistId = $this->resolveTherapistId();
 
         if ($therapistId === 0) {
-            $this->manageCategories = [];
+            $this->categoryRows = [];
 
             return;
         }
 
-        $this->manageCategories = $this->categoryService->getCategoriesForManagement(
+        $this->categoryRows = $this->categoryService->getCategoriesForManagement(
             $therapistId,
-            TransactionType::from($this->createData['type'] ?? 'income'),
+            TransactionType::from($this->categoryFilterType),
         );
+
+        $this->syncCategoryPage();
     }
 
-    public function renameCustomCategory(UpdateCustomCategoryAction $action, int $categoryId, string $name): void
+    public function nextCategoryPage(string $_cursor = ''): void
     {
-        $therapistId = $this->resolveTherapistId();
-        $type        = TransactionType::from($this->createData['type'] ?? 'income');
+        $maxPage = max(1, (int) ceil(count($this->categoryRows) / self::CATEGORY_PER_PAGE));
 
-        try {
-            $action->execute($categoryId, $name, $therapistId);
-
-            $this->loadManageCategories();
-            $this->dispatchFinanceCategoriesChanged($type);
-
-            Notification::make()->title('Category renamed')->success()->seconds(2)->send();
-            $this->dispatch('close-manage-categories-modal');
-        } catch (AuthorizationException) {
-            $this->notifyUnauthorized();
-        } catch (ValidationException $e) {
-            $this->notifyValidationFailed($e);
+        if ($this->categoryCurrentPage < $maxPage) {
+            $this->categoryCurrentPage++;
         }
     }
 
-    public function deleteCustomCategory(DeleteCustomCategoryAction $action, int $categoryId): void
+    public function prevCategoryPage(string $_cursor = ''): void
     {
+        if ($this->categoryCurrentPage > 1) {
+            $this->categoryCurrentPage--;
+        }
+    }
+
+    /** @return list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
+    public function getPaginatedCategoryRowsProperty(): array
+    {
+        $offset = ($this->categoryCurrentPage - 1) * self::CATEGORY_PER_PAGE;
+
+        return array_slice($this->categoryRows, $offset, self::CATEGORY_PER_PAGE);
+    }
+
+    public function getCategoryCountProperty(): int
+    {
+        return count($this->categoryRows);
+    }
+
+    public static function categoryNameDisplayLimit(): int
+    {
+        return self::CATEGORY_NAME_DISPLAY_LIMIT;
+    }
+
+    private function syncCategoryPage(): void
+    {
+        $maxPage = max(1, (int) ceil(count($this->categoryRows) / self::CATEGORY_PER_PAGE));
+
+        if ($this->categoryCurrentPage > $maxPage) {
+            $this->categoryCurrentPage = $maxPage;
+        }
+    }
+
+    public function resetCategoryFormForAdd(): void
+    {
+        $this->resetValidation();
+        $this->categoryFormData = [
+            'id'   => null,
+            'name' => '',
+            'type' => $this->categoryFilterType,
+        ];
+    }
+
+    public function loadCategoryFormForEdit(int $categoryId): void
+    {
+        $this->resetValidation();
+
+        $row = collect($this->categoryRows)->firstWhere('id', $categoryId);
+
+        if ($row === null || ($row['isSystem'] ?? false)) {
+            return;
+        }
+
+        $this->categoryFormData = [
+            'id'   => $categoryId,
+            'name' => (string) ($row['name'] ?? ''),
+            'type' => $this->categoryFilterType,
+        ];
+    }
+
+    public function resetCategoryForm(): void
+    {
+        $this->resetValidation();
+        $this->categoryFormData = [
+            'id'   => null,
+            'name' => '',
+            'type' => $this->categoryFilterType,
+        ];
+    }
+
+    public function saveCategoryForm(
+        CreateCustomCategoryAction $createAction,
+        UpdateCustomCategoryAction $updateAction,
+    ): void {
         $therapistId = $this->resolveTherapistId();
-        $type        = TransactionType::from($this->createData['type'] ?? 'income');
+        $name        = trim($this->categoryFormData['name'] ?? '');
+        $type        = TransactionType::from($this->categoryFormData['type'] ?? $this->categoryFilterType);
+        $categoryId  = $this->categoryFormData['id'] ?? null;
 
         try {
-            $action->execute($categoryId, $therapistId);
+            $this->validate($this->categoryFormRules($categoryId !== null), $this->categoryFormMessages());
 
-            if ((string) $this->createData['transactionCategoryId'] === (string) $categoryId) {
+            if ($categoryId === null) {
+                $createAction->execute($name, $type, $therapistId);
+                Notification::make()->title('Category added')->success()->seconds(2)->send();
+            } else {
+                $updateAction->execute((int) $categoryId, $name, $therapistId);
+                Notification::make()->title('Category updated')->success()->seconds(2)->send();
+            }
+
+            $this->resetCategoryForm();
+            $this->loadCategoryTable();
+            $this->dispatchFinanceCategoriesChanged($type);
+            $this->dispatch('close-category-form-modal');
+        } catch (AuthorizationException) {
+            $this->notifyUnauthorized();
+        } catch (ValidationException $e) {
+            throw $this->remapCategoryFormValidation($e);
+        }
+    }
+
+    public function openDeleteCategoryModal(int $categoryId, string $name): void
+    {
+        $this->deletingCategoryId   = $categoryId;
+        $this->deletingCategoryName = $name;
+    }
+
+    public function resetDeleteCategoryModal(): void
+    {
+        $this->deletingCategoryId   = null;
+        $this->deletingCategoryName = '';
+    }
+
+    public function deleteCustomCategory(DeleteCustomCategoryAction $action, ?int $categoryId = null): void
+    {
+        $targetId    = $categoryId ?? $this->deletingCategoryId;
+        $therapistId = $this->resolveTherapistId();
+
+        if ($targetId === null || $targetId <= 0) {
+            return;
+        }
+
+        $row  = collect($this->categoryRows)->firstWhere('id', $targetId);
+        $type = TransactionType::from($this->categoryFilterType);
+
+        try {
+            $action->execute($targetId, $therapistId);
+
+            if ((string) $this->createData['transactionCategoryId'] === (string) $targetId) {
                 $this->createData['transactionCategoryId'] = '';
             }
 
-            $this->loadManageCategories();
-            $this->dispatchFinanceCategoriesChanged($type, $categoryId);
+            $this->resetDeleteCategoryModal();
+            $this->loadCategoryTable();
+            $this->dispatchFinanceCategoriesChanged($type, $targetId);
 
             Notification::make()->title('Category deleted')->success()->seconds(2)->send();
-            $this->dispatch('close-manage-categories-modal');
-        } catch (CategoryHasTransactionsException $e) {
-            $this->dispatch(
-                'finance-category-delete-blocked',
-                message: 'Cannot be deleted — this category has transactions.',
-            );
-
+            $this->dispatch('close-category-delete-modal');
+        } catch (CategoryHasTransactionsException) {
             Notification::make()
                 ->title('Cannot be deleted — this category has transactions.')
                 ->danger()
@@ -401,11 +601,6 @@ class IncomeStatement extends Page
         } catch (ValidationException $e) {
             $this->notifyValidationFailed($e);
         }
-    }
-
-    public function resetManageCategories(): void
-    {
-        $this->manageCategories = [];
     }
 
     // ─── Edit transaction (Alpine draft) ──────────────────────────────────────
@@ -478,26 +673,6 @@ class IncomeStatement extends Page
         $this->editingTransactionId = null;
     }
 
-    public function addNewCategoryInEdit(CreateCustomCategoryAction $action): void
-    {
-        $therapistId = $this->resolveTherapistId();
-        $name        = trim($this->editData['newCategoryName'] ?? '');
-        $type        = TransactionType::from($this->editData['type'] ?? 'income');
-
-        try {
-            $category = $action->execute($name, $type, $therapistId);
-
-            $this->editData['transactionCategoryId'] = (string) $category->id;
-            $this->editData['newCategoryName']       = '';
-
-            Notification::make()->title('Category added')->success()->seconds(2)->send();
-
-            $this->dispatch('finance-category-added', id: $category->id, name: $category->name, type: $type->value);
-        } catch (ValidationException $e) {
-            $this->notifyValidationFailed($e);
-        }
-    }
-
     // ─── Delete transaction ───────────────────────────────────────────────────
 
     public function openDeleteModal(int $id): void
@@ -541,8 +716,8 @@ class IncomeStatement extends Page
         $therapistId = $this->resolveTherapistId();
         $user        = auth()->user();
         $profile     = $user?->therapistProfile;
-        $currency    = $profile?->currency ?? 'USD';
-        $lbpRate     = (float) ($profile?->lbp_rate ?? 90000.0);
+        $currency    = $this->displayCurrency;
+        $lbpRate     = $this->resolveLbpRate();
         $bucket      = $this->resolveBucket($from, $to);
 
         $statement = $this->transactionService->getStatementForPeriod($therapistId, $from, $to, $bucket);
@@ -609,26 +784,13 @@ class IncomeStatement extends Page
     protected function getViewData(): array
     {
         $therapistId     = $this->resolveTherapistId();
-        $profile         = auth()->user()?->therapistProfile;
-        $currency        = $profile?->currency ?? 'USD';
-        $lbpRate         = (float) ($profile?->lbp_rate ?? 90000.0);
+        $lbpRate         = $this->resolveLbpRate();
         [$from, $to]     = $this->resolveDateRange();
         $transactions    = $this->transactions;
+        $displayCurrency = $this->displayCurrency;
 
         // Build a client-side payload for Alpine draft edit (string keys for JSON lookup)
-        $transactionsById = [];
-        foreach ($transactions->items() as $t) {
-            $transactionsById[(string) $t->id] = [
-                'id'                    => (int) $t->id,
-                'type'                  => $t->type instanceof TransactionType ? $t->type->value : (string) $t->type,
-                'transactionCategoryId' => (string) $t->transaction_category_id,
-                'description'           => (string) ($t->description ?? ''),
-                'amount'                => $this->formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
-                'transactionDate'       => $t->transaction_date instanceof \Carbon\Carbon
-                    ? $t->transaction_date->toDateString()
-                    : (string) $t->transaction_date,
-            ];
-        }
+        $transactionsById = $this->buildTransactionsByIdForClient($transactions, $displayCurrency, $lbpRate);
 
         // All categories by type for edit modal Alpine filtering
         $allCategoriesByType = $this->buildAllCategoriesByType();
@@ -645,7 +807,7 @@ class IncomeStatement extends Page
             'transactionsById'    => $transactionsById,
             'createCategories'    => $createCategories,
             'allCategoriesByType' => $allCategoriesByType,
-            'currency'            => $currency,
+            'displayCurrency'     => $displayCurrency,
             'lbpRate'             => $lbpRate,
             'currencySymbol'      => $this->currencySymbol,
             'formatter'           => CurrencyFormatter::class,
@@ -654,6 +816,33 @@ class IncomeStatement extends Page
     }
 
     // ─── Validation ───────────────────────────────────────────────────────────
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function categoryFormRules(bool $isEdit): array
+    {
+        $rules = [
+            'categoryFormData.name' => ['required', 'string', 'max:100'],
+        ];
+
+        if (! $isEdit) {
+            $rules['categoryFormData.type'] = ['required', 'string', 'in:income,expense'];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function categoryFormMessages(): array
+    {
+        return [
+            'categoryFormData.name.required' => 'Category name is required.',
+            'categoryFormData.type.required' => 'Please select a category type.',
+        ];
+    }
 
     /**
      * @return array<string, mixed>
@@ -786,12 +975,45 @@ class IncomeStatement extends Page
      */
     private function resolveCurrencyContext(): array
     {
-        $profile = auth()->user()?->therapistProfile;
-
         return [
-            $profile?->currency ?? 'USD',
-            (float) ($profile?->lbp_rate ?? 90000.0),
+            $this->displayCurrency,
+            $this->resolveLbpRate(),
         ];
+    }
+
+    private function resolveLbpRate(): float
+    {
+        return (float) (auth()->user()?->therapistProfile?->lbp_rate ?? 90000.0);
+    }
+
+    /**
+     * @return array<string, array{id: int, type: string, transactionCategoryId: string, description: string, amount: string, transactionDate: string}>
+     */
+    private function buildTransactionsByIdForClient(
+        ?CursorPaginator $transactions = null,
+        ?string $currency = null,
+        ?float $lbpRate = null,
+    ): array {
+        $transactions ??= $this->transactions;
+        $currency     ??= $this->displayCurrency;
+        $lbpRate      ??= $this->resolveLbpRate();
+
+        $transactionsById = [];
+
+        foreach ($transactions->items() as $t) {
+            $transactionsById[(string) $t->id] = [
+                'id'                    => (int) $t->id,
+                'type'                  => $t->type instanceof TransactionType ? $t->type->value : (string) $t->type,
+                'transactionCategoryId' => (string) $t->transaction_category_id,
+                'description'           => (string) ($t->description ?? ''),
+                'amount'                => $this->formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
+                'transactionDate'       => $t->transaction_date instanceof \Carbon\Carbon
+                    ? $t->transaction_date->toDateString()
+                    : (string) $t->transaction_date,
+            ];
+        }
+
+        return $transactionsById;
     }
 
     private function resolveStorageAmount(float $displayAmount, string $currency, float $lbpRate): float
@@ -839,7 +1061,6 @@ class IncomeStatement extends Page
             'description'           => '',
             'amount'                => '',
             'transactionDate'       => '',
-            'newCategoryName'       => '',
         ];
     }
 
@@ -870,6 +1091,25 @@ class IncomeStatement extends Page
             ->body('You do not have permission to perform this action.')
             ->danger()
             ->send();
+    }
+
+    private function remapCategoryFormValidation(ValidationException $exception): ValidationException
+    {
+        $errors = $exception->errors();
+        $mapped = [];
+
+        foreach ($errors as $key => $messages) {
+            $target = match ($key) {
+                'newCategoryName', 'categoryName' => 'categoryFormData.name',
+                default => $key,
+            };
+            $mapped[$target] = $messages;
+        }
+
+        $remapped = ValidationException::withMessages($mapped);
+        $this->notifyValidationFailed($remapped);
+
+        return $remapped;
     }
 
     private function dispatchFinanceCategoriesChanged(TransactionType $type, ?int $deletedCategoryId = null): void

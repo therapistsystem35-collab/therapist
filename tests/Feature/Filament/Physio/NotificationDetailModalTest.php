@@ -51,8 +51,7 @@ describe('Physio notification detail modal', function (): void {
             ->assertSet('viewingNotificationId', $notification->id)
             ->assertSee('Assessment due tomorrow')
             ->assertSee('Complete the initial assessment for this patient.')
-            ->assertSee('Session Completed')
-            ->assertSee('Activity');
+            ->assertSee('Session Completed');
     });
 
     it('marks an unread notification as read when opening detail', function (): void {

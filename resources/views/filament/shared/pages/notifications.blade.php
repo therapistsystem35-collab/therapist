@@ -301,17 +301,15 @@
             @endif
 
             @if ($pinnedSecurityAlerts->isNotEmpty())
-                <div class="notif-pinned-section" wire:key="notif-pinned-security">
-                    <p class="notif-pinned-section__label">
-                        <x-ui.icon name="shield-exclamation" class="notif-pinned-section__icon" />
-                        Security alerts
-                    </p>
-                    @foreach ($pinnedSecurityAlerts as $notification)
-                        @include('filament.shared.pages.partials.notification-item', [
-                            'notification' => $notification,
-                            'isSecurity' => true,
-                        ])
-                    @endforeach
+                <div wire:key="notif-pinned-security">
+                    <div class="notif-section-label">Security alerts</div>
+                    <div class="notif-list">
+                        @foreach ($pinnedSecurityAlerts as $notification)
+                            @include('filament.shared.pages.partials.notification-item', [
+                                'notification' => $notification,
+                            ])
+                        @endforeach
+                    </div>
                 </div>
             @endif
 

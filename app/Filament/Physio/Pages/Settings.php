@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
+use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserProfileAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
@@ -97,7 +99,7 @@ class Settings extends Page
         return null;
     }
 
-    public function saveCurrency(): void
+    public function saveCurrency(UpdateTherapistCurrencyAction $action): void
     {
         $this->validate(
             [
@@ -120,20 +122,20 @@ class Settings extends Page
         $parsedRate = (float) (int) round($parsedRate);
 
         /** @var User $user */
-        $user    = Auth::user();
-        $profile = $user->therapistProfile;
+        $user = Auth::user();
 
-        if ($profile === null) {
+        if ($user->therapistProfile === null) {
             return;
         }
 
         try {
-            $profile->update([
-                'currency' => $this->formCurrency,
-                'lbp_rate' => $parsedRate,
-            ]);
+            $profile = $action->execute(new UpdateTherapistCurrencyData(
+                therapistUserId: (int) $user->id,
+                currency: $this->formCurrency,
+                lbpRate: $parsedRate,
+            ));
 
-            $this->formLbpRate = $this->formatLbpRateForDisplay($profile->fresh()->lbp_rate ?? $parsedRate);
+            $this->formLbpRate = $this->formatLbpRateForDisplay($profile->lbp_rate ?? $parsedRate);
 
             Notification::make()
                 ->title('Currency saved successfully')
@@ -141,6 +143,8 @@ class Settings extends Page
                 ->send();
 
             $this->dispatch('close-physio-settings-save-confirm-modal');
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             Log::error('Physio settings currency save failed', ['exception' => $e]);
 

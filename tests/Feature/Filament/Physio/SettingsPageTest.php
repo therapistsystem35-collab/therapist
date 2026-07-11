@@ -146,3 +146,21 @@ it('forbids admins from accessing the physio settings page', function (): void {
     Livewire::test(Settings::class)
         ->assertForbidden();
 });
+
+it('persists currency and lbp rate to therapist profile', function (): void {
+    $user = physioSettingsTherapist();
+    $user->therapistProfile->update(['currency' => 'USD', 'lbp_rate' => 90000]);
+    $this->actingAs($user);
+
+    Livewire::test(Settings::class)
+        ->set('formCurrency', 'LBP')
+        ->set('formLbpRate', '89,500')
+        ->call('saveCurrency')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $profile = $user->therapistProfile->fresh();
+
+    expect($profile->currency)->toBe('LBP')
+        ->and($profile->lbp_rate)->toBe(89500.0);
+});

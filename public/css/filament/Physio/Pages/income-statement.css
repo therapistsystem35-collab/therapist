@@ -12,7 +12,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 12px 20px;
     flex-wrap: wrap;
     background: #ffffff;
     border: 1px solid #e5e7eb;
@@ -20,50 +20,125 @@
     padding: 14px 20px;
     margin-bottom: 20px;
 }
-.is-toolbar-main {
+
+.is-toolbar__groups {
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+    justify-content: space-between;
     flex: 1 1 auto;
+    gap: 16px 24px;
     min-width: 0;
+    flex-wrap: wrap;
 }
-.is-period-pills {
+
+.is-filter-group {
     display: flex;
-    gap: 4px;
-}
-.is-period-pills button {
-    padding: 6px 16px;
-    border-radius: 99px;
-    border: 1px solid #e5e7eb;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    padding: 6px 8px 6px 10px;
     background: #f9fafb;
-    color: #374151;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.is-filter-group__label,
+.is-filter-group label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+
+.is-period-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.is-period-pills button {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #6b7280;
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.is-period-pills button.is-active,
-.is-period-pills button:hover {
-    background: #1a7abf;
-    border-color: #1a7abf;
-    color: #ffffff;
+
+.is-period-pills button.is-active {
+    background: #ffffff;
+    border-color: #e5e7eb;
+    color: #111827;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
-.is-date-range {
-    display: flex;
+
+.is-period-pills button:hover:not(.is-active) {
+    color: #374151;
+}
+
+.is-currency-pills {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
+    padding: 2px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.is-currency-pills button {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #6b7280;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+}
+
+.is-currency-pills button.is-active {
+    background: #ffffff;
+    border-color: #e5e7eb;
+    color: #111827;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.is-currency-pills button:hover:not(.is-active) {
+    color: #374151;
+}
+
+.is-date-range.is-filter-group {
     font-size: 13px;
     color: #6b7280;
 }
+
+.is-date-range__sep {
+    font-size: 13px;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+
 .is-date-range input[type="date"] {
     border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    padding: 5px 10px;
+    border-radius: 8px;
+    padding: 7px 10px;
     font-size: 13px;
-    color: #111827;
+    color: #374151;
     background: #ffffff;
     outline: none;
+    min-width: 140px;
 }
 .is-date-range input[type="date"]:focus { border-color: #1a7abf; }
 .is-btn-clear {
@@ -125,8 +200,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
     flex-shrink: 0;
+}
+.is-stat-icon__svg {
+    width: 22px;
+    height: 22px;
 }
 .is-stat-label {
     font-size: 12px;
@@ -430,7 +508,11 @@
     color: #9ca3af;
     text-align: center;
 }
-.is-empty-state i { font-size: 36px; margin-bottom: 12px; }
+.is-empty-state__icon {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 12px;
+}
 .is-empty-state p { margin: 0; font-size: 13px; }
 .is-empty-state .sub { font-size: 12px; margin-top: 4px; color: #d1d5db; }
 
@@ -516,9 +598,11 @@
         grid-template-columns: 1fr auto;
         align-items: center;
     }
-    .is-toolbar-main {
+
+    .is-toolbar__groups {
         grid-column: 1 / -1;
     }
+
     .is-toolbar-actions {
         margin-left: 0;
         justify-self: end;
@@ -555,31 +639,51 @@
         grid-template-columns: 1fr;
         padding: 14px 16px;
     }
-    .is-toolbar-main {
+
+    .is-toolbar__groups {
         flex-direction: column;
         align-items: stretch;
+        gap: 10px;
         width: 100%;
     }
+
+    .is-filter-group,
+    .is-date-range.is-filter-group {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
     .is-period-pills {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
+        gap: 2px;
         width: 100%;
     }
+
     .is-period-pills button {
         width: 100%;
         text-align: center;
         padding: 8px 10px;
     }
-    .is-date-range {
-        flex-wrap: wrap;
+
+    .is-currency-pills {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2px;
         width: 100%;
-        gap: 6px;
     }
+
+    .is-currency-pills button {
+        width: 100%;
+        text-align: center;
+        padding: 8px 10px;
+    }
+
     .is-date-range input[type="date"] {
         flex: 1 1 calc(50% - 20px);
         min-width: 0;
     }
+
     .is-toolbar-actions {
         width: 100%;
         justify-self: stretch;
@@ -592,34 +696,18 @@
     .is-table-scroll-hint {
         display: block;
     }
-    .is-new-category-row {
-        flex-direction: column;
-    }
-    .is-new-category-row .is-btn-add-cat {
-        width: 100%;
-        min-height: 42px;
-    }
-    .is-manage-categories-modal.tm-modal {
-        width: calc(100vw - 24px) !important;
-        max-width: none !important;
-        margin: 12px auto;
-    }
-    .is-manage-categories-list--system,
-    .is-manage-categories-list--custom {
-        max-height: 160px;
-    }
-    .is-manage-categories-inline-confirm__actions {
-        flex-direction: column;
-    }
-    .is-manage-categories-inline-confirm__actions .is-manage-categories-btn {
-        width: 100%;
-        min-height: 42px;
-    }
     /* Prevent iOS input zoom */
     .is-input,
-    .is-field select.is-input,
-    .is-manage-categories-rename-input {
+    .is-field select.is-input {
         font-size: 16px;
+    }
+    .is-categories-card__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .is-categories-card__header .pcd-btn {
+        width: 100%;
+        justify-content: center;
     }
 }
 
@@ -753,90 +841,113 @@
     .is-period-pills button,
     .is-btn-outline,
     .is-btn-submit,
-    .is-btn-add-cat,
-    .is-category-footer-btn {
+    .is-btn-add-cat {
         min-height: 44px;
     }
-    .is-category-footer-btn {
-        padding: 4px 0;
-    }
-    .is-manage-categories-icon-btn {
-        width: 40px;
-        height: 40px;
-    }
 }
 
-/* ── Category footer + manage modal ─────────────────────────────────────── */
-.is-category-footer-btn {
-    padding: 0;
-    border: none;
-    background: none;
-    color: #1a7abf;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-.is-category-footer-btn:hover { color: #155a94; text-decoration: underline; }
-
-.is-manage-categories-modal { max-width: 480px; }
-.is-manage-categories-body {
+/* ── Categories section ─────────────────────────────────────────────────── */
+.is-categories-card {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding-top: 4px;
+    margin-bottom: 20px;
 }
-.is-manage-categories-type-pill {
-    align-self: flex-start;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: #e6f1fb;
-    color: #1a7abf;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-}
-.is-manage-categories-blocked {
+.is-categories-card__header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid #fecaca;
-    background: #fef2f2;
+    gap: 16px;
+    flex-wrap: wrap;
 }
-.is-manage-categories-blocked__text {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
+.is-categories-card__subtitle {
+    margin: 4px 0 0;
     font-size: 13px;
-    color: #991b1b;
+    color: #6b7280;
     line-height: 1.45;
 }
-.is-manage-categories-blocked__text i {
-    flex-shrink: 0;
-    margin-top: 1px;
-    font-size: 16px;
-}
-.is-manage-categories-blocked__dismiss {
-    flex-shrink: 0;
-    display: inline-flex;
+.is-categories-card__filters {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: #991b1b;
-    cursor: pointer;
+    gap: 12px;
 }
-.is-manage-categories-blocked__dismiss:hover {
-    background: rgba(153, 27, 27, 0.08);
+.is-filter-group--compact {
+    gap: 8px;
+}
+.is-categories-table__num {
+    text-align: right;
+    width: 110px;
+}
+.is-categories-table__actions {
+    width: 88px;
+    text-align: right;
+}
+.is-categories-table__name {
+    font-weight: 500;
+    color: #111827;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.is-categories-table__empty {
+    text-align: center;
+    padding: 24px 16px !important;
+    color: #9ca3af;
+    font-size: 14px;
+}
+.is-categories-table__locked {
+    font-size: 12px;
+    color: #9ca3af;
+    font-weight: 500;
+}
+.is-categories-table__action-btns {
+    justify-content: flex-end;
+}
+.is-categories-pagination {
+    margin-top: 4px;
+}
+.is-category-type-pill {
+    display: inline-flex;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+.is-category-type-pill--income {
+    background: #eaf3de;
+    color: #3b6d11;
+}
+.is-category-type-pill--expense {
+    background: #fcebeb;
+    color: #a32d2d;
+}
+.is-category-source-pill {
+    display: inline-flex;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.is-category-source-pill--system {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+.is-category-source-pill--custom {
+    background: #e6f1fb;
+    color: #1a7abf;
+}
+.is-category-form-modal.tm-modal {
+    max-width: 440px;
+}
+.is-category-form-mode {
+    margin: 0 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6b7280;
 }
 
 /* Filament toasts above tm-overlay when a modal is open */
@@ -845,206 +956,12 @@
 body:has(.is-page .tm-overlay.is-open) .fi-no {
     z-index: 10050 !important;
 }
-.is-manage-categories-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.is-manage-categories-section-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #6b7280;
-}
-.is-manage-categories-section-title i {
-    font-size: 14px;
-    opacity: 0.85;
-}
-.is-manage-categories-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 200px;
-    overflow-y: auto;
-}
-.is-manage-categories-list--system {
-    max-height: 160px;
-}
-.is-manage-categories-list--custom {
-    max-height: 220px;
-}
-.is-manage-categories-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 9px 12px;
-    background: #ffffff;
-}
-.is-manage-categories-item--system {
-    background: #f9fafb;
-    border-color: #eceef1;
-}
-.is-manage-categories-item--custom {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-}
-.is-manage-categories-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-}
-.is-manage-categories-name {
-    font-size: 14px;
-    color: #111827;
-    flex: 1;
-    min-width: 0;
-    word-break: break-word;
-}
-.is-manage-categories-item--system .is-manage-categories-name {
-    color: #6b7280;
-}
-.is-manage-categories-badge {
-    flex-shrink: 0;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: #f3f4f6;
-    font-size: 11px;
-    font-weight: 500;
-    color: #9ca3af;
-}
-.is-manage-categories-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-}
-.is-manage-categories-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    background: #ffffff;
-    color: #6b7280;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-.is-manage-categories-icon-btn:hover:not(:disabled) {
-    background: #f3f4f6;
-    border-color: #d1d5db;
-    color: #374151;
-}
-.is-manage-categories-icon-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-.is-manage-categories-icon-btn--save {
-    color: #16a34a;
-    border-color: #bbf7d0;
-    background: #f0fdf4;
-}
-.is-manage-categories-icon-btn--save:hover:not(:disabled) {
-    background: #dcfce7;
-    border-color: #86efac;
-}
-.is-manage-categories-icon-btn--delete {
-    color: #dc2626;
-    border-color: #fecaca;
-    background: #fef2f2;
-}
-.is-manage-categories-icon-btn--delete:hover:not(:disabled) {
-    background: #fee2e2;
-    border-color: #fca5a5;
-}
-.is-manage-categories-icon-btn--delete-blocked {
-    opacity: 0.55;
-}
-.is-manage-categories-rename-input {
-    flex: 1;
-    min-width: 0;
-}
-.is-manage-categories-empty {
-    font-size: 13px;
-    color: #9ca3af;
-    margin: 0;
-    padding: 8px 0 4px;
-}
-.is-manage-categories-inline-confirm {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 12px 14px;
-    border-radius: 8px;
-    border: 1px solid #fecaca;
-    background: #fef2f2;
-}
-.is-manage-categories-inline-confirm__text {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 13px;
-    color: #991b1b;
-    line-height: 1.45;
-}
-.is-manage-categories-inline-confirm__text i {
-    flex-shrink: 0;
-    margin-top: 1px;
-    font-size: 16px;
-}
-.is-manage-categories-inline-confirm__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-.is-manage-categories-btn {
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid transparent;
-}
-.is-manage-categories-btn--ghost {
-    background: #ffffff;
-    border-color: #e5e7eb;
-    color: #374151;
-}
-.is-manage-categories-btn--ghost:hover:not(:disabled) {
-    background: #f9fafb;
-}
-.is-manage-categories-btn--danger {
-    background: #dc2626;
-    color: #ffffff;
-}
-.is-manage-categories-btn--danger:hover:not(:disabled) {
-    background: #b91c1c;
-}
-.is-manage-categories-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
 
 .is-toolbar-actions .pcd-btn {
     flex-shrink: 0;
 }
 
+.is-filter-group .pcd-btn,
 .is-date-range .pcd-btn {
     flex-shrink: 0;
 }

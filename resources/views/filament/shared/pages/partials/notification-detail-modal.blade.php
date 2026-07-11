@@ -13,73 +13,36 @@
     x-on:keydown.escape.window="if (detailModalOpen && $wire.viewingNotificationId) { detailModalOpen = false; $wire.closeNotificationDetail(); }"
 >
     @if ($notification)
-        @php
-            $isSecurity = $notification->type === 'security';
-            $severity = $notification->severity ?? ($isSecurity ? 'danger' : 'default');
-            $severityClass = $isSecurity ? 'security' : $severity;
-        @endphp
-
         <div
-            class="tm-modal notif-detail-modal notif-detail-modal--{{ $severityClass }}"
+            class="tm-modal notif-detail-modal"
             wire:click.stop
             x-on:click.stop
             wire:key="notif-detail-{{ $notification->id }}"
         >
-            <div class="notif-detail-hero">
-                <div class="notif-detail-hero__main">
-                    <div class="notif-icon notif-icon--detail notif-icon--{{ $severity }} {{ $isSecurity ? 'notif-icon--security' : '' }}">
-                        @if ($isSecurity)
-                            <x-ui.icon name="shield-exclamation" />
-                        @else
-                            @switch($severity)
-                                @case('danger')
-                                    <x-ui.icon name="exclamation-circle" />
-                                    @break
-                                @case('warning')
-                                    <x-ui.icon name="exclamation-triangle" />
-                                    @break
-                                @case('success')
-                                    <x-ui.icon name="check-circle" />
-                                    @break
-                                @default
-                                    <x-ui.icon name="bell" />
-                            @endswitch
-                        @endif
+            <div class="notif-detail-header">
+                <div class="notif-detail-header__main">
+                    <div class="notif-detail-header__badges">
+                        <span class="notif-badge">{{ $notification->displayTypeLabel() }}</span>
+                        <span class="notif-badge notif-badge--status">
+                            {{ $notification->isUnread() ? 'Unread' : 'Read' }}
+                        </span>
                     </div>
 
-                    <div class="notif-detail-hero__copy">
-                        <div class="notif-detail-hero__badges">
-                            <span class="notif-detail-chip notif-detail-chip--category">
-                                {{ $notification->displayCategory() }}
-                            </span>
-                            <span class="notif-detail-chip notif-detail-chip--{{ $notification->isUnread() ? 'unread' : 'read' }}">
-                                {{ $notification->isUnread() ? 'Unread' : 'Read' }}
-                            </span>
-                            @if ($isSecurity)
-                                <span class="notif-security-badge">Security alert</span>
-                            @elseif ($notification->severity)
-                                <span class="notif-detail-chip notif-detail-chip--{{ $notification->severity }}">
-                                    {{ ucfirst($notification->severity) }}
-                                </span>
-                            @endif
-                        </div>
-
-                        <h2 id="notif-detail-title" class="notif-detail-hero__title">{{ $notification->title }}</h2>
-                        <p class="notif-detail-hero__meta">
-                            <time datetime="{{ $notification->created_at->toIso8601String() }}">
-                                {{ $notification->created_at->format('M d, Y') }}
-                            </time>
-                            <span aria-hidden="true">·</span>
-                            <span>{{ $notification->created_at->format('g:i A') }}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{{ $notification->created_at->diffForHumans() }}</span>
-                        </p>
-                    </div>
+                    <h2 id="notif-detail-title" class="notif-detail-header__title">{{ $notification->title }}</h2>
+                    <p class="notif-detail-header__meta">
+                        <time datetime="{{ $notification->created_at->toIso8601String() }}">
+                            {{ $notification->created_at->format('M d, Y') }}
+                        </time>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ $notification->created_at->format('g:i A') }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ $notification->created_at->diffForHumans() }}</span>
+                    </p>
                 </div>
 
                 <button
                     type="button"
-                    class="tm-modal__close notif-detail-hero__close"
+                    class="tm-modal__close notif-detail-header__close"
                     x-on:click="detailModalOpen = false; $wire.closeNotificationDetail()"
                     aria-label="Close notification details"
                 >
@@ -101,21 +64,12 @@
                     @endif
                 </section>
 
-                <section class="notif-detail-section notif-detail-section--meta">
-                    <p class="notif-detail-section__label">Details</p>
-                    <dl class="notif-detail-facts">
-                        <div class="notif-detail-facts__row">
-                            <dt>Type</dt>
-                            <dd>{{ $notification->displayTypeLabel() }}</dd>
-                        </div>
-                        @if ($notification->fromUser)
-                            <div class="notif-detail-facts__row">
-                                <dt>From</dt>
-                                <dd>{{ $notification->fromUser->fullName() }}</dd>
-                            </div>
-                        @endif
-                    </dl>
-                </section>
+                @if ($notification->fromUser)
+                    <section class="notif-detail-section notif-detail-section--meta">
+                        <p class="notif-detail-section__label">From</p>
+                        <p class="notif-detail-from">{{ $notification->fromUser->fullName() }}</p>
+                    </section>
+                @endif
             </div>
 
             <div class="tm-footer notif-detail-footer">

@@ -260,7 +260,13 @@ class Analysis extends Page
         $this->inactivePatients = $this->analyticsService->getInactivePatients($filter);
         $this->keyInsight = $this->analyticsService->getKeyInsight($filter);
 
+        $this->dispatchChartsReady();
+    }
+
+    private function dispatchChartsReady(): void
+    {
         $this->dispatch('analytics-charts-updated', period: $this->period);
+        $this->js('window.setTimeout(function () { window.dispatchEvent(new CustomEvent("theralink-analytics-ready")); }, 50)');
     }
 
     /**

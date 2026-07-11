@@ -14,16 +14,47 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px 16px;
+    gap: 12px 20px;
     padding: 12px 16px;
     margin-top: 8px;
+}
+
+.analytics-toolbar__groups {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    gap: 16px 24px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.analytics-filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    padding: 6px 8px 6px 10px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.analytics-filter-group__label,
+.analytics-filter-group label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    white-space: nowrap;
 }
 
 .analytics-period-pills {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 3px;
+    padding: 2px;
     background: #f3f4f6;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
@@ -48,23 +79,12 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.analytics-date-range {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: nowrap;
-}
-
-.analytics-date-range label {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+.analytics-filter-group--date .date-to {
+    font-size: 13px;
     color: #9ca3af;
-    white-space: nowrap;
 }
 
-.analytics-date-range input[type="date"] {
+.analytics-filter-group--date input[type="date"] {
     padding: 7px 10px;
     font-size: 13px;
     color: #374151;
@@ -74,9 +94,8 @@
     min-width: 140px;
 }
 
-.analytics-date-range .date-to {
-    font-size: 13px;
-    color: #9ca3af;
+.analytics-date-range__apply {
+    margin-left: 2px;
 }
 
 .analytics-btn-clear-range {
@@ -681,8 +700,16 @@
         align-items: stretch;
     }
 
-    .analytics-date-range {
+    .analytics-toolbar__groups {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .analytics-filter-group,
+    .analytics-filter-group--date {
         flex-wrap: wrap;
+        width: 100%;
     }
 
     .analytics-toolbar-actions {
@@ -694,7 +721,7 @@
     flex-shrink: 0;
 }
 
-.analytics-date-range .pcd-btn {
+.analytics-filter-group .pcd-btn {
     flex-shrink: 0;
 }
 

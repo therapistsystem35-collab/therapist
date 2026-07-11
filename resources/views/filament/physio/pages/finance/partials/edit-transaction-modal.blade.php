@@ -19,7 +19,7 @@
                             class="tm-input"
                             required
                             x-model="editDraft.type"
-                            x-on:change="editDraft.transactionCategoryId = ''; editDraft.showNewCategory = false;"
+                            x-on:change="editDraft.transactionCategoryId = '';"
                         >
                             <option value="income">Income</option>
                             <option value="expense">Expense</option>
@@ -35,30 +35,12 @@
                             class="tm-input"
                             required
                             x-model="editDraft.transactionCategoryId"
-                            x-on:change="editDraft.showNewCategory = ($event.target.value === 'new')"
                         >
                             <option value="">Select…</option>
                             <template x-for="cat in editCategoriesForType()" :key="cat.id">
                                 <option :value="String(cat.id)" x-text="cat.name" :selected="String(cat.id) === String(editDraft.transactionCategoryId)"></option>
                             </template>
-                            <option value="new">+ Add new category</option>
                         </select>
-                        <div x-show="editDraft.showNewCategory" x-cloak style="margin-top:6px;display:flex;gap:6px;">
-                            <input
-                                type="text"
-                                class="tm-input"
-                                placeholder="New category name"
-                                x-model="editDraft.newCategoryName"
-                                maxlength="100"
-                            >
-                            <button
-                                type="button"
-                                style="padding:6px 12px;border-radius:6px;background:#e6f1fb;color:#1a7abf;border:none;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;"
-                                wire:click="addNewCategoryInEdit"
-                                wire:loading.attr="disabled"
-                                wire:target="addNewCategoryInEdit"
-                            >Add</button>
-                        </div>
                     </div>
 
                     {{-- Description --}}

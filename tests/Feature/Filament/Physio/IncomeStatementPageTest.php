@@ -137,18 +137,19 @@ it('fails create validation with no amount', function (): void {
         ->assertHasErrors(['createData.amount']);
 });
 
-// ── Add new category inline ───────────────────────────────────────────────────
+// ── Category table CRUD ───────────────────────────────────────────────────────
 
-it('creates a custom category and selects it', function (): void {
-    $user    = incomeStatementUser('is-newcat@example.com');
-    $profile = $user->therapistProfile;
+it('creates a custom category via saveCategoryForm and selects it in Quick Entry', function (): void {
+    $user = incomeStatementUser('is-newcat@example.com');
     $this->actingAs($user);
 
     Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income')
-        ->set('createData.newCategoryName', 'My Custom Fee')
-        ->call('addNewCategoryInCreate')
-        ->assertHasNoErrors();
+        ->set('categoryFormData.name', 'My Custom Fee')
+        ->set('categoryFormData.type', 'income')
+        ->call('saveCategoryForm')
+        ->assertHasNoErrors()
+        ->assertDispatched('finance-categories-changed')
+        ->assertDispatched('close-category-form-modal');
 
     $cat = TransactionCategory::where('therapist_id', $user->id)
         ->where('name', 'My Custom Fee')
@@ -156,6 +157,12 @@ it('creates a custom category and selects it', function (): void {
 
     expect($cat)->not->toBeNull()
         ->and($cat->type)->toBe(TransactionType::Income);
+
+    $createCategories = Livewire::test(IncomeStatement::class)
+        ->set('createData.type', 'income')
+        ->viewData('createCategories');
+
+    expect(collect($createCategories)->pluck('name')->contains('My Custom Fee'))->toBeTrue();
 });
 
 // ── Category dropdown type filtering ────────────────────────────────────────
@@ -627,9 +634,9 @@ it('resets cursor when period changes', function (): void {
     Carbon::setTestNow();
 });
 
-// ── Manage custom categories ──────────────────────────────────────────────────
+// ── Manage custom categories (table section) ────────────────────────────────────
 
-it('manage categories lists system read-only and own custom categories for current type', function (): void {
+it('category table lists system read-only and own custom categories for filtered type', function (): void {
     $userA    = incomeStatementUser('manage-a@example.com');
     $userB    = incomeStatementUser('manage-b@example.com');
     $profileA = $userA->therapistProfile;
@@ -652,9 +659,8 @@ it('manage categories lists system read-only and own custom categories for curre
     ]);
 
     $rows = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'expense')
-        ->call('loadManageCategories')
-        ->get('manageCategories');
+        ->call('setCategoryFilterType', 'expense')
+        ->get('categoryRows');
 
     $names      = collect($rows)->pluck('name');
     $systemRent = collect($rows)->firstWhere('name', 'Rent');
@@ -668,7 +674,7 @@ it('manage categories lists system read-only and own custom categories for curre
         ->and($names->contains('Income Only Custom'))->toBeFalse();
 });
 
-it('rename custom category refreshes Quick Entry category options', function (): void {
+it('saveCategoryForm renames custom category and refreshes Quick Entry options', function (): void {
     $user    = incomeStatementUser('manage-rename@example.com');
     $profile = $user->therapistProfile;
     $this->actingAs($user);
@@ -680,11 +686,13 @@ it('rename custom category refreshes Quick Entry category options', function ():
     ]);
 
     Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'expense')
-        ->call('renameCustomCategory', $custom->id, 'New Label')
+        ->call('setCategoryFilterType', 'expense')
+        ->call('loadCategoryFormForEdit', $custom->id)
+        ->set('categoryFormData.name', 'New Label')
+        ->call('saveCategoryForm')
         ->assertHasNoErrors()
         ->assertDispatched('finance-categories-changed')
-        ->assertDispatched('close-manage-categories-modal');
+        ->assertDispatched('close-category-form-modal');
 
     expect(TransactionCategory::find($custom->id)?->name)->toBe('New Label');
 
@@ -710,16 +718,17 @@ it('delete custom category clears Quick Entry selection and dispatches finance-c
     Livewire::test(IncomeStatement::class)
         ->set('createData.type', 'expense')
         ->set('createData.transactionCategoryId', (string) $custom->id)
-        ->call('deleteCustomCategory', $custom->id)
+        ->call('openDeleteCategoryModal', $custom->id, 'Disposable')
+        ->call('deleteCustomCategory')
         ->assertHasNoErrors()
         ->assertSet('createData.transactionCategoryId', '')
         ->assertDispatched('finance-categories-changed')
-        ->assertDispatched('close-manage-categories-modal');
+        ->assertDispatched('close-category-delete-modal');
 
     expect(TransactionCategory::find($custom->id))->toBeNull();
 });
 
-it('delete custom category shows toast when category has transactions', function (): void {
+it('delete custom category leaves category when it has transactions', function (): void {
     $user    = incomeStatementUser('manage-blocked@example.com');
     $profile = $user->therapistProfile;
     $this->actingAs($user);
@@ -739,22 +748,86 @@ it('delete custom category shows toast when category has transactions', function
     ]);
 
     Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'expense')
-        ->call('deleteCustomCategory', $custom->id)
+        ->call('setCategoryFilterType', 'expense')
+        ->call('openDeleteCategoryModal', $custom->id, 'In Use')
+        ->call('deleteCustomCategory')
         ->assertHasNoErrors()
-        ->assertNotDispatched('close-manage-categories-modal')
-        ->assertDispatched('finance-category-delete-blocked');
+        ->assertNotDispatched('close-category-delete-modal');
 
     expect(TransactionCategory::find($custom->id))->not->toBeNull();
 });
 
-it('manage categories UI is present on the income statement page', function (): void {
+it('categories section is present and Quick Entry has no inline category add', function (): void {
     $user = incomeStatementUser('manage-ui@example.com');
     $this->actingAs($user);
 
     Livewire::test(IncomeStatement::class)
-        ->assertSeeHtml('Manage', false)
-        ->assertSeeHtml('manage-categories-modal', false)
-        ->assertSeeHtml('System defaults', false)
-        ->assertSeeHtml('Your custom categories', false);
+        ->assertSee('Categories')
+        ->assertSee('Add category')
+        ->assertSeeHtml('is-categories-card', false)
+        ->assertDontSeeHtml('openManageCategories', false)
+        ->assertDontSee('+ Add new category')
+        ->assertDontSeeHtml('manage-categories-modal', false);
+});
+
+// ── Display currency toggle ─────────────────────────────────────────────────────
+
+it('mount initializes display currency from therapist profile', function (): void {
+    $user = incomeStatementUser('is-currency-mount@example.com');
+    $user->therapistProfile->update(['currency' => 'LBP', 'lbp_rate' => 89500]);
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->assertSet('displayCurrency', 'LBP')
+        ->assertSet('currencySymbol', 'L.L');
+});
+
+it('setDisplayCurrency updates formatted output to LBP immediately', function (): void {
+    Carbon::setTestNow('2026-06-15');
+
+    $user = incomeStatementUser('is-currency-display@example.com');
+    $user->therapistProfile->update(['currency' => 'USD', 'lbp_rate' => 90000]);
+    $this->actingAs($user);
+
+    $incCat = incomeStatementIncomeCat();
+    Transaction::create([
+        'therapist_id'            => $user->id,
+        'transaction_category_id' => $incCat->id,
+        'type'                    => 'income',
+        'amount'                  => '100.00',
+        'transaction_date'        => '2026-06-10',
+    ]);
+
+    Livewire::test(IncomeStatement::class)
+        ->call('setPeriod', 'monthly')
+        ->call('setDisplayCurrency', 'LBP')
+        ->assertSet('displayCurrency', 'LBP')
+        ->assertSee('9,000,000 L.L');
+
+    Carbon::setTestNow();
+});
+
+it('persistDisplayCurrency saves display preference to therapist profile', function (): void {
+    $user = incomeStatementUser('is-currency-persist@example.com');
+    $user->therapistProfile->update(['currency' => 'USD', 'lbp_rate' => 90000]);
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->call('setDisplayCurrency', 'LBP')
+        ->call('persistDisplayCurrency')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    expect($user->therapistProfile->fresh()->currency)->toBe('LBP');
+});
+
+it('shows display currency toggle in the income statement toolbar', function (): void {
+    $user = incomeStatementUser('is-currency-ui@example.com');
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->assertSee('Display')
+        ->assertSeeHtml('is-currency-pills', false)
+        ->assertSee('USD ($)')
+        ->assertSee('LBP (L.L.)');
 });

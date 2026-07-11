@@ -14,9 +14,11 @@
 
         // Build chart payload
         $chartPayload = [
-            'series'    => $series,
-            'breakdown' => $breakdown,
-            'hasSeriesData' => $hasSeriesData,
+            'series'          => $series,
+            'breakdown'       => $breakdown,
+            'hasSeriesData'   => $hasSeriesData,
+            'displayCurrency' => $displayCurrency,
+            'lbpRate'         => $lbpRate,
         ];
 
         // Donut palette (cycles by index)
@@ -33,29 +35,24 @@
         x-data="{
             editModalOpen: false,
             deleteModalOpen: false,
-            manageCategoriesOpen: false,
+            categoryFormModalOpen: false,
+            categoryDeleteModalOpen: false,
             transactionCreateSubmitting: false,
             transactionEditSubmitting: false,
             transactionDeleteSubmitting: false,
-            manageCategoriesSubmitting: false,
+            categoryFormSubmitting: false,
+            categoryDeleteSubmitting: false,
 
             editingIdLocal: null,
-            manageCategoriesList: [],
-            manageCategoriesType: 'income',
-            editingCategoryId: null,
-            editingCategoryName: '',
-            pendingDeleteCategory: null,
-            categoryDeleteBlockedMessage: null,
             editDraft: {
                 type: 'income',
                 transactionCategoryId: '',
                 description: '',
                 amount: '',
                 transactionDate: '',
-                newCategoryName: '',
-                showNewCategory: false,
             },
             deletingName: '',
+            displayCurrency: @js($displayCurrency),
             rowsById: window.financeTransactionPayload || {},
             allCategoriesByType: window.financeAllCategoriesByType || { income: [], expense: [] },
 
@@ -91,8 +88,6 @@
                     description: row.description || '',
                     amount: this.formatAmountDisplay(String(row.amount || '')),
                     transactionDate: row.transactionDate || '',
-                    newCategoryName: '',
-                    showNewCategory: false,
                 };
                 this.allCategoriesByType = window.financeAllCategoriesByType || this.allCategoriesByType;
                 this.editModalOpen = true;
@@ -107,12 +102,12 @@
             closeEditModal() {
                 if (this.transactionEditSubmitting) return;
                 this.editModalOpen = false;
-                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '', newCategoryName: '', showNewCategory: false };
+                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
                 $wire.resetEditForm();
             },
             closeEditModalFromServer() {
                 this.editModalOpen = false;
-                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '', newCategoryName: '', showNewCategory: false };
+                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
             },
             submitEditTransaction(formEl) {
                 if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
@@ -166,104 +161,84 @@
                         this.editDraft.transactionCategoryId = '';
                     }
                 }
-                if (this.manageCategoriesOpen) {
-                    this.syncManageCategoriesFromWire();
+            },
+            syncFinanceTransactionPayload(transactionsById) {
+                if (!transactionsById) return;
+                window.financeTransactionPayload = transactionsById;
+                this.rowsById = transactionsById;
+            },
+            onFinanceDisplayCurrencyChanged(ev) {
+                if (ev && ev.transactionsById) {
+                    this.syncFinanceTransactionPayload(ev.transactionsById);
                 }
             },
-            get manageCategoriesTypeLabel() {
-                return this.manageCategoriesType === 'expense' ? 'Expense' : 'Income';
+            onDisplayCurrencyReverted(ev) {
+                if (ev && ev.currency) {
+                    this.displayCurrency = ev.currency;
+                }
+                if (ev && ev.transactionsById) {
+                    this.syncFinanceTransactionPayload(ev.transactionsById);
+                }
             },
-            get manageCategoriesSystem() {
-                return (this.manageCategoriesList || []).filter(function (c) { return c.isSystem; });
+            async toggleDisplayCurrency(currency) {
+                if (this.displayCurrency === currency) return;
+                this.displayCurrency = currency;
+                await $wire.setDisplayCurrency(currency);
+                $wire.persistDisplayCurrency();
             },
-            get manageCategoriesCustom() {
-                return (this.manageCategoriesList || []).filter(function (c) { return !c.isSystem; });
-            },
-            openManageCategories() {
+
+            openAddCategoryModal() {
                 var self = this;
-                this.manageCategoriesType = $wire.createData.type || 'income';
-                this.editingCategoryId = null;
-                this.editingCategoryName = '';
-                this.pendingDeleteCategory = null;
-                this.categoryDeleteBlockedMessage = null;
-                $wire.loadManageCategories().then(function () {
-                    self.syncManageCategoriesFromWire();
-                    self.manageCategoriesOpen = true;
+                $wire.resetCategoryFormForAdd().then(function () {
+                    self.categoryFormModalOpen = true;
                 });
             },
-            syncManageCategoriesFromWire() {
-                this.manageCategoriesList = Array.isArray($wire.manageCategories)
-                    ? JSON.parse(JSON.stringify($wire.manageCategories))
-                    : [];
-            },
-            closeManageCategories() {
-                if (this.manageCategoriesSubmitting) return;
-                this.manageCategoriesOpen = false;
-                this.editingCategoryId = null;
-                this.editingCategoryName = '';
-                this.pendingDeleteCategory = null;
-                this.categoryDeleteBlockedMessage = null;
-                $wire.resetManageCategories();
-            },
-            closeManageCategoriesFromServer() {
-                this.manageCategoriesOpen = false;
-                this.editingCategoryId = null;
-                this.editingCategoryName = '';
-                this.pendingDeleteCategory = null;
-                this.categoryDeleteBlockedMessage = null;
-                $wire.resetManageCategories();
-            },
-            onFinanceCategoryDeleteBlocked(ev) {
-                if (ev && ev.message) {
-                    this.categoryDeleteBlockedMessage = ev.message;
-                    this.pendingDeleteCategory = null;
-                }
-            },
-            startCategoryRename(cat) {
-                this.editingCategoryId = cat.id;
-                this.editingCategoryName = cat.name;
-            },
-            cancelCategoryRename() {
-                this.editingCategoryId = null;
-                this.editingCategoryName = '';
-            },
-            saveCategoryRename(categoryId) {
-                if (this.manageCategoriesSubmitting) return;
-                var name = (this.editingCategoryName || '').trim();
-                if (!name) return;
-                this.manageCategoriesSubmitting = true;
+            openEditCategoryModal(categoryId) {
                 var self = this;
-                $wire.renameCustomCategory(Number(categoryId), name)
-                    .finally(function () { self.manageCategoriesSubmitting = false; });
+                $wire.loadCategoryFormForEdit(Number(categoryId)).then(function () {
+                    if (!$wire.categoryFormData.id) {
+                        return;
+                    }
+                    self.categoryFormModalOpen = true;
+                });
             },
-            requestDeleteCategory(cat) {
-                if (this.manageCategoriesSubmitting) return;
-                this.pendingDeleteCategory = null;
-                if (cat.transactionCount > 0) {
-                    this.categoryDeleteBlockedMessage = 'Cannot be deleted — this category has transactions.';
-                    return;
-                }
-                this.categoryDeleteBlockedMessage = null;
-                this.pendingDeleteCategory = { id: cat.id, name: cat.name };
+            closeCategoryFormModal() {
+                if (this.categoryFormSubmitting) return;
+                this.categoryFormModalOpen = false;
+                $wire.resetCategoryForm();
             },
-            cancelDeleteCategory() {
-                if (this.manageCategoriesSubmitting) return;
-                this.pendingDeleteCategory = null;
+            closeCategoryFormModalFromServer() {
+                this.categoryFormModalOpen = false;
+            },
+            submitCategoryForm(formEl) {
+                if (this.categoryFormSubmitting || !formEl || !formEl.reportValidity()) return;
+                this.categoryFormSubmitting = true;
+                var self = this;
+                $wire.saveCategoryForm().finally(function () {
+                    self.categoryFormSubmitting = false;
+                });
+            },
+            openCategoryDeleteModal(categoryId, name) {
+                this.categoryDeleteModalOpen = true;
+                $wire.openDeleteCategoryModal(Number(categoryId), name);
+            },
+            closeCategoryDeleteModal() {
+                if (this.categoryDeleteSubmitting) return;
+                this.categoryDeleteModalOpen = false;
+                $wire.resetDeleteCategoryModal();
+            },
+            closeCategoryDeleteModalFromServer() {
+                this.categoryDeleteModalOpen = false;
             },
             confirmDeleteCategory() {
-                if (this.manageCategoriesSubmitting || !this.pendingDeleteCategory) return;
+                if (this.categoryDeleteSubmitting) return;
+                this.categoryDeleteSubmitting = true;
                 var self = this;
-                var categoryId = Number(this.pendingDeleteCategory.id);
-                this.manageCategoriesSubmitting = true;
-                this.categoryDeleteBlockedMessage = null;
-                $wire.deleteCustomCategory(categoryId)
-                    .finally(function () {
-                        self.manageCategoriesSubmitting = false;
-                        if (!self.categoryDeleteBlockedMessage) {
-                            self.pendingDeleteCategory = null;
-                        }
-                    });
+                $wire.deleteCustomCategory().finally(function () {
+                    self.categoryDeleteSubmitting = false;
+                });
             },
+
             submitCreateTransaction(formEl) {
                 if (this.transactionCreateSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
@@ -280,9 +255,12 @@
         x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
         x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
         x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
-        x-on:close-manage-categories-modal.window="closeManageCategoriesFromServer()"
-        x-on:finance-category-delete-blocked.window="onFinanceCategoryDeleteBlocked($event.detail)"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || manageCategoriesOpen) ? 'hidden' : ''"
+        x-on:finance-display-currency-changed.window="onFinanceDisplayCurrencyChanged($event.detail)"
+        x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
+        x-on:close-category-form-modal.window="closeCategoryFormModalFromServer()"
+        x-on:close-category-delete-modal.window="closeCategoryDeleteModalFromServer()"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen) ? 'hidden' : ''"
+        x-effect="displayCurrency = $wire.displayCurrency"
     >
         <header class="is-page__header">
             <div>
@@ -292,36 +270,57 @@
         </header>
 
         <div class="is-toolbar">
-            <div class="is-toolbar-main">
-            <div class="is-period-pills">
-                <button
-                    type="button"
-                    class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                    wire:click="setPeriod('weekly')"
-                >Weekly</button>
-                <button
-                    type="button"
-                    class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                    wire:click="setPeriod('monthly')"
-                >Monthly</button>
-                <button
-                    type="button"
-                    class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                    wire:click="setPeriod('yearly')"
-                >Yearly</button>
-            </div>
+            <div class="is-toolbar__groups">
+                <div class="is-filter-group">
+                    <span class="is-filter-group__label">Period</span>
+                    <div class="is-period-pills">
+                        <button
+                            type="button"
+                            class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                            wire:click="setPeriod('weekly')"
+                        >Weekly</button>
+                        <button
+                            type="button"
+                            class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                            wire:click="setPeriod('monthly')"
+                        >Monthly</button>
+                        <button
+                            type="button"
+                            class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
+                            wire:click="setPeriod('yearly')"
+                        >Yearly</button>
+                    </div>
+                </div>
 
-            <div class="is-date-range">
-                <label for="is-date-from">From</label>
-                <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
-                <span>to</span>
-                <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
-                @if (!blank($dateFrom) && !blank($dateTo))
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" wire:click="clearDateRange">
-                        <span class="pcd-btn__label">Clear</span>
-                    </button>
-                @endif
-            </div>
+                <div class="is-filter-group is-filter-group--date is-date-range">
+                    <label for="is-date-from">Date range</label>
+                    <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
+                    <span class="is-date-range__sep">to</span>
+                    <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
+                    @if (!blank($dateFrom) && !blank($dateTo))
+                        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" wire:click="clearDateRange" aria-label="Clear date range">
+                            <span class="pcd-btn__label">Clear</span>
+                        </button>
+                    @endif
+                </div>
+
+                <div class="is-filter-group">
+                    <span class="is-filter-group__label">Display</span>
+                    <div class="is-currency-pills">
+                        <button
+                            type="button"
+                            class="{{ $displayCurrency === 'USD' ? 'is-active' : '' }}"
+                            x-bind:class="{ 'is-active': displayCurrency === 'USD' }"
+                            x-on:click="toggleDisplayCurrency('USD')"
+                        >USD ($)</button>
+                        <button
+                            type="button"
+                            class="{{ $displayCurrency === 'LBP' ? 'is-active' : '' }}"
+                            x-bind:class="{ 'is-active': displayCurrency === 'LBP' }"
+                            x-on:click="toggleDisplayCurrency('LBP')"
+                        >LBP (L.L.)</button>
+                    </div>
+                </div>
             </div>
 
             <div class="is-toolbar-actions">
@@ -332,7 +331,7 @@
                     wire:loading.attr="disabled"
                     wire:target="exportPdf"
                 >
-                    <x-physio.icon name="file-text" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportPdf" aria-hidden="true" />
+                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportPdf" aria-hidden="true" />
                     <span class="pcd-btn__label" wire:loading.remove wire:target="exportPdf">Export PDF</span>
                     <span class="pcd-btn__label" wire:loading wire:target="exportPdf">Generating…</span>
                 </button>
@@ -343,34 +342,34 @@
         <div
             class="is-stat-grid"
             wire:loading.class="opacity-60"
-            wire:target="setPeriod, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, dateFrom, dateTo"
+            wire:target="setPeriod, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, dateFrom, dateTo, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
         >
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#eaf3de;">
-                    <i class="ti ti-trending-up" style="color:#3b6d11;" aria-hidden="true"></i>
+                    <x-ui.icon name="trending-up" class="is-stat-icon__svg" style="color:#3b6d11;" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="is-stat-label">Total Revenue</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $currency, $lbpRate) }}</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $displayCurrency, $lbpRate) }}</p>
                 </div>
             </div>
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#fcebeb;">
-                    <i class="ti ti-trending-down" style="color:#a32d2d;" aria-hidden="true"></i>
+                    <x-ui.icon name="trending-down" class="is-stat-icon__svg" style="color:#a32d2d;" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="is-stat-label">Total Expenses</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency, $lbpRate) }}</p>
+                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $displayCurrency, $lbpRate) }}</p>
                 </div>
             </div>
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#e6f1fb;">
-                    <i class="ti ti-cash" style="color:#1a7abf;" aria-hidden="true"></i>
+                    <x-ui.icon name="cash" class="is-stat-icon__svg" style="color:#1a7abf;" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="is-stat-label">Net Profit</p>
                     <p class="is-stat-value" style="{{ ($sd['netProfit'] ?? 0) >= 0 ? 'color:#16a34a' : 'color:#dc2626' }}">
-                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $currency, $lbpRate) }}
+                        {{ $formatter::format((float) ($sd['netProfit'] ?? 0), $displayCurrency, $lbpRate) }}
                     </p>
                     @if (($sd['marginPercent'] ?? 0) != 0 || ($sd['totalRevenue'] ?? 0) > 0)
                         <p class="is-stat-sub">{{ number_format((float) ($sd['marginPercent'] ?? 0), 1) }}% margin</p>
@@ -378,6 +377,8 @@
                 </div>
             </div>
         </div>
+
+        @include('filament.physio.pages.finance.partials.categories-section')
 
         {{-- ── Quick Entry card ───────────────────────────────────────────── --}}
         <div class="is-card is-entry-card">
@@ -400,20 +401,8 @@
                     </div>
 
                     {{-- Category --}}
-                    <div @class([
-                        'is-field is-field--category',
-                        'is-field--category-expanded' => $createData['transactionCategoryId'] === 'new' || ($createData['showNewCategory'] ?? false),
-                    ])>
-                        <div class="is-field-label-row">
-                            <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                                x-on:click="openManageCategories()"
-                            >
-                                <span class="pcd-btn__label">Manage</span>
-                            </button>
-                        </div>
+                    <div class="is-field is-field--category">
+                        <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
                         <select
                             id="is-create-cat"
                             class="is-input @error('createData.transactionCategoryId') is-invalid @enderror"
@@ -424,34 +413,8 @@
                             @foreach ($createCategories as $cat)
                                 <option value="{{ $cat['id'] }}">{{ $cat['name'] }}</option>
                             @endforeach
-                            <option value="new">+ Add new category</option>
                         </select>
                         @error('createData.transactionCategoryId')<span class="is-error">{{ $message }}</span>@enderror
-                        @if ($createData['transactionCategoryId'] === 'new' || ($createData['showNewCategory'] ?? false))
-                            <div class="is-form-extra-row is-form-extra-row--inline">
-                                <label for="is-create-new-cat" class="is-form-extra-row__label">New category name</label>
-                                <div class="is-new-category-row">
-                                    <input
-                                        id="is-create-new-cat"
-                                        type="text"
-                                        class="is-input"
-                                        placeholder="Enter category name"
-                                        wire:model.blur="createData.newCategoryName"
-                                        maxlength="100"
-                                    >
-                                    <button
-                                        type="button"
-                                        class="pcd-btn pcd-btn--primary pcd-btn--primary-sm pcd-btn--section-edit"
-                                        wire:click="addNewCategoryInCreate"
-                                        wire:loading.attr="disabled"
-                                        wire:target="addNewCategoryInCreate"
-                                    >
-                                        <span class="pcd-btn__label">Add</span>
-                                    </button>
-                                </div>
-                                @error('newCategoryName')<span class="is-error">{{ $message }}</span>@enderror
-                            </div>
-                        @endif
                     </div>
 
                     {{-- Description --}}
@@ -472,7 +435,7 @@
                     <div class="is-field is-field--amount">
                         <label for="is-create-amount">
                             Amount
-                            @if ($currency === 'LBP')
+                            @if ($displayCurrency === 'LBP')
                                 <span style="font-weight:400;color:#9ca3af;">(L.L)</span>
                             @else
                                 <span style="font-weight:400;color:#9ca3af;">($)</span>
@@ -533,7 +496,7 @@
                 @else
                     <div class="is-chart-empty is-chart-series-wrap">
                         <div class="is-empty-state">
-                            <i class="ti ti-chart-line-off" aria-hidden="true"></i>
+                            <x-ui.icon name="chart-line-off" class="is-empty-state__icon" aria-hidden="true" />
                             <p>No transactions in this period</p>
                             <p class="sub">Add income or expense entries to see the trend.</p>
                         </div>
@@ -552,7 +515,7 @@
                         </div>
                         <div class="is-donut-center">
                             <span class="is-donut-center-label">Total Expenses</span>
-                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $currency, $lbpRate) }}</span>
+                            <span class="is-donut-center-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $displayCurrency, $lbpRate) }}</span>
                         </div>
                     </div>
                     <div class="is-donut-legend">
@@ -560,13 +523,13 @@
                             <div class="is-donut-legend-item">
                                 <span class="is-donut-legend-swatch" style="background:{{ $palette[$i % count($palette)] }};"></span>
                                 <span class="is-donut-legend-name">{{ $row['category'] }}</span>
-                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $currency, $lbpRate) }}</span>
+                                <span class="is-donut-legend-val">{{ $formatter::format((float) $row['total'], $displayCurrency, $lbpRate) }}</span>
                             </div>
                         @endforeach
                     </div>
                 @else
                     <div class="is-empty-state is-chart-donut-empty">
-                        <i class="ti ti-chart-donut-off" aria-hidden="true"></i>
+                        <x-ui.icon name="chart-donut-off" class="is-empty-state__icon" aria-hidden="true" />
                         <p>No expense data yet.</p>
                         <p class="sub">Add expense transactions to see the breakdown.</p>
                     </div>
@@ -585,7 +548,7 @@
 
             @if ($transactions->isEmpty())
                 <div class="is-empty-state">
-                    <i class="ti ti-receipt-off" aria-hidden="true"></i>
+                    <x-ui.icon name="receipt-off" class="is-empty-state__icon" aria-hidden="true" />
                     <p>No transactions in this period.</p>
                     <p class="sub">Add a transaction using the form above or change the period filter.</p>
                 </div>
@@ -624,14 +587,14 @@
                                 </td>
                                 <td data-label="Credit">
                                     @if ($txType === 'income')
-                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $currency, $lbpRate) }}</span>
+                                        <span class="is-amount-credit">+{{ $formatter::format($txAmount, $displayCurrency, $lbpRate) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
                                 </td>
                                 <td data-label="Debit">
                                     @if ($txType === 'expense')
-                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $currency, $lbpRate) }}</span>
+                                        <span class="is-amount-debit">-{{ $formatter::format($txAmount, $displayCurrency, $lbpRate) }}</span>
                                     @else
                                         <span class="is-amount-null">—</span>
                                     @endif
@@ -645,7 +608,7 @@
                                             x-on:click.stop="openEditById({{ (int) $tx->id }})"
                                             aria-label="Edit transaction"
                                         >
-                                            <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                                            <x-ui.icon name="pencil" class="pcd-icon" aria-hidden="true" />
                                         </button>
                                         <button
                                             type="button"
@@ -654,7 +617,7 @@
                                             x-on:click.stop="openDeleteModal({{ (int) $tx->id }}, @js($txDesc))"
                                             aria-label="Delete transaction"
                                         >
-                                            <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                                            <x-ui.icon name="trash" class="pcd-icon" aria-hidden="true" />
                                         </button>
                                     </div>
                                 </td>
@@ -686,7 +649,8 @@
             @include('filament.physio.pages.finance.partials.edit-transaction-modal')
         </div>
 
-        @include('filament.physio.pages.finance.partials.manage-categories-modal')
+        @include('filament.physio.pages.finance.partials.category-form-modal')
+        @include('filament.physio.pages.finance.partials.category-delete-modal')
 
         {{-- ── Delete Transaction Confirm Modal ──────────────────────────── --}}
         <x-confirm-modal
@@ -720,11 +684,10 @@
         </x-confirm-modal>
 
         {{-- ── Chart payload ───────────────────────────────────────────────── --}}
-        <script type="application/json" id="is-chart-payload" wire:key="is-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}">
+        <script type="application/json" id="is-chart-payload" wire:key="is-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($chartPayload)) }}">
             @json($chartPayload)
         </script>
 
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
         <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
         @script
         <script>
@@ -743,6 +706,20 @@
                     }
                 });
                 chartInstances = {};
+            }
+
+            function formatChartAmount(value, displayCurrency, lbpRate) {
+                var amount = Number(value) || 0;
+                if (displayCurrency === 'LBP') {
+                    var rate = Number(lbpRate) || 1;
+                    return Math.round(amount * rate).toLocaleString(undefined, {
+                        maximumFractionDigits: 0,
+                    }) + ' L.L';
+                }
+                return '$' + amount.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                });
             }
 
             function buildCharts() {
@@ -764,6 +741,8 @@
                 var series    = payload.series    || [];
                 var breakdown = payload.breakdown || [];
                 var hasSeriesData = payload.hasSeriesData === true;
+                var displayCurrency = payload.displayCurrency || 'USD';
+                var lbpRate = Number(payload.lbpRate) || 90000;
 
                 var labels      = series.map(function (r) { return r.label; });
                 var incomeData  = series.map(function (r) { return Number(r.income)  || 0; });
@@ -813,6 +792,15 @@
                                     caretPadding: 10,
                                     padding: 10,
                                     displayColors: true,
+                                    callbacks: {
+                                        label: function (ctx) {
+                                            var label = ctx.dataset.label || '';
+                                            var value = ctx.parsed && ctx.parsed.y !== undefined
+                                                ? ctx.parsed.y
+                                                : ctx.raw;
+                                            return ' ' + label + ': ' + formatChartAmount(value, displayCurrency, lbpRate);
+                                        },
+                                    },
                                 },
                             },
                             scales: {
@@ -824,7 +812,12 @@
                                     beginAtZero: true,
                                     border: { display: false },
                                     grid:   { color: 'rgba(0,0,0,0.05)' },
-                                    ticks:  { padding: 6 },
+                                    ticks:  {
+                                        padding: 6,
+                                        callback: function (value) {
+                                            return formatChartAmount(value, displayCurrency, lbpRate);
+                                        },
+                                    },
                                 },
                             },
                         },
@@ -862,10 +855,7 @@
                                     callbacks: {
                                         label: function (ctx) {
                                             return ' ' + ctx.label + ': ' +
-                                                ctx.parsed.toLocaleString(undefined, {
-                                                    minimumFractionDigits: 2,
-                                                    maximumFractionDigits: 2,
-                                                });
+                                                formatChartAmount(ctx.parsed, displayCurrency, lbpRate);
                                         },
                                     },
                                 },
@@ -889,6 +879,10 @@
             // that dispatches 'finance-charts-updated' from loadStatement()
             $wire.on('finance-charts-updated', function () {
                 // Small tick to let Livewire morph #is-chart-payload before we read it
+                setTimeout(buildCharts, 30);
+            });
+
+            $wire.on('finance-display-currency-changed', function () {
                 setTimeout(buildCharts, 30);
             });
 

@@ -415,7 +415,6 @@
     gap: 16px;
     padding: 16px 20px;
     border-bottom: 1px solid #F3F4F6;
-    border-left: 3px solid transparent;
     background: #FFFFFF;
     cursor: pointer;
     transition: background 120ms ease;
@@ -437,62 +436,23 @@
     font-weight: 600;
 }
 
-.notif-item--danger {
-    border-left-color: #DC2626;
-}
-
-.notif-item--security {
-    background: #fffbeb;
-    border-left-color: #d97706;
-}
-
-.notif-item--security.unread {
-    background: #fef3c7;
-}
-
-.notif-item--warning {
-    border-left-color: #F59E0B;
-}
-
-.notif-item--success {
-    border-left-color: #4CAF93;
-}
-
-.notif-icon {
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: 9999px;
+.notif-badge {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    background: #F3F4F6;
-    color: #6B7280;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #374151;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
 }
 
-.notif-icon--danger {
-    background: #FEF2F2;
-    color: #DC2626;
-}
-
-.notif-icon--security {
-    background: #fef3c7;
-    color: #b45309;
-}
-
-.notif-icon--warning {
-    background: #FFFBEB;
-    color: #F59E0B;
-}
-
-.notif-icon--success {
-    background: #F0FDF4;
-    color: #4CAF93;
-}
-
-.notif-icon svg {
-    width: 20px;
-    height: 20px;
+.notif-badge--status {
+    color: #6b7280;
+    background: #ffffff;
 }
 
 .notif-item__body {
@@ -518,57 +478,6 @@
 
 .notif-title-row .notif-title {
     margin: 0;
-}
-
-.notif-security-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 9999px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #b45309;
-    background: #fef3c7;
-    border: 1px solid #fcd34d;
-}
-
-.notif-pinned-section {
-    margin-bottom: 20px;
-    border: 1px solid #fcd34d;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #fffbeb;
-}
-
-.notif-pinned-section__label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 10px 16px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #b45309;
-    background: #fef3c7;
-    border-bottom: 1px solid #fcd34d;
-}
-
-.notif-pinned-section__icon {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-}
-
-.notif-pinned-section .notif-item {
-    border-left-width: 4px;
-}
-
-.notif-pinned-section .notif-item:last-child {
-    border-bottom: none;
 }
 
 .notif-body {
@@ -713,68 +622,24 @@
 
 .notif-detail-modal {
     max-width: 34rem;
-    border-top: 4px solid #cbd5e1;
     overflow: hidden;
 }
 
-.notif-detail-modal--danger,
-.notif-detail-modal--security {
-    border-top-color: #dc2626;
-}
-
-.notif-detail-modal--security {
-    border-top-color: #d97706;
-}
-
-.notif-detail-modal--warning {
-    border-top-color: #f59e0b;
-}
-
-.notif-detail-modal--success {
-    border-top-color: #4caf93;
-}
-
-.notif-detail-modal--info {
-    border-top-color: #207fbf;
-}
-
-.notif-detail-modal--default {
-    border-top-color: #207fbf;
-}
-
-.notif-detail-hero {
+.notif-detail-header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1.35rem 1.5rem 1.15rem;
-    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    padding: 1.25rem 1.5rem 1rem;
     border-bottom: 1px solid #eef2f7;
 }
 
-.notif-detail-modal--danger .notif-detail-hero,
-.notif-detail-modal--security .notif-detail-hero {
-    background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);
-}
-
-.notif-detail-modal--success .notif-detail-hero {
-    background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
-}
-
-.notif-detail-hero__main {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
+.notif-detail-header__main {
     min-width: 0;
     flex: 1 1 auto;
 }
 
-.notif-detail-hero__copy {
-    min-width: 0;
-    flex: 1 1 auto;
-}
-
-.notif-detail-hero__badges {
+.notif-detail-header__badges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -782,37 +647,26 @@
     margin-bottom: 0.55rem;
 }
 
-.notif-detail-hero__title {
+.notif-detail-header__title {
     margin: 0;
-    font-size: 1.125rem;
-    font-weight: 700;
+    font-size: 1.0625rem;
+    font-weight: 600;
     line-height: 1.35;
     color: #111827;
-    letter-spacing: -0.01em;
 }
 
-.notif-detail-hero__meta {
+.notif-detail-header__meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
-    margin: 0.45rem 0 0;
+    margin: 0.4rem 0 0;
     font-size: 0.8125rem;
     color: #6b7280;
 }
 
-.notif-detail-hero__close {
+.notif-detail-header__close {
     margin-top: 0.1rem;
-}
-
-.notif-icon--detail {
-    width: 3rem;
-    height: 3rem;
-}
-
-.notif-icon--detail svg {
-    width: 1.35rem;
-    height: 1.35rem;
 }
 
 .notif-detail-content {
@@ -837,7 +691,6 @@
     border: 1px solid #e5e7eb;
     border-radius: 0.875rem;
     background: #ffffff;
-    box-shadow: inset 3px 0 0 #207fbf;
     font-size: 0.9375rem;
     line-height: 1.65;
     color: #374151;
@@ -845,103 +698,16 @@
     word-break: break-word;
 }
 
-.notif-detail-modal--danger .notif-detail-message,
-.notif-detail-modal--security .notif-detail-message {
-    box-shadow: inset 3px 0 0 #dc2626;
-}
-
-.notif-detail-modal--warning .notif-detail-message {
-    box-shadow: inset 3px 0 0 #f59e0b;
-}
-
-.notif-detail-modal--success .notif-detail-message {
-    box-shadow: inset 3px 0 0 #4caf93;
-}
-
 .notif-detail-message__empty {
     color: #9ca3af;
     font-style: italic;
 }
 
-.notif-detail-facts {
-    margin: 0;
-    padding: 0;
-    border: 1px solid #eef2f7;
-    border-radius: 0.875rem;
-    overflow: hidden;
-    background: #f9fafb;
-}
-
-.notif-detail-facts__row {
-    display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: 0.75rem;
-    padding: 0.8rem 1rem;
-    border-bottom: 1px solid #eef2f7;
-}
-
-.notif-detail-facts__row:last-child {
-    border-bottom: none;
-}
-
-.notif-detail-facts dt {
-    margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #6b7280;
-}
-
-.notif-detail-facts dd {
+.notif-detail-from {
     margin: 0;
     font-size: 0.875rem;
     font-weight: 500;
     color: #111827;
-}
-
-.notif-detail-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-}
-
-.notif-detail-chip--category {
-    background: #eef2ff;
-    color: #4338ca;
-}
-
-.notif-detail-chip--unread {
-    background: #e6f1fb;
-    color: #185fa5;
-}
-
-.notif-detail-chip--read {
-    background: #f3f4f6;
-    color: #6b7280;
-}
-
-.notif-detail-chip--danger {
-    background: #fef2f2;
-    color: #dc2626;
-}
-
-.notif-detail-chip--warning {
-    background: #fffbeb;
-    color: #d97706;
-}
-
-.notif-detail-chip--success {
-    background: #ecfdf5;
-    color: #059669;
-}
-
-.notif-detail-chip--info {
-    background: #eff6ff;
-    color: #2563eb;
 }
 
 .notif-detail-footer {
@@ -949,20 +715,11 @@
 }
 
 @media (max-width: 640px) {
-    .notif-detail-hero {
+    .notif-detail-header {
         padding: 1.1rem 1rem 1rem;
     }
 
     .notif-detail-content {
         padding: 1rem 1rem 0.25rem;
-    }
-
-    .notif-detail-hero__main {
-        gap: 0.75rem;
-    }
-
-    .notif-detail-facts__row {
-        grid-template-columns: 1fr;
-        gap: 0.2rem;
     }
 }
