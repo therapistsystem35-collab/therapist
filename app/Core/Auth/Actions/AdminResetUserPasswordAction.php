@@ -15,6 +15,7 @@ final class AdminResetUserPasswordAction
 {
     public function __construct(
         private readonly IAuditLogService $auditLogService,
+        private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
     public function execute(User $user, string $password): void
@@ -34,6 +35,11 @@ final class AdminResetUserPasswordAction
 
         $user->update($updates);
 
+        $revokedCount = $this->revokeUserSessionsAction->execute(
+            $user->fresh(),
+            rotateRememberToken: true,
+        );
+
         $action = match ($user->role) {
             UserRole::Therapist => 'therapist.password_reset_by_admin',
             UserRole::Patient => 'patient.password_reset_by_admin',
@@ -45,7 +51,10 @@ final class AdminResetUserPasswordAction
             $user,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],
-            ['user_id' => (int) $user->id],
+            [
+                'user_id' => (int) $user->id,
+                'revoked_session_count' => $revokedCount,
+            ],
         );
     }
 }
