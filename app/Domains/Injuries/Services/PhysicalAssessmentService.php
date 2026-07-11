@@ -8,7 +8,9 @@ use App\Domains\Injuries\DTO\UpdatePhysicalAssessmentData;
 use App\Domains\Injuries\Interface\Repositories\IPhysicalAssessmentRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Interface\Services\IPhysicalAssessmentService;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Injuries\Support\PhysicalAssessmentMetrics;
 
 class PhysicalAssessmentService implements IPhysicalAssessmentService
@@ -23,7 +25,9 @@ class PhysicalAssessmentService implements IPhysicalAssessmentService
         int $therapistUserId,
         int $patientUserId,
     ): InjuryPhysicalAssessment {
-        $this->ensureInjuryOwnedByTherapist($data->injuryId, $therapistUserId, $patientUserId);
+        $injury = $this->ensureInjuryOwnedByTherapist($data->injuryId, $therapistUserId, $patientUserId);
+
+        CaseMutationGuard::assertOpen($injury, 'Cannot modify physical examination on a closed case.');
 
         PhysicalAssessmentMetrics::assertValidRomData($data->romData);
         PhysicalAssessmentMetrics::assertValidStrengthData($data->strengthData);
@@ -49,11 +53,13 @@ class PhysicalAssessmentService implements IPhysicalAssessmentService
         int $injuryId,
         int $therapistUserId,
         int $patientUserId,
-    ): void {
+    ): Injury {
         $injury = $this->injuryService->findForPatient($injuryId, $patientUserId);
 
         if ($injury === null || (int) $injury->therapist_id !== $therapistUserId) {
             abort(403);
         }
+
+        return $injury;
     }
 }

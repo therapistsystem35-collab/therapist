@@ -25,6 +25,7 @@ use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
@@ -36,6 +37,7 @@ class PatientSessionDetail extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use GuardsClosedPhysioCase;
     use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
@@ -374,6 +376,10 @@ class PatientSessionDetail extends Page
 
     public function editSession(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $this->editingSession = true;
     }
 
@@ -385,6 +391,10 @@ class PatientSessionDetail extends Page
 
     public function saveSession(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $session = $this->ensureSession();
         $case = $this->case;
 
@@ -418,6 +428,10 @@ class PatientSessionDetail extends Page
 
     public function openDeleteSessionModal(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $this->deleteSessionConfirmText = '';
         $this->showDeleteSessionModal = true;
     }
@@ -430,6 +444,10 @@ class PatientSessionDetail extends Page
 
     public function deleteSession(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         if ($this->deleteSessionConfirmText !== 'DELETE') {
             return;
         }
@@ -475,6 +493,10 @@ class PatientSessionDetail extends Page
 
     public function saveExercise(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $session = $this->ensureSession();
 
         $this->validate(SessionFormRules::exerciseFormRules('exerciseForm'), $this->exerciseFormMessages());
@@ -524,6 +546,10 @@ class PatientSessionDetail extends Page
      */
     public function editExercise(int $exerciseId): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $exercise = SessionExercise::findOrFail($exerciseId);
         abort_unless(
             (int) $exercise->session_id === $this->sessionId,
@@ -548,6 +574,10 @@ class PatientSessionDetail extends Page
 
     public function updateExercise(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         if ($this->editingExerciseId === null) {
             return;
         }
@@ -602,6 +632,10 @@ class PatientSessionDetail extends Page
      */
     public function confirmRemoveExercise(int $exerciseId): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         $exercise = SessionExercise::findOrFail($exerciseId);
         abort_unless(
             (int) $exercise->session_id === $this->sessionId,
@@ -619,6 +653,10 @@ class PatientSessionDetail extends Page
 
     public function removeExercise(): void
     {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
         if ($this->deletingExerciseId === null) {
             return;
         }

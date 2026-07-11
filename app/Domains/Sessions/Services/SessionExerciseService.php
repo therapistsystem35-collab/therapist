@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Services;
 
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Support\SessionExerciseFieldGuard;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -25,6 +28,8 @@ class SessionExerciseService implements ISessionExerciseService
 
     public function add(AddExerciseToSessionData $data): SessionExercise
     {
+        $this->assertCaseOpenForSession($data->sessionId);
+
         $this->assertValidExercisePayload(
             $data->sets,
             $data->reps,
@@ -50,6 +55,8 @@ class SessionExerciseService implements ISessionExerciseService
         SessionExercise $sessionExercise,
         AddExerciseToSessionData $data
     ): SessionExercise {
+        $this->assertCaseOpenForSession($data->sessionId);
+
         $this->assertValidExercisePayload(
             $data->sets,
             $data->reps,
@@ -74,6 +81,8 @@ class SessionExerciseService implements ISessionExerciseService
 
     public function remove(SessionExercise $sessionExercise): void
     {
+        $this->assertCaseOpenForSession((int) $sessionExercise->session_id);
+
         $this->sessionExerciseRepository->remove($sessionExercise);
     }
 
@@ -102,5 +111,22 @@ class SessionExerciseService implements ISessionExerciseService
         if ($exists) {
             throw new InvalidSessionExerciseException('This exercise is already assigned to the session.');
         }
+    }
+
+    private function assertCaseOpenForSession(int $sessionId): void
+    {
+        $session = WorkoutSession::query()->find($sessionId);
+
+        if ($session === null) {
+            throw new InvalidSessionExerciseException('Session not found.');
+        }
+
+        $case = Injury::query()->find((int) $session->injury_id);
+
+        if ($case === null) {
+            throw new InvalidSessionExerciseException('Case not found for session.');
+        }
+
+        CaseMutationGuard::assertOpen($case, 'Cannot modify exercises on a closed case.');
     }
 }

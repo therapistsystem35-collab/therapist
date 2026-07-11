@@ -198,6 +198,7 @@
           {{-- Actions --}}
           <td style="padding:14px 24px 14px 12px;">
             <div class="cl-row-actions">
+              @unless ($case->status === 'closed')
               <button type="button"
                       class="cl-icon-btn"
                       aria-label="Edit case"
@@ -205,6 +206,7 @@
                       x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
                 <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
               </button>
+              @endunless
               <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
                  class="cl-icon-btn cl-icon-btn--view"
                  aria-label="View case details"
@@ -278,6 +280,7 @@
           </div>
 
           <div class="cl-row-actions justify-end!">
+            @unless ($case->status === 'closed')
             <button type="button"
                     class="cl-icon-btn min-h-[44px]! min-w-[44px]!"
                     aria-label="Edit case"
@@ -285,6 +288,7 @@
                     x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
               <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
             </button>
+            @endunless
             <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($patient->id)&case_id=@eid($case->id)"
                class="cl-icon-btn cl-icon-btn--view min-h-[44px]! min-w-[44px]!"
                aria-label="View case details"

@@ -8,7 +8,9 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
 use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Support\PatientDocumentStorage;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -30,6 +32,8 @@ class InjuryDocumentService implements IInjuryDocumentService
 
     public function upload(UploadInjuryDocumentData $data): InjuryDocument
     {
+        $this->assertCaseOpenForInjury($data->injuryId);
+
         return $this->injuryDocumentRepository->create([
             'injury_id' => $data->injuryId,
             'uploaded_by' => $data->uploadedBy,
@@ -45,6 +49,8 @@ class InjuryDocumentService implements IInjuryDocumentService
 
     public function delete(InjuryDocument $document): void
     {
+        $this->assertCaseOpenForInjury((int) $document->injury_id);
+
         $this->injuryDocumentRepository->delete($document);
     }
 
@@ -69,5 +75,16 @@ class InjuryDocumentService implements IInjuryDocumentService
                 'ResponseContentDisposition' => 'attachment; filename="'.$document->file_name.'"',
             ],
         );
+    }
+
+    private function assertCaseOpenForInjury(int $injuryId): void
+    {
+        $case = Injury::query()->find($injuryId);
+
+        if ($case === null) {
+            throw new InjuryDocumentFileNotFoundException('Case not found.');
+        }
+
+        CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
     }
 }
