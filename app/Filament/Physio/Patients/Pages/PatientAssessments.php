@@ -137,8 +137,16 @@ class PatientAssessments extends Page
 
     public function viewEntry(int $entryId): void
     {
-        $this->viewingEntry = app(IFormEntryService::class)
+        $entry = app(IFormEntryService::class)
             ->findWithAnswers($entryId);
+
+        abort_unless(
+            $entry !== null
+                && (int) $entry->patient_user_id === (int) $this->patient->user_id,
+            403
+        );
+
+        $this->viewingEntry = $entry;
     }
 
     public function closeViewEntry(): void
