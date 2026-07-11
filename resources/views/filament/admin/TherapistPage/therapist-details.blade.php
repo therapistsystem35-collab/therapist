@@ -458,13 +458,27 @@
                      style="display:flex; align-items:center; justify-content:space-between;
                             margin-bottom:20px;">
                     <h3 class="therapist-details__section-title" style="margin:0;">Storage</h3>
-                    <button
-                        type="button"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                        x-on:click="openAdjustStorageQuotaModal()"
-                    >
-                        <span class="pcd-btn__label">Adjust quota</span>
-                    </button>
+                    @if ($adjustStorageQuotaEnabled)
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                            x-on:click="openAdjustStorageQuotaModal()"
+                        >
+                            <span class="pcd-btn__label">Adjust quota</span>
+                        </button>
+                    @else
+                        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                                disabled
+                                aria-disabled="true"
+                            >
+                                <span class="pcd-btn__label">Adjust quota</span>
+                            </button>
+                            <span style="font-size:11px; color:#9ca3af;">Available in a later phase</span>
+                        </div>
+                    @endif
                 </div>
 
                 <div style="display:flex; align-items:center; gap:16px;">
@@ -516,16 +530,18 @@
     {{-- Edit Therapist Modal --}}
     @include('filament.admin.TherapistPage.EditTherapist')
 
-    @include('filament.shared.adjust-storage-quota-modal', [
-        'alpineStoreName' => 'therapistQuotaModal',
-        'showProperty' => 'showAdjustQuotaModal',
-        'inputProperty' => 'adjustQuotaInput',
-        'errorProperty' => 'adjustQuotaError',
-        'closeMethod' => 'closeAdjustQuotaModal',
-        'saveMethod' => 'saveStorageQuota',
-        'currentMb' => (int) $storageStats['quota_mb'],
-        'therapistName' => $therapistName,
-    ])
+    @if ($adjustStorageQuotaEnabled)
+        @include('filament.shared.adjust-storage-quota-modal', [
+            'alpineStoreName' => 'therapistQuotaModal',
+            'showProperty' => 'showAdjustQuotaModal',
+            'inputProperty' => 'adjustQuotaInput',
+            'errorProperty' => 'adjustQuotaError',
+            'closeMethod' => 'closeAdjustQuotaModal',
+            'saveMethod' => 'saveStorageQuota',
+            'currentMb' => (int) $storageStats['quota_mb'],
+            'therapistName' => $therapistName,
+        ])
+    @endif
 
     @include('filament.admin.TherapistPage.partials.add-plan-subscription-modal')
     @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')

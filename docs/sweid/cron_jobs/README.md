@@ -1,60 +1,45 @@
-# Cron jobs (Laravel scheduler)
+# Cron jobs
 
-All scheduled tasks are defined in [`routes/console.php`](../../../routes/console.php). They do **not** run by themselves — the **`scheduler`** Docker service runs `php artisan schedule:work`, which checks every minute and dispatches due jobs.
+All scheduled tasks live in [`routes/console.php`](../../../routes/console.php).
 
-## Docker services
+The **`scheduler`** container runs `php artisan schedule:work` (checks every minute).  
+The **`queue`** container runs jobs that are dispatched to the queue.
 
-| Service | Command | Role |
-|---------|---------|------|
-| `scheduler` | `php artisan schedule:work` | Runs cron schedules (storage reconcile, subscription grace, expiry alerts, etc.) |
-| `queue` | `php artisan queue:work` | Processes queued jobs (e.g. auto-decline stale reports) |
+## All jobs at a glance
 
-Both use the same `therapist-system-app:latest` image as `app`.
+| Doc | Plain English | When | Command / name |
+|-----|---------------|------|----------------|
+| [fix-storage-usage](./fix-storage-usage.md) | Fix therapist storage counts | Daily 02:00 | `theralink:reconcile-storage` |
+| [cleanup-temp-uploads](./cleanup-temp-uploads.md) | Delete old temp upload files | Daily 03:00 | `clean-livewire-tmp` |
+| [subscription-grace-3-days](./subscription-grace-3-days.md) | Add 3 grace days before subscription ends | Daily 06:00 | `theralink:grant-subscription-expiry-grace` |
+| [subscription-expiry-alerts](./subscription-expiry-alerts.md) | Send subscription expiry notifications | Daily 08:00 | `theralink:check-subscription-expiry` |
+| [decline-old-report-requests](./decline-old-report-requests.md) | Decline report requests pending 7+ days | Every 30 min | `auto-decline-stale-pending-reports` |
 
-## Local — start or update after pulling changes
-
-No image rebuild is required for `docker-compose.yml` changes only (scheduler reuses the existing app image):
+## Start scheduler (Docker)
 
 ```bash
-docker compose up -d scheduler
+docker compose up -d scheduler queue
 ```
 
-If you changed application code or the Dockerfile, rebuild and restart:
+After code changes:
 
 ```bash
 docker compose build app
 docker compose up -d
+docker compose ps scheduler queue
 ```
 
-## Production / server deploy
-
-On the host (after `git pull` or copying new code):
-
-```bash
-# Rebuild app image if Dockerfile or dependencies changed
-docker compose build app
-
-# Recreate all services including the new scheduler
-docker compose up -d
-
-# Confirm scheduler is running
-docker compose ps scheduler
-docker compose logs scheduler --tail=20
-```
-
-Verify schedules are registered:
+## Quick checks
 
 ```bash
 docker compose exec app php artisan schedule:list
-```
-
-## Manual test (single job)
-
-```bash
-docker compose exec app php artisan theralink:grant-subscription-expiry-grace
 docker compose exec app php artisan schedule:run
 ```
 
 ## Job docs
 
-- [grant-subscription-expiry-grace.md](./grant-subscription-expiry-grace.md)
+- [Fix storage usage](./fix-storage-usage.md)
+- [Cleanup temp uploads](./cleanup-temp-uploads.md)
+- [Subscription grace (3 days)](./subscription-grace-3-days.md)
+- [Subscription expiry alerts](./subscription-expiry-alerts.md)
+- [Decline old report requests](./decline-old-report-requests.md)
