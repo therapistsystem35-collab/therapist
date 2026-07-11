@@ -20,7 +20,7 @@ Runs in the **`scheduler`** Docker container. See [README](./README.md).
    - **7 days left** → `subscription_expiry_7d`
    - **1 day left** → `subscription_expiry_1d`
    - **Expired** → `subscription_expired` (also marks subscription row as expired)
-4. Notifies both the therapist and admin (no duplicate same-day alerts).
+4. Notifies **therapist** and **admin** (one alert per therapist per day — admin message says they should renew their plan).
 
 ## Key files
 

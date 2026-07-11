@@ -17,7 +17,7 @@ Runs in the **`scheduler`** Docker container. See [README](./README.md).
 1. Finds therapists whose `subscription_ends_at` is **today** or **tomorrow**.
 2. Skips blocked users and anyone already granted grace for this window.
 3. Adds **3 validity days** (updates `subscription_ends_at`, `add_validity_days`, `subscriptions`).
-4. Sends in-app renewal notification to the therapist (from first admin user).
+4. Sends in-app renewal notification to the **therapist** and a **renew plan** reminder to the **admin** (from first admin user).
 
 ## Key files
 

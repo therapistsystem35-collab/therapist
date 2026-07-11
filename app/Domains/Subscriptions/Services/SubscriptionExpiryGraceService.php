@@ -13,6 +13,7 @@ use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 
 final class SubscriptionExpiryGraceService
@@ -66,6 +67,7 @@ final class SubscriptionExpiryGraceService
             }
 
             $expiryDate = $profile->subscription_ends_at->copy();
+            $therapistName = $this->resolveTherapistName($user);
 
             $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
                 therapistProfileId: (int) $profile->id,
@@ -74,15 +76,25 @@ final class SubscriptionExpiryGraceService
                 notes: self::GRACE_NOTES,
             ));
 
-            $messages = $this->buildMessages($expiryDate);
+            $messages = $this->buildMessages($expiryDate, $therapistName);
 
             $this->notificationRepository->create(new CreateNotificationData(
                 type: SystemNotificationType::SUB_RENEWAL_GRACE,
                 toUserId: (int) $user->id,
                 fromUserId: $adminUserId,
-                title: $messages['title'],
-                message: $messages['message'],
+                title: $messages['therapist']['title'],
+                message: $messages['therapist']['message'],
             ));
+
+            if (! $this->adminNotificationAlreadySentToday($adminUserId, $messages['admin']['message'])) {
+                $this->notificationRepository->create(new CreateNotificationData(
+                    type: SystemNotificationType::SUB_RENEWAL_GRACE,
+                    toUserId: $adminUserId,
+                    fromUserId: $adminUserId,
+                    title: $messages['admin']['title'],
+                    message: $messages['admin']['message'],
+                ));
+            }
 
             $processed++;
         }
@@ -110,23 +122,55 @@ final class SubscriptionExpiryGraceService
             ->exists();
     }
 
+    private function adminNotificationAlreadySentToday(int $adminUserId, string $message): bool
+    {
+        return Notification::query()
+            ->where('to_user_id', $adminUserId)
+            ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
+            ->where('message', $message)
+            ->where('created_at', '>=', today())
+            ->exists();
+    }
+
+    private function resolveTherapistName(User $user): string
+    {
+        $name = trim(((string) $user->first_name).' '.((string) $user->last_name));
+
+        return $name !== '' ? $name : 'Therapist';
+    }
+
     /**
-     * @return array{title: string, message: string}
+     * @return array{
+     *     therapist: array{title: string, message: string},
+     *     admin: array{title: string, message: string}
+     * }
      */
-    private function buildMessages(Carbon $endsAt): array
+    private function buildMessages(Carbon $endsAt, string $therapistName): array
     {
         $expiryDate = $endsAt->format('Y-m-d');
 
         if ($endsAt->isToday()) {
             return [
-                'title' => 'Subscription Expiring Today',
-                'message' => "Your subscription expires today ({$expiryDate}). We added 3 grace days — please renew to keep access.",
+                'therapist' => [
+                    'title' => 'Subscription Expiring Today',
+                    'message' => "Your subscription expires today ({$expiryDate}). We added 3 grace days — please renew to keep access.",
+                ],
+                'admin' => [
+                    'title' => 'Therapist Should Renew Plan',
+                    'message' => "{$therapistName} should renew their subscription plan — it expires today ({$expiryDate}). 3 grace days were added automatically.",
+                ],
             ];
         }
 
         return [
-            'title' => 'Subscription Expiring Tomorrow',
-            'message' => "Your subscription expires tomorrow ({$expiryDate}). We added 3 grace days — please renew to keep access.",
+            'therapist' => [
+                'title' => 'Subscription Expiring Tomorrow',
+                'message' => "Your subscription expires tomorrow ({$expiryDate}). We added 3 grace days — please renew to keep access.",
+            ],
+            'admin' => [
+                'title' => 'Therapist Should Renew Plan',
+                'message' => "{$therapistName} should renew their subscription plan — it expires tomorrow ({$expiryDate}). 3 grace days were added automatically.",
+            ],
         ];
     }
 }
