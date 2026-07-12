@@ -5,7 +5,7 @@
     'use strict';
 
     const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
-    const NAME_PATTERN = /^[\p{L}\p{M}\s'\-.]+$/u;
+    const NAME_PATTERN = /^\p{L}[\p{L}\p{M}\p{N}\s'\-.]*$/u;
     const LICENSE_PATTERN = /^[A-Za-z0-9\-]+$/;
 
     function phoneValueFromInput(input) {
@@ -70,17 +70,20 @@
                     required: 'First name is required.',
                     minLength: 'First name must be at least 1 character.',
                     maxLength: 'First name must not exceed 100 characters.',
-                    pattern: 'First name contains invalid characters.',
+                    pattern:
+                        'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
                 },
                 middle_name: {
                     maxLength: 'Middle name must not exceed 100 characters.',
-                    pattern: 'Middle name contains invalid characters.',
+                    pattern:
+                        'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
                 },
                 last_name: {
                     required: 'Last name is required.',
                     minLength: 'Last name must be at least 1 character.',
                     maxLength: 'Last name must not exceed 100 characters.',
-                    pattern: 'Last name contains invalid characters.',
+                    pattern:
+                        'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
                 },
                 phone: {
                     required: 'Phone number is required.',

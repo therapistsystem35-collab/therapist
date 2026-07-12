@@ -14,6 +14,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PersonNameRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -414,9 +415,9 @@ class Profile extends Page
     private function profileValidationRules(int $targetUserId): array
     {
         return [
-            'firstName' => ['required', 'string', 'max:100'],
-            'lastName' => ['required', 'string', 'max:100'],
-            'middleName' => ['nullable', 'string', 'max:100'],
+            'firstName' => PersonNameRules::required(),
+            'lastName' => PersonNameRules::required(),
+            'middleName' => PersonNameRules::optional(),
             'dateOfBirth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'gender' => ['required', 'string', 'in:male,female'],
             'phone' => ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/'],

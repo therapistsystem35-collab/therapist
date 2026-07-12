@@ -12,7 +12,7 @@
                     <div class="physio-dashboard__stat-head">
                         <p class="physio-dashboard__stat-label">Today's appointments</p>
                         <span class="physio-dashboard__stat-icon" aria-hidden="true">
-                            <x-heroicon-o-calendar-days class="size-4" />
+                            <x-ui.icon name="calendar-days" class="size-4" />
                         </span>
                     </div>
                     <p class="physio-dashboard__stat-value">{{ number_format($this->todayAppointmentCount) }}</p>
@@ -23,7 +23,7 @@
                     <div class="physio-dashboard__stat-head">
                         <p class="physio-dashboard__stat-label">Upcoming sessions</p>
                         <span class="physio-dashboard__stat-icon physio-dashboard__stat-icon--success" aria-hidden="true">
-                            <x-heroicon-o-clock class="size-4" />
+                            <x-ui.icon name="clock" class="size-4" />
                         </span>
                     </div>
                     <p class="physio-dashboard__stat-value">{{ number_format($this->remainingWeekCount) }}</p>
@@ -34,7 +34,7 @@
                     <div class="physio-dashboard__stat-head">
                         <p class="physio-dashboard__stat-label">Active patients</p>
                         <span class="physio-dashboard__stat-icon" aria-hidden="true">
-                            <x-heroicon-o-users class="size-4" />
+                            <x-ui.icon name="users" class="size-4" />
                         </span>
                     </div>
                     <p class="physio-dashboard__stat-value">{{ number_format($this->activePatientCount) }}</p>
@@ -53,30 +53,30 @@
                     href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}"
                     class="physio-dashboard__quick-link physio-dashboard__quick-link--patient"
                 >
-                    <x-heroicon-o-user-plus class="physio-dashboard__quick-icon" aria-hidden="true" />
+                    <x-ui.icon name="user-plus" class="physio-dashboard__quick-icon" />
                     Add patient
                     <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-heroicon-o-chevron-right />
+                        <x-ui.icon name="chevron-right" class="size-4" />
                     </span>
                 </a>
                 <a
                     href="{{ \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio') }}"
                     class="physio-dashboard__quick-link physio-dashboard__quick-link--schedule"
                 >
-                    <x-heroicon-o-calendar class="physio-dashboard__quick-icon" aria-hidden="true" />
+                    <x-ui.icon name="calendar" class="physio-dashboard__quick-icon" />
                     Schedule appointment
                     <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-heroicon-o-chevron-right />
+                        <x-ui.icon name="chevron-right" class="size-4" />
                     </span>
                 </a>
                 <a
                     href="{{ \App\Filament\Physio\Pages\Notifications::getUrl(panel: 'physio') }}"
                     class="physio-dashboard__quick-link physio-dashboard__quick-link--notifications"
                 >
-                    <x-heroicon-o-bell class="physio-dashboard__quick-icon" aria-hidden="true" />
+                    <x-ui.icon name="bell" class="physio-dashboard__quick-icon" />
                     Notifications
                     <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-heroicon-o-chevron-right />
+                        <x-ui.icon name="chevron-right" class="size-4" />
                     </span>
                 </a>
             </div>
@@ -100,7 +100,7 @@
                 @empty
                     <div class="physio-dashboard__empty">
                         <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                            <x-heroicon-o-calendar-days class="size-8" />
+                            <x-ui.icon name="calendar-days" class="size-8" />
                         </span>
                         <p class="physio-dashboard__empty-title">No appointments today</p>
                         <p class="physio-dashboard__empty-copy">Your schedule is clear for today.</p>
@@ -114,7 +114,7 @@
                             class="physio-dashboard__view-all"
                         >
                             <span>View all schedule</span>
-                            <x-heroicon-o-chevron-right class="physio-dashboard__view-all-icon" />
+                            <x-ui.icon name="chevron-right" class="physio-dashboard__view-all-icon" />
                         </a>
                     </div>
                 @endif
@@ -138,7 +138,7 @@
                 @empty
                     <div class="physio-dashboard__empty">
                         <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                            <x-heroicon-o-users class="size-8" />
+                            <x-ui.icon name="users" class="size-8" />
                         </span>
                         <p class="physio-dashboard__empty-title">No patients yet</p>
                         <p class="physio-dashboard__empty-copy">
@@ -155,7 +155,7 @@
                             class="physio-dashboard__view-all"
                         >
                             <span>View all patients</span>
-                            <x-heroicon-o-chevron-right class="physio-dashboard__view-all-icon" />
+                            <x-ui.icon name="chevron-right" class="physio-dashboard__view-all-icon" />
                         </a>
                     </div>
                 @endif

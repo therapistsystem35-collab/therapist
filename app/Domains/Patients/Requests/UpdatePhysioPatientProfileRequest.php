@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Enums\NationalityPreset;
+use App\Domains\Users\Support\PersonNameRules;
 use Illuminate\Validation\Rule;
 
 final class UpdatePhysioPatientProfileRequest
@@ -28,9 +29,9 @@ final class UpdatePhysioPatientProfileRequest
     {
         return array_merge(
             [
-                'profileForm.first_name' => ['required', 'string', 'max:100'],
-                'profileForm.middle_name' => ['nullable', 'string', 'max:100'],
-                'profileForm.last_name' => ['required', 'string', 'max:100'],
+                'profileForm.first_name' => PersonNameRules::required(),
+                'profileForm.middle_name' => PersonNameRules::optional(),
+                'profileForm.last_name' => PersonNameRules::required(),
             ],
             self::personalRules($phoneRequired),
             self::portalPatientIdentityRules(),
@@ -88,9 +89,9 @@ final class UpdatePhysioPatientProfileRequest
     public static function identityRules(int $patientId): array
     {
         return [
-            'profileForm.first_name' => ['required', 'string', 'max:100'],
-            'profileForm.middle_name' => ['nullable', 'string', 'max:100'],
-            'profileForm.last_name' => ['required', 'string', 'max:100'],
+            'profileForm.first_name' => PersonNameRules::required(),
+            'profileForm.middle_name' => PersonNameRules::optional(),
+            'profileForm.last_name' => PersonNameRules::required(),
             'profileForm.file_no' => ['required', 'string', 'max:100', Rule::unique('patients', 'file_no')->ignore($patientId)],
         ];
     }
@@ -218,6 +219,9 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.email.email' => 'Please enter a valid email address.',
             'profileForm.email.unique' => 'This email address is already in use.',
             'profileForm.work_phone.regex' => 'Work phone must be in international format (e.g. +1234567890).',
+            'profileForm.first_name.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'profileForm.middle_name.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'profileForm.last_name.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
         ];
     }
 

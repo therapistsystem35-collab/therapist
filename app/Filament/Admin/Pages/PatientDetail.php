@@ -17,6 +17,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PersonNameRules;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use BackedEnum;
@@ -207,9 +208,9 @@ class PatientDetail extends Page
         $this->editPhone = app(PhoneE164Normalizer::class)->format($this->editPhone) ?? '';
 
         $this->validate([
-            'editFirstName' => ['required', 'string', 'max:100'],
-            'editLastName' => ['required', 'string', 'max:100'],
-            'editMiddleName' => ['nullable', 'string', 'max:100'],
+            'editFirstName' => PersonNameRules::required(),
+            'editLastName' => PersonNameRules::required(),
+            'editMiddleName' => PersonNameRules::optional(),
             'editDob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'editGender' => ['required', 'in:male,female'],
             'editEmail' => ['nullable', 'email', 'max:255'],
@@ -221,6 +222,9 @@ class PatientDetail extends Page
             'editPassword' => ['nullable', 'string', 'min:8'],
             'editPasswordConfirmation' => ['nullable', 'string', 'same:editPassword', 'required_with:editPassword'],
         ], [
+            'editFirstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'editLastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'editMiddleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'editPhone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
             'editPassword.min' => 'Password must be at least 8 characters.',
             'editPasswordConfirmation.same' => 'Password confirmation does not match.',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
+use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 
 final class StorePhysioPatientRequest
@@ -41,9 +42,9 @@ final class StorePhysioPatientRequest
         }
 
         return [
-            'createForm.first_name' => ['required', 'string', 'max:100'],
-            'createForm.middle_name' => ['nullable', 'string', 'max:100'],
-            'createForm.last_name' => ['required', 'string', 'max:100'],
+            'createForm.first_name' => PersonNameRules::required(),
+            'createForm.middle_name' => PersonNameRules::optional(),
+            'createForm.last_name' => PersonNameRules::required(),
             'createForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'createForm.gender' => ['required', 'string', 'in:male,female'],
             'createForm.phone' => $phoneRules,
@@ -58,7 +59,10 @@ final class StorePhysioPatientRequest
     {
         return [
             'createForm.first_name.required' => 'First name is required.',
+            'createForm.first_name.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'createForm.middle_name.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'createForm.last_name.required' => 'Last name is required.',
+            'createForm.last_name.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'createForm.date_of_birth.required' => 'Date of birth is required.',
             'createForm.date_of_birth.before' => 'Date of birth must be in the past.',
             'createForm.gender.required' => 'Gender is required.',

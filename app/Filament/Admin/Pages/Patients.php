@@ -21,6 +21,7 @@ use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -522,9 +523,9 @@ class Patients extends Page
 
         $rules = [
             'addForm_phone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
-            'addForm_firstName' => ['required', 'string', 'max:100'],
-            'addForm_lastName' => ['required', 'string', 'max:100'],
-            'addForm_middleName' => ['nullable', 'string', 'max:100'],
+            'addForm_firstName' => PersonNameRules::required(),
+            'addForm_lastName' => PersonNameRules::required(),
+            'addForm_middleName' => PersonNameRules::optional(),
             'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'addForm_gender' => ['required', 'string', 'in:male,female'],
             'addForm_email' => $emailRules,
@@ -532,8 +533,8 @@ class Patients extends Page
         ];
 
         if ($this->addForm_hasGuardian) {
-            $rules['addForm_guardianFirstName'] = ['required', 'string', 'max:100'];
-            $rules['addForm_guardianLastName'] = ['required', 'string', 'max:100'];
+            $rules['addForm_guardianFirstName'] = PersonNameRules::required();
+            $rules['addForm_guardianLastName'] = PersonNameRules::required();
             $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX];
             $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
         }
@@ -579,14 +580,19 @@ class Patients extends Page
         return [
             'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_firstName.required' => 'First name is required.',
+            'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_lastName.required' => 'Last name is required.',
+            'addForm_lastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'addForm_middleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_dob.required' => 'Date of birth is required.',
             'addForm_dob.before' => 'Date of birth must be in the past.',
             'addForm_gender.required' => 'Gender is required.',
             'addForm_gender.in' => 'Gender must be either male or female.',
             'addForm_email.unique' => 'This email address is already registered.',
             'addForm_guardianFirstName.required' => 'Guardian first name is required.',
+            'addForm_guardianFirstName.regex' => 'Guardian first name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_guardianLastName.required' => 'Guardian last name is required.',
+            'addForm_guardianLastName.regex' => 'Guardian last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_guardianPhone.required' => 'Guardian phone is required.',
             'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',

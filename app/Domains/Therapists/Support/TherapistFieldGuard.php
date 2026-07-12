@@ -83,7 +83,9 @@ final class TherapistFieldGuard
     private function assertNamePattern(string $value, string $label): void
     {
         if (! preg_match(TherapistValidationRules::NAME_PATTERN, $value)) {
-            throw new InvalidTherapistDataException("{$label} contains invalid characters.");
+            throw new InvalidTherapistDataException(
+                "{$label} must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.",
+            );
         }
     }
 

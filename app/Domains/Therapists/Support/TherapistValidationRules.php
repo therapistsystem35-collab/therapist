@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Support;
 
 use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Validation\Rule;
 
 final class TherapistValidationRules
 {
-    public const string NAME_PATTERN = '/^[\p{L}\p{M}\s\'\-.]+$/u';
+    public const string NAME_PATTERN = PersonNameRules::PATTERN;
 
     public const string LICENSE_PATTERN = '/^[A-Za-z0-9\-]+$/';
 
@@ -155,13 +156,13 @@ final class TherapistValidationRules
             "{$prefix}.first_name.required" => 'First name is required.',
             "{$prefix}.first_name.min" => 'First name must be at least 1 character.',
             "{$prefix}.first_name.max" => 'First name must not exceed 100 characters.',
-            "{$prefix}.first_name.regex" => 'First name contains invalid characters.',
+            "{$prefix}.first_name.regex" => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             "{$prefix}.middle_name.max" => 'Middle name must not exceed 100 characters.',
-            "{$prefix}.middle_name.regex" => 'Middle name contains invalid characters.',
+            "{$prefix}.middle_name.regex" => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             "{$prefix}.last_name.required" => 'Last name is required.',
             "{$prefix}.last_name.min" => 'Last name must be at least 1 character.',
             "{$prefix}.last_name.max" => 'Last name must not exceed 100 characters.',
-            "{$prefix}.last_name.regex" => 'Last name contains invalid characters.',
+            "{$prefix}.last_name.regex" => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             "{$prefix}.phone.required" => 'Phone number is required.',
             "{$prefix}.phone.regex" => 'Phone number must start with + followed by digits (e.g. +9613000001).',
             "{$prefix}.phone.unique" => 'This phone number is already registered.',
