@@ -12,13 +12,11 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
-use Livewire\WithPagination;
 use UnitEnum;
 
 class StoragePage extends Page
 {
     use NotifiesWithFilament;
-    use WithPagination;
 
     protected static ?string $slug = 'storage';
 
@@ -35,8 +33,6 @@ class StoragePage extends Page
     protected string $view = 'filament.admin.pages.storage';
 
     public string $search = '';
-
-    public int $perPage = 15;
 
     public bool $showQuotaModal = false;
 
@@ -65,16 +61,6 @@ class StoragePage extends Page
     public function getHeading(): string|Htmlable|null
     {
         return null;
-    }
-
-    public function updatedSearch(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedPerPage(): void
-    {
-        $this->resetPage();
     }
 
     public function openQuotaModal(
@@ -137,7 +123,6 @@ class StoragePage extends Page
             'systemStats' => $this->storageService->getSystemStats(),
             'therapists' => $this->storageService->listTherapistsWithUsage(
                 search: $this->search,
-                perPage: $this->perPage,
             ),
         ];
     }

@@ -76,8 +76,6 @@ class PlanDetails extends Page
 
     public string $discountStatusFilter = 'all';
 
-    public int $discountPerPage = 10;
-
     protected UpdateSubscriptionPlanAction $updatePlanAction;
 
     protected DeleteSubscriptionPlanAction $deletePlanAction;
@@ -169,17 +167,13 @@ class PlanDetails extends Page
             'status' => $this->discountStatusFilter,
         ];
 
-        $perPage = in_array($this->discountPerPage, [10, 25, 50], true) ? $this->discountPerPage : 10;
-
-        $paginator = $this->discountRepository->paginateForPlan($this->planId, $filters, $perPage);
-
-        $discountRows = $paginator->getCollection()
+        $discountRows = $this->discountRepository
+            ->listForPlan($this->planId, $filters)
             ->map(fn (DiscountSubscriptionPlan $discount): array => $this->formatDiscountRow($discount))
             ->values()
             ->all();
 
         return array_merge(parent::getViewData(), [
-            'discountsPaginator' => $paginator,
             'discountRows' => $discountRows,
             'discountTypeOptions' => DiscountType::options(),
             'discountTotalForPlan' => $this->discountRepository->countForPlan($this->planId),

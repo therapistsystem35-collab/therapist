@@ -53,15 +53,6 @@
                 <option value="oldest">Oldest first</option>
             </select>
         </div>
-
-        <div class="billing-page__filter">
-            <label class="billing-page__label" for="admin-billing-per-page">Per page</label>
-            <select id="admin-billing-per-page" class="billing-page__select" wire:model.live="paymentPerPage">
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-            </select>
-        </div>
     </div>
 
     @if (count($paymentRows) === 0)
@@ -161,11 +152,5 @@
                 </tbody>
             </table>
         </div>
-
-        @if ($paymentsPaginator !== null && $paymentsPaginator->hasPages())
-            <div class="billing-page__pagination">
-                {{ $paymentsPaginator->links() }}
-            </div>
-        @endif
     @endif
 </div>

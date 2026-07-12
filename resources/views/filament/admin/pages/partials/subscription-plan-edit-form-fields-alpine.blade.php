@@ -25,7 +25,7 @@
 <div class="tm-section">
     <p class="tm-section__title">Plan identity & pricing</p>
     <div class="tm-grid">
-        <div class="tm-field tm-field--full">
+        <div class="tm-field">
             <label for="{{ $idPrefix }}-name" class="tm-label">
                 Plan name <span class="tm-required">*</span>
                 <span class="tm-hint">{{ $C['name_min'] }}-{{ $C['name_max'] }} characters</span>

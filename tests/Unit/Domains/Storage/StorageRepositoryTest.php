@@ -159,8 +159,9 @@ it('lists therapists ordered by file_usage used_percent descending', function ()
         'file_path' => 'patients/1/high.pdf',
     ]);
 
-    $paginator = app(IStorageRepository::class)->listWithUsage('', 50);
-    $rows = $paginator->getCollection()->keyBy(fn ($row): int => (int) $row->id);
+    $rows = app(IStorageRepository::class)
+        ->listWithUsage('')
+        ->keyBy(fn ($row): int => (int) $row->id);
 
     expect((float) $rows[(int) $high->id]->used_percent)
         ->toBeGreaterThan((float) $rows[(int) $low->id]->used_percent)

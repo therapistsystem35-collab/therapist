@@ -51,9 +51,11 @@
         };
     @endphp
 
-    <script>
-        window.adminSubscriptionPlansPayload = @js($subscriptionPlanRowsById);
-    </script>
+    <script
+        type="application/json"
+        id="subscription-plans-rows-payload"
+        wire:key="subscription-plans-rows-{{ $this->plans->pluck('id')->join('-') }}-{{ $this->plans->count() }}"
+    >@json($subscriptionPlanRowsById)</script>
 
     <div
         class="subscription-plans-page"
@@ -76,20 +78,16 @@
                 has_6_month: false,
                 has_12_month: false,
             },
-            plansById: window.adminSubscriptionPlansPayload || {},
+            plansById: @js($subscriptionPlanRowsById),
             syncPlansById() {
-                this.plansById = window.adminSubscriptionPlansPayload || {};
-            },
-            planRowFromCard(event) {
-                var card = event?.currentTarget?.closest('[data-plan-row]');
-                if (!card) {
-                    return null;
+                var el = document.getElementById('subscription-plans-rows-payload');
+                if (!el || !el.textContent) {
+                    return;
                 }
-
                 try {
-                    return JSON.parse(card.getAttribute('data-plan-row') || '');
+                    this.plansById = JSON.parse(el.textContent);
                 } catch (error) {
-                    return null;
+                    // keep existing map
                 }
             },
             mapRowToEditDraft(row) {
@@ -124,7 +122,7 @@
                 };
             },
             openEditPlanModal(plan) {
-                if (!plan || !plan.id) {
+                if (!plan || plan.id === null || plan.id === undefined || plan.id === '') {
                     return;
                 }
 
@@ -132,13 +130,9 @@
                 this.editPlanDraft = this.mapRowToEditDraft(plan);
                 this.editModalOpen = true;
             },
-            openEditPlanModalById(planId, event) {
+            openEditPlanModalById(planId) {
                 var key = String(planId);
-                var plan = this.plansById[key] || this.plansById[planId] || this.planRowFromCard(event);
-
-                if (!plan || !plan.id) {
-                    return;
-                }
+                var plan = this.plansById[key] || this.plansById[planId] || null;
 
                 this.openEditPlanModal(plan);
             },
@@ -360,7 +354,7 @@
                                     <button
                                         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                         type="button"
-                                        x-on:click="openEditPlanModalById({{ (int) $plan->id }}, $event)"
+                                        x-on:click.stop="openEditPlanModal(@js($planRowPayload($plan)))"
                                     >
                                         <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                         <span class="pcd-btn__label">Edit</span>
@@ -460,9 +454,7 @@
             @endif
 
     @include('filament.admin.pages.partials.add-subscription-plan-modal')
-    <div wire:ignore>
-        @include('filament.admin.pages.partials.edit-subscription-plan-modal')
-    </div>
+    @include('filament.admin.pages.partials.edit-subscription-plan-modal')
     </div>
 
     <script src="{{ asset('js/filament/SubscriptionPlans/PlanStatusFilterJS.js') }}"></script>

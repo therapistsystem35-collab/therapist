@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Storage\Interface\Services;
 
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 interface IStorageService
 {
@@ -43,7 +43,10 @@ interface IStorageService
      */
     public function getSystemStats(): array;
 
-    public function listTherapistsWithUsage(string $search, int $perPage): LengthAwarePaginator;
+    /**
+     * @return Collection<int, object>
+     */
+    public function listTherapistsWithUsage(string $search): Collection;
 
     public function getFileCount(int $therapistProfileId): int;
 

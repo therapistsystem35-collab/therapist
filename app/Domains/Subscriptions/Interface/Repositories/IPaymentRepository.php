@@ -6,6 +6,7 @@ namespace App\Domains\Subscriptions\Interface\Repositories;
 
 use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 interface IPaymentRepository
 {
@@ -33,6 +34,17 @@ interface IPaymentRepository
      * }
      */
     public function statsForTherapist(int $therapistUserId): array;
+
+    /**
+     * @param  array{
+     *     status?: string|null,
+     *     order?: string|null,
+     *     search?: string|null,
+     *     plan_id?: int|string|null,
+     * }  $filters
+     * @return Collection<int, Payment>
+     */
+    public function listAll(array $filters): Collection;
 
     /**
      * @param  array{

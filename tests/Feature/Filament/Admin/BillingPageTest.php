@@ -154,7 +154,7 @@ it('filters admin payments by status and plan', function (): void {
         ->assertDontSee('INV-STATUS-FAILED');
 });
 
-it('paginates admin payment rows', function (): void {
+it('lists all matching admin payment rows without pagination', function (): void {
     actingAsAdminUser();
 
     $therapist = adminBillingTherapist();
@@ -173,10 +173,7 @@ it('paginates admin payment rows', function (): void {
     }
 
     Livewire::test(AdminPaymentsTable::class)
-        ->set('paymentPerPage', 10)
         ->assertSee('INV-PAGE-01')
-        ->assertDontSee('INV-PAGE-11')
-        ->call('gotoPage', 2)
         ->assertSee('INV-PAGE-11');
 });
 

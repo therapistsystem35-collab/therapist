@@ -153,6 +153,15 @@ class Therapists extends Page
     }
 
     /**
+     * Set password + confirmation together so generate-password is one morph.
+     */
+    public function setGeneratedPassword(string $password): void
+    {
+        $this->createData['password'] = $password;
+        $this->createData['password_confirmation'] = $password;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public function submitNewTherapist(array $data): void

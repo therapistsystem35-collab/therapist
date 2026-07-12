@@ -7,8 +7,8 @@ namespace App\Domains\Storage\Repositories;
 use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use Illuminate\Contracts\Database\Query\Builder;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class StorageRepository implements IStorageRepository
@@ -76,7 +76,7 @@ final class StorageRepository implements IStorageRepository
         ];
     }
 
-    public function listWithUsage(string $search, int $perPage): LengthAwarePaginator
+    public function listWithUsage(string $search): Collection
     {
         return $this->therapistUsageBaseQuery()
             ->join('users', 'users.id', '=', 'therapist_profiles.user_id')
@@ -108,7 +108,7 @@ final class StorageRepository implements IStorageRepository
             })
             ->orderByRaw('used_percent DESC NULLS LAST')
             ->orderBy('therapist_profiles.id')
-            ->paginate($perPage);
+            ->get();
     }
 
     private function therapistUsageBaseQuery(): Builder

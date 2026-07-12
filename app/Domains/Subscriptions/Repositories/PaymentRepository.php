@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class PaymentRepository implements IPaymentRepository
 {
@@ -57,6 +58,11 @@ class PaymentRepository implements IPaymentRepository
             'failed_count' => $failedCount,
             'outstanding_count' => $outstandingCount,
         ];
+    }
+
+    public function listAll(array $filters): Collection
+    {
+        return $this->queryAll($filters)->get();
     }
 
     public function paginateAll(array $filters, int $perPage, int $page = 1): LengthAwarePaginator

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Interface\Repositories;
 
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 interface IStorageRepository
 {
@@ -28,5 +28,8 @@ interface IStorageRepository
      */
     public function getSystemStats(): array;
 
-    public function listWithUsage(string $search, int $perPage): LengthAwarePaginator;
+    /**
+     * @return Collection<int, object>
+     */
+    public function listWithUsage(string $search): Collection;
 }

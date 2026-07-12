@@ -7,6 +7,8 @@ namespace App\Domains\Subscriptions\Repositories;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRepository
 {
@@ -27,7 +29,21 @@ class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRep
         return $discount->fresh();
     }
 
+    public function listForPlan(int $planId, array $filters): Collection
+    {
+        return $this->filteredForPlanQuery($planId, $filters)->get();
+    }
+
     public function paginateForPlan(int $planId, array $filters, int $perPage): LengthAwarePaginator
+    {
+        return $this->filteredForPlanQuery($planId, $filters)->paginate($perPage);
+    }
+
+    /**
+     * @param  array{type?: string, status?: string}  $filters
+     * @return Builder<DiscountSubscriptionPlan>
+     */
+    private function filteredForPlanQuery(int $planId, array $filters): Builder
     {
         $query = DiscountSubscriptionPlan::query()
             ->where('subscription_plan_id', $planId)
@@ -45,7 +61,7 @@ class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRep
             $query->where('is_active', false);
         }
 
-        return $query->paginate($perPage);
+        return $query;
     }
 
     public function countForPlan(int $planId): int

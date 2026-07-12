@@ -16,7 +16,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
@@ -139,9 +139,9 @@ final class StorageService implements IStorageService
         );
     }
 
-    public function listTherapistsWithUsage(string $search, int $perPage): LengthAwarePaginator
+    public function listTherapistsWithUsage(string $search): Collection
     {
-        return $this->repository->listWithUsage($search, $perPage);
+        return $this->repository->listWithUsage($search);
     }
 
     public function getFileCount(int $therapistProfileId): int

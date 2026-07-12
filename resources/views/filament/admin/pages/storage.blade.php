@@ -123,14 +123,6 @@
             placeholder="Search by name, email, phone..."
             style="flex:1; min-width:200px; max-width:360px; padding:8px 12px;
                    border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none;" />
-
-        <select wire:model.live="perPage"
-                style="padding:8px 12px; border:1px solid #d1d5db;
-                       border-radius:8px; font-size:14px; color:#374151;">
-            <option value="15">15 per page</option>
-            <option value="25">25 per page</option>
-            <option value="50">50 per page</option>
-        </select>
     </div>
 
     <div class="strg-table-wrap"
@@ -295,15 +287,6 @@
                     @endforeach
                 </tbody>
             </table>
-
-            <div style="padding:16px; border-top:1px solid #f3f4f6;
-                        display:flex; align-items:center; justify-content:space-between;">
-                <p style="font-size:13px; color:#6b7280; margin:0;">
-                    Showing {{ $therapists->firstItem() }}–{{ $therapists->lastItem() }}
-                    of {{ number_format($therapists->total()) }} therapists
-                </p>
-                {{ $therapists->links() }}
-            </div>
         @endif
     </div>
 
