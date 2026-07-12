@@ -13,6 +13,10 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -65,6 +69,35 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
     $psychological = InjuryPsychological::query()->create(['injury_id' => $injury->id]);
     $lifestyle = InjuryLifestyle::query()->create(['injury_id' => $injury->id]);
     $session = WorkoutSession::factory()->create();
+    $progressionSession = WorkoutSession::factory()->create();
+    $therapist = User::factory()->therapist()->create();
+    $template = Template::query()->create([
+        'therapist_id' => $therapist->id,
+        'name' => 'Integration backfill test',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'patient',
+        'is_default' => false,
+    ]);
+    $templateField = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Symptoms',
+        'field_key' => 'symptoms',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+    $formEntry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'patient_user_id' => $user->id,
+        'therapist_id' => $therapist->id,
+        'filled_at' => now(),
+    ]);
+    $formAnswer = FormAnswer::query()->create([
+        'form_entry_id' => $formEntry->id,
+        'template_field_id' => $templateField->id,
+        'value' => 'placeholder',
+    ]);
 
     /** @var list<array{table: string, id: int, field: string, plaintext: string, model: class-string, modelId: int}> $cases */
     $cases = [
@@ -75,10 +108,13 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
         ['table' => 'surgical_history', 'id' => (int) $surgical->id, 'field' => 'surgery_name', 'plaintext' => 'ACL reconstruction', 'model' => SurgicalHistory::class, 'modelId' => (int) $surgical->id],
         ['table' => 'previous_rehabilation', 'id' => (int) $rehab->id, 'field' => 'condition', 'plaintext' => 'Frozen shoulder', 'model' => PreviousRehabilation::class, 'modelId' => (int) $rehab->id],
         ['table' => 'injuries', 'id' => (int) $injury->id, 'field' => 'diagnose', 'plaintext' => 'Meniscus tear', 'model' => Injury::class, 'modelId' => (int) $injury->id],
+        ['table' => 'injury_physical_assessments', 'id' => (int) $physical->id, 'field' => 'inspection', 'plaintext' => 'Visible swelling over lateral malleolus', 'model' => InjuryPhysicalAssessment::class, 'modelId' => (int) $physical->id],
         ['table' => 'injury_physical_assessments', 'id' => (int) $physical->id, 'field' => 'ergo_gait', 'plaintext' => 'Antalgic gait pattern', 'model' => InjuryPhysicalAssessment::class, 'modelId' => (int) $physical->id],
         ['table' => 'injury_psychological', 'id' => (int) $psychological->id, 'field' => 'notes', 'plaintext' => 'Anxious about return to sport', 'model' => InjuryPsychological::class, 'modelId' => (int) $psychological->id],
         ['table' => 'injury_lifestyles', 'id' => (int) $lifestyle->id, 'field' => 'notes', 'plaintext' => 'Desk job, limited daily walking', 'model' => InjuryLifestyle::class, 'modelId' => (int) $lifestyle->id],
         ['table' => 'workout_sessions', 'id' => (int) $session->id, 'field' => 'notes', 'plaintext' => 'Completed all prescribed exercises', 'model' => WorkoutSession::class, 'modelId' => (int) $session->id],
+        ['table' => 'workout_sessions', 'id' => (int) $progressionSession->id, 'field' => 'progression_evaluation', 'plaintext' => 'Marked improvement in hip flexion ROM', 'model' => WorkoutSession::class, 'modelId' => (int) $progressionSession->id],
+        ['table' => 'form_answers', 'id' => (int) $formAnswer->id, 'field' => 'value', 'plaintext' => 'Sharp pain when rising from a chair', 'model' => FormAnswer::class, 'modelId' => (int) $formAnswer->id],
     ];
 
     foreach ($cases as $case) {

@@ -117,7 +117,6 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             'therapist_user_id' => $data->therapistUserId,
             'plan_id' => $data->planId,
             'changed_by' => auth()->id(),
-            'changed_by_email' => auth()->user()?->email,
         ]);
 
         return $subscription;
@@ -183,7 +182,6 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             'therapist_user_id' => $data->therapistUserId,
             'plan_id' => null,
             'changed_by' => auth()->id(),
-            'changed_by_email' => auth()->user()?->email,
         ]);
 
         return $subscription;

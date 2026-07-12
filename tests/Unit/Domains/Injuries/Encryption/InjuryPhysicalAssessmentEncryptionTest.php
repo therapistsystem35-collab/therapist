@@ -6,6 +6,22 @@ use App\Console\Commands\EncryptExistingPatientData;
 use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
 use Illuminate\Support\Facades\DB;
 
+it('stores inspection, palpation, and functional_limitations encrypted in the database', function (): void {
+    $values = [
+        'inspection' => 'Visible swelling over lateral malleolus',
+        'palpation' => 'Tenderness at ATFL insertion',
+        'functional_limitations' => 'Unable to bear full weight on left side',
+    ];
+
+    $assessment = InjuryPhysicalAssessment::factory()->create($values);
+    $assessment = $assessment->fresh();
+
+    foreach ($values as $field => $plaintext) {
+        expect($assessment->{$field})->toBe($plaintext);
+        assertRawColumnEncrypted('injury_physical_assessments', (int) $assessment->id, $field, $plaintext);
+    }
+});
+
 it('stores medications_for_problem encrypted in the database', function (): void {
     $plaintext = 'Ibuprofen 400mg PRN for pain';
     $assessment = InjuryPhysicalAssessment::factory()->create(['medications_for_problem' => $plaintext]);
@@ -56,6 +72,9 @@ it('encrypts existing plaintext physical assessment fields without double-encryp
     $assessmentId = (int) $assessment->id;
 
     $plaintext = [
+        'inspection' => 'Ecchymosis over medial knee',
+        'palpation' => 'Tenderness along MCL',
+        'functional_limitations' => 'Difficulty descending stairs',
         'medications_for_problem' => 'Naproxen 250mg twice daily',
         'sensory_motor_reflexes' => 'Patellar reflex diminished on left',
         'ergo_gait' => 'Uses single-point cane on stairs',

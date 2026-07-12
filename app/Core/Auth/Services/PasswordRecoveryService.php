@@ -19,6 +19,7 @@ use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -138,7 +139,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         $this->assertOtpSendAllowed($user);
 
         Log::debug('PasswordReset: reset requested', [
-            'email' => $user->email,
+            'user_id' => (int) $user->id,
+            'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
             'ip' => request()->ip(),
         ]);
 
@@ -165,14 +167,15 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
             RateLimiter::clear($rateLimitKey);
 
             Log::error('OTP: delivery failed', [
-                'user_id' => $user->id,
-                'user_email' => $user->email,
+                'user_id' => (int) $user->id,
+                'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
                 'channel' => $channel,
                 'exception' => $e->getMessage(),
             ]);
 
             Log::error('PasswordReset: reset failed', [
-                'email' => $user->email,
+                'user_id' => (int) $user->id,
+                'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
                 'exception' => $e->getMessage(),
             ]);
 
@@ -182,8 +185,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         }
 
         Log::debug('OTP: code generated and dispatched', [
-            'user_id' => $user->id,
-            'user_email' => $user->email,
+            'user_id' => (int) $user->id,
+            'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
             'channel' => $channel,
         ]);
 
@@ -212,7 +215,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         $this->assertOtpSendAllowed($user);
 
         Log::debug('PasswordReset: reset requested', [
-            'email' => $email,
+            'user_id' => (int) $user->id,
+            'masked_contact' => LogRedactor::maskContact($email),
             'ip' => request()->ip(),
         ]);
 
@@ -230,8 +234,8 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         });
 
         Log::debug('OTP: code generated and dispatched', [
-            'user_id' => $user->id,
-            'user_email' => $user->email,
+            'user_id' => (int) $user->id,
+            'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
             'channel' => $channel,
         ]);
 

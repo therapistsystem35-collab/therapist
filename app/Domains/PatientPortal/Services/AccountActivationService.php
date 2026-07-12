@@ -14,6 +14,7 @@ use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -229,8 +230,8 @@ final class AccountActivationService implements IAccountActivationService
                 $record->forceFill(['consumed_at' => now()])->save();
             } catch (\Throwable $e) {
                 Log::error('Activation: account activation failed', [
-                    'user_id' => $user->id,
-                    'user_email' => $user->email,
+                    'user_id' => (int) $user->id,
+                    'masked_contact' => LogRedactor::maskContact((string) $user->email),
                     'exception' => $e->getMessage(),
                 ]);
 
@@ -238,8 +239,8 @@ final class AccountActivationService implements IAccountActivationService
             }
 
             Log::info('Activation: account activated successfully', [
-                'user_id' => $user->id,
-                'email' => $user->email,
+                'user_id' => (int) $user->id,
+                'masked_contact' => LogRedactor::maskContact((string) $user->email),
             ]);
 
             return $user;

@@ -19,6 +19,7 @@ use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Queue\Events\JobFailed;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -291,11 +292,10 @@ class AppServiceProvider extends ServiceProvider
             DB::listen(function ($query): void {
                 $threshold = (int) env('SLOW_QUERY_MS', 1000);
                 if ($query->time >= $threshold) {
-                    Log::channel('logbull')->warning('Slow query detected', [
-                        'sql' => $query->sql,
-                        'bindings' => $query->bindings,
-                        'time_ms' => $query->time,
-                    ]);
+                    Log::channel('logbull')->warning(
+                        'Slow query detected',
+                        LogRedactor::slowQueryContext($query->sql, $query->bindings, $query->time),
+                    );
                 }
             });
 

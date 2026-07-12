@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class EnsureUserIsPhysioTherapist
         if (! $user || ! $user->isPhysioTherapist()) {
             Log::warning('Auth: unauthorized access attempt', [
                 'user_id' => auth()->id(),
-                'user_email' => $user?->email,
+                'masked_contact' => LogRedactor::maskContact((string) ($user?->email ?? $user?->phone)),
                 'url' => $request->fullUrl(),
                 'middleware' => class_basename(static::class),
             ]);

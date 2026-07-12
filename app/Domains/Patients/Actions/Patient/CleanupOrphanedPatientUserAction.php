@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -46,19 +47,15 @@ class CleanupOrphanedPatientUserAction
         }
 
         $identitySnapshot = [
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-            'email' => $user->email,
-            'phone' => $user->phone,
+            'user_id' => $userId,
         ];
 
         $user->delete();
 
         Log::info('Patient: orphaned user cleaned up', [
             'user_id' => $userId,
-            'user_email' => $user->email,
+            'masked_contact' => LogRedactor::maskContact((string) $user->email),
             'cleaned_up_by' => auth()->id() ?? $actorUserId,
-            'cleaned_up_by_email' => auth()->user()?->email,
         ]);
 
         $this->auditLogService->log(

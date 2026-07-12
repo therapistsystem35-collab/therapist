@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Logging\LogRedactor;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
@@ -84,7 +85,7 @@ it('writes an auth.login.failed audit row for a known account', function (): voi
     expect($log)->not->toBeNull()
         ->and($log->user_id)->toBeNull()
         ->and($log->entity_type)->toBe(User::class)
-        ->and($log->new_values)->toBe(['email' => $user->email]);
+        ->and($log->new_values)->toBe(['login_identifier_masked' => LogRedactor::maskContact($user->email)]);
 
     assertAuditRowExcludesSecrets($log, $password, $timezone, $screenResolution);
 });
@@ -104,14 +105,14 @@ it('writes an auth.login.failed audit row for an unknown email', function (): vo
 
     $log = AuditLog::query()
         ->where('action', 'auth.login.failed')
-        ->where('new_values->email', $email)
+        ->where('new_values->login_identifier_masked', LogRedactor::maskContact($email))
         ->orderByDesc('id')
         ->first();
 
     expect($log)->not->toBeNull()
         ->and($log->user_id)->toBeNull()
         ->and($log->entity_id)->toBeNull()
-        ->and($log->new_values)->toBe(['email' => $email]);
+        ->and($log->new_values)->toBe(['login_identifier_masked' => LogRedactor::maskContact($email)]);
 
     assertAuditRowExcludesSecrets($log, $password, $timezone, $screenResolution);
 });
@@ -139,7 +140,7 @@ it('writes an auth.login.locked audit row when stage one lockout is applied', fu
         ->first();
 
     expect($log)->not->toBeNull()
-        ->and($log->new_values['email'] ?? null)->toBe($user->email)
+        ->and($log->new_values['login_identifier_masked'] ?? null)->toBe(LogRedactor::maskContact($user->email))
         ->and($log->new_values['lock_duration_minutes'] ?? null)->toBe(LoginAttemptService::LOCKOUT_STAGE1_MINUTES)
         ->and($log->new_values['attempts'] ?? null)->toBe(LoginAttemptService::MAX_ATTEMPTS_STAGE1)
         ->and($log->new_values['locked_until'] ?? null)->not->toBeNull();
@@ -173,7 +174,7 @@ it('writes an auth.login.blocked audit row when stage three lockout is applied',
         ->first();
 
     expect($log)->not->toBeNull()
-        ->and($log->new_values['email'] ?? null)->toBe($user->email)
+        ->and($log->new_values['login_identifier_masked'] ?? null)->toBe(LogRedactor::maskContact($user->email))
         ->and($log->new_values['attempts'] ?? null)->toBe(LoginAttemptService::MAX_ATTEMPTS_STAGE3);
 
     assertAuditRowExcludesSecrets($log, $password, $timezone, $screenResolution);

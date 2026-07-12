@@ -11,6 +11,7 @@ use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Actions\CompletePasswordReset;
@@ -41,7 +42,7 @@ final class ResetPasswordController extends Controller
             PasswordResetSubmitGuard::check($email, $ip);
         } catch (PasswordResetSubmitRateLimitException $exception) {
             Log::warning('PasswordReset: submit rate limit exceeded', [
-                'email' => $email,
+                'masked_contact' => LogRedactor::maskContact($email),
                 'ip' => $ip,
             ]);
 
