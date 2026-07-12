@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -82,7 +83,9 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
 
                 Log::warning('Auth: unauthorized access attempt', [
                     'user_id' => auth()->id(),
-                    'user_email' => $user instanceof User ? $user->email : null,
+                    'masked_contact' => $user instanceof User
+                        ? LogRedactor::maskContact((string) ($user->email ?? $user->phone))
+                        : null,
                     'url' => $request->fullUrl(),
                     'middleware' => class_basename(static::class),
                 ]);
@@ -95,7 +98,9 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
 
         Log::warning('Auth: unauthorized access attempt', [
             'user_id' => auth()->id(),
-            'user_email' => $user instanceof User ? $user->email : null,
+            'masked_contact' => $user instanceof User
+                ? LogRedactor::maskContact((string) ($user->email ?? $user->phone))
+                : null,
             'url' => $request->fullUrl(),
             'middleware' => class_basename(static::class),
         ]);

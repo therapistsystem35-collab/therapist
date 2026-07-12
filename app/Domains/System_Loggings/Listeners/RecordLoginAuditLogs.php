@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\System_Loggings\Listeners;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -50,7 +51,7 @@ final class RecordLoginAuditLogs
             $target,
             null,
             [],
-            ['email' => $email],
+            ['login_identifier_masked' => LogRedactor::maskContact($email)],
         );
     }
 
@@ -64,7 +65,7 @@ final class RecordLoginAuditLogs
             null,
             [],
             [
-                'email' => $event->email,
+                'login_identifier_masked' => LogRedactor::maskContact($event->email),
                 'locked_until' => $event->lockedUntil->toIso8601String(),
                 'lock_duration_minutes' => $event->lockDurationMinutes,
                 'attempts' => $event->attempts,
@@ -82,7 +83,7 @@ final class RecordLoginAuditLogs
             null,
             [],
             [
-                'email' => $event->email,
+                'login_identifier_masked' => LogRedactor::maskContact($event->email),
                 'attempts' => $event->attempts,
             ],
         );

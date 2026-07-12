@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
@@ -160,9 +161,8 @@ class TherapistService implements ITherapistService
 
         Log::info('Therapist: account created', [
             'therapist_user_id' => (int) $profile->user_id,
-            'email' => $profile->user->email,
+            'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
             'created_by' => auth()->id(),
-            'created_by_email' => auth()->user()?->email,
         ]);
 
         return $profile;
@@ -295,16 +295,14 @@ class TherapistService implements ITherapistService
         if ($isActive) {
             Log::info('Therapist: account reactivated', [
                 'therapist_user_id' => (int) $profile->user_id,
-                'therapist_user_email' => $profile->user->email,
+                'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
                 'reactivated_by' => auth()->id(),
-                'reactivated_by_email' => auth()->user()?->email,
             ]);
         } else {
             Log::info('Therapist: account deactivated', [
                 'therapist_user_id' => (int) $profile->user_id,
-                'therapist_user_email' => $profile->user->email,
+                'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
                 'deactivated_by' => auth()->id(),
-                'deactivated_by_email' => auth()->user()?->email,
                 'revoked_session_count' => $revokedSessionCount,
             ]);
         }
@@ -351,9 +349,8 @@ class TherapistService implements ITherapistService
 
         Log::info('Therapist: account deleted', [
             'therapist_user_id' => $userId,
-            'therapist_user_email' => $profile->user->email,
+            'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
             'deleted_by' => auth()->id(),
-            'deleted_by_email' => auth()->user()?->email,
         ]);
 
         $this->forgetStatsCache();

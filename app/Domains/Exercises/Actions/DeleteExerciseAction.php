@@ -36,7 +36,6 @@ class DeleteExerciseAction
         Log::info('Exercise: deleted', [
             'exercise_id' => $data->id,
             'deleted_by' => auth()->id(),
-            'deleted_by_email' => auth()->user()?->email,
         ]);
     }
 }

@@ -11,6 +11,7 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 
 class LoginAttemptService
@@ -86,7 +87,8 @@ class LoginAttemptService
                 );
 
                 Log::error('Auth: account permanently blocked', [
-                    'email' => self::auditIdentity($user),
+                    'user_id' => (int) $user->getKey(),
+                    'masked_contact' => LogRedactor::maskContact(self::auditIdentity($user)),
                     'ip' => request()->ip(),
                 ]);
 

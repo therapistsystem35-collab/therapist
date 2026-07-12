@@ -8,6 +8,7 @@ use App\Domains\Notifications\Events\Clinical\PatientCreated;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
@@ -183,10 +184,9 @@ class AdminCreatePatientAction
             Log::info('Patient: record created by admin', [
                 'patient_id' => (int) $createdPatient->id,
                 'user_id' => (int) $createdPatient->user_id,
-                'user_email' => $patientUser->email,
+                'masked_contact' => LogRedactor::maskContact((string) $patientUser->email),
                 'therapist_id' => (int) $createdPatient->therapist_id,
                 'created_by' => auth()->id(),
-                'created_by_email' => auth()->user()?->email,
             ]);
 
             $this->auditLogService->log(

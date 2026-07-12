@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
+use App\Core\Logging\LogRedactor;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,7 @@ class EnsureUserIsPatient
         if (! $user || ! $user->isPatient()) {
             Log::warning('Auth: unauthorized access attempt', [
                 'user_id' => auth()->id(),
-                'user_email' => $user?->email,
+                'masked_contact' => LogRedactor::maskContact((string) ($user?->email ?? $user?->phone)),
                 'url' => $request->fullUrl(),
                 'middleware' => class_basename(static::class),
             ]);

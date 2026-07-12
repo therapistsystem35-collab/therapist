@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
@@ -373,9 +374,8 @@ class PatientService implements IPatientService
         Log::info('Patient: deactivated', [
             'patient_id' => (int) $patient->id,
             'user_id' => (int) $patient->user_id,
-            'user_email' => $patient->user?->email,
+            'masked_contact' => LogRedactor::maskContact((string) $patient->user?->email),
             'by' => auth()->id(),
-            'by_email' => auth()->user()?->email,
             'revoked_session_count' => $revokedSessionCount,
         ]);
     }
@@ -395,9 +395,8 @@ class PatientService implements IPatientService
         Log::info('Patient: reactivated', [
             'patient_id' => (int) $patient->id,
             'user_id' => (int) $patient->user_id,
-            'user_email' => $patient->user?->email,
+            'masked_contact' => LogRedactor::maskContact((string) $patient->user?->email),
             'by' => auth()->id(),
-            'by_email' => auth()->user()?->email,
         ]);
     }
 
