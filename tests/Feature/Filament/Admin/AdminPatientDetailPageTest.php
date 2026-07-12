@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\PatientDetail;
+use Livewire\Livewire;
+
+it('loads the correct patient identity and assigned therapist on patient detail', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapistUser = User::factory()->therapist()->create([
+        'first_name' => 'Sara',
+        'last_name' => 'Khouri',
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapistUser->id,
+        'type' => TherapistType::PhysicalTherapist,
+    ]);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'Omar',
+        'last_name' => 'Haddad',
+        'phone' => '+96171111222',
+        'email' => 'omar.haddad@example.com',
+        'is_active' => true,
+    ]);
+
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+        'file_no' => 'FILE-991',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    $component = Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->assertSee('Omar Haddad')
+        ->assertSee('FILE-991')
+        ->assertSee('Physical Therapist')
+        ->assertSee('Dr. Sara Khouri')
+        ->assertSee('omar.haddad@example.com')
+        ->assertSee('+96171111222')
+        ->assertSet('isAccountActive', true);
+
+    expect(EncryptedId::decode((string) $component->get('encryptedPatientId')))->toBe((int) $patient->id);
+});
+
+it('scopes detail data to the patient record from the query param when the user has multiple therapists', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $therapistA = User::factory()->therapist()->create(['first_name' => 'Alice', 'last_name' => 'One']);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
+
+    $therapistB = User::factory()->therapist()->create(['first_name' => 'Bob', 'last_name' => 'Two']);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'Nour',
+        'last_name' => 'Shared',
+    ]);
+
+    $patientWithA = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistA->id,
+        'file_no' => 'A-100',
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistB->id,
+        'file_no' => 'B-200',
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patientWithA->id)])
+        ->test(PatientDetail::class)
+        ->assertSee('Nour Shared')
+        ->assertSee('A-100')
+        ->assertSee('B-200')
+        ->assertSee('Dr. Alice One')
+        ->assertSee('Dr. Bob Two')
+        ->assertSee('View in therapist panel');
+});

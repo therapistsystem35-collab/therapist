@@ -82,9 +82,9 @@
                             deactivate-label="Deactivate patient account"
                         />
                     </div>
-                    @if ($contextPatient?->therapist !== null)
+                    @if ($contextPatient?->therapist?->therapistProfile !== null)
                         <a
-                            href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->id)]) }}"
+                            href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->therapistProfile->id)]) }}"
                             target="_blank"
                             rel="noopener"
                             class="patient-detail__btn patient-detail__btn--secondary"
@@ -335,8 +335,8 @@
                             @if ($user !== null && $user->patients->isNotEmpty())
                                 @foreach ($user->patients as $patientRecord)
                                     @php
-                                        $therapistProfile = $patientRecord->therapist;
-                                        $therapistUser = $therapistProfile?->user;
+                                        $therapistUser = $patientRecord->therapist;
+                                        $therapistProfile = $therapistUser?->therapistProfile;
                                         $therapistName = $therapistUser !== null
                                             ? trim(($therapistUser->first_name ?? '').' '.($therapistUser->last_name ?? ''))
                                             : '';

@@ -336,10 +336,12 @@ class PatientDetail extends Page
             : '';
         $dob = $user?->date_of_birth;
         $createdAt = $statusPatient?->created_at;
-        $createdByUser = $firstPatient?->therapist;
-        $createdByName = $createdByUser !== null
-            ? trim(($createdByUser->first_name ?? '').' '.($createdByUser->last_name ?? ''))
+        $createdByTherapist = $contextPatient?->therapist ?? $firstPatient?->therapist;
+        $createdByName = $createdByTherapist !== null
+            ? trim(($createdByTherapist->first_name ?? '').' '.($createdByTherapist->last_name ?? ''))
             : '';
+        $therapistProfile = $contextPatient?->therapist?->therapistProfile;
+        $discipline = $therapistProfile?->type?->value;
 
         $genderLabel = match (strtolower((string) ($user?->gender ?? ''))) {
             'male' => 'Male',
@@ -374,7 +376,7 @@ class PatientDetail extends Page
                 'name' => $patientName !== '' ? $patientName : '—',
                 'initials' => $this->userInitials($user),
                 'file_no' => $contextPatient?->file_no ?? '—',
-                'discipline' => $contextPatient?->therapist?->type?->value,
+                'discipline' => $discipline,
                 'status' => $isAccountActive ? 'Active' : 'Disabled',
                 'is_active' => $isAccountActive,
                 'date_of_birth' => $dob !== null ? $dob->format('M d, Y') : null,

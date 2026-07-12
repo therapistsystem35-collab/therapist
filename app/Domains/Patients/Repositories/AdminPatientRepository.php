@@ -70,7 +70,7 @@ class AdminPatientRepository implements IAdminPatientRepository
         return User::query()
             ->with([
                 'patients' => fn ($q) => $q->withoutGlobalScopes(),
-                'patients.therapist',
+                'patients.therapist.therapistProfile',
                 'patients.therapist.subscriptions' => fn ($q) => $q->orderByDesc('id'),
                 'patients.therapist.subscriptions.plan',
             ])

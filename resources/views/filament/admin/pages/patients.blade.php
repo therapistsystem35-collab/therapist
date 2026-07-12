@@ -209,8 +209,8 @@
                                     $detailPatientId = $firstPatient !== null
                                         ? \App\Core\Support\EncryptedId::encode((int) $firstPatient->id)
                                         : null;
-                                    $firstTherapist = $firstPatient?->therapist;
-                                    $firstTherapistUser = $firstTherapist?->user;
+                                    $firstTherapistUser = $firstPatient?->therapist;
+                                    $firstTherapistProfile = $firstTherapistUser?->therapistProfile;
                                     $therapistName = trim(($firstTherapistUser?->first_name ?? '').' '.($firstTherapistUser?->last_name ?? ''));
                                     $isActive = $user->patients->contains('is_active', true);
                                     $statusVariant = $isActive ? 'success' : 'neutral';
@@ -244,16 +244,16 @@
                                     </td>
                                     <td class="patients-page__col-therapist">
                                         @if ($firstPatient !== null)
-                                            @if ($therapistName !== '')
+                                            @if ($therapistName !== '' && $firstTherapistProfile !== null)
                                                 <a
-                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $firstTherapist->id)]) }}"
+                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $firstTherapistProfile->id)]) }}"
                                                     class="patients-page__link"
                                                     target="_blank"
                                                     rel="noopener"
                                                 >
                                                     {{ $firstTherapistUser?->first_name }} {{ $firstTherapistUser?->last_name }}
                                                 </a>
-                                                <p class="patients-page__sub">{{ $firstTherapist?->type?->value ?? '—' }}</p>
+                                                <p class="patients-page__sub">{{ $firstTherapistProfile->type?->value ?? '—' }}</p>
                                                 @if ($user->patients->count() > 1 && $detailPatientId !== null)
                                                     <a
                                                         href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}#assigned-therapists"
@@ -261,6 +261,9 @@
                                                         aria-label="View all assigned therapists"
                                                     >+{{ $user->patients->count() - 1 }} more</a>
                                                 @endif
+                                            @elseif ($therapistName !== '')
+                                                <span class="patients-page__link">{{ $therapistName }}</span>
+                                                <p class="patients-page__sub">{{ $firstTherapistProfile?->type?->value ?? '—' }}</p>
                                             @else
                                                 <span class="patients-page__muted">—</span>
                                             @endif
