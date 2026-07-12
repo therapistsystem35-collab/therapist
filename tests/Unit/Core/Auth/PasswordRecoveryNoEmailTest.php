@@ -60,11 +60,18 @@ it('detects users without a deliverable email address', function (): void {
         ->and($method->invoke($service, $whitespaceEmail))->toBeTrue();
 });
 
-it('logs password_recovery.whatsapp_delivery_failed when auditing whatsapp delivery failure', function (): void {
+it('audits whatsapp delivery failure from the dispatch job', function (): void {
     $user = User::factory()->patient()->create([
         'email' => null,
         'phone' => '+96171234112',
+        'account_claimed_at' => now(),
     ]);
+
+    $user->forceFill([
+        'otp_code' => bcrypt('123456'),
+        'otp_expires_at' => now()->addMinutes(10),
+        'otp_attempts' => 0,
+    ])->save();
 
     $exception = new \App\Domains\Automation\Exceptions\MessageDeliveryException('WhatsApp delivery failed: test');
 
@@ -83,11 +90,19 @@ it('logs password_recovery.whatsapp_delivery_failed when auditing whatsapp deliv
             }),
         );
 
-    $service = new PasswordRecoveryService(
-        app(IMessageChannel::class),
-        $auditLogService,
+    $channel = Mockery::mock(IMessageChannel::class);
+    $channel->shouldReceive('send')
+        ->once()
+        ->andThrow($exception);
+
+    $job = new \App\Core\Auth\Jobs\DispatchPasswordResetOtpJob(
+        (int) $user->id,
+        '123456',
+        'whatsapp',
+        (string) $user->phone,
     );
 
-    $method = new ReflectionMethod(PasswordRecoveryService::class, 'auditWhatsappDeliveryFailure');
-    $method->invoke($service, $user, 'whatsapp', $exception);
+    $job->handle($channel, $auditLogService);
+
+    expect($user->fresh()->otp_code)->toBeNull();
 });

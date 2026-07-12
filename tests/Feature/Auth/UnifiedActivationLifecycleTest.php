@@ -122,8 +122,8 @@ describe('Unified activation lifecycle', function (): void {
 
         $this->from(route('password.request'))
             ->post(route('password.email'), withTurnstile(['input' => $therapist->phone]))
-            ->assertRedirect(route('password.request'))
-            ->assertSessionMissing('status')
+            ->assertRedirect(route('password.otp.show'))
+            ->assertSessionHas('status', 'If an account exists, a code has been sent.')
             ->assertSessionMissing('password_reset_user_id');
 
         expect($therapist->fresh()->otp_code)->toBeNull();

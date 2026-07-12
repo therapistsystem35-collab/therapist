@@ -17,6 +17,11 @@ use Illuminate\Support\Facades\Log;
 class LoginAttemptService
 {
     public const int MAX_ATTEMPTS_STAGE1 = 5;
+
+    public static function genericFailureMessage(): string
+    {
+        return (string) trans('auth.failed');
+    }
     public const int MAX_ATTEMPTS_STAGE2 = 8;
     public const int MAX_ATTEMPTS_STAGE3 = 9;
     public const int LOCKOUT_STAGE1_MINUTES = 5;
@@ -46,7 +51,7 @@ class LoginAttemptService
                     'locked' => false,
                     'attempts' => 0,
                     'locked_until' => null,
-                    'message' => 'Invalid email or password.',
+                    'message' => self::genericFailureMessage(),
                 ];
             }
 
@@ -56,7 +61,7 @@ class LoginAttemptService
                     'locked' => false,
                     'attempts' => (int) $user->login_attempts,
                     'locked_until' => null,
-                    'message' => 'Your account has been blocked due to too many failed login attempts. Please contact your administrator.',
+                    'message' => self::genericFailureMessage(),
                 ];
             }
 
@@ -97,7 +102,7 @@ class LoginAttemptService
                     'locked' => false,
                     'attempts' => self::MAX_ATTEMPTS_STAGE3,
                     'locked_until' => null,
-                    'message' => 'Your account has been blocked due to too many failed login attempts. Please contact your administrator.',
+                    'message' => self::genericFailureMessage(),
                 ];
             }
 
@@ -131,7 +136,7 @@ class LoginAttemptService
                     'locked' => true,
                     'attempts' => (int) $user->login_attempts,
                     'locked_until' => $user->locked_until,
-                    'message' => 'Multiple failed attempts detected. Your account is locked for 10 minutes.',
+                    'message' => self::genericFailureMessage(),
                 ];
             }
 
@@ -165,7 +170,7 @@ class LoginAttemptService
                     'locked' => true,
                     'attempts' => (int) $user->login_attempts,
                     'locked_until' => $user->locked_until,
-                    'message' => 'Too many failed attempts. Your account is locked for 5 minutes.',
+                    'message' => self::genericFailureMessage(),
                 ];
             }
 
@@ -176,7 +181,7 @@ class LoginAttemptService
                 'locked' => false,
                 'attempts' => (int) $user->login_attempts,
                 'locked_until' => null,
-                'message' => 'Invalid email or password.',
+                'message' => self::genericFailureMessage(),
             ];
         });
     }
@@ -222,18 +227,16 @@ class LoginAttemptService
                 return [
                     'locked' => true,
                     'blocked' => true,
-                    'message' => 'Your account has been blocked. Please contact your administrator.',
+                    'message' => self::genericFailureMessage(),
                     'locked_until' => null,
                 ];
             }
 
             if ($user->locked_until !== null && $user->locked_until->isFuture()) {
-                $beirutTime = $user->locked_until->timezone('Asia/Beirut');
-
                 return [
                     'locked' => true,
                     'blocked' => false,
-                    'message' => 'Account temporarily locked. Try again at '.$beirutTime->format('Y-m-d H:i').' (Beirut)',
+                    'message' => self::genericFailureMessage(),
                     'locked_until' => $user->locked_until,
                 ];
             }

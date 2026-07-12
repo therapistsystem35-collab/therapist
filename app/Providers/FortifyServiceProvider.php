@@ -11,7 +11,6 @@ use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -141,12 +140,9 @@ class FortifyServiceProvider extends ServiceProvider
             if ($email !== '') {
                 $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($email);
                 if ($lockStatus['locked']) {
-                    throw new HttpResponseException(
-                        redirect('/login')
-                            ->withInput($request->only(Fortify::username()))
-                            ->with('error', $lockStatus['message'])
-                            ->with('locked_until', $lockStatus['locked_until']?->timestamp)
-                    );
+                    throw ValidationException::withMessages([
+                        Fortify::username() => [\App\Core\Auth\Services\LoginAttemptService::genericFailureMessage()],
+                    ]);
                 }
             }
 
@@ -163,10 +159,7 @@ class FortifyServiceProvider extends ServiceProvider
             function (\Illuminate\Auth\Events\Failed $event): void {
                 $email = $event->credentials['email'] ?? '';
                 if ($email) {
-                    $result = \App\Core\Auth\Services\LoginAttemptService::recordFailedAttempt($email);
-                    // Store message in session for display
-                    session()->flash('error', $result['message']);
-                    session()->flash('locked_until', $result['locked_until']?->timestamp);
+                    \App\Core\Auth\Services\LoginAttemptService::recordFailedAttempt($email);
                 }
             }
         );

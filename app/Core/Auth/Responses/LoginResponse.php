@@ -67,8 +67,7 @@ class LoginResponse implements LoginResponseContract
 
                     return redirect('/login')
                         ->withInput($request->only('email'))
-                        ->with('error', $lockStatus['message'])
-                        ->with('locked_until', $lockStatus['locked_until']?->timestamp);
+                        ->with('error', \App\Core\Auth\Services\LoginAttemptService::genericFailureMessage());
                 }
                 // Reset attempts on successful login
                 \App\Core\Auth\Services\LoginAttemptService::resetAttempts($loginKey);

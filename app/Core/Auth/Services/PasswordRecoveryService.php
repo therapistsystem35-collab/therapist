@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Core\Auth\Contracts\IPasswordRecoveryService;
 use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
-use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
-use App\Domains\Automation\DTO\MessageData;
-use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
-use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -145,52 +142,20 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         ]);
 
         $plainOtp = (string) random_int(100000, 999999);
-        $rateLimitKey = 'password-reset-otp:'.$user->id;
         $channel = 'whatsapp';
 
-        try {
-            DB::transaction(function () use ($user, $plainOtp, $phone): void {
-                $user->forceFill([
-                    'otp_code' => Hash::make($plainOtp),
-                    'otp_expires_at' => now()->addMinutes(self::OTP_EXPIRY_MINUTES),
-                    'otp_attempts' => 0,
-                ])->save();
-
-                $this->channel->send(new MessageData(
-                    to: 'whatsapp:'.$phone,
-                    body: '',
-                    variables: ['1' => $plainOtp],
-                    contentSid: (string) config('services.twilio.whatsapp_otp_template'),
-                ));
-            });
-        } catch (MessageDeliveryException $e) {
-            RateLimiter::clear($rateLimitKey);
-
-            Log::error('OTP: delivery failed', [
-                'user_id' => (int) $user->id,
-                'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
-                'channel' => $channel,
-                'exception' => $e->getMessage(),
-            ]);
-
-            Log::error('PasswordReset: reset failed', [
-                'user_id' => (int) $user->id,
-                'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
-                'exception' => $e->getMessage(),
-            ]);
-
-            $this->auditWhatsappDeliveryFailure($user, $channel, $e);
-
-            throw new PasswordResetDeliveryException(self::WHATSAPP_DELIVERY_FAILURE_MESSAGE);
-        }
-
-        Log::debug('OTP: code generated and dispatched', [
-            'user_id' => (int) $user->id,
-            'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
-            'channel' => $channel,
-        ]);
+        DB::transaction(function () use ($user, $plainOtp): void {
+            $user->forceFill([
+                'otp_code' => Hash::make($plainOtp),
+                'otp_expires_at' => now()->addMinutes(self::OTP_EXPIRY_MINUTES),
+                'otp_attempts' => 0,
+            ])->save();
+        });
 
         session(['password_reset_user_id' => $user->id]);
+
+        DispatchPasswordResetOtpJob::dispatch((int) $user->id, $plainOtp, $channel, $phone)
+            ->afterResponse();
 
         return true;
     }
@@ -229,17 +194,12 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
                 'otp_expires_at' => now()->addMinutes(self::OTP_EXPIRY_MINUTES),
                 'otp_attempts' => 0,
             ])->save();
-
-            $user->notify(new ResetPasswordNotification($plainOtp));
         });
 
-        Log::debug('OTP: code generated and dispatched', [
-            'user_id' => (int) $user->id,
-            'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
-            'channel' => $channel,
-        ]);
-
         session(['password_reset_user_id' => $user->id]);
+
+        DispatchPasswordResetOtpJob::dispatch((int) $user->id, $plainOtp, $channel)
+            ->afterResponse();
 
         return true;
     }
@@ -305,20 +265,5 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
         );
 
         return true;
-    }
-
-    private function auditWhatsappDeliveryFailure(User $user, string $channel, MessageDeliveryException $exception): void
-    {
-        $this->auditLogService->log(
-            'password_recovery.whatsapp_delivery_failed',
-            $user,
-            null,
-            [],
-            [
-                'user_id' => (int) $user->id,
-                'channel' => $channel,
-                'exception' => $exception->getMessage(),
-            ],
-        );
     }
 }
