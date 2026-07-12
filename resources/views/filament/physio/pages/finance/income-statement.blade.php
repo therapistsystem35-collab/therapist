@@ -490,7 +490,11 @@
                     <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
                 </div>
                 @if ($hasSeriesData)
-                    <div class="is-chart-series-wrap" wire:ignore wire:key="is-series-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $hasSeriesData ? 'data' : 'empty' }}">
+                    <div
+                        class="is-chart-series-wrap"
+                        wire:ignore
+                        wire:key="is-series-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($series)) }}"
+                    >
                         <canvas id="is-chart-series"></canvas>
                     </div>
                 @else
@@ -510,7 +514,11 @@
                 <h2 class="is-card-title">Expense Breakdown</h2>
                 @if (!empty($breakdown))
                     <div class="is-chart-donut-wrap">
-                        <div class="is-chart-donut-canvas" wire:ignore>
+                        <div
+                            class="is-chart-donut-canvas"
+                            wire:ignore
+                            wire:key="is-donut-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($breakdown)) }}"
+                        >
                             <canvas id="is-chart-donut"></canvas>
                         </div>
                         <div class="is-donut-center">
@@ -684,7 +692,12 @@
         </x-confirm-modal>
 
         {{-- ── Chart payload ───────────────────────────────────────────────── --}}
-        <script type="application/json" id="is-chart-payload" wire:key="is-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($chartPayload)) }}">
+        <script
+            type="application/json"
+            id="is-chart-payload"
+            wire:ignore
+            wire:key="is-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($chartPayload)) }}"
+        >
             @json($chartPayload)
         </script>
 

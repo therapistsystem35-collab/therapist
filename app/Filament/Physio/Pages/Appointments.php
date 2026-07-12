@@ -1092,6 +1092,9 @@ class Appointments extends Page
 
         $this->isEditing     = true;
         $this->editingApptId = $encryptedId;
+        // Close detail in the same request so Edit is one morph, not openEdit + closeDetail.
+        $this->showDetail    = false;
+        $this->detailApptId  = 0;
         $this->showSlideover = true;
     }
 

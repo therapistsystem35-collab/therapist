@@ -3,6 +3,7 @@
         'exercises' => $exerciseCardRows,
         'filterOptions' => $adminExerciseFilterOptions,
         'stats' => $adminExerciseStats,
+        'meta' => $libraryMeta,
         'exerciseDetailUrlSample' => \App\Filament\Admin\Pages\ExerciseDetails::getUrl(['exercise_id' => 1], panel: 'admin'),
         'currentUserId' => auth()->id() !== null ? (int) auth()->id() : null,
         'therapistUserIds' => array_map(
@@ -28,7 +29,7 @@
     >
             <x-ui.admin-page-header
                 title="Exercises"
-                subtitle="Platform-wide exercise library overview. Filters apply only in the browser and do not reload the page."
+                subtitle="Platform-wide exercise library. Filters and load-more fetch pages from the server."
             >
                 <x-slot:actions>
                     <button
@@ -137,9 +138,9 @@
                     Showing
                     <strong x-text="visibleFilteredExercises.length"></strong>
                     displayed ·
-                    <strong x-text="filteredExercises.length"></strong>
+                    <strong x-text="formatCount(matchedTotal)"></strong>
                     match filters ·
-                    <strong x-text="formatCount(exercises.length)"></strong>
+                    <strong x-text="formatCount(stats.total)"></strong>
                     total in library
                 </p>
             </div>
@@ -215,17 +216,22 @@
                 </ul>
 
                 <div class="exercises-page__load-more" x-show="hasMoreFilteredCards" x-cloak>
-                    <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="loadMoreCards()">
-                        <span class="pcd-btn__label">Load more</span>
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                        x-bind:disabled="libraryLoading"
+                        x-on:click="loadMoreCards()"
+                    >
+                        <span class="pcd-btn__label" x-text="libraryLoading ? 'Loading…' : 'Load more'"></span>
                     </button>
                 </div>
             </div>
 
-            <div class="exercises-page__empty" x-show="filteredExercises.length === 0" x-cloak>
+            <div class="exercises-page__empty" x-show="!libraryLoading && filteredExercises.length === 0" x-cloak>
                 <h2 class="exercises-page__empty-title">No exercises match</h2>
                 <p class="exercises-page__empty-text">
-                    <span x-show="exercises.length > 0">Try clearing filters or changing your search.</span>
-                    <span x-show="exercises.length === 0">There are no exercises in the database yet.</span>
+                    <span x-show="stats.total > 0">Try clearing filters or changing your search.</span>
+                    <span x-show="stats.total === 0">There are no exercises in the database yet.</span>
                 </p>
                 <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" x-on:click="clearFilters()" x-show="exercises.length > 0">
                     <span class="pcd-btn__label">Reset filters</span>

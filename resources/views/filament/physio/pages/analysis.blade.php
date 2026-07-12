@@ -201,7 +201,11 @@
                     </span>
                 </div>
                 @if ($bookedVsCompleted['has_data'] ?? false)
-                    <div style="position:relative;height:220px;" wire:ignore>
+                    <div
+                        style="position:relative;height:220px;"
+                        wire:ignore
+                        wire:key="chart-booked-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bookedVsCompleted)) }}"
+                    >
                         <canvas id="chart-booked-vs-completed"></canvas>
                     </div>
                 @else
@@ -213,7 +217,11 @@
                 <h2 class="analytics-chart-title">Appointment status</h2>
                 <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
                 @if ($appointmentStatus['has_data'] ?? false)
-                    <div style="position:relative;height:160px;" wire:ignore>
+                    <div
+                        style="position:relative;height:160px;"
+                        wire:ignore
+                        wire:key="chart-status-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($appointmentStatus)) }}"
+                    >
                         <canvas id="chart-appointment-status"></canvas>
                     </div>
                     <div class="analytics-legend analytics-legend--center">
@@ -265,7 +273,11 @@
                 <h2 class="analytics-chart-title">Peak appointment hours</h2>
                 <p class="analytics-chart-context">Based on scheduled appointment start times</p>
                 @if ($peakHours['has_data'] ?? false)
-                    <div style="position:relative;height:220px;" wire:ignore>
+                    <div
+                        style="position:relative;height:220px;"
+                        wire:ignore
+                        wire:key="chart-peak-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($peakHours)) }}"
+                    >
                         <canvas id="chart-peak-hours"></canvas>
                     </div>
                 @else
@@ -281,7 +293,11 @@
                 <h2 class="analytics-chart-title">Body areas treated</h2>
                 <p class="analytics-chart-context">Based on completed session body areas — independent of appointment scheduling</p>
                 @if ($bodyAreas['has_data'] ?? false)
-                    <div style="position:relative;height:220px;" wire:ignore>
+                    <div
+                        style="position:relative;height:220px;"
+                        wire:ignore
+                        wire:key="chart-body-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bodyAreas)) }}"
+                    >
                         <canvas id="chart-body-areas"></canvas>
                     </div>
                 @else
@@ -292,7 +308,11 @@
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Case severity</h2>
                 @if ($caseSeverity['has_data'] ?? false)
-                    <div style="position:relative;height:160px;" wire:ignore>
+                    <div
+                        style="position:relative;height:160px;"
+                        wire:ignore
+                        wire:key="chart-severity-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($caseSeverity)) }}"
+                    >
                         <canvas id="chart-case-severity"></canvas>
                     </div>
                 @else
@@ -346,7 +366,11 @@
                 <h2 class="analytics-chart-title">Busiest days of the week</h2>
                 <p class="analytics-chart-context">Based on scheduled appointment dates</p>
                 @if ($busiestDays['has_data'] ?? false)
-                    <div style="position:relative;height:200px;" wire:ignore>
+                    <div
+                        style="position:relative;height:200px;"
+                        wire:ignore
+                        wire:key="chart-busiest-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($busiestDays)) }}"
+                    >
                         <canvas id="chart-busiest-days"></canvas>
                     </div>
                 @else
@@ -449,11 +473,16 @@
             'busiestDays' => $busiestDays,
         ];
     @endphp
-    <script type="application/json" id="analytics-chart-payload" wire:key="analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}">
+    <script
+        type="application/json"
+        id="analytics-chart-payload"
+        wire:ignore
+        wire:key="analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}"
+    >
         @json($chartPayload)
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" data-analytics-chartjs="1"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" data-analytics-chartjs="1" async></script>
     @script
     <script>
         (function () {
@@ -494,15 +523,59 @@
                 },
             };
 
+            var pendingKeys = [];
+            var idleHandle = null;
+            var chartObserver = null;
+            var chartDefaultsReady = false;
+
+            function cancelIdleWork() {
+                if (idleHandle === null) {
+                    return;
+                }
+                if (typeof window.cancelIdleCallback === 'function') {
+                    window.cancelIdleCallback(idleHandle);
+                } else {
+                    clearTimeout(idleHandle);
+                }
+                idleHandle = null;
+            }
+
+            function scheduleIdle(callback, options) {
+                if (typeof window.requestIdleCallback === 'function') {
+                    return window.requestIdleCallback(callback, options || { timeout: 500 });
+                }
+
+                return window.setTimeout(function () {
+                    callback({
+                        timeRemaining: function () {
+                            return 16;
+                        },
+                        didTimeout: true,
+                    });
+                }, 32);
+            }
+
+            function destroyOneChart(key) {
+                if (!chartInstances[key]) {
+                    return;
+                }
+                chartInstances[key].destroy();
+                delete chartInstances[key];
+            }
+
             function destroyCharts() {
+                cancelIdleWork();
+                pendingKeys = [];
                 Object.keys(chartInstances).forEach(function (key) {
-                    if (chartInstances[key]) {
-                        chartInstances[key].destroy();
-                    }
+                    destroyOneChart(key);
                 });
-                Object.keys(chartInstances).forEach(function (key) {
-                    delete chartInstances[key];
-                });
+            }
+
+            function disconnectChartObserver() {
+                if (chartObserver) {
+                    chartObserver.disconnect();
+                    chartObserver = null;
+                }
             }
 
             function peakBarBackgroundColor(ctx) {
@@ -557,176 +630,263 @@
                 }
             }
 
-            function initCharts() {
-                if (typeof Chart === 'undefined') {
-                    return false;
+            /**
+             * One builder per canvas — mounted individually when visible + idle.
+             * @type {Array<{key: string, canvasId: string, build: function(Object): (Object|null)}>}
+             */
+            var chartBuilders = [
+                {
+                    key: 'bookedVsCompleted',
+                    canvasId: 'chart-booked-vs-completed',
+                    build: function (payload) {
+                        var bookedVsCompleted = payload.bookedVsCompleted || {};
+
+                        return {
+                            type: 'line',
+                            data: {
+                                labels: bookedVsCompleted.labels || [],
+                                datasets: [
+                                    {
+                                        label: 'Booked',
+                                        data: bookedVsCompleted.booked || [],
+                                        borderColor: '#378add',
+                                        backgroundColor: 'rgba(55,138,221,0.08)',
+                                        fill: true,
+                                        tension: 0.4,
+                                        pointRadius: 3,
+                                        borderWidth: 2,
+                                    },
+                                    {
+                                        label: 'Completed',
+                                        data: bookedVsCompleted.completed || [],
+                                        borderColor: '#2db89a',
+                                        backgroundColor: 'rgba(45,184,154,0.08)',
+                                        fill: true,
+                                        tension: 0.4,
+                                        pointRadius: 3,
+                                        borderWidth: 2,
+                                    },
+                                ],
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: { mode: 'index', intersect: false },
+                                plugins: basePlugins,
+                                scales: { x: xAxisNoGrid, y: yAxisLight },
+                            },
+                        };
+                    },
+                },
+                {
+                    key: 'status',
+                    canvasId: 'chart-appointment-status',
+                    build: function (payload) {
+                        var appointmentStatus = payload.appointmentStatus || {};
+                        var statusColors = ['#2db89a', '#e24b4a', '#d1d5db', '#378add'];
+
+                        return {
+                            type: 'doughnut',
+                            data: {
+                                datasets: [{
+                                    data: appointmentStatus.donut_data || [],
+                                    backgroundColor: statusColors,
+                                    borderWidth: 0,
+                                }],
+                            },
+                            options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: basePlugins },
+                        };
+                    },
+                },
+                {
+                    key: 'cases',
+                    canvasId: 'chart-cases-opened-closed',
+                    build: function (payload) {
+                        var cases = payload.casesOpenedVsClosed || {};
+                        var casesSparse = cases.sparse === true;
+
+                        return {
+                            type: 'bar',
+                            data: {
+                                labels: cases.labels || [],
+                                datasets: [
+                                    buildBarDataset('Opened', cases.opened, '#2db89a', casesSparse),
+                                    buildBarDataset('Closed', cases.closed, '#378add', casesSparse),
+                                ],
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: basePlugins,
+                                scales: { x: xAxisNoGrid, y: yAxisLight },
+                            },
+                        };
+                    },
+                },
+                {
+                    key: 'peak',
+                    canvasId: 'chart-peak-hours',
+                    build: function (payload) {
+                        var peakHours = payload.peakHours || {};
+                        var peakCounts = peakHours.counts || [];
+
+                        return {
+                            type: 'bar',
+                            data: {
+                                labels: peakHours.labels || [],
+                                datasets: [{
+                                    data: peakCounts,
+                                    backgroundColor: peakBarBackgroundColor,
+                                    borderRadius: 3,
+                                    borderSkipped: false,
+                                }],
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: basePlugins.legend,
+                                    title: basePlugins.title,
+                                    peakHoursLabel: { peakIndex: peakHours.peak_index ?? -1 },
+                                },
+                                scales: { x: xAxisNoGrid, y: yAxisLight },
+                            },
+                        };
+                    },
+                },
+                {
+                    key: 'body',
+                    canvasId: 'chart-body-areas',
+                    build: function (payload) {
+                        var bodyAreas = payload.bodyAreas || {};
+
+                        return {
+                            type: 'bar',
+                            data: {
+                                labels: bodyAreas.labels || [],
+                                datasets: [{
+                                    data: bodyAreas.counts || [],
+                                    backgroundColor: '#1a7abf',
+                                    borderRadius: 3,
+                                    borderSkipped: false,
+                                }],
+                            },
+                            options: {
+                                indexAxis: 'y',
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: basePlugins,
+                                scales: { x: yAxisLight, y: { grid: axisGrid, border: { display: false } } },
+                            },
+                        };
+                    },
+                },
+                {
+                    key: 'severity',
+                    canvasId: 'chart-case-severity',
+                    build: function (payload) {
+                        var caseSeverity = payload.caseSeverity || {};
+                        var severityData = caseSeverity.donut_data || [];
+                        var severityColors = ['#2db89a', '#f59e0b', '#e24b4a'].slice(0, severityData.length);
+
+                        return {
+                            type: 'doughnut',
+                            data: {
+                                datasets: [{
+                                    data: severityData,
+                                    backgroundColor: severityColors,
+                                    borderWidth: 0,
+                                }],
+                            },
+                            options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: basePlugins },
+                        };
+                    },
+                },
+                {
+                    key: 'busiest',
+                    canvasId: 'chart-busiest-days',
+                    build: function (payload) {
+                        var busiestDays = payload.busiestDays || {};
+                        var busiestCounts = busiestDays.counts || [];
+
+                        return {
+                            type: 'bar',
+                            data: {
+                                labels: busiestDays.labels || [],
+                                datasets: [{
+                                    data: busiestCounts,
+                                    backgroundColor: peakBarBackgroundColor,
+                                    borderRadius: 3,
+                                    borderSkipped: false,
+                                }],
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: basePlugins,
+                                scales: { x: xAxisNoGrid, y: yAxisLight },
+                            },
+                        };
+                    },
+                },
+            ];
+
+            function findBuilder(key) {
+                for (var i = 0; i < chartBuilders.length; i += 1) {
+                    if (chartBuilders[i].key === key) {
+                        return chartBuilders[i];
+                    }
                 }
 
-                if (!document.getElementById('analytics-chart-payload')) {
-                    return false;
-                }
-
-                destroyCharts();
-
-                var payload = readChartPayload();
-                var bookedVsCompleted = payload.bookedVsCompleted || {};
-                var appointmentStatus = payload.appointmentStatus || {};
-                var cases = payload.casesOpenedVsClosed || {};
-                var peakHours = payload.peakHours || {};
-                var bodyAreas = payload.bodyAreas || {};
-                var caseSeverity = payload.caseSeverity || {};
-                var busiestDays = payload.busiestDays || {};
-
-                chartInstances.bookedVsCompleted = createChartIfExists('chart-booked-vs-completed', {
-                    type: 'line',
-                    data: {
-                        labels: bookedVsCompleted.labels || [],
-                        datasets: [
-                            {
-                                label: 'Booked',
-                                data: bookedVsCompleted.booked || [],
-                                borderColor: '#378add',
-                                backgroundColor: 'rgba(55,138,221,0.08)',
-                                fill: true,
-                                tension: 0.4,
-                                pointRadius: 3,
-                                borderWidth: 2,
-                            },
-                            {
-                                label: 'Completed',
-                                data: bookedVsCompleted.completed || [],
-                                borderColor: '#2db89a',
-                                backgroundColor: 'rgba(45,184,154,0.08)',
-                                fill: true,
-                                tension: 0.4,
-                                pointRadius: 3,
-                                borderWidth: 2,
-                            },
-                        ],
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        interaction: { mode: 'index', intersect: false },
-                        plugins: basePlugins,
-                        scales: { x: xAxisNoGrid, y: yAxisLight },
-                    },
-                });
-
-                var statusColors = ['#2db89a', '#e24b4a', '#d1d5db', '#378add'];
-                chartInstances.status = createChartIfExists('chart-appointment-status', {
-                    type: 'doughnut',
-                    data: {
-                        datasets: [{
-                            data: appointmentStatus.donut_data || [],
-                            backgroundColor: statusColors,
-                            borderWidth: 0,
-                        }],
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: basePlugins },
-                });
-
-                var casesSparse = cases.sparse === true;
-                chartInstances.cases = createChartIfExists('chart-cases-opened-closed', {
-                    type: 'bar',
-                    data: {
-                        labels: cases.labels || [],
-                        datasets: [
-                            buildBarDataset('Opened', cases.opened, '#2db89a', casesSparse),
-                            buildBarDataset('Closed', cases.closed, '#378add', casesSparse),
-                        ],
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: basePlugins,
-                        scales: { x: xAxisNoGrid, y: yAxisLight },
-                    },
-                });
-
-                var peakCounts = peakHours.counts || [];
-                chartInstances.peak = createChartIfExists('chart-peak-hours', {
-                    type: 'bar',
-                    data: {
-                        labels: peakHours.labels || [],
-                        datasets: [{
-                            data: peakCounts,
-                            backgroundColor: peakBarBackgroundColor,
-                            borderRadius: 3,
-                            borderSkipped: false,
-                        }],
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            ...basePlugins,
-                            peakHoursLabel: { peakIndex: peakHours.peak_index ?? -1 },
-                        },
-                        scales: { x: xAxisNoGrid, y: yAxisLight },
-                    },
-                });
-
-                chartInstances.body = createChartIfExists('chart-body-areas', {
-                    type: 'bar',
-                    data: {
-                        labels: bodyAreas.labels || [],
-                        datasets: [{
-                            data: bodyAreas.counts || [],
-                            backgroundColor: '#1a7abf',
-                            borderRadius: 3,
-                            borderSkipped: false,
-                        }],
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: basePlugins,
-                        scales: { x: yAxisLight, y: { grid: axisGrid, border: { display: false } } },
-                    },
-                });
-
-                var severityData = caseSeverity.donut_data || [];
-                var severityColors = ['#2db89a', '#f59e0b', '#e24b4a'].slice(0, severityData.length);
-                chartInstances.severity = createChartIfExists('chart-case-severity', {
-                    type: 'doughnut',
-                    data: {
-                        datasets: [{
-                            data: severityData,
-                            backgroundColor: severityColors,
-                            borderWidth: 0,
-                        }],
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: basePlugins },
-                });
-
-                var busiestCounts = busiestDays.counts || [];
-                chartInstances.busiest = createChartIfExists('chart-busiest-days', {
-                    type: 'bar',
-                    data: {
-                        labels: busiestDays.labels || [],
-                        datasets: [{
-                            data: busiestCounts,
-                            backgroundColor: peakBarBackgroundColor,
-                            borderRadius: 3,
-                            borderSkipped: false,
-                        }],
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: basePlugins,
-                        scales: { x: xAxisNoGrid, y: yAxisLight },
-                    },
-                });
-
-                return true;
+                return null;
             }
 
-            function bootstrapCharts() {
-                if (typeof Chart === 'undefined') {
-                    return false;
+            function mountChart(key) {
+                if (typeof Chart === 'undefined' || chartInstances[key]) {
+                    return;
+                }
+
+                var builder = findBuilder(key);
+                if (!builder || !document.getElementById(builder.canvasId)) {
+                    return;
+                }
+
+                var config = builder.build(readChartPayload());
+                if (!config) {
+                    return;
+                }
+
+                chartInstances[key] = createChartIfExists(builder.canvasId, config);
+            }
+
+            function enqueueChart(key) {
+                if (chartInstances[key] || pendingKeys.indexOf(key) !== -1) {
+                    return;
+                }
+                pendingKeys.push(key);
+                drainPendingCharts();
+            }
+
+            function drainPendingCharts() {
+                if (idleHandle !== null || pendingKeys.length === 0) {
+                    return;
+                }
+
+                idleHandle = scheduleIdle(function (deadline) {
+                    idleHandle = null;
+                    // Create at most one chart per idle slice so INP stays responsive.
+                    if (pendingKeys.length > 0 && (deadline.timeRemaining() > 0 || deadline.didTimeout)) {
+                        mountChart(pendingKeys.shift());
+                    }
+                    if (pendingKeys.length > 0) {
+                        drainPendingCharts();
+                    }
+                }, { timeout: 400 });
+            }
+
+            function ensureChartDefaults() {
+                if (chartDefaultsReady || typeof Chart === 'undefined') {
+                    return typeof Chart !== 'undefined';
                 }
 
                 Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
@@ -738,7 +898,75 @@
                     window.__analyticsPeakHoursPluginRegistered = true;
                 }
 
-                return initCharts();
+                chartDefaultsReady = true;
+
+                return true;
+            }
+
+            function observeChartTargets() {
+                disconnectChartObserver();
+
+                if (typeof IntersectionObserver === 'undefined') {
+                    // Fallback: still break work into idle slices.
+                    chartBuilders.forEach(function (builder) {
+                        if (document.getElementById(builder.canvasId)) {
+                            enqueueChart(builder.key);
+                        }
+                    });
+
+                    return;
+                }
+
+                chartObserver = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        var key = entry.target.getAttribute('data-analytics-chart');
+                        if (!key) {
+                            return;
+                        }
+                        if (entry.isIntersecting) {
+                            enqueueChart(key);
+                        } else {
+                            // Far offscreen: free Chart.js work; rootMargin keeps near-viewport charts alive.
+                            var pendingIdx = pendingKeys.indexOf(key);
+                            if (pendingIdx !== -1) {
+                                pendingKeys.splice(pendingIdx, 1);
+                            }
+                            destroyOneChart(key);
+                        }
+                    });
+                }, {
+                    root: null,
+                    rootMargin: '240px 0px',
+                    threshold: 0.01,
+                });
+
+                chartBuilders.forEach(function (builder) {
+                    var canvas = document.getElementById(builder.canvasId);
+                    if (!canvas) {
+                        return;
+                    }
+                    var target = canvas.closest('.analytics-chart-card') || canvas.parentElement;
+                    if (!target) {
+                        return;
+                    }
+                    target.setAttribute('data-analytics-chart', builder.key);
+                    chartObserver.observe(target);
+                });
+            }
+
+            function bootstrapCharts() {
+                if (!ensureChartDefaults()) {
+                    return false;
+                }
+
+                if (!document.getElementById('analytics-chart-payload')) {
+                    return false;
+                }
+
+                destroyCharts();
+                observeChartTargets();
+
+                return true;
             }
 
             function ensureChartJs(callback) {
@@ -762,15 +990,16 @@
 
             function scheduleInitCharts() {
                 if (!document.querySelector('.analytics-page')) {
+                    disconnectChartObserver();
+                    destroyCharts();
+
                     return;
                 }
 
                 requestAnimationFrame(function () {
-                    window.setTimeout(function () {
-                        ensureChartJs(function () {
-                            bootstrapCharts();
-                        });
-                    }, 30);
+                    ensureChartJs(function () {
+                        bootstrapCharts();
+                    });
                 });
             }
 

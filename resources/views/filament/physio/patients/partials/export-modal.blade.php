@@ -18,8 +18,7 @@
             scope: 'full',
             setScope(newScope) {
                 this.scope = newScope;
-                const fullOnly = ['medications', 'medical_history', 'surgical_history', 'rehabilitation'];
-                fullOnly.forEach(k => $wire.set('exportSections.' + k, newScope === 'full'));
+                $wire.applyExportScope(newScope);
             },
         }"
         x-on:close-export-modal.window="scope = 'full'"

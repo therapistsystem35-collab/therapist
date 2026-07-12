@@ -7,6 +7,7 @@ namespace App\Filament\Admin\Pages;
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
+use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
@@ -30,7 +31,11 @@ class Exercises extends Page
 {
     use HandlesAdminExercisePayload;
 
+    private const int PER_PAGE = ExerciseLibraryQueryData::DEFAULT_PER_PAGE;
+
     /**
+     * Current page of exercise cards (server-paginated).
+     *
      * @var list<array<string, mixed>>
      */
     public array $exerciseCardRows = [];
@@ -50,6 +55,19 @@ class Exercises extends Page
      * @var array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>}
      */
     public array $adminExerciseFilterOptions = [];
+
+    /**
+     * Pagination meta for the Alpine list (filtered total, not just the current page length).
+     *
+     * @var array{current_page: int, last_page: int, per_page: int, total: int, has_more: bool}
+     */
+    public array $libraryMeta = [
+        'current_page' => 1,
+        'last_page' => 1,
+        'per_page' => self::PER_PAGE,
+        'total' => 0,
+        'has_more' => false,
+    ];
 
     /**
      * @var list<array{user_id: int, label: string}>
@@ -83,6 +101,11 @@ class Exercises extends Page
         $this->authorize('viewAny', Exercise::class);
 
         $this->adminExerciseCreaterTherapists = $therapistUserSelectRepository->allTherapistsForAdminSelectOrderedByLabel();
+        $this->adminExerciseFilterOptions = [
+            'body_areas' => ExerciseBodyAreas::values(),
+            'difficulties' => ExerciseDifficultyLevels::values(),
+            'target_muscles' => ExerciseTargetMuscles::values(),
+        ];
         $this->resetCreateData();
         $this->resetEditData();
         $this->refreshExerciseLibrary($exerciseRepository);
@@ -398,16 +421,83 @@ class Exercises extends Page
             ->send();
     }
 
-    private function refreshExerciseLibrary(IExerciseRepository $exerciseRepository): void
+    /**
+     * Alpine calls this to load/filter pages without hydrating the full library.
+     *
+     * @param  array{
+     *     page?: int|string,
+     *     search?: string,
+     *     body_area?: string,
+     *     difficulty?: string,
+     *     active_filter?: string,
+     *     default_filter?: string,
+     *     append?: bool|string|int
+     * }  $filters
+     * @return array{
+     *     exercises: list<array<string, mixed>>,
+     *     stats: array<string, int>,
+     *     meta: array{current_page: int, last_page: int, per_page: int, total: int, has_more: bool},
+     *     filterOptions: array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>},
+     *     append: bool
+     * }
+     */
+    public function fetchLibraryPage(array $filters, IExerciseRepository $exerciseRepository): array
     {
-        $this->exerciseCardRows = $exerciseRepository
-            ->allForAdminCardListOrderedByName()
+        abort_unless(auth()->user()?->isAdmin(), 403);
+        $this->authorize('viewAny', Exercise::class);
+
+        $append = filter_var($filters['append'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $page = max(1, (int) ($filters['page'] ?? 1));
+
+        $query = new ExerciseLibraryQueryData(
+            page: $page,
+            perPage: self::PER_PAGE,
+            search: trim((string) ($filters['search'] ?? '')),
+            bodyArea: trim((string) ($filters['body_area'] ?? '')),
+            difficulty: trim((string) ($filters['difficulty'] ?? '')),
+            activeStatus: $this->normalizeLibraryChoice((string) ($filters['active_filter'] ?? 'all'), ['all', 'active', 'inactive']),
+            defaultFilter: $this->normalizeLibraryChoice((string) ($filters['default_filter'] ?? 'all'), ['all', 'default', 'custom']),
+        );
+
+        $paginator = $exerciseRepository->paginateForAdminCardList($query);
+        $rows = $paginator
+            ->getCollection()
             ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toAdminLibraryArray($exercise))
             ->values()
             ->all();
 
+        $this->exerciseCardRows = $append
+            ? array_values(array_merge($this->exerciseCardRows, $rows))
+            : $rows;
         $this->adminExerciseStats = $exerciseRepository->adminLibraryStats();
-        $this->adminExerciseFilterOptions = $this->filterOptionsFromRows($this->exerciseCardRows);
+        $this->libraryMeta = [
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+            'has_more' => $paginator->hasMorePages(),
+        ];
+
+        return [
+            'exercises' => $rows,
+            'stats' => $this->adminExerciseStats,
+            'meta' => $this->libraryMeta,
+            'filterOptions' => $this->adminExerciseFilterOptions,
+            'append' => $append,
+        ];
+    }
+
+    private function refreshExerciseLibrary(IExerciseRepository $exerciseRepository): void
+    {
+        $this->fetchLibraryPage([
+            'page' => 1,
+            'search' => '',
+            'body_area' => '',
+            'difficulty' => '',
+            'active_filter' => 'all',
+            'default_filter' => 'all',
+            'append' => false,
+        ], $exerciseRepository);
     }
 
     private function dispatchLibraryUpdated(): void
@@ -417,7 +507,18 @@ class Exercises extends Page
             exercises: $this->exerciseCardRows,
             stats: $this->adminExerciseStats,
             filterOptions: $this->adminExerciseFilterOptions,
+            meta: $this->libraryMeta,
         );
+    }
+
+    /**
+     * @param  list<string>  $allowed
+     */
+    private function normalizeLibraryChoice(string $value, array $allowed): string
+    {
+        $value = trim($value);
+
+        return in_array($value, $allowed, true) ? $value : $allowed[0];
     }
 
     /**
@@ -473,39 +574,5 @@ class Exercises extends Page
     {
         $this->editData = $this->defaultAdminExerciseCreateData();
         $this->editData['is_default'] = false;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>}
-     */
-    private function filterOptionsFromRows(array $rows): array
-    {
-        $areasFromDb = [];
-        $difficultiesFromDb = [];
-        $musclesFromDb = [];
-
-        foreach ($rows as $row) {
-            $area = trim((string) ($row['body_area'] ?? ''));
-            if ($area !== '') {
-                $areasFromDb[$area] = true;
-            }
-
-            $level = trim((string) ($row['difficulety_klevel'] ?? ''));
-            if ($level !== '') {
-                $difficultiesFromDb[$level] = true;
-            }
-
-            $muscle = trim((string) ($row['target_munscle'] ?? ''));
-            if ($muscle !== '') {
-                $musclesFromDb[$muscle] = true;
-            }
-        }
-
-        return [
-            'body_areas' => ExerciseBodyAreas::mergeWithExtras(array_keys($areasFromDb)),
-            'difficulties' => ExerciseDifficultyLevels::mergeWithExtras(array_keys($difficultiesFromDb)),
-            'target_muscles' => ExerciseTargetMuscles::mergeWithExtras(array_keys($musclesFromDb)),
-        ];
     }
 }

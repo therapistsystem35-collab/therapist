@@ -245,9 +245,16 @@ window.adminExercisesPage = function (payload) {
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
         targetMuscles: (payload.filterOptions && payload.filterOptions.target_muscles) || [],
         exerciseDetailUrlSample: payload.exerciseDetailUrlSample || '',
-        initialVisibleCards: 30,
-        loadMoreStep: 20,
-        visibleCardCount: 30,
+        meta: payload.meta || {
+            current_page: 1,
+            last_page: 1,
+            per_page: 36,
+            total: Array.isArray(payload.exercises) ? payload.exercises.length : 0,
+            has_more: false,
+        },
+        libraryLoading: false,
+        libraryFetchSeq: 0,
+        _filterTimer: null,
         search: '',
         bodyArea: '',
         difficulty: '',
@@ -257,15 +264,14 @@ window.adminExercisesPage = function (payload) {
             var self = this;
             adminExerciseEditInstallLivewireHook();
             this.sortExercisesByName();
-            this.resetCardPagination();
-            var reset = function () {
-                self.resetCardPagination();
+            var schedule = function () {
+                self.scheduleLibraryRefetch();
             };
-            this.$watch('search', reset);
-            this.$watch('bodyArea', reset);
-            this.$watch('difficulty', reset);
-            this.$watch('activeFilter', reset);
-            this.$watch('defaultFilter', reset);
+            this.$watch('search', schedule);
+            this.$watch('bodyArea', schedule);
+            this.$watch('difficulty', schedule);
+            this.$watch('activeFilter', schedule);
+            this.$watch('defaultFilter', schedule);
             this.$watch('editModalOpen', function (open) {
                 if (!open || !adminExerciseEditDebugEnabled()) {
                     return;
@@ -273,6 +279,15 @@ window.adminExercisesPage = function (payload) {
                 var trace = window.__adminExerciseEditTrace;
                 adminExerciseEditLog('7', 'Alpine $watch: editModalOpen became true', trace);
             });
+        },
+        scheduleLibraryRefetch() {
+            var self = this;
+            if (this._filterTimer) {
+                clearTimeout(this._filterTimer);
+            }
+            this._filterTimer = setTimeout(function () {
+                self.refetchLibrary(false);
+            }, 50);
         },
         closeCreateModal() {
             if (this.exerciseCreateSubmitting) {
@@ -421,10 +436,6 @@ window.adminExercisesPage = function (payload) {
             if (!detail) {
                 return;
             }
-            if (Array.isArray(detail.exercises)) {
-                this.exercises = detail.exercises;
-                this.sortExercisesByName();
-            }
             if (detail.stats && typeof detail.stats === 'object') {
                 this.stats = {
                     total: Number(detail.stats.total) || 0,
@@ -439,78 +450,95 @@ window.adminExercisesPage = function (payload) {
                 this.difficulties = detail.filterOptions.difficulties || this.difficulties;
                 this.targetMuscles = detail.filterOptions.target_muscles || this.targetMuscles;
             }
-            this.resetCardPagination();
+            // Re-fetch with current Alpine filters (CRUD refresh is unfiltered page 1).
+            this.refetchLibrary(false);
         },
-        resetCardPagination() {
-            var self = this;
-            this.$nextTick(function () {
-                var total = self.filteredExercises.length;
-                self.visibleCardCount = Math.min(self.initialVisibleCards, total);
-            });
+        libraryFilterPayload(page, append) {
+            return {
+                page: page,
+                search: this.search,
+                body_area: this.bodyArea,
+                difficulty: this.difficulty,
+                active_filter: this.activeFilter,
+                default_filter: this.defaultFilter,
+                append: !!append,
+            };
+        },
+        applyFetchResult(result, append) {
+            if (!result || typeof result !== 'object') {
+                return;
+            }
+            var rows = Array.isArray(result.exercises) ? result.exercises : [];
+            if (append) {
+                this.exercises = this.exercises.concat(rows);
+            } else {
+                this.exercises = rows;
+            }
+            this.sortExercisesByName();
+            if (result.meta && typeof result.meta === 'object') {
+                this.meta = {
+                    current_page: Number(result.meta.current_page) || 1,
+                    last_page: Number(result.meta.last_page) || 1,
+                    per_page: Number(result.meta.per_page) || 36,
+                    total: Number(result.meta.total) || 0,
+                    has_more: !!result.meta.has_more,
+                };
+            }
+            if (result.stats && typeof result.stats === 'object') {
+                this.stats = {
+                    total: Number(result.stats.total) || 0,
+                    active: Number(result.stats.active) || 0,
+                    inactive: Number(result.stats.inactive) || 0,
+                    default_library: Number(result.stats.default_library) || 0,
+                    with_images: Number(result.stats.with_images) || 0,
+                };
+            }
+            if (result.filterOptions && typeof result.filterOptions === 'object') {
+                this.bodyAreas = result.filterOptions.body_areas || this.bodyAreas;
+                this.difficulties = result.filterOptions.difficulties || this.difficulties;
+                this.targetMuscles = result.filterOptions.target_muscles || this.targetMuscles;
+            }
+        },
+        async refetchLibrary(append) {
+            if (!this.$wire || typeof this.$wire.fetchLibraryPage !== 'function') {
+                return;
+            }
+            var seq = ++this.libraryFetchSeq;
+            var nextPage = append ? Number(this.meta.current_page || 1) + 1 : 1;
+            if (append && !this.meta.has_more) {
+                return;
+            }
+            this.libraryLoading = true;
+            try {
+                var result = await this.$wire.fetchLibraryPage(this.libraryFilterPayload(nextPage, append));
+                if (seq !== this.libraryFetchSeq) {
+                    return;
+                }
+                this.applyFetchResult(result, !!append);
+            } finally {
+                if (seq === this.libraryFetchSeq) {
+                    this.libraryLoading = false;
+                }
+            }
         },
         loadMoreCards() {
-            var total = this.filteredExercises.length;
-            this.visibleCardCount = Math.min(this.visibleCardCount + this.loadMoreStep, total);
+            if (this.libraryLoading || !this.meta.has_more) {
+                return;
+            }
+            this.refetchLibrary(true);
         },
+        /** Server already filtered; alias kept for Blade bindings. */
         get filteredExercises() {
-            var list = this.exercises;
-            var q = this.search.trim().toLowerCase();
-            if (q !== '') {
-                list = list.filter(function (ex) {
-                    return [
-                        ex.name,
-                        ex.desc,
-                        ex.instructions,
-                        ex.target_munscle,
-                        ex.body_area,
-                        ex.equipment_needed,
-                        ex.difficulety_klevel,
-                    ]
-                        .map(function (v) {
-                            return (v === null || v === undefined ? '' : v).toString().toLowerCase();
-                        })
-                        .join(' ')
-                        .includes(q);
-                });
-            }
-            if (this.bodyArea !== '') {
-                var ba = this.bodyArea;
-                list = list.filter(function (ex) {
-                    return (ex.body_area || '') === ba;
-                });
-            }
-            if (this.difficulty !== '') {
-                var dl = this.difficulty;
-                list = list.filter(function (ex) {
-                    return (ex.difficulety_klevel || '') === dl;
-                });
-            }
-            if (this.activeFilter === 'active') {
-                list = list.filter(function (ex) {
-                    return ex.is_active === true;
-                });
-            } else if (this.activeFilter === 'inactive') {
-                list = list.filter(function (ex) {
-                    return ex.is_active === false;
-                });
-            }
-            if (this.defaultFilter === 'default') {
-                list = list.filter(function (ex) {
-                    return ex.is_default === true;
-                });
-            } else if (this.defaultFilter === 'custom') {
-                list = list.filter(function (ex) {
-                    return ex.is_default === false;
-                });
-            }
-
-            return list;
+            return this.exercises;
         },
         get visibleFilteredExercises() {
-            return this.filteredExercises.slice(0, this.visibleCardCount);
+            return this.exercises;
         },
         get hasMoreFilteredCards() {
-            return this.filteredExercises.length > this.visibleCardCount;
+            return !!this.meta.has_more;
+        },
+        get matchedTotal() {
+            return Number(this.meta.total) || 0;
         },
         clearFilters() {
             this.search = '';
@@ -518,7 +546,7 @@ window.adminExercisesPage = function (payload) {
             this.difficulty = '';
             this.activeFilter = 'all';
             this.defaultFilter = 'all';
-            this.resetCardPagination();
+            // Watches fire refetchLibrary.
         },
         sortExercisesByName() {
             this.exercises = [...this.exercises].sort(function (a, b) {

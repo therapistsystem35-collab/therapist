@@ -7,6 +7,8 @@
         class="exercises-page"
         x-data="Object.assign(physioExercisesPage({
                 initialRows: @js($this->libraryRows),
+                initialMeta: @js($this->libraryMeta),
+                initialStats: @js($this->libraryStats),
                 libraryJsonUrl: @js(route('physio.api.exercises')),
                 bodyAreaPresets: @js($this->getBodyAreaOptions()),
                 targetMusclePresets: @js($this->getTargetMuscleOptions()),
@@ -107,8 +109,13 @@
             </div>
 
             <div class="exercise-load-more" x-show="hasMoreFilteredExercises" x-cloak>
-                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="loadMore()">
-                    <span class="pcd-btn__label">Load more</span>
+                <button
+                    type="button"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                    x-bind:disabled="loadingList"
+                    x-on:click="loadMore()"
+                >
+                    <span class="pcd-btn__label" x-text="loadingList ? 'Loading…' : 'Load more'"></span>
                 </button>
             </div>
         </div>
@@ -116,7 +123,7 @@
         <div class="empty-state" x-show="!loadingList && filteredExercises.length === 0" x-cloak>
             <h3>No exercises found</h3>
             <p
-                x-text="exercises.length > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
+                x-text="libraryStats.total > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
             ></p>
         </div>
         </div>

@@ -444,6 +444,20 @@ class PatientCaseDetail extends Page
         ];
     }
 
+    /**
+     * Toggle full-record vs cases-only section flags in one Livewire request.
+     */
+    public function applyExportScope(string $scope): void
+    {
+        $this->ensurePatient();
+        $this->ensureCase();
+
+        $full = $scope === 'full';
+        foreach (['medications', 'medical_history', 'surgical_history', 'rehabilitation'] as $key) {
+            $this->exportSections[$key] = $full;
+        }
+    }
+
     public function exportCase(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         // Ownership check

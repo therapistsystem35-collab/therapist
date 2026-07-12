@@ -162,8 +162,7 @@
                             for (const byte of bytes) {
                                 password += alphabet[byte % alphabet.length];
                             }
-                            $wire.set('addForm_password', password);
-                            $wire.set('addForm_password_confirmation', password);
+                            $wire.setGeneratedPassword(password);
                             this.show = true;
                         },
                     }"

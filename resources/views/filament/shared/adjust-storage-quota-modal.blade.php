@@ -135,8 +135,8 @@
                         if (!lw) {
                             return;
                         }
-                        await lw.set('{{ $inputProperty }}', this.quotaInput);
-                        await lw.{{ $saveMethod }}();
+                        // One round-trip: assign input + persist (avoid set-then-save).
+                        await lw.{{ $saveMethod }}(this.quotaInput);
                         this.quotaError = lw.get('{{ $errorProperty }}') || '';
                         if (!lw.get('{{ $showProperty }}')) {
                             $store.{{ $alpineStoreName }}.hide();

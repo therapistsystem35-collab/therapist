@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Repositories;
 
+use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Sessions\Models\SessionExercise;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class ExerciseRepository implements IExerciseRepository
@@ -106,21 +109,53 @@ class ExerciseRepository implements IExerciseRepository
 
     public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection
     {
-        return Exercise::query()
+        return $this->physioLibraryBaseQuery($therapistUserId)
             ->select(self::PHYSIO_LIBRARY_COLUMNS)
-            ->where(function ($query) use ($therapistUserId): void {
-                $query->where(function ($defaultQuery): void {
-                    $defaultQuery
-                        ->where('is_default', true)
-                        ->where('is_active', true);
-                })->orWhere(function ($ownQuery) use ($therapistUserId): void {
-                    $ownQuery
-                        ->where('is_default', false)
-                        ->where('user_id', $therapistUserId);
-                });
-            })
             ->orderBy('name')
             ->get();
+    }
+
+    public function paginateForPhysioTherapist(int $therapistUserId, ExerciseLibraryQueryData $query): LengthAwarePaginator
+    {
+        $builder = $this->physioLibraryBaseQuery($therapistUserId)
+            ->select(self::PHYSIO_LIBRARY_COLUMNS);
+
+        $this->applyPhysioFilters($builder, $therapistUserId, $query);
+        $this->applySharedSearchAndTaxonomyFilters($builder, $query);
+
+        return $builder
+            ->orderBy('name')
+            ->paginate(
+                perPage: max(1, min(100, $query->perPage)),
+                page: max(1, $query->page),
+            );
+    }
+
+    public function physioLibraryStats(int $therapistUserId): array
+    {
+        $base = $this->physioLibraryBaseQuery($therapistUserId);
+
+        $total = (int) (clone $base)->count();
+        $defaultLibrary = (int) (clone $base)->where('is_default', true)->count();
+        $myCustom = (int) (clone $base)->where('is_default', false)->where('user_id', $therapistUserId)->count();
+        $myActive = (int) (clone $base)
+            ->where('is_default', false)
+            ->where('user_id', $therapistUserId)
+            ->where('is_active', true)
+            ->count();
+        $myInactive = (int) (clone $base)
+            ->where('is_default', false)
+            ->where('user_id', $therapistUserId)
+            ->where('is_active', false)
+            ->count();
+
+        return [
+            'total' => $total,
+            'defaultLibrary' => $defaultLibrary,
+            'myCustom' => $myCustom,
+            'myActive' => $myActive,
+            'myInactive' => $myInactive,
+        ];
     }
 
     public function adminLibraryStats(): array
@@ -144,5 +179,102 @@ class ExerciseRepository implements IExerciseRepository
             ])
             ->orderBy('name')
             ->get();
+    }
+
+    public function paginateForAdminCardList(ExerciseLibraryQueryData $query): LengthAwarePaginator
+    {
+        $builder = Exercise::query()
+            ->select(self::ADMIN_CARD_COLUMNS)
+            ->withCount('images')
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+            ]);
+
+        $this->applySharedSearchAndTaxonomyFilters($builder, $query);
+
+        if ($query->activeStatus === 'active') {
+            $builder->where('is_active', true);
+        } elseif ($query->activeStatus === 'inactive') {
+            $builder->where('is_active', false);
+        }
+
+        if ($query->defaultFilter === 'default') {
+            $builder->where('is_default', true);
+        } elseif ($query->defaultFilter === 'custom') {
+            $builder->where('is_default', false);
+        }
+
+        return $builder
+            ->orderBy('name')
+            ->paginate(
+                perPage: max(1, min(100, $query->perPage)),
+                page: max(1, $query->page),
+            );
+    }
+
+    /**
+     * @return Builder<Exercise>
+     */
+    private function physioLibraryBaseQuery(int $therapistUserId): Builder
+    {
+        return Exercise::query()
+            ->where(function ($query) use ($therapistUserId): void {
+                $query->where(function ($defaultQuery): void {
+                    $defaultQuery
+                        ->where('is_default', true)
+                        ->where('is_active', true);
+                })->orWhere(function ($ownQuery) use ($therapistUserId): void {
+                    $ownQuery
+                        ->where('is_default', false)
+                        ->where('user_id', $therapistUserId);
+                });
+            });
+    }
+
+    /**
+     * @param  Builder<Exercise>  $builder
+     */
+    private function applyPhysioFilters(Builder $builder, int $therapistUserId, ExerciseLibraryQueryData $query): void
+    {
+        if ($query->librarySource === 'default') {
+            $builder->where('is_default', true)->where('is_active', true);
+        } elseif ($query->librarySource === 'mine') {
+            $builder->where('is_default', false)->where('user_id', $therapistUserId);
+        }
+
+        if ($query->activeStatus === 'active') {
+            $builder->where('is_active', true);
+        } elseif ($query->activeStatus === 'inactive') {
+            $builder->where('is_active', false)->where('is_default', false);
+        }
+    }
+
+    /**
+     * @param  Builder<Exercise>  $builder
+     */
+    private function applySharedSearchAndTaxonomyFilters(Builder $builder, ExerciseLibraryQueryData $query): void
+    {
+        $search = trim($query->search);
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $builder->where(function (Builder $searchQuery) use ($like): void {
+                $searchQuery
+                    ->where('name', 'ilike', $like)
+                    ->orWhere('desc', 'ilike', $like)
+                    ->orWhere('equipment_needed', 'ilike', $like)
+                    ->orWhere('body_area', 'ilike', $like)
+                    ->orWhere('target_munscle', 'ilike', $like);
+            });
+        }
+
+        $bodyArea = trim($query->bodyArea);
+        if ($bodyArea !== '') {
+            $builder->where('body_area', $bodyArea);
+        }
+
+        $difficulty = trim($query->difficulty);
+        if ($difficulty !== '') {
+            $builder->where('difficulety_klevel', $difficulty);
+        }
     }
 }

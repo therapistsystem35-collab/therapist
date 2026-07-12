@@ -48,7 +48,6 @@
             $wire.openEdit(encryptedId)
                 .then(() => {
                     this.showDetail = false;
-                    $wire.closeDetail();
                     this.appointmentModalOpen = true;
                 })
                 .finally(() => { this.appointmentActionSubmitting = false; });
@@ -75,8 +74,8 @@
                 .finally(() => { this.appointmentDeleteSubmitting = false; });
         },
         apptChangeView(view) {
+            // Entangled calView syncs on the next Livewire request — avoid a live $wire.set morph.
             this.calView = view;
-            $wire.set('calendarView', view);
             var fcView = { month: 'dayGridMonth', week: 'timeGridWeek', day: 'timeGridDay' }[view] || 'timeGridDay';
             if (window.__apptCalendar) {
                 window.__apptCalendar.changeView(fcView);
@@ -457,6 +456,38 @@
 
             window.__apptApplyScrollMode = applyScrollMode;
 
+            // One rAF-coalesced resize listener for our layout helper only — do not touch FullCalendar's own listeners.
+            if (!window.__apptResizeBound) {
+                window.__apptResizeBound = true;
+                var resizeRaf = null;
+                window.addEventListener('resize', function () {
+                    if (resizeRaf !== null) {
+                        return;
+                    }
+                    resizeRaf = requestAnimationFrame(function () {
+                        resizeRaf = null;
+                        if (!document.getElementById('appt-fullcalendar')) {
+                            return;
+                        }
+                        var view = 'day';
+                        var configEl = document.getElementById('appt-calendar-config');
+                        if (configEl && configEl.textContent) {
+                            try {
+                                var cfg = JSON.parse(configEl.textContent);
+                                if (cfg && cfg.calendarView) {
+                                    view = cfg.calendarView;
+                                }
+                            } catch (e) {
+                                // keep default view
+                            }
+                        }
+                        if (typeof window.__apptApplyScrollMode === 'function') {
+                            window.__apptApplyScrollMode(view);
+                        }
+                    });
+                });
+            }
+
             function buildCalendar() {
                 var lib = getLib();
                 if (!lib) {
@@ -588,18 +619,6 @@
                     applyScrollMode(viewMap[payload.view] || 'day');
                 }
             }
-
-            var resizeTimer = null;
-            window.addEventListener('resize', function () {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(function () {
-                    if (!document.getElementById('appt-fullcalendar')) {
-                        return;
-                    }
-                    var config = readConfig();
-                    applyScrollMode(config.calendarView || 'day');
-                }, 100);
-            });
 
             function initCalendar() {
                 if (!document.getElementById('appt-fullcalendar')) {

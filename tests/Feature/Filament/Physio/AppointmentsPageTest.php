@@ -1284,6 +1284,8 @@ describe('openEdit', function () {
             ->call('openEdit', EncryptedId::encode($appt->id))
             ->assertSet('isEditing', true)
             ->assertSet('showSlideover', true)
+            ->assertSet('showDetail', false)
+            ->assertSet('detailApptId', 0)
             ->assertSet('newDate', '2026-06-10')
             ->assertSet('newTime', '14:30')
             ->assertSet('newDuration', '60')

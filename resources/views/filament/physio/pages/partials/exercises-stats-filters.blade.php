@@ -19,7 +19,7 @@
     </article>
     <article class="exercise-stat-card exercise-stat-card--highlight">
         <p class="exercise-stat-label">Matching filters</p>
-        <p class="exercise-stat-value" x-text="formatCount(filteredExercises.length)"></p>
+        <p class="exercise-stat-value" x-text="formatCount(matchedTotal)"></p>
         <p class="exercise-stat-meta" x-text="filterMatchMeta()"></p>
     </article>
 </section>
@@ -77,7 +77,7 @@
         </button>
         <p class="exercises-filters__summary" x-cloak>
             Showing <strong x-text="formatCount(visibleFilteredExercises.length)"></strong> on screen ·
-            <strong x-text="formatCount(filteredExercises.length)"></strong> match ·
+            <strong x-text="formatCount(matchedTotal)"></strong> match ·
             <strong x-text="formatCount(libraryStats.total)"></strong> in library
         </p>
     </div>

@@ -282,6 +282,15 @@ class Patients extends Page
         $this->dispatch('close-admin-add-patient-modal');
     }
 
+    /**
+     * Set password + confirmation together so generate-password is one morph.
+     */
+    public function setGeneratedPassword(string $password): void
+    {
+        $this->addForm_password = $password;
+        $this->addForm_password_confirmation = $password;
+    }
+
     public function updatedAddFormHasGuardian(bool $value): void
     {
         if ($value) {

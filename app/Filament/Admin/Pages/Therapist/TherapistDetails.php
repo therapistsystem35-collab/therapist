@@ -1023,7 +1023,7 @@ class TherapistDetails extends Page
         $this->adjustQuotaInput = (string) ($current + $mb);
     }
 
-    public function saveStorageQuota(): void
+    public function saveStorageQuota(?string $quotaInput = null): void
     {
         if (! self::ADJUST_STORAGE_QUOTA_ENABLED) {
             return;
@@ -1031,6 +1031,10 @@ class TherapistDetails extends Page
 
         if ($this->therapistId === null || $this->therapistId <= 0) {
             return;
+        }
+
+        if ($quotaInput !== null) {
+            $this->adjustQuotaInput = $quotaInput;
         }
 
         try {

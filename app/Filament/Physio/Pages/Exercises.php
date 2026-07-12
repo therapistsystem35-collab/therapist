@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
+use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
@@ -24,6 +25,9 @@ class Exercises extends Page
 {
     use HandlesPhysioExerciseWrite;
     use NotifiesWithFilament;
+
+    private const int PER_PAGE = ExerciseLibraryQueryData::DEFAULT_PER_PAGE;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-play-circle';
 
     protected static ?string $navigationLabel = 'Exercises';
@@ -35,11 +39,39 @@ class Exercises extends Page
     protected string $view = 'filament.physio.pages.exercises';
 
     /**
-     * Card rows for the exercises grid (server-rendered into the page for instant first paint).
+     * First page of exercise cards (server-paginated).
      *
      * @var list<array<string, mixed>>
      */
     public array $libraryRows = [];
+
+    /**
+     * @var array{current_page: int, last_page: int, per_page: int, total: int, has_more: bool}
+     */
+    public array $libraryMeta = [
+        'current_page' => 1,
+        'last_page' => 1,
+        'per_page' => self::PER_PAGE,
+        'total' => 0,
+        'has_more' => false,
+    ];
+
+    /**
+     * @var array{
+     *     total: int,
+     *     defaultLibrary: int,
+     *     myCustom: int,
+     *     myActive: int,
+     *     myInactive: int,
+     * }
+     */
+    public array $libraryStats = [
+        'total' => 0,
+        'defaultLibrary' => 0,
+        'myCustom' => 0,
+        'myActive' => 0,
+        'myInactive' => 0,
+    ];
 
     /**
      * @var array{
@@ -94,9 +126,22 @@ class Exercises extends Page
 
         $this->authorize('viewAny', Exercise::class);
 
-        $this->libraryRows = $this->mapPhysioLibraryRows(
-            $exerciseRepository->listForPhysioTherapistOrderedByName((int) auth()->id()),
+        $therapistUserId = (int) auth()->id();
+        $query = new ExerciseLibraryQueryData(
+            page: 1,
+            perPage: self::PER_PAGE,
         );
+        $paginator = $exerciseRepository->paginateForPhysioTherapist($therapistUserId, $query);
+
+        $this->libraryRows = $this->mapPhysioLibraryRows($paginator->getCollection());
+        $this->libraryMeta = [
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+            'has_more' => $paginator->hasMorePages(),
+        ];
+        $this->libraryStats = $exerciseRepository->physioLibraryStats($therapistUserId);
     }
 
     public function getTitle(): string

@@ -74,6 +74,25 @@ describe('Closed case read-only — case detail', function (): void {
             ->assertSet('exportSections.cases', true);
     });
 
+    it('applies export scope flags in a single Livewire call', function (): void {
+        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->call('applyExportScope', 'case')
+            ->assertSet('exportSections.medications', false)
+            ->assertSet('exportSections.medical_history', false)
+            ->assertSet('exportSections.cases', true)
+            ->call('applyExportScope', 'full')
+            ->assertSet('exportSections.medications', true)
+            ->assertSet('exportSections.rehabilitation', true);
+    });
+
     it('still allows reopening a closed case', function (): void {
         ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
 

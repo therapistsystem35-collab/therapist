@@ -532,10 +532,43 @@ it('returns only active default stock and this therapist custom exercises as JSO
     $response = $this->actingAs($user)->getJson(route('physio.api.exercises'));
 
     $response->assertOk();
+    $response->assertJsonPath('meta.current_page', 1);
+    $response->assertJsonPath('meta.has_more', false);
+    $response->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'per_page', 'total', 'has_more'], 'stats']);
     $response->assertJsonFragment(['name' => 'Default Active Stock', 'is_default' => true, 'can_edit' => false]);
     $response->assertJsonFragment(['name' => 'My Inactive Custom', 'is_default' => false, 'can_edit' => true, 'library_label' => 'inactive']);
     $response->assertJsonMissing(['name' => 'Default Inactive Hidden']);
     $response->assertJsonMissing(['name' => 'Other Therapist Custom']);
+});
+
+it('paginates the physio exercises JSON endpoint', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    foreach (range(1, 5) as $i) {
+        Exercise::query()->create([
+            'name' => sprintf('Paged Stock %02d', $i),
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => 'knee',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => null,
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+    }
+
+    $response = $this->actingAs($user)->getJson(route('physio.api.exercises', [
+        'page' => 1,
+        'per_page' => 2,
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonPath('meta.per_page', 2);
+    $response->assertJsonPath('meta.total', 5);
+    $response->assertJsonPath('meta.has_more', true);
+    expect($response->json('data'))->toHaveCount(2);
 });
 
 it('forbids the physio exercises JSON endpoint for admins', function (): void {

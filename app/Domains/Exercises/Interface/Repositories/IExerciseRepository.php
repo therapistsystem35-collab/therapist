@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Interface\Repositories;
 
+use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 interface IExerciseRepository
@@ -32,6 +34,26 @@ interface IExerciseRepository
     public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection;
 
     /**
+     * Paginated physio library (defaults + own), with optional search/filters.
+     *
+     * @return LengthAwarePaginator<int, Exercise>
+     */
+    public function paginateForPhysioTherapist(int $therapistUserId, ExerciseLibraryQueryData $query): LengthAwarePaginator;
+
+    /**
+     * Aggregates for the physio exercises overview.
+     *
+     * @return array{
+     *     total: int,
+     *     defaultLibrary: int,
+     *     myCustom: int,
+     *     myActive: int,
+     *     myInactive: int,
+     * }
+     */
+    public function physioLibraryStats(int $therapistUserId): array;
+
+    /**
      * Aggregates for the admin exercises overview (read-only reporting).
      *
      * @return array{
@@ -48,6 +70,15 @@ interface IExerciseRepository
      * Full library rows for admin cards, ordered by name, with image counts.
      *
      * @return Collection<int, Exercise>
+     *
+     * @deprecated Prefer paginateForAdminCardList() for list UIs.
      */
     public function allForAdminCardListOrderedByName(): Collection;
+
+    /**
+     * Paginated admin library cards with optional search/filters.
+     *
+     * @return LengthAwarePaginator<int, Exercise>
+     */
+    public function paginateForAdminCardList(ExerciseLibraryQueryData $query): LengthAwarePaginator;
 }

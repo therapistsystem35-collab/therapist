@@ -119,3 +119,83 @@ it('finds an exercise by id', function () {
     expect($found)->not->toBeNull()
         ->and($found->name)->toBe('Find me');
 });
+
+it('paginates the physio exercise library and filters by body area', function () {
+    $therapist = makeTherapistProfile();
+
+    foreach (range(1, 5) as $i) {
+        Exercise::query()->create([
+            'name' => sprintf('Knee drill %02d', $i),
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => 'knee',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => null,
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+    }
+
+    Exercise::query()->create([
+        'name' => 'Shoulder drill',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $page = app(IExerciseRepository::class)->paginateForPhysioTherapist(
+        (int) $therapist->user_id,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(
+            page: 1,
+            perPage: 2,
+            bodyArea: 'knee',
+        ),
+    );
+
+    expect($page->total())->toBe(5)
+        ->and($page->count())->toBe(2)
+        ->and($page->hasMorePages())->toBeTrue()
+        ->and($page->pluck('body_area')->unique()->all())->toBe(['knee']);
+});
+
+it('paginates the admin exercise card list and filters by active status', function () {
+    Exercise::query()->create([
+        'name' => 'Active A',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+    Exercise::query()->create([
+        'name' => 'Inactive B',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => false,
+        'is_default' => true,
+    ]);
+
+    $page = app(IExerciseRepository::class)->paginateForAdminCardList(
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(
+            page: 1,
+            perPage: 10,
+            activeStatus: 'active',
+        ),
+    );
+
+    expect($page->total())->toBe(1)
+        ->and($page->first()?->name)->toBe('Active A');
+});

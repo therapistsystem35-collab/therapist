@@ -44,7 +44,11 @@
                     <div class="physio-billing__usage-chart-wrap">
                         <p class="physio-billing__usage-chart-label">New patients per day (last 30 days)</p>
                         @if ($this->usageTrends['patients']['has_data'])
-                            <div class="physio-billing__usage-chart" wire:ignore>
+                            <div
+                                class="physio-billing__usage-chart"
+                                wire:ignore
+                                wire:key="physio-usage-patients-{{ md5(json_encode($this->usageTrends['patients'])) }}"
+                            >
                                 <canvas id="physio-usage-patients-chart"></canvas>
                             </div>
                         @else
@@ -84,7 +88,11 @@
                     <div class="physio-billing__usage-chart-wrap">
                         <p class="physio-billing__usage-chart-label">Storage uploaded per day (last 30 days)</p>
                         @if ($this->usageTrends['storage']['has_data'])
-                            <div class="physio-billing__usage-chart" wire:ignore>
+                            <div
+                                class="physio-billing__usage-chart"
+                                wire:ignore
+                                wire:key="physio-usage-storage-{{ md5(json_encode($this->usageTrends['storage'])) }}"
+                            >
                                 <canvas id="physio-usage-storage-chart"></canvas>
                             </div>
                         @else
@@ -170,6 +178,7 @@
     <script
         type="application/json"
         id="physio-usage-trends-payload"
+        wire:ignore
         wire:key="physio-usage-trends-{{ md5(json_encode($usageTrendPayload)) }}"
     >
         @json($usageTrendPayload)

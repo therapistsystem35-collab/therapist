@@ -105,8 +105,12 @@ class StoragePage extends Page
         return $this->storageService->getFileCount($therapistProfileId);
     }
 
-    public function saveQuota(): void
+    public function saveQuota(?string $quotaInput = null): void
     {
+        if ($quotaInput !== null) {
+            $this->quotaInput = $quotaInput;
+        }
+
         $therapistProfileId = EncryptedId::decode($this->quotaModalTherapistId);
 
         try {

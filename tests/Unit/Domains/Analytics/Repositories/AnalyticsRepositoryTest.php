@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
@@ -222,5 +223,80 @@ describe('getCasesOpenedVsClosed', function () {
         expect($result['labels'])->toHaveCount(7)
             ->and($result['opened'])->toBe([0, 1, 0, 1, 0, 0, 0])
             ->and($result['closed'])->toBe([0, 0, 0, 1, 0, 0, 0]);
+    });
+});
+
+describe('analytics cache', function () {
+    it('serves cached stat cards until the cache is busted', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+        $from = Carbon::parse('2026-06-01');
+        $to = Carbon::parse('2026-06-30');
+
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-10',
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        $first = $this->repo->getStatCards($therapist->user_id, $from, $to);
+        expect($first['sessions_completed'])->toBe(1);
+
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-12',
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+
+        // Creating an appointment bumps the analytics cache version via observer,
+        // so the next read must reflect the new completed session.
+        $afterWrite = $this->repo->getStatCards($therapist->user_id, $from, $to);
+        expect($afterWrite['sessions_completed'])->toBe(2);
+
+        $staleKey = AnalyticsRepository::metricCacheKey(
+            $therapist->user_id,
+            'stat-cards',
+            $from,
+            $to,
+        );
+
+        // Freeze the current versioned entry, then write without going through
+        // Eloquent observers to prove Cache::remember is used.
+        \Illuminate\Support\Facades\Cache::put($staleKey, $afterWrite, 120);
+
+        \Illuminate\Support\Facades\DB::table('appointment_schedules')->insert([
+            'therapist_id' => $therapist->user_id,
+            'patient_id' => $patient->id,
+            'date' => '2026-06-14',
+            'time' => '11:00:00',
+            'duration' => 45,
+            'type' => 'followup',
+            'status' => AppointmentStatus::Completed->value,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $cached = $this->repo->getStatCards($therapist->user_id, $from, $to);
+        expect($cached['sessions_completed'])->toBe(2);
+
+        AnalyticsRepository::bustAnalyticsCache($therapist->user_id);
+
+        $fresh = $this->repo->getStatCards($therapist->user_id, $from, $to);
+        expect($fresh['sessions_completed'])->toBe(3);
+    });
+
+    it('forgets inactive patients cache when analytics cache is busted', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist, [
+            'created_at' => Carbon::today()->subDays(60),
+        ]);
+        analyticsMakeActiveInjury($therapist, $patient);
+
+        $key = AnalyticsRepository::inactivePatientsCacheKey($therapist->user_id);
+        $this->repo->getInactivePatients($therapist->user_id);
+
+        expect(\Illuminate\Support\Facades\Cache::has($key))->toBeTrue();
+
+        AnalyticsRepository::bustAnalyticsCache($therapist->user_id);
+
+        expect(\Illuminate\Support\Facades\Cache::has($key))->toBeFalse();
     });
 });

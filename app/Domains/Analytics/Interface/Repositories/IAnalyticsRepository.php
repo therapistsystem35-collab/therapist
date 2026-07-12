@@ -10,6 +10,12 @@ interface IAnalyticsRepository
 {
     public static function inactivePatientsCacheKey(int $therapistId): string;
 
+    public static function cacheVersionKey(int $therapistId): string;
+
+    public static function metricCacheKey(int $therapistId, string $metric, Carbon $from, Carbon $to): string;
+
+    public static function bustAnalyticsCache(int $therapistId): void;
+
     /**
      * @return array{
      *     sessions_completed: int,

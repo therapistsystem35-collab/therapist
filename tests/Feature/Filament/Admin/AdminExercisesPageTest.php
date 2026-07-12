@@ -282,3 +282,52 @@ it('preserves a non-therapist non-admin user_id when updating with creater other
     expect($row->name)->toBe('Orphan Owner Renamed')
         ->and($row->user_id)->toBe((int) $other->getKey());
 });
+
+it('paginates admin exercise cards via fetchLibraryPage', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    foreach (range(1, 5) as $i) {
+        Exercise::query()->create([
+            'name' => sprintf('Admin Card %02d', $i),
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => 'knee',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => null,
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+    }
+
+    Exercise::query()->create([
+        'name' => 'Admin Shoulder',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'shoulder',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $component = Livewire::test(Exercises::class)
+        ->call('fetchLibraryPage', [
+            'page' => 1,
+            'search' => '',
+            'body_area' => 'knee',
+            'difficulty' => '',
+            'active_filter' => 'all',
+            'default_filter' => 'all',
+            'append' => false,
+        ]);
+
+    $rows = $component->get('exerciseCardRows');
+    $meta = $component->get('libraryMeta');
+
+    expect($meta['total'])->toBe(5)
+        ->and(count($rows))->toBeLessThanOrEqual(36)
+        ->and(collect($rows)->pluck('body_area')->unique()->all())->toBe(['knee']);
+});
