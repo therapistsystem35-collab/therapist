@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Users\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -26,15 +25,7 @@ class DatabaseSeeder extends Seeder
         $this->call(\App\Domains\Finance\Database\Seeders\TransactionCategorySeeder::class);
         $this->call(SubscriptionPlanSeeder::class);
 
-        User::firstOrCreate(
-            ['email' => 'admin@example.com'],
-            User::factory()->admin()->raw([
-                'first_name'  => 'Admin',
-                'middle_name' => null,
-                'last_name'   => 'User',
-                'email'       => 'admin@example.com',
-            ]),
-        );
+        $this->call(AdminAccountSeeder::class);
 
         $this->call(DemoTherapistAccountSeeder::class);
 
