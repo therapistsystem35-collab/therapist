@@ -40,7 +40,6 @@
                 id="loginForm"
                 action="{{ route('login') }}"
                 method="POST"
-                data-locked-until="{{ session('locked_until') ?? '' }}"
             >
                 @csrf
                 <input type="hidden" name="timezone" id="deviceTimezone">

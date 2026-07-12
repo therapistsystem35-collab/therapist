@@ -1,7 +1,6 @@
 <?php
 
 use App\Core\Auth\Models\Session;
-use App\Core\Auth\Services\PasswordRecoveryService;
 use App\Core\Auth\Support\PasswordResetSubmitGuard;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\System_Loggings\Models\AuditLog;
@@ -146,7 +145,7 @@ test('password can be reset with valid token', function () {
     });
 });
 
-test('phone recovery shows a neutral error when WhatsApp delivery fails', function () {
+test('phone recovery redirects to otp when WhatsApp delivery fails asynchronously', function () {
     $user = User::factory()->patient()->create([
         'phone' => '+96181995013',
         'email' => null,
@@ -162,11 +161,9 @@ test('phone recovery shows a neutral error when WhatsApp delivery fails', functi
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->phone]));
 
     $response
-        ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionHasErrors([
-            'input' => PasswordRecoveryService::WHATSAPP_DELIVERY_FAILURE_MESSAGE,
-        ])
-        ->assertSessionMissing('password_reset_user_id');
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
+        ->assertSessionHas('password_reset_user_id');
 
     expect($user->fresh()->otp_code)->toBeNull();
 
@@ -178,13 +175,13 @@ test('phone recovery shows a neutral error when WhatsApp delivery fails', functi
     )->toBe(1);
 });
 
-test('whatsapp delivery failure error is not shown for unknown phone numbers', function () {
+test('whatsapp delivery failure response matches unknown phone response shape', function () {
     $unknownPhoneResponse = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => '+96178887777']));
 
     $unknownPhoneResponse
-        ->assertSessionDoesntHaveErrors('input')
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('password_reset_user_id');
 
     $user = User::factory()->patient()->create([
@@ -201,34 +198,54 @@ test('whatsapp delivery failure error is not shown for unknown phone numbers', f
     $deliveryFailureResponse = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->phone]));
 
-    $deliveryFailureResponse->assertSessionHasErrors([
-        'input' => PasswordRecoveryService::WHATSAPP_DELIVERY_FAILURE_MESSAGE,
-    ]);
+    expect($unknownPhoneResponse->status())->toBe($deliveryFailureResponse->status())
+        ->and($unknownPhoneResponse->headers->get('Location'))->toBe($deliveryFailureResponse->headers->get('Location'))
+        ->and($unknownPhoneResponse->getSession()->get('status'))->toBe($deliveryFailureResponse->getSession()->get('status'));
 });
 
-test('unknown phone returns generic response without otp session', function () {
+test('unknown phone returns generic otp redirect without otp session', function () {
     $response = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => '+96179999999']));
 
     $response
-        ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('password_reset_user_id');
 });
 
-test('unknown email returns generic response without otp session', function () {
+test('unknown email returns generic otp redirect without otp session', function () {
     Notification::fake();
 
     $response = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
 
     $response
-        ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('error')
         ->assertSessionMissing('password_reset_user_id');
 
     Notification::assertNothingSent();
+});
+
+test('valid and invalid forgot-password contacts return identical redirect and message', function () {
+    Notification::fake();
+
+    $user = User::factory()->create([
+        'account_claimed_at' => now(),
+    ]);
+
+    $validResponse = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]));
+
+    Notification::fake();
+
+    $invalidResponse = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
+
+    expect($validResponse->status())->toBe($invalidResponse->status())
+        ->and($validResponse->headers->get('Location'))->toBe($invalidResponse->headers->get('Location'))
+        ->and($validResponse->getSession()->get('status'))->toBe($invalidResponse->getSession()->get('status'));
 });
 
 test('email recovery with no deliverable email on file matches unknown email response', function () {
@@ -237,15 +254,9 @@ test('email recovery with no deliverable email on file matches unknown email res
     $unknownResponse = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
 
-    $whitespaceResponse = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), withTurnstile(['input' => '   ']));
-
-    expect($unknownResponse->status())->toBe($whitespaceResponse->status())
-        ->and($unknownResponse->headers->get('Location'))->toBe($whitespaceResponse->headers->get('Location'))
-        ->and($unknownResponse->getSession()->all())->toBe($whitespaceResponse->getSession()->all());
-
     $unknownResponse
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('error')
         ->assertSessionMissing('password_reset_user_id');
 
@@ -255,14 +266,13 @@ test('email recovery with no deliverable email on file matches unknown email res
 test('forgot password never surfaces account-existence-revealing no email linked message', function () {
     Notification::fake();
 
-    foreach (['unknown.user@theralink.test', '   '] as $input) {
-        $response = $this->from(route('password'.'.'.'request'))
-            ->post(route('password'.'.'.'email'), withTurnstile(['input' => $input]));
+    $response = $this->from(route('password'.'.'.'request'))
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
 
-        $response
-            ->assertSessionMissing('error', "input {$input} leaked session error")
-            ->assertSessionMissing('status');
-    }
+    $response
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
+        ->assertSessionMissing('error');
 
     Notification::assertNothingSent();
 });
@@ -281,24 +291,26 @@ test('email recovery with no deliverable email on file does not send whatsapp fa
 
     $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']))
-        ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('password_reset_user_id');
 
     Notification::assertNothingSent();
     expect($user->fresh()->otp_code)->toBeNull();
 });
 
-test('verify otp without session redirects to forgot password', function () {
+test('verify otp without session shows generic invalid code on otp screen', function () {
     $response = $this->post(route('password.otp.verify'), ['otp' => '123456']);
 
-    $response->assertRedirect(route('password'.'.'.'request'));
+    $response
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('error', 'Invalid code.');
 });
 
-test('verify otp page without session redirects to forgot password', function () {
+test('verify otp page is reachable without reset session', function () {
     $response = $this->get(route('password.otp.show'));
 
-    $response->assertRedirect(route('password'.'.'.'request'));
+    $response->assertStatus(200);
 });
 
 test('unactivated therapist receives generic response without revealing activation status', function () {
@@ -319,8 +331,8 @@ test('unactivated therapist receives generic response without revealing activati
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => $therapist->phone]));
 
     $response
-        ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('password_reset_user_id');
 
     Notification::assertNothingSent();
@@ -341,7 +353,8 @@ test('activated therapist can request password recovery by phone', function () {
 
     $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => $therapist->phone]))
-        ->assertRedirect(route('password.otp.show'));
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.');
 });
 
 test('unactivated patient receives generic response without revealing activation status', function () {
@@ -358,8 +371,8 @@ test('unactivated patient receives generic response without revealing activation
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => $patient->phone]));
 
     $response
-        ->assertRedirect(route('password'.'.'.'request'))
-        ->assertSessionMissing('status')
+        ->assertRedirect(route('password.otp.show'))
+        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
         ->assertSessionMissing('password_reset_user_id');
 
     expect($patient->fresh()->otp_code)->toBeNull();

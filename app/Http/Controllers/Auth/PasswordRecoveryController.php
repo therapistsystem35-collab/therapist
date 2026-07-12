@@ -23,6 +23,8 @@ final class PasswordRecoveryController extends Controller
 {
     private const string GENERIC_STATUS = 'If an account exists, a code has been sent.';
 
+    private const string GENERIC_OTP_ERROR = 'Invalid code.';
+
     public function showForgotForm(Request $request): View|RedirectResponse
     {
         if (Auth::guard('web')->check()) {
@@ -69,22 +71,13 @@ final class PasswordRecoveryController extends Controller
                 ->withErrors(['input' => $exception->getMessage()]);
         }
 
-        if ($request->session()->has('password_reset_user_id')) {
-            return redirect()
-                ->route('password.otp.show')
-                ->with('status', self::GENERIC_STATUS);
-        }
-
-        return back()
-            ->withInput(['input' => $input]);
+        return redirect()
+            ->route('password.otp.show')
+            ->with('status', self::GENERIC_STATUS);
     }
 
-    public function showOtpForm(Request $request): View|RedirectResponse
+    public function showOtpForm(Request $request): View
     {
-        if (! $request->session()->has('password_reset_user_id')) {
-            return redirect()->route('password'.'.'.'request');
-        }
-
         return view('auth.verify-reset-otp');
     }
 
@@ -97,13 +90,15 @@ final class PasswordRecoveryController extends Controller
         $userId = $request->session()->get('password_reset_user_id');
 
         if ($userId === null) {
-            return redirect()->route('password'.'.'.'request');
+            return redirect()
+                ->route('password.otp.show')
+                ->with('error', self::GENERIC_OTP_ERROR);
         }
 
         try {
             $token = $action->execute((int) $userId, (string) $validated['otp']);
-        } catch (PasswordResetOtpException $exception) {
-            return back()->with('error', $exception->getMessage());
+        } catch (PasswordResetOtpException) {
+            return back()->with('error', self::GENERIC_OTP_ERROR);
         }
 
         $request->session()->forget('password_reset_user_id');

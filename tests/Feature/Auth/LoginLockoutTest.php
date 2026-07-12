@@ -41,8 +41,7 @@ it('locks a known account after five failed attempts and blocks the next login',
         ->toMatchArray(['locked' => true, 'blocked' => false]);
 
     postFailedLogin($user->email, 'wrong-while-locked')
-        ->assertRedirect(route('login'))
-        ->assertSessionHas('error');
+        ->assertSessionHasErrors('email');
 
     $user->refresh();
     expect($user->login_attempts)->toBe(5);
@@ -153,8 +152,7 @@ it('increments lockout attempts for failed phone logins the same as email', func
         ->toMatchArray(['locked' => true, 'blocked' => false]);
 
     postFailedLogin('+96171111222', 'wrong-while-locked')
-        ->assertRedirect(route('login'))
-        ->assertSessionHas('error');
+        ->assertSessionHasErrors('email');
 
     $user->refresh();
     expect($user->login_attempts)->toBe(5);
@@ -216,6 +214,32 @@ it('resets attempts after a successful email login', function (): void {
     $user->refresh();
     expect($user->login_attempts)->toBe(0)
         ->and($user->locked_until)->toBeNull();
+});
+
+it('returns identical failure messages for wrong password, locked, and unknown accounts', function (): void {
+    $user = User::factory()->create();
+
+    $wrongPasswordResponse = postFailedLogin($user->email, 'wrong-password');
+    $unknownResponse = postFailedLogin('unknown.user@theralink.test', 'wrong-password');
+
+    for ($i = 1; $i <= LoginAttemptService::MAX_ATTEMPTS_STAGE1; $i++) {
+        LoginAttemptService::recordFailedAttempt($user->email);
+    }
+
+    $lockedResponse = postFailedLogin($user->email, 'wrong-while-locked');
+
+    $expectedMessage = LoginAttemptService::genericFailureMessage();
+
+    expect($wrongPasswordResponse->getSession()->get('errors')->get('email'))
+        ->toBe([$expectedMessage])
+        ->and($unknownResponse->getSession()->get('errors')->get('email'))
+        ->toBe([$expectedMessage])
+        ->and($lockedResponse->getSession()->get('errors')->get('email'))
+        ->toBe([$expectedMessage]);
+
+    $user->refresh();
+    expect($user->locked_until)->not->toBeNull()
+        ->and($user->locked_until->isFuture())->toBeTrue();
 });
 
 it('locks the user row for update when recording a failed attempt', function (): void {
