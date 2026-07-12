@@ -140,12 +140,32 @@
     color: #9ca3af;
 }
 
+.tm-hint--section {
+    margin: 0.5rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
 .tm-input-wrap {
     position: relative;
 }
 
 .tm-input--password {
     padding-right: 2.6rem;
+}
+
+.tm-input--with-actions {
+    padding-right: 4.75rem;
+}
+
+.tm-input-actions {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
 }
 
 .tm-input-toggle {
@@ -157,14 +177,33 @@
     background: none;
     cursor: pointer;
     color: #9ca3af;
-    padding: 0;
-    display: flex;
+    padding: 0.2rem;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
+    line-height: 0;
     transition: color 0.15s ease;
 }
 
-.tm-input-toggle:hover {
-    color: #6b7280;
+.tm-input-actions .tm-input-toggle {
+    position: static;
+    transform: none;
+}
+
+.tm-input-toggle:hover:not(:disabled) {
+    color: #3e6ab3;
+}
+
+.tm-input-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.tm-input-toggle svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    display: block;
+    flex-shrink: 0;
 }
 
 .tm-input {

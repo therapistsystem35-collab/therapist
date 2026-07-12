@@ -33,6 +33,7 @@
         'pencil' => 'heroicon-o-pencil',
         'info-circle' => 'heroicon-o-information-circle',
         'lock' => 'heroicon-o-lock-closed',
+        'key' => 'heroicon-o-key',
         'phone-off' => 'heroicon-o-phone-x-mark',
         'shield-off' => 'heroicon-o-shield-exclamation',
         'check' => 'heroicon-o-check',

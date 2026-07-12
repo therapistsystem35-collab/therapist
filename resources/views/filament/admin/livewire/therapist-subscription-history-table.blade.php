@@ -18,14 +18,6 @@
                 <option value="cancelled">Cancelled</option>
             </select>
         </label>
-        <label class="plan-details-page__filter-field">
-            <span class="plan-details-page__filter-label">Per page</span>
-            <select class="plan-details-page__filter-input" wire:model.live="subscriptionPerPage">
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-            </select>
-        </label>
     </div>
 
     @if (count($subscriptionRows) === 0)

@@ -70,7 +70,6 @@ it('paginates therapist subscriptions', function (): void {
     Livewire::test(TherapistSubscriptionHistoryTable::class, [
         'therapistUserId' => $profile->user_id,
     ])
-        ->assertSet('subscriptionPerPage', 10)
         ->assertSee('Paged Plan');
 });
 

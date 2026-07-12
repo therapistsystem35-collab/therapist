@@ -16,9 +16,9 @@ final class TherapistQuotaLimitsTable extends Component
 {
     use WithPagination;
 
-    public ?int $therapistUserId = null;
+    private const int PER_PAGE = 10;
 
-    public int $quotaLimitPerPage = 10;
+    public ?int $therapistUserId = null;
 
     private IQuotaLimitRepository $quotaLimitRepository;
 
@@ -33,11 +33,6 @@ final class TherapistQuotaLimitsTable extends Component
         $this->resetPage('quotaLimitPage');
     }
 
-    public function updatedQuotaLimitPerPage(): void
-    {
-        $this->resetPage('quotaLimitPage');
-    }
-
     public function render(): View
     {
         if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
@@ -47,13 +42,9 @@ final class TherapistQuotaLimitsTable extends Component
             ]);
         }
 
-        $perPage = in_array($this->quotaLimitPerPage, [10, 25, 50], true)
-            ? $this->quotaLimitPerPage
-            : 10;
-
         $paginator = $this->quotaLimitRepository->paginateForTherapist(
             $this->therapistUserId,
-            $perPage,
+            self::PER_PAGE,
             $this->getPage('quotaLimitPage'),
         );
 

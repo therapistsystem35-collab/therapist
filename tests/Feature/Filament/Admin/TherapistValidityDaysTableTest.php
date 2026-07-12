@@ -63,7 +63,6 @@ it('paginates manual day extensions', function (): void {
     $this->actingAs($admin);
 
     Livewire::test(TherapistValidityDaysTable::class, ['therapistUserId' => (int) $profile->user_id])
-        ->assertSet('validityPerPage', 10)
         ->call('refreshValidityDays')
         ->assertOk();
 });

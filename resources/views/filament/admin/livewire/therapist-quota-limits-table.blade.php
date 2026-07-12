@@ -1,15 +1,4 @@
 <div class="therapist-details__validity-table-block">
-    <div class="plan-details-page__filters" role="search">
-        <label class="plan-details-page__filter-field">
-            <span class="plan-details-page__filter-label">Per page</span>
-            <select class="plan-details-page__filter-input" wire:model.live="quotaLimitPerPage">
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-            </select>
-        </label>
-    </div>
-
     @if (count($quotaLimitRows) === 0)
         <p class="plan-details-page__empty">
             No manual quota increases have been recorded for this therapist yet.

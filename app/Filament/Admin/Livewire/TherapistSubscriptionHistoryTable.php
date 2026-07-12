@@ -16,13 +16,13 @@ final class TherapistSubscriptionHistoryTable extends Component
 {
     use WithPagination;
 
+    private const int PER_PAGE = 10;
+
     public ?int $therapistUserId = null;
 
     public string $subscriptionSearch = '';
 
     public string $subscriptionStatusFilter = 'all';
-
-    public int $subscriptionPerPage = 10;
 
     private ISubscriptionRepository $subscriptionRepository;
 
@@ -47,11 +47,6 @@ final class TherapistSubscriptionHistoryTable extends Component
         $this->resetPage();
     }
 
-    public function updatedSubscriptionPerPage(): void
-    {
-        $this->resetPage();
-    }
-
     public function render(): View
     {
         if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
@@ -62,17 +57,13 @@ final class TherapistSubscriptionHistoryTable extends Component
             ]);
         }
 
-        $perPage = in_array($this->subscriptionPerPage, [10, 25, 50], true)
-            ? $this->subscriptionPerPage
-            : 10;
-
         $paginator = $this->subscriptionRepository->paginateForTherapist(
             $this->therapistUserId,
             [
                 'search' => $this->subscriptionSearch,
                 'status' => $this->subscriptionStatusFilter,
             ],
-            $perPage,
+            self::PER_PAGE,
             $this->getPage(),
         );
 

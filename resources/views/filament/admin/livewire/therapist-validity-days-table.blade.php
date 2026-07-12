@@ -1,15 +1,4 @@
 <div class="therapist-details__validity-table-block">
-    <div class="plan-details-page__filters" role="search">
-        <label class="plan-details-page__filter-field">
-            <span class="plan-details-page__filter-label">Per page</span>
-            <select class="plan-details-page__filter-input" wire:model.live="validityPerPage">
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-            </select>
-        </label>
-    </div>
-
     @if (count($validityRows) === 0)
         <p class="plan-details-page__empty">
             No manual day extensions have been added for this therapist yet.

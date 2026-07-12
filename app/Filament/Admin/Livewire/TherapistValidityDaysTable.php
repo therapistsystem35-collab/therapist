@@ -16,9 +16,9 @@ final class TherapistValidityDaysTable extends Component
 {
     use WithPagination;
 
-    public ?int $therapistUserId = null;
+    private const int PER_PAGE = 10;
 
-    public int $validityPerPage = 10;
+    public ?int $therapistUserId = null;
 
     private IAddValidityDayRepository $validityDayRepository;
 
@@ -33,11 +33,6 @@ final class TherapistValidityDaysTable extends Component
         $this->resetPage('validityPage');
     }
 
-    public function updatedValidityPerPage(): void
-    {
-        $this->resetPage('validityPage');
-    }
-
     public function render(): View
     {
         if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
@@ -48,13 +43,9 @@ final class TherapistValidityDaysTable extends Component
             ]);
         }
 
-        $perPage = in_array($this->validityPerPage, [10, 25, 50], true)
-            ? $this->validityPerPage
-            : 10;
-
         $paginator = $this->validityDayRepository->paginateForTherapist(
             $this->therapistUserId,
-            $perPage,
+            self::PER_PAGE,
             $this->getPage('validityPage'),
         );
 
