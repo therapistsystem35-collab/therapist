@@ -151,26 +151,6 @@
     min-width: 0;
 }
 
-.patients-page__filter--inline {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.patients-page__show-label {
-    font-size: 0.75rem;
-    color: #6b7280;
-    white-space: nowrap;
-}
-
-.dark .patients-page__show-label {
-    color: #94a3b8;
-}
-
-.patients-page__select--compact {
-    min-width: 4.5rem;
-}
-
 .patients-page__label {
     font-size: 0.7rem;
     font-weight: 700;

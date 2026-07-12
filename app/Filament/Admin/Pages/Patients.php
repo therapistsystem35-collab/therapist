@@ -72,7 +72,7 @@ class Patients extends Page
 
     public string $statusFilter = '';
 
-    public int $perPage = 25;
+    private const int PER_PAGE = 25;
 
     /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
     public array $therapistSuggestions = [];
@@ -148,11 +148,6 @@ class Patients extends Page
     {
         $this->service = $service;
         $this->repository = $repository;
-    }
-
-    public function updatedPerPage(): void
-    {
-        $this->resetPage();
     }
 
     public function updatedSearch(): void
@@ -707,10 +702,9 @@ class Patients extends Page
         );
 
         return [
-            'patients' => $this->service->list($filters, $this->perPage, $this->getPage()),
+            'patients' => $this->service->list($filters, self::PER_PAGE, $this->getPage()),
             'totalCount' => $this->service->count($filters),
             'stats' => $this->service->stats(),
-            'perPage' => $this->perPage,
         ];
     }
 

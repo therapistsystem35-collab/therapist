@@ -2,9 +2,9 @@
     title="Add patient"
     subtitle="Fill in at least 2 fields to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
     alpine-show="createModalOpen"
+    alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
     dialog-id="admin-ap"
-    lock-when="patientSearchSubmitting || patientCreateSubmitting || patientStateSubmitting"
 >
     <div class="tm-section">
         <p class="tm-section__title">Patient information</p>
@@ -493,7 +493,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-on:click="createModalOpen = false; clearPatientModalBusyState(); $wire.resetAddModal()"
+                x-on:click="closeCreateModal()"
             >
                 Cancel
             </button>

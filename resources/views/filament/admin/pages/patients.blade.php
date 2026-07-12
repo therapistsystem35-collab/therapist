@@ -52,12 +52,17 @@
                 this.forceCreateStateSubmitting = false;
                 this.createPatientDirectlySubmitting = false;
             },
+            closeCreateModal() {
+                this.createModalOpen = false;
+                this.clearPatientModalBusyState();
+                $wire.resetAddModal();
+            },
             closeDeleteModal() {
                 this.deleteModalOpen = false;
                 $wire.closeDeleteModal();
             },
         }"
-        x-on:close-admin-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
+        x-on:close-admin-add-patient-modal.window="closeCreateModal()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen || blockedModalOpen) ? 'hidden' : ''"
     >
             <x-ui.admin-page-header
@@ -179,24 +184,11 @@
                         <option value="disabled">Disabled</option>
                     </select>
                 </div>
-
-                <div class="patients-page__filter patients-page__filter--inline">
-                    <span class="patients-page__show-label">Show</span>
-                    <select
-                        id="patient-per-page"
-                        class="patients-page__select patients-page__select--compact"
-                        wire:model.live="perPage"
-                    >
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                    </select>
-                </div>
             </section>
 
             {{-- ─── Table (desktop / tablet) ───────────────────────────── --}}
             <section class="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
-                <x-loading.table-overlay target="search,therapistSearch,statusFilter,perPage,gotoPage" />
+                <x-loading.table-overlay target="search,therapistSearch,statusFilter,gotoPage" />
 
                 @if ($totalCount > 0)
                 <div class="patients-table-wrap admin-patients-table">
