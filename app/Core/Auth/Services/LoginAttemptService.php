@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Auth\Actions\NotifyAccountLockoutAction;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
@@ -131,6 +132,10 @@ class LoginAttemptService
                     (int) $user->login_attempts,
                 );
 
+                if ($user->login_attempts === self::MAX_ATTEMPTS_STAGE2) {
+                    app(NotifyAccountLockoutAction::class)->execute($user);
+                }
+
                 return [
                     'blocked' => false,
                     'locked' => true,
@@ -164,6 +169,10 @@ class LoginAttemptService
                     self::LOCKOUT_STAGE1_MINUTES,
                     (int) $user->login_attempts,
                 );
+
+                if ($user->login_attempts === self::MAX_ATTEMPTS_STAGE1) {
+                    app(NotifyAccountLockoutAction::class)->execute($user);
+                }
 
                 return [
                     'blocked' => false,

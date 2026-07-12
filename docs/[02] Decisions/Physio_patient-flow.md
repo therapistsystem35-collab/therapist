@@ -139,7 +139,7 @@ Each case has multiple sessions (WorkoutSession).
 | `eequipment` (double e) | `session_exercise` pivot |
 | `target_munscle` | `exercise` table |
 | `difficulety_klevel` | `exercise` table |
-| `alchohol_use` | `medical_history` |
+| `alchohol_use` | `medical_history` — **dropped** (`2026_06_02_000003`) |
 | `previous_rehabilation` | table + model name |
 
 ---

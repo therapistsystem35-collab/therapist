@@ -81,6 +81,31 @@ final class PasswordRecoveryController extends Controller
         return view('auth.verify-reset-otp');
     }
 
+    public function resendOtp(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse
+    {
+        $input = trim((string) $request->session()->get('password_reset_input', ''));
+
+        if ($input === '' || ! $request->session()->has('password_reset_user_id')) {
+            return redirect()->route('password'.'.'.'request');
+        }
+
+        try {
+            $action->execute($input);
+        } catch (PasswordResetRateLimitException) {
+            return back()->with('error', 'Please wait before requesting another code.');
+        } catch (PasswordResetOtpException $exception) {
+            return back()->with('error', $exception->getMessage());
+        } catch (PasswordResetDeliveryException $exception) {
+            return back()->withErrors(['otp' => $exception->getMessage()]);
+        }
+
+        if ($request->session()->has('password_reset_user_id')) {
+            return back()->with('status', self::GENERIC_STATUS);
+        }
+
+        return back();
+    }
+
     public function verifyOtp(Request $request, VerifyPasswordResetOtpAction $action): RedirectResponse
     {
         $validated = $request->validate([
@@ -101,7 +126,7 @@ final class PasswordRecoveryController extends Controller
             return back()->with('error', self::GENERIC_OTP_ERROR);
         }
 
-        $request->session()->forget('password_reset_user_id');
+        $request->session()->forget(['password_reset_user_id', 'password_reset_input']);
 
         $email = (string) (User::query()->find((int) $userId)?->email ?? '');
 

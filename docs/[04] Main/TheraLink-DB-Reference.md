@@ -261,6 +261,8 @@ INDEX: injury_id
 | `Patient` | `family_tel`, `address` |
 | `MedicationHistory` | `medicationm_name`, `dosage` |
 | `MedicalHistory` | `chronic_disease`, `notes` |
+
+> `medical_history.alchohol_use` was dropped in `2026_06_02_000003_drop_unused_columns_from_medical_history_table.php`.
 | `SurgicalHistory` | `surgery_name`, `hospital`, `surgeon`, `notes` |
 | `PreviousRehabilation` | `condition`, `clinic`, `notes` |
 | `Injury` | `diagnose`, `notes`, `cause` |

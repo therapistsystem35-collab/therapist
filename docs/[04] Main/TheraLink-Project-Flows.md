@@ -65,7 +65,7 @@ Field-level encryption (`'encrypted'` Eloquent cast):
 Model	Encrypted fields
 `Patient`	`family_phone`, `address`
 `MedicationHistory`	`medicationm_name`, `dosage`
-`MedicalHistory`	`condition`, `alchohol_use`, `notes`
+`MedicalHistory`	`condition`, `notes`
 `SurgicalHistory`	`procedure`, `notes`
 `PreviousRehabilation`	`facility`, `outcome`, `notes`
 `Injury`	`diagnosis`, `notes`, `cause`
@@ -333,8 +333,7 @@ column), unique `(user_id, therapist_id)`, `file_no`, `blood_type` (plain string
 `clinical_note`, `first_visit_date`.
 `medication_history`: `medicationm_name` (typo, encrypted), `dosage` (encrypted),
 `start_date`, `end_date` (plain, nullable).
-`medical_history`: `condition` (encrypted), `alchohol_use` (typo, encrypted), `notes`
-(encrypted). No `blood_type` (moved to `patients`).
+`medical_history`: `condition` (encrypted), `notes` (encrypted). `alchohol_use` was dropped in `2026_06_02_000003`. No `blood_type` (moved to `patients`).
 `patient_therapist_visits`: legacy pivot — see §1. Admin-side writes only
 (`AdminCreatePatientAction` inserts, `UnlinkPatientFromTherapistAction` deletes); not used for
 scoping.
@@ -1262,8 +1261,7 @@ Table	Column (as-is)	Intended meaning
 `session_exercise`	`eequipment`	`equipment`
 `exercise`	`target_munscle`	`target_muscle`
 `exercise`	`difficulety_klevel`	`difficulty_level`
-`medical_history`	`alchohol_use`	`alcohol_use`
-Also: `PreviousRehabilation` (one `l`) — intentional, do not rename. Migration numbering gap
+Also: `PreviousRehabilation` (one `l`) — intentional, do not rename. `medical_history.alchohol_use` was dropped in `2026_06_02_000003` — do not reintroduce. Migration numbering gap
 `2026_04_29_000014`/`000015` — do not reuse.
 Stale index/column names — do not use these, they don't exist:
 Stale name (from old docs)	Reality

@@ -243,6 +243,14 @@ body {
     text-decoration: underline;
 }
 
+.forgot-link--button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
 .login-error {
     font-size: 0.9rem;
     color: #c75b5b;
@@ -339,6 +347,10 @@ body {
     color: #6B7280;
     text-align: center;
     line-height: 1.45;
+}
+
+.login-footer__resend-form {
+    display: inline;
 }
 
 @media (max-width: 480px) {

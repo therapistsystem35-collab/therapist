@@ -152,7 +152,10 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
             ])->save();
         });
 
-        session(['password_reset_user_id' => $user->id]);
+        session([
+            'password_reset_user_id' => $user->id,
+            'password_reset_input' => $input,
+        ]);
 
         DispatchPasswordResetOtpJob::dispatch((int) $user->id, $plainOtp, $channel, $phone)
             ->afterResponse();
@@ -196,7 +199,10 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
             ])->save();
         });
 
-        session(['password_reset_user_id' => $user->id]);
+        session([
+            'password_reset_user_id' => $user->id,
+            'password_reset_input' => $input,
+        ]);
 
         DispatchPasswordResetOtpJob::dispatch((int) $user->id, $plainOtp, $channel)
             ->afterResponse();

@@ -69,7 +69,16 @@
 
             <p class="login-footer">
                 Didn't receive a code?
-                <a href="{{ route('password.request') }}" class="forgot-link">Try again</a>
+                <form
+                    action="{{ route('password.otp.resend') }}"
+                    method="POST"
+                    class="login-footer__resend-form"
+                >
+                    @csrf
+                    <button type="submit" class="forgot-link forgot-link--button">
+                        Resend
+                    </button>
+                </form>
             </p>
         </div>
     </div>

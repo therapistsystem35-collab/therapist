@@ -848,7 +848,7 @@ Defined in `public/css/login.css`. Public auth blades (`login`, `forgot-password
 | `session_exercise` | `eequipment` | `equipment` (double e) |
 | `exercise` | `target_munscle` | `target_muscle` |
 | `exercise` | `difficulety_klevel` | `difficulty_level` |
-| `medical_history` | `alchohol_use` | `alcohol_use` |
+| `medical_history` | `alchohol_use` | `alcohol_use` — **dropped** (`2026_06_02_000003`) |
 
 ---
 

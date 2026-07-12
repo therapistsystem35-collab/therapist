@@ -33,6 +33,9 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
     Route::get('/verify-reset-otp', [PasswordRecoveryController::class, 'showOtpForm'])
         ->name('password.otp.show');
 
+    Route::post('/verify-reset-otp/resend', [PasswordRecoveryController::class, 'resendOtp'])
+        ->name('password.otp.resend');
+
     Route::post('/verify-reset-otp', [PasswordRecoveryController::class, 'verifyOtp'])
         ->name('password.otp.verify');
 

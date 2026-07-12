@@ -33,7 +33,12 @@
 
         <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-400">
             <span>{{ __("Didn't receive it?") }}</span>
-            <flux:link :href="route('password'.'.'.'request')" wire:navigate>{{ __('Try again') }}</flux:link>
+            <form action="{{ route('password.otp.resend') }}" method="POST" class="inline">
+                @csrf
+                <button type="submit" class="text-sm font-medium text-zinc-400 underline decoration-zinc-400/50 underline-offset-4 hover:text-zinc-300">
+                    {{ __('Resend') }}
+                </button>
+            </form>
         </div>
     </div>
 </x-layouts.auth>

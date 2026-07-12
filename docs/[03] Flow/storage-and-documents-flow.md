@@ -146,7 +146,7 @@ Stores metadata for files uploaded from a case detail page.
 
 This table has **no** known legacy typo column names.
 
-> **Project-wide typo rule:** Elsewhere in the schema, these misspelled column names must never be "corrected" in migrations or code: `reffered_by`, `medicationm_name`, `eequipment`, `target_munscle`, `difficulety_klevel`, `alchohol_use`. They do not appear on either document table.
+> **Project-wide typo rule:** Elsewhere in the schema, these misspelled column names must never be "corrected" in migrations or code: `reffered_by`, `medicationm_name`, `eequipment`, `target_munscle`, `difficulety_klevel`. (`alchohol_use` was dropped from `medical_history` in `2026_06_02_000003`.) They do not appear on either document table.
 
 ---
 
