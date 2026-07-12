@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 it('renders the panel page search on the admin dashboard', function (): void {
@@ -18,6 +19,7 @@ it('renders the panel page search on the admin dashboard', function (): void {
 
 it('renders the panel page search on the physio dashboard', function (): void {
     $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
 
     $this->actingAs($therapist)
         ->get('/physio-dashboard')

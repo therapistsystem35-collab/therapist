@@ -185,18 +185,18 @@ describe('Phase E — guardian removal on child claim', function (): void {
 
         $token = (string) str($messageCapture->url)->afterLast('/activate/');
 
-        test()->post('/activate/'.$token, [
+        test()->post('/activate/'.$token, withTurnstile([
             'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',
-        ])->assertRedirect('/login');
+        ]))->assertRedirect('/login');
 
         $childUser = $patient->user?->fresh();
         expect($childUser?->phone)->toBe('+96171234567');
 
-        test()->post('/login', [
+        test()->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'SecurePass1!',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
             ->and(AuditLog::query()
@@ -222,14 +222,14 @@ describe('Phase E — guardian removal on child claim', function (): void {
         phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
 
         $token = (string) str($messageCapture->url)->afterLast('/activate/');
-        test()->post('/activate/'.$token, [
+        test()->post('/activate/'.$token, withTurnstile([
             'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',
-        ]);
-        test()->post('/login', [
+        ]));
+        test()->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'SecurePass1!',
-        ]);
+        ]));
 
         $patient->user?->refresh();
         expect($patient->user?->account_claimed_at)->not->toBeNull()

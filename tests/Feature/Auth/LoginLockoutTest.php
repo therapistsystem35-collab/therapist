@@ -17,10 +17,10 @@ beforeEach(function (): void {
 
 function postFailedLogin(string $email, string $password = 'wrong-password'): \Illuminate\Testing\TestResponse
 {
-    return test()->post(route('login.store'), [
+    return test()->post(route('login.store'), withTurnstile([
         'email' => $email,
         'password' => $password,
-    ]);
+    ]));
 }
 
 it('locks a known account after five failed attempts and blocks the next login', function (): void {
@@ -110,10 +110,10 @@ it('rejects a string that is neither a valid email nor a phone number', function
     // valid email and does not match the phone pattern.  The authenticating
     // callback returns null (no user found), Fortify adds an error to the
     // 'email' session key, and the user remains a guest.
-    $this->post(route('login.store'), [
+    $this->post(route('login.store'), withTurnstile([
         'email' => 'notanemail',
         'password' => 'any-password',
-    ])->assertSessionHasErrors('email');
+    ]))->assertSessionHasErrors('email');
 
     $this->assertGuest();
 });
@@ -189,10 +189,10 @@ it('resets attempts after a successful phone login', function (): void {
         'portal_enabled_at' => now(),
     ]);
 
-    test()->post(route('login.store'), [
+    test()->post(route('login.store'), withTurnstile([
         'email' => '+96171444555',
         'password' => 'correct-password',
-    ])->assertRedirect('/patient-dashboard');
+    ]))->assertRedirect('/patient-dashboard');
 
     $user->refresh();
     expect($user->login_attempts)->toBe(0)
@@ -208,10 +208,10 @@ it('resets attempts after a successful email login', function (): void {
         'is_active' => true,
     ]);
 
-    test()->post(route('login.store'), [
+    test()->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'correct-password',
-    ])->assertRedirect();
+    ]))->assertRedirect();
 
     $user->refresh();
     expect($user->login_attempts)->toBe(0)

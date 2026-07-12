@@ -25,10 +25,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         $patient->refresh();
 
@@ -47,10 +47,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         $patient->refresh();
         $firstClaimedAt = $patient->account_claimed_at;
@@ -59,10 +59,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
 
         $this->post('/logout');
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         $patient->refresh();
 
@@ -79,10 +79,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         expect(AuditLog::query()
             ->where('action', 'patient.account_claimed')
@@ -94,10 +94,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
 
         $this->post('/logout');
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234567',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         expect(AuditLog::query()
             ->where('action', 'patient.account_claimed')
@@ -120,10 +120,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
 
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => 'therapist@theralink.test',
             'password' => 'password',
-        ])->assertRedirect('/physio-dashboard');
+        ]))->assertRedirect('/physio-dashboard');
 
         $therapist->refresh();
 
@@ -142,10 +142,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => 'admin@theralink.test',
             'password' => 'password',
-        ])->assertRedirect('/admin-dashboard');
+        ]))->assertRedirect('/admin-dashboard');
 
         $admin->refresh();
 
@@ -180,10 +180,10 @@ describe('account_claimed_at — portal first-login stamp', function (): void {
         expect(Patient::query()->where('user_id', $guardian->id)->exists())->toBeFalse()
             ->and($guardian->account_claimed_at)->toBeNull();
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96179998888',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         $guardian->refresh();
 

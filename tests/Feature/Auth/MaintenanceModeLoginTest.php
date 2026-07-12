@@ -33,10 +33,10 @@ test('users can log in when maintenance mode is disabled', function () {
         ->physicalTherapist()
         ->create(['user_id' => $user->id]);
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'password',
-    ]);
+    ]));
 
     $response->assertSessionHasNoErrors();
     $this->assertAuthenticated();
@@ -49,10 +49,10 @@ test('users cannot log in when maintenance mode is enabled', function () {
         'email' => 'therapist@example.com',
     ]);
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'password',
-    ]);
+    ]));
 
     $response->assertSessionHasErrors('email');
     $this->assertGuest();
@@ -65,10 +65,10 @@ test('super admin bypass email can log in when maintenance mode is enabled', fun
         'email' => 'admin@example.com',
     ]);
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), withTurnstile([
         'email' => $user->email,
         'password' => 'password',
-    ]);
+    ]));
 
     $response->assertSessionHasNoErrors();
     $this->assertAuthenticated();

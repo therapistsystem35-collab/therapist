@@ -39,6 +39,8 @@ class WorkoutSession extends Model
             'pain_level_before' => 'integer',
             'pain_level_after' => 'integer',
             'duration_minutes' => 'integer',
+            'progression_evaluation' => 'encrypted',
+            'notes' => 'encrypted',
         ];
     }
 

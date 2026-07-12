@@ -79,10 +79,10 @@ describe('Unified activation lifecycle', function (): void {
             'subscription_ends_at' => now()->addDays(30),
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => 'unified.therapist@theralink.test',
             'password' => 'password',
-        ])->assertRedirect('/physio-dashboard');
+        ]))->assertRedirect('/physio-dashboard');
 
         expect($therapist->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-25 10:00:00');
 
@@ -99,10 +99,10 @@ describe('Unified activation lifecycle', function (): void {
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $this->post('/login', withTurnstile([
             'email' => '+96171234001',
             'password' => 'password',
-        ])->assertRedirect('/patient-dashboard');
+        ]))->assertRedirect('/patient-dashboard');
 
         expect($patient->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-25 10:00:00');
 
@@ -121,7 +121,7 @@ describe('Unified activation lifecycle', function (): void {
         $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
         $this->from(route('password.request'))
-            ->post(route('password.email'), ['input' => $therapist->phone])
+            ->post(route('password.email'), withTurnstile(['input' => $therapist->phone]))
             ->assertRedirect(route('password.request'))
             ->assertSessionMissing('status')
             ->assertSessionMissing('password_reset_user_id');
@@ -140,7 +140,7 @@ describe('Unified activation lifecycle', function (): void {
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
 
         $this->from(route('password.request'))
-            ->post(route('password.email'), ['input' => $therapist->phone])
+            ->post(route('password.email'), withTurnstile(['input' => $therapist->phone]))
             ->assertRedirect(route('password.otp.show'));
     });
 

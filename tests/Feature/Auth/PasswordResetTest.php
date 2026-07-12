@@ -20,7 +20,7 @@ function passwordResetCredentialsFor(User $user): array
 {
     Notification::fake();
 
-    test()->post(route('password'.'.'.'email'), ['input' => $user->email])
+    test()->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]))
         ->assertRedirect(route('password.otp.show'));
 
     $token = '';
@@ -88,7 +88,7 @@ test('reset password link can be requested', function () {
         'account_claimed_at' => now(),
     ]);
 
-    $this->post(route('password'.'.'.'email'), ['input' => $user->email])
+    $this->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]))
         ->assertRedirect(route('password.otp.show'));
 
     Notification::assertSentTo($user, ResetPasswordNotification::class);
@@ -101,7 +101,7 @@ test('reset password screen can be rendered', function () {
         'account_claimed_at' => now(),
     ]);
 
-    $this->post(route('password'.'.'.'email'), ['input' => $user->email]);
+    $this->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]));
 
     Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) {
         $verifyResponse = $this->post(route('password.otp.verify'), ['otp' => $notification->otp]);
@@ -122,7 +122,7 @@ test('password can be reset with valid token', function () {
         'account_claimed_at' => now(),
     ]);
 
-    $this->post(route('password'.'.'.'email'), ['input' => $user->email]);
+    $this->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]));
 
     Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user) {
         $verifyResponse = $this->post(route('password.otp.verify'), ['otp' => $notification->otp]);
@@ -159,7 +159,7 @@ test('phone recovery shows a neutral error when WhatsApp delivery fails', functi
         ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: rate limit'));
 
     $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => $user->phone]);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->phone]));
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
@@ -180,7 +180,7 @@ test('phone recovery shows a neutral error when WhatsApp delivery fails', functi
 
 test('whatsapp delivery failure error is not shown for unknown phone numbers', function () {
     $unknownPhoneResponse = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => '+96178887777']);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => '+96178887777']));
 
     $unknownPhoneResponse
         ->assertSessionDoesntHaveErrors('input')
@@ -199,7 +199,7 @@ test('whatsapp delivery failure error is not shown for unknown phone numbers', f
         ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: rate limit'));
 
     $deliveryFailureResponse = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => $user->phone]);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->phone]));
 
     $deliveryFailureResponse->assertSessionHasErrors([
         'input' => PasswordRecoveryService::WHATSAPP_DELIVERY_FAILURE_MESSAGE,
@@ -208,7 +208,7 @@ test('whatsapp delivery failure error is not shown for unknown phone numbers', f
 
 test('unknown phone returns generic response without otp session', function () {
     $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => '+96179999999']);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => '+96179999999']));
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
@@ -220,7 +220,7 @@ test('unknown email returns generic response without otp session', function () {
     Notification::fake();
 
     $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => 'unknown.user@theralink.test']);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
@@ -235,10 +235,10 @@ test('email recovery with no deliverable email on file matches unknown email res
     Notification::fake();
 
     $unknownResponse = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => 'unknown.user@theralink.test']);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
 
     $whitespaceResponse = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => '   ']);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => '   ']));
 
     expect($unknownResponse->status())->toBe($whitespaceResponse->status())
         ->and($unknownResponse->headers->get('Location'))->toBe($whitespaceResponse->headers->get('Location'))
@@ -257,7 +257,7 @@ test('forgot password never surfaces account-existence-revealing no email linked
 
     foreach (['unknown.user@theralink.test', '   '] as $input) {
         $response = $this->from(route('password'.'.'.'request'))
-            ->post(route('password'.'.'.'email'), ['input' => $input]);
+            ->post(route('password'.'.'.'email'), withTurnstile(['input' => $input]));
 
         $response
             ->assertSessionMissing('error', "input {$input} leaked session error")
@@ -280,7 +280,7 @@ test('email recovery with no deliverable email on file does not send whatsapp fa
         ->shouldNotReceive('send');
 
     $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => 'unknown.user@theralink.test'])
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']))
         ->assertRedirect(route('password'.'.'.'request'))
         ->assertSessionMissing('status')
         ->assertSessionMissing('password_reset_user_id');
@@ -316,7 +316,7 @@ test('unactivated therapist receives generic response without revealing activati
     Notification::fake();
 
     $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => $therapist->phone]);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $therapist->phone]));
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
@@ -340,7 +340,7 @@ test('activated therapist can request password recovery by phone', function () {
         ->once();
 
     $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => $therapist->phone])
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $therapist->phone]))
         ->assertRedirect(route('password.otp.show'));
 });
 
@@ -355,7 +355,7 @@ test('unactivated patient receives generic response without revealing activation
         ->shouldNotReceive('send');
 
     $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), ['input' => $patient->phone]);
+        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $patient->phone]));
 
     $response
         ->assertRedirect(route('password'.'.'.'request'))
@@ -396,7 +396,7 @@ test('password reset revokes other active sessions for the user', function () {
 
     expect(Session::query()->where('user_id', $user->id)->count())->toBe(2);
 
-    $this->post(route('password'.'.'.'email'), ['input' => $user->email])
+    $this->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]))
         ->assertRedirect(route('password.otp.show'));
 
     Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user, $oldSessionId, $sessionCookieName, $otherSessionId) {
@@ -442,7 +442,7 @@ test('password reset completes without mid-flow logout for the guest reset sessi
         'account_claimed_at' => now(),
     ]);
 
-    $this->post(route('password'.'.'.'email'), ['input' => $user->email])
+    $this->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->email]))
         ->assertRedirect(route('password.otp.show'));
 
     Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user) {

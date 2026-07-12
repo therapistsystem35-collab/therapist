@@ -25,19 +25,19 @@ function batch5LongString(int $length): string
 
 describe('Batch 5 — LoginRequest max length', function (): void {
     it('rejects credential input longer than 255 characters', function (): void {
-        $response = $this->from('/login')->post('/login', [
+        $response = $this->from('/login')->post('/login', withTurnstile([
             'email' => batch5LongString(256),
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertSessionHasErrors(['email']);
     });
 
     it('rejects password input longer than 255 characters', function (): void {
-        $response = $this->from('/login')->post('/login', [
+        $response = $this->from('/login')->post('/login', withTurnstile([
             'email' => 'user@theralink.test',
             'password' => batch5LongString(256),
-        ]);
+        ]));
 
         $response->assertSessionHasErrors(['password']);
     });
@@ -95,7 +95,7 @@ describe('Batch 5 — PasswordValidationRules max length', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        $this->post(route('password.email'), ['input' => $user->email])
+        $this->post(route('password.email'), withTurnstile(['input' => $user->email]))
             ->assertRedirect(route('password.otp.show'));
 
         Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user): bool {
@@ -149,10 +149,10 @@ describe('Batch 5 — activation token robustness regression', function (): void
     it('returns 404 for an unknown activation token on GET and POST', function (): void {
         $this->get('/activate/notvalidtoken123')->assertNotFound();
 
-        $this->post('/activate/notvalidtoken123', [
+        $this->post('/activate/notvalidtoken123', withTurnstile([
             'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',
-        ])->assertNotFound();
+        ]))->assertNotFound();
     });
 });
 

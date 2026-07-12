@@ -15,6 +15,8 @@ $testEnv = [
     'APP_ENV' => 'testing',
     'DB_CONNECTION' => 'pgsql',
     'DB_PORT' => '5432',
+    'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
+    'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
 ];
 
 // Local Docker Compose: force host, database, and credentials that match the
@@ -124,4 +126,15 @@ function adminExerciseFormPayload(array $overrides = []): array
     }
 
     return $merged;
+}
+
+/**
+ * @param  array<string, mixed>  $payload
+ * @return array<string, mixed>
+ */
+function withTurnstile(array $payload = []): array
+{
+    return array_merge($payload, [
+        'cf-turnstile-response' => 'test-turnstile-token',
+    ]);
 }

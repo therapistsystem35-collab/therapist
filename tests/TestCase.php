@@ -56,5 +56,17 @@ abstract class TestCase extends BaseTestCase
                 public function send(\App\Domains\Automation\DTO\MessageData $data): void {}
             }
         );
+
+        $this->app->bind(
+            \App\Core\Security\Interface\Services\ITurnstileService::class,
+            fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService {
+                public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
+                {
+                    return new \App\Core\Security\DTO\TurnstileVerificationResult(
+                        success: trim($token) !== '',
+                    );
+                }
+            },
+        );
     }
 }

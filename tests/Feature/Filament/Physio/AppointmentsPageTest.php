@@ -21,6 +21,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
 use Carbon\Carbon;
+use Filament\Notifications\Notification;
 use Livewire\Livewire;
 use Mockery\MockInterface;
 
@@ -528,9 +529,10 @@ it('aborts 403 when saveAppointment receives another therapist patient id', func
         ->set('newDuration', '45')
         ->set('newType', AppointmentType::Initial->value)
         ->call('saveAppointment')
-        ->assertDispatched(
-            'notify',
-            fn (string $event, array $params): bool => ($params['type'] ?? null) === 'error',
+        ->assertNotified(
+            Notification::make()
+                ->title('Patient not found.')
+                ->danger()
         );
 });
 
@@ -726,10 +728,10 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
 
     Livewire::test(Appointments::class)
         ->call('rescheduleToActive', $appt->id)
-        ->assertDispatched(
-            'notify',
-            type: 'error',
-            message: 'Cannot transition appointment from scheduled to scheduled.',
+        ->assertNotified(
+            Notification::make()
+                ->title('Cannot transition appointment from scheduled to scheduled.')
+                ->danger()
         );
 });
 
@@ -1371,9 +1373,10 @@ describe('openEdit', function () {
             ->call('openEdit', EncryptedId::encode($foreignAppt->id))
             ->assertSet('isEditing', false)
             ->assertSet('showSlideover', false)
-            ->assertDispatched(
-                'notify',
-                fn (string $event, array $params): bool => ($params['type'] ?? null) === 'error',
+            ->assertNotified(
+                Notification::make()
+                    ->title('Appointment not found.')
+                    ->danger()
             );
     });
 });

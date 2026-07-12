@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Core\Auth\Actions\InitiatePasswordRecoveryAction;
 use App\Core\Auth\Actions\VerifyPasswordResetOtpAction;
+use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
@@ -15,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 final class PasswordRecoveryController extends Controller
@@ -39,6 +41,17 @@ final class PasswordRecoveryController extends Controller
         ]);
 
         $input = trim((string) $validated['input']);
+
+        try {
+            app(VerifyTurnstileTokenAction::class)->execute(
+                (string) $request->input('cf-turnstile-response', ''),
+                $request->ip(),
+            );
+        } catch (ValidationException) {
+            return back()
+                ->withInput(['input' => $input])
+                ->with('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
+        }
 
         try {
             $action->execute($input);

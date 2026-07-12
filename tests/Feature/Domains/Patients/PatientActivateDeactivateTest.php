@@ -102,10 +102,10 @@ describe('LoginResponse — deactivated patient cannot log in', function (): voi
             'password' => bcrypt('password'),
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => 'deactivated-patient@test.theralink',
             'password' => 'password',
-        ]);
+        ]));
 
         // User must NOT be authenticated after the POST.
         $this->assertGuest();
@@ -121,10 +121,10 @@ describe('LoginResponse — deactivated patient cannot log in', function (): voi
             'account_claimed_at' => now(),
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->post('/login', withTurnstile([
             'email' => 'active-patient@test.theralink',
             'password' => 'password',
-        ]);
+        ]));
 
         $response->assertRedirect('/patient-dashboard');
     });

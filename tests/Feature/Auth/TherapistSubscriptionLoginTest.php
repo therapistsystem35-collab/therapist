@@ -21,10 +21,10 @@ it('allows therapist login when subscription_ends_at is in the future', function
         'subscription_ends_at' => now()->addDays(30),
     ]);
 
-    $this->post('/login', [
+    $this->post('/login', withTurnstile([
         'email' => 'active.therapist@theralink.test',
         'password' => 'password',
-    ])->assertRedirect('/physio-dashboard');
+    ]))->assertRedirect('/physio-dashboard');
 
     $this->assertAuthenticatedAs($therapist);
 
@@ -45,10 +45,10 @@ it('blocks therapist login when subscription_ends_at is in the past', function (
         'subscription_ends_at' => now()->subDay(),
     ]);
 
-    $response = $this->post('/login', [
+    $response = $this->post('/login', withTurnstile([
         'email' => 'expired.therapist@theralink.test',
         'password' => 'password',
-    ]);
+    ]));
 
     $response
         ->assertSessionHasErrors(['email'])
@@ -99,10 +99,10 @@ it('allows therapist login when subscription_ends_at is null', function (): void
         'subscription_ends_at' => null,
     ]);
 
-    $this->post('/login', [
+    $this->post('/login', withTurnstile([
         'email' => 'legacy.therapist@theralink.test',
         'password' => 'password',
-    ])->assertRedirect('/physio-dashboard');
+    ]))->assertRedirect('/physio-dashboard');
 
     $this->assertAuthenticatedAs($therapist);
 });

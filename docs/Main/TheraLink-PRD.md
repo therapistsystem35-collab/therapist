@@ -540,6 +540,8 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 
 **Password recovery (Jul 1):** `/forgot-password` → OTP (WhatsApp or email) → `/verify-reset-otp` → `/reset-password/{token}`. Rate limits at each stage (OTP send 3/hour, OTP verify 5 attempts, submit 5/15min per email+IP). Responses are enumeration-safe for unknown/unactivated accounts; successful reset revokes all other sessions via `RevokeUserSessionsAction`. See Architecture doc Part II §15 / Part III §25.
 
+**Bot protection (Jul 11):** Cloudflare Turnstile on `POST /login`, `POST /forgot-password`, and `POST /activate/{token}`. Verification runs before credential checks (login) or recovery/activation logic; failed checks use generic copy with no account hints. Config: `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`.
+
 **Render actions:** `RenderPatientCaseReportAction`, `RenderPatientSessionReportAction` → Blade views under `resources/views/exports/patient-*-report.blade.php`.
 
 **Inline view authorization:** `PatientReportViewService` (registered GET routes in `PatientPanelProvider::authenticatedRoutes()`).
@@ -562,6 +564,7 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 | Scheduling | Laravel Task Scheduler (cron-based automations) |
 | Email | Laravel Mail via SMTP (most flows use in-app notifications in Phase 1) |
 | Authentication | Laravel Fortify + session-based auth |
+| Bot protection | Cloudflare Turnstile on public auth forms (login, forgot-password, activate) |
 | Messaging | Twilio WhatsApp Content Templates (activation + login-ready onboarding) |
 
 ### 5.2 Domain Architecture
@@ -639,6 +642,7 @@ $this->app->bind(IInjuryService::class, InjuryService::class);
 
 - Therapist accounts are created exclusively by admins — no public registration.
 - Failed login attempts are tracked; accounts lock automatically after repeated failures.
+- Public auth forms (`/login`, `/forgot-password`, `/activate/{token}`) require Cloudflare Turnstile verification before credentials or recovery logic runs. Turnstile failures do not increment login lockout counters.
 - Each therapist can only access their own patients and data (strict scoping at query level).
 - All file uploads are validated for type and size before storage.
 - Logs are append-only — no deletion by any user.
@@ -793,7 +797,7 @@ Defined in `public/css/filament/Admin/Pages/admin-dashboard.css`:
 
 #### Login & shared entry
 
-Defined in `public/css/login.css`:
+Defined in `public/css/login.css`. Public auth blades (`login`, `forgot-password`, `activate`) embed Cloudflare Turnstile via `<x-turnstile-scripts />` and `<x-turnstile-widget />` (`config('services.turnstile.site_key')`).
 
 | Role | Hex |
 |---|---|

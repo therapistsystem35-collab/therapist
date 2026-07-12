@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — TheraLink</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+    <x-turnstile-scripts />
 </head>
 <body>
     <div class="login-page">
@@ -86,6 +87,8 @@
                         <a href="{{ route('password'.'.'.'request') }}" class="forgot-link">Forgot password?</a>
                     </div>
                 </div>
+
+                <x-turnstile-widget />
 
                 <button type="submit" class="login-button" id="loginBtn">
                     <span class="login-button__text">Sign In</span>

@@ -5,11 +5,13 @@ TheraLink — Project Flows Reference
 >
 > **Verification status:** this version incorporates a full verification pass against live code
 > (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
-> **1441 passed, 0 failed** (8849 assertions; Jul 1, 2026).
+> **1689 passed, 0 failed** (9941 assertions; Jul 11, 2026).
 >
-> Last full review: **Jul 1, 2026** — Password recovery hardening (Flow 1 audit): anti-enumeration
-> on forgot-password paths, submit rate limit on `POST /reset-password`, session revocation on
-> successful reset. Prior review (Jun 29, 2026): LogBull observability, in-app notifications inbox, subscription
+> Last full review: **Jul 11, 2026** — Cloudflare Turnstile bot protection on public auth forms
+> (`POST /login`, `POST /forgot-password`, `POST /activate/{token}`). Prior review (Jul 1, 2026):
+> Password recovery hardening (Flow 1 audit): anti-enumeration on forgot-password paths, submit
+> rate limit on `POST /reset-password`, session revocation on successful reset. Prior review
+> (Jun 29, 2026): LogBull observability, in-app notifications inbox, subscription
 > expiry + storage threshold alerts, therapist quota limits (`quota_limits`), subscription plan
 > billing-period flags, `max_storage`/`max_patients` on profiles, `lbp_rate` on Settings.
 > Prior baseline (Jun 22): Patient report generation (on-demand case + session PDFs on Case Detail).
@@ -50,7 +52,8 @@ Status: ✅ Complete
 Roles: Admin, Therapist (Patient/Phase 2 — N/A)
 Domain path(s): `app/Core/Support/` (`EncryptedId`, `DecryptsRouteIds`); encryption casts on
 individual domain models; `app/Domains/System_Loggings/Models/{AuditLog,SystemError}.php`;
-login-attempt/lockout logic (`LoginAttemptService`, wired via `FortifyServiceProvider`)
+login-attempt/lockout logic (`LoginAttemptService`, wired via `FortifyServiceProvider`);
+Cloudflare Turnstile (`app/Core/Security/`, `app/Core/Auth/Middleware/VerifyTurnstile.php`)
 Purpose
 The conventions every other flow depends on: authentication and account lockout, how a
 therapist's data is isolated from another's, how IDs are hidden in URLs, and how sensitive fields
@@ -91,6 +94,21 @@ attempts → 5-minute / 10-minute locks → eventual block + admin notification.
 `Illuminate\Auth\Events\Failed`. `DeviceFingerprint`/`DeviceDetectionService` handle
 known-device tracking as a separate concern from lockout. Frontend lockout countdown:
 `public/js/login.js`.
+Cloudflare Turnstile bot protection (Jul 11) — `VerifyTurnstileTokenAction` +
+`TurnstileService` (`ITurnstileService`) verify `cf-turnstile-response` against
+`https://challenges.cloudflare.com/turnstile/v0/siteverify`. Config:
+`config/services.php` → `turnstile.site_key` / `turnstile.secret_key`
+(`.env`: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`). Blade:
+`<x-turnstile-scripts />` + `<x-turnstile-widget />` on `login`, `forgot-password`,
+`activate`. Enforcement points:
+| Form | Enforcement |
+|---|---|
+| `POST /login` | `VerifyTurnstile` middleware in `config/fortify.php` — runs **before**
+`throttle:login` so failed Turnstile checks do not increment lockout counters |
+| `POST /forgot-password` | `PasswordRecoveryController::sendRecovery()` |
+| `POST /activate/{token}` | `ActivateAccountController::store()` |
+Generic failure copy: `VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE` — no
+credential or account hints. Tests mock `ITurnstileService` via `TestCase` / `withTurnstile()`.
 UI / Entry Points
 N/A — cross-cutting layer.
 Key Business Rules & Patterns
@@ -152,6 +170,7 @@ Implemented Features Checklist
 [x] Upload rate limiting (20/min per therapist) + login dedup guard
 [x] Password recovery rate limits (OTP send/verify + submit) + anti-enumeration responses (Jul 1)
 [x] Session revocation on successful password reset (`RevokeUserSessionsAction` in `ResetUserPassword`)
+[x] Cloudflare Turnstile on public auth forms — login, forgot-password, activate (Jul 11)
 [🔶] `patient_therapist_visits` — limited admin-only write usage, not a scoping mechanism
 Known Issues / Tech Debt
 `Patient::injuries()` therapist scoping is resolved (see §5). Keep the distinction clear:
@@ -164,6 +183,8 @@ Tests
 `tests/Unit/Domains/Injuries/Encryption/InjuryEncryptionTest.php` — should reflect `phone` as
 plain/on `users`, not encrypted/on `Patient`
 `UserPhoneTest` — confirms raw DB value for `users.phone`
+`TurnstileLoginTest` — rejects missing/invalid token before credentials; lockout not incremented
+`tests/Unit/Core/Security/TurnstileServiceTest.php` — siteverify HTTP integration
 Ownership-scoping test: "does not return patients belonging to another therapist"
 Related Flows
 Patient Management — phone normalization, `isEffectivelyActive` scoping
@@ -175,7 +196,7 @@ log browsing UI
 ---
 2. Infrastructure & DevOps
 Status: ✅ Complete for Docker/Redis/Queue/LogBull wiring and CI host alignment; full-suite baseline
-green (**1441/0**, see Appendix B).
+green (**1689/0**, see Appendix B).
 Roles: N/A (infrastructure-level)
 Domain path(s): N/A
 Purpose
@@ -235,9 +256,9 @@ Implemented Features Checklist
 [x] Full cache-key inventory (14 keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
-[x] Full test suite — current baseline: **1441 passed, 0 failed**
+[x] Full test suite — current baseline: **1689 passed, 0 failed**
 Known Issues / Tech Debt
-Full-suite baseline is green (1441/0). Remaining invalidation gap: physio patient
+Full-suite baseline is green (1689/0). Remaining invalidation gap: physio patient
 create/unlink does not bust `admin:patients:stats` (low priority; 60s TTL safety net).
 Tests
 See Appendix B for the current baseline.
@@ -526,7 +547,7 @@ Storage & Documents — `InjuryDocument`
 Exercises — `session_exercise`
 ---
 6. Appointments
-Status: ✅ Complete functionally; full-suite baseline green (1441/0).
+Status: ✅ Complete functionally; full-suite baseline green (1689/0).
 Roles: Therapist
 Domain path(s): `app/Domains/Appointments/`
 Purpose
@@ -609,7 +630,7 @@ Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is
 intentional design.
 Tests
 Appointments suite green — 46 feature (`AppointmentsPageTest`) + unit coverage including walk-in
-create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 1441
+create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 1689
 passed, 0 failed (see Appendix B).
 Related Flows
 Patient Management — patient picker, phone search
@@ -1123,6 +1144,8 @@ Patient: `/patient-dashboard` (My Files home), `/patient-dashboard/therapist/{pa
 `/patient-dashboard/case/{injuryId}`, `/patient-dashboard/profile`,
 `/patient-dashboard/view/case/{injuryId}` and `/patient-dashboard/view/session/{sessionId}` (inline PDF).
 Public: `/activate/{token}` — set password from WhatsApp link (48 h expiry).
+All three public auth forms include Cloudflare Turnstile (`<x-turnstile-widget />`); server
+verification via `VerifyTurnstileTokenAction` before credentials/OTP/activation logic runs.
 Public password recovery (all roles with `canRequestPasswordReset()`):
 `/forgot-password` → `POST /forgot-password` → `/verify-reset-otp` → `/reset-password/{token}`.
 Phone input → WhatsApp OTP; email input → `ResetPasswordNotification` email OTP. After OTP
@@ -1200,6 +1223,7 @@ Implemented Features Checklist
 [x] Inline PDF view routes — Filament `authenticatedRoutes()` + `PatientReportViewService`
 [x] Report security pass — encrypted-field render, audit payload, ownership on view routes (Jun 22)
 [x] Password recovery hardening — enumeration-safe responses, submit rate limit, session revocation (Jul 1)
+[x] Turnstile bot protection on login, forgot-password, and activate forms (Jul 11)
 [ ] Guardian-only password recovery if WhatsApp lost
 Known Issues / Tech Debt
 `Profile` password-change logic in Filament page (not a dedicated Action) — minor DDD drift.
@@ -1208,8 +1232,8 @@ Tests
 `PatientPortalSecurityPassTest`, `PatientActivationRateLimitTest`, `PatientActivationResendTest`,
 `PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
 `PatientDashboardTest`, `PatientCaseReportDownloadTest`, `PatientReportViewTest`,
-`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`.
-Full-suite baseline (Jun 22): **1331 passed** (superseded). Current baseline (Jul 1): **1441 passed, 0 failed** (8849 assertions).
+`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`, `TurnstileLoginTest`.
+Full-suite baseline (Jun 22): **1331 passed** (superseded). Current baseline (Jul 11): **1689 passed, 0 failed** (9941 assertions).
 Related Flows
 Patient Management (§4) — creation paths, guardian linking, case close → report flag
 Security & Access Control (§1) — phone normalization, `is_active` gate
@@ -1257,6 +1281,7 @@ Jun 19 follow-up	Phase 1 Patient Portal — login, dashboard, reports-access, ch
 Jun 25 follow-up	In-app notifications — shared inbox (`BaseNotificationsPage`), system alert routing (`NotificationService`), storage threshold + subscription expiry commands; `notifications` table columns (`user_id`, `body`, `read_at`, `severity`). 12 `NotificationsPageTest` tests passing.
 Jun 29 follow-up	LogBull Docker service + optional slow-query/failed-job logging; therapist `quota_limits` + `add_validity_days`; subscription restructure (`subscription_ends_at`, plan billing-period flags, discounts); `max_storage`/`max_patients` replace `storage_quota_mb`; `lbp_rate` on Settings. Full suite: **1417 passed, 0 failed** (8706 assertions).
 Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-password (email silent path + neutral WhatsApp failure copy); `POST /reset-password` submit rate limit (`PasswordResetSubmitGuard`, 5/15min per email+IP); session revocation on reset (`RevokeUserSessionsAction`). Full suite: **1441 passed, 0 failed** (8849 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
+Jul 11 follow-up	Cloudflare Turnstile bot protection — `VerifyTurnstile` middleware on `POST /login` (before lockout throttle); `VerifyTurnstileTokenAction` on `POST /forgot-password` and `POST /activate/{token}`; Blade components `turnstile-scripts` / `turnstile-widget`; config `services.turnstile`. Full suite: **1689 passed, 0 failed** (9941 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
@@ -1275,7 +1300,7 @@ Notifications page functional status — ✅ in-app inbox + system alerts confir
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline — current baseline is **1441 passed, 0 failed** (Jul 1, 2026).
+Full-suite baseline — current baseline is **1689 passed, 0 failed** (Jul 11, 2026).
 AppointmentsPageTest drift — resolved (removed stale `$newCaseId` / case-picker tests; modal
 assertions updated).
 Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule

@@ -735,6 +735,18 @@ Normalisation strips all non-digit characters before comparison, so `+961 71 234
 
 `LoginResponse::toResponse()` additionally checks `is_active` immediately after Fortify validates credentials and redirects to `/login` with an error if false.
 
+### Cloudflare Turnstile (Jul 11, 2026)
+
+All three public auth POST endpoints require a valid `cf-turnstile-response` token before proceeding:
+
+| Endpoint | Enforcement |
+|---|---|
+| `POST /login` | `VerifyTurnstile` middleware in `config/fortify.php` — runs before `throttle:login` |
+| `POST /forgot-password` | `PasswordRecoveryController::sendRecovery()` |
+| `POST /activate/{token}` | `ActivateAccountController::store()` |
+
+Shared action: `VerifyTurnstileTokenAction` → `TurnstileService::verify()` (HTTP POST to Cloudflare siteverify). Config: `config/services.php` → `turnstile.site_key` / `turnstile.secret_key`. Generic failure message — no credential or account hints. Tests mock `ITurnstileService`; feature tests use `withTurnstile()` helper in `tests/Pest.php`.
+
 **No other column gates portal login.** `portal_enabled_at` is a UI-only timestamp (see [§19.2](#part-ii--192-known-gaps--explicitly-deferred)).
 
 ### `users.account_activated` — removed (Jun 20, 2026)
@@ -1629,6 +1641,18 @@ Therapists require `account_claimed_at !== null`. Patients additionally pass if 
 
 **Tests:** `PasswordResetTest.php` (feature), `PasswordRecoveryNoEmailTest.php`, `PasswordResetSubmitGuardTest.php` (unit). Full suite baseline after hardening: **1441 passed, 0 failed**.
 
+### Cloudflare Turnstile bot protection (Jul 11, 2026)
+
+| Form | Class / middleware | Runs before |
+|---|---|---|
+| `POST /login` | `VerifyTurnstile` middleware | Fortify credential check + `throttle:login` lockout |
+| `POST /forgot-password` | `PasswordRecoveryController::sendRecovery()` | `InitiatePasswordRecoveryAction` |
+| `POST /activate/{token}` | `ActivateAccountController::store()` | `ActivateAccountAction` |
+
+Implementation: `VerifyTurnstileTokenAction` → `ITurnstileService` / `TurnstileService` (siteverify HTTP). Blade: `resources/views/components/turnstile-{scripts,widget}.blade.php`. Env: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. Failure UX: `VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE` — no enumeration or credential hints. Login Turnstile failure does **not** increment `LoginAttemptService` counters (middleware ordering).
+
+**Tests:** `TurnstileLoginTest.php` (feature), `TurnstileServiceTest.php` (unit). Auth feature suite uses `withTurnstile()` in `tests/Pest.php`; `TestCase` binds a passing mock `ITurnstileService`. Full suite baseline after Turnstile: **1689 passed, 0 failed** (9941 assertions).
+
 ### Resend activation rate limit (1/hour)
 
 Rate-limit enforcement: `AccountActivationService::assertActivationSendAllowed()`.
@@ -1658,7 +1682,9 @@ None.
 
 **1417 passed · 0 failed · 8706 assertions** (Jun 29 — prior baseline)
 
-**1441 passed · 0 failed · 8849 assertions** (Jul 1 — current baseline; password recovery hardening)
+**1441 passed · 0 failed · 8849 assertions** (Jul 1 — password recovery hardening)
+
+**1689 passed · 0 failed · 9941 assertions** (Jul 11 — current baseline; Cloudflare Turnstile on public auth forms)
 
 New/updated test files (Jun 19–20):
 
@@ -1689,6 +1715,7 @@ New/updated test files (Jun 19–20):
 - Plaintext activation password / token never persisted to `system_errors` or `audit_logs`
 - Forgot-password gated by `canRequestPasswordReset()` — not by removed `is_temporary_password` column
 - Password recovery anti-enumeration + submit rate limit + session revocation on reset (Jul 1)
+- Cloudflare Turnstile on login, forgot-password, and activate — before credential/recovery logic; lockout not incremented on login Turnstile failure (Jul 11)
 - Resend activation rate limit keyed per **activation target user** — 1/hour; inline + toast on all entry points (Jun 20)
 
 ### Flagged for a future pass (not fixed — no patient-portal HTTP exposure today)
@@ -1742,6 +1769,7 @@ This document was originally written as documentation only (no code changes). Su
 - `Reports::pendingCountdown()` ownership guard (A7)
 - `profile.blade.php` — `wire:submit.prevent="savePassword"` aligned to `Profile::savePassword()`
 - Portal UX drill-down (My Files → Therapist Detail → Case Detail) + inline PDF view routes (Jun 22)
+- Cloudflare Turnstile bot protection on public auth forms — login, forgot-password, activate (Jul 11)
 
 See [Part III](#part-iii--security-pass-phase-1) for the full security-pass changelog.
 
