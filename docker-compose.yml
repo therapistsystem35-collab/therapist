@@ -175,7 +175,7 @@ services:
   logbull:
     image: logbull/logbull:latest
     container_name: theralink_logbull
-    mem_limit: 512m
+    mem_limit: 1g
     volumes:
       - ./logbull-data:/logbull-data
       - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro

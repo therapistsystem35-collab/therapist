@@ -209,7 +209,17 @@ Docker Compose services: `app`, `nginx`, `postgres`, `redis`, `queue`, `logbull`
 `queue` service has no `profiles:` block (only `vite`/`vite-build` are profile-gated) — it
 starts automatically with a plain `docker compose up`. Profile-gated: `vite` (dev HMR),
 `vite-build` (production asset build).
-LogBull (`logbull/logbull:latest`, port 4005): optional observability stack. When
+LogBull (`logbull/logbull:latest`, port 4005, `mem_limit: 1g`): optional observability stack.
+The container is a **self-contained bundle** — three storage engines, all separate from the app
+stack (`myproject-postgres-1`, `myproject-redis-1`):
+
+| Engine | Role | Where it lives |
+|---|---|---|
+| **PostgreSQL 17** | LogBull metadata / index state | Embedded, internal port **5437**, data in `./logbull-data` |
+| **Valkey 8** | LogBull internal cache/queue | Embedded inside the LogBull container |
+| **OpenSearch** | Log search / slow-query store | Embedded, 256 MiB heap (pinned in `logbull-override/start-wrapper.sh`) |
+
+Do not look for LogBull's data in `myproject-postgres-1` or app Redis. When
 `LOGBULL_PROJECT_ID` is set, `LOG_STACK=single,logbull` ships app logs; `AppServiceProvider`
 registers slow-query (> `SLOW_QUERY_MS`, default 1000) and failed-queue-job listeners to the
 `logbull` channel. Inside Docker, app/queue containers use `LOGBULL_URL=http://logbull:4005`;

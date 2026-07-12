@@ -560,7 +560,7 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 | Build Tooling | Vite |
 | Object Storage | Cloudflare R2 (S3-compatible; per-therapist quota via `max_storage`) |
 | Cache / Queue / Sessions | Redis (`predis`) |
-| Observability | LogBull (`logbull/logbull`) — optional; slow-query + failed-job logging when `LOGBULL_PROJECT_ID` set |
+| Observability | LogBull (`logbull/logbull`, port 4005, `mem_limit: 1g`) — optional; ships app logs + slow queries when `LOGBULL_PROJECT_ID` set. **Self-contained embedded stack** (not app Postgres/Redis): PostgreSQL 17 on internal port 5437 (`./logbull-data`), Valkey 8, OpenSearch (256 MiB heap) |
 | Scheduling | Laravel Task Scheduler (cron-based automations) |
 | Email | Laravel Mail via SMTP (most flows use in-app notifications in Phase 1) |
 | Authentication | Laravel Fortify + session-based auth |
