@@ -14,6 +14,6 @@
 @section('message', 'Your session has expired. Please refresh the page and try again.')
 
 @section('actions')
-    <button type="button" onclick="window.location.reload()" class="error-btn error-btn--primary">Refresh Page</button>
+    <a href="{{ url()->current() }}" class="error-btn error-btn--primary">Refresh Page</a>
     <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Go to Login</a>
 @endsection

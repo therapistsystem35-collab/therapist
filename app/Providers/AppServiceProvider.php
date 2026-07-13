@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -262,6 +264,12 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Users\Models\User::class,
             \App\Domains\Users\Policies\UserPolicy::class,
         );
+
+        View::composer('*', function (\Illuminate\View\View $view): void {
+            if (! $view->offsetExists('cspNonce')) {
+                $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());
+            }
+        });
 
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);

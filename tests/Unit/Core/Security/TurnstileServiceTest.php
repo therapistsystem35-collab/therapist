@@ -57,4 +57,19 @@ describe('TurnstileService', function (): void {
         expect($result->success)->toBeFalse()
             ->and($result->errorCodes)->toBe(['http-error']);
     });
+
+    it('returns failure with connection-error when a network exception occurs', function (): void {
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => function (): never {
+                throw new \Illuminate\Http\Client\ConnectionException('Connection timed out');
+            },
+        ]);
+
+        config()->set('services.turnstile.secret_key', 'test-secret');
+
+        $result = app(TurnstileService::class)->verify('any-token', '203.0.113.10');
+
+        expect($result->success)->toBeFalse()
+            ->and($result->errorCodes)->toBe(['connection-error']);
+    });
 });

@@ -23,8 +23,8 @@
             <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
                 @foreach ($templateTemplates['system'] as $template)
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border:1px solid #e5e7eb; border-radius:10px; cursor:pointer;"
-                         onmouseover="this.style.borderColor='#B5D4F4';this.style.background='#f0f9ff'"
-                         onmouseout="this.style.borderColor='#e5e7eb';this.style.background='#ffffff'">
+                         x-on:mouseenter="$el.style.borderColor='#B5D4F4'; $el.style.background='#f0f9ff'"
+                         x-on:mouseleave="$el.style.borderColor='#e5e7eb'; $el.style.background='#ffffff'">
                         <div>
                             <p style="font-size:13px; font-weight:500; color:#111827; margin:0;">{{ $template->name }}</p>
                             @if ($template->desc)

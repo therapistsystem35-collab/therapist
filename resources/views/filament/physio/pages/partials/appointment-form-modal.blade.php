@@ -71,8 +71,8 @@
                                         x-on:click="open = false"
                                         style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #e5e7eb;
                                                background:#f0fdf4;font-size:12px;font-weight:600;color:#166534;"
-                                        onmouseover="this.style.background='#dcfce7'"
-                                        onmouseout="this.style.background='#f0fdf4'"
+                                        x-on:mouseenter="$el.style.background='#dcfce7'"
+                                        x-on:mouseleave="$el.style.background='#f0fdf4'"
                                     >
                                         Use "{{ $newPatient }}" as walk-in (no profile)
                                     </div>
@@ -84,11 +84,11 @@
                                         </div>
                                         @foreach ($patientSearchResults as $result)
                                             <div
-                                                wire:click="selectPatient({{ $result['id'] }}, '{{ addslashes($result['name']) }}')"
+                                                wire:click="selectPatient({{ $result['id'] }}, @js($result['name']))"
                                                 x-on:click="open = false"
                                                 style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f3f4f6;"
-                                                onmouseover="this.style.background='#f9fafb'"
-                                                onmouseout="this.style.background='#ffffff'"
+                                                x-on:mouseenter="$el.style.background='#f9fafb'"
+                                                x-on:mouseleave="$el.style.background='#ffffff'"
                                             >
                                                 <div style="font-size:13px;font-weight:500;color:#111827;">
                                                     {{ $result['name'] }}

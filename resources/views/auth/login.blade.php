@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — TheraLink</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
+    <x-csp-bootstrap />
     <x-turnstile-scripts />
 </head>
 <body>
@@ -99,6 +100,6 @@
         </div>
     </div>
 
-    <script src="{{ asset('js/login.js') }}"></script>
+    <script src="{{ asset('js/login.js') }}" nonce="{{ $cspNonce }}"></script>
 </body>
 </html>

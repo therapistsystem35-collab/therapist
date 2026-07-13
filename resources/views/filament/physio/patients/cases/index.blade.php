@@ -102,8 +102,8 @@
         @forelse($cases as $index => $case)
         <tr style="border-bottom:1px solid #f9fafb;
                    {{ $case->status !== 'active' ? 'opacity:0.65;' : '' }}"
-            onmouseover="this.style.background='#f9fafb'"
-            onmouseout="this.style.background='transparent'">
+            x-on:mouseenter="$el.style.background='#f9fafb'"
+            x-on:mouseleave="$el.style.background='transparent'">
 
           {{-- # --}}
           <td style="padding:14px 24px; font-size:12px; color:#9ca3af;">

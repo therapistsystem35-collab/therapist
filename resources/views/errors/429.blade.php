@@ -14,6 +14,6 @@
 @section('message', "You've made too many requests. Please wait a moment before trying again.")
 
 @section('actions')
-    <button type="button" onclick="setTimeout(() => window.location.reload(), 5000)" class="error-btn error-btn--primary">Wait and Retry</button>
+    <a href="{{ url()->current() }}" class="error-btn error-btn--primary">Wait and Retry</a>
     <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Return to Login</a>
 @endsection

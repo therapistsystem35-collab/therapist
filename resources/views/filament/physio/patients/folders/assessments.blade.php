@@ -1,6 +1,6 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css">
+@include('filament.shared.tabler-icons-webfont')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientAssessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientAssessments.css')) }}">
 <div class="cn-page">
 

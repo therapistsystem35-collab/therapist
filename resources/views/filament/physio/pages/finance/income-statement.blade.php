@@ -25,7 +25,7 @@
         $palette = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
     @endphp
 
-    <script>
+    <script nonce="{{ $cspNonce }}">
         window.financeTransactionPayload = @js($transactionsById);
         window.financeAllCategoriesByType = @js($allCategoriesByType);
     </script>
@@ -701,9 +701,9 @@
             @json($chartPayload)
         </script>
 
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+        <x-chart-js-script />
         @script
-        <script>
+        <script nonce="{{ $cspNonce }}">
         (function () {
             var chartInstances = {};
             var PALETTE = [
@@ -736,7 +736,7 @@
             }
 
             function buildCharts() {
-                // Chart.js may not have loaded yet (CDN) — bail silently, retry below
+                // Chart.js may not have loaded yet — bail silently, retry below
                 if (typeof Chart === 'undefined') { return; }
 
                 destroyCharts();
@@ -879,11 +879,11 @@
             }
 
             // ── Guaranteed post-mount init (Livewire 3 runs after component mount)
-            // Chart.js CDN loads synchronously above this block, but guard anyway.
+            // Chart.js loads synchronously above this block, but guard anyway.
             if (typeof Chart !== 'undefined') {
                 buildCharts();
             } else {
-                // CDN not yet parsed (should not happen with sync tag, but be safe)
+                // Script not yet parsed (should not happen with sync tag, but be safe)
                 window.addEventListener('load', buildCharts, { once: true });
             }
 

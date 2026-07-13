@@ -25,7 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
             return $path ?? '/login';
         });
 
+        $middleware->validateCsrfTokens(except: [
+            'csp-violation-report',
+        ]);
+
         $middleware->web(append: [
+            \App\Http\Middleware\AssignCspNonce::class,
+            \App\Http\Middleware\ApplyContentSecurityPolicy::class,
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
             \App\Core\Auth\Middleware\RejectExpiredTherapistSubscription::class,
         ]);

@@ -327,12 +327,12 @@
                 </div>
 
                 <div class="pp-folder-grid">
-                    <button type="button" class="pp-folder pp-folder--cases" onclick="window.location.href='{{ \Filament\Facades\Filament::getUrl() }}/patients/cases?patient_id={{ rawurlencode($this->encryptedPatientId) }}'">
+                    <a href="{{ $casesUrl }}" class="pp-folder pp-folder--cases">
                         <div class="pp-folder-icon pp-folder-icon--cases"><x-physio.icon name="folder" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
                         <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Cases</p>
                         <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $cases->count() > 0 ? '#207FBF' : '#9ca3af' }};">{{ $cases->count() > 0 ? $cases->count().' '.($cases->count() === 1 ? 'case' : 'cases') : 'Not filled' }}</p>
                         <p style="font-size:11px;color:#9ca3af;margin:0;">Injury &amp; rehab episodes</p>
-                    </button>
+                    </a>
 
                     <a href="{{ $medicalHistoryUrl }}" class="pp-folder pp-folder--medical">
                         <div class="pp-folder-icon pp-folder-icon--medical"><x-physio.icon name="heart-monitor" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>

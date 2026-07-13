@@ -13,7 +13,7 @@
             ?? now()->addDays(7)->format('M j, Y');
     @endphp
 
-    <script>
+    <script nonce="{{ $cspNonce }}">
         window.physioSubscriptionPlansPayload = @js($previewPayload);
     </script>
 

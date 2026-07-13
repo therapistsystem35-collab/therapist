@@ -196,8 +196,8 @@
                             );
                         @endphp
                         <tr style="border-bottom:1px solid #f3f4f6;"
-                            onmouseover="this.style.background='#f9fafb'"
-                            onmouseout="this.style.background=''">
+                            x-on:mouseenter="$el.style.background='#f9fafb'"
+                            x-on:mouseleave="$el.style.background=''">
 
                             <td style="padding:14px 16px;">
                                 <div style="display:flex; align-items:center; gap:10px;">

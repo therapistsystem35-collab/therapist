@@ -940,6 +940,23 @@ it('selectPatient sets the id, mirrors the name, and clears the result list', fu
         ->assertSet('patientSearchResults', []);
 });
 
+it('selectPatient accepts patient names containing quotes and backslashes', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient            = apptPageMakePatient($therapist);
+    $patient->user->update(['first_name' => "Sean O'Brien", 'last_name' => 'Test\\Name']);
+
+    $displayName = $patient->user->fresh()->fullName();
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->set('newPatient', "o'brien")
+        ->call('selectPatient', $patient->id, $displayName)
+        ->assertSet('selectedPatientId', $patient->id)
+        ->assertSet('newPatient', $displayName)
+        ->assertSet('patientSearchResults', []);
+});
+
 it('patientSearchResults resets when the slide-over opens', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient            = apptPageMakePatient($therapist);
@@ -1823,6 +1840,23 @@ describe('toolbar patient filter', function () {
             ->call('selectToolbarPatient', $patient->id, 'Toolbar Search')
             ->assertSet('toolbarSelectedPatientId', $patient->id)
             ->assertSet('toolbarPatientSearch', 'Toolbar Search')
+            ->assertSet('toolbarPatientResults', []);
+    });
+
+    it('selectToolbarPatient accepts patient names containing quotes and backslashes', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $patient->user->update(['first_name' => "Sean O'Brien", 'last_name' => 'Test\\Name']);
+
+        $displayName = $patient->user->fresh()->fullName();
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->set('toolbarPatientSearch', "o'brien")
+            ->call('selectToolbarPatient', $patient->id, $displayName)
+            ->assertSet('toolbarSelectedPatientId', $patient->id)
+            ->assertSet('toolbarPatientSearch', $displayName)
             ->assertSet('toolbarPatientResults', []);
     });
 

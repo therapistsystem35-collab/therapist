@@ -95,7 +95,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce }}">
         document.querySelectorAll('.form-input-toggle').forEach(function (toggle) {
             toggle.addEventListener('click', function () {
                 var input = toggle.closest('.form-input-wrap').querySelector('.form-input');

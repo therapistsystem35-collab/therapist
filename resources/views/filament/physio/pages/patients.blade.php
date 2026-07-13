@@ -6,13 +6,7 @@
     >
     <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
     <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
-    {{-- Tabler icon webfont powers the `<i class="ti ti-…">` icons in
-         the stat cards above the patient table. Same CDN reference and
-         pinned version used on the patient profile page. --}}
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.26.0/dist/tabler-icons.min.css"
-    >
+    @include('filament.shared.tabler-icons-webfont')
 
     <div
         x-data="{
@@ -202,8 +196,8 @@
                     style="width:100%; padding:8px 12px 8px 34px; font-size:13px;
                            border:1px solid #e5e7eb; border-radius:8px; background:#ffffff;
                            color:#111827; outline:none;"
-                    onfocus="this.style.borderColor='#207FBF'"
-                    onblur="this.style.borderColor='#e5e7eb'"
+                    x-on:focus="$el.style.borderColor='#207FBF'"
+                    x-on:blur="$el.style.borderColor='#e5e7eb'"
                 >
             </div>
 

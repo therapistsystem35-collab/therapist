@@ -44,7 +44,6 @@ class AnalyticsRepository implements IAnalyticsRepository
         }
 
         Cache::increment(self::cacheVersionKey($therapistId));
-        Cache::forget(self::inactivePatientsCacheKey($therapistId));
     }
 
     /**

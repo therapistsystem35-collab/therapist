@@ -283,7 +283,7 @@ describe('analytics cache', function () {
         expect($fresh['sessions_completed'])->toBe(3);
     });
 
-    it('forgets inactive patients cache when analytics cache is busted', function () {
+    it('keeps inactive patients cache when versioned analytics cache is busted', function () {
         [$therapist] = analyticsMakeTherapist();
         $patient = analyticsMakePatient($therapist, [
             'created_at' => Carbon::today()->subDays(60),
@@ -297,6 +297,6 @@ describe('analytics cache', function () {
 
         AnalyticsRepository::bustAnalyticsCache($therapist->user_id);
 
-        expect(\Illuminate\Support\Facades\Cache::has($key))->toBeFalse();
+        expect(\Illuminate\Support\Facades\Cache::has($key))->toBeTrue();
     });
 });

@@ -7,6 +7,8 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
+use App\Http\Middleware\ApplyContentSecurityPolicy;
+use App\Http\Middleware\AssignCspNonce;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -48,12 +50,14 @@ class PatientPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                AssignCspNonce::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                ApplyContentSecurityPolicy::class,
             ])
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
@@ -80,6 +84,11 @@ class PatientPanelProvider extends PanelProvider
                     ]);
                 })->where('sessionId', '[0-9]+')->name('report.session.view');
             })
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): string => view('components.csp-bootstrap')->render(),
+                'patient',
+            )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => view('filament.patient.styles')->render(),

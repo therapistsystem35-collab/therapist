@@ -59,7 +59,7 @@
             </div>
         </div>
     </div>
-    <script>
+    <script nonce="{{ $cspNonce }}">
         window.adminSidebarFooter = function () {
             return {};
         };

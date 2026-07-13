@@ -14,6 +14,6 @@
 @section('message', "Something went wrong on our end. We're working to fix it. Please try again later.")
 
 @section('actions')
-    <button type="button" onclick="window.location.reload()" class="error-btn error-btn--primary">Try Again</button>
+    <a href="{{ url()->current() }}" class="error-btn error-btn--primary">Try Again</a>
     <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Return to Login</a>
 @endsection

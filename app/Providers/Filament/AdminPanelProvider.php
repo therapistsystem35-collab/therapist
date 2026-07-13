@@ -6,6 +6,8 @@ use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\PanelNavigationSearchIndexBuilder;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Http\Middleware\ApplyContentSecurityPolicy;
+use App\Http\Middleware\AssignCspNonce;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -67,18 +69,21 @@ class AdminPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                AssignCspNonce::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                ApplyContentSecurityPolicy::class,
             ])
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsAdmin::class,
             ])
             ->spa()
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,

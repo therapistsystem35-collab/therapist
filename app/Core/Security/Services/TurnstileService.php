@@ -6,6 +6,7 @@ namespace App\Core\Security\Services;
 
 use App\Core\Security\DTO\TurnstileVerificationResult;
 use App\Core\Security\Interface\Services\ITurnstileService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 final class TurnstileService implements ITurnstileService
@@ -23,9 +24,14 @@ final class TurnstileService implements ITurnstileService
             $payload['remoteip'] = $remoteIp;
         }
 
-        $response = Http::asForm()
-            ->timeout(10)
-            ->post(self::VERIFY_URL, $payload);
+        try {
+            $response = Http::asForm()
+                ->timeout(10)
+                ->post(self::VERIFY_URL, $payload);
+        } catch (ConnectionException) {
+            // Fail closed on network/timeout: reject the request gracefully rather than 500.
+            return new TurnstileVerificationResult(success: false, errorCodes: ['connection-error']);
+        }
 
         if (! $response->successful()) {
             return new TurnstileVerificationResult(success: false, errorCodes: ['http-error']);

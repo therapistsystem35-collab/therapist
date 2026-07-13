@@ -257,6 +257,14 @@ CI configuration — resolved:
 `.github/workflows/tests.yml` has a `postgres` service and sets `DB_HOST=127.0.0.1` in the
 test step — consistent with `phpunit.xml`.
 `.env.testing` now sets `DB_HOST=127.0.0.1`, matching both files.
+**Test isolation (queue/cache):** `.env.testing` uses `QUEUE_CONNECTION=sync`,
+`CACHE_STORE=array`, and `SESSION_DRIVER=array` so the suite never pushes jobs to the
+shared Redis queue that `docker compose` workers consume, and rate-limiter/cache keys stay
+process-local. `tests/Pest.php` re-forces these values before Laravel boots as belt-and-
+suspenders. The dev database (`therapist`) is already separate from `therapist_testing`;
+do not point tests at `redis`/`database` queue drivers or shared Redis cache while queue
+workers are running — that races `RefreshDatabase` and produces flaky WhatsApp/rate-limit
+failures that look like application bugs.
 `tests/Pest.php` still forces `DB_HOST=postgres` for Docker-local runs; this is intentional
 because tests run inside Docker use the `postgres` service hostname.
 Implemented Features Checklist

@@ -482,9 +482,9 @@
         @json($chartPayload)
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" data-analytics-chartjs="1" async></script>
+    <x-chart-js-script :dataAttributes="['analytics-chartjs' => '1']" async />
     @script
-    <script>
+    <script nonce="{{ $cspNonce }}">
         (function () {
             var chartInstances = window.__theralinkAnalyticsChartInstances || {};
             window.__theralinkAnalyticsChartInstances = chartInstances;
@@ -978,10 +978,18 @@
                 var script = document.querySelector('script[data-analytics-chartjs]');
 
                 if (!script) {
+                    var csp = window.__theralinkCsp || {};
+                    var chartJs = csp.chartJs || {};
+
                     script = document.createElement('script');
-                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js';
+                    script.src = chartJs.url || @js(asset(config('vendor-assets.chart_js')));
                     script.dataset.analyticsChartjs = '1';
                     script.async = true;
+
+                    if (csp.nonce) {
+                        script.nonce = csp.nonce;
+                    }
+
                     document.head.appendChild(script);
                 }
 

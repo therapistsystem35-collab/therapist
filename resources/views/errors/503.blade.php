@@ -15,6 +15,6 @@
 @section('message', "We're temporarily down for maintenance. We'll be back shortly.")
 
 @section('actions')
-    <button type="button" onclick="window.location.reload()" class="error-btn error-btn--primary">Refresh Page</button>
+    <a href="{{ url()->current() }}" class="error-btn error-btn--primary">Refresh Page</a>
     <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Return to Login</a>
 @endsection

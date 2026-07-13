@@ -189,11 +189,11 @@
                     >
                         @foreach($toolbarPatientResults as $result)
                             <div
-                                wire:click="selectToolbarPatient({{ $result['id'] }}, '{{ addslashes($result['name']) }}')"
+                                wire:click="selectToolbarPatient({{ $result['id'] }}, @js($result['name']))"
                                 x-on:click="open = false"
                                 style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f9fafb;"
-                                onmouseover="this.style.background='#f9fafb'"
-                                onmouseout="this.style.background='#ffffff'"
+                                x-on:mouseenter="$el.style.background='#f9fafb'"
+                                x-on:mouseleave="$el.style.background='#ffffff'"
                             >
                                 <div style="font-size:13px;font-weight:500;color:#111827;">
                                     {{ $result['name'] }}
@@ -364,7 +364,7 @@
         <div id="appt-fullcalendar" class="appt-fc-root" wire:ignore></div>
 
         @script
-        <script>
+        <script nonce="{{ $cspNonce }}">
         (function () {
             var calendar = null;
 

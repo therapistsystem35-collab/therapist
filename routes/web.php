@@ -2,6 +2,7 @@
 
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Controllers\Auth\ActivateAccountController;
+use App\Http\Controllers\CspViolationReportController;
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
@@ -12,6 +13,9 @@ use Laravel\Fortify\Http\Controllers\NewPasswordController;
 Route::get('/', function () {
     return redirect('/login');
 })->name('home');
+
+Route::post('/csp-violation-report', CspViolationReportController::class)
+    ->name('csp.violation-report');
 
 Route::middleware('web')->group(function (): void {
     Route::get('/activate/{token}', [ActivateAccountController::class, 'show'])

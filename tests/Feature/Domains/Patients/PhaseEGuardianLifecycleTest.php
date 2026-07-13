@@ -161,6 +161,8 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
         Carbon::setTestNow(now()->addDays(3));
 
+        $messagesBeforeReEdit = $messageCapture->count;
+
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)
             ->test(PatientProfile::class)
@@ -170,7 +172,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->assertHasNoErrors();
 
         expect($patient->user?->fresh()->phone)->toBe('+96179876543')
-            ->and($messageCapture->count)->toBe(2);
+            ->and($messageCapture->count)->toBe($messagesBeforeReEdit + 1);
 
         Carbon::setTestNow();
     });

@@ -37,7 +37,7 @@
             })
             ->all();
     @endphp
-    <script>
+    <script nonce="{{ $cspNonce }}">
         window.adminTemplatesPayload = @js($templateRowsById);
     </script>
 

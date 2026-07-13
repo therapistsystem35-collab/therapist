@@ -6,6 +6,8 @@ use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\PanelNavigationSearchIndexBuilder;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Http\Middleware\ApplyContentSecurityPolicy;
+use App\Http\Middleware\AssignCspNonce;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use Filament\Actions\Action;
@@ -78,18 +80,21 @@ class PhysioPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                AssignCspNonce::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                ApplyContentSecurityPolicy::class,
             ])
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPhysioTherapist::class,
             ])
             ->spa()
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,

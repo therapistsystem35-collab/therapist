@@ -408,8 +408,8 @@
           @else
           {{-- READ ROW --}}
           <tr style="border-bottom:1px solid #f9fafb;"
-              onmouseover="this.style.background='#f9fafb'"
-              onmouseout="this.style.background='transparent'">
+              x-on:mouseenter="$el.style.background='#f9fafb'"
+              x-on:mouseleave="$el.style.background='transparent'">
             <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">
               {{ $rowOffset + $index + 1 }}
             </td>

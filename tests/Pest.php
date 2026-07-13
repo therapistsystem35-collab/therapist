@@ -16,6 +16,8 @@ $testEnv = [
     'DB_CONNECTION' => 'pgsql',
     'DB_PORT' => '5432',
     'QUEUE_CONNECTION' => 'sync',
+    'CACHE_STORE' => 'array',
+    'SESSION_DRIVER' => 'array',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
 ];
