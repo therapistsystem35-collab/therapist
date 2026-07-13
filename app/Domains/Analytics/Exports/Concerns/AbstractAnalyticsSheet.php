@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Exports\Concerns;
 
+use App\Core\Export\SpreadsheetFormulaGuard;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomStartCell;
@@ -142,5 +143,15 @@ abstract class AbstractAnalyticsSheet implements FromArray, ShouldAutoSize, With
         }
 
         return $letter !== '' ? $letter : 'A';
+    }
+
+    /**
+     * @param  list<list<mixed>>  $rows
+     * @param  list<int>  $textColumnIndexes  zero-based indexes of free-text columns
+     * @return list<list<mixed>>
+     */
+    protected function sanitizeExportRows(array $rows, array $textColumnIndexes): array
+    {
+        return SpreadsheetFormulaGuard::sanitizeRows($rows, $textColumnIndexes);
     }
 }

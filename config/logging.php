@@ -128,6 +128,7 @@ return [
             'via' => \LogBull\Handlers\LaravelHandler::class,
             'project_id' => env('LOGBULL_PROJECT_ID'),
             'host' => env('LOGBULL_URL', 'http://localhost:4005'),
+            'ui_url' => env('LOGBULL_UI_URL', 'http://localhost:4005'),
             'level' => env('LOG_LEVEL', 'debug'),
         ],
 

@@ -157,7 +157,7 @@ it('does not soft-delete user who remains linked as a guardian', function (): vo
 });
 
 it('allows admin to unlink a specific patients row without removing other therapist links', function (): void {
-    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $admin = User::factory()->admin()->create();
     $therapist1 = makeTherapistProfile();
     $therapist2 = makeTherapistProfile();
     $patient1 = makePatient((int) $therapist1->user_id);

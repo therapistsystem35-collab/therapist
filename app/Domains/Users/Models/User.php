@@ -55,7 +55,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         'email',
         'phone',
         'password',
-        'role',
         'is_active',
         'portal_enabled_at',
         'account_claimed_at',
@@ -112,6 +111,13 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    public function assignRole(UserRole $role): self
+    {
+        $this->forceFill(['role' => $role])->save();
+
+        return $this;
     }
 
     public function isTherapist(): bool

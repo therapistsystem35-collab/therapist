@@ -72,9 +72,9 @@ class TherapistService implements ITherapistService
                 'phone' => $normalizedPhone,
                 'date_of_birth' => $dto->dateOfBirth,
                 'password' => Hash::make(Str::password(40)),
-                'role' => UserRole::Therapist->value,
                 'is_active' => true,
             ]);
+            $user->assignRole(UserRole::Therapist);
 
             $profileData = [
                 'type' => $dto->type->value,

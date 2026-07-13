@@ -427,8 +427,12 @@ class PatientRepository implements IPatientRepository
         }
 
         $attributes['password'] = Hash::make((string) $attributes['password']);
+        unset($attributes['role']);
 
-        return User::create($attributes);
+        $user = User::create($attributes);
+        $user->assignRole(UserRole::Patient);
+
+        return $user;
     }
 
     public function createPatientRecord(array $attributes): Patient

@@ -45,7 +45,7 @@ final class SimpleXlsxWriter
                     continue;
                 }
 
-                $idx = $resolveString((string) $value);
+                $idx = $resolveString(SpreadsheetFormulaGuard::sanitize((string) $value));
                 $cellsXml .= '<c r="'.$cellRef.'" t="s"'.$style.'><v>'.$idx.'</v></c>';
             }
 

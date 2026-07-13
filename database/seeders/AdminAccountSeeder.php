@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -20,14 +21,18 @@ class AdminAccountSeeder extends Seeder
 {
     public function run(): void
     {
-        User::firstOrCreate(
+        User::updateOrCreate(
             ['email' => 'admin@example.com'],
-            User::factory()->admin()->raw([
-                'first_name' => 'Admin',
-                'middle_name' => null,
-                'last_name' => 'User',
-                'email' => 'admin@example.com',
-            ]),
+            [
+                ...User::factory()->admin()->raw([
+                    'first_name' => 'Admin',
+                    'middle_name' => null,
+                    'last_name' => 'User',
+                    'email' => 'admin@example.com',
+                ]),
+                'role' => UserRole::Admin->value,
+                'is_active' => true,
+            ],
         );
     }
 }
