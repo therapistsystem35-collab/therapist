@@ -67,4 +67,34 @@ class TherapistUserSelectRepository implements ITherapistUserSelectRepository
             ->values()
             ->all();
     }
+
+    public function activeTherapistsForPatientAssignCombobox(): array
+    {
+        /** @var Collection<int, TherapistProfile> $profiles */
+        $profiles = TherapistProfile::query()
+            ->with(['user:id,first_name,middle_name,last_name,email,phone,is_active,role'])
+            ->whereHas('user', function ($query): void {
+                $query
+                    ->where('is_active', true)
+                    ->where('role', UserRole::Therapist->value);
+            })
+            ->get();
+
+        return $profiles
+            ->map(static function (TherapistProfile $profile): array {
+                $user = $profile->user;
+                $name = $user !== null ? trim($user->fullName()) : '';
+
+                return [
+                    'profile_id' => (int) $profile->id,
+                    'name' => $name !== '' ? $name : '—',
+                    'type' => $profile->type?->value,
+                    'email' => (string) ($user?->email ?? ''),
+                    'phone' => (string) ($user?->phone ?? ''),
+                ];
+            })
+            ->sortBy(static fn (array $row): string => $row['name'], SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+    }
 }

@@ -12,6 +12,7 @@ class SubscriptionPlanSeeder extends Seeder
     public const DEFAULT_DEMO_THERAPIST_PLAN_NAME = 'Starter';
 
     public const DEFAULT_DEMO_THERAPIST_DURATION_MONTHS = 1;
+
     /**
      * Seed default subscription plans for local/demo environments.
      *
@@ -23,9 +24,9 @@ class SubscriptionPlanSeeder extends Seeder
             [
                 'name' => 'Starter',
                 'price' => 15.00,
-                'max_patients' => 100,
-                'max_storage_mb' => 1023,
-                'desc' => 'fewafwa',
+                'max_patients' => 50,
+                'max_storage_mb' => 1024,
+                'desc' => 'Starter plan — up to 50 patients and 1 GB storage.',
                 'is_active' => true,
                 'has_1_month' => true,
                 'has_3_month' => true,
@@ -33,28 +34,16 @@ class SubscriptionPlanSeeder extends Seeder
                 'has_12_month' => true,
             ],
             [
-                'name' => 'epic',
+                'name' => 'Basic',
                 'price' => 30.00,
-                'max_patients' => 100,
-                'max_storage_mb' => 3000,
-                'desc' => null,
+                'max_patients' => 150,
+                'max_storage_mb' => 3072,
+                'desc' => 'Basic plan — up to 150 patients and 3 GB storage.',
                 'is_active' => true,
                 'has_1_month' => true,
                 'has_3_month' => true,
-                'has_6_month' => false,
+                'has_6_month' => true,
                 'has_12_month' => true,
-            ],
-            [
-                'name' => 'trail',
-                'price' => 0.00,
-                'max_patients' => 100,
-                'max_storage_mb' => 1024,
-                'desc' => 'vv',
-                'is_active' => true,
-                'has_1_month' => true,
-                'has_3_month' => false,
-                'has_6_month' => false,
-                'has_12_month' => false,
             ],
         ];
 

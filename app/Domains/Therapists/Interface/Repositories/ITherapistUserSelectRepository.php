@@ -19,4 +19,17 @@ interface ITherapistUserSelectRepository
      * @return list<array{user_id: int, label: string}>
      */
     public function activeTherapistsForAdminSelectOrderedByLabel(): array;
+
+    /**
+     * Active therapists for the admin Add Patient assign combobox.
+     *
+     * @return list<array{
+     *     profile_id: int,
+     *     name: string,
+     *     type: ?string,
+     *     email: string,
+     *     phone: string
+     * }>
+     */
+    public function activeTherapistsForPatientAssignCombobox(): array;
 }

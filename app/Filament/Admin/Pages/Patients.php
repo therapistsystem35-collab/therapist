@@ -20,6 +20,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -138,17 +139,20 @@ class Patients extends Page
 
     public bool $addExistingSelected = false;
 
-    /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
-    public array $addTherapistSuggestions = [];
-
     protected IAdminPatientService $service;
 
     protected IAdminPatientRepository $repository;
 
-    public function boot(IAdminPatientService $service, IAdminPatientRepository $repository): void
-    {
+    protected ITherapistUserSelectRepository $therapistUserSelectRepository;
+
+    public function boot(
+        IAdminPatientService $service,
+        IAdminPatientRepository $repository,
+        ITherapistUserSelectRepository $therapistUserSelectRepository,
+    ): void {
         $this->service = $service;
         $this->repository = $repository;
+        $this->therapistUserSelectRepository = $therapistUserSelectRepository;
     }
 
     public function updatedSearch(): void
@@ -172,11 +176,6 @@ class Patients extends Page
         if ($pageName === 'page') {
             $this->dispatch('page-changed');
         }
-    }
-
-    public function updatedAddTherapistSearch(): void
-    {
-        $this->refreshAddTherapistSuggestions();
     }
 
     public function disableAccountComingSoon(string $encryptedId): void
@@ -272,7 +271,6 @@ class Patients extends Page
         $this->searchResults = [];
         $this->searchState = 'idle';
         $this->addExistingSelected = false;
-        $this->addTherapistSuggestions = [];
         $this->resetErrorBag();
         $this->resetValidation();
     }
@@ -387,7 +385,6 @@ class Patients extends Page
     {
         $this->addTherapistProfileId = $profileId;
         $this->addTherapistSearch = $name;
-        $this->addTherapistSuggestions = [];
     }
 
     public function createNewPatient(): void
@@ -720,6 +717,7 @@ class Patients extends Page
             'patients' => $this->service->list($filters, self::PER_PAGE, $this->getPage()),
             'totalCount' => $this->service->count($filters),
             'stats' => $this->service->stats(),
+            'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
         ];
     }
 
@@ -739,11 +737,6 @@ class Patients extends Page
     private function refreshTherapistSuggestions(): void
     {
         $this->therapistSuggestions = $this->buildTherapistSuggestions(trim($this->therapistSearch));
-    }
-
-    private function refreshAddTherapistSuggestions(): void
-    {
-        $this->addTherapistSuggestions = $this->buildTherapistSuggestions(trim($this->addTherapistSearch));
     }
 
     /**
