@@ -8,6 +8,7 @@ use App\Core\Filament\PanelNavigationSearchIndexBuilder;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
+use App\Http\Middleware\PreventSensitiveResponseCaching;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use Filament\Actions\Action;
@@ -88,6 +89,7 @@ class PhysioPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 ApplyContentSecurityPolicy::class,
+                PreventSensitiveResponseCaching::class,
             ])
             ->authMiddleware([
                 FilamentRedirectToLogin::class,

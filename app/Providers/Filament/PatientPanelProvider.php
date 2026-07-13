@@ -9,6 +9,7 @@ use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
+use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -58,6 +59,7 @@ class PatientPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 ApplyContentSecurityPolicy::class,
+                PreventSensitiveResponseCaching::class,
             ])
             ->authMiddleware([
                 FilamentRedirectToLogin::class,

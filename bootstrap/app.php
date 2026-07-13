@@ -2,10 +2,12 @@
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -32,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\AssignCspNonce::class,
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,
+            \App\Http\Middleware\PreventSensitiveResponseCaching::class,
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
             \App\Core\Auth\Middleware\RejectExpiredTherapistSubscription::class,
         ]);
@@ -46,5 +49,10 @@ return Application::configure(basePath: dirname(__DIR__))
             } catch (\Throwable) {
                 // Silently swallow — reporter must never replace the original exception.
             }
+        });
+
+        // Auth middleware throws before the response unwinds to PreventSensitiveResponseCaching.
+        $exceptions->respond(function (Response $response, \Throwable $exception, Request $request): Response {
+            return app(PreventSensitiveResponseCaching::class)->applyToResponse($request, $response);
         });
     })->create();
