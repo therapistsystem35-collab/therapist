@@ -7,7 +7,8 @@ namespace App\Domains\Automation\Channels;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Models\SystemError;
+use App\Core\Logging\LogRedactor;
+use Illuminate\Support\Facades\Log;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
 
@@ -47,8 +48,9 @@ final class WhatsAppChannel implements IMessageChannel
             ]);
         } catch (TwilioException $e) {
             try {
-                SystemError::create([
-                    'message_stack_trace' => $e->getMessage()."\n".$e->getTraceAsString(),
+                Log::channel('logbull')->error('whatsapp.send_failed', [
+                    'exception_class' => $e::class,
+                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
                     'url' => request()?->fullUrl(),
                     'user_id' => auth()->id(),
                 ]);

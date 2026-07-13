@@ -7,7 +7,10 @@ TheraLink — Project Flows Reference
 > (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
 > **1689 passed, 0 failed** (9941 assertions; Jul 11, 2026).
 >
-> Last full review: **Jul 11, 2026** — Cloudflare Turnstile bot protection on public auth forms
+> Last full review: **Jul 14, 2026** — Observability split: `system_errors` table and admin Errors
+> page removed; uncaught exceptions and operational failures ship to LogBull (`logbull` channel);
+> business audit trail via `audit_logs` / `AuditLogService` only (no `Log::info` in `app/`). Prior
+> review (Jul 11, 2026): Cloudflare Turnstile bot protection on public auth forms
 > (`POST /login`, `POST /forgot-password`, `POST /activate/{token}`). Prior review (Jul 1, 2026):
 > Password recovery hardening (Flow 1 audit): anti-enumeration on forgot-password paths, submit
 > rate limit on `POST /reset-password`, session revocation on successful reset. Prior review
@@ -51,7 +54,8 @@ Appendix C — Remaining Open Items
 Status: ✅ Complete
 Roles: Admin, Therapist (Patient/Phase 2 — N/A)
 Domain path(s): `app/Core/Support/` (`EncryptedId`, `DecryptsRouteIds`); encryption casts on
-individual domain models; `app/Domains/System_Loggings/Models/{AuditLog,SystemError}.php`;
+individual domain models; `app/Domains/System_Loggings/Models/AuditLog.php`;
+`app/Core/ExceptionHandling/UncaughtExceptionReporter.php`;
 login-attempt/lockout logic (`LoginAttemptService`, wired via `FortifyServiceProvider`);
 Cloudflare Turnstile (`app/Core/Security/`, `app/Core/Auth/Middleware/VerifyTurnstile.php`)
 Purpose
@@ -59,7 +63,7 @@ The conventions every other flow depends on: authentication and account lockout,
 therapist's data is isolated from another's, how IDs are hidden in URLs, and how sensitive fields
 are encrypted at rest.
 Data Model
-No dedicated "security" tables beyond `audit_logs`, `system_errors`, `device_fingerprints`, and
+No dedicated "security" tables beyond `audit_logs`, `device_fingerprints`, and
 the standard Laravel `sessions` table.
 Field-level encryption (`'encrypted'` Eloquent cast):
 Model	Encrypted fields
@@ -154,9 +158,16 @@ Anti-enumeration — unknown/unactivated identifiers return silent back (no flas
 delivery failure shows a neutral inline error (no account/email hints); email-without-address
 branch is silent + internal audit `password_recovery.no_email_on_file`. See Architecture doc
 Part II §15 / Part III §25.
-Audit/error log browsing — `ActivityLogs` (`/admin-dashboard/logs`) browses `audit_logs`;
-`SystemErrors` (`/admin-dashboard/errors`) browses `system_errors` (see §12). Confirmed
-`audit_logs` events include `patient.deleted` and `patient.identity_updated`.
+Audit trail vs observability — business events are append-only in `audit_logs` via
+`AuditLogService` (no `Log::info` in `app/`). Operational failures and uncaught exceptions
+ship to LogBull when `LOGBULL_PROJECT_ID` is set (`UncaughtExceptionReporter` →
+`exception.uncaught`; six production failure sites plus CSP violations, slow queries, and
+failed queue jobs — all `Log::channel('logbull')` only). Admin dashboard quick link opens
+LogBull UI at `http://localhost:4005` (see §2, §12). Confirmed `audit_logs` events include
+`patient.deleted`, `patient.identity_updated`, `therapist.deleted`, `patient.document_uploaded`,
+`injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`,
+`user.password_reset_completed`, and `patient.portal_activated` (canonical at first login in
+`LoginResponse` only).
 `AdminSetting` singleton — always `id = 1`, set explicitly (`$setting->id = 1; $setting->save();`), never `firstOrCreate(['id' => 1])`.
 Implemented Features Checklist
 [x] URL ID encryption (`EncryptedId`, `@eid`, 404-on-decrypt-failure)
@@ -166,7 +177,7 @@ Implemented Features Checklist
 [x] `#[Locked]` convention (Session 4 audit, S1–S4)
 [x] `patients.therapist_id` direct-column scoping as the primary mechanism
 [x] Account lockout (`LoginAttemptService`, staged 5/8/9 → 5/10min → block + admin notify)
-[x] Audit/error log browsing UI (`ActivityLogs`, `SystemErrors`)
+[x] Business audit trail (`audit_logs` via `AuditLogService`) + LogBull operational observability
 [x] Upload rate limiting (20/min per therapist) + login dedup guard
 [x] Password recovery rate limits (OTP send/verify + submit) + anti-enumeration responses (Jul 1)
 [x] Session revocation on successful password reset (`RevokeUserSessionsAction` in `ResetUserPassword`)
@@ -192,7 +203,7 @@ Cases & Sessions — therapist-scoped `Patient::injuries()`
 Appointments — phone search (plain-text normalization)
 Storage & Documents — upload rate limiting
 Admin — Therapists, Billing, Settings & Logs —
-log browsing UI
+audit trail + LogBull observability
 ---
 2. Infrastructure & DevOps
 Status: ✅ Complete for Docker/Redis/Queue/LogBull wiring and CI host alignment; full-suite baseline
@@ -224,6 +235,23 @@ Do not look for LogBull's data in `myproject-postgres-1` or app Redis. When
 registers slow-query (> `SLOW_QUERY_MS`, default 1000) and failed-queue-job listeners to the
 `logbull` channel. Inside Docker, app/queue containers use `LOGBULL_URL=http://logbull:4005`;
 browser UI at `http://localhost:4005`.
+Uncaught exceptions: `bootstrap/app.php` → `UncaughtExceptionReporter::report()` →
+`Log::channel('logbull')->error('exception.uncaught', ...)`. Skips 404, auth, validation,
+authorization, and HTTP &lt; 500.
+Operational `logbull` channel sites (production `app/` only — no `Log::info`):
+| Event / message | Level | Source |
+|---|---|---|
+| `exception.uncaught` | error | `UncaughtExceptionReporter` |
+| `notification.skipped_no_phone` | warning | `NotificationDispatcher` |
+| `notification.delivery_failed` | error | `NotificationDispatcher` |
+| `whatsapp.send_failed` | error | `WhatsAppChannel` |
+| `therapist.activation_message_failed` | error | `SendTherapistActivationMessageListener` |
+| `patient.login_ready_message_failed` | error | `SendLoginReadyMessageAction` |
+| `account.lockout_notification_failed` | error | `DispatchAccountLockoutNotificationJob` |
+| `csp.violation` | warning | `CspViolationReportController` |
+| `Slow query detected` | warning | `AppServiceProvider` DB listener |
+| `Queue job failed` | error | `AppServiceProvider` queue failing listener |
+Business audit events are **not** routed to LogBull — `audit_logs` only.
 Redis: `REDIS_CLIENT=predis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`,
 `QUEUE_CONNECTION=redis`. DB separation: Redis DB 0 = sessions, DB 1 = cache.
 Cache key inventory — full table as of this pass:
@@ -270,7 +298,7 @@ because tests run inside Docker use the `postgres` service hostname.
 Implemented Features Checklist
 [x] Docker Compose (6 services incl. LogBull), queue worker auto-starts with no profile flag
 [x] Redis wiring — sessions/cache DB separation
-[x] LogBull optional logging (slow queries, failed jobs) when `LOGBULL_PROJECT_ID` set
+[x] LogBull optional observability (uncaught exceptions, slow queries, failed jobs, CSP, messaging failures) when `LOGBULL_PROJECT_ID` set
 [x] Full cache-key inventory (14 keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
@@ -597,7 +625,7 @@ Exceptions: `InvalidStatusTransitionException`, `AppointmentNotEditableException
 `\RuntimeException` subclasses, caught for error toasts.
 Background Job — `CloseAppointmentAtEndTimeJob` (resolved)
 Per-appointment dispatch (not polling). `handle()`: find by id → exit silently if not found or
-status ≠ `Scheduled` → direct model update to `Completed`, clear `close_job_id` → `Log::info()`.
+status ≠ `Scheduled` → direct model update to `Completed`, clear `close_job_id` (no logging).
 Retry/failure handling — resolved, not a gap. `$tries = 1` is set explicitly and
 intentionally (documented as "no retry by design"); no `$backoff`, no `failed()`. If the job
 fails (e.g. transient DB error), the appointment simply stays `Scheduled` for manual completion —
@@ -936,7 +964,7 @@ Roles: Admin
 Domain path(s): `app/Domains/Therapists/Models/TherapistProfile.php`,
 `app/Domains/Subscriptions/Models/{SubscriptionPlan,Subscription,Payment}.php`,
 `app/Domains/Settings/Models/AdminSetting.php`,
-`app/Domains/System_Loggings/Models/{AuditLog,SystemError}.php`
+`app/Domains/System_Loggings/Models/AuditLog.php`
 Purpose
 The remaining PRD §3 admin areas: therapist account lifecycle, subscription/billing, global
 settings, and system/audit logs.
@@ -946,7 +974,7 @@ Data Model
 `add_validity_days` — admin-granted subscription extension days (`therapist_id`, `days`, `notes`).
 `subscription_plans`/`subscriptions`/`payments` — plans include billing-period flags (`has_1_month` … `has_12_month`) and `max_patients`/`max_storage_mb`; `discount_subscription_plans` for promotional pricing. `Subscription` stores `duration`, `plan_json`, `discount_json`, `total_price` (status/end-date columns removed Jun 21). Active window lives on `therapist_profiles.subscription_ends_at`. `Payment` fillable unchanged — see DB Reference.
 `admin_settings` — singleton, `id=1`.
-`audit_logs`/`system_errors` — append-only.
+`audit_logs` — append-only business audit trail (`system_errors` table dropped Jul 14, 2026).
 Architecture / UI / Entry Points
 Therapist Management — ✅ exists.
 `app/Filament/Admin/Pages/Therapist/Therapists.php` → `/admin-dashboard/therapist/therapists`.
@@ -969,12 +997,14 @@ System Settings — ✅ exists.
 `max_upload_size`, `allowed_file_types`, `payment_reminder`, `expiry_reminders`.
 `brand_logo_url` is in the model's `$fillable` but not wired into the settings UI
 (schema-only).
-System Logs — ✅ exists.
-`ActivityLogs` (`/admin-dashboard/logs`) browses `audit_logs`; `SystemErrors`
-(`/admin-dashboard/errors`) browses `system_errors`.
+Audit trail & observability — ✅ split.
+Business events: `AuditLogService` → `audit_logs` (append-only). Operational failures and
+uncaught exceptions: `Log::channel('logbull')` when `LOGBULL_PROJECT_ID` is set (see §2).
+Admin dashboard quick link opens LogBull UI (`http://localhost:4005`). No in-app Filament
+pages for `audit_logs` or system errors in the current tree.
 Key Business Rules & Patterns
 `AdminSetting` — `id=1` singleton, explicit assignment.
-`audit_logs`/`system_errors` — append-only, browsable via the admin UI above.
+`audit_logs` — append-only business audit trail via `AuditLogService`; ops observability in LogBull only.
 Implemented Features Checklist
 [x] Therapist account creation/management UI
 [x] Welcome activation WhatsApp on therapist creation (`SendTherapistActivationMessageListener`)
@@ -984,7 +1014,7 @@ Implemented Features Checklist
 [ ] Billing page — currently static placeholder
 [x] System Settings UI (10 editable fields)
 [ ] `brand_logo_url` — schema-only, not in Settings UI
-[x] Activity log + system error browsing UI
+[x] Business audit trail (`audit_logs`) + LogBull ops observability (admin dashboard quick link)
 Known Issues / Tech Debt
 Welcome activation WhatsApp on therapist creation is implemented (PRD §3.8)
 `Billing` admin page is a placeholder — real payment management UI not built
@@ -994,7 +1024,7 @@ Not isolated in this pass.
 Related Flows
 Analytics / Roadmap — Income Statement (§10) and
 Financial Analytics depend on Subscriptions/Payments being more fully wired
-Security & Access Control — `AuditLog`/`SystemError` browsing
+Security & Access Control — audit trail + LogBull observability
 Patient Management — `therapist_id` scoping anchor created here
 ---
 13. Background Jobs & Automation
@@ -1298,6 +1328,7 @@ Jun 25 follow-up	In-app notifications — shared inbox (`BaseNotificationsPage`)
 Jun 29 follow-up	LogBull Docker service + optional slow-query/failed-job logging; therapist `quota_limits` + `add_validity_days`; subscription restructure (`subscription_ends_at`, plan billing-period flags, discounts); `max_storage`/`max_patients` replace `storage_quota_mb`; `lbp_rate` on Settings. Full suite: **1417 passed, 0 failed** (8706 assertions).
 Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-password (email silent path + neutral WhatsApp failure copy); `POST /reset-password` submit rate limit (`PasswordResetSubmitGuard`, 5/15min per email+IP); session revocation on reset (`RevokeUserSessionsAction`). Full suite: **1441 passed, 0 failed** (8849 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 Jul 11 follow-up	Cloudflare Turnstile bot protection — `VerifyTurnstile` middleware on `POST /login` (before lockout throttle); `VerifyTurnstileTokenAction` on `POST /forgot-password` and `POST /activate/{token}`; Blade components `turnstile-scripts` / `turnstile-widget`; config `services.turnstile`. Full suite: **1689 passed, 0 failed** (9941 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
+Jul 14 follow-up	Observability split — `system_errors` table + `SystemError` model + admin Errors page removed (`2026_07_14_000001_drop_system_errors_table`); `UncaughtExceptionReporter` → LogBull `exception.uncaught`; six production failure sites + CSP/slow-query/failed-job on `logbull` channel only; business audit via `audit_logs` / `AuditLogService` (no `Log::info` in `app/`). New audit events: `therapist.deleted`, `patient.document_uploaded`, `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`, `user.password_reset_completed`; `patient.portal_activated` canonical at first login (`LoginResponse`). See §1 / §2 / §12.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

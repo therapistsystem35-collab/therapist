@@ -17,7 +17,6 @@ use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Models\AuditLog;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
@@ -410,7 +409,9 @@ describe('§4 reports-access adversarial transitions', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§5 activation tokens are never persisted to logs', function (): void {
-    it('does not write the raw activation token to system_errors during WhatsApp dispatch', function (): void {
+    it('does not write the raw activation token to LogBull during WhatsApp dispatch', function (): void {
+        $logs = listenForLogBullEntries();
+
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96176665555',
         ]);
@@ -419,11 +420,10 @@ describe('§5 activation tokens are never persisted to logs', function (): void 
 
         $rawToken = (string) str($context['activationUrl'])->afterLast('/activate/');
 
-        $leaked = SystemError::query()
-            ->where('message_stack_trace', 'like', '%'.$rawToken.'%')
-            ->exists();
+        $logPayload = json_encode(logBullContexts($logs));
 
-        expect($leaked)->toBeFalse();
+        expect($logPayload)->not->toContain($rawToken)
+            ->and($logPayload)->not->toContain('/activate/'.$rawToken);
     });
 
     it('does not write the raw activation token to audit_logs during WhatsApp dispatch', function (): void {

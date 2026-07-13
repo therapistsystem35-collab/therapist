@@ -6,6 +6,7 @@ use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Events\ExerciseUpdated;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Event;
 
@@ -43,7 +44,8 @@ it('updates exercise fields using typo column names', function () {
     expect($updated->name)->toBe('Updated')
         ->and($updated->target_munscle)->toBe('gluteus_maximus')
         ->and($updated->difficulety_klevel)->toBe('advanced')
-        ->and($updated->is_active)->toBeFalse();
+        ->and($updated->is_active)->toBeFalse()
+        ->and(AuditLog::query()->where('action', 'exercise.updated')->where('entity_id', $updated->id)->exists())->toBeTrue();
 });
 
 it('dispatches ExerciseUpdated after a successful update', function () {

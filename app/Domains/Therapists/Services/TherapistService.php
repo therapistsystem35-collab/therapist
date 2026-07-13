@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
-use App\Core\Logging\LogRedactor;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
@@ -37,7 +36,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class TherapistService implements ITherapistService
@@ -158,12 +156,6 @@ class TherapistService implements ITherapistService
         }
 
         $profile->load('user');
-
-        Log::info('Therapist: account created', [
-            'therapist_user_id' => (int) $profile->user_id,
-            'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
-            'created_by' => auth()->id(),
-        ]);
 
         return $profile;
     }
@@ -292,21 +284,6 @@ class TherapistService implements ITherapistService
             );
         }
 
-        if ($isActive) {
-            Log::info('Therapist: account reactivated', [
-                'therapist_user_id' => (int) $profile->user_id,
-                'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
-                'reactivated_by' => auth()->id(),
-            ]);
-        } else {
-            Log::info('Therapist: account deactivated', [
-                'therapist_user_id' => (int) $profile->user_id,
-                'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
-                'deactivated_by' => auth()->id(),
-                'revoked_session_count' => $revokedSessionCount,
-            ]);
-        }
-
         $this->auditLogService->log(
             $isActive ? 'therapist.reactivated' : 'therapist.suspended',
             $profile,
@@ -344,14 +321,16 @@ class TherapistService implements ITherapistService
         $profile = $this->therapistRepository->findById($therapistId);
         $userId = (int) $profile->user_id;
 
+        $this->auditLogService->log(
+            'therapist.deleted',
+            $profile,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            [],
+            ['therapist_user_id' => $userId],
+        );
+
         // cascadeOnDelete on user_id handles profile deletion
         $profile->user->delete();
-
-        Log::info('Therapist: account deleted', [
-            'therapist_user_id' => $userId,
-            'masked_contact' => LogRedactor::maskContact((string) $profile->user->email),
-            'deleted_by' => auth()->id(),
-        ]);
 
         $this->forgetStatsCache();
     }

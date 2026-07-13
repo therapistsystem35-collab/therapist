@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Support\Facades\DB;
 
 it('creates a case with correct fields for the authenticated therapist', function () {
@@ -32,7 +33,8 @@ it('creates a case with correct fields for the authenticated therapist', functio
         ->and($case->title)->toBe('Shoulder case')
         ->and($case->severity)->toBe('moderate')
         ->and($case->therapist_id)->toBe($therapist->user_id)
-        ->and($case->user_id)->toBe($patient->user_id);
+        ->and($case->user_id)->toBe($patient->user_id)
+        ->and(AuditLog::query()->where('action', 'injury.opened')->where('entity_id', $case->id)->exists())->toBeTrue();
 });
 
 it('persists the injury record in the database', function () {

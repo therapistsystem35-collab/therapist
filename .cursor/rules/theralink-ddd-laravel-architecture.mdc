@@ -93,21 +93,18 @@ Never place business logic in Models.
 - Audit sensitive access.
 - Validate uploads strictly.
 
-## System error persistence
+## System error logging
 
-Every uncaught exception MUST be persisted into the `system_errors` table so the admin Errors page can display them.
+Every uncaught exception MUST be logged to LogBull via the `logbull` channel so operators can observe failures in the observability stack.
 
-- Storage table: `system_errors` (migration `database/migrations/2026_04_29_000026_create_system_errors_table.php`).
-- Eloquent model: `App\Domains\System_Loggings\Models\SystemError`.
-- Columns to populate:
-    - `message_stack_trace` → `Throwable::getMessage()."\n".Throwable::getTraceAsString()`
-    - `url` → `request()?->fullUrl()` (nullable for console/queue jobs)
-    - `user_id` → `auth()->id()` (nullable when guest / system context)
-- Wiring point: the global exception handler in `bootstrap/app.php` via `->withExceptions(fn ($exceptions) => $exceptions->report(...))`. Persisting MUST happen inside a `report` callback so Laravel's normal rendering and HTTP responses are unaffected.
-- Persistence MUST be wrapped in its own `try/catch`. A failure to log MUST never bubble up or replace the original exception.
-- Skip persistence for framework noise: `Symfony\Component\HttpKernel\Exception\NotFoundHttpException`, `Illuminate\Auth\AuthenticationException`, `Illuminate\Validation\ValidationException`, `Illuminate\Auth\Access\AuthorizationException`, and `Symfony\Component\HttpKernel\Exception\HttpException` with status `< 500`.
-- Listeners and Filament Pages MUST NOT swallow exceptions silently — let them bubble to the global handler so the row is recorded.
-- The Filament admin Errors page (`/admin-dashboard/errors`) is the only consumer; never expose raw stack traces outside the admin panel.
+- Channel: `logbull` (see `config/logging.php`).
+- Reporter: `App\Core\ExceptionHandling\UncaughtExceptionReporter`.
+- Event name: `exception.uncaught` with context from `App\Core\Logging\LogRedactor::exceptionContext()`.
+- Wiring point: the global exception handler in `bootstrap/app.php` via `->withExceptions(fn ($exceptions) => $exceptions->report(...))`. Logging MUST happen inside a `report` callback so Laravel's normal rendering and HTTP responses are unaffected.
+- Logging MUST be wrapped in its own `try/catch`. A failure to log MUST never bubble up or replace the original exception.
+- Skip logging for framework noise: `Symfony\Component\HttpKernel\Exception\NotFoundHttpException`, `Illuminate\Auth\AuthenticationException`, `Illuminate\Validation\ValidationException`, `Illuminate\Auth\Access\AuthorizationException`, and `Symfony\Component\HttpKernel\Exception\HttpException` with status `< 500`.
+- Listeners and Filament Pages MUST NOT swallow exceptions silently — let them bubble to the global handler so the event is recorded.
+- Never expose raw stack traces outside the admin observability tools.
 
 ## Performance rules
 

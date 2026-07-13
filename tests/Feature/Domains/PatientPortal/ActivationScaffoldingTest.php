@@ -17,7 +17,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\System_Loggings\Models\AuditLog;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
@@ -160,7 +159,9 @@ describe('WhatsAppChannel', function (): void {
             ->and($calls[0]['params']['contentVariables'])->toBe('{"1":"https:\\/\\/theralink.test\\/activate\\/token"}');
     });
 
-    it('logs SystemError and throws MessageDeliveryException on TwilioException', function (): void {
+    it('logs to LogBull and throws MessageDeliveryException on TwilioException', function (): void {
+        $logs = listenForLogBullEntries();
+
         $failingClient = new class {
             public object $messages;
 
@@ -184,10 +185,10 @@ describe('WhatsAppChannel', function (): void {
         )))
             ->toThrow(MessageDeliveryException::class);
 
-        expect(SystemError::query()
-            ->where('message_stack_trace', 'like', '%Network error%')
-            ->exists()
-        )->toBeTrue();
+        assertLogBullLogged($logs, 'whatsapp.send_failed', 'error', function (array $context): bool {
+            return ($context['exception_class'] ?? null) === TwilioException::class
+                && str_contains((string) ($context['message'] ?? ''), 'Network error');
+        });
     });
 });
 
@@ -344,7 +345,9 @@ describe('NotificationDispatcher', function (): void {
         expect($guardianUser->password)->toBe($originalPassword);
     });
 
-    it('logs SystemError and does not throw when no phone is available', function (): void {
+    it('logs to LogBull and does not throw when no phone is available', function (): void {
+        $logs = listenForLogBullEntries();
+
         $noOpChannel = new class implements IMessageChannel {
             public function send(MessageData $data): void {}
         };
@@ -356,13 +359,14 @@ describe('NotificationDispatcher', function (): void {
         expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123'))
             ->not->toThrow(\Throwable::class);
 
-        expect(SystemError::query()
-            ->where('message_stack_trace', 'like', '%Portal activation message skipped%')
-            ->exists()
-        )->toBeTrue();
+        assertLogBullLogged($logs, 'notification.skipped_no_phone', 'warning', function (array $context) use ($patientUser): bool {
+            return ($context['user_id'] ?? null) === (int) $patientUser->id;
+        });
     });
 
-    it('swallows MessageDeliveryException and logs SystemError — never throws', function (): void {
+    it('swallows MessageDeliveryException and logs to LogBull — never throws', function (): void {
+        $logs = listenForLogBullEntries();
+
         $failChannel = new class implements IMessageChannel {
             public function send(MessageData $data): void
             {
@@ -377,10 +381,10 @@ describe('NotificationDispatcher', function (): void {
         expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123'))
             ->not->toThrow(\Throwable::class);
 
-        expect(SystemError::query()
-            ->where('message_stack_trace', 'like', '%delivery failed%')
-            ->exists()
-        )->toBeTrue();
+        assertLogBullLogged($logs, 'notification.delivery_failed', 'error', function (array $context): bool {
+            return ($context['message'] ?? null) === 'delivery failed'
+                && str_contains(json_encode($context), 'sampletoken123') === false;
+        });
     });
 });
 

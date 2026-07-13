@@ -11,7 +11,7 @@ interface INotificationDispatcher
     /**
      * Send the portal-activation WhatsApp message to the patient (own phone) or their
      * first linked guardian (fallback). If no phone is available on either,
-     * the failure is logged to system_errors but never thrown.
+     * the failure is logged to LogBull but never thrown.
      */
     public function sendActivationMessage(User $patient, string $activationUrl): void;
 }

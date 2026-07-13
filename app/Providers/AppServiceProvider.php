@@ -156,11 +156,6 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
-            \App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository::class,
-            \App\Domains\System_Loggings\Repositories\SystemErrorRepository::class,
-        );
-
-        $this->app->bind(
             \App\Domains\Settings\Interface\Repositories\IAdminSettingRepository::class,
             \App\Domains\Settings\Repositories\AdminSettingRepository::class,
         );
@@ -233,11 +228,6 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Settings\Models\AdminSetting::class,
             \App\Domains\Settings\Policies\AdminSettingPolicy::class,
-        );
-
-        \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\System_Loggings\Models\SystemError::class,
-            \App\Domains\System_Loggings\Policies\SystemErrorPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(

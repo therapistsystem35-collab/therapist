@@ -1,7 +1,7 @@
 <?php
 
 use App\Core\Auth\Responses\LoginResponse;
-use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -40,12 +40,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Persist every uncaught exception into `system_errors` so the admin Errors page
-        // can display it. Filtering and try/catch safety live inside the reporter; this
-        // callback MUST not throw or alter Laravel's normal rendering.
+        // Log every uncaught exception to LogBull. Filtering and try/catch safety live
+        // inside the reporter; this callback MUST not throw or alter Laravel's rendering.
         $exceptions->report(function (\Throwable $e): void {
             try {
-                app(SystemErrorReporter::class)->report($e);
+                app(UncaughtExceptionReporter::class)->report($e);
             } catch (\Throwable) {
                 // Silently swallow — reporter must never replace the original exception.
             }

@@ -16,7 +16,6 @@ use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Removes a patient from a therapist's list by soft-deleting the
@@ -83,12 +82,6 @@ class UnlinkPatientFromTherapistAction
                 'therapist_profile_id' => $therapistProfileId > 0 ? $therapistProfileId : null,
             ],
         );
-
-        Log::info('Patient: unlinked from therapist', [
-            'patient_id' => $patientId,
-            'therapist_id' => $therapistUserId,
-            'unlinked_by' => auth()->id() ?? $actorUserId,
-        ]);
 
         Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
         Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));

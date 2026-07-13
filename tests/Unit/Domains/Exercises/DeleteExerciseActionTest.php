@@ -7,6 +7,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('deletes an exercise when it is not referenced by session_exercise', function (): void {
@@ -42,7 +43,8 @@ it('deletes an exercise when it is not referenced by session_exercise', function
 
     app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: (int) $exercise->getKey()));
 
-    expect(Exercise::query()->find($exercise->getKey()))->toBeNull();
+    expect(Exercise::query()->find($exercise->getKey()))->toBeNull()
+        ->and(AuditLog::query()->where('action', 'exercise.deleted')->where('entity_id', $exercise->getKey())->exists())->toBeTrue();
 });
 
 it('throws when exercise is referenced by session_exercise', function (): void {

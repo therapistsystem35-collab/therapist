@@ -8,7 +8,6 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\AccountLockedNotification;
 use Illuminate\Bus\Queueable;
@@ -97,19 +96,27 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
             'exception' => $exception->getMessage(),
         ]);
 
-        try {
-            SystemError::create([
-                'message_stack_trace' => json_encode([
-                    'action' => 'account_lockout_notification',
+        if (! $this->logBullReceivesDefaultChannel()) {
+            try {
+                Log::channel('logbull')->error('account.lockout_notification_failed', [
                     'user_id' => (int) $user->id,
                     'channel' => $this->deliveryChannel,
                     'error' => $exception->getMessage(),
-                ], JSON_THROW_ON_ERROR)."\n".$exception->getTraceAsString(),
-                'url' => request()?->fullUrl(),
-                'user_id' => auth()->id(),
-            ]);
-        } catch (\Throwable) {
-            // Logging must never mask the original delivery failure.
+                ]);
+            } catch (\Throwable) {
+                // Logging must never mask the original delivery failure.
+            }
         }
+    }
+
+    private function logBullReceivesDefaultChannel(): bool
+    {
+        if (config('logging.default') !== 'stack') {
+            return false;
+        }
+
+        $channels = config('logging.channels.stack.channels', []);
+
+        return in_array('logbull', $channels, true);
     }
 }

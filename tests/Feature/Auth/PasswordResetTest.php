@@ -438,6 +438,12 @@ test('password reset revokes other active sessions for the user', function () {
                     ->where('action', 'user.other_sessions_revoked_on_reset')
                     ->where('entity_id', $user->id)
                     ->count()
+            )->toBe(1)
+            ->and(
+                AuditLog::query()
+                    ->where('action', 'user.password_reset_completed')
+                    ->where('entity_id', $user->id)
+                    ->count()
             )->toBe(1);
 
         $this->withUnencryptedCookie($sessionCookieName, $oldSessionId)

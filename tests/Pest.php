@@ -141,3 +141,52 @@ function withTurnstile(array $payload = []): array
         'cf-turnstile-response' => 'test-turnstile-token',
     ]);
 }
+
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
+
+/**
+ * @return object{entries: list<MessageLogged>}
+ */
+function listenForLogBullEntries(): object
+{
+    $bag = (object) ['entries' => []];
+
+    Event::listen(MessageLogged::class, function (MessageLogged $event) use ($bag): void {
+        $bag->entries[] = $event;
+    });
+
+    return $bag;
+}
+
+/**
+ * @param  object{entries: list<MessageLogged>}  $bag
+ * @param  callable(array<string, mixed>): bool|null  $contextMatcher
+ */
+function assertLogBullLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
+{
+    $matching = array_values(array_filter(
+        $bag->entries,
+        static fn (MessageLogged $event): bool => $event->message === $message && $event->level === $level,
+    ));
+
+    expect($matching)->not->toBeEmpty();
+
+    if ($contextMatcher === null) {
+        return;
+    }
+
+    expect($contextMatcher($matching[0]->context))->toBeTrue();
+}
+
+/**
+ * @param  object{entries: list<MessageLogged>}  $bag
+ * @return list<array<string, mixed>>
+ */
+function logBullContexts(object $bag): array
+{
+    return array_map(
+        static fn (MessageLogged $event): array => $event->context,
+        $bag->entries,
+    );
+}

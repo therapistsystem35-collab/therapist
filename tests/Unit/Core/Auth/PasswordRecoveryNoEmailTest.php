@@ -6,11 +6,8 @@ use App\Core\Auth\Services\PasswordRecoveryService;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Log;
 
-it('logs password_recovery.no_email_on_file and returns true when skipping undeliverable email recovery', function (): void {
-    Log::spy();
-
+it('audits password_recovery.no_email_on_file and returns true when skipping undeliverable email recovery', function (): void {
     $user = User::factory()->patient()->create([
         'email' => null,
         'phone' => '+96171234111',
@@ -35,12 +32,6 @@ it('logs password_recovery.no_email_on_file and returns true when skipping undel
     $method = new ReflectionMethod(PasswordRecoveryService::class, 'skipRecoveryWithoutDeliverableEmail');
 
     expect($method->invoke($service, $user))->toBeTrue();
-
-    Log::shouldHaveReceived('info')
-        ->once()
-        ->with('PasswordReset: recovery skipped — no deliverable email on file', Mockery::on(static function (array $context) use ($user): bool {
-            return ($context['user_id'] ?? null) === $user->id;
-        }));
 });
 
 it('detects users without a deliverable email address', function (): void {

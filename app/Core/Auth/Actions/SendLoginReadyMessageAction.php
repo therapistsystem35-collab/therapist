@@ -8,9 +8,9 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 
 final class SendLoginReadyMessageAction
 {
@@ -38,14 +38,9 @@ final class SendLoginReadyMessageAction
             ));
         } catch (MessageDeliveryException $exception) {
             try {
-                SystemError::create([
-                    'message_stack_trace' => json_encode([
-                        'action' => 'login_ready_message',
-                        'user_id' => (int) $user->id,
-                        'error' => $exception->getMessage(),
-                    ], JSON_THROW_ON_ERROR)."\n".$exception->getTraceAsString(),
-                    'url' => request()?->fullUrl(),
-                    'user_id' => auth()->id(),
+                Log::channel('logbull')->error('patient.login_ready_message_failed', [
+                    'user_id' => (int) $user->id,
+                    'error' => $exception->getMessage(),
                 ]);
             } catch (\Throwable) {
                 // Logging must never mask the original delivery failure.

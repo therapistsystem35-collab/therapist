@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
-use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
@@ -26,7 +25,6 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -371,13 +369,6 @@ class PatientService implements IPatientService
             ['revoked_session_count' => $revokedSessionCount],
         );
 
-        Log::info('Patient: deactivated', [
-            'patient_id' => (int) $patient->id,
-            'user_id' => (int) $patient->user_id,
-            'masked_contact' => LogRedactor::maskContact((string) $patient->user?->email),
-            'by' => auth()->id(),
-            'revoked_session_count' => $revokedSessionCount,
-        ]);
     }
 
     public function reactivatePatient(int $patientId, int $therapistUserId): void
@@ -391,13 +382,6 @@ class PatientService implements IPatientService
         $patient->user?->update(['is_active' => true]);
 
         $this->auditLogService->log('patient.reactivated', $patient);
-
-        Log::info('Patient: reactivated', [
-            'patient_id' => (int) $patient->id,
-            'user_id' => (int) $patient->user_id,
-            'masked_contact' => LogRedactor::maskContact((string) $patient->user?->email),
-            'by' => auth()->id(),
-        ]);
     }
 
     public function hasClinicalData(int $patientId): bool

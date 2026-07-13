@@ -9,12 +9,13 @@ use App\Domains\Exercises\Events\ExerciseCreated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
-use Illuminate\Support\Facades\Log;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 class CreateExerciseAction
 {
     public function __construct(
         private readonly IExerciseRepository $exerciseRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(CreateExerciseData $data): Exercise
@@ -40,11 +41,15 @@ class CreateExerciseAction
 
         event(new ExerciseCreated($exercise));
 
-        Log::info('Exercise: created', [
-            'exercise_id' => (int) $exercise->id,
-            'created_by' => auth()->id(),
-            'scope' => $exercise->user_id ? 'therapist' : 'admin',
-        ]);
+        $this->auditLogService->log(
+            'exercise.created',
+            $exercise,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            [],
+            [
+                'scope' => $exercise->user_id ? 'therapist' : 'admin',
+            ],
+        );
 
         return $exercise;
     }

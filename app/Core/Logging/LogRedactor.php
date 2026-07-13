@@ -10,6 +10,59 @@ namespace App\Core\Logging;
  */
 final class LogRedactor
 {
+    private const int MAX_TRACE_LENGTH = 65000;
+
+    /**
+     * @return array{
+     *     exception_class: class-string,
+     *     message: string,
+     *     file: string,
+     *     line: int,
+     *     trace: string,
+     *     url: ?string,
+     *     user_id: ?int
+     * }
+     */
+    public static function exceptionContext(\Throwable $e, ?string $url, ?int $userId): array
+    {
+        $message = $e->getMessage();
+        if ($message === '') {
+            $message = $e::class;
+        }
+
+        $trace = self::maskSensitiveSubstrings($e->getTraceAsString());
+        if (strlen($trace) > self::MAX_TRACE_LENGTH) {
+            $trace = substr($trace, 0, self::MAX_TRACE_LENGTH);
+        }
+
+        return [
+            'exception_class' => $e::class,
+            'message' => self::maskSensitiveSubstrings($message),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+            'trace' => $trace,
+            'url' => $url,
+            'user_id' => $userId,
+        ];
+    }
+
+    public static function maskSensitiveSubstrings(string $value): string
+    {
+        $value = preg_replace_callback(
+            '/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/',
+            static fn (array $matches): string => self::maskEmail($matches[0]),
+            $value,
+        ) ?? $value;
+
+        $value = preg_replace_callback(
+            '/\+[\d\s\-]{7,20}/',
+            static fn (array $matches): string => self::maskPhone($matches[0]),
+            $value,
+        ) ?? $value;
+
+        return $value;
+    }
+
     /**
      * @param  list<mixed>  $bindings
      * @return array{sql: string, binding_count: int, binding_types: list<string>, time_ms: float|int}

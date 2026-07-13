@@ -8,7 +8,6 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\System_Loggings\Models\AuditLog;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
@@ -55,7 +54,9 @@ describe('Therapist creation — activation WhatsApp', function (): void {
             ->and(AccountActivationToken::query()->count())->toBe(1);
     });
 
-    it('records SystemError when WhatsApp delivery fails', function (): void {
+    it('logs to LogBull when WhatsApp delivery fails', function (): void {
+        $logs = listenForLogBullEntries();
+
         $profile = null;
 
         $this->mock(IMessageChannel::class)
@@ -65,16 +66,18 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
 
-        $error = SystemError::query()->sole();
+        expect($profile)->toBeInstanceOf(TherapistProfile::class);
 
-        expect($profile)->toBeInstanceOf(TherapistProfile::class)
-            ->and($error->message_stack_trace)->toContain('therapist_activation_message')
-            ->and($error->message_stack_trace)->toContain('"user_id":'.(int) $profile->user_id)
-            ->and($error->message_stack_trace)->toContain('WhatsApp delivery failed: test')
-            ->and($error->message_stack_trace)->not->toContain('/activate/');
+        assertLogBullLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
+            return ($context['user_id'] ?? null) === (int) $profile->user_id
+                && ($context['error'] ?? null) === 'WhatsApp delivery failed: test'
+                && str_contains(json_encode($context), '/activate/') === false;
+        });
     });
 
-    it('creates distinct SystemError rows for consecutive delivery failures', function (): void {
+    it('creates distinct LogBull entries for consecutive delivery failures', function (): void {
+        $logs = listenForLogBullEntries();
+
         $this->mock(IMessageChannel::class)
             ->shouldReceive('send')
             ->twice()
@@ -83,10 +86,17 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
         app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
 
-        expect(SystemError::query()->count())->toBe(2);
+        $logbullCount = count(array_filter(
+            $logs->entries,
+            static fn ($event) => $event->message === 'therapist.activation_message_failed',
+        ));
+
+        expect($logbullCount)->toBe(2);
     });
 
-    it('does not persist plaintext activation token in SystemError on delivery failure', function (): void {
+    it('does not persist plaintext activation token in LogBull on delivery failure', function (): void {
+        $logs = listenForLogBullEntries();
+
         $capturedToken = null;
 
         $this->mock(IMessageChannel::class)
@@ -102,10 +112,9 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         expect($capturedToken)->not->toBe('');
 
-        $message = (string) SystemError::query()->value('message_stack_trace');
-
-        expect($message)->not->toContain($capturedToken)
-            ->and($message)->not->toContain('/activate/'.$capturedToken);
+        $logPayload = json_encode(logBullContexts($logs));
+        expect($logPayload)->not->toContain($capturedToken)
+            ->and($logPayload)->not->toContain('/activate/'.$capturedToken);
     });
 
     it('does not audit activation when WhatsApp delivery fails', function (): void {

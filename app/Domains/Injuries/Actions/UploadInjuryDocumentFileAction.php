@@ -10,6 +10,7 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
@@ -17,7 +18,6 @@ use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Owns the full "therapist uploads a case document" workflow.
@@ -29,6 +29,7 @@ final class UploadInjuryDocumentFileAction
         private readonly IStorageService $storageService,
         private readonly UploadInjuryDocumentAction $uploadInjuryDocumentAction,
         private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(UploadInjuryDocumentFileData $data): InjuryDocument
@@ -137,12 +138,18 @@ final class UploadInjuryDocumentFileAction
             );
         }
 
-        Log::info('Storage: case document uploaded', [
-            'injury_id' => $caseId,
-            'therapist_id' => $therapistProfileId,
-            'file_name' => $fileName,
-            'file_size' => $fileSize,
-        ]);
+        $this->auditLogService->log(
+            'injury.document_uploaded',
+            $document,
+            $data->uploadedBy,
+            [],
+            [
+                'injury_id' => $caseId,
+                'file_name' => $fileName,
+                'file_size' => $fileSize,
+                'category' => $data->category,
+            ],
+        );
 
         return $document;
     }

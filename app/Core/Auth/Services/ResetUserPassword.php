@@ -7,8 +7,6 @@ namespace App\Core\Auth\Services;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
-use App\Core\Logging\LogRedactor;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
@@ -52,10 +50,15 @@ class ResetUserPassword implements ResetsUserPasswords
             ],
         );
 
-        Log::info('PasswordReset: password reset completed', [
-            'user_id' => (int) $user->id,
-            'masked_contact' => LogRedactor::maskContact((string) $user->email),
-            'revoked_session_count' => $revokedCount,
-        ]);
+        $this->auditLogService->log(
+            'user.password_reset_completed',
+            $user,
+            (int) $user->id,
+            [],
+            [
+                'user_id' => (int) $user->id,
+                'revoked_session_count' => $revokedCount,
+            ],
+        );
     }
 }

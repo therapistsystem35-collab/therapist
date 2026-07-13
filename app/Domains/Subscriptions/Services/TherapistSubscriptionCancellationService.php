@@ -16,7 +16,6 @@ use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 final class TherapistSubscriptionCancellationService implements ITherapistSubscriptionCancellationService
 {
@@ -110,13 +109,6 @@ final class TherapistSubscriptionCancellationService implements ITherapistSubscr
                 'add_validity_day_id' => $validityDay instanceof AddValidityDay ? (int) $validityDay->id : null,
             ],
         );
-
-        Log::info('Subscription: cancelled by therapist', [
-            'therapist_user_id' => $data->therapistUserId,
-            'subscription_id' => (int) $subscription->id,
-            'add_validity_day_id' => $validityDay instanceof AddValidityDay ? (int) $validityDay->id : null,
-            'changed_by' => auth()->id(),
-        ]);
 
         return $newEndsAt;
     }

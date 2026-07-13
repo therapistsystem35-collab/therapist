@@ -257,11 +257,6 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     private function skipRecoveryWithoutDeliverableEmail(User $user): bool
     {
-        Log::info('PasswordReset: recovery skipped — no deliverable email on file', [
-            'user_id' => $user->id,
-            'ip' => request()->ip(),
-        ]);
-
         $this->auditLogService->log(
             'password_recovery.no_email_on_file',
             $user,
