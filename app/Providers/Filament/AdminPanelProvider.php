@@ -65,7 +65,8 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-document-text')
                     ->group('System')
                     ->sort(32)
-                    ->visible(fn (): bool => filled(env('LOGBULL_PROJECT_ID')) && app()->environment('local')),
+                    ->visible(fn (): bool => filled(config('logging.channels.logbull.ui_url'))
+                        && filled(env('LOGBULL_PROJECT_ID'))),
             ])
             ->middleware([
                 EncryptCookies::class,
