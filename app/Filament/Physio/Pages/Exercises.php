@@ -12,6 +12,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
@@ -223,6 +224,13 @@ class Exercises extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
+        if (! ExerciseRateLimiter::attemptLivewire('createExercise', 30, 60)) {
+            $message = 'Too many exercise create requests. Please wait a moment and try again.';
+            $this->notifyError($message);
+
+            return ['ok' => false, 'error' => $message];
+        }
+
         $this->authorize('create', Exercise::class);
 
         $payload = $this->prepareExercisePayload($payload);
@@ -278,6 +286,13 @@ class Exercises extends Page
     public function updateExercise(int $id, array $payload): array
     {
         abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('updateExercise', 30, 60)) {
+            $message = 'Too many exercise update requests. Please wait a moment and try again.';
+            $this->notifyError($message);
+
+            return ['ok' => false, 'error' => $message];
+        }
 
         return $this->updatePhysioExercise($id, $payload);
     }

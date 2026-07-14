@@ -142,7 +142,7 @@ not write to it (an explicit code comment confirms "no longer written" — accur
 therapist flow only). Net effect: limited, admin-side-only write usage; not used for any
 scoping decisions. Low-priority cleanup candidate (Appendix C), not a correctness issue.
 Rate limiting — `upload:therapist:{id}` at 20/minute (document uploads, see §8);
-`login_idempotency:{md5}` with a 10s TTL (duplicate-login-submission guard);
+`login_idempotency:{sha256(email|password|ip|csrf_token)}` with a 10s TTL (duplicate-login-submission guard);
 password recovery — see table below (full flow in §15).
 Password recovery rate limits (`PasswordRecoveryService`, `PasswordResetSubmitGuard`):
 
@@ -268,7 +268,7 @@ Key pattern	TTL	What it caches	Invalidated when
 `therapist:{id}:appt_today_count`	30s	Today's appointment count (all statuses on date)	`Appointments::invalidateCache()` on writes + 30s TTL
 `therapist:{id}:appt_remaining_week`	30s	Remaining scheduled appts this week	`Appointments::invalidateCache()` on writes + 30s TTL
 `therapist:{id}:appt_missed_week`	30s	Missed appts this week	`Appointments::invalidateCache()` on writes + 30s TTL
-`login_idempotency:{md5}`	10s	Duplicate login-submission guard	TTL
+`login_idempotency:{sha256(email|password|ip|csrf_token)}`	10s	Duplicate login-submission guard	TTL
 `upload:therapist:{id}`	20/min	Upload rate limit	decay
 Queue jobs (`ShouldQueue`): `CloseAppointmentAtEndTimeJob` (per-appointment dispatch, §6).
 `ReconcileStorageUsage` is a scheduled console command (not confirmed as a queued job

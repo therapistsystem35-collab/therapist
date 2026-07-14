@@ -164,6 +164,36 @@ describe('getInactivePatients', function () {
     });
 });
 
+describe('getBookedVsCompleted', function () {
+    it('counts booked and completed appointments with bound status filters', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-10',
+            'status' => AppointmentStatus::Completed->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-11',
+            'status' => AppointmentStatus::Scheduled->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-12',
+            'status' => AppointmentStatus::Cancelled->value,
+        ]);
+
+        $result = $this->repo->getBookedVsCompleted(
+            $therapist->user_id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-30'),
+        );
+
+        expect($result['labels'])->toHaveCount(30)
+            ->and(array_sum($result['booked']))->toBe(2)
+            ->and(array_sum($result['completed']))->toBe(1);
+    });
+});
+
 describe('getCasesOpenedVsClosed', function () {
     it('groups correctly by month for ranges longer than 31 days', function () {
         [$therapist, $therapistUser] = analyticsMakeTherapist();

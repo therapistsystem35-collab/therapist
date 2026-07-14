@@ -208,20 +208,16 @@ class AnalyticsRepository implements IAnalyticsRepository
 
                 $rows = $groupByDay
                     ? (clone $base)
-                        ->select([
-                            DB::raw('date::date AS period_bucket'),
-                            DB::raw("SUM(CASE WHEN status != '{$cancelled}' THEN 1 ELSE 0 END) AS booked"),
-                            DB::raw("SUM(CASE WHEN status = '{$completedStatus}' THEN 1 ELSE 0 END) AS completed"),
-                        ])
+                        ->selectRaw('date::date AS period_bucket')
+                        ->selectRaw('SUM(CASE WHEN status != ? THEN 1 ELSE 0 END) AS booked', [$cancelled])
+                        ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed', [$completedStatus])
                         ->groupBy('period_bucket')
                         ->orderBy('period_bucket')
                         ->get()
                     : (clone $base)
-                        ->select([
-                            DB::raw("DATE_TRUNC('month', date) AS period_bucket"),
-                            DB::raw("SUM(CASE WHEN status != '{$cancelled}' THEN 1 ELSE 0 END) AS booked"),
-                            DB::raw("SUM(CASE WHEN status = '{$completedStatus}' THEN 1 ELSE 0 END) AS completed"),
-                        ])
+                        ->selectRaw("DATE_TRUNC('month', date) AS period_bucket")
+                        ->selectRaw('SUM(CASE WHEN status != ? THEN 1 ELSE 0 END) AS booked', [$cancelled])
+                        ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed', [$completedStatus])
                         ->groupBy('period_bucket')
                         ->orderBy('period_bucket')
                         ->get();
@@ -295,13 +291,8 @@ class AnalyticsRepository implements IAnalyticsRepository
                 $toDate = $to->toDateString();
                 $groupByDay = $this->usesDailyPeriodBuckets($from, $to);
 
-                $openedBucket = $groupByDay
-                    ? 'injuries.injury_date::date'
-                    : "DATE_TRUNC('month', injuries.injury_date)";
-
-                $closedBucket = $groupByDay
-                    ? 'injuries.end_date::date'
-                    : "DATE_TRUNC('month', injuries.end_date)";
+                $openedBucket = $this->injuryPeriodBucketExpression($groupByDay, 'injuries.injury_date');
+                $closedBucket = $this->injuryPeriodBucketExpression($groupByDay, 'injuries.end_date');
 
                 $openedRows = $this->injuriesForTherapist($therapistId)
                     ->select([
@@ -636,6 +627,14 @@ class AnalyticsRepository implements IAnalyticsRepository
     private function usesDailyPeriodBuckets(Carbon $from, Carbon $to): bool
     {
         return $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1 <= 31;
+    }
+
+    private function injuryPeriodBucketExpression(bool $groupByDay, string $column): string
+    {
+        return match ($groupByDay) {
+            true => "{$column}::date",
+            false => "DATE_TRUNC('month', {$column})",
+        };
     }
 
     private function periodKeyFromBucket(string $bucket, bool $groupByDay): string

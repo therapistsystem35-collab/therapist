@@ -160,11 +160,7 @@ class TransactionRepository implements ITransactionRepository
 
     private function fetchSeriesRows(int $therapistId, Carbon $from, Carbon $to, string $bucket): Collection
     {
-        $bucketExpr = match ($bucket) {
-            'week'  => "DATE_TRUNC('week', transaction_date)",
-            'month' => "DATE_TRUNC('month', transaction_date)",
-            default => 'transaction_date::date',
-        };
+        $bucketExpr = $this->resolveSeriesBucketExpression($bucket);
 
         return Transaction::query()
             ->select([
@@ -271,5 +267,15 @@ class TransactionRepository implements ITransactionRepository
         }
 
         return $result;
+    }
+
+    private function resolveSeriesBucketExpression(string $bucket): string
+    {
+        return match ($bucket) {
+            'day' => 'transaction_date::date',
+            'week' => "DATE_TRUNC('week', transaction_date)",
+            'month' => "DATE_TRUNC('month', transaction_date)",
+            default => throw new \InvalidArgumentException("Invalid transaction series bucket: {$bucket}"),
+        };
     }
 }

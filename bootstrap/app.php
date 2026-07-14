@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'csp-violation-report',
         ]);
 
+        $middleware->append(\App\Http\Middleware\ApplySecurityHeaders::class);
+
         $middleware->web(append: [
             \App\Http\Middleware\AssignCspNonce::class,
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,

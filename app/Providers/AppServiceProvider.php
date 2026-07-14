@@ -19,7 +19,9 @@ use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Queue\Events\JobFailed;
+use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -268,6 +270,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
 
         Event::listen(TherapistAccountCreated::class, SendTherapistActivationMessageListener::class);
+
+        Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);
