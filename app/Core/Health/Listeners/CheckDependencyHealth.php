@@ -33,6 +33,10 @@ final class CheckDependencyHealth
 
     private function checkRedis(): void
     {
+        if (! $this->isRedisInUse()) {
+            return;
+        }
+
         try {
             $response = Redis::connection()->ping();
 
@@ -46,5 +50,12 @@ final class CheckDependencyHealth
 
             throw new RuntimeException('Redis unreachable');
         }
+    }
+
+    private function isRedisInUse(): bool
+    {
+        return config('cache.default') === 'redis'
+            || config('session.driver') === 'redis'
+            || config('queue.default') === 'redis';
     }
 }

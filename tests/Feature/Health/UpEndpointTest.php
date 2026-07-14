@@ -27,7 +27,12 @@ it('returns 500 when database is unreachable without leaking error details', fun
 });
 
 it('returns 500 when redis is unreachable without leaking error details', function (): void {
-    config(['app.debug' => false]);
+    config([
+        'app.debug' => false,
+        'cache.default' => 'redis',
+        'session.driver' => 'redis',
+        'queue.default' => 'redis',
+    ]);
 
     Redis::shouldReceive('connection')
         ->andReturn($redisConnection = Mockery::mock());

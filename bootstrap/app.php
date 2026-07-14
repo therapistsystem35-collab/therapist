@@ -21,6 +21,14 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
+
         // Authenticated users visiting /login (guest route) redirect to their dashboard by role.
         $middleware->redirectUsersTo(function (Request $request): string {
             $path = LoginResponse::redirectPathForUser($request->user());

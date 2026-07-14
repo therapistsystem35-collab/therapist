@@ -7,7 +7,37 @@ use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
-it('passes database check when connection is fine', function (): void {
+function enableRedisHealthCheckConfig(): void
+{
+    config([
+        'cache.default' => 'redis',
+        'session.driver' => 'redis',
+        'queue.default' => 'redis',
+    ]);
+}
+
+it('passes when database is fine and redis is not in use', function (): void {
+    config([
+        'cache.default' => 'array',
+        'session.driver' => 'array',
+        'queue.default' => 'sync',
+    ]);
+
+    DB::shouldReceive('select')
+        ->once()
+        ->with('SELECT 1')
+        ->andReturn([(object) ['?column?' => 1]]);
+
+    Redis::shouldReceive('connection')->never();
+
+    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth());
+
+    expect(true)->toBeTrue();
+});
+
+it('passes redis check when redis is in use and connection is fine', function (): void {
+    enableRedisHealthCheckConfig();
+
     DB::shouldReceive('select')
         ->once()
         ->with('SELECT 1')
@@ -26,7 +56,13 @@ it('passes database check when connection is fine', function (): void {
     expect(true)->toBeTrue();
 });
 
-it('passes redis check when connection is fine', function (): void {
+it('passes redis check when only one driver uses redis', function (): void {
+    config([
+        'cache.default' => 'database',
+        'session.driver' => 'database',
+        'queue.default' => 'redis',
+    ]);
+
     DB::shouldReceive('select')
         ->once()
         ->with('SELECT 1')
@@ -55,7 +91,9 @@ it('throws a generic message when database check fails', function (): void {
         ->toThrow(RuntimeException::class, 'Database unreachable');
 });
 
-it('throws a generic message when redis check fails', function (): void {
+it('throws a generic message when redis check fails and redis is in use', function (): void {
+    enableRedisHealthCheckConfig();
+
     DB::shouldReceive('select')
         ->once()
         ->with('SELECT 1')

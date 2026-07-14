@@ -12,13 +12,11 @@ primary_region = 'fra'
 [env]
   APP_ENV = 'testing'
   APP_DEBUG = 'false'
-  CACHE_STORE = 'redis'
-  SESSION_DRIVER = 'redis'
-  QUEUE_CONNECTION = 'redis'
+  CACHE_STORE = 'database'
+  SESSION_DRIVER = 'database'
+  QUEUE_CONNECTION = 'database'
   DB_CONNECTION = 'pgsql'
   DB_PORT = '5432'
-  REDIS_CLIENT = 'predis'
-  REDIS_PORT = '6379'
   LOG_CHANNEL = 'stderr'
 
 [deploy]
