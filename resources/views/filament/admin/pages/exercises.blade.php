@@ -22,7 +22,7 @@
     <div
         class="exercises-page"
         x-data="adminExercisesPage(@js($adminExercisesAlpinePayload))"
-        x-on:close-add-admin-exercise-modal.window="closeCreateModal()"
+        x-on:close-add-admin-exercise-modal.window="closeCreateModalFromServer()"
         x-on:close-edit-admin-exercise-modal.window="closeEditModalFromServer()"
         x-on:admin-exercises-library-updated.window="applyLibraryUpdate($event.detail)"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
@@ -145,9 +145,10 @@
                 </p>
             </div>
 
-            <div class="exercises-page__cards-wrap" x-show="filteredExercises.length > 0" x-cloak>
+            {{-- Alpine owns the card list — keep Livewire morph from cloning empty x-for shells after create. --}}
+            <div class="exercises-page__cards-wrap" wire:ignore x-show="filteredExercises.length > 0" x-cloak>
                 <ul class="exercises-page__card-grid">
-                    <template x-for="ex in visibleFilteredExercises" :key="ex.id">
+                    <template x-for="ex in visibleFilteredExercises" :key="'exercise-' + ex.id">
                         <li class="exercises-page__card">
                             <div class="exercises-page__card-top">
                                 <div class="exercises-page__card-title-wrap">

@@ -313,6 +313,8 @@ class Exercises extends Page
 
         $this->dispatch('close-add-admin-exercise-modal');
         $this->dispatchLibraryUpdated();
+        // Alpine (wire:ignore) owns the card grid — skip remorph to avoid empty ghost cards.
+        $this->skipRender();
     }
 
     /**
@@ -418,6 +420,7 @@ class Exercises extends Page
 
         $this->dispatch('close-edit-admin-exercise-modal');
         $this->dispatchLibraryUpdated();
+        $this->skipRender();
     }
 
     private function notifyValidationFailure(ValidationException $exception): void

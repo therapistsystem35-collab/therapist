@@ -296,6 +296,12 @@ window.adminExercisesPage = function (payload) {
             this.createModalOpen = false;
             this.$wire.resetCreateForm();
         },
+        /** Server success event — always close (submitting flag may still be true until $wire.finally). */
+        closeCreateModalFromServer() {
+            this.exerciseCreateSubmitting = false;
+            this.createModalOpen = false;
+            this.$wire.resetCreateForm();
+        },
         closeEditModal() {
             if (this.exerciseEditSubmitting) {
                 return;
@@ -306,6 +312,7 @@ window.adminExercisesPage = function (payload) {
             this.$wire.resetEditForm();
         },
         closeEditModalFromServer() {
+            this.exerciseEditSubmitting = false;
             this.editModalOpen = false;
             this.editingExerciseIdLocal = null;
             this.editDraft = defaultEditDraft();
@@ -432,26 +439,65 @@ window.adminExercisesPage = function (payload) {
                 is_default: isDefault,
             };
         },
+        hasActiveClientFilters() {
+            return (
+                String(this.search || '').trim() !== '' ||
+                String(this.bodyArea || '') !== '' ||
+                String(this.difficulty || '') !== '' ||
+                this.activeFilter !== 'all' ||
+                this.defaultFilter !== 'all'
+            );
+        },
         applyLibraryUpdate(detail) {
             if (!detail) {
                 return;
             }
-            if (detail.stats && typeof detail.stats === 'object') {
+
+            // Livewire named-event payloads are usually an object; occasionally a single-element array.
+            var data = detail;
+            if (Array.isArray(detail)) {
+                data = detail.length === 1 && detail[0] && typeof detail[0] === 'object' ? detail[0] : detail;
+            }
+
+            if (data.stats && typeof data.stats === 'object') {
                 this.stats = {
-                    total: Number(detail.stats.total) || 0,
-                    active: Number(detail.stats.active) || 0,
-                    inactive: Number(detail.stats.inactive) || 0,
-                    default_library: Number(detail.stats.default_library) || 0,
-                    with_images: Number(detail.stats.with_images) || 0,
+                    total: Number(data.stats.total) || 0,
+                    active: Number(data.stats.active) || 0,
+                    inactive: Number(data.stats.inactive) || 0,
+                    default_library: Number(data.stats.default_library) || 0,
+                    with_images: Number(data.stats.with_images) || 0,
                 };
             }
-            if (detail.filterOptions && typeof detail.filterOptions === 'object') {
-                this.bodyAreas = detail.filterOptions.body_areas || this.bodyAreas;
-                this.difficulties = detail.filterOptions.difficulties || this.difficulties;
-                this.targetMuscles = detail.filterOptions.target_muscles || this.targetMuscles;
+            if (data.filterOptions && typeof data.filterOptions === 'object') {
+                this.bodyAreas = data.filterOptions.body_areas || this.bodyAreas;
+                this.difficulties = data.filterOptions.difficulties || this.difficulties;
+                this.targetMuscles = data.filterOptions.target_muscles || this.targetMuscles;
             }
-            // Re-fetch with current Alpine filters (CRUD refresh is unfiltered page 1).
-            this.refetchLibrary(false);
+
+            // Create/update/delete refresh is unfiltered page 1. Re-fetch only when Alpine filters
+            // are active so the list stays filtered; otherwise apply the event payload directly
+            // (avoids a Livewire remorph race that left an empty ghost card beside the new one).
+            if (this.hasActiveClientFilters()) {
+                this.refetchLibrary(false);
+
+                return;
+            }
+
+            if (Array.isArray(data.exercises)) {
+                this.exercises = data.exercises.filter(function (row) {
+                    return row && row.id !== null && row.id !== undefined;
+                });
+                this.sortExercisesByName();
+            }
+            if (data.meta && typeof data.meta === 'object') {
+                this.meta = {
+                    current_page: Number(data.meta.current_page) || 1,
+                    last_page: Number(data.meta.last_page) || 1,
+                    per_page: Number(data.meta.per_page) || 36,
+                    total: Number(data.meta.total) || 0,
+                    has_more: !!data.meta.has_more,
+                };
+            }
         },
         libraryFilterPayload(page, append) {
             return {
