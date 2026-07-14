@@ -15,7 +15,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
@@ -220,28 +219,6 @@ describe('handle', function () {
             ->and($fresh->close_job_id)->toBe($freshJobId);
     });
 
-    it('logs an info entry when it completes an appointment', function () {
-        [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $jobId       = (string) Str::uuid();
-
-        $appt = jobMakeAppt($therapist, $patient);
-        AppointmentSchedule::query()
-            ->whereKey($appt->id)
-            ->update(['close_job_id' => $jobId]);
-
-        Log::spy();
-
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle();
-
-        Log::shouldHaveReceived('info')
-            ->once()
-            ->withArgs(function (string $message, array $context) use ($appt, $therapist): bool {
-                return str_contains($message, 'CloseAppointmentAtEndTimeJob')
-                    && ($context['appointment_id'] ?? null) === $appt->id
-                    && ($context['therapist_id'] ?? null) === $therapist->user_id;
-            });
-    });
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

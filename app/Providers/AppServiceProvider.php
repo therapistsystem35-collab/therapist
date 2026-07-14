@@ -19,7 +19,9 @@ use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Queue\Events\JobFailed;
+use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -156,11 +158,6 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
-            \App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository::class,
-            \App\Domains\System_Loggings\Repositories\SystemErrorRepository::class,
-        );
-
-        $this->app->bind(
             \App\Domains\Settings\Interface\Repositories\IAdminSettingRepository::class,
             \App\Domains\Settings\Repositories\AdminSettingRepository::class,
         );
@@ -236,11 +233,6 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\System_Loggings\Models\SystemError::class,
-            \App\Domains\System_Loggings\Policies\SystemErrorPolicy::class,
-        );
-
-        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\System_Loggings\Models\AuditLog::class,
             \App\Domains\System_Loggings\Policies\AuditLogPolicy::class,
         );
@@ -278,6 +270,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
 
         Event::listen(TherapistAccountCreated::class, SendTherapistActivationMessageListener::class);
+
+        Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);

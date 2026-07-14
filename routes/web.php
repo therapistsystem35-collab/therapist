@@ -53,5 +53,7 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
 Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
     ->prefix('physio-api')
     ->group(function (): void {
-        Route::get('/exercises', ExerciseLibraryJsonController::class)->name('physio.api.exercises');
+        Route::get('/exercises', ExerciseLibraryJsonController::class)
+            ->middleware('throttle:60,1')
+            ->name('physio.api.exercises');
     });

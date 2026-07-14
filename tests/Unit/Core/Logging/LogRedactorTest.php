@@ -31,6 +31,65 @@ it('masks phone-like login identifiers for log output', function (): void {
     expect(LogRedactor::maskContact('+96171234567'))->toBe('***67');
 });
 
+it('masks email substrings inside exception messages', function (): void {
+    $context = LogRedactor::exceptionContext(
+        new RuntimeException('Failed for jane.doe@example.com'),
+        null,
+        null,
+    );
+
+    expect($context['message'])->toBe('Failed for j***@example.com')
+        ->and($context['message'])->not->toContain('jane.doe@example.com');
+});
+
+it('masks phone substrings inside exception traces', function (): void {
+    $exception = new RuntimeException('delivery failed');
+    $context = LogRedactor::exceptionContext(
+        $exception,
+        'https://theralink.test/admin',
+        42,
+    );
+
+    $traceWithPhone = $exception->getTraceAsString()."\ncontact: +96171234567";
+    $maskedTrace = LogRedactor::maskSensitiveSubstrings($traceWithPhone);
+
+    expect($maskedTrace)->toContain('***67')
+        ->and($maskedTrace)->not->toContain('+96171234567')
+        ->and($context)->toMatchArray([
+            'exception_class' => RuntimeException::class,
+            'file' => $exception->getFile(),
+            'line' => $exception->getLine(),
+            'url' => 'https://theralink.test/admin',
+            'user_id' => 42,
+        ]);
+});
+
+it('truncates exception traces to 65000 characters', function (): void {
+    $recurse = null;
+    $recurse = function (int $remaining) use (&$recurse): void {
+        if ($remaining > 0) {
+            $recurse($remaining - 1);
+
+            return;
+        }
+
+        throw new RuntimeException('trace overflow');
+    };
+
+    try {
+        $recurse(600);
+    } catch (RuntimeException $exception) {
+        $context = LogRedactor::exceptionContext($exception, null, null);
+
+        expect(strlen($exception->getTraceAsString()))->toBeGreaterThan(65000)
+            ->and(strlen($context['trace']))->toBe(65000);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected nested exception');
+});
+
 it('does not write raw clinical bindings when slow query logging runs', function (): void {
     /** @var list<MessageLogged> $logged */
     $logged = [];

@@ -8,13 +8,14 @@ use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\Events\ExerciseDeleted;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Log;
 
 class DeleteExerciseAction
 {
     public function __construct(
         private readonly IExerciseRepository $exerciseRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(DeleteExerciseData $data): void
@@ -33,9 +34,12 @@ class DeleteExerciseAction
 
         $this->exerciseRepository->delete($exercise);
 
-        Log::info('Exercise: deleted', [
-            'exercise_id' => $data->id,
-            'deleted_by' => auth()->id(),
-        ]);
+        $this->auditLogService->log(
+            'exercise.deleted',
+            $exercise,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            [],
+            ['exercise_id' => $data->id],
+        );
     }
 }

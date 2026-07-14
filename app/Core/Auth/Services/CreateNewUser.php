@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Facades\Validator;
@@ -42,8 +43,7 @@ class CreateNewUser implements CreatesNewUsers
             'last_name' => trim((string) $input['last_name']),
             'email' => $input['email'],
             'password' => $input['password'],
-            'role' => 'therapist',
             'is_active' => true,
-        ]);
+        ])->assignRole(UserRole::Therapist);
     }
 }

@@ -60,11 +60,12 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->navigationItems([
                 NavigationItem::make('Logs')
-                    ->url('http://localhost:4005')
+                    ->url((string) config('logging.channels.logbull.ui_url', 'http://localhost:4005'))
                     ->openUrlInNewTab()
                     ->icon('heroicon-o-document-text')
                     ->group('System')
-                    ->sort(30),
+                    ->sort(32)
+                    ->visible(fn (): bool => filled(env('LOGBULL_PROJECT_ID')) && app()->environment('local')),
             ])
             ->middleware([
                 EncryptCookies::class,

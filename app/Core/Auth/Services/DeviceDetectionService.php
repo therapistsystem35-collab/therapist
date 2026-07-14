@@ -19,7 +19,7 @@ class DeviceDetectionService
      */
     public static function getFingerprint(Request $request): string
     {
-        return md5(
+        return hash('sha256',
             $request->userAgent() . '|' .
             $request->input('timezone', 'unknown') . '|' .
             $request->input('screen_resolution', 'unknown')

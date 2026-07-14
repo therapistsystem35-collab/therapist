@@ -14,6 +14,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
@@ -235,6 +236,12 @@ class Exercises extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
+        if (! ExerciseRateLimiter::attemptLivewire('createExercise', 30, 60)) {
+            throw ValidationException::withMessages([
+                'rate_limit' => 'Too many exercise create requests. Please wait a moment and try again.',
+            ]);
+        }
+
         $this->authorize('create', Exercise::class);
 
         try {
@@ -330,6 +337,12 @@ class Exercises extends Page
         }
 
         abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('updateExercise', 30, 60)) {
+            throw ValidationException::withMessages([
+                'rate_limit' => 'Too many exercise update requests. Please wait a moment and try again.',
+            ]);
+        }
 
         $exercise = Exercise::query()->find($this->editingExerciseId);
 
@@ -444,6 +457,13 @@ class Exercises extends Page
     public function fetchLibraryPage(array $filters, IExerciseRepository $exerciseRepository): array
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('fetchLibraryPage', 60, 60)) {
+            throw ValidationException::withMessages([
+                'rate_limit' => 'Too many library requests. Please wait a moment and try again.',
+            ]);
+        }
+
         $this->authorize('viewAny', Exercise::class);
 
         $append = filter_var($filters['append'] ?? false, FILTER_VALIDATE_BOOLEAN);

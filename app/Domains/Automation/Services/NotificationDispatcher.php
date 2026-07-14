@@ -9,9 +9,10 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 
 final class NotificationDispatcher implements INotificationDispatcher
 {
@@ -25,10 +26,9 @@ final class NotificationDispatcher implements INotificationDispatcher
 
         if ($phone === null) {
             try {
-                SystemError::create([
-                    'message_stack_trace' => 'Portal activation message skipped: no phone on file for patient user_id='.$patient->id,
+                Log::channel('logbull')->warning('notification.skipped_no_phone', [
+                    'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
-                    'user_id' => auth()->id(),
                 ]);
             } catch (\Throwable) {
                 // Logging must never throw.
@@ -48,9 +48,9 @@ final class NotificationDispatcher implements INotificationDispatcher
             ));
         } catch (MessageDeliveryException $e) {
             try {
-                SystemError::create([
-                    'message_stack_trace' => $e->getMessage()."\n".$e->getTraceAsString(),
-                    'url' => request()?->fullUrl(),
+                Log::channel('logbull')->error('notification.delivery_failed', [
+                    'exception_class' => $e::class,
+                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
                     'user_id' => auth()->id(),
                 ]);
             } catch (\Throwable) {

@@ -6,6 +6,7 @@ use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Events\ExerciseCreated;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Support\Facades\Event;
 
 it('creates an exercise with target_munscle and difficulety_klevel columns', function () {
@@ -46,6 +47,8 @@ it('dispatches ExerciseCreated after creation', function () {
     $exercise = app(CreateExerciseAction::class)->execute($data);
 
     Event::assertDispatched(ExerciseCreated::class, fn (ExerciseCreated $event): bool => $event->exercise->id === $exercise->id);
+
+    expect(AuditLog::query()->where('action', 'exercise.created')->where('entity_id', $exercise->id)->exists())->toBeTrue();
 });
 
 it('returns an Exercise model instance', function () {

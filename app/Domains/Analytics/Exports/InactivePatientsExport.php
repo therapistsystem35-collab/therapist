@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Exports;
 
+use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -28,9 +29,13 @@ final class InactivePatientsExport implements FromCollection, ShouldAutoSize, Wi
             $hasSession = filled($patient['last_session_date'] ?? null);
 
             return [
-                Str::title((string) ($patient['full_name'] ?? '')),
-                filled($patient['file_no'] ?? null) ? (string) $patient['file_no'] : '—',
-                filled($patient['phone'] ?? null) ? (string) $patient['phone'] : '—',
+                SpreadsheetFormulaGuard::sanitize(Str::title((string) ($patient['full_name'] ?? ''))),
+                SpreadsheetFormulaGuard::sanitize(
+                    filled($patient['file_no'] ?? null) ? (string) $patient['file_no'] : '—',
+                ),
+                SpreadsheetFormulaGuard::sanitize(
+                    filled($patient['phone'] ?? null) ? (string) $patient['phone'] : '—',
+                ),
                 $hasSession ? (string) $patient['last_session_date'] : '—',
                 $hasSession ? (int) ($patient['days_inactive'] ?? 0) : 'No session',
                 (int) ($patient['open_cases_count'] ?? 0),

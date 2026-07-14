@@ -11,7 +11,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Closes a single appointment exactly when its end time elapses.
@@ -70,10 +69,5 @@ class CloseAppointmentAtEndTimeJob implements ShouldQueue
             'status'       => AppointmentStatus::Completed->value,
             'close_job_id' => null,
         ])->save();
-
-        Log::info('CloseAppointmentAtEndTimeJob completed appointment', [
-            'appointment_id' => $appointment->id,
-            'therapist_id'   => $appointment->therapist_id,
-        ]);
     }
 }

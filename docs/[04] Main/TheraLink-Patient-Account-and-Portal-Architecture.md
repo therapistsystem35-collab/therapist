@@ -1,7 +1,7 @@
 # TheraLink — Patient Account & Portal Architecture
 
 > **Combined document:** Phase 2 identity foundation · Phase 1 patient portal · Phase 1 security pass  
-> **Last Updated:** Jun 29, 2026  
+> **Last Updated:** Jul 14, 2026  
 > **Verification status:** Phase 1 portal claims verified through Jun 29, 2026. Full-suite baseline: **1417 passed, 0 failed** (8706 assertions).
 > **Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL · Livewire 3 · Filament 4
 
@@ -817,7 +817,7 @@ Leave password blank on edit to keep the current hash. Audit on admin reset: `th
 
 1. Use `users.phone` if non-empty.
 2. Otherwise fall back to the first linked guardian's phone (oldest `guardian_patients` link for this patient).
-3. If neither is found, log a `SystemError` and skip the send silently.
+3. If neither is found, log `notification.skipped_no_phone` to LogBull (`Log::channel('logbull')->warning`) and skip the send silently.
 
 **WhatsApp channel** (`WhatsAppChannel` implements `IMessageChannel`):
 
@@ -1318,6 +1318,7 @@ End-to-end map of every file involved in Phase 1 patient-portal flows. Use this 
 
 [First login — all paths] POST /login → LoginResponse::claimPortalAccountOnFirstLogin()
     └─► stamps account_claimed_at (all roles); patient-only side effects when isPatient()
+            └─► audit `patient.account_claimed` + `patient.portal_activated` (canonical portal-activation audit — not written on activation send)
 ```
 
 | Layer | Files |
@@ -1617,11 +1618,11 @@ Grepped all activation paths for persisted logs containing activation URLs or pa
 | Location | Secret in persisted log? |
 |---|---|
 | `NotificationDispatcher` → WhatsApp body | Activation URL in transit to Twilio only — not persisted |
-| `SystemError` on WhatsApp skip/failure | Message contains `user_id` or exception text — **never the token or password** |
+| LogBull on WhatsApp skip/failure | `notification.skipped_no_phone` / `notification.delivery_failed` / `whatsapp.send_failed` — message contains `user_id` or redacted exception text — **never the token or password** |
 | `AuditLog` (`patient.portal_activation_sent`, `patient.portal_activation_resent`, `therapist.activation_message_sent`, etc.) | **Never includes token or password** |
 | `account_activation_tokens` | Stores **SHA-256 hash** only — plain token never persisted |
 
-Security-pass tests assert no `system_errors` or `audit_logs` row contains activation secrets after a full guardian-child creation flow. ✅
+Security-pass tests assert no LogBull payload or `audit_logs` row contains activation secrets after a full guardian-child creation flow. ✅
 
 ### Forgot-password gate (`User::canRequestPasswordReset()`)
 
@@ -1712,7 +1713,7 @@ New/updated test files (Jun 19–20):
 - Cross-guardian isolation on My Files and drill-down read/mutate paths
 - Reports-access approve/decline no-ops on invalid states; cross-guardian blocked at service layer
 - No client path to reset `pending_since`
-- Plaintext activation password / token never persisted to `system_errors` or `audit_logs`
+- Plaintext activation password / token never persisted to LogBull or `audit_logs`
 - Forgot-password gated by `canRequestPasswordReset()` — not by removed `is_temporary_password` column
 - Password recovery anti-enumeration + submit rate limit + session revocation on reset (Jul 1)
 - Cloudflare Turnstile on login, forgot-password, and activate — before credential/recovery logic; lockout not incremented on login Turnstile failure (Jul 11)

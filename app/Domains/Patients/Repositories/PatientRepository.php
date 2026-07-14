@@ -332,7 +332,7 @@ class PatientRepository implements IPatientRepository
         // result properly. Soft-deleted patients are excluded everywhere.
         $query = DB::table('users')
             ->where('users.role', UserRole::Patient->value)
-            ->select(
+            ->select([
                 'users.id',
                 'users.first_name',
                 'users.middle_name',
@@ -341,20 +341,18 @@ class PatientRepository implements IPatientRepository
                 'users.email',
                 'users.date_of_birth',
                 'users.gender',
-                DB::raw('('
-                    .'SELECT p.file_no FROM patients p '
-                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistUserId} AND p.deleted_at IS NULL "
-                    .'LIMIT 1'
-                    .') as file_no'),
-                DB::raw('('
-                    .'SELECT p.id FROM patients p '
-                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistUserId} AND p.deleted_at IS NULL "
-                    .'LIMIT 1'
-                    .') as patient_id'),
-                DB::raw('EXISTS('
-                    .'SELECT 1 FROM patients p '
-                    ."WHERE p.user_id = users.id AND p.therapist_id = {$therapistUserId} AND p.deleted_at IS NULL"
-                    .') as is_my_patient'),
+            ])
+            ->selectRaw(
+                '(SELECT p.file_no FROM patients p WHERE p.user_id = users.id AND p.therapist_id = ? AND p.deleted_at IS NULL LIMIT 1) as file_no',
+                [$therapistUserId],
+            )
+            ->selectRaw(
+                '(SELECT p.id FROM patients p WHERE p.user_id = users.id AND p.therapist_id = ? AND p.deleted_at IS NULL LIMIT 1) as patient_id',
+                [$therapistUserId],
+            )
+            ->selectRaw(
+                'EXISTS(SELECT 1 FROM patients p WHERE p.user_id = users.id AND p.therapist_id = ? AND p.deleted_at IS NULL) as is_my_patient',
+                [$therapistUserId],
             );
 
         if (blank($term)) {
@@ -427,8 +425,12 @@ class PatientRepository implements IPatientRepository
         }
 
         $attributes['password'] = Hash::make((string) $attributes['password']);
+        unset($attributes['role']);
 
-        return User::create($attributes);
+        $user = User::create($attributes);
+        $user->assignRole(UserRole::Patient);
+
+        return $user;
     }
 
     public function createPatientRecord(array $attributes): Patient

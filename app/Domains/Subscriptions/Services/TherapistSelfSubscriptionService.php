@@ -21,7 +21,6 @@ use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 final class TherapistSelfSubscriptionService implements ITherapistSelfSubscriptionService
 {
@@ -113,11 +112,6 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             ],
         );
 
-        Log::info('Subscription: therapist self-subscribed via demo payment', [
-            'therapist_user_id' => $data->therapistUserId,
-            'plan_id' => $data->planId,
-            'subscription_id' => (int) $subscription->id,
-        ]);
 
         return $subscription;
     }

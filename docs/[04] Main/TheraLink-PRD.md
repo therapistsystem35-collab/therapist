@@ -183,14 +183,12 @@ Storage limits prevent system abuse and ensure fair resource allocation across a
 
 ### 3.7 System Logs
 
-The logs module gives the admin full visibility into system activity:
+Two separate stores — do not conflate them:
 
-- **Login events:** successful logins, failed attempts, account locks.
-- **Data changes:** patient record creation/updates, case openings/closures.
-- **File events:** uploads, downloads, deletions.
-- **Subscription events:** activations, expirations, plan changes.
+- **Business audit trail (`audit_logs`):** append-only rows written by `AuditLogService` — login events, data changes, file events, subscription events. Immutable; no deletion by any user including admin.
+- **Operational observability (LogBull):** uncaught exceptions (`exception.uncaught`), messaging/delivery failures, CSP violations, slow queries, and failed queue jobs — shipped via `Log::channel('logbull')` when `LOGBULL_PROJECT_ID` is set. Browsed in the LogBull UI (admin dashboard quick link); not stored in the app database.
 
-Logs are immutable and cannot be deleted by any user, including the admin.
+The legacy `system_errors` table and in-app Errors page were removed Jul 14, 2026.
 
 ### 3.8 Notifications
 
@@ -560,7 +558,7 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 | Build Tooling | Vite |
 | Object Storage | Cloudflare R2 (S3-compatible; per-therapist quota via `max_storage`) |
 | Cache / Queue / Sessions | Redis (`predis`) |
-| Observability | LogBull (`logbull/logbull`, port 4005, `mem_limit: 1g`) — optional; ships app logs + slow queries when `LOGBULL_PROJECT_ID` set. **Self-contained embedded stack** (not app Postgres/Redis): PostgreSQL 17 on internal port 5437 (`./logbull-data`), Valkey 8, OpenSearch (256 MiB heap) |
+| Observability | LogBull (`logbull/logbull`, port 4005, `mem_limit: 1g`) — optional; ships uncaught exceptions, operational failures, slow queries, and failed jobs when `LOGBULL_PROJECT_ID` set. Business audit trail stays in `audit_logs` only. **Self-contained embedded stack** (not app Postgres/Redis): PostgreSQL 17 on internal port 5437 (`./logbull-data`), Valkey 8, OpenSearch (256 MiB heap) |
 | Scheduling | Laravel Task Scheduler (cron-based automations) |
 | Email | Laravel Mail via SMTP (most flows use in-app notifications in Phase 1) |
 | Authentication | Laravel Fortify + session-based auth |
@@ -645,7 +643,7 @@ $this->app->bind(IInjuryService::class, InjuryService::class);
 - Public auth forms (`/login`, `/forgot-password`, `/activate/{token}`) require Cloudflare Turnstile verification before credentials or recovery logic runs. Turnstile failures do not increment login lockout counters.
 - Each therapist can only access their own patients and data (strict scoping at query level).
 - All file uploads are validated for type and size before storage.
-- Logs are append-only — no deletion by any user.
+- `audit_logs` (business audit trail) are append-only — no deletion by any user. Operational errors are observed in LogBull, not in the app database.
 
 ---
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -12,7 +11,6 @@ use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Soft-deletes a patient user when they have no remaining active
@@ -51,12 +49,6 @@ class CleanupOrphanedPatientUserAction
         ];
 
         $user->delete();
-
-        Log::info('Patient: orphaned user cleaned up', [
-            'user_id' => $userId,
-            'masked_contact' => LogRedactor::maskContact((string) $user->email),
-            'cleaned_up_by' => auth()->id() ?? $actorUserId,
-        ]);
 
         $this->auditLogService->log(
             'patient.user_orphan_cleanup',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -34,12 +35,18 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'role' => 'therapist',
             'is_active' => true,
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->assignRole(UserRole::Therapist);
+        });
     }
 
     public function unverified(): static
@@ -60,23 +67,22 @@ class UserFactory extends Factory
 
     public function admin(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => 'admin',
-        ]);
+        return $this->afterCreating(function (User $user): void {
+            $user->assignRole(UserRole::Admin);
+        });
     }
 
     public function therapist(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => 'therapist',
-        ]);
+        return $this->state(fn (array $attributes) => []);
     }
 
     public function patient(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'patient',
             'email' => null,
-        ]);
+        ])->afterCreating(function (User $user): void {
+            $user->assignRole(UserRole::Patient);
+        });
     }
 }

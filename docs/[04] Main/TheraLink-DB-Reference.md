@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jun 29, 2026
+> **Last Updated:** Jul 14, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL 16
 
@@ -140,8 +140,12 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 ### System Loggings Domain
 | Model | Path |
 |---|---|
-| `SystemError` | `app/Domains/System_Loggings/Models/SystemError.php` |
 | `AuditLog` | `app/Domains/System_Loggings/Models/AuditLog.php` |
+
+> Business audit trail only — `AuditLogService` writes append-only rows to `audit_logs`. Operational
+> failures and uncaught exceptions ship to LogBull (`logbull` channel), not to the database. The
+> legacy `system_errors` table and `SystemError` model were removed Jul 14, 2026
+> (`2026_07_14_000001_drop_system_errors_table`).
 
 ### Settings Domain
 | Model | Path |
@@ -160,7 +164,7 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 
 ## 2. Migration Inventory
 
-**Total: 64 migration files** (squashed base schema in April 29 batch + follow-up alterations through Jun 29, 2026)
+**Total: 64 migration files** (squashed base schema in April 29 batch + follow-up alterations through Jul 14, 2026)
 
 ### Framework Defaults
 | File | Purpose |
@@ -178,7 +182,7 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | `2026_04_29_000004_create_notifications_table.php` | `notifications` |
 | `2026_04_29_000006`–`000013` | Clinical/history tables |
 | `2026_04_29_000016`–`000024` | Sessions, documents, assessments, exercise tables |
-| `2026_04_29_000025`–`000033` | `audit_logs`, `system_errors`, `reminders`, subscriptions, payments, forms, `appointment_schedules` |
+| `2026_04_29_000025`–`000033` | `audit_logs`, `system_errors` (dropped Jul 14), `reminders`, subscriptions, payments, forms, `appointment_schedules` |
 
 > ⚠️ Gap in numbering: `000005`, `000014`, `000015` are missing. Do not reuse.
 
@@ -214,6 +218,11 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | `2026_06_25_000001`–`000003` | Drop `is_temporary_password`; `quota_limits` table |
 | `2026_06_25_214456_add_missing_columns_to_notifications_table.php` | In-app inbox cols |
 | `2026_06_29_000001_add_lbp_rate_to_therapist_profiles_table.php` | LBP display rate |
+
+### Jul 14 — Observability
+| File | Purpose |
+|---|---|
+| `2026_07_14_000001_drop_system_errors_table.php` | Drop legacy `system_errors` table — ops errors now in LogBull only |
 
 > **`account_activation_tokens` schema:** `user_id` FK → `users`, `token_hash` (unique, SHA-256), `expires_at`, `consumed_at` nullable, index on `(user_id, consumed_at)`.
 
@@ -335,7 +344,9 @@ Always formatted as `Mon DD, YYYY` (e.g. `Jan 12, 2026`). Never raw `Y-m-d`.
 Always render as `—` with gray color `#9CA3AF`.
 
 ### Logs
-Append-only — `audit_logs` and `system_errors` cannot be deleted by any user including admin.
+`audit_logs` is append-only — business audit rows cannot be deleted by any user including admin.
+Operational failures and uncaught exceptions are **not** stored in the app database; they ship to
+LogBull via `Log::channel('logbull')` when `LOGBULL_PROJECT_ID` is set.
 
 ### AdminSetting
 Singleton row with `id = 1`. Always seed via `AdminSettingSeeder` in tests that touch settings. Use explicit `$setting->id = 1; $setting->save()` — not `firstOrCreate(['id' => 1])`.

@@ -55,7 +55,7 @@ final class InactivePatientsSheet extends AbstractAnalyticsSheet
             ];
         }
 
-        return $rows;
+        return $this->sanitizeExportRows($rows, [0, 1]);
     }
 
     /**

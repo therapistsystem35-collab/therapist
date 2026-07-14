@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Exports;
 
+use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Core\Export\SimpleXlsxWriter;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
@@ -90,19 +91,19 @@ class AdminPatientsExport
                     ->implode(', ');
 
                 return [
-                    trim(implode(' ', array_filter([
+                    SpreadsheetFormulaGuard::sanitize(trim(implode(' ', array_filter([
                         $user->first_name,
                         $user->middle_name,
                         $user->last_name,
-                    ]))),
-                    $firstPatient?->file_no ?? '—',
-                    $user->email ?? '—',
-                    $user->phone ?? '—',
+                    ])))),
+                    SpreadsheetFormulaGuard::sanitize($firstPatient?->file_no ?? '—'),
+                    SpreadsheetFormulaGuard::sanitize($user->email ?? '—'),
+                    SpreadsheetFormulaGuard::sanitize($user->phone ?? '—'),
                     $dob !== null ? Carbon::parse($dob)->format('M d, Y') : '—',
                     $dob !== null ? Carbon::parse($dob)->age : '—',
-                    $user->gender ?? '—',
-                    $therapists !== '' ? $therapists : '—',
-                    $disciplines !== '' ? $disciplines : '—',
+                    SpreadsheetFormulaGuard::sanitize($user->gender ?? '—'),
+                    SpreadsheetFormulaGuard::sanitize($therapists !== '' ? $therapists : '—'),
+                    SpreadsheetFormulaGuard::sanitize($disciplines !== '' ? $disciplines : '—'),
                     $user->patients->contains('is_active', true) ? 'Active' : 'Disabled',
                     $user->created_at !== null ? $user->created_at->format('M d, Y') : '—',
                 ];

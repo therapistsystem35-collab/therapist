@@ -238,11 +238,6 @@ final class AccountActivationService implements IAccountActivationService
                 throw $e;
             }
 
-            Log::info('Activation: account activated successfully', [
-                'user_id' => (int) $user->id,
-                'masked_contact' => LogRedactor::maskContact((string) $user->email),
-            ]);
-
             return $user;
         });
     }

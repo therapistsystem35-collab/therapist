@@ -17,7 +17,6 @@ use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\System_Loggings\Models\AuditLog;
-use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -55,7 +54,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         'email',
         'phone',
         'password',
-        'role',
         'is_active',
         'portal_enabled_at',
         'account_claimed_at',
@@ -112,6 +110,13 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    public function assignRole(UserRole $role): self
+    {
+        $this->forceFill(['role' => $role])->save();
+
+        return $this;
     }
 
     public function isTherapist(): bool
@@ -340,11 +345,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);
-    }
-
-    public function systemErrors(): HasMany
-    {
-        return $this->hasMany(SystemError::class);
     }
 
     public function reminders(): HasMany

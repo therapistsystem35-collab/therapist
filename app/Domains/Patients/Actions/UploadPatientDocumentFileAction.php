@@ -10,6 +10,7 @@ use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Interface\Services\IStorageService;
@@ -18,7 +19,6 @@ use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 final class UploadPatientDocumentFileAction
 {
@@ -26,6 +26,7 @@ final class UploadPatientDocumentFileAction
         private readonly IStorageService $storageService,
         private readonly UploadPatientDocumentAction $uploadPatientDocumentAction,
         private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(
@@ -123,12 +124,18 @@ final class UploadPatientDocumentFileAction
             );
         }
 
-        Log::info('Storage: patient document uploaded', [
-            'patient_id' => $patientId,
-            'therapist_id' => $therapistProfileId,
-            'file_name' => $fileName,
-            'file_size' => $fileSize,
-        ]);
+        $this->auditLogService->log(
+            'patient.document_uploaded',
+            $document,
+            $uploadedBy,
+            [],
+            [
+                'patient_id' => $patientId,
+                'file_name' => $fileName,
+                'file_size' => $fileSize,
+                'category' => $category !== '' ? $category : null,
+            ],
+        );
 
         return $document;
     }

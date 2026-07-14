@@ -392,3 +392,21 @@ it('createPatientUser rejects a duplicate email when the phone is new', function
         'is_active' => true,
     ]))->toThrow(RuntimeException::class, 'This email address is already registered.');
 });
+
+it('searchDropdown scopes correlated subqueries to the therapist via bound parameters', function () {
+    $therapist = makeTherapistProfile();
+    $otherTherapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $patient->update(['file_no' => 'TL-9001']);
+
+    makePatient((int) $otherTherapist->user_id);
+
+    $results = app(IPatientRepository::class)
+        ->searchDropdown((int) $therapist->user_id, $patient->user->first_name, 10);
+
+    expect($results)->toHaveCount(1)
+        ->and((int) $results->first()->id)->toBe((int) $patient->user_id)
+        ->and($results->first()->file_no)->toBe('TL-9001')
+        ->and((int) $results->first()->patient_id)->toBe((int) $patient->id)
+        ->and((bool) $results->first()->is_my_patient)->toBeTrue();
+});
