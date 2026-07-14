@@ -1,0 +1,46 @@
+# fly.toml app configuration file generated for TheraLink test deployment.
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'thera-link'
+primary_region = 'fra'
+
+[build]
+  dockerfile = 'Dockerfile.fly'
+
+[env]
+  APP_ENV = 'testing'
+  APP_DEBUG = 'false'
+  CACHE_STORE = 'redis'
+  SESSION_DRIVER = 'redis'
+  QUEUE_CONNECTION = 'redis'
+  DB_CONNECTION = 'pgsql'
+  DB_PORT = '5432'
+  REDIS_CLIENT = 'predis'
+  REDIS_PORT = '6379'
+  LOG_CHANNEL = 'stderr'
+
+[deploy]
+  release_command = 'php artisan migrate --force'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  processes = ['app']
+
+  [[http_service.checks]]
+    interval = '15s'
+    timeout = '5s'
+    grace_period = '30s'
+    method = 'GET'
+    path = '/up'
+
+[processes]
+  app = ''
+  worker = 'php artisan queue:work --sleep=3 --tries=3 --max-time=3600'
+  scheduler = 'php artisan schedule:work'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'
