@@ -254,6 +254,7 @@
                             </svg>
                         </span>
                     </a>
+                    @if (filled(config('logging.channels.logbull.project_id')))
                     <a href="{{ config('logging.channels.logbull.ui_url') }}" target="_blank" rel="noopener noreferrer" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -267,6 +268,7 @@
                             </svg>
                         </span>
                     </a>
+                    @endif
                     <a href="{{ SystemSettings::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
