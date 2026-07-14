@@ -209,6 +209,9 @@
                                     $detailPatientId = $firstPatient !== null
                                         ? \App\Core\Support\EncryptedId::encode((int) $firstPatient->id)
                                         : null;
+                                    $patientDetailsUrl = $detailPatientId !== null
+                                        ? \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId])
+                                        : null;
                                     $firstTherapistUser = $firstPatient?->therapist;
                                     $firstTherapistProfile = $firstTherapistUser?->therapistProfile;
                                     $therapistName = trim(($firstTherapistUser?->first_name ?? '').' '.($firstTherapistUser?->last_name ?? ''));
@@ -219,7 +222,19 @@
                                     $initials = $user->initials() !== '' ? strtoupper($user->initials()) : '—';
                                     $fileNo = $firstPatient?->file_no ?? '—';
                                 @endphp
-                                <tr>
+                                <tr
+                                    @if ($patientDetailsUrl !== null)
+                                        class="patients-page__row patients-page__row--clickable"
+                                        role="link"
+                                        tabindex="0"
+                                        data-href="{{ $patientDetailsUrl }}"
+                                        aria-label="View {{ $patientName }}"
+                                        onclick="if (event.target.closest('a, button, input, label, summary, .patients-page__row-actions')) return; window.location.href = this.dataset.href;"
+                                        onkeydown="if (event.key !== 'Enter' && event.key !== ' ') return; if (event.target !== this) return; event.preventDefault(); window.location.href = this.dataset.href;"
+                                    @else
+                                        class="patients-page__row"
+                                    @endif
+                                >
                                     <td class="patients-page__col-patient">
                                         <div class="patients-page__name">
                                             <span class="patients-page__avatar" aria-hidden="true">
@@ -227,9 +242,9 @@
                                             </span>
                                             <div class="patients-page__name-meta">
                                                 <p class="patients-page__name-title">
-                                                    @if ($detailPatientId !== null)
+                                                    @if ($patientDetailsUrl !== null)
                                                         <a
-                                                            href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}"
+                                                            href="{{ $patientDetailsUrl }}"
                                                             class="patients-page__name-link"
                                                         >
                                                             {{ $patientName }}
@@ -256,7 +271,7 @@
                                                 <p class="patients-page__sub">{{ $firstTherapistProfile->type?->value ?? '—' }}</p>
                                                 @if ($user->patients->count() > 1 && $detailPatientId !== null)
                                                     <a
-                                                        href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}#assigned-therapists"
+                                                        href="{{ $patientDetailsUrl }}#assigned-therapists"
                                                         class="patients-page__more-therapists"
                                                         aria-label="View all assigned therapists"
                                                     >+{{ $user->patients->count() - 1 }} more</a>
@@ -286,10 +301,10 @@
                                     </td>
                                     <td class="patients-page__col-actions">
                                         <div class="patients-page__row-actions" role="group">
-                                            @if ($detailPatientId !== null)
+                                            @if ($detailPatientId !== null && $patientDetailsUrl !== null)
                                                 <a
                                                     class="pcd-icon-btn pcd-icon-btn--edit"
-                                                    href="{{ \App\Filament\Admin\Pages\PatientDetail::getUrl(['patient' => $detailPatientId]) }}"
+                                                    href="{{ $patientDetailsUrl }}"
                                                     aria-label="View details"
                                                 >
                                                     <x-physio.icon name="eye" class="pcd-icon" aria-hidden="true" />

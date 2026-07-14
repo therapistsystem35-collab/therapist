@@ -1,9 +1,17 @@
+@php
+    $therapistsCssVer = @filemtime(public_path('css/filament/Admin/Pages/therapists.css')) ?: time();
+    $adminDashCssVer = @filemtime(public_path('css/filament/Admin/Pages/admin-dashboard.css')) ?: time();
+    $formModalCssVer = @filemtime(public_path('css/filament/form-modal.css')) ?: time();
+    $paginationCssVer = @filemtime(public_path('css/filament/shared/pagination-footer.css')) ?: time();
+    $patientCaseCssVer = @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) ?: time();
+@endphp
+
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ $adminDashCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ $patientCaseCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}?v={{ $therapistsCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ $paginationCssVer }}" rel="stylesheet">
 
     <div
         class="therapists-page"
@@ -184,11 +192,22 @@
                                 @forelse ($this->therapists as $profile)
                                     @php
                                         $user = $profile->user;
+                                        $therapistDetailsUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl([
+                                            'therapist_id' => encrypt($profile->id),
+                                        ]);
                                     @endphp
                                     @if ($user === null)
                                         @continue
                                     @endif
-                                    <tr>
+                                    <tr
+                                        class="therapists-page__row therapists-page__row--clickable"
+                                        role="link"
+                                        tabindex="0"
+                                        data-href="{{ $therapistDetailsUrl }}"
+                                        aria-label="View {{ $user->fullName() }}"
+                                        onclick="if (event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapist-active-toggle-wrap')) return; window.location.href = this.dataset.href;"
+                                        onkeydown="if (event.key !== 'Enter' && event.key !== ' ') return; if (event.target !== this) return; event.preventDefault(); window.location.href = this.dataset.href;"
+                                    >
                                         <td class="therapists-page__col-name">
                                             <div class="therapists-page__name">
                                                 <span class="therapists-page__avatar" aria-hidden="true">
@@ -196,7 +215,7 @@
                                                 </span>
                                                 <div class="therapists-page__name-meta">
                                                     <p class="therapists-page__name-title">
-                                                        <a href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
+                                                        <a href="{{ $therapistDetailsUrl }}"
                                                            class="therapists-page__name-link">
                                                             {{ $user->fullName() }}
                                                         </a>
@@ -231,7 +250,7 @@
                                             <div class="therapists-page__row-actions" role="group">
                                                 <a
                                                     class="pcd-icon-btn pcd-icon-btn--edit"
-                                                    href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]) }}"
+                                                    href="{{ $therapistDetailsUrl }}"
                                                     aria-label="View"
                                                 >
                                                     <x-physio.icon name="eye" class="pcd-icon" aria-hidden="true" />

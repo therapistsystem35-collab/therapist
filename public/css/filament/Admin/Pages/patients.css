@@ -251,7 +251,29 @@
 }
 
 .patients-page__table tbody tr:hover {
-    background: #f9fafb;
+    background: #f3f4f6;
+}
+
+.patients-page__row--clickable {
+    cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.patients-page__row--clickable:hover {
+    background: #e8eef7;
+    box-shadow: inset 3px 0 0 #3E6AB3;
+}
+
+.patients-page__row--clickable:focus-visible {
+    background: #dbe7f6;
+    outline: 2px solid rgba(62, 106, 179, 0.45);
+    outline-offset: -2px;
+    cursor: pointer;
+}
+
+.patients-page__row--clickable td,
+.patients-page__row--clickable a.patients-page__name-link {
+    cursor: pointer;
 }
 
 .dark .patients-page__table tbody td {
@@ -259,7 +281,12 @@
 }
 
 .dark .patients-page__table tbody tr:hover {
-    background: rgba(148, 163, 184, 0.06);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.dark .patients-page__row--clickable:hover {
+    background: rgba(62, 106, 179, 0.18);
+    box-shadow: inset 3px 0 0 #5b87c9;
 }
 
 .patients-page__col-actions {

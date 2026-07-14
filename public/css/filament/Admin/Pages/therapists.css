@@ -269,7 +269,38 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__table tbody tr:hover td {
-    background: #f9fafb;
+    background: #f3f4f6;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable {
+    cursor: pointer !important;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable > td {
+    cursor: pointer !important;
+    transition: background-color 0.15s ease;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover > td {
+    background: #e8eef7 !important;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover {
+    box-shadow: inset 3px 0 0 #3E6AB3;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:focus-visible > td {
+    background: #dbe7f6 !important;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:focus-visible {
+    outline: 2px solid rgba(62, 106, 179, 0.45);
+    outline-offset: -2px;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable a.therapists-page__name-link {
+    cursor: pointer !important;
 }
 
 .dark .therapists-page__table tbody td {
@@ -278,7 +309,15 @@ main.fi-main:has(.therapists-page) {
 }
 
 .dark .therapists-page__table tbody tr:hover td {
-    background: rgba(148, 163, 184, 0.06);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.dark .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover > td {
+    background: rgba(62, 106, 179, 0.18) !important;
+}
+
+.dark .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover {
+    box-shadow: inset 3px 0 0 #5b87c9;
 }
 
 /* Name column: truncates so Actions keeps space on ~1440px; scroll on smaller viewports */
