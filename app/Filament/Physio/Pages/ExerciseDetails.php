@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Pages;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Presenters\PhysioExerciseSessionUsageRowPresenter;
+use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
@@ -23,6 +24,11 @@ class ExerciseDetails extends Page
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesPhysioExerciseWrite;
     use NotifiesWithFilament;
+
+    private const int SESSION_USAGE_PER_PAGE = 25;
+
+    private const int SESSION_USAGE_MAX_PAGES = 100;
+
     protected static string|BackedEnum|null $navigationIcon = null;
 
     protected static ?string $navigationLabel = null;
@@ -41,11 +47,6 @@ class ExerciseDetails extends Page
      * @var array<string, mixed>
      */
     public array $exercise = [];
-
-    /**
-     * @var list<array<string, mixed>>
-     */
-    public array $sessionUsageRows = [];
 
     /**
      * @var array{
@@ -94,7 +95,7 @@ class ExerciseDetails extends Page
         return ExerciseDifficultyLevels::options();
     }
 
-    public function mount(ISessionExerciseRepository $sessionExerciseRepository): void
+    public function mount(): void
     {
         $exerciseId = (int) request()->query('exercise', 0);
 
@@ -116,13 +117,74 @@ class ExerciseDetails extends Page
 
         $this->exerciseId = $exerciseId;
         $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId);
-        $this->sessionUsageRows = $sessionExerciseRepository
-            ->listForPhysioTherapistExerciseUsage($exerciseId, $therapistUserId)
+
+        $this->resetEditForm();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *     ok: bool,
+     *     rows?: list<array<string, mixed>>,
+     *     pagination?: array<string, int|bool>,
+     *     stats?: array<string, mixed>,
+     *     patient_filter_options?: list<array{user_id: int, label: string}>,
+     *     injury_filter_options?: list<array{injury_id: int, label: string}>,
+     *     error?: string,
+     * }
+     */
+    public function loadSessionUsage(int $exerciseId, int $page = 1, array $filters = []): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if ($this->exerciseId === null || $this->exerciseId !== $exerciseId) {
+            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
+        }
+
+        $exercise = Exercise::query()->find($exerciseId);
+
+        if ($exercise === null || ! auth()->user()->can('view', $exercise)) {
+            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
+        }
+
+        $therapistUserId = (int) auth()->id();
+        $page = max(1, min($page, self::SESSION_USAGE_MAX_PAGES));
+
+        $data = $this->buildSessionUsageQueryData($exerciseId, $therapistUserId, $page, $filters);
+
+        $repository = app(ISessionExerciseRepository::class);
+        $paginator = $repository->paginateForExerciseWithSessionContext($data);
+        $rawStats = $repository->statsForExerciseWithSessionContext($data);
+
+        $rows = $paginator->getCollection()
             ->map(static fn ($sessionExercise): array => PhysioExerciseSessionUsageRowPresenter::toArray($sessionExercise))
             ->values()
             ->all();
 
-        $this->resetEditForm();
+        return [
+            'ok' => true,
+            'rows' => $rows,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem() ?? 0,
+                'to' => $paginator->lastItem() ?? 0,
+                'has_more_pages' => $paginator->hasMorePages(),
+                'capped' => (bool) ($rawStats['capped'] ?? false),
+                'full_total' => (int) ($rawStats['full_total'] ?? $paginator->total()),
+            ],
+            'stats' => [
+                'total' => (int) ($rawStats['total'] ?? 0),
+                'unique_patients' => (int) ($rawStats['unique_patients'] ?? 0),
+                'unique_sessions' => (int) ($rawStats['unique_sessions'] ?? 0),
+                'date_from' => $rawStats['earliest_date'] ?? null,
+                'date_to' => $rawStats['latest_date'] ?? null,
+            ],
+            'patient_filter_options' => $repository->patientFilterOptionsForPhysioExercise($exerciseId, $therapistUserId),
+            'injury_filter_options' => $repository->injuryFilterOptionsForPhysioExercise($exerciseId, $therapistUserId),
+        ];
     }
 
     public function getTitle(): string
@@ -294,5 +356,48 @@ class ExerciseDetails extends Page
             static fn (string $key): bool => str_starts_with($key, 'editData.'),
             ARRAY_FILTER_USE_KEY,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function buildSessionUsageQueryData(int $exerciseId, int $therapistUserId, int $page, array $filters): ListExerciseSessionUsageData
+    {
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
+        $patientUserId = $this->positiveIntOrNull($filters['patient_user_id'] ?? null);
+        $injuryId = $this->positiveIntOrNull($filters['injury_id'] ?? null);
+
+        $datePreset = isset($filters['date_preset']) ? trim((string) $filters['date_preset']) : 'all';
+        if (! in_array($datePreset, ['all', '7d', '30d', '90d', 'custom'], true)) {
+            $datePreset = 'all';
+        }
+
+        $dateFrom = isset($filters['date_from']) ? trim((string) $filters['date_from']) : '';
+        $dateTo = isset($filters['date_to']) ? trim((string) $filters['date_to']) : '';
+
+        return new ListExerciseSessionUsageData(
+            exerciseId: $exerciseId,
+            page: $page,
+            perPage: self::SESSION_USAGE_PER_PAGE,
+            maxPages: self::SESSION_USAGE_MAX_PAGES,
+            search: $search !== '' ? $search : null,
+            patientUserId: $patientUserId,
+            injuryId: $injuryId,
+            datePreset: $datePreset,
+            dateFrom: $dateFrom !== '' ? $dateFrom : null,
+            dateTo: $dateTo !== '' ? $dateTo : null,
+            injuryTherapistUserId: $therapistUserId,
+        );
+    }
+
+    private function positiveIntOrNull(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $int = (int) $value;
+
+        return $int > 0 ? $int : null;
     }
 }

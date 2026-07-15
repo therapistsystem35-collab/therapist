@@ -1,11 +1,6 @@
 <x-filament-panels::page>
     @push('styles')
         <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
-        @if (filament()->getId() === 'physio')
-            <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
-        @endif
-        <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}">
-        <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ @filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
     @endpush
 
     @php

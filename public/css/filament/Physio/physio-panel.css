@@ -424,3 +424,10 @@
     box-sizing: border-box;
     padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom) !important;
 }
+
+/* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).
+   Exclude chart library SVGs that intentionally fill their container. */
+.fi-panel-physio svg:not(.apexcharts-svg):not(.fc-icon) {
+    max-width: 2em;
+    max-height: 2em;
+}

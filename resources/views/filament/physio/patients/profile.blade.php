@@ -3,26 +3,24 @@
 @endphp
 <x-filament::page>
     @include('filament.physio.patients._responsive-utils')
-    <link
-        href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
-        rel="stylesheet"
-    >
-    <link
-        href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}"
-        rel="stylesheet"
-    >
-    <link
-        href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}"
-        rel="stylesheet"
-    >
-    <link
-        href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}"
-        rel="stylesheet"
-    >
-    <link
-        href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}"
-        rel="stylesheet"
-    >
+    @push('styles')
+        <link
+            href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
+            rel="stylesheet"
+        >
+        <link
+            href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}"
+            rel="stylesheet"
+        >
+        <link
+            href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}"
+            rel="stylesheet"
+        >
+        <link
+            href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}"
+            rel="stylesheet"
+        >
+    @endpush
 
 
     <div

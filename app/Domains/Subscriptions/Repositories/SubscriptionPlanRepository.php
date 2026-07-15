@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Repositories;
 
+use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -41,6 +42,33 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
 
         if ($isActive !== null) {
             $query->where('is_active', $isActive);
+        }
+
+        return $query->get();
+    }
+
+    public function listFiltered(ListSubscriptionPlansData $data): Collection
+    {
+        $query = SubscriptionPlan::query()
+            ->orderBy('name')
+            ->orderBy('id');
+
+        if ($data->isActive !== null) {
+            $query->where('is_active', $data->isActive);
+        }
+
+        if ($data->billingMonths !== null) {
+            $column = match ($data->billingMonths) {
+                1 => 'has_1_month',
+                3 => 'has_3_month',
+                6 => 'has_6_month',
+                12 => 'has_12_month',
+                default => null,
+            };
+
+            if ($column !== null) {
+                $query->where($column, true);
+            }
         }
 
         return $query->get();

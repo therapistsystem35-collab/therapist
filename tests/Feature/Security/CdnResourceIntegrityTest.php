@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Filament\Physio\Pages\Analysis;
-use App\Filament\Physio\Pages\PatientsList;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Vite;
@@ -88,11 +87,11 @@ it('renders Tabler icons-webfont with integrity and crossorigin on the patients 
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    $this->actingAs($user);
-
-    $html = Livewire::test(PatientsList::class)
+    // Full HTTP response includes layout @stack('styles') where Tabler is @push'd (Task 14).
+    $html = $this->actingAs($user)
+        ->get('/physio-dashboard/patients')
         ->assertSuccessful()
-        ->html();
+        ->getContent();
 
     $tabler = config('cdn-resources.tabler_icons_webfont');
 

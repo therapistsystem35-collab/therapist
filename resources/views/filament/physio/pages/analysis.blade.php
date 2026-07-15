@@ -1,6 +1,7 @@
 <x-filament::page>
-<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
+    @endpush
 <div class="analytics-page">
         <header class="analytics-page__header">
             <div>

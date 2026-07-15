@@ -79,16 +79,20 @@
     </div>
 </section>
 
-<div class="physio-exercise-details__usage-table-area">
-    <p class="physio-exercise-details__usage-empty" x-show="sessionUsage.allRows.length === 0" x-cloak>
+<div class="physio-exercise-details__usage-table-area" x-bind:aria-busy="sessionUsage.loading ? 'true' : 'false'">
+    <p class="physio-exercise-details__usage-empty" x-show="sessionUsage.loading" x-cloak>
+        Loading session usage…
+    </p>
+
+    <p class="physio-exercise-details__usage-empty" x-show="!sessionUsage.loading && sessionUsage.loaded && sessionUsageStats.total === 0 && !sessionUsageHasActiveFilters()" x-cloak>
         This exercise is not used in any of your patients' workout sessions yet.
     </p>
 
-    <p class="physio-exercise-details__usage-empty" x-show="sessionUsage.allRows.length > 0 && sessionUsageFilteredRows.length === 0" x-cloak>
+    <p class="physio-exercise-details__usage-empty" x-show="!sessionUsage.loading && sessionUsage.loaded && sessionUsageStats.total === 0 && sessionUsageHasActiveFilters()" x-cloak>
         No rows match the current filters.
     </p>
 
-    <div class="physio-exercise-details__table-wrap" x-show="sessionUsagePageRows.length > 0" x-cloak>
+    <div class="physio-exercise-details__table-wrap" x-show="!sessionUsage.loading && sessionUsagePageRows.length > 0" x-cloak>
         <table class="physio-exercise-details__table">
             <thead>
                 <tr>
@@ -131,13 +135,13 @@
                 of <strong x-text="formatCount(sessionUsagePagination.total)"></strong>
             </p>
             <div class="physio-exercise-details__pagination-controls" role="navigation" aria-label="Page navigation">
-                <button type="button" class="physio-exercise-details__page-btn physio-exercise-details__page-btn--arrow" aria-label="Previous page" x-bind:disabled="sessionUsagePagination.current_page <= 1" x-on:click="goToSessionUsagePage(sessionUsagePagination.current_page - 1)">
+                <button type="button" class="physio-exercise-details__page-btn physio-exercise-details__page-btn--arrow" aria-label="Previous page" x-bind:disabled="sessionUsage.loading || sessionUsagePagination.current_page <= 1" x-on:click="goToSessionUsagePage(sessionUsagePagination.current_page - 1)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
                 <template x-for="pageNum in sessionUsageVisiblePages()" x-bind:key="'usage-page-' + pageNum">
                     <button type="button" class="physio-exercise-details__page-btn" x-bind:class="{ 'physio-exercise-details__page-btn--active': pageNum === sessionUsagePagination.current_page }" x-bind:aria-current="pageNum === sessionUsagePagination.current_page ? 'page' : false" x-on:click="goToSessionUsagePage(pageNum)" x-text="pageNum"></button>
                 </template>
-                <button type="button" class="physio-exercise-details__page-btn physio-exercise-details__page-btn--arrow" aria-label="Next page" x-bind:disabled="sessionUsagePagination.current_page >= sessionUsagePagination.last_page" x-on:click="goToSessionUsagePage(sessionUsagePagination.current_page + 1)">
+                <button type="button" class="physio-exercise-details__page-btn physio-exercise-details__page-btn--arrow" aria-label="Next page" x-bind:disabled="sessionUsage.loading || sessionUsagePagination.current_page >= sessionUsagePagination.last_page" x-on:click="goToSessionUsagePage(sessionUsagePagination.current_page + 1)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                 </button>
             </div>

@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+
+function assertNoBodyStylesheets(string $html): void
+{
+    preg_match('/<body[^>]*>(.*)<\/body>/si', $html, $body);
+    preg_match_all('/<link[^>]+stylesheet[^>]*>/i', $body[1] ?? '', $links);
+
+    expect($links[0])->toBeEmpty();
+}
+
+function assertHeadContainsCss(string $html, string $needle): void
+{
+    preg_match('/<head>(.*?)<\/head>/si', $html, $head);
+
+    expect($head[1] ?? '')->toContain($needle);
+}
+
+it('serves admin patients page stylesheets from head not body', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard/patients')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'patients.css');
+    assertHeadContainsCss($html, 'form-modal.css');
+    assertNoBodyStylesheets($html);
+});
+
+it('serves physio appointments page stylesheets from head not body', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+
+    $html = $this->actingAs($therapist)->get('/physio-dashboard/appointments')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'appointments.css');
+    assertHeadContainsCss($html, 'form-modal.css');
+    assertNoBodyStylesheets($html);
+});
+
+it('serves patient profile and notifications stylesheets from head not body', function (): void {
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'is_active' => true,
+        'account_claimed_at' => now(),
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+    ]);
+
+    $notifications = $this->actingAs($patientUser)->get('/patient-dashboard/notifications')->assertOk()->getContent();
+    assertHeadContainsCss($notifications, 'notifications.css');
+    assertHeadContainsCss($notifications, 'form-modal.css');
+    assertHeadContainsCss($notifications, 'patient-panel.css');
+    assertNoBodyStylesheets($notifications);
+
+    $profile = $this->actingAs($patientUser)->get('/patient-dashboard/profile')->assertOk()->getContent();
+    assertHeadContainsCss($profile, 'profile.css');
+    assertHeadContainsCss($profile, 'form-modal.css');
+    assertNoBodyStylesheets($profile);
+});

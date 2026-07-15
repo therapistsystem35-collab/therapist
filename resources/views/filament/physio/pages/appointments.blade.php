@@ -2,10 +2,7 @@
 
 @vite(['resources/js/filament/appointments-calendar.js'])
 
-<link
-    rel="stylesheet"
-    href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}"
->
+@push('styles')
 <link
     rel="stylesheet"
     href="{{ asset('css/filament/Physio/Pages/appointments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments.css')) }}"
@@ -14,6 +11,7 @@
     rel="stylesheet"
     href="{{ asset('css/filament/Physio/Pages/appointments-fullcalendar.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments-fullcalendar.css')) }}"
 >
+@endpush
 {{-- ═══════════════════════════════════════════════════════════════
      ROOT ALPINE COMPONENT — all UI state lives here
      Livewire handles: navigation, search, filtering, appointment form data

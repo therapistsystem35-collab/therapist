@@ -86,25 +86,24 @@ class PatientPanelProvider extends PanelProvider
                     ]);
                 })->where('sessionId', '[0-9]+')->name('report.session.view');
             })
+            // Hooks must use null/global scope (not panel id). Filament matches
+            // scoped hooks against page class names from getRenderHookScopes(), so
+            // scoping to 'patient' silently skipped chrome CSS/scripts (Task 14).
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): string => view('components.csp-bootstrap')->render(),
-                'patient',
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => view('filament.patient.styles')->render(),
-                'patient',
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,
                 fn (): string => view('filament.patient.sidebar-footer')->render(),
-                'patient',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => view('filament.shared.lebanon-phone-scripts')->render(),
-                'patient',
             );
     }
 }

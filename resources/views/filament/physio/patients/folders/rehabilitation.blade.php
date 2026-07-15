@@ -1,8 +1,9 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 @include('filament.shared.tabler-icons-webfont')
-<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+@push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientRehabilitation.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientRehabilitation.css')) }}">
+@endpush
 
 <div class="rh-page p-4! md:px-8! md:py-4!"
      x-data="{

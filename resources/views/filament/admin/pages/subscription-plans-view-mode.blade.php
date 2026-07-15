@@ -1,6 +1,5 @@
 <x-filament::page>
     @push('styles')
-        <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Admin/Pages/subscription-plans-view-mode.css') }}" rel="stylesheet">
     @endpush
 

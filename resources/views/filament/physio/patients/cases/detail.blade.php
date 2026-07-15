@@ -6,11 +6,10 @@
     $sessions = $this->sessions;
     $isCaseClosed = $case->status === 'closed';
 @endphp
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+@push('styles')
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
-<link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+@endpush
 
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"

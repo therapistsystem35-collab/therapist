@@ -3,4 +3,8 @@
 @include('filament.shared.dashboard-brand-logo-styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Admin/admin-panel.css') }}?v={{ filemtime(public_path('css/filament/Admin/admin-panel.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ filemtime(public_path('css/filament/Admin/Pages/admin-dashboard.css')) }}">
+{{-- Shared across many Admin pages — keep in head chrome (Task 14) --}}
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
 @include('filament.shared.loading-styles')

@@ -19,10 +19,10 @@
 @endphp
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">
+    @endpush
 
     <div
         class="exercise-details-page exercise-details-page--with-usage exercises-page"
@@ -35,7 +35,6 @@
                 detailsMode: true,
                 detailExerciseId: @js($this->exerciseId),
                 exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
-                sessionUsageRows: @js($this->sessionUsageRows),
             }),
             {
                 editModalOpen: false,

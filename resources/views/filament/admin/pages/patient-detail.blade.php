@@ -11,14 +11,12 @@
     // an old version once we rewrite a stylesheet — that's what produced
     // the broken-layout flash on the Patients list page.
     $patientDetailCssVer = @filemtime(public_path('css/filament/Admin/Pages/patient-detail.css')) ?: time();
-    $adminDashCssVer = @filemtime(public_path('css/filament/Admin/Pages/admin-dashboard.css')) ?: time();
-    $formModalCssVer = @filemtime(public_path('css/filament/form-modal.css')) ?: time();
 @endphp
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ $adminDashCssVer }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/patient-detail.css') }}?v={{ $patientDetailCssVer }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Admin/Pages/patient-detail.css') }}?v={{ $patientDetailCssVer }}" rel="stylesheet">
+    @endpush
 
     <div
         class="patient-detail"

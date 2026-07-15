@@ -5,8 +5,10 @@
 @endphp
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
+    @endpush
 
     <div class="templates-page template-details-page">
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />

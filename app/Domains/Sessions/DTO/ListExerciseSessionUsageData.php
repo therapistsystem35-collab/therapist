@@ -20,5 +20,6 @@ readonly class ListExerciseSessionUsageData
         public string $datePreset = 'all',
         public ?string $dateFrom = null,
         public ?string $dateTo = null,
+        public ?int $injuryTherapistUserId = null,
     ) {}
 }

@@ -1,8 +1,7 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/subscription-plans.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Admin/Pages/subscription-plans.css') }}" rel="stylesheet">
+    @endpush
 
     @php
         $planRowPayload = static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array => (
@@ -41,14 +40,8 @@
             ['key' => 'has_12_month', 'label' => '12 months'],
         ];
 
-        $planBillingPeriodsAttr = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string {
-            return collect([
-                $plan->has_1_month ? '1' : null,
-                $plan->has_3_month ? '3' : null,
-                $plan->has_6_month ? '6' : null,
-                $plan->has_12_month ? '12' : null,
-            ])->filter()->implode(',');
-        };
+        $hasAnyPlans = $this->hasAnyPlans;
+        $hasFilteredPlans = $this->plans->isNotEmpty();
     @endphp
 
     <script
@@ -193,13 +186,14 @@
             </x-ui.admin-page-header>
 
             <section class="subscription-plans-page__grid-section" aria-label="Subscription plan cards">
-                @if ($this->plans->isNotEmpty())
+                @if ($hasAnyPlans)
                     <div class="subscription-plans-page__section-head subscription-plans-page__section-head--filters">
-                        <div class="subscription-plans-page__filters-bar" wire:ignore>
+                        <div class="subscription-plans-page__filters-bar">
                             <select
                                 id="plan-status-filter"
                                 class="subscription-plans-page__select"
                                 aria-label="Filter plans by status"
+                                wire:model.live="statusFilter"
                             >
                                 <option value="all">All statuses</option>
                                 <option value="active">Active</option>
@@ -210,6 +204,7 @@
                                 id="plan-billing-filter"
                                 class="subscription-plans-page__select"
                                 aria-label="Filter plans by billing period"
+                                wire:model.live="billingPeriodFilter"
                             >
                                 <option value="all">All billing periods</option>
                                 <option value="1">1 month</option>
@@ -221,7 +216,7 @@
                     </div>
                 @endif
 
-                @if ($this->plans->isEmpty())
+                @if (! $hasAnyPlans)
                     <div
                         style="
                             border:1px dashed #d1d5db;
@@ -238,18 +233,16 @@
                             Click <strong>Add plan</strong> to create the first tier.
                         </p>
                     </div>
-                @else
+                @elseif (! $hasFilteredPlans)
                     <div
-                        id="subscription-plans-filter-empty"
                         class="subscription-plans-page__filter-empty"
-                        style="display:none;"
                         role="status"
                         aria-live="polite"
                     >
                         <p class="subscription-plans-page__filter-empty-title">No plans match this filter</p>
                         <p class="subscription-plans-page__filter-empty-sub">Adjust the filters to see matching plans.</p>
                     </div>
-
+                @else
                     <div class="subscription-plans-page__grid" id="subscription-plans-cards-grid">
                         @foreach ($this->plans as $plan)
                             @php
@@ -257,15 +250,12 @@
                                 $stateClass = $isActive ? 'active' : 'inactive';
                                 $stateBadge = $isActive ? 'success' : 'neutral';
                                 $stateLabel = $isActive ? 'Active' : 'Inactive';
-                                $planActiveAttr = $isActive ? '1' : '0';
-                                $planPeriodsAttr = $planBillingPeriodsAttr($plan);
                             @endphp
 
                             <article
                                 class="subscription-plans-page__plan subscription-plans-page__plan--{{ $stateClass }}"
                                 aria-label="{{ $plan->name }} plan card"
-                                data-subscription-plan-active="{{ $planActiveAttr }}"
-                                data-subscription-plan-periods="{{ $planPeriodsAttr }}"
+                                wire:key="subscription-plan-card-{{ $plan->id }}"
                                 data-plan-row="{{ e(json_encode($planRowPayload($plan), JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)) }}"
                             >
                                 <div class="subscription-plans-page__plan-top">
@@ -366,7 +356,7 @@
                 @endif
             </section>
 
-            @if ($this->plans->isNotEmpty())
+            @if ($hasFilteredPlans)
                 <section
                     id="subscription-plans-comparison-section"
                     class="subscription-plans-page__comparison"
@@ -391,13 +381,8 @@
                                             $isActive = (bool) $plan->is_active;
                                             $badge = $isActive ? 'success' : 'neutral';
                                             $label = $isActive ? 'Active' : 'Inactive';
-                                            $planActiveAttr = $isActive ? '1' : '0';
-                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
                                         @endphp
-                                        <th
-                                            data-subscription-plan-active="{{ $planActiveAttr }}"
-                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
-                                        >
+                                        <th wire:key="subscription-plan-comparison-head-{{ $plan->id }}">
                                             <div class="subscription-plans-page__table-tier">
                                                 <span class="subscription-plans-page__table-tier-name">{{ $plan->name }}</span>
                                                 <span class="admin-dashboard__badge admin-dashboard__badge--{{ $badge }}">{{ $label }}</span>
@@ -411,40 +396,19 @@
                                 <tr>
                                     <td>Price</td>
                                     @foreach ($this->plans as $plan)
-                                        @php
-                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
-                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
-                                        @endphp
-                                        <td
-                                            data-subscription-plan-active="{{ $planActiveAttr }}"
-                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
-                                        >{{ $formatPrice($plan) }}</td>
+                                        <td wire:key="subscription-plan-comparison-price-{{ $plan->id }}">{{ $formatPrice($plan) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Storage limit</td>
                                     @foreach ($this->plans as $plan)
-                                        @php
-                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
-                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
-                                        @endphp
-                                        <td
-                                            data-subscription-plan-active="{{ $planActiveAttr }}"
-                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
-                                        >{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
+                                        <td wire:key="subscription-plan-comparison-storage-{{ $plan->id }}">{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     <td>Max patients</td>
                                     @foreach ($this->plans as $plan)
-                                        @php
-                                            $planActiveAttr = (bool) $plan->is_active ? '1' : '0';
-                                            $planPeriodsAttr = $planBillingPeriodsAttr($plan);
-                                        @endphp
-                                        <td
-                                            data-subscription-plan-active="{{ $planActiveAttr }}"
-                                            data-subscription-plan-periods="{{ $planPeriodsAttr }}"
-                                        >Up to {{ number_format((int) $plan->max_patients) }}</td>
+                                        <td wire:key="subscription-plan-comparison-patients-{{ $plan->id }}">Up to {{ number_format((int) $plan->max_patients) }}</td>
                                     @endforeach
                                 </tr>
                             </tbody>
@@ -456,6 +420,4 @@
     @include('filament.admin.pages.partials.add-subscription-plan-modal')
     @include('filament.admin.pages.partials.edit-subscription-plan-modal')
     </div>
-
-    <script src="{{ asset('js/filament/SubscriptionPlans/PlanStatusFilterJS.js') }}"></script>
 </x-filament::page>

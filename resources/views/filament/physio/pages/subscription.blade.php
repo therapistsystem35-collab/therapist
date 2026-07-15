@@ -1,6 +1,7 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/subscription.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/subscription.css') }}" rel="stylesheet">
+    @endpush
 
     @php
         $previewPayload = $this->previewPayload;

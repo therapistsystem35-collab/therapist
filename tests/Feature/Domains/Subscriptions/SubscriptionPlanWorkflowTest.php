@@ -201,6 +201,26 @@ it('filters listAll by is_active when given a boolean', function () {
         ->and(app(ISubscriptionPlanRepository::class)->listAll(null))->toHaveCount(2);
 });
 
+it('filters listFiltered by billing period at the query level', function () {
+    SubscriptionPlan::factory()->create([
+        'name' => 'Monthly',
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+    SubscriptionPlan::factory()->create([
+        'name' => 'Annual',
+        'has_1_month' => false,
+        'has_12_month' => true,
+    ]);
+
+    $repository = app(ISubscriptionPlanRepository::class);
+
+    expect($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1)))
+        ->toHaveCount(1)
+        ->and($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1))->first()?->name)
+        ->toBe('Monthly');
+});
+
 it('reports existsByName accurately', function () {
     SubscriptionPlan::factory()->create(['name' => 'Pro']);
 

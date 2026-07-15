@@ -1,6 +1,8 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
+    @endpush
 
     <div class="templates-page template-builder-page">
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
@@ -134,7 +136,7 @@
             </div>
         </div>
 
-        <script src="{{ asset('js/filament/filament/edit-template.js') }}"></script>
+        <script data-navigate-once src="{{ asset('js/filament/filament/edit-template.js') }}?v={{ @filemtime(public_path('js/filament/filament/edit-template.js')) }}"></script>
     </div>
 </x-filament::page>
 

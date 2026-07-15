@@ -486,3 +486,10 @@
 .dark .admin-masked-password__hint {
     color: #64748b;
 }
+
+/* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).
+   Exclude chart library SVGs that intentionally fill their container. */
+.fi-panel-admin svg:not(.apexcharts-svg):not(.fc-icon) {
+    max-width: 2em;
+    max-height: 2em;
+}

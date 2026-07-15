@@ -1,6 +1,8 @@
 <x-filament::page>
     @include('filament.physio.patients._responsive-utils')
-    <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
+    @endpush
 
     <div class="page-container p-4! md:px-8! md:py-4!">
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />

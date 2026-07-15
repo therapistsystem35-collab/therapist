@@ -5,10 +5,9 @@
 @endphp
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
+    @endpush
 
     @php
         $templateRowsById = $this->templates

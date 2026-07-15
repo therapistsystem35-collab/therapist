@@ -1,11 +1,11 @@
 <x-filament::page>
     @include('filament.physio.patients._responsive-utils')
-    <link
-        href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
-        rel="stylesheet"
-    >
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
+    @push('styles')
+        <link
+            href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
+            rel="stylesheet"
+        >
+    @endpush
     @include('filament.shared.tabler-icons-webfont')
 
     <div
@@ -463,5 +463,5 @@
     </div>
     </div>
 
-    <script src="{{ asset('js/filament/filament/patients.js') }}?v={{ filemtime(public_path('js/filament/filament/patients.js')) }}"></script>
+    <script data-navigate-once src="{{ asset('js/filament/filament/patients.js') }}?v={{ filemtime(public_path('js/filament/filament/patients.js')) }}"></script>
 </x-filament::page>

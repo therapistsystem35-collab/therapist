@@ -155,86 +155,32 @@ window.physioExercisesPage = function (options) {
         };
     }
 
-    function parsePositiveInt(value) {
-        var s = trimmed(value);
-        if (s === '' || !/^\d+$/.test(s)) {
-            return null;
-        }
-        var n = parseInt(s, 10);
-
-        return n > 0 ? n : null;
+    function emptySessionUsageStats() {
+        return {
+            total: 0,
+            unique_patients: 0,
+            unique_sessions: 0,
+            date_from: null,
+            date_to: null,
+        };
     }
 
-    function isoDateDaysAgo(days) {
-        var d = new Date();
-        d.setHours(0, 0, 0, 0);
-        d.setDate(d.getDate() - days);
-        return d.toISOString().slice(0, 10);
+    function emptySessionUsagePagination() {
+        return {
+            current_page: 1,
+            last_page: 1,
+            per_page: SESSION_USAGE_PAGE_SIZE,
+            total: 0,
+            from: 0,
+            to: 0,
+            has_more_pages: false,
+            capped: false,
+            full_total: 0,
+        };
     }
 
-    function sessionUsageDateMatchesPreset(dateIso, filters) {
-        var preset = filters.date_preset || 'all';
-        if (preset === 'all') {
-            return true;
-        }
-        if (!dateIso) {
-            return false;
-        }
-        if (preset === '7d') {
-            return dateIso >= isoDateDaysAgo(7);
-        }
-        if (preset === '30d') {
-            return dateIso >= isoDateDaysAgo(30);
-        }
-        if (preset === '90d') {
-            return dateIso >= isoDateDaysAgo(90);
-        }
-        if (preset !== 'custom') {
-            return true;
-        }
-        var from = trimmed(filters.date_from);
-        var to = trimmed(filters.date_to);
-        if (from !== '' && dateIso < from) {
-            return false;
-        }
-        if (to !== '' && dateIso > to) {
-            return false;
-        }
-
-        return true;
-    }
-
-    function sessionUsageRowMatchesFilters(row, filters) {
-        var search = trimmed(filters.search).toLowerCase();
-        if (search !== '') {
-            var haystack = [
-                row.patient_name,
-                row.injury_title,
-                row.injury_body_area,
-                row.notes,
-            ]
-                .join(' ')
-                .toLowerCase();
-            if (!haystack.includes(search)) {
-                return false;
-            }
-        }
-
-        var patientId = parsePositiveInt(filters.patient_user_id);
-        if (patientId !== null && Number(row.patient_user_id) !== patientId) {
-            return false;
-        }
-
-        var injuryId = parsePositiveInt(filters.injury_id);
-        if (injuryId !== null && Number(row.injury_id) !== injuryId) {
-            return false;
-        }
-
-        if (!sessionUsageDateMatchesPreset(row.date_iso, filters)) {
-            return false;
-        }
-
-        return true;
+    function clonePlainPayload(obj) {
+        return JSON.parse(JSON.stringify(obj));
     }
 
     function emptyEditDraft() {
@@ -267,10 +213,16 @@ window.physioExercisesPage = function (options) {
         detailExerciseId: options.detailExerciseId || null,
         exercisesIndexUrl: options.exercisesIndexUrl || '',
         sessionUsage: {
-            allRows: Array.isArray(options.sessionUsageRows) ? [...options.sessionUsageRows] : [],
+            loading: false,
+            loaded: false,
+            rows: [],
+            stats: emptySessionUsageStats(),
+            pagination: emptySessionUsagePagination(),
+            patientOptions: [],
+            injuryOptions: [],
             filters: emptySessionUsageFilters(),
-            page: 1,
         },
+        sessionUsageWatchReady: false,
         bodyAreaPresetValues: Array.isArray(options.bodyAreaPresets)
             ? options.bodyAreaPresets.map(function (opt) {
                   return opt && opt.value ? String(opt.value) : '';
@@ -338,19 +290,24 @@ window.physioExercisesPage = function (options) {
                 }, 50);
             });
             if (self.detailsMode) {
-                [
+                var usageFilterKeys = [
                     'search',
                     'patient_user_id',
                     'injury_id',
-                    'session_id',
-                    'session_exercise_id',
                     'date_preset',
                     'date_from',
                     'date_to',
-                ].forEach(function (key) {
-                    self.$watch('sessionUsage.filters.' + key, function () {
-                        self.sessionUsage.page = 1;
+                ];
+                usageFilterKeys.forEach(function (key) {
+                    self.$watch('sessionUsage.filters.' + key, function (next, prev) {
+                        if (!self.sessionUsageWatchReady || next === prev) {
+                            return;
+                        }
+                        self.loadSessionUsagePage(1);
                     });
+                });
+                self.loadSessionUsagePage(1).finally(function () {
+                    self.sessionUsageWatchReady = true;
                 });
             }
         },
@@ -594,136 +551,100 @@ window.physioExercisesPage = function (options) {
             }
         },
         get sessionUsageFilteredRows() {
-            if (!this.detailsMode) {
-                return [];
-            }
-            var filters = this.sessionUsage.filters || emptySessionUsageFilters();
-
-            return (this.sessionUsage.allRows || []).filter(function (row) {
-                return sessionUsageRowMatchesFilters(row, filters);
-            });
+            return this.detailsMode ? this.sessionUsage.rows : [];
         },
         get sessionUsagePatientOptions() {
-            var seen = {};
-            var options = [];
-            (this.sessionUsage.allRows || []).forEach(function (row) {
-                var id = row.patient_user_id;
-                if (id === null || id === undefined || seen[id]) {
-                    return;
-                }
-                seen[id] = true;
-                options.push({
-                    user_id: id,
-                    label: row.patient_name || 'Patient',
-                });
-            });
-            options.sort(function (a, b) {
-                return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base' });
-            });
-
-            return options;
+            return this.sessionUsage.patientOptions || [];
         },
         get sessionUsageCaseOptions() {
-            var seen = {};
-            var options = [];
-            (this.sessionUsage.allRows || []).forEach(function (row) {
-                var id = row.injury_id;
-                if (id === null || id === undefined || seen[id]) {
-                    return;
-                }
-                seen[id] = true;
-                var label = row.injury_title || 'Untitled case';
-                if (row.injury_body_area) {
-                    label += ' · ' + row.injury_body_area;
-                }
-                options.push({
-                    injury_id: id,
-                    label: label,
-                });
-            });
-            options.sort(function (a, b) {
-                return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base' });
-            });
-
-            return options;
-        },
-        get sessionUsageCaseOptions() {
-            var seen = {};
-            var options = [];
-            (this.sessionUsage.allRows || []).forEach(function (row) {
-                var id = row.injury_id;
-                if (id === null || id === undefined || seen[id]) {
-                    return;
-                }
-                seen[id] = true;
-                var label = row.injury_title || 'Untitled case';
-                if (row.injury_body_area) {
-                    label += ' · ' + row.injury_body_area;
-                }
-                options.push({
-                    injury_id: id,
-                    label: label,
-                });
-            });
-            options.sort(function (a, b) {
-                return String(a.label).localeCompare(String(b.label), undefined, { sensitivity: 'base' });
-            });
-
-            return options;
+            return this.sessionUsage.injuryOptions || [];
         },
         get sessionUsageStats() {
-            var rows = this.sessionUsageFilteredRows;
-            var patients = {};
-            var sessions = {};
-            var minDate = null;
-            var maxDate = null;
-
-            rows.forEach(function (row) {
-                if (row.patient_user_id !== null && row.patient_user_id !== undefined) {
-                    patients[row.patient_user_id] = true;
-                }
-                if (row.session_id) {
-                    sessions[row.session_id] = true;
-                }
-                if (row.date_iso) {
-                    if (minDate === null || row.date_iso < minDate) {
-                        minDate = row.date_iso;
-                    }
-                    if (maxDate === null || row.date_iso > maxDate) {
-                        maxDate = row.date_iso;
-                    }
-                }
-            });
-
-            return {
-                total: rows.length,
-                unique_patients: Object.keys(patients).length,
-                unique_sessions: Object.keys(sessions).length,
-                date_from: minDate,
-                date_to: maxDate,
-            };
+            return this.sessionUsage.stats || emptySessionUsageStats();
         },
         get sessionUsagePagination() {
-            var total = this.sessionUsageFilteredRows.length;
-            var lastPage = Math.max(1, Math.ceil(total / SESSION_USAGE_PAGE_SIZE) || 1);
-            var page = Math.min(Math.max(1, this.sessionUsage.page || 1), lastPage);
-            var from = total === 0 ? 0 : (page - 1) * SESSION_USAGE_PAGE_SIZE + 1;
-            var to = Math.min(page * SESSION_USAGE_PAGE_SIZE, total);
+            var pagination = this.sessionUsage.pagination || emptySessionUsagePagination();
 
             return {
-                total: total,
-                per_page: SESSION_USAGE_PAGE_SIZE,
-                current_page: page,
-                last_page: lastPage,
-                from: from,
-                to: to,
+                total: Number(pagination.total) || 0,
+                per_page: Number(pagination.per_page) || SESSION_USAGE_PAGE_SIZE,
+                current_page: Number(pagination.current_page) || 1,
+                last_page: Number(pagination.last_page) || 1,
+                from: Number(pagination.from) || 0,
+                to: Number(pagination.to) || 0,
             };
         },
         get sessionUsagePageRows() {
-            var pagination = this.sessionUsagePagination;
-            var start = (pagination.current_page - 1) * pagination.per_page;
+            return this.sessionUsage.rows || [];
+        },
+        sessionUsageFiltersPayload() {
+            var filters = this.sessionUsage.filters || emptySessionUsageFilters();
 
-            return this.sessionUsageFilteredRows.slice(start, start + pagination.per_page);
+            return {
+                search: String(filters.search || '').trim(),
+                patient_user_id: String(filters.patient_user_id || '').trim(),
+                injury_id: String(filters.injury_id || '').trim(),
+                date_preset: String(filters.date_preset || 'all'),
+                date_from: String(filters.date_from || '').trim(),
+                date_to: String(filters.date_to || '').trim(),
+            };
+        },
+        applySessionUsageResult(result) {
+            if (!result) {
+                return;
+            }
+            this.sessionUsage.rows = Array.isArray(result.rows) ? result.rows : [];
+            if (result.stats && typeof result.stats === 'object') {
+                this.sessionUsage.stats = {
+                    total: Number(result.stats.total) || 0,
+                    unique_patients: Number(result.stats.unique_patients) || 0,
+                    unique_sessions: Number(result.stats.unique_sessions) || 0,
+                    date_from: result.stats.date_from || null,
+                    date_to: result.stats.date_to || null,
+                };
+            }
+            if (result.pagination && typeof result.pagination === 'object') {
+                this.sessionUsage.pagination = {
+                    current_page: Number(result.pagination.current_page) || 1,
+                    last_page: Number(result.pagination.last_page) || 1,
+                    per_page: Number(result.pagination.per_page) || SESSION_USAGE_PAGE_SIZE,
+                    total: Number(result.pagination.total) || 0,
+                    from: Number(result.pagination.from) || 0,
+                    to: Number(result.pagination.to) || 0,
+                    has_more_pages: !!result.pagination.has_more_pages,
+                    capped: !!result.pagination.capped,
+                    full_total: Number(result.pagination.full_total) || 0,
+                };
+            }
+            if (Array.isArray(result.patient_filter_options)) {
+                this.sessionUsage.patientOptions = result.patient_filter_options;
+            }
+            if (Array.isArray(result.injury_filter_options)) {
+                this.sessionUsage.injuryOptions = result.injury_filter_options;
+            }
+        },
+        async loadSessionUsagePage(page) {
+            if (!this.detailsMode || !this.detailExerciseId) {
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.loadSessionUsage !== 'function') {
+                return;
+            }
+            this.sessionUsage.loading = true;
+            try {
+                var result = await wire.loadSessionUsage(
+                    Number(this.detailExerciseId),
+                    page,
+                    clonePlainPayload(this.sessionUsageFiltersPayload()),
+                );
+                if (result && result.ok) {
+                    this.applySessionUsageResult(result);
+                }
+            } finally {
+                this.sessionUsage.loading = false;
+                this.sessionUsage.loaded = true;
+            }
         },
         sessionUsageHasActiveFilters() {
             var filters = this.sessionUsage.filters || emptySessionUsageFilters();
@@ -755,7 +676,9 @@ window.physioExercisesPage = function (options) {
         },
         resetSessionUsageFilters() {
             this.sessionUsage.filters = emptySessionUsageFilters();
-            this.sessionUsage.page = 1;
+            if (this.sessionUsageWatchReady) {
+                this.loadSessionUsagePage(1);
+            }
         },
         sessionUsageVisiblePages() {
             var pagination = this.sessionUsagePagination;
@@ -771,8 +694,11 @@ window.physioExercisesPage = function (options) {
             return pages;
         },
         goToSessionUsagePage(page) {
-            var target = Math.max(1, Math.min(page, this.sessionUsagePagination.last_page));
-            this.sessionUsage.page = target;
+            var pagination = this.sessionUsage.pagination || emptySessionUsagePagination();
+            if (page < 1 || page > pagination.last_page || page === pagination.current_page) {
+                return;
+            }
+            this.loadSessionUsagePage(page);
         },
         filterMatchMeta() {
             var total = this.libraryStats.total;

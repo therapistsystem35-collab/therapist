@@ -7,6 +7,7 @@ namespace App\Filament\Admin\Pages;
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -34,6 +35,10 @@ class SubscriptionPlans extends Page
     protected ?string $subheading = 'Configure plans, limits, and pricing tiers for subscribers.';
 
     protected static ?int $navigationSort = 20;
+
+    public string $statusFilter = 'all';
+
+    public string $billingPeriodFilter = 'all';
 
     public function getHeading(): string|Htmlable|null
     {
@@ -366,7 +371,31 @@ class SubscriptionPlans extends Page
      */
     public function getPlansProperty(): Collection
     {
-        return $this->planRepository->listAll(null);
+        return $this->planRepository->listFiltered($this->planListQueryData());
+    }
+
+    public function getHasAnyPlansProperty(): bool
+    {
+        return $this->planRepository->listAll(null)->isNotEmpty();
+    }
+
+    private function planListQueryData(): ListSubscriptionPlansData
+    {
+        $isActive = match ($this->statusFilter) {
+            'active' => true,
+            'inactive' => false,
+            default => null,
+        };
+
+        $billingMonths = match ($this->billingPeriodFilter) {
+            '1', '3', '6', '12' => (int) $this->billingPeriodFilter,
+            default => null,
+        };
+
+        return new ListSubscriptionPlansData(
+            isActive: $isActive,
+            billingMonths: $billingMonths,
+        );
     }
 
     /**

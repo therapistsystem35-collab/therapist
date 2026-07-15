@@ -75,7 +75,8 @@ class SessionExerciseRepository implements ISessionExerciseRepository
                         'session_date',
                     ]);
                 },
-                'session.injury:id,user_id,therapist_id',
+                'session.injury:id,user_id,therapist_id,title,diagnose,body_area',
+                'session.injury.user:id,first_name,middle_name,last_name,email',
                 'session.therapist:id,first_name,middle_name,last_name,email',
             ])
             ->skip(($page - 1) * $perPage)
@@ -142,6 +143,77 @@ class SessionExerciseRepository implements ISessionExerciseRepository
             ->get();
 
         return $this->mapTherapistFilterOptionsFromRows($rows);
+    }
+
+    public function patientFilterOptionsForPhysioExercise(int $exerciseId, int $therapistUserId): array
+    {
+        $rows = DB::table('session_exercise')
+            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
+            ->join('injuries', 'injuries.id', '=', 'workout_sessions.injury_id')
+            ->join('users', 'users.id', '=', 'injuries.user_id')
+            ->where('session_exercise.exercise_id', $exerciseId)
+            ->where('injuries.therapist_id', $therapistUserId)
+            ->select([
+                'users.id as user_id',
+                'users.first_name',
+                'users.middle_name',
+                'users.last_name',
+                'users.email',
+            ])
+            ->distinct()
+            ->orderBy('users.last_name')
+            ->orderBy('users.first_name')
+            ->get();
+
+        return $rows
+            ->map(static function (object $row): array {
+                $first = trim((string) ($row->first_name ?? ''));
+                $middle = trim((string) ($row->middle_name ?? ''));
+                $last = trim((string) ($row->last_name ?? ''));
+                $parts = array_values(array_filter([$first, $middle, $last], static fn (string $p): bool => $p !== ''));
+                $label = $parts !== [] ? implode(' ', $parts) : (string) ($row->email ?? 'Patient #'.(int) $row->user_id);
+
+                return [
+                    'user_id' => (int) $row->user_id,
+                    'label' => $label,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    public function injuryFilterOptionsForPhysioExercise(int $exerciseId, int $therapistUserId): array
+    {
+        $rows = DB::table('session_exercise')
+            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
+            ->join('injuries', 'injuries.id', '=', 'workout_sessions.injury_id')
+            ->where('session_exercise.exercise_id', $exerciseId)
+            ->where('injuries.therapist_id', $therapistUserId)
+            ->select([
+                'injuries.id as injury_id',
+                'injuries.title',
+                'injuries.diagnose',
+            ])
+            ->distinct()
+            ->orderBy('injuries.title')
+            ->orderBy('injuries.id')
+            ->get();
+
+        return $rows
+            ->map(static function (object $row): array {
+                $title = trim((string) ($row->title ?? ''));
+                if ($title === '') {
+                    $title = trim((string) ($row->diagnose ?? ''));
+                }
+                $label = $title !== '' ? $title : 'Untitled case';
+
+                return [
+                    'injury_id' => (int) $row->injury_id,
+                    'label' => $label,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function listForPhysioTherapistExerciseUsage(int $exerciseId, int $therapistUserId): Collection

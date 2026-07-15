@@ -45,6 +45,16 @@ interface ISessionExerciseRepository
     public function therapistFilterOptionsForExercise(int $exerciseId): array;
 
     /**
+     * @return list<array{user_id: int, label: string}>
+     */
+    public function patientFilterOptionsForPhysioExercise(int $exerciseId, int $therapistUserId): array;
+
+    /**
+     * @return list<array{injury_id: int, label: string}>
+     */
+    public function injuryFilterOptionsForPhysioExercise(int $exerciseId, int $therapistUserId): array;
+
+    /**
      * Session usage for one exercise scoped to a physio therapist (injury.therapist_id).
      *
      * @return Collection<int, SessionExercise>

@@ -25,11 +25,11 @@
         return 'background:#f3f4f6;color:#6b7280;';
     };
 @endphp
+@push('styles')
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientCase.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCase.css')) }}">
 <link href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}" rel="stylesheet">
-<link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}" rel="stylesheet">
-<link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+@endpush
 
 <div class="cases-page cl-page p-4! md:px-8! md:py-4!"
      x-data="{

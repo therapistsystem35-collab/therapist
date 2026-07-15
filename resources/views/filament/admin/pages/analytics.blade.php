@@ -1,5 +1,7 @@
 <x-filament::page>
-<link rel="stylesheet" href="{{ asset('css/filament/Admin/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Admin/Pages/analytics.css')) }}">
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/filament/Admin/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Admin/Pages/analytics.css')) }}">
+    @endpush
 
 <div class="admin-analytics" wire:loading.class="is-loading">
     <header class="admin-analytics__header">

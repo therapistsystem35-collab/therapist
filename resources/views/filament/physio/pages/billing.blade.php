@@ -1,5 +1,7 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Pages/billing.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/billing.css') }}" rel="stylesheet">
+    @endpush
 
     <div class="billing-page physio-billing">
         <header class="billing-page__header">

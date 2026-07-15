@@ -3,17 +3,12 @@
     // the old class names against the new markup (which is what produced
     // the giant-SVG layout the first time this page was opened).
     $patientsCssVer = @filemtime(public_path('css/filament/Admin/Pages/patients.css')) ?: time();
-    $adminDashCssVer = @filemtime(public_path('css/filament/Admin/Pages/admin-dashboard.css')) ?: time();
-    $formModalCssVer = @filemtime(public_path('css/filament/form-modal.css')) ?: time();
-    $paginationCssVer = @filemtime(public_path('css/filament/shared/pagination-footer.css')) ?: time();
 @endphp
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}?v={{ $adminDashCssVer }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/patients.css') }}?v={{ $patientsCssVer }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}?v={{ $formModalCssVer }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ $paginationCssVer }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Admin/Pages/patients.css') }}?v={{ $patientsCssVer }}" rel="stylesheet">
+    @endpush
 
     <div
         class="patients-page"

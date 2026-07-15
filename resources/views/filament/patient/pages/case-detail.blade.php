@@ -1,8 +1,10 @@
 <x-filament::page>
-    <link
-        href="{{ asset('css/filament/Patient/Pages/case-detail.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/case-detail.css')) ? filemtime(public_path('css/filament/Patient/Pages/case-detail.css')) : 1 }}"
-        rel="stylesheet"
-    >
+    @push('styles')
+        <link
+            href="{{ asset('css/filament/Patient/Pages/case-detail.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/case-detail.css')) ? filemtime(public_path('css/filament/Patient/Pages/case-detail.css')) : 1 }}"
+            rel="stylesheet"
+        >
+    @endpush
 
     @php
         $injury = $this->injury;

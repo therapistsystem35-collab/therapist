@@ -7,14 +7,12 @@
         $selectedUserId = $this->selectedTargetUser?->id;
     @endphp
 
-    <link
-        href="{{ asset('css/filament/Patient/Pages/profile.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/profile.css')) ? filemtime(public_path('css/filament/Patient/Pages/profile.css')) : 1 }}"
-        rel="stylesheet"
-    >
-    <link
-        href="{{ asset('css/filament/form-modal.css') }}?v={{ file_exists(public_path('css/filament/form-modal.css')) ? filemtime(public_path('css/filament/form-modal.css')) : 1 }}"
-        rel="stylesheet"
-    >
+    @push('styles')
+        <link
+            href="{{ asset('css/filament/Patient/Pages/profile.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/profile.css')) ? filemtime(public_path('css/filament/Patient/Pages/profile.css')) : 1 }}"
+            rel="stylesheet"
+        >
+    @endpush
 
     <div
         x-data="{

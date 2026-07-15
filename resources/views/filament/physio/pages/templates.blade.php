@@ -1,6 +1,7 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
+    @endpush
 
     @php
         $createUrl = \App\Filament\Physio\Templates\EditTemplate::getUrl(panel: 'physio');

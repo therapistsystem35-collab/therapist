@@ -1,6 +1,7 @@
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/billing.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Admin/Pages/billing.css') }}" rel="stylesheet">
+    @endpush
 
     <div class="billing-page" x-data @click.window="if (! $event.target.closest('.billing-page__actions')) { $el.querySelectorAll('details.billing-page__actions[open]').forEach((menu) => menu.removeAttribute('open')); }">
         <x-ui.admin-page-header

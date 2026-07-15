@@ -37,12 +37,11 @@
 </style>
 
 <x-filament::page>
-    <link href="{{ asset('css/filament/Admin/Pages/admin-dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/filament/form-modal.css') }}" rel="stylesheet">
+    @push('styles')
+        <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
+    @endpush
     <div
         class="therapist-details"
         x-data="{

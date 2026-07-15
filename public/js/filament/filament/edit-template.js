@@ -7,6 +7,12 @@
             return;
         }
 
+        if (questionsList.dataset.editTemplateBound === '1') {
+            return;
+        }
+
+        questionsList.dataset.editTemplateBound = '1';
+
         document.querySelectorAll('[data-nav-url]').forEach(function (button) {
             button.addEventListener('click', function () {
                 var url = button.dataset.navUrl;
@@ -367,9 +373,15 @@
         renderQuestions();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initEditTemplatePage);
-    } else {
+    function bootEditTemplatePage() {
         initEditTemplatePage();
     }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootEditTemplatePage);
+    } else {
+        bootEditTemplatePage();
+    }
+
+    document.addEventListener('livewire:navigated', bootEditTemplatePage);
 })();

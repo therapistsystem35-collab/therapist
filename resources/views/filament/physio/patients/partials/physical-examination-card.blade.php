@@ -1,5 +1,7 @@
 @once
+@push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/physical-examination-card.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/physical-examination-card.css')) }}">
+@endpush
 @endonce
 @php
     $examJoints = ['neck' => 'Neck', 'shoulder' => 'Shoulder', 'elbow' => 'Elbow', 'wrist' => 'Wrist', 'hip' => 'Hip', 'knee' => 'Knee', 'ankle' => 'Ankle'];

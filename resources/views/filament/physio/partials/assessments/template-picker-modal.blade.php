@@ -1,5 +1,7 @@
 @once
+@push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/assessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/assessments.css')) }}">
+@endpush
 @endonce
 {{-- Teleported to body so the backdrop fixes to the viewport, --}}
 {{-- escaping any Filament parent transforms/overflow. --}}

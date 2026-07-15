@@ -700,14 +700,16 @@ it('loads session usage rows on exercise details for the logged-in therapist inj
 
     Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class)
-        ->assertSet('sessionUsageRows', function (array $rows) use ($sessionExercise, $patient): bool {
-            if (count($rows) !== 1) {
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
+        ->assertReturned(function (array $result) use ($sessionExercise, $patient): bool {
+            if (($result['ok'] ?? false) !== true) {
                 return false;
             }
 
-            $row = $rows[0];
+            $row = $result['rows'][0] ?? null;
 
-            return ($row['session_exercise_id'] ?? null) === (int) $sessionExercise->getKey()
+            return is_array($row)
+                && ($row['session_exercise_id'] ?? null) === (int) $sessionExercise->getKey()
                 && ($row['patient_user_id'] ?? null) === (int) $patient->getKey()
                 && str_contains((string) ($row['patient_name'] ?? ''), 'Sam');
         });
@@ -717,9 +719,7 @@ it('loads session usage rows on exercise details for the logged-in therapist inj
     $this->get($url)
         ->assertOk()
         ->assertSee('physio-session-usage-heading', false)
-        ->assertSee('Session usage', false)
-        ->assertSee('Sam Patient', false)
-        ->assertSee('sessionUsageRows', false);
+        ->assertSee('Session usage', false);
 });
 
 it('does not include session usage from other therapists injuries on exercise details', function (): void {
@@ -778,5 +778,54 @@ it('does not include session usage from other therapists injuries on exercise de
 
     Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class)
-        ->assertSet('sessionUsageRows', fn (array $rows): bool => count($rows) === 1);
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1);
+});
+
+it('filters physio session usage rows by patient through the repository', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patientA = User::factory()->patient()->create(['first_name' => 'Alex', 'last_name' => 'One']);
+    $patientB = User::factory()->patient()->create(['first_name' => 'Blake', 'last_name' => 'Two']);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Filtered Usage Exercise',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    foreach ([$patientA, $patientB] as $patient) {
+        $injury = Injury::query()->create([
+            'user_id' => $patient->getKey(),
+            'therapist_id' => $user->getKey(),
+        ]);
+
+        $session = WorkoutSession::query()->create([
+            'injury_id' => $injury->getKey(),
+            'therapist_id' => $user->getKey(),
+            'session_date' => '2026-05-04',
+        ]);
+
+        SessionExercise::query()->create([
+            'session_id' => $session->getKey(),
+            'exercise_id' => $exercise->getKey(),
+        ]);
+    }
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
+            'patient_user_id' => (string) $patientA->getKey(),
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
+            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientA->getKey());
 });

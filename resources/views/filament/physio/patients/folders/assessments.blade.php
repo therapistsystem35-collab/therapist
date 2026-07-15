@@ -1,7 +1,9 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 @include('filament.shared.tabler-icons-webfont')
+@push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientAssessments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientAssessments.css')) }}">
+@endpush
 <div class="cn-page">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />

@@ -121,11 +121,17 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', attachPatientsPageListeners);
-    } else {
+    function bootPatientsPage() {
         attachPatientsPageListeners();
     }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootPatientsPage);
+    } else {
+        bootPatientsPage();
+    }
+
+    document.addEventListener('livewire:navigated', bootPatientsPage);
 
     document.addEventListener('livewire:init', function () {
         Livewire.on('close-create-patient-modal', function () {

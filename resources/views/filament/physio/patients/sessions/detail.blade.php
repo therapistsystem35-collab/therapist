@@ -11,16 +11,12 @@
     $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
     $isCaseClosed = $case->status === 'closed';
 @endphp
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+@push('styles')
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
 <link rel="stylesheet"
-  href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
-<link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
-<link rel="stylesheet"
-  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
+@endpush
 
 <div class="case-detail-page p-4! md:px-8! md:py-4!"
      x-data="{

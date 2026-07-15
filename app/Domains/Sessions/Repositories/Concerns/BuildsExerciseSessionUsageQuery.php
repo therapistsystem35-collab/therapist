@@ -21,6 +21,7 @@ trait BuildsExerciseSessionUsageQuery
             ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
             ->join('injuries', 'injuries.id', '=', 'workout_sessions.injury_id')
             ->leftJoin('users as session_therapists', 'session_therapists.id', '=', 'workout_sessions.therapist_id')
+            ->leftJoin('users as session_patients', 'session_patients.id', '=', 'injuries.user_id')
             ->where('session_exercise.exercise_id', $exerciseId);
     }
 
@@ -29,6 +30,10 @@ trait BuildsExerciseSessionUsageQuery
      */
     private function applyExerciseSessionUsageFilters(Builder $query, ListExerciseSessionUsageData $data): void
     {
+        if ($data->injuryTherapistUserId !== null && $data->injuryTherapistUserId > 0) {
+            $query->where('injuries.therapist_id', $data->injuryTherapistUserId);
+        }
+
         if ($data->patientUserId !== null && $data->patientUserId > 0) {
             $query->where('injuries.user_id', $data->patientUserId);
         }
@@ -64,7 +69,14 @@ trait BuildsExerciseSessionUsageQuery
                 $inner->orWhere('session_therapists.first_name', 'like', $like)
                     ->orWhere('session_therapists.middle_name', 'like', $like)
                     ->orWhere('session_therapists.last_name', 'like', $like)
-                    ->orWhere('session_therapists.email', 'like', $like);
+                    ->orWhere('session_therapists.email', 'like', $like)
+                    ->orWhere('session_patients.first_name', 'like', $like)
+                    ->orWhere('session_patients.middle_name', 'like', $like)
+                    ->orWhere('session_patients.last_name', 'like', $like)
+                    ->orWhere('session_patients.email', 'like', $like)
+                    ->orWhere('injuries.title', 'like', $like)
+                    ->orWhere('injuries.diagnose', 'like', $like)
+                    ->orWhere('session_exercise.notes', 'like', $like);
             });
         }
 

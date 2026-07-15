@@ -286,3 +286,67 @@ it('rejects a description longer than 1000 characters', function () {
         ->call('createPlan')
         ->assertHasErrors(['createData.desc']);
 });
+
+it('filters subscription plans by active status through the repository', function () {
+    actingAsAdmin();
+
+    SubscriptionPlan::factory()->create(['name' => 'Active Plan', 'is_active' => true]);
+    SubscriptionPlan::factory()->create(['name' => 'Inactive Plan', 'is_active' => false]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('statusFilter', 'active')
+        ->assertSet('plans', fn ($plans): bool => $plans->count() === 1
+            && $plans->first()?->name === 'Active Plan')
+        ->set('statusFilter', 'inactive')
+        ->assertSet('plans', fn ($plans): bool => $plans->count() === 1
+            && $plans->first()?->name === 'Inactive Plan');
+});
+
+it('filters subscription plans by billing period through the repository', function () {
+    actingAsAdmin();
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Monthly Only',
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
+    ]);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Annual Only',
+        'has_1_month' => false,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => true,
+    ]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('billingPeriodFilter', '1')
+        ->assertSet('plans', fn ($plans): bool => $plans->count() === 1
+            && $plans->first()?->name === 'Monthly Only')
+        ->set('billingPeriodFilter', '12')
+        ->assertSet('plans', fn ($plans): bool => $plans->count() === 1
+            && $plans->first()?->name === 'Annual Only');
+});
+
+it('shows an empty filter state while keeping filters visible when no plans match', function () {
+    actingAsAdmin();
+
+    SubscriptionPlan::factory()->create(['name' => 'Active Only', 'is_active' => true]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('statusFilter', 'inactive')
+        ->assertSet('hasAnyPlans', true)
+        ->assertSet('plans', fn ($plans): bool => $plans->isEmpty());
+});
+
+it('does not load client-side plan filter javascript', function () {
+    actingAsAdmin();
+
+    SubscriptionPlan::factory()->create();
+
+    $this->get(SubscriptionPlans::getUrl(panel: 'admin'))
+        ->assertOk()
+        ->assertDontSee('PlanStatusFilterJS', false);
+});
