@@ -21,5 +21,6 @@ class DemoDataSeeder extends Seeder
         $this->call(DemoAnalyticsSeeder::class);
         $this->call(TransactionTestSeeder::class);
         $this->call(DemoAdminSeeder::class);
+        $this->call(DemoAdminAnalyticsSeeder::class);
     }
 }

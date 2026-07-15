@@ -34,7 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin-dashboard')
             ->login(false)
             ->brandName('TheraLink')
-            ->brandLogo(asset('Images/TheraLink-icon.png'))
+            ->brandLogo(asset('Images/Logo-dashboards.png'))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#3E6AB3',

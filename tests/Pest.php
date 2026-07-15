@@ -18,6 +18,7 @@ $testEnv = [
     'QUEUE_CONNECTION' => 'sync',
     'CACHE_STORE' => 'array',
     'SESSION_DRIVER' => 'array',
+    'MAIL_MAILER' => 'array',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
 ];

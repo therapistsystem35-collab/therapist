@@ -1,3 +1,5 @@
+# Environment-agnostic service topology for TheraLink.
+# Local development: always combine with docker-compose.local.yml (see docs/local-docker.md).
 services:
   app:
     build:
@@ -6,25 +8,6 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html
-    environment:
-      APP_ENV: "${APP_ENV:-local}"
-      APP_DEBUG: "${APP_DEBUG:-true}"
-      APP_URL: "${APP_URL:-http://localhost:8080}"
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: "${DB_DATABASE:-therapist}"
-      DB_USERNAME: "${DB_USERNAME:-therapist}"
-      DB_PASSWORD: "${DB_PASSWORD:-secret}"
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      CACHE_STORE: "${CACHE_STORE:-redis}"
-      SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
-      QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,11 +27,6 @@ services:
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
-    ports:
-      - "${APP_PORT:-8080}:80"
-    volumes:
-      - .:/var/www/html
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - app
     networks:
@@ -58,13 +36,11 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: "${DB_DATABASE:-therapist}"
-      POSTGRES_USER: "${DB_USERNAME:-therapist}"
-      POSTGRES_PASSWORD: "${DB_PASSWORD:-secret}"
+      POSTGRES_DB: "${DB_DATABASE}"
+      POSTGRES_USER: "${DB_USERNAME}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT:-15432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -92,23 +68,6 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html
-    environment:
-      APP_ENV: "${APP_ENV:-local}"
-      APP_KEY: "${APP_KEY}" 
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: "${DB_DATABASE:-therapist}"
-      DB_USERNAME: "${DB_USERNAME:-therapist}"
-      DB_PASSWORD: "${DB_PASSWORD:-secret}"
-      REDIS_HOST: redis
-      CACHE_STORE: redis
-      SESSION_DRIVER: redis
-      QUEUE_CONNECTION: redis
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
     command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
     depends_on:
       postgres:
@@ -126,23 +85,6 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html
-    environment:
-      APP_ENV: "${APP_ENV:-local}"
-      APP_KEY: "${APP_KEY}"
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: "${DB_DATABASE:-therapist}"
-      DB_USERNAME: "${DB_USERNAME:-therapist}"
-      DB_PASSWORD: "${DB_PASSWORD:-secret}"
-      REDIS_HOST: redis
-      CACHE_STORE: redis
-      SESSION_DRIVER: redis
-      QUEUE_CONNECTION: redis
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
     command: php artisan schedule:work
     depends_on:
       postgres:
@@ -156,44 +98,9 @@ services:
     networks:
       - therapist
 
-  vite:
-    image: node:20-bookworm-slim
-    working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html
-    ports:
-      - "${VITE_PORT:-5173}:5173"
-    environment:
-      VITE_APP_NAME: "${VITE_APP_NAME:-TheraLink}"
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
-    profiles:
-      - vite
-    networks:
-      - therapist
-
-  vite-build:
-    image: node:20-bookworm-slim
-    working_dir: /var/www/html
-    volumes:
-      - .:/var/www/html
-    environment:
-      VITE_APP_NAME: "${VITE_APP_NAME:-TheraLink}"
-    command: sh -c "npm ci && npm run build"
-    profiles:
-      - assets
-    networks:
-      - therapist
-
   logbull:
     image: logbull/logbull:latest
-    container_name: theralink_logbull
     mem_limit: 512m
-    volumes:
-      - ./logbull-data:/logbull-data
-      - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro
-    entrypoint: ["/app/start-wrapper.sh"]
-    ports:
-      - "4005:4005"
     restart: unless-stopped
     networks:
       - therapist

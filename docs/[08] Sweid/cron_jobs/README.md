@@ -18,22 +18,22 @@ The **`queue`** container runs jobs that are dispatched to the queue.
 ## Start scheduler (Docker)
 
 ```bash
-docker compose up -d scheduler queue
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d scheduler queue
 ```
 
 After code changes:
 
 ```bash
-docker compose build app
-docker compose up -d
-docker compose ps scheduler queue
+docker compose -f docker-compose.yml -f docker-compose.local.yml build app
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.local.yml ps scheduler queue
 ```
 
 ## Quick checks
 
 ```bash
-docker compose exec app php artisan schedule:list
-docker compose exec app php artisan schedule:run
+docker compose -f docker-compose.yml -f docker-compose.local.yml exec app php artisan schedule:list
+docker compose -f docker-compose.yml -f docker-compose.local.yml exec app php artisan schedule:run
 ```
 
 ## Job docs

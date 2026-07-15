@@ -5,7 +5,7 @@
 >
     <div class="admin-sidebar-brand-inner">
         <img
-            src="{{ asset('Images/TheraLink-icon.png') }}"
+            src="{{ asset('Images/Logo-dashboards.png') }}"
             alt="TheraLink"
             class="admin-sidebar-brand-logo"
             loading="lazy"

@@ -218,7 +218,7 @@ N/A
 Architecture
 Docker Compose services: `app`, `nginx`, `postgres`, `redis`, `queue`, `logbull`. Confirmed: the
 `queue` service has no `profiles:` block (only `vite`/`vite-build` are profile-gated) — it
-starts automatically with a plain `docker compose up`. Profile-gated: `vite` (dev HMR),
+starts automatically with `docker compose -f docker-compose.yml -f docker-compose.local.yml up` (see `docs/local-docker.md`). Profile-gated: `vite` (dev HMR),
 `vite-build` (production asset build).
 LogBull (`logbull/logbull:latest`, port 4005, `mem_limit: 1g`): optional observability stack.
 The container is a **self-contained bundle** — three storage engines, all separate from the app

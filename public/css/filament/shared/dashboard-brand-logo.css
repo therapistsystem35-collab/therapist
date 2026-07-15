@@ -1,0 +1,45 @@
+/**
+ * Dashboard wordmark — Logo-dashboards.png has generous canvas padding.
+ * Scale visually without increasing the topbar/sidebar header layout footprint.
+ */
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) {
+    --dashboard-brand-logo-scale: 2.25;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-sidebar-header-ctn,
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-sidebar-header,
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar,
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar-start {
+    overflow: visible;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar-ctn {
+    overflow: visible;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-sidebar-header-logo-ctn,
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar-start {
+    display: flex;
+    align-items: center;
+    overflow: visible;
+    flex-shrink: 0;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar-start a {
+    display: flex;
+    align-items: center;
+    overflow: visible;
+}
+
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-sidebar-header-logo-ctn img.fi-logo,
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar img.fi-logo {
+    transform: scale(var(--dashboard-brand-logo-scale));
+    transform-origin: left center;
+    width: auto !important;
+}
+
+.admin-sidebar-brand-logo,
+.physio-sidebar-logo {
+    transform: scale(var(--dashboard-brand-logo-scale, 2.25));
+    transform-origin: left center;
+}
