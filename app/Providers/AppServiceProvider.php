@@ -38,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(
+            \App\Domains\Users\Interface\Services\INameSearchService::class,
+            \App\Domains\Users\Services\NameSearchService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Therapists\Interface\Repositories\ITherapistRepository::class,
             \App\Domains\Therapists\Repositories\TherapistRepository::class,
         );
@@ -188,6 +193,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \App\Domains\Users\Models\User::observe(
+            \App\Domains\Users\Observers\UserObserver::class,
+        );
+
         \Livewire\Livewire::component(
             'app.filament.admin.livewire.therapist-subscription-history-table',
             \App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable::class,

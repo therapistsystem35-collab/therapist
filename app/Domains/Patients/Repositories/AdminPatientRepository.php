@@ -6,15 +6,18 @@ namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class AdminPatientRepository implements IAdminPatientRepository
 {
+    public function __construct(
+        private readonly INameSearchService $nameSearchService,
+    ) {}
+
     public function listWithFilters(
         AdminPatientFilterData $filters,
         int $perPage = 20,
@@ -97,18 +100,6 @@ class AdminPatientRepository implements IAdminPatientRepository
                     ->with(['therapist.therapistProfile']),
             ]);
 
-        if (! blank($filters->search)) {
-            $term = '%'.$filters->search.'%';
-
-            $query->where(function (Builder $q) use ($term): void {
-                $q->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
-                    ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
-                    ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])
-                    ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term])
-                    ->orWhere('users.phone', 'LIKE', $term);
-            });
-        }
-
         if (! blank($filters->therapistSearch)) {
             $term = '%'.$filters->therapistSearch.'%';
 
@@ -135,6 +126,41 @@ class AdminPatientRepository implements IAdminPatientRepository
                     'patients',
                     fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
                 );
+        }
+
+        if (! blank($filters->search)) {
+            $term = $filters->search;
+            $like = '%'.$term.'%';
+            $tier = $this->nameSearchService->resolveMatchingTier(
+                $query,
+                'users.',
+                $term,
+                includeMiddleName: false,
+            );
+
+            $query->where(function (Builder $q) use ($term, $like, $tier): void {
+                if ($tier !== null) {
+                    $this->nameSearchService->applyTier(
+                        $q,
+                        'users.',
+                        $term,
+                        includeMiddleName: false,
+                        tier: $tier,
+                    );
+                }
+
+                $q->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$like])
+                    ->orWhere('users.phone', 'LIKE', $like);
+            });
+
+            if ($tier !== null && $tier >= 2) {
+                $this->nameSearchService->applyScoreOrdering(
+                    $query,
+                    'users.',
+                    $term,
+                    includeMiddleName: false,
+                );
+            }
         }
 
         return $query;

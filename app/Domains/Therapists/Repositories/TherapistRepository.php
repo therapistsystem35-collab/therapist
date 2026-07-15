@@ -7,6 +7,7 @@ namespace App\Domains\Therapists\Repositories;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,6 +15,10 @@ use Illuminate\Support\Carbon;
 
 class TherapistRepository implements ITherapistRepository
 {
+    public function __construct(
+        private readonly INameSearchService $nameSearchService,
+    ) {}
+
     public function findById(int $id): TherapistProfile
     {
         return TherapistProfile::query()->findOrFail($id);
@@ -34,23 +39,12 @@ class TherapistRepository implements ITherapistRepository
 
     public function filterTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator
     {
-        return TherapistProfile::query()
+        $query = TherapistProfile::query()
             ->withLinkedUser()
             ->with([
                 'user',
                 'user.subscriptions.plan',
             ])
-            ->when($dto->search !== null && $dto->search !== '', function ($query) use ($dto): void {
-                $term = $dto->search;
-                $query->whereHas('user', function ($userQuery) use ($term): void {
-                    $userQuery->where(function ($inner) use ($term): void {
-                        $inner->where('first_name', 'like', '%'.$term.'%')
-                            ->orWhere('middle_name', 'like', '%'.$term.'%')
-                            ->orWhere('last_name', 'like', '%'.$term.'%')
-                            ->orWhere('email', 'like', '%'.$term.'%');
-                    });
-                });
-            })
             ->when($dto->status !== null && $dto->status !== '', function ($query) use ($dto): void {
                 if ($dto->status === 'active') {
                     $query->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true));
@@ -68,8 +62,61 @@ class TherapistRepository implements ITherapistRepository
 
                 $query->whereNotNull('subscription_ends_at')
                     ->whereBetween('subscription_ends_at', [$from, $to]);
-            })
-            ->orderBy('id', 'desc')
+            });
+
+        if ($dto->search !== null && $dto->search !== '') {
+            $term = $dto->search;
+            $like = '%'.$term.'%';
+            $nameTier = null;
+
+            foreach ([1, 2, 3] as $tier) {
+                $probe = clone $query;
+                $probe->whereHas('user', function ($userQuery) use ($term, $tier): void {
+                    $this->nameSearchService->applyTier(
+                        $userQuery,
+                        '',
+                        $term,
+                        includeMiddleName: true,
+                        tier: $tier,
+                    );
+                });
+
+                if ($probe->exists()) {
+                    $nameTier = $tier;
+                    break;
+                }
+            }
+
+            $query->whereHas('user', function ($userQuery) use ($term, $like, $nameTier): void {
+                $userQuery->where(function ($inner) use ($term, $like, $nameTier): void {
+                    if ($nameTier !== null) {
+                        $this->nameSearchService->applyTier(
+                            $inner,
+                            '',
+                            $term,
+                            includeMiddleName: true,
+                            tier: $nameTier,
+                        );
+                    }
+
+                    $inner->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$like]);
+                });
+            });
+
+            if ($nameTier !== null && $nameTier >= 2) {
+                $query->join('users as name_search_users', 'name_search_users.id', '=', 'therapist_profiles.user_id');
+                $this->nameSearchService->applyScoreOrdering(
+                    $query,
+                    'name_search_users.',
+                    $term,
+                    includeMiddleName: true,
+                );
+                $query->select('therapist_profiles.*');
+            }
+        }
+
+        return $query
+            ->orderBy('therapist_profiles.id', 'desc')
             ->paginate(10);
     }
 

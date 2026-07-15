@@ -12,6 +12,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,6 +26,10 @@ use Illuminate\Support\Carbon;
 
 class PatientRepository implements IPatientRepository
 {
+    public function __construct(
+        private readonly INameSearchService $nameSearchService,
+    ) {}
+
     /**
      * TTL (seconds) for the per-therapist active patient count cache.
      *
@@ -168,27 +173,9 @@ class PatientRepository implements IPatientRepository
         ?string $search,
         ?string $status,
     ): \Illuminate\Database\Eloquent\Builder {
-        return Patient::query()
+        $query = Patient::query()
             ->where('patients.therapist_id', $therapistUserId)
             ->join('users', 'users.id', '=', 'patients.user_id')
-            ->when(! blank($search), function ($q) use ($search): void {
-                $term = '%'.$search.'%';
-                $q->where(function ($inner) use ($term): void {
-                    $inner->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
-                        ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
-                        ->orWhereRaw('LOWER(users.middle_name) LIKE LOWER(?)', [$term])
-                        ->orWhereRaw(
-                            "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)",
-                            [$term],
-                        )
-                        ->orWhereRaw(
-                            "LOWER(CONCAT(users.first_name, ' ', COALESCE(users.middle_name, ''), ' ', users.last_name)) LIKE LOWER(?)",
-                            [$term],
-                        )
-                        ->orWhere('users.phone', 'like', $term)
-                        ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$term]);
-                });
-            })
             ->when(
                 $status === 'active',
                 fn ($q) => $q->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
@@ -197,6 +184,43 @@ class PatientRepository implements IPatientRepository
                 $status === 'inactive',
                 fn ($q) => $q->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
             );
+
+        if (! blank($search)) {
+            $term = $search;
+            $like = '%'.$term.'%';
+            $tier = $this->nameSearchService->resolveMatchingTier(
+                $query,
+                'users.',
+                $term,
+                includeMiddleName: true,
+            );
+
+            $query->where(function ($inner) use ($term, $like, $tier): void {
+                if ($tier !== null) {
+                    $this->nameSearchService->applyTier(
+                        $inner,
+                        'users.',
+                        $term,
+                        includeMiddleName: true,
+                        tier: $tier,
+                    );
+                }
+
+                $inner->orWhere('users.phone', 'like', $like)
+                    ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$like]);
+            });
+
+            if ($tier !== null && $tier >= 2) {
+                $this->nameSearchService->applyScoreOrdering(
+                    $query,
+                    'users.',
+                    $term,
+                    includeMiddleName: true,
+                );
+            }
+        }
+
+        return $query;
     }
 
     /**
