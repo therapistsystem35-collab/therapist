@@ -37,4 +37,14 @@ final class R2PathBuilder
             ltrim($extension, '.'),
         );
     }
+
+    public static function exportPath(int $userId, string $uuid, string $extension): string
+    {
+        return sprintf(
+            'exports/%d/%s.%s',
+            $userId,
+            $uuid,
+            ltrim($extension, '.'),
+        );
+    }
 }

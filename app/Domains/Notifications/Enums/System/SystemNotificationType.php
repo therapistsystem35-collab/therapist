@@ -17,6 +17,8 @@ enum SystemNotificationType: string implements NotificationType
     case SUB_RENEWAL_GRACE   = 'subscription_renewal_grace';
     case ACCOUNT_SUSPENDED   = 'account_suspended';
     case ACCOUNT_REACTIVATED = 'account_reactivated';
+    case EXPORT_READY        = 'export_ready';
+    case EXPORT_FAILED       = 'export_failed';
 
     public function value(): string
     {
@@ -35,6 +37,8 @@ enum SystemNotificationType: string implements NotificationType
             self::SUB_RENEWAL_GRACE   => 'Subscription Renewal Reminder',
             self::ACCOUNT_SUSPENDED   => 'Account Suspended',
             self::ACCOUNT_REACTIVATED => 'Account Reactivated',
+            self::EXPORT_READY        => 'Export Ready',
+            self::EXPORT_FAILED       => 'Export Failed',
         };
     }
 

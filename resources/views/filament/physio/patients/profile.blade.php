@@ -35,7 +35,6 @@
             deletePatientSubmitting: false,
             deletePatientConfirmText: '',
             exportModalOpen: false,
-            exportSubmitting: false,
             bookingModalOpen: false,
             bookingSubmitting: false,
             activeTab: 'overview',
@@ -54,7 +53,6 @@
                 });
             },
             openExportModal() {
-                if (this.exportSubmitting) return;
                 this.exportModalOpen = true;
                 $wire.resetExportForm();
             },
@@ -99,7 +97,7 @@
             },
         }"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
-        x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
+        x-on:close-export-modal.window="exportModalOpen = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
         x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || guardianHandoffModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
     >

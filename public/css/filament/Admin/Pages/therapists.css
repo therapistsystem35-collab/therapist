@@ -1185,3 +1185,49 @@ main.fi-main:has(.therapists-page) {
     color: #111827;
 }
 
+@media (max-width: 640px) {
+    .therapists-page__filterbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.85rem;
+    }
+
+    .therapists-page__filterbar-left {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .therapists-page__filterbar-search,
+    .therapists-page__filterbar-filter {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .therapists-page__filterbar-right {
+        width: 100%;
+        align-self: stretch;
+    }
+
+    .therapists-page__filterbar-right .pcd-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .therapists-page__actions > summary {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .therapists-page .tl-pagination__btn,
+    .therapists-page .tl-pagination__page-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

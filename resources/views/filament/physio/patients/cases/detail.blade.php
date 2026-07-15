@@ -15,16 +15,14 @@
     class="case-detail-page p-4! md:px-8! md:py-4!"
     x-data="{
         exportModalOpen: false,
-        exportSubmitting: false,
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
         openExportModal() {
-            if (this.exportSubmitting) return;
             this.exportModalOpen = true;
             $wire.resetExportForm();
         },
     }"
-    x-on:close-export-modal.window="exportModalOpen = false; exportSubmitting = false"
+    x-on:close-export-modal.window="exportModalOpen = false"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"

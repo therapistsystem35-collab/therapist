@@ -29,6 +29,7 @@ final class NotificationRepository implements INotificationRepository
             'status'       => 'unread',
             'read_at'      => null,
             'severity'     => $this->severityForType($type),
+            'metadata'     => $data->metadata,
         ]);
     }
 
@@ -264,6 +265,8 @@ final class NotificationRepository implements INotificationRepository
             'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d', 'subscription_renewal_grace' => 'warning',
             'storage_80' => 'info',
             'account_reactivated' => 'success',
+            'export_ready' => 'success',
+            'export_failed' => 'danger',
             default => null,
         };
     }

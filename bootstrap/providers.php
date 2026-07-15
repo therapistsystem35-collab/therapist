@@ -12,6 +12,7 @@ return [
     App\Providers\AppointmentServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,
     App\Providers\AdminAnalyticsServiceProvider::class,
+    App\Providers\ExportServiceProvider::class,
     App\Providers\FinanceServiceProvider::class,
     App\Domains\Notifications\Providers\NotificationServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Routing;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
+use App\Domains\Notifications\Contracts\ProvidesNotificationMetadata;
 use App\Domains\Notifications\DTOs\CreateNotificationData;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
@@ -12,6 +13,7 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Messages\Clinical\ClinicalMessageBuilder;
 use App\Domains\Notifications\Messages\Discipline\Physio\PhysioMessageBuilder;
 use App\Domains\Notifications\Messages\System\SystemMessageBuilder;
+use App\Domains\Notifications\Recipients\RequestingUserRecipientResolver;
 use App\Domains\Notifications\Recipients\AdminRecipientResolver;
 use App\Domains\Notifications\Recipients\PatientRecipientResolver;
 use App\Domains\Notifications\Recipients\TherapistRecipientResolver;
@@ -43,6 +45,7 @@ final class NotificationRouter
             'therapist' => new TherapistRecipientResolver(),
             'admin'     => new AdminRecipientResolver(),
             'patient'   => new PatientRecipientResolver(),
+            'requesting_user' => new RequestingUserRecipientResolver(),
         ];
 
         $this->messageBuilders = [
@@ -89,6 +92,7 @@ final class NotificationRouter
                 fromUserId: $event->getFromUserId(),
                 title: $message['title'],
                 message: $message['message'],
+                metadata: $event instanceof ProvidesNotificationMetadata ? $event->getMetadata() : null,
             );
         }
 

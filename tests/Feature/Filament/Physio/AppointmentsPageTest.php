@@ -22,6 +22,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Mockery\MockInterface;
 
@@ -2362,26 +2363,20 @@ describe('openSlideoverForDate', function () {
 
 describe('exportWeekSchedule', function () {
 
-    it('returns a PDF download named after the week start', function (): void {
+    it('queues a week schedule PDF export', function (): void {
+        Queue::fake();
+
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
 
-        // Two appointments inside the current week (Sun May 24 – Sat May 30).
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25', 'time' => '09:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-29', 'time' => '14:00:00']);
 
         actingAs($user);
 
-        // Call the method directly on the component instance — Livewire
-        // serializes the StreamedResponse into a JsonResponse on its
-        // `call(...)` path, which would hide the headers we're testing.
-        $component = Livewire::test(Appointments::class);
-        $response  = $component->instance()->exportWeekSchedule();
+        Livewire::test(Appointments::class)->call('exportWeekSchedule');
 
-        expect($response)->toBeInstanceOf(\Symfony\Component\HttpFoundation\StreamedResponse::class);
-        expect($response->headers->get('Content-Type'))->toBe('application/pdf');
-        expect($response->headers->get('Content-Disposition'))
-            ->toContain('schedule-2026-05-24.pdf');
+        Queue::assertPushed(\App\Domains\Exports\Jobs\ProcessExportJob::class);
     });
 
     it('groups appointments under the correct day inside the rendered PDF view', function (): void {
@@ -2408,7 +2403,7 @@ describe('exportWeekSchedule', function () {
 
         // Reuse the exporter to ensure we exercise the real grouping path.
         $component = Livewire::test(Appointments::class);
-        $component->instance()->exportWeekSchedule(); // sanity: doesn't throw
+        $component->call('exportWeekSchedule');
 
         // Direct view assertion — guarantees the print template's columns
         // and per-day grouping render correctly without relying on dompdf.

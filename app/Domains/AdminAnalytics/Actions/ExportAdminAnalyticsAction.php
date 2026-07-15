@@ -7,8 +7,8 @@ namespace App\Domains\AdminAnalytics\Actions;
 use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
 use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Domains\Exports\DTO\GeneratedExportBinary;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -19,27 +19,9 @@ final class ExportAdminAnalyticsAction
         private readonly IAuditLogService $auditLogService,
     ) {}
 
-    public function execute(AdminAnalyticsExportData $data): StreamedResponse
+    public function generate(AdminAnalyticsExportData $data): GeneratedExportBinary
     {
-        $summary = $this->adminAnalyticsService->getSummary($data->filter)->toArray();
-        $therapistGrowth = $this->adminAnalyticsService->getTherapistGrowth($data->filter)->toChartArray();
-        $patientGrowth = $this->adminAnalyticsService->getPatientGrowth($data->filter)->toChartArray();
-        $subscriptionBreakdown = $this->adminAnalyticsService->getSubscriptionBreakdown()->toChartArray();
-        $therapistLimits = array_map(
-            static fn ($row): array => $row->toArray(),
-            $this->adminAnalyticsService->getTherapistLimits(50),
-        );
-        $storage = $this->adminAnalyticsService->getStorageOverview();
-
-        $rows = $this->buildRows(
-            $data,
-            $summary,
-            $therapistGrowth,
-            $patientGrowth,
-            $subscriptionBreakdown,
-            $therapistLimits,
-            $storage,
-        );
+        $rows = $this->buildRowsForData($data);
 
         $this->auditLogService->log(
             'admin.analytics_exported',
@@ -56,22 +38,62 @@ final class ExportAdminAnalyticsAction
             null,
         );
 
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to create temporary CSV buffer.');
+        }
+
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
+
+        rewind($handle);
+        $contents = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        return new GeneratedExportBinary(
+            contents: $contents,
+            fileName: $this->filename($data),
+            mimeType: 'text/csv; charset=UTF-8',
+        );
+    }
+
+    public function execute(AdminAnalyticsExportData $data): StreamedResponse
+    {
+        $binary = $this->generate($data);
+
         return response()->streamDownload(
-            static function () use ($rows): void {
-                $handle = fopen('php://output', 'w');
-
-                if ($handle === false) {
-                    return;
-                }
-
-                foreach ($rows as $row) {
-                    fputcsv($handle, $row);
-                }
-
-                fclose($handle);
+            static function () use ($binary): void {
+                echo $binary->contents;
             },
-            $this->filename($data),
-            ['Content-Type' => 'text/csv; charset=UTF-8'],
+            $binary->fileName,
+            ['Content-Type' => $binary->mimeType],
+        );
+    }
+
+    /**
+     * @return list<list<string|int|float>>
+     */
+    private function buildRowsForData(AdminAnalyticsExportData $data): array
+    {
+        $summary = $this->adminAnalyticsService->getSummary($data->filter)->toArray();
+        $therapistGrowth = $this->adminAnalyticsService->getTherapistGrowth($data->filter)->toChartArray();
+        $patientGrowth = $this->adminAnalyticsService->getPatientGrowth($data->filter)->toChartArray();
+        $subscriptionBreakdown = $this->adminAnalyticsService->getSubscriptionBreakdown()->toChartArray();
+        $therapistLimits = array_map(
+            static fn ($row): array => $row->toArray(),
+            $this->adminAnalyticsService->getTherapistLimits(50),
+        );
+        $storage = $this->adminAnalyticsService->getStorageOverview();
+
+        return $this->buildRows(
+            $data,
+            $summary,
+            $therapistGrowth,
+            $patientGrowth,
+            $subscriptionBreakdown,
+            $therapistLimits,
+            $storage,
         );
     }
 

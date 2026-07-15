@@ -722,4 +722,53 @@
     .notif-detail-content {
         padding: 1rem 1rem 0.25rem;
     }
+
+    .notif-bulk-bar {
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .notif-bulk-bar__count {
+        flex: 1 1 100%;
+    }
+
+    .notif-bulk-bar__btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .notif-custom-dates {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .notif-custom-dates__field {
+        width: 100%;
+    }
+
+    .notif-custom-dates input[type="date"] {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .notif-bulk-bar__btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .notif-checkbox {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .notif-date-btn,
+    .notif-date-clear {
+        min-height: 44px;
+    }
 }

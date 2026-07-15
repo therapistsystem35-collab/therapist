@@ -8,6 +8,8 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
+use App\Domains\Exports\Enums\ExportKind;
+use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
@@ -46,6 +48,7 @@ class PatientCaseDetail extends Page
     use GuardsClosedPhysioCase;
     use ManagesPhysicalExamination;
     use NotifiesWithFilament;
+    use RequestsQueuedExport;
     use WithFileUploads;
 
     public string $encryptedPatientId = '';
@@ -458,9 +461,8 @@ class PatientCaseDetail extends Page
         }
     }
 
-    public function exportCase(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportCase(): void
     {
-        // Ownership check
         abort_unless(
             \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
                 ->where('therapist_id', auth()->id())
@@ -475,18 +477,10 @@ class PatientCaseDetail extends Page
             $allowed
         ));
 
-        $patient = \App\Domains\Patients\Models\Patient::findOrFail($this->patientId);
-        $case    = \App\Domains\Injuries\Models\Injury::findOrFail($this->caseId);
-
-        $pdf = app(ExportCaseReportAction::class)
-            ->execute($patient, $case, $sections);
-
-        $filename = 'case-report-' . $case->id . '-' . now()->format('Y-m-d') . '.pdf';
-
-        return response()->streamDownload(function () use ($pdf) {
-            echo $pdf->output();
-        }, $filename, [
-            'Content-Type' => 'application/pdf',
+        $this->queueExport(ExportKind::PhysioCaseReportPdf, [
+            'patientId' => $this->patientId,
+            'caseId' => $this->caseId,
+            'sections' => $sections,
         ]);
     }
 

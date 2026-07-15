@@ -316,6 +316,90 @@ it('filters session usage rows by patient id', function (): void {
             && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientA->getKey());
 });
 
+it('chains session usage filters so a later therapist filter replaces stale results from an earlier one', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $patientAlpha = User::factory()->patient()->create([
+        'first_name' => 'UniqueAlpha',
+        'last_name' => 'Patient',
+    ]);
+    $patientBeta = User::factory()->patient()->create([
+        'first_name' => 'UniqueBeta',
+        'last_name' => 'Patient',
+    ]);
+    $therapistAlpha = User::factory()->therapist()->create([
+        'first_name' => 'Alpha',
+        'last_name' => 'Therapist',
+    ]);
+    $therapistBeta = User::factory()->therapist()->create([
+        'first_name' => 'Beta',
+        'last_name' => 'Therapist',
+    ]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Chained Filter Exercise',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    foreach ([
+        [$patientAlpha, $therapistAlpha],
+        [$patientBeta, $therapistBeta],
+    ] as [$patient, $therapist]) {
+        $injury = Injury::query()->create([
+            'user_id' => $patient->getKey(),
+            'therapist_id' => $therapist->getKey(),
+        ]);
+
+        $session = WorkoutSession::query()->create([
+            'injury_id' => $injury->getKey(),
+            'therapist_id' => $therapist->getKey(),
+            'session_date' => '2026-05-15',
+        ]);
+
+        SessionExercise::query()->create([
+            'session_id' => $session->getKey(),
+            'exercise_id' => $exercise->getKey(),
+        ]);
+    }
+
+    $exerciseId = (int) $exercise->getKey();
+    $exerciseDetailsTest = static fn (): \Livewire\Features\SupportTesting\Testable => Livewire::test(
+        ExerciseDetails::class,
+        ['exerciseId' => $exerciseId],
+    );
+
+    $exerciseDetailsTest()
+        ->call('loadSessionUsage', $exerciseId, 1, [
+            'therapist_id' => (string) $therapistAlpha->getKey(),
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
+            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientAlpha->getKey());
+
+    $exerciseDetailsTest()
+        ->call('loadSessionUsage', $exerciseId, 1, [
+            'therapist_id' => (string) $therapistBeta->getKey(),
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
+            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientBeta->getKey()
+            && ($result['rows'][0]['patient_user_id'] ?? null) !== (int) $patientAlpha->getKey());
+
+    $exerciseDetailsTest()
+        ->call('loadSessionUsage', $exerciseId, 1, [
+            'therapist_id' => (string) $therapistAlpha->getKey(),
+            'search' => 'UniqueBeta',
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 0
+            && ($result['rows'] ?? []) === []);
+});
+
 it('exposes can_delete on the details payload when no session exercises reference the row', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);

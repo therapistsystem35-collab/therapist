@@ -84,52 +84,13 @@
             </div>
         </div>
 
-        <div
-            class="admin-analytics__toolbar-actions"
-            x-data="{
-                exportLocked: false,
-                unlockTimer: null,
-                lockExport() {
-                    if (this.exportLocked) {
-                        return false;
-                    }
-                    this.exportLocked = true;
-                    clearTimeout(this.unlockTimer);
-                    return true;
-                },
-                unlockExport() {
-                    if (!this.exportLocked) {
-                        return;
-                    }
-                    clearTimeout(this.unlockTimer);
-                    this.unlockTimer = setTimeout(() => {
-                        this.exportLocked = false;
-                    }, 400);
-                },
-            }"
-            x-init="
-                if (!window.__adminAnalyticsExportUnlockHook) {
-                    window.__adminAnalyticsExportUnlockHook = true;
-                    Livewire.hook('commit', ({ succeed, fail }) => {
-                        const release = () => window.dispatchEvent(new CustomEvent('admin-analytics-export-finished'));
-                        succeed(release);
-                        fail(release);
-                    });
-                }
-            "
-            @admin-analytics-export-finished.window="unlockExport()"
-        >
+        <div class="admin-analytics__toolbar-actions">
             <button
                 type="button"
                 class="admin-analytics__action-btn admin-analytics__action-btn--primary"
-                :disabled="exportLocked"
-                @click="if (!lockExport()) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
                 wire:click="exportCsv"
-                wire:loading.attr="disabled"
-                wire:target="exportCsv"
             >
-                <span wire:loading.remove wire:target="exportCsv">Export CSV</span>
-                <span wire:loading wire:target="exportCsv">Exporting…</span>
+                Export CSV
             </button>
         </div>
     </section>

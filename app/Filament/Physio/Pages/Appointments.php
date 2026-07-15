@@ -28,21 +28,22 @@ use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Exports\Enums\ExportKind;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Concerns\RequestsQueuedExport;
 use BackedEnum;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Locked;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class Appointments extends Page
 {
     use NotifiesWithFilament;
+    use RequestsQueuedExport;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
@@ -1592,156 +1593,36 @@ class Appointments extends Page
     // schedule, including cancelled rows, because the receptionist needs to
     // know which slots opened up just as much as which are booked.
 
-    public function exportWeekSchedule(): StreamedResponse
+    public function exportWeekSchedule(): void
     {
         abort_unless(
             auth()->check() && auth()->user()?->therapistProfile !== null,
             403,
         );
 
-        $date      = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
-        $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
-        $weekEnd   = $weekStart->copy()->addDays(6);
-
-        $appointments = $this->repository->getForRange(
-            therapistId: $this->therapistId(),
-            start:       $weekStart->format('Y-m-d'),
-            end:         $weekEnd->format('Y-m-d'),
-        );
-
-        $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
-
-        $days = [];
-        for ($i = 0; $i < 7; $i++) {
-            $d  = $weekStart->copy()->addDays($i);
-            $ds = $d->format('Y-m-d');
-
-            $days[] = [
-                'label'        => $d->format('l, M d Y'),
-                'date'         => $ds,
-                'appointments' => $byDate->get($ds, collect())
-                    ->sortBy('time')
-                    ->values()
-                    ->all(),
-            ];
-        }
-
-        $weekLabel = $weekStart->format('M d') . ' – ' . $weekEnd->format('M d, Y');
-        $header    = $this->buildPdfHeader($weekLabel);
-
-        $pdf = Pdf::loadView(
-            'filament.physio.appointments.week-print',
-            [
-                'days'          => $days,
-                'therapistName' => $header['therapistName'],
-                'weekLabel'     => $weekLabel,
-                'header'        => $header,
-            ],
-        )->setPaper('A4', 'portrait');
-
-        $filename = 'schedule-' . $weekStart->format('Y-m-d') . '.pdf';
-
-        return response()->streamDownload(
-            static fn () => print $pdf->output(),
-            $filename,
-            ['Content-Type' => 'application/pdf'],
-        );
+        $this->queueExport(ExportKind::PhysioAppointmentsWeekPdf, [
+            'therapistId' => $this->therapistId(),
+            'therapistName' => auth()->user()?->fullName() ?? '',
+            'year' => $this->currentYear,
+            'month' => $this->currentMonth,
+            'day' => $this->currentDay,
+        ]);
     }
 
-    /**
-     * Daily PDF export — same Sun–Sat layout language as the week export
-     * but condensed to a single day's table. Status filter is intentionally
-     * NOT applied (printout is the *complete* day, cancelled rows included
-     * so the receptionist sees which slots opened up).
-     */
-    public function exportDayPdf(): StreamedResponse
+    public function exportDayPdf(): void
     {
         abort_unless(
             auth()->check() && auth()->user()?->therapistProfile !== null,
             403,
         );
 
-        $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
-
-        // Phone is not in the default getForDate projection — load it for the
-        // printed handoff so the receptionist has a callable number per row.
-        $appointments = $this->repository
-            ->getForDate(
-                therapistId: $this->therapistId(),
-                date:        $date->format('Y-m-d'),
-            )
-            ->loadMissing('patient.user:id,first_name,last_name,phone')
-            ->sortBy('time')
-            ->values();
-
-        $totalMinutes = (int) $appointments
-            ->reject(fn ($a): bool => $a->status === AppointmentStatus::Cancelled)
-            ->sum(fn ($a): int => (int) $a->duration);
-
-        $hours      = intdiv($totalMinutes, 60);
-        $minutes    = $totalMinutes % 60;
-        $hoursLabel = match (true) {
-            $totalMinutes === 0     => '0m booked',
-            $hours === 0            => "{$minutes}m booked",
-            $minutes === 0          => "{$hours}h booked",
-            default                 => "{$hours}h {$minutes}m booked",
-        };
-
-        $dayLabel = $date->format('l, F j, Y');
-        $header   = $this->buildPdfHeader($dayLabel);
-
-        $pdf = Pdf::loadView(
-            'filament.physio.appointments.day-print',
-            [
-                'appointments'    => $appointments,
-                'dayLabel'        => $dayLabel,
-                'apptCount'       => $appointments->count(),
-                'hoursLabel'      => $hoursLabel,
-                'therapistName'   => $header['therapistName'],
-                'header'          => $header,
-            ],
-        )->setPaper('A4', 'portrait');
-
-        $filename = 'theralink-day-' . $date->format('Y-m-d') . '.pdf';
-
-        return response()->streamDownload(
-            static fn () => print $pdf->output(),
-            $filename,
-            ['Content-Type' => 'application/pdf'],
-        );
-    }
-
-    /**
-     * Resolve the shared header payload used by every PDF export.
-     *
-     * Returns therapist name (trimmed), the per-PDF subtitle, and either a
-     * base64-encoded logo data URI or an empty string when the logo file is
-     * missing. The data URI keeps dompdf self-contained — it never has to
-     * resolve a public URL during rendering, which matters for queue jobs.
-     *
-     * @return array{therapistName: string, subtitle: string, logoDataUri: string}
-     */
-    private function buildPdfHeader(string $subtitle): array
-    {
-        $therapistName = auth()->user()?->fullName() ?? '';
-
-        // Logo lives at public/Images/Logo.png (case-sensitive: capital I).
-        // Embed it base64 so dompdf never has to resolve a public URL during
-        // rendering — keeps the export self-contained for queue jobs.
-        $logoPath    = public_path('Images/Logo.png');
-        $logoDataUri = '';
-        if (is_string($logoPath) && file_exists($logoPath)) {
-            $contents = @file_get_contents($logoPath);
-            if ($contents !== false) {
-                $logoDataUri = 'data:image/png;base64,' . base64_encode($contents);
-            }
-        }
-
-        return [
-            'therapistName' => $therapistName !== '' ? $therapistName : '—',
-            'subtitle'      => $subtitle,
-            'logoDataUri'   => $logoDataUri,
-        ];
+        $this->queueExport(ExportKind::PhysioAppointmentsDayPdf, [
+            'therapistId' => $this->therapistId(),
+            'therapistName' => auth()->user()?->fullName() ?? '',
+            'year' => $this->currentYear,
+            'month' => $this->currentMonth,
+            'day' => $this->currentDay,
+        ]);
     }
 
     // ─── Blade helpers ───────────────────────────────────────────────────────

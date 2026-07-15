@@ -4,22 +4,21 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
+use App\Domains\Exports\Enums\ExportKind;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
-use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
+use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use BackedEnum;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CaseDetail extends Page
 {
+    use RequestsQueuedExport;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
     protected static ?string $slug = 'case/{injuryId}';
@@ -90,7 +89,7 @@ class CaseDetail extends Page
             ->findOrFail($this->patientId);
     }
 
-    public function downloadCaseReport(): StreamedResponse
+    public function downloadCaseReport(): void
     {
         $injury = $this->injury;
 
@@ -99,36 +98,20 @@ class CaseDetail extends Page
             403,
         );
 
-        $pdf = app(RenderPatientCaseReportAction::class)->execute($injury);
-
-        app(IAuditLogService::class)->log('patient.case_report_downloaded', $injury);
-
-        $filename = 'case-report-'.$injury->id.'-'.now()->format('Y-m-d').'.pdf';
-
-        return response()->streamDownload(function () use ($pdf): void {
-            echo $pdf->output();
-        }, $filename, [
-            'Content-Type' => 'application/pdf',
+        $this->queueExport(ExportKind::PatientCaseReportPdf, [
+            'injuryId' => $this->injuryId,
         ]);
     }
 
-    public function downloadSessionReport(int $sessionId): StreamedResponse
+    public function downloadSessionReport(int $sessionId): void
     {
         $session = WorkoutSession::query()->with('injury')->find($sessionId);
         abort_unless($session instanceof WorkoutSession, 404);
 
         abort_unless((int) $session->injury_id === $this->injuryId, 403);
 
-        $pdf = app(RenderPatientSessionReportAction::class)->execute($session);
-
-        app(IAuditLogService::class)->log('patient.session_report_downloaded', $session);
-
-        $filename = 'session-report-'.$session->id.'-'.now()->format('Y-m-d').'.pdf';
-
-        return response()->streamDownload(function () use ($pdf): void {
-            echo $pdf->output();
-        }, $filename, [
-            'Content-Type' => 'application/pdf',
+        $this->queueExport(ExportKind::PatientSessionReportPdf, [
+            'sessionId' => $sessionId,
         ]);
     }
 }

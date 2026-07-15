@@ -20,6 +20,8 @@ use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
+use App\Domains\Exports\Enums\ExportKind;
+use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
@@ -67,6 +69,7 @@ class PatientProfile extends Page
     use DecryptsRouteIds;
     use ManagesPatientPortalActivation;
     use NotifiesWithFilament;
+    use RequestsQueuedExport;
 
     public string $encryptedPatientId = '';
 
@@ -699,9 +702,8 @@ class PatientProfile extends Page
         }
     }
 
-    public function exportRecord(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportRecord(): void
     {
-        // Ownership check — same guard as mount()
         abort_unless(
             \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
                 ->where('therapist_id', auth()->id())
@@ -709,7 +711,6 @@ class PatientProfile extends Page
             403
         );
 
-        // Whitelist sections — never trust raw client input
         $allowed = [
             'personal_info', 'referral', 'medications',
             'medical_history', 'surgical_history',
@@ -721,17 +722,9 @@ class PatientProfile extends Page
             $allowed
         ));
 
-        $patient = \App\Domains\Patients\Models\Patient::findOrFail($this->patientId);
-
-        $pdf = app(ExportPatientRecordAction::class)
-            ->execute($patient, $sections);
-
-        $filename = 'patient-record-' . $patient->file_no . '-' . now()->format('Y-m-d') . '.pdf';
-
-        return response()->streamDownload(function () use ($pdf) {
-            echo $pdf->output();
-        }, $filename, [
-            'Content-Type' => 'application/pdf',
+        $this->queueExport(ExportKind::PhysioPatientRecordPdf, [
+            'patientId' => $this->patientId,
+            'sections' => $sections,
         ]);
     }
 

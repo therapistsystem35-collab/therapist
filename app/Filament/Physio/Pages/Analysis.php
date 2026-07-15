@@ -5,21 +5,18 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Exports\AnalyticsExport;
-use App\Domains\Analytics\Exports\InactivePatientsExport;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Domains\Exports\Enums\ExportKind;
 use App\Domains\Patients\Models\Patient;
+use App\Filament\Concerns\RequestsQueuedExport;
 use BackedEnum;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Analysis extends Page
 {
+    use RequestsQueuedExport;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static ?string $navigationLabel = 'Analytics';
@@ -123,77 +120,46 @@ class Analysis extends Page
         $this->loadAnalytics();
     }
 
-    public function exportPdf(): StreamedResponse
+    public function exportPdf(): void
     {
         $this->authorize('viewAny', Patient::class);
 
-        $data = $this->buildExportData();
+        [$from, $to] = $this->resolveDateRange();
 
-        $logoDataUri = '';
-        $logoPath = public_path('Images/Logo.png');
-        if (is_string($logoPath) && file_exists($logoPath)) {
-            $contents = @file_get_contents($logoPath);
-            if ($contents !== false) {
-                $logoDataUri = 'data:image/png;base64,'.base64_encode($contents);
-            }
-        }
-
-        $pdf = Pdf::loadView('exports.analytics-report', [
-            'data' => $data,
+        $this->queueExport(ExportKind::PhysioAnalyticsPdf, [
+            'therapistId' => $this->resolveTherapistId(),
             'therapistName' => auth()->user()?->fullName() ?? '',
-            'generatedAt' => Carbon::now()->format('M d, Y'),
-            'statCards' => $data['statCards'],
-            'bookedVsCompleted' => $data['bookedVsCompleted'],
-            'appointmentStatus' => $data['appointmentStatus'],
-            'casesOpenedVsClosed' => $data['casesOpenedVsClosed'],
-            'bodyAreas' => $data['bodyAreas'],
-            'caseSeverity' => $data['caseSeverity'],
-            'caseCompletionRate' => $data['caseCompletionRate'],
-            'busiestDays' => $data['busiestDays'],
-            'peakHours' => $data['peakHours'],
-            'inactivePatients' => $data['inactivePatients']['patients'] ?? [],
-            'logoDataUri' => $logoDataUri,
-        ])->setPaper('a4', 'portrait');
-
-        return response()->streamDownload(
-            static fn () => print ($pdf->output()),
-            $this->exportFilename('pdf'),
-            ['Content-Type' => 'application/pdf'],
-        );
+            'period' => $this->period,
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+        ]);
     }
 
-    public function exportExcel(): BinaryFileResponse
+    public function exportExcel(): void
     {
         $this->authorize('viewAny', Patient::class);
 
-        $data = $this->buildExportData();
+        [$from, $to] = $this->resolveDateRange();
 
-        return Excel::download(
-            new AnalyticsExport(
-                statCards: $data['statCards'],
-                bookedVsCompleted: $data['bookedVsCompleted'],
-                appointmentStatus: $data['appointmentStatus'],
-                casesOpenedVsClosed: $data['casesOpenedVsClosed'],
-                bodyAreas: $data['bodyAreas'],
-                caseSeverity: $data['caseSeverity'],
-                busiestDays: $data['busiestDays'],
-                peakHours: $data['peakHours'],
-                inactivePatients: $data['inactivePatients'],
-            ),
-            $this->exportFilename('xlsx'),
-        );
+        $this->queueExport(ExportKind::PhysioAnalyticsXlsx, [
+            'therapistId' => $this->resolveTherapistId(),
+            'period' => $this->period,
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+        ]);
     }
 
-    public function exportInactivePatients(): BinaryFileResponse
+    public function exportInactivePatients(): void
     {
         $this->authorize('viewAny', Patient::class);
 
-        $therapistId = $this->resolveTherapistId();
-
-        return Excel::download(
-            new InactivePatientsExport($therapistId),
-            'inactive-patients-'.now()->format('Y-m-d').'.xlsx',
-        );
+        $this->queueExport(ExportKind::PhysioInactivePatientsXlsx, [
+            'therapistId' => $this->resolveTherapistId(),
+        ]);
     }
 
     /**

@@ -119,23 +119,29 @@ abstract class BaseNotificationsPage extends Page
     public function setTab(string $tab): void
     {
         $this->activeTab = $tab;
-        $this->loadedCount = 15;
-        $this->selectedIds = [];
-        $this->selectAll = false;
+        $this->resetNotificationListWindow();
     }
 
     public function setDateRange(string $range): void
     {
         $this->activeDateRange = $range;
         $this->showCustomDateInputs = ($range === 'custom');
-        $this->loadedCount = 15;
-        $this->selectedIds = [];
-        $this->selectAll = false;
+        $this->resetNotificationListWindow();
 
         if ($range !== 'custom') {
             $this->customFrom = null;
             $this->customTo = null;
         }
+    }
+
+    public function updatedCustomFrom(): void
+    {
+        $this->resetNotificationListWindowOnCustomDateChange();
+    }
+
+    public function updatedCustomTo(): void
+    {
+        $this->resetNotificationListWindowOnCustomDateChange();
     }
 
     public function clearDateRange(): void
@@ -144,9 +150,23 @@ abstract class BaseNotificationsPage extends Page
         $this->showCustomDateInputs = false;
         $this->customFrom = null;
         $this->customTo = null;
+        $this->resetNotificationListWindow();
+    }
+
+    private function resetNotificationListWindow(): void
+    {
         $this->loadedCount = 15;
         $this->selectedIds = [];
         $this->selectAll = false;
+    }
+
+    private function resetNotificationListWindowOnCustomDateChange(): void
+    {
+        if ($this->activeDateRange !== 'custom') {
+            return;
+        }
+
+        $this->resetNotificationListWindow();
     }
 
     public function markAsRead(int $id): void

@@ -24,8 +24,6 @@
         appointmentModalOpen: false,
         showDetail: @entangle('showDetail'),
         saveAppointmentSubmitting: false,
-        exportDayPdfSubmitting: false,
-        exportWeekScheduleSubmitting: false,
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
         pendingDeleteAppointmentId: null,
@@ -294,29 +292,27 @@
                 <button
                     type="button"
                     class="appt-export-btn"
-                    x-bind:disabled="exportDayPdfSubmitting"
-                    x-on:click="runWire('exportDayPdfSubmitting', () => $wire.exportDayPdf())"
+                    wire:click="exportDayPdf"
                     x-show="calView === 'day'"
                     x-cloak
                     title="Print today's schedule as PDF"
                     aria-label="Print today's schedule as PDF"
                 >
                     <x-physio.icon name="printer" class="appt-icon appt-icon--xs" aria-hidden="true" />
-                    <x-loading.busy-button alpine-busy="exportDayPdfSubmitting" idle-label="Print Day" busy-label="Generating…" />
+                    <span>Print Day</span>
                 </button>
 
                 <button
                     type="button"
                     class="appt-export-btn"
-                    x-bind:disabled="exportWeekScheduleSubmitting"
-                    x-on:click="runWire('exportWeekScheduleSubmitting', () => $wire.exportWeekSchedule())"
+                    wire:click="exportWeekSchedule"
                     x-show="calView === 'week'"
                     x-cloak
                     title="Export this week's schedule as PDF"
                     aria-label="Export this week's schedule as PDF"
                 >
                     <x-physio.icon name="download" class="appt-icon appt-icon--xs" aria-hidden="true" />
-                    <x-loading.busy-button alpine-busy="exportWeekScheduleSubmitting" idle-label="Export week" busy-label="Generating…" />
+                    <span>Export week</span>
                 </button>
             </div>
         </div>

@@ -10,7 +10,6 @@
     :subtitle="$modalSubtitle ?? null"
     alpine-show="exportModalOpen"
     wire-reset-method="resetExportForm"
-    lock-when="exportSubmitting"
     dialog-id="export-record-modal"
 >
     <div
@@ -23,7 +22,7 @@
         }"
         x-on:close-export-modal.window="scope = 'full'"
     >
-        <fieldset class="tm-form-body" x-bind:disabled="exportSubmitting">
+        <fieldset class="tm-form-body">
             <p class="tm-export-hint">
                 Choose what to include. Full record exports every section of the patient file (profile, history, cases, examinations, sessions, and forms).
             </p>
@@ -111,30 +110,17 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-bind:disabled="exportSubmitting"
-                x-on:click="if (!exportSubmitting) { exportModalOpen = false; scope = 'full'; $wire.resetExportForm(); }"
+                x-on:click="exportModalOpen = false; scope = 'full'; $wire.resetExportForm();"
             >
                 Cancel
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                x-bind:disabled="exportSubmitting"
-                x-on:click="
-                    if (exportSubmitting) return;
-                    exportSubmitting = true;
-                    $wire.{{ $exportAction }}().finally(() => {
-                        exportSubmitting = false;
-                        exportModalOpen = false;
-                        scope = 'full';
-                    });
-                "
+                x-on:click="exportModalOpen = false; scope = 'full'; $wire.{{ $exportAction }}();"
             >
-                <span x-show="! exportSubmitting">
-                    <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" />
-                    Download PDF
-                </span>
-                <span x-show="exportSubmitting" x-cloak>Generating PDF…</span>
+                <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" />
+                Export PDF
             </button>
         </div>
     </div>

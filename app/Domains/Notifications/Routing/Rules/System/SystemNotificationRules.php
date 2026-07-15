@@ -29,6 +29,8 @@ final class SystemNotificationRules
             SystemNotificationType::SUB_EXPIRED        => ['therapist', 'admin'],
             SystemNotificationType::ACCOUNT_SUSPENDED  => ['therapist', 'admin'],
             SystemNotificationType::ACCOUNT_REACTIVATED => ['therapist', 'admin'],
+            SystemNotificationType::EXPORT_READY        => ['requesting_user'],
+            SystemNotificationType::EXPORT_FAILED       => ['requesting_user'],
         };
     }
 }

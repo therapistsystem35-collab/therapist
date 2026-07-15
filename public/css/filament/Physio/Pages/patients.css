@@ -2548,3 +2548,39 @@ a.physio-pp-btn-save {
         justify-content: flex-start;
     }
 }
+
+@media (max-width: 768px) {
+    .physio-patients-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .physio-patients-search {
+        max-width: none;
+        width: 100%;
+    }
+
+    .physio-patients-dob-filter {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .physio-patients-clear-filters {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .physio-patients-action-btn {
+        min-height: 44px;
+        padding: 0.625rem 0.875rem;
+    }
+
+    .physio-patients-layout .tl-pagination__btn,
+    .physio-patients-layout .tl-pagination__page-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

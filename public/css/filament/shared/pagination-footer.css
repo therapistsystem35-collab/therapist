@@ -143,3 +143,11 @@
     height: 1rem;
 }
 
+@media (hover: none) and (pointer: coarse) {
+    .tl-pagination__btn,
+    .tl-pagination__page-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+

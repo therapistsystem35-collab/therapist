@@ -223,6 +223,7 @@ window.physioExercisesPage = function (options) {
             filters: emptySessionUsageFilters(),
         },
         sessionUsageWatchReady: false,
+        sessionUsageFetchSeq: 0,
         bodyAreaPresetValues: Array.isArray(options.bodyAreaPresets)
             ? options.bodyAreaPresets.map(function (opt) {
                   return opt && opt.value ? String(opt.value) : '';
@@ -631,6 +632,7 @@ window.physioExercisesPage = function (options) {
             if (!wire || typeof wire.loadSessionUsage !== 'function') {
                 return;
             }
+            var seq = ++this.sessionUsageFetchSeq;
             this.sessionUsage.loading = true;
             try {
                 var result = await wire.loadSessionUsage(
@@ -638,12 +640,17 @@ window.physioExercisesPage = function (options) {
                     page,
                     clonePlainPayload(this.sessionUsageFiltersPayload()),
                 );
+                if (seq !== this.sessionUsageFetchSeq) {
+                    return;
+                }
                 if (result && result.ok) {
                     this.applySessionUsageResult(result);
                 }
             } finally {
-                this.sessionUsage.loading = false;
-                this.sessionUsage.loaded = true;
+                if (seq === this.sessionUsageFetchSeq) {
+                    this.sessionUsage.loading = false;
+                    this.sessionUsage.loaded = true;
+                }
             }
         },
         sessionUsageHasActiveFilters() {

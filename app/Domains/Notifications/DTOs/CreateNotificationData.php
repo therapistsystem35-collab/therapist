@@ -14,5 +14,6 @@ final readonly class CreateNotificationData
         public int $fromUserId,
         public string $title,
         public string $message,
+        public ?array $metadata = null,
     ) {}
 }

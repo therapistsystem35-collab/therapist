@@ -101,6 +101,14 @@ final class SystemMessageBuilder
                     'message' => 'Your account has been reactivated. You can now log in.',
                 ],
             },
+            SystemNotificationType::EXPORT_READY => [
+                'title'   => 'Export ready',
+                'message' => (string) ($payload['file_name'] ?? 'Your export is ready to download.'),
+            ],
+            SystemNotificationType::EXPORT_FAILED => [
+                'title'   => 'Export failed',
+                'message' => (string) ($payload['error_message'] ?? 'We could not prepare your export. Please try again.'),
+            ],
         };
     }
 }

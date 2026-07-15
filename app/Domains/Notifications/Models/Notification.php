@@ -31,10 +31,12 @@ class Notification extends Model
         'read_at',
         'severity',
         'status',
+        'metadata',
     ];
 
     protected $casts = [
         'read_at' => 'datetime',
+        'metadata' => 'array',
     ];
 
     public function user(): BelongsTo

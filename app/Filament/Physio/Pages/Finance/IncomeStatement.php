@@ -11,6 +11,8 @@ use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\DeleteTransactionAction;
+use App\Domains\Exports\Enums\ExportKind;
+use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
 use App\Domains\Finance\Actions\UpdateTransactionAction;
@@ -32,12 +34,12 @@ use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use UnitEnum;
 
 class IncomeStatement extends Page
 {
+    use RequestsQueuedExport;
     private const PER_PAGE = 20;
 
     private const CATEGORY_PER_PAGE = 10;
@@ -710,34 +712,22 @@ class IncomeStatement extends Page
 
     // ─── PDF Export ───────────────────────────────────────────────────────────
 
-    public function exportPdf(ExportIncomeStatementAction $action): StreamedResponse
+    public function exportPdf(): void
     {
         [$from, $to] = $this->resolveDateRange();
         $therapistId = $this->resolveTherapistId();
         $user        = auth()->user();
-        $profile     = $user?->therapistProfile;
-        $currency    = $this->displayCurrency;
-        $lbpRate     = $this->resolveLbpRate();
         $bucket      = $this->resolveBucket($from, $to);
 
-        $statement = $this->transactionService->getStatementForPeriod($therapistId, $from, $to, $bucket);
-
-        $pdf = $action->execute(
-            statement:      $statement,
-            from:           $from,
-            to:             $to,
-            therapistName:  $user?->fullName() ?? '',
-            currency:       $currency,
-            lbpRate:        $lbpRate,
-        );
-
-        $filename = 'income-statement-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d').'.pdf';
-
-        return response()->streamDownload(
-            static fn () => print ($pdf->output()),
-            $filename,
-            ['Content-Type' => 'application/pdf'],
-        );
+        $this->queueExport(ExportKind::PhysioIncomeStatementPdf, [
+            'therapistId' => $therapistId,
+            'therapistName' => $user?->fullName() ?? '',
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'currency' => $this->displayCurrency,
+            'lbpRate' => $this->resolveLbpRate(),
+            'bucket' => $bucket,
+        ]);
     }
 
     // ─── View data ────────────────────────────────────────────────────────────

@@ -150,6 +150,7 @@ window.adminExerciseDetailsPage = function (payload) {
             filters: emptySessionUsageFilters(),
         },
         sessionUsageWatchReady: false,
+        sessionUsageFetchSeq: 0,
         init() {
             var self = this;
             var filterKeys = [
@@ -271,6 +272,7 @@ window.adminExerciseDetailsPage = function (payload) {
             if (!wire || typeof wire.loadSessionUsage !== 'function') {
                 return;
             }
+            var seq = ++this.sessionUsageFetchSeq;
             this.sessionUsage.loading = true;
             try {
                 var result = await wire.loadSessionUsage(
@@ -278,14 +280,21 @@ window.adminExerciseDetailsPage = function (payload) {
                     page,
                     clonePlainPayload(this.sessionUsageFiltersPayload()),
                 );
+                if (seq !== this.sessionUsageFetchSeq) {
+                    return;
+                }
                 if (result && result.ok) {
                     this.applySessionUsageResult(result);
                 }
             } catch (e) {
-                console.error(formatWireError(e));
+                if (seq === this.sessionUsageFetchSeq) {
+                    console.error(formatWireError(e));
+                }
             } finally {
-                this.sessionUsage.loading = false;
-                this.sessionUsage.loaded = true;
+                if (seq === this.sessionUsageFetchSeq) {
+                    this.sessionUsage.loading = false;
+                    this.sessionUsage.loaded = true;
+                }
             }
         },
         valueOrDash(v) {

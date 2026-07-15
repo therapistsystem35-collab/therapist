@@ -174,6 +174,30 @@ it('load more increases the loaded count', function (): void {
     expect($component->get('loadedCount'))->toBe(30);
 });
 
+it('resets loadedCount when custom notification date filters change', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    for ($i = 1; $i <= 25; $i++) {
+        sharedNotifCreate((int) $admin->id, (int) $admin->id, [
+            'title' => "Custom range notice {$i}",
+            'type' => 'system',
+        ]);
+    }
+
+    $this->actingAs($admin);
+
+    $component = Livewire::test(AdminNotifications::class)
+        ->call('setDateRange', 'custom')
+        ->call('loadMore')
+        ->assertSet('loadedCount', 30);
+
+    $component
+        ->set('customFrom', now()->subDays(7)->format('Y-m-d'))
+        ->assertSet('loadedCount', 15)
+        ->set('customTo', now()->format('Y-m-d'))
+        ->assertSet('loadedCount', 15);
+});
+
 it('deleteAllFiltered deletes all matching notifications not just loaded', function (): void {
     $admin = User::factory()->admin()->create();
 

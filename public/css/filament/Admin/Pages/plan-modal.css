@@ -466,6 +466,12 @@
         transform: translateY(0) scale(1);
     }
 }
+
+@media (max-width: 639px) {
+    .plan-modal__grid {
+        grid-template-columns: 1fr;
+    }
+}
 /* ── CLIENT-SIDE VALIDATION TOAST ── */
 .plan-toast__host {
     position: fixed;

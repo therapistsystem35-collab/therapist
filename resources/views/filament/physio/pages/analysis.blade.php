@@ -57,69 +57,22 @@
                 </div>
             </div>
 
-            <div
-                class="analytics-toolbar-actions"
-                x-data="{
-                    exportLocked: false,
-                    exportType: null,
-                    unlockTimer: null,
-                    lockExports(type) {
-                        if (this.exportLocked) {
-                            return false;
-                        }
-                        this.exportLocked = true;
-                        this.exportType = type;
-                        clearTimeout(this.unlockTimer);
-                        return true;
-                    },
-                    unlockExports() {
-                        if (!this.exportLocked) {
-                            return;
-                        }
-                        clearTimeout(this.unlockTimer);
-                        this.unlockTimer = setTimeout(() => {
-                            this.exportLocked = false;
-                            this.exportType = null;
-                        }, 400);
-                    },
-                }"
-                x-init="
-                    if (!window.__analyticsExportUnlockHook) {
-                        window.__analyticsExportUnlockHook = true;
-                        Livewire.hook('commit', ({ succeed, fail }) => {
-                            const release = () => window.dispatchEvent(new CustomEvent('analytics-export-finished'));
-                            succeed(release);
-                            fail(release);
-                        });
-                    }
-                "
-                @analytics-export-finished.window="unlockExports()"
-            >
+            <div class="analytics-toolbar-actions">
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    :disabled="exportLocked"
-                    @click="if (!lockExports('pdf')) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
                     wire:click="exportPdf"
-                    wire:loading.attr="disabled"
-                    wire:target="exportPdf, exportExcel"
                 >
-                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" x-show="!(exportLocked && exportType === 'pdf')" aria-hidden="true" />
-                    <span class="pcd-btn__label" x-show="!(exportLocked && exportType === 'pdf')">Export PDF</span>
-                    <span class="pcd-btn__label" x-show="exportLocked && exportType === 'pdf'" x-cloak>Downloading…</span>
+                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Export PDF</span>
                 </button>
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    :disabled="exportLocked"
-                    @click="if (!lockExports('excel')) { $event.preventDefault(); $event.stopImmediatePropagation(); }"
                     wire:click="exportExcel"
-                    wire:loading.attr="disabled"
-                    wire:target="exportPdf, exportExcel"
                 >
-                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" x-show="!(exportLocked && exportType === 'excel')" aria-hidden="true" />
-                    <span class="pcd-btn__label" x-show="!(exportLocked && exportType === 'excel')">Export Excel</span>
-                    <span class="pcd-btn__label" x-show="exportLocked && exportType === 'excel'" x-cloak>Downloading…</span>
+                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Export Excel</span>
                 </button>
             </div>
         </div>
@@ -389,12 +342,9 @@
                                 type="button"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact"
                                 wire:click="exportInactivePatients"
-                                wire:loading.attr="disabled"
-                                wire:target="exportInactivePatients"
                             >
-                                <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportInactivePatients" aria-hidden="true" />
-                                <span class="pcd-btn__label" wire:loading.remove wire:target="exportInactivePatients">Export</span>
-                                <span class="pcd-btn__label" wire:loading wire:target="exportInactivePatients">Exporting…</span>
+                                <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Export</span>
                             </button>
                         </div>
                     @endif

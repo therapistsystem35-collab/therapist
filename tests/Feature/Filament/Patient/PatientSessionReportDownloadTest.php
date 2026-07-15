@@ -12,7 +12,10 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Domains\Exports\Jobs\ProcessExportJob;
 use App\Filament\Patient\Pages\CaseDetail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 function sessionReportTherapist(): array
@@ -35,7 +38,9 @@ function sessionReportPatient(TherapistProfile $profile, array $overrides = []):
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('returns a PDF download with correct headers for an approved patient', function (): void {
+it('queues a session report download for an approved patient', function (): void {
+    Queue::fake();
+
     ['user' => $therapistUser, 'profile' => $profile] = sessionReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = sessionReportPatient($profile);
 
@@ -49,14 +54,10 @@ it('returns a PDF download with correct headers for an approved patient', functi
 
     $this->actingAs($patientUser);
 
-    $response = Livewire::test(CaseDetail::class, ['injuryId' => $case->id])
-        ->instance()
-        ->downloadSessionReport((int) $session->id);
+    Livewire::test(CaseDetail::class, ['injuryId' => $case->id])
+        ->call('downloadSessionReport', (int) $session->id);
 
-    expect($response)->toBeInstanceOf(\Symfony\Component\HttpFoundation\StreamedResponse::class)
-        ->and($response->headers->get('Content-Type'))->toBe('application/pdf')
-        ->and($response->headers->get('Content-Disposition'))
-        ->toContain('session-report-'.$session->id);
+    Queue::assertPushed(ProcessExportJob::class);
 });
 
 it('rejects download for a session outside the viewer approved relationships', function (): void {
@@ -120,7 +121,9 @@ it('rejects download for pending or declined relationships', function (): void {
         ->assertForbidden();
 });
 
-it('writes an audit log on successful download', function (): void {
+it('writes an audit log when the queued session report job completes', function (): void {
+    Storage::fake('r2');
+
     ['user' => $therapistUser, 'profile' => $profile] = sessionReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = sessionReportPatient($profile);
 
@@ -131,11 +134,19 @@ it('writes an audit log on successful download', function (): void {
         'session_date' => now()->toDateString(),
     ]);
 
-    $this->actingAs($patientUser);
+    $export = \App\Domains\Exports\Models\GeneratedExport::query()->create([
+        'uuid' => (string) str()->uuid(),
+        'user_id' => $patientUser->id,
+        'kind' => \App\Domains\Exports\Enums\ExportKind::PatientSessionReportPdf->value,
+        'status' => \App\Domains\Exports\Enums\GeneratedExportStatus::Pending->value,
+        'payload' => ['sessionId' => $session->id],
+    ]);
 
-    Livewire::test(CaseDetail::class, ['injuryId' => $case->id])
-        ->instance()
-        ->downloadSessionReport((int) $session->id);
+    (new ProcessExportJob($export->id))->handle(
+        app(\App\Domains\Exports\Registry\ExportGeneratorRegistry::class),
+        app(\App\Domains\Exports\Interface\Services\IExportStorageService::class),
+        app(\App\Domains\Notifications\Interface\Services\INotificationService::class),
+    );
 
     expect(AuditLog::query()
         ->where('action', 'patient.session_report_downloaded')

@@ -1294,3 +1294,16 @@
     color: #6b7280;
     text-align: center;
 }
+
+@media (hover: none) and (pointer: coarse) {
+    .patients-page__action-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .patients-page .tl-pagination__btn,
+    .patients-page .tl-pagination__page-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

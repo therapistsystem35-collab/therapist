@@ -63,6 +63,8 @@
             </button>
         </div>
 
-        {{ $slot }}
+        <div class="tm-modal__body">
+            {{ $slot }}
+        </div>
     </div>
 </div>

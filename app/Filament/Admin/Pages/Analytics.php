@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\AdminAnalytics\Actions\ExportAdminAnalyticsAction;
-use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsFilterData;
 use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Domains\Exports\Enums\ExportKind;
+use App\Filament\Concerns\RequestsQueuedExport;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class Analytics extends Page
 {
+    use RequestsQueuedExport;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static string|UnitEnum|null $navigationGroup = 'Business';
@@ -108,21 +108,16 @@ class Analytics extends Page
         $this->loadAnalytics();
     }
 
-    public function exportCsv(): StreamedResponse
+    public function exportCsv(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $filter = $this->resolveFilter();
-
-        return app(ExportAdminAnalyticsAction::class)->execute(
-            new AdminAnalyticsExportData(
-                adminUserId: (int) auth()->id(),
-                filter: $filter,
-                period: $this->period,
-                dateFrom: $this->dateFrom,
-                dateTo: $this->dateTo,
-            ),
-        );
+        $this->queueExport(ExportKind::AdminAnalyticsCsv, [
+            'adminUserId' => (int) auth()->id(),
+            'period' => $this->period,
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+        ]);
     }
 
     /**

@@ -126,7 +126,7 @@
     }
 }
 
-@media (min-width: 1100px) {
+@container main (min-width: 48rem) {
     .plans-view-mode__card {
         flex: 1 1 calc((100% - 2rem) / 3);
         width: calc((100% - 2rem) / 3);

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Exports\Jobs\ProcessExportJob;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -9,6 +10,7 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\CaseDetail;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 function caseReportTherapist(): array
@@ -31,7 +33,9 @@ function caseReportPatient(TherapistProfile $profile, array $overrides = []): ar
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('downloads a case report for an approved closed case via CaseDetail', function (): void {
+it('queues a case report download for an approved closed case via CaseDetail', function (): void {
+    Queue::fake();
+
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = caseReportPatient($profile);
 
@@ -52,11 +56,7 @@ it('downloads a case report for an approved closed case via CaseDetail', functio
 
     $component->call('downloadCaseReport');
 
-    expect(AuditLog::query()
-        ->where('action', 'patient.case_report_downloaded')
-        ->where('entity_id', $case->id)
-        ->where('user_id', $patientUser->id)
-        ->exists())->toBeTrue();
+    Queue::assertPushed(ProcessExportJob::class);
 });
 
 it('does not show the case report banner for an active case', function (): void {

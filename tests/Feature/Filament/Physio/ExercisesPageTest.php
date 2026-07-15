@@ -829,3 +829,69 @@ it('filters physio session usage rows by patient through the repository', functi
         ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
             && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientA->getKey());
 });
+
+it('chains session usage filters so a later patient filter replaces stale results from an earlier one', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patientAlpha = User::factory()->patient()->create(['first_name' => 'ChainAlpha', 'last_name' => 'One']);
+    $patientBeta = User::factory()->patient()->create(['first_name' => 'ChainBeta', 'last_name' => 'Two']);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Chained Physio Usage Exercise',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    foreach ([$patientAlpha, $patientBeta] as $patient) {
+        $injury = Injury::query()->create([
+            'user_id' => $patient->getKey(),
+            'therapist_id' => $user->getKey(),
+        ]);
+
+        $session = WorkoutSession::query()->create([
+            'injury_id' => $injury->getKey(),
+            'therapist_id' => $user->getKey(),
+            'session_date' => '2026-05-06',
+        ]);
+
+        SessionExercise::query()->create([
+            'session_id' => $session->getKey(),
+            'exercise_id' => $exercise->getKey(),
+        ]);
+    }
+
+    $this->actingAs($user);
+
+    $component = Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class);
+
+    $component
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
+            'patient_user_id' => (string) $patientAlpha->getKey(),
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
+            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientAlpha->getKey());
+
+    $component
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
+            'patient_user_id' => (string) $patientBeta->getKey(),
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
+            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientBeta->getKey()
+            && ($result['rows'][0]['patient_user_id'] ?? null) !== (int) $patientAlpha->getKey());
+
+    $component
+        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
+            'patient_user_id' => (string) $patientAlpha->getKey(),
+            'search' => 'ChainBeta',
+        ])
+        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 0
+            && ($result['rows'] ?? []) === []);
+});

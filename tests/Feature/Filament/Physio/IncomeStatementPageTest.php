@@ -11,6 +11,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -495,16 +496,17 @@ it('keeps chart canvas elements present when Quick Entry type changes', function
 
 // ── PDF export ────────────────────────────────────────────────────────────────
 
-it('pdf export returns a download response', function (): void {
+it('pdf export queues a background job', function (): void {
+    Queue::fake();
+
     $user = incomeStatementUser('is-pdf@example.com');
     $this->actingAs($user);
 
-    $response = Livewire::test(IncomeStatement::class)
-        ->call('exportPdf');
+    Livewire::test(IncomeStatement::class)
+        ->call('exportPdf')
+        ->assertHasNoErrors();
 
-    // exportPdf returns a StreamedResponse — Livewire intercepts downloads
-    // Verify no errors were thrown
-    $response->assertHasNoErrors();
+    Queue::assertPushed(\App\Domains\Exports\Jobs\ProcessExportJob::class);
 });
 
 // ── Transaction table period filter ───────────────────────────────────────────

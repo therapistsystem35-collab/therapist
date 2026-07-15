@@ -236,7 +236,7 @@
     gap: 1.25rem;
 }
 
-@media (min-width: 1100px) {
+@container main (min-width: 48rem) {
     .admin-dashboard__lower {
         grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
         align-items: start;

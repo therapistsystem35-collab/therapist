@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Exports\Jobs\ProcessExportJob;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -9,7 +10,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Analytics;
 use Livewire\Livewire;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 it('renders the admin analytics page for admins', function (): void {
     $admin = User::factory()->admin()->create();
@@ -99,13 +99,13 @@ it('shows revenue insufficient-data empty state when paid payments are below thr
         ->assertSee('at least 5 required');
 });
 
-it('exports admin analytics as a CSV download', function (): void {
+it('queues admin analytics csv export via livewire', function (): void {
+    Queue::fake();
+
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $component = Livewire::test(Analytics::class);
-    $response = $component->instance()->exportCsv();
+    Livewire::test(Analytics::class)->call('exportCsv');
 
-    expect($response)->toBeInstanceOf(StreamedResponse::class)
-        ->and($response->headers->get('content-type'))->toContain('text/csv');
+    Queue::assertPushed(ProcessExportJob::class);
 });

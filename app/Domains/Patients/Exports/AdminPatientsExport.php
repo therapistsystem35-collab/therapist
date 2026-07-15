@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Exports;
 
 use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Core\Export\SimpleXlsxWriter;
+use App\Domains\Exports\DTO\GeneratedExportBinary;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Users\Models\User;
@@ -20,7 +21,7 @@ class AdminPatientsExport
         private readonly IAdminPatientRepository $repository,
     ) {}
 
-    public function download(): BinaryFileResponse
+    public function generate(): GeneratedExportBinary
     {
         $filename = 'theralink-patients-'.now()->format('Y-m-d').'.xlsx';
         $tempPath = tempnam(sys_get_temp_dir(), 'theralink-xlsx-');
@@ -36,11 +37,37 @@ class AdminPatientsExport
         }
 
         SimpleXlsxWriter::toFile($xlsxPath, $this->headings(), $this->rows());
+        $contents = (string) file_get_contents($xlsxPath);
+        @unlink($xlsxPath);
+
+        return new GeneratedExportBinary(
+            contents: $contents,
+            fileName: $filename,
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+    }
+
+    public function download(): BinaryFileResponse
+    {
+        $binary = $this->generate();
+        $tempPath = tempnam(sys_get_temp_dir(), 'theralink-xlsx-');
+
+        if ($tempPath === false) {
+            throw new RuntimeException('Unable to create temporary export file.');
+        }
+
+        $xlsxPath = $tempPath.'.xlsx';
+
+        if (! rename($tempPath, $xlsxPath)) {
+            throw new RuntimeException('Unable to prepare temporary export file.');
+        }
+
+        file_put_contents($xlsxPath, $binary->contents);
 
         return response()->download(
             $xlsxPath,
-            $filename,
-            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+            $binary->fileName,
+            ['Content-Type' => $binary->mimeType],
         )->deleteFileAfterSend(true);
     }
 
