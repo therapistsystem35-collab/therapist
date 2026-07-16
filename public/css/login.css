@@ -391,8 +391,8 @@ body {
 }
 
 .login-button__pulse--idle {
-    width: 40px;
-    height: 28px;
+    width: 48px;
+    height: 32px;
 }
 
 /* Full-width ECG strip — hidden until submit; spans the button surface */
@@ -402,7 +402,7 @@ body {
     right: 0;
     top: 50%;
     width: 100%;
-    height: 32px;
+    height: 36px;
     transform: translateY(-50%);
     opacity: 0;
     pointer-events: none;
@@ -411,6 +411,11 @@ body {
 
 .login-button__pulse-path {
     stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+}
+
+.login-button__pulse--wide .login-button__pulse-underlay {
+    stroke-dasharray: none;
     stroke-dashoffset: 0;
 }
 
