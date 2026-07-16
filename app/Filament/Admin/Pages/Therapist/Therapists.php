@@ -18,6 +18,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
+use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -32,6 +33,7 @@ use UnitEnum;
 
 class Therapists extends Page
 {
+    use LogsFilterApplyDebug;
     use WithPagination;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
@@ -54,6 +56,7 @@ class Therapists extends Page
         return null;
     }
 
+    /** Applied filters — used in the list query (set only on Apply / Clear). */
     public string $search = '';
 
     public string $status = 'all';
@@ -61,6 +64,15 @@ class Therapists extends Page
     public string $planId = 'all';
 
     public string $endingWithin = 'all';
+
+    /** Draft filters — bound to the toolbar; copied into applied on Apply. */
+    public string $draftSearch = '';
+
+    public string $draftStatus = 'all';
+
+    public string $draftPlanId = 'all';
+
+    public string $draftEndingWithin = 'all';
 
     public array $createData = [
         'email' => '',
@@ -109,38 +121,18 @@ class Therapists extends Page
         $this->discountRepository = $discountRepository;
     }
 
-    public function updatedSearch(): void
+    public function applyFilters(): void
     {
-        $this->search = trim($this->search);
-        unset($this->therapists);
-        $this->resetPage();
-    }
+        // Copy toolbar drafts → applied query filters (fixes deferred wire:model miss).
+        $this->search = $this->draftSearch;
+        $this->status = $this->draftStatus;
+        $this->planId = $this->draftPlanId;
+        $this->endingWithin = $this->draftEndingWithin;
 
-    public function updatedStatus(): void
-    {
-        if ($this->status === '') {
-            $this->status = 'all';
-        }
-        unset($this->therapists);
-        $this->resetPage();
-    }
-
-    public function updatedPlanId(): void
-    {
-        if ($this->planId === '') {
-            $this->planId = 'all';
-        }
-        unset($this->therapists);
-        $this->resetPage();
-    }
-
-    public function updatedEndingWithin(): void
-    {
-        if ($this->endingWithin === '') {
-            $this->endingWithin = 'all';
-        }
-        unset($this->therapists);
-        $this->resetPage();
+        $this->normalizeFilterDefaults();
+        $this->syncDraftsFromApplied();
+        $this->beginFilterApplyDebug();
+        $this->refreshFilteredList();
     }
 
     public function clearFilters(): void
@@ -149,6 +141,63 @@ class Therapists extends Page
         $this->status = 'all';
         $this->planId = 'all';
         $this->endingWithin = 'all';
+        $this->syncDraftsFromApplied();
+        $this->beginFilterApplyDebug();
+        $this->refreshFilteredList();
+    }
+
+    /**
+     * Keep toolbar inputs in sync with the last applied filter set.
+     */
+    private function syncDraftsFromApplied(): void
+    {
+        $this->draftSearch = $this->search;
+        $this->draftStatus = $this->status;
+        $this->draftPlanId = $this->planId;
+        $this->draftEndingWithin = $this->endingWithin;
+    }
+
+    /**
+     * Empty text / "all" dropdowns / literal "*" mean unrestricted (*) for
+     * that dimension. Active filters are always AND-combined in the DTO.
+     */
+    private function normalizeFilterDefaults(): void
+    {
+        $this->search = $this->wildcardText($this->search) ?? '';
+
+        if ($this->status === '' || $this->status === '*') {
+            $this->status = 'all';
+        }
+
+        if ($this->planId === '' || $this->planId === '*') {
+            $this->planId = 'all';
+        }
+
+        if ($this->endingWithin === '' || $this->endingWithin === '*') {
+            $this->endingWithin = 'all';
+        }
+    }
+
+    /**
+     * @return non-empty-string|null  Null = match all (*) for this text field.
+     */
+    private function wildcardText(string $value): ?string
+    {
+        $trimmed = trim($value);
+
+        if ($trimmed === '' || $trimmed === '*') {
+            return null;
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Apply / clear must drop cached rows and rewind pagination so the
+     * next render re-queries with the submitted AND filter combination.
+     */
+    private function refreshFilteredList(): void
+    {
         unset($this->therapists);
         $this->resetPage();
     }
@@ -425,12 +474,18 @@ class Therapists extends Page
         $this->dispatch('close-delete-therapist-modal');
     }
 
+    /**
+     * Map UI defaults to unrestricted (*) dimensions. Each non-null
+     * field is ANDed in {@see TherapistRepository::filterTherapists()}.
+     */
     private function buildFilterDto(): FilterTherapistsDTO
     {
         return new FilterTherapistsDTO(
-            search: $this->search !== '' ? $this->search : null,
+            search: $this->wildcardText($this->search),
             status: in_array($this->status, ['active', 'suspended'], true) ? $this->status : null,
-            planId: ($this->planId !== '' && $this->planId !== 'all') ? (int) $this->planId : null,
+            planId: ($this->planId !== '' && $this->planId !== 'all' && $this->planId !== '*')
+                ? (int) $this->planId
+                : null,
             endingWithin: in_array($this->endingWithin, ['today', 'week', 'month'], true)
                 ? $this->endingWithin
                 : null,
@@ -524,12 +579,27 @@ class Therapists extends Page
 
     protected function getViewData(): array
     {
-        $therapists = $this->therapistService->getFilteredTherapists($this->buildFilterDto(), $this->getPage());
+        $dto = $this->buildFilterDto();
+        $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
 
         if ($therapists->isEmpty() && $therapists->total() > 0 && $this->getPage() > 1) {
             $this->resetPage();
-            $therapists = $this->therapistService->getFilteredTherapists($this->buildFilterDto(), $this->getPage());
+            $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
         }
+
+        $this->flushFilterApplyDebug('admin.therapists', [
+            'search' => $dto->search ?? '*',
+            'status' => $dto->status ?? '*',
+            'planId' => $dto->planId ?? '*',
+            'endingWithin' => $dto->endingWithin ?? '*',
+            'logic' => 'AND between dimensions',
+            'page' => $this->getPage(),
+        ], [
+            'total' => $therapists->total(),
+            'page' => $therapists->currentPage(),
+            'per_page' => $therapists->perPage(),
+            'ids' => $this->filterDebugIds($therapists->items()),
+        ]);
 
         return [
             'stats' => $this->therapistService->stats(),

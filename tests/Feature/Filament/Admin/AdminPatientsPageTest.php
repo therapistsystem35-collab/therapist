@@ -365,3 +365,271 @@ describe('admin confirmDelete — per-relationship unlink', function (): void {
             ->and(Patient::withTrashed()->find($patient->id)?->deleted_at)->toBeNull();
     });
 });
+
+describe('admin patients list filters — Apply button', function (): void {
+    it('applies search, therapistSearch, and statusFilter together on submit', function (): void {
+        $admin = User::factory()->admin()->create();
+
+        $therapistA = User::factory()->therapist()->create([
+            'first_name' => 'AlphaFilter',
+            'last_name' => 'Therapist',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
+
+        $therapistB = User::factory()->therapist()->create([
+            'first_name' => 'BetaOther',
+            'last_name' => 'Therapist',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
+
+        $matchUser = User::factory()->patient()->create([
+            'first_name' => 'MatchPatient',
+            'last_name' => 'One',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $matchUser->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        $wrongTherapistUser = User::factory()->patient()->create([
+            'first_name' => 'MatchPatient',
+            'last_name' => 'Two',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $wrongTherapistUser->id,
+            'therapist_id' => $therapistB->id,
+        ]);
+
+        $disabledUser = User::factory()->patient()->create([
+            'first_name' => 'MatchPatient',
+            'last_name' => 'Disabled',
+            'is_active' => false,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $disabledUser->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(Patients::class)
+            ->set('draftSearch', 'MatchPatient')
+            ->set('draftTherapistSearch', 'AlphaFilter')
+            ->set('draftStatusFilter', 'active')
+            ->call('applyFilters');
+
+        $ids = collect($component->viewData('patients')->items())->pluck('id')->all();
+
+        expect($ids)->toBe([$matchUser->id]);
+    });
+
+    it('clears all filters and resets to page one', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = makeTherapistProfile();
+
+        $uniqueUser = User::factory()->patient()->create([
+            'first_name' => 'ClearablePatient',
+            'last_name' => 'X',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $uniqueUser->id,
+            'therapist_id' => $therapist->user_id,
+        ]);
+
+        for ($i = 0; $i < 26; $i++) {
+            makePatient((int) $therapist->user_id);
+        }
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('gotoPage', 2)
+            ->assertSet('paginators.page', 2)
+            ->set('draftSearch', 'ClearablePatient')
+            ->set('draftTherapistSearch', 'nope')
+            ->set('draftStatusFilter', 'disabled')
+            ->call('applyFilters')
+            ->assertSet('paginators.page', 1)
+            ->call('clearFilters')
+            ->assertSet('search', '')
+            ->assertSet('therapistSearch', '')
+            ->assertSet('statusFilter', 'all')
+            ->assertSet('paginators.page', 1);
+    });
+
+    it('clamps to page one when a tight filter leaves the current page empty', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = makeTherapistProfile();
+
+        $uniqueUser = User::factory()->patient()->create([
+            'first_name' => 'AdminClamp',
+            'last_name' => 'Only',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $uniqueUser->id,
+            'therapist_id' => $therapist->user_id,
+        ]);
+
+        for ($i = 0; $i < 26; $i++) {
+            makePatient((int) $therapist->user_id);
+        }
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(Patients::class)
+            ->set('draftSearch', 'AdminClamp')
+            ->call('applyFilters')
+            ->call('gotoPage', 2);
+
+        $patients = $component->viewData('patients');
+        $ids = collect($patients->items())->pluck('id')->all();
+
+        expect($patients->currentPage())->toBe(1)
+            ->and($ids)->toBe([$uniqueUser->id]);
+    });
+
+    it('re-queries the full list when search and therapistSearch are cleared and applied', function (): void {
+        $admin = User::factory()->admin()->create();
+
+        $therapistA = User::factory()->therapist()->create([
+            'first_name' => 'EmptyTherA',
+            'last_name' => 'Doc',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
+
+        $therapistB = User::factory()->therapist()->create([
+            'first_name' => 'EmptyTherB',
+            'last_name' => 'Doc',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
+
+        $patientA = User::factory()->patient()->create([
+            'first_name' => 'EmptyPatA',
+            'last_name' => 'One',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $patientA->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        $patientB = User::factory()->patient()->create([
+            'first_name' => 'EmptyPatB',
+            'last_name' => 'Two',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $patientB->id,
+            'therapist_id' => $therapistB->id,
+        ]);
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(Patients::class)
+            ->set('draftSearch', 'EmptyPatA')
+            ->set('draftTherapistSearch', 'EmptyTherA')
+            ->call('applyFilters');
+
+        expect(collect($component->viewData('patients')->items())->pluck('id')->all())
+            ->toBe([$patientA->id]);
+
+        $component
+            ->set('draftSearch', '')
+            ->set('draftTherapistSearch', '')
+            ->call('applyFilters');
+
+        $ids = collect($component->viewData('patients')->items())->pluck('id')->all();
+
+        expect($ids)->toContain($patientA->id)
+            ->and($ids)->toContain($patientB->id);
+    });
+
+    it('treats empty and all as unrestricted and ANDs patient filters', function (): void {
+        $admin = User::factory()->admin()->create();
+
+        $therapistA = User::factory()->therapist()->create([
+            'first_name' => 'AndTherA',
+            'last_name' => 'Doc',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
+
+        $therapistB = User::factory()->therapist()->create([
+            'first_name' => 'AndTherB',
+            'last_name' => 'Doc',
+        ]);
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
+
+        $activeA = User::factory()->patient()->create([
+            'first_name' => 'AndPat',
+            'last_name' => 'ActiveA',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $activeA->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        $activeB = User::factory()->patient()->create([
+            'first_name' => 'AndPat',
+            'last_name' => 'ActiveB',
+            'is_active' => true,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $activeB->id,
+            'therapist_id' => $therapistB->id,
+        ]);
+
+        $disabledA = User::factory()->patient()->create([
+            'first_name' => 'AndPat',
+            'last_name' => 'DisabledA',
+            'is_active' => false,
+        ]);
+        Patient::factory()->create([
+            'user_id' => $disabledA->id,
+            'therapist_id' => $therapistA->id,
+        ]);
+
+        $this->actingAs($admin);
+
+        $defaults = Livewire::test(Patients::class)
+            ->set('draftSearch', '*')
+            ->set('draftTherapistSearch', '')
+            ->set('draftStatusFilter', 'all')
+            ->call('applyFilters');
+
+        $defaultIds = collect($defaults->viewData('patients')->items())->pluck('id')->all();
+
+        expect($defaultIds)
+            ->toContain($activeA->id)
+            ->toContain($activeB->id)
+            ->toContain($disabledA->id);
+
+        // status=active alone (therapist empty = *) → both active patients.
+        $activeOnly = Livewire::test(Patients::class)
+            ->set('draftSearch', '')
+            ->set('draftTherapistSearch', '')
+            ->set('draftStatusFilter', 'active')
+            ->call('applyFilters');
+
+        $activeIds = collect($activeOnly->viewData('patients')->items())->pluck('id')->all();
+
+        expect($activeIds)
+            ->toContain($activeA->id)
+            ->toContain($activeB->id)
+            ->not->toContain($disabledA->id);
+
+        // status=active AND therapist=AndTherA → only activeA (AND).
+        $anded = Livewire::test(Patients::class)
+            ->set('draftSearch', '')
+            ->set('draftTherapistSearch', 'AndTherA')
+            ->set('draftStatusFilter', 'active')
+            ->call('applyFilters');
+
+        expect(collect($anded->viewData('patients')->items())->pluck('id')->all())
+            ->toBe([$activeA->id]);
+    });
+});

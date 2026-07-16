@@ -140,7 +140,7 @@
                 </article>
             </section>
 
-            {{-- ─── Toolbar ────────────────────────────────────────────── --}}
+            {{-- ─── Toolbar (draft inputs live-sync; Apply copies → query) ─ --}}
             <section class="patients-page__toolbar admin-patients-toolbar" aria-label="Patient filters and search">
                 <div class="patients-page__filter">
                     <label class="patients-page__label" for="patient-search">Search</label>
@@ -149,7 +149,8 @@
                         type="search"
                         class="patients-page__input"
                         placeholder="Search by name, email or phone..."
-                        wire:model.live.debounce.300ms="search"
+                        wire:model.live.debounce.300ms="draftSearch"
+                        wire:keydown.enter="applyFilters"
                     />
                 </div>
 
@@ -162,8 +163,14 @@
                         type="search"
                         class="patients-page__input"
                         placeholder="Search therapist by name, phone or email..."
-                        wire:model.live.debounce.300ms="therapistSearch"
+                        wire:model.live.debounce.300ms="draftTherapistSearch"
+                        wire:keydown.enter="applyFilters"
+                        aria-describedby="therapist-search-hint"
+                        title="Free-text filter — type to match; picking a suggestion is optional."
                     />
+                    <p id="therapist-search-hint" class="patients-page__filter-hint patients-page__filter-hint--sr-only">
+                        Free-text filter — type to match; picking a suggestion is optional.
+                    </p>
                 </div>
 
                 <div class="patients-page__filter">
@@ -171,7 +178,7 @@
                     <select
                         id="patient-status-filter"
                         class="patients-page__select"
-                        wire:model.live="statusFilter"
+                        wire:model.live="draftStatusFilter"
                     >
                         <option value="all">All accounts</option>
                         <option value="active">Active</option>
@@ -181,19 +188,32 @@
 
                 <div class="patients-page__filter patients-page__filter--actions">
                     <span class="patients-page__label patients-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                    <button
-                        type="button"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                        wire:click="clearFilters"
-                    >
-                        <span class="pcd-btn__label">Clear filters</span>
-                    </button>
+                    <div class="patients-page__filter-actions">
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                            wire:click="applyFilters"
+                            wire:loading.attr="disabled"
+                            wire:target="applyFilters,clearFilters"
+                        >
+                            <span class="pcd-btn__label">Apply filters</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                            wire:click="clearFilters"
+                            wire:loading.attr="disabled"
+                            wire:target="applyFilters,clearFilters"
+                        >
+                            <span class="pcd-btn__label">Clear</span>
+                        </button>
+                    </div>
                 </div>
             </section>
 
             {{-- ─── Table (desktop / tablet) ───────────────────────────── --}}
             <section class="patients-page__table-section tl-loading-table-anchor" aria-label="Patients table">
-                <x-loading.table-overlay target="search,therapistSearch,statusFilter,gotoPage" />
+                <x-loading.table-overlay target="applyFilters,clearFilters,gotoPage" />
 
                 @if ($totalCount > 0)
                 <div class="patients-table-wrap admin-patients-table">

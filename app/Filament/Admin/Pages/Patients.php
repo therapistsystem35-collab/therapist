@@ -23,6 +23,7 @@ use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -35,6 +36,7 @@ use UnitEnum;
 
 class Patients extends Page
 {
+    use LogsFilterApplyDebug;
     use WithPagination;
     /** @var list<string> */
     private const GUARDIAN_RELATIONSHIPS = [
@@ -66,11 +68,19 @@ class Patients extends Page
         return null;
     }
 
+    /** Applied filters — used in the list query (set only on Apply / Clear). */
     public string $search = '';
 
     public string $therapistSearch = '';
 
     public string $statusFilter = 'all';
+
+    /** Draft filters — bound to the toolbar; copied into applied on Apply. */
+    public string $draftSearch = '';
+
+    public string $draftTherapistSearch = '';
+
+    public string $draftStatusFilter = 'all';
 
     private const int PER_PAGE = 25;
 
@@ -153,25 +163,17 @@ class Patients extends Page
         $this->therapistUserSelectRepository = $therapistUserSelectRepository;
     }
 
-    public function updatedSearch(): void
+    public function applyFilters(): void
     {
-        $this->search = trim($this->search);
-        $this->resetPage();
-    }
+        $this->search = $this->draftSearch;
+        $this->therapistSearch = $this->draftTherapistSearch;
+        $this->statusFilter = $this->draftStatusFilter;
 
-    public function updatedTherapistSearch(): void
-    {
-        $this->therapistSearch = trim($this->therapistSearch);
-        $this->resetPage();
+        $this->normalizeFilterDefaults();
+        $this->syncDraftsFromApplied();
         $this->refreshTherapistSuggestions();
-    }
-
-    public function updatedStatusFilter(): void
-    {
-        if ($this->statusFilter === '') {
-            $this->statusFilter = 'all';
-        }
-        $this->resetPage();
+        $this->beginFilterApplyDebug();
+        $this->refreshFilteredList();
     }
 
     public function clearFilters(): void
@@ -180,6 +182,52 @@ class Patients extends Page
         $this->therapistSearch = '';
         $this->statusFilter = 'all';
         $this->therapistSuggestions = [];
+        $this->syncDraftsFromApplied();
+        $this->beginFilterApplyDebug();
+        $this->refreshFilteredList();
+    }
+
+    private function syncDraftsFromApplied(): void
+    {
+        $this->draftSearch = $this->search;
+        $this->draftTherapistSearch = $this->therapistSearch;
+        $this->draftStatusFilter = $this->statusFilter;
+    }
+
+    /**
+     * Empty text / "all" / "*" mean unrestricted (*) for that dimension.
+     * Active filters are always AND-combined in {@see AdminPatientFilterData}.
+     */
+    private function normalizeFilterDefaults(): void
+    {
+        $this->search = $this->wildcardText($this->search) ?? '';
+        $this->therapistSearch = $this->wildcardText($this->therapistSearch) ?? '';
+
+        if ($this->statusFilter === '' || $this->statusFilter === '*') {
+            $this->statusFilter = 'all';
+        }
+    }
+
+    /**
+     * @return non-empty-string|null  Null = match all (*) for this text field.
+     */
+    private function wildcardText(string $value): ?string
+    {
+        $trimmed = trim($value);
+
+        if ($trimmed === '' || $trimmed === '*') {
+            return null;
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Apply / clear rewinds pagination so the next render re-queries
+     * with the submitted AND combination of filters.
+     */
+    private function refreshFilteredList(): void
+    {
         $this->resetPage();
     }
 
@@ -708,9 +756,11 @@ class Patients extends Page
 
     protected function getViewData(): array
     {
+        // Defaults (empty / all / *) → null (= unrestricted). Non-null
+        // dimensions are AND-combined in AdminPatientRepository.
         $filters = new AdminPatientFilterData(
-            search: $this->search !== '' ? $this->search : null,
-            therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
+            search: $this->wildcardText($this->search),
+            therapistSearch: $this->wildcardText($this->therapistSearch),
             statusFilter: in_array($this->statusFilter, ['active', 'disabled'], true) ? $this->statusFilter : null,
         );
 
@@ -721,6 +771,19 @@ class Patients extends Page
             $this->resetPage();
             $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
         }
+
+        $this->flushFilterApplyDebug('admin.patients', [
+            'search' => $filters->search ?? '*',
+            'therapistSearch' => $filters->therapistSearch ?? '*',
+            'statusFilter' => $filters->statusFilter ?? '*',
+            'logic' => 'AND between dimensions',
+            'page' => $this->getPage(),
+        ], [
+            'total' => $patients->total(),
+            'page' => $patients->currentPage(),
+            'per_page' => $patients->perPage(),
+            'ids' => $this->filterDebugIds($patients->items()),
+        ]);
 
         return [
             'patients' => $patients,

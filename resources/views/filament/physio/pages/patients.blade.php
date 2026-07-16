@@ -72,10 +72,10 @@
             of the current All/Active/Inactive pill or search term.
 
             Counts come from computed properties on PatientsList:
+              - $caseloadCount → getCaseloadCountProperty (unfiltered caseload;
+                                 Total Patients card — stable while filtering)
               - $totalCount    → getTotalCountProperty (filtered row count;
-                                 honours the active table filters)
-              - Pagination footer uses $activeCount (Redis-cached active
-                caseload only — matches stat card intent)
+                                 pagination footer / "of N")
               - $activeCount   → getActiveCountProperty (cached via
                                  PatientRepository::countActiveForTherapist)
               - $inactiveCount → getInactiveCountProperty (cached via
@@ -91,7 +91,7 @@
             <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
                 <div>
                     <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Total Patients</div>
-                    <div style="font-size:28px; font-weight:600; color:#111827; margin-top:4px;">{{ number_format($this->totalCount) }}</div>
+                    <div style="font-size:28px; font-weight:600; color:#111827; margin-top:4px;">{{ number_format($this->caseloadCount) }}</div>
                 </div>
                 <i class="ti ti-users" style="font-size:20px; color:#6b7280;" aria-hidden="true"></i>
             </div>
@@ -123,54 +123,49 @@
             bottom of this template (Alpine-owned visibility) and
             never touches the table filter.
         --}}
-        <div class="flex! flex-col md:flex-row items-stretch! md:items-center! flex-wrap md:flex-nowrap" style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
-            <div class="flex-shrink-0 overflow-x-auto md:overflow-visible whitespace-nowrap" style="display:flex; gap:6px; flex-shrink:0;">
+        {{--
+            Draft toolbar: search live-syncs to $draftSearch; status pills are
+            Alpine draft until Apply copies both into applied $search / $statusFilter.
+        --}}
+        <div
+            class="flex! flex-col md:flex-row items-stretch! md:items-center! flex-wrap md:flex-nowrap"
+            style="display:flex; align-items:center; gap:10px; margin-bottom:20px;"
+            wire:key="physio-patients-filter-bar-{{ $statusFilter ?? 'all' }}-{{ $search }}"
+            x-data="{ draftStatus: @js($statusFilter) }"
+        >
+            <div class="flex-shrink-0 overflow-x-auto md:overflow-visible whitespace-nowrap" style="display:flex; gap:6px; flex-shrink:0;" role="group" aria-label="Status filter">
                 <button
                     type="button"
-                    wire:click="$set('statusFilter', null)"
-                    wire:loading.attr="disabled"
-                    wire:target="statusFilter"
+                    x-on:click="draftStatus = null"
                     class="min-h-[44px] md:min-h-0"
-                    style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
-                           border:1.5px solid {{ is_null($statusFilter) ? '#207FBF' : '#e5e7eb' }};
-                           background:{{ is_null($statusFilter) ? '#207FBF' : '#ffffff' }};
-                           color:{{ is_null($statusFilter) ? '#ffffff' : '#6b7280' }};
-                           cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
+                    :style="draftStatus === null
+                        ? 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #207FBF; background:#207FBF; color:#ffffff; cursor:pointer;'
+                        : 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #e5e7eb; background:#ffffff; color:#6b7280; cursor:pointer;'"
                 >
                     All
                 </button>
                 <button
                     type="button"
-                    wire:click="$set('statusFilter', 'active')"
-                    wire:loading.attr="disabled"
-                    wire:target="statusFilter"
+                    x-on:click="draftStatus = 'active'"
                     class="min-h-[44px] md:min-h-0"
-                    style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
-                           border:1.5px solid {{ $statusFilter === 'active' ? '#16a34a' : '#e5e7eb' }};
-                           background:{{ $statusFilter === 'active' ? '#16a34a' : '#ffffff' }};
-                           color:{{ $statusFilter === 'active' ? '#ffffff' : '#6b7280' }};
-                           cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
+                    :style="draftStatus === 'active'
+                        ? 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #16a34a; background:#16a34a; color:#ffffff; cursor:pointer;'
+                        : 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #e5e7eb; background:#ffffff; color:#6b7280; cursor:pointer;'"
                 >
                     Active
                 </button>
                 <button
                     type="button"
-                    wire:click="$set('statusFilter', 'inactive')"
-                    wire:loading.attr="disabled"
-                    wire:target="statusFilter"
+                    x-on:click="draftStatus = 'inactive'"
                     class="min-h-[44px] md:min-h-0"
-                    style="font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px;
-                           border:1.5px solid {{ $statusFilter === 'inactive' ? '#4b5563' : '#e5e7eb' }};
-                           background:{{ $statusFilter === 'inactive' ? '#4b5563' : '#ffffff' }};
-                           color:{{ $statusFilter === 'inactive' ? '#ffffff' : '#6b7280' }};
-                           cursor:pointer; transition:background-color .15s ease, border-color .15s ease, color .15s ease;"
+                    :style="draftStatus === 'inactive'
+                        ? 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #4b5563; background:#4b5563; color:#ffffff; cursor:pointer;'
+                        : 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #e5e7eb; background:#ffffff; color:#6b7280; cursor:pointer;'"
                 >
                     Inactive
                 </button>
             </div>
 
-            {{-- Table filter search — filters MY patients only. Debounced,
-                 stays in the table, no dropdown, no system-wide search. --}}
             <div class="w-full md:flex-1" style="flex:1; position:relative;">
                 <svg
                     style="position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:#9ca3af;"
@@ -188,9 +183,9 @@
                     <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
                 <input
-                    type="text"
+                    type="search"
                     id="patient-filter"
-                    wire:model.live.debounce.300ms="search"
+                    wire:model.live.debounce.300ms="draftSearch"
                     placeholder="Filter my patients by name, phone, or email..."
                     autocomplete="off"
                     style="width:100%; padding:8px 12px 8px 34px; font-size:13px;
@@ -198,7 +193,40 @@
                            color:#111827; outline:none;"
                     x-on:focus="$el.style.borderColor='#207FBF'"
                     x-on:blur="$el.style.borderColor='#e5e7eb'"
+                    x-on:keydown.enter.prevent="$wire.applyFilters(draftStatus)"
+                    aria-describedby="patient-filter-hint"
                 >
+                @if (strlen(trim($draftSearch)) === 1)
+                    <p id="patient-filter-hint" style="margin:6px 0 0; font-size:12px; color:#9ca3af;">
+                        Type at least 2 characters to filter
+                    </p>
+                @endif
+            </div>
+
+            <div class="flex! flex-shrink-0 gap-2" style="display:flex; gap:8px; flex-shrink:0;">
+                <button
+                    type="button"
+                    class="min-h-[44px] md:min-h-0"
+                    style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
+                           background:#207FBF; color:#ffffff; border:none; cursor:pointer; white-space:nowrap;"
+                    x-on:click="$wire.applyFilters(draftStatus)"
+                    wire:loading.attr="disabled"
+                    wire:target="applyFilters,clearFilters"
+                >
+                    Apply filters
+                </button>
+                <button
+                    type="button"
+                    class="min-h-[44px] md:min-h-0"
+                    style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
+                           background:#ffffff; color:#6b7280; border:1px solid #e5e7eb; cursor:pointer; white-space:nowrap;"
+                    wire:click="clearFilters"
+                    wire:loading.attr="disabled"
+                    wire:target="applyFilters,clearFilters"
+                    x-on:click="draftStatus = null"
+                >
+                    Clear
+                </button>
             </div>
 
             {{--
@@ -220,7 +248,7 @@
         </div>
 
         <div class="physio-patients-table-card tl-loading-table-anchor">
-            <x-loading.table-overlay target="search,statusFilter,prevPage,previousPage,nextPage" />
+            <x-loading.table-overlay target="applyFilters,clearFilters,prevPage,previousPage,nextPage" />
 
             {{-- Desktop / tablet table — hidden on mobile.
                  The toggle lives on the <table> itself (per the patients-section
@@ -432,7 +460,7 @@
             </div>
 
             <x-ui.pagination-footer
-                :total="$this->activeCount"
+                :total="$this->totalCount"
                 :per-page="20"
                 :current-page="$this->currentPage"
                 :has-more="$this->patients->hasMorePages()"

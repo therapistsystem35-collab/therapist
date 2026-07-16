@@ -1096,13 +1096,10 @@ it('paginates by advancing $cursor in component state instead of navigating to a
         ->assertSet('currentPage', 1);
 });
 
-it('clears the cursor and resets currentPage when the search or status filter changes', function (): void {
+it('clears the cursor and resets currentPage when filters are applied', function (): void {
     // Cursors are keysets; the previous keyset is meaningless against a
-    // new WHERE clause. The component must therefore rewind $cursor to
-    // null AND $currentPage to 1 on every filter change — otherwise
-    // the user stays anchored mid-list while the filter returns a
-    // shorter set, producing empty pages, broken Prev/Next states,
-    // and "Showing 41–60 of 7 patients" in the footer.
+    // new WHERE clause. applyFilters must rewind $cursor to null AND
+    // $currentPage to 1 — otherwise the user stays mid-list.
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -1117,19 +1114,21 @@ it('clears the cursor and resets currentPage when the search or status filter ch
         ->assertSet('cursor', $encodedNext)
         ->assertSet('currentPage', 2);
 
-    $component->set('search', 'definitely-no-such-name')
+    $component->set('draftSearch', 'definitely-no-such-name')
+        ->call('applyFilters')
         ->assertSet('cursor', null)
         ->assertSet('currentPage', 1);
 
-    $component->set('search', '');
+    $component->set('draftSearch', '')->call('applyFilters');
     $encodedNext2 = $component->get('patients')->nextCursor()->encode();
     $component->call('nextPage', $encodedNext2)
         ->assertSet('cursor', $encodedNext2)
         ->assertSet('currentPage', 2);
 
-    $component->set('statusFilter', 'inactive')
+    $component->call('applyFilters', 'inactive')
         ->assertSet('cursor', null)
-        ->assertSet('currentPage', 1);
+        ->assertSet('currentPage', 1)
+        ->assertSet('statusFilter', 'inactive');
 });
 
 it('exposes a totalCount that respects the same filters as the row query', function (): void {
@@ -1171,6 +1170,188 @@ it('exposes a totalCount that respects the same filters as the row query', funct
     expect($component->get('totalCount'))->toBe(10);
 });
 
+it('keeps caseloadCount stable while totalCount follows table filters', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $activePatients = Patient::factory()->count(4)->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+    foreach ($activePatients as $patient) {
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+    }
+
+    Patient::factory()->count(2)->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(PatientsList::class);
+
+    expect($component->get('caseloadCount'))->toBe(6)
+        ->and($component->get('totalCount'))->toBe(6);
+
+    $component->call('applyFilters', 'active');
+
+    expect($component->get('caseloadCount'))->toBe(6)
+        ->and($component->get('totalCount'))->toBe(4);
+});
+
+it('normalizes an empty statusFilter string to null on apply', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->set('statusFilter', '')
+        ->call('applyFilters')
+        ->assertSet('statusFilter', null);
+});
+
+it('round-trips URL query params q and status into filter props', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $match = Patient::factory()->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+    $match->user->update([
+        'first_name' => 'UrlRound',
+        'last_name' => 'Trip',
+    ]);
+    Injury::factory()->forPatient($match)->create(['status' => 'active']);
+
+    Patient::factory()->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+
+    $this->actingAs($user);
+
+    $component = Livewire::withQueryParams([
+        'q' => 'UrlRound',
+        'status' => 'active',
+    ])->test(PatientsList::class);
+
+    expect($component->get('search'))->toBe('UrlRound')
+        ->and($component->get('statusFilter'))->toBe('active')
+        ->and($component->get('totalCount'))->toBe(1)
+        ->and($component->get('caseloadCount'))->toBe(2);
+});
+
+it('does not narrow rows for a single-character search and shows the helper', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    Patient::factory()->count(3)->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->set('draftSearch', 'Z')
+        ->call('applyFilters')
+        ->assertSee('Type at least 2 characters to filter');
+
+    $component = Livewire::test(PatientsList::class)
+        ->set('draftSearch', 'Z')
+        ->call('applyFilters');
+
+    expect($component->get('totalCount'))->toBe(3);
+});
+
+it('re-queries the full list when search is cleared and applied', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $match = Patient::factory()->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+    $match->user->update([
+        'first_name' => 'PhysioEmpty',
+        'last_name' => 'Match',
+    ]);
+
+    Patient::factory()->count(2)->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(PatientsList::class)
+        ->set('draftSearch', 'PhysioEmpty')
+        ->call('applyFilters');
+
+    expect($component->get('totalCount'))->toBe(1);
+
+    $component
+        ->set('draftSearch', '')
+        ->call('applyFilters');
+
+    expect($component->get('totalCount'))->toBe(3)
+        ->and($component->get('cursor'))->toBeNull()
+        ->and($component->get('currentPage'))->toBe(1);
+});
+
+it('treats empty and all status as unrestricted and ANDs search with status', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $activeMatch = Patient::factory()->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+    $activeMatch->user->update([
+        'first_name' => 'PhysioAnd',
+        'last_name' => 'Active',
+    ]);
+    Injury::factory()->forPatient($activeMatch)->create(['status' => 'active']);
+
+    $inactiveMatch = Patient::factory()->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+    $inactiveMatch->user->update([
+        'first_name' => 'PhysioAnd',
+        'last_name' => 'Inactive',
+    ]);
+
+    $activeOther = Patient::factory()->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+    $activeOther->user->update([
+        'first_name' => 'OtherName',
+        'last_name' => 'Active',
+    ]);
+    Injury::factory()->forPatient($activeOther)->create(['status' => 'active']);
+
+    $this->actingAs($user);
+
+    // Defaults / * → all three.
+    $defaults = Livewire::test(PatientsList::class)
+        ->set('draftSearch', '*')
+        ->call('applyFilters', null);
+
+    expect($defaults->get('totalCount'))->toBe(3)
+        ->and($defaults->get('statusFilter'))->toBeNull();
+
+    // status=active alone → two active patients.
+    $activeOnly = Livewire::test(PatientsList::class)
+        ->set('draftSearch', '')
+        ->call('applyFilters', 'active');
+
+    expect($activeOnly->get('totalCount'))->toBe(2);
+
+    // search=PhysioAnd AND status=active → only activeMatch (AND).
+    $anded = Livewire::test(PatientsList::class)
+        ->set('draftSearch', 'PhysioAnd')
+        ->call('applyFilters', 'active');
+
+    expect($anded->get('totalCount'))->toBe(1);
+    expect(collect($anded->get('patients')->items())->pluck('id')->all())
+        ->toBe([$activeMatch->id]);
+});
+
 it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with currentPage', function (): void {
     // The "Page X of Y" footer indicator relies on totalPages rounding
     // up so a partial last page (e.g. 25 patients → 2 pages, not 1.25)
@@ -1198,7 +1379,8 @@ it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with cu
     expect($component->get('currentPage'))->toBe(2)
         ->and($component->get('totalPages'))->toBe(2);
 
-    $component->set('search', 'definitely-no-such-name');
+    $component->set('draftSearch', 'definitely-no-such-name')
+        ->call('applyFilters');
 
     expect($component->get('totalCount'))->toBe(0)
         ->and($component->get('totalPages'))->toBe(0)

@@ -146,6 +146,13 @@
     justify-content: flex-end;
 }
 
+.patients-page__filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
 .patients-page__filter--actions .pcd-btn {
     min-height: 36px;
     height: 36px;
@@ -176,6 +183,30 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #6b7280;
+}
+
+.patients-page__filter-hint {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: #9ca3af;
+}
+
+/* Keep toolbar inputs on one baseline — hint must not stretch the Therapist column. */
+.patients-page__filter-hint--sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.dark .patients-page__filter-hint {
+    color: #64748b;
 }
 
 .dark .patients-page__label {

@@ -18,6 +18,7 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Filament\Concerns\LogsFilterApplyDebug;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -31,6 +32,8 @@ use Livewire\Attributes\Url;
 
 class PatientsList extends Page
 {
+    use LogsFilterApplyDebug;
+
     /**
      * Page size for the patient list. Centralised so the cursor query,
      * the count query, the NB offset calculation, and any future page
@@ -55,20 +58,23 @@ class PatientsList extends Page
     ];
 
     /**
-     * URL-tracked so filter state survives a hard reload and can be
-     * shared as a link. `as` keeps the query-string key short. The
-     * cursor is intentionally NOT URL-tracked (see $cursor below).
+     * URL-tracked applied search (updated on Apply only).
      *
      * IMPORTANT: this `$search` drives the THIS-THERAPIST table filter
      * only. It NEVER triggers the Add Patient modal or any system-wide
      * user search — those live exclusively in the modal below.
+     * Toolbar typing binds to `$draftSearch` instead.
      */
     #[Url(as: 'q', history: false, keep: false)]
     public string $search = '';
 
     /**
-     * Tri-state status filter for the patient list, URL-tracked for
-     * the same reason as $search.
+     * Toolbar draft search — live-synced; copied into `$search` on Apply.
+     */
+    public string $draftSearch = '';
+
+    /**
+     * Tri-state applied status filter, URL-tracked (updated on Apply).
      *
      *  - null       → show every patient (default)
      *  - 'active'   → patients with at least one open case
@@ -203,6 +209,12 @@ class PatientsList extends Page
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->authorize('viewAny', Patient::class);
+
+        if ($this->statusFilter === '') {
+            $this->statusFilter = null;
+        }
+
+        $this->draftSearch = $this->search;
     }
 
     /**
@@ -233,13 +245,31 @@ class PatientsList extends Page
             ? Cursor::fromEncoded($this->cursor)
             : null;
 
-        return app(IPatientRepository::class)->listForTherapist(
+        $search = $this->effectiveSearchTerm();
+        $status = $this->normalizedStatusFilter();
+
+        $patients = app(IPatientRepository::class)->listForTherapist(
             therapistUserId: $therapistUserId,
-            search: $this->effectiveSearchTerm(),
-            status: $this->statusFilter,
+            search: $search,
+            status: $status,
             perPage: self::PER_PAGE,
             cursor: $cursorObject,
         );
+
+        $this->flushFilterApplyDebug('physio.patients', [
+            'search' => $search ?? '*',
+            'status' => $status ?? '*',
+            'logic' => 'AND between dimensions',
+            'page' => $this->currentPage,
+            'cursor' => $this->cursor,
+        ], [
+            'count_on_page' => $patients->count(),
+            'has_more' => $patients->hasMorePages(),
+            'ids' => $this->filterDebugIds($patients->items()),
+            'totalCount' => $this->totalCount,
+        ]);
+
+        return $patients;
     }
 
     /**
@@ -262,7 +292,27 @@ class PatientsList extends Page
         return app(IPatientRepository::class)->countForTherapist(
             therapistUserId: $therapistUserId,
             search: $this->effectiveSearchTerm(),
-            status: $this->statusFilter,
+            status: $this->normalizedStatusFilter(),
+        );
+    }
+
+    /**
+     * Unfiltered caseload size for this therapist (ignores table search
+     * and status pills). Drives the "Total Patients" stat card so the
+     * number stays stable while the therapist filters the table.
+     */
+    public function getCaseloadCountProperty(): int
+    {
+        $therapistUserId = (int) (auth()->id() ?? 0);
+
+        if ($therapistUserId === 0) {
+            return 0;
+        }
+
+        return app(IPatientRepository::class)->countForTherapist(
+            therapistUserId: $therapistUserId,
+            search: null,
+            status: null,
         );
     }
 
@@ -334,15 +384,32 @@ class PatientsList extends Page
     }
 
     /**
-     * Centralised 2-character search guard. Returns the raw term once
-     * it is meaningful, null otherwise. Used by both the row query
-     * and the count query so they apply identical filters.
+     * Centralised search term for queries. Empty / "*" / shorter than 2
+     * chars → null (unrestricted *). Used by list + count so they match.
      */
     private function effectiveSearchTerm(): ?string
     {
         $raw = trim($this->search);
 
+        if ($raw === '' || $raw === '*') {
+            return null;
+        }
+
         return strlen($raw) >= 2 ? $raw : null;
+    }
+
+    /**
+     * Empty / "*" / unknown status → null (All = unrestricted *).
+     */
+    private function normalizedStatusFilter(): ?string
+    {
+        if ($this->statusFilter === null || $this->statusFilter === '' || $this->statusFilter === '*') {
+            return null;
+        }
+
+        return in_array($this->statusFilter, ['active', 'inactive'], true)
+            ? $this->statusFilter
+            : null;
     }
 
     /**
@@ -385,26 +452,57 @@ class PatientsList extends Page
      */
     public function resetCursor(): void
     {
-        $this->cursor = null;
-        $this->currentPage = 1;
+        $this->refreshFilteredList();
     }
 
     /**
-     * Filter changed → rewind to page one. Cursor pagination has no
-     * concept of "page 2 of the new filter"; the previous cursor
-     * keyset is invalid against the new WHERE clauses.
+     * Submit the deferred filter bar (search + status). One request
+     * rewinds the cursor and re-queries with AND-combined filters.
+     * Defaults (empty / All / "*") are unrestricted (*) per dimension.
+     *
+     * @param  string|null|'__keep'  $statusFilter  Pass from Alpine pills; omit to keep current.
      */
-    public function updatedSearch(): void
+    public function applyFilters(mixed $statusFilter = '__keep'): void
     {
-        $this->cursor = null;
-        $this->currentPage = 1;
+        // Live draft search is always on the server; Alpine passes status.
+        $this->search = trim($this->draftSearch);
+
+        if ($this->search === '*') {
+            $this->search = '';
+        }
+
+        if ($statusFilter !== '__keep') {
+            $this->statusFilter = ($statusFilter === '' || $statusFilter === null || $statusFilter === '*')
+                ? null
+                : (string) $statusFilter;
+        }
+
+        if ($this->statusFilter === '' || $this->statusFilter === '*') {
+            $this->statusFilter = null;
+        }
+
+        if ($this->statusFilter !== null && ! in_array($this->statusFilter, ['active', 'inactive'], true)) {
+            $this->statusFilter = null;
+        }
+
+        $this->draftSearch = $this->search;
+        $this->beginFilterApplyDebug();
+        $this->refreshFilteredList();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->search = '';
+        $this->draftSearch = '';
+        $this->statusFilter = null;
+        $this->beginFilterApplyDebug();
+        $this->refreshFilteredList();
     }
 
     /**
-     * Same reasoning as updatedSearch — toggling the status pills
-     * (All / Active / Inactive) must rewind cursor and page tracker.
+     * Apply / clear drops the cursor so the next render re-queries page 1.
      */
-    public function updatedStatusFilter(): void
+    private function refreshFilteredList(): void
     {
         $this->cursor = null;
         $this->currentPage = 1;

@@ -187,10 +187,17 @@ main.fi-main:has(.therapists-page) {
     justify-content: flex-end;
 }
 
+.therapists-page__filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
 .therapists-page__filterbar-clear .pcd-btn {
-    width: 100%;
     min-height: 36px;
     height: 36px;
+    white-space: nowrap;
 }
 
 .therapists-page__label--spacer {

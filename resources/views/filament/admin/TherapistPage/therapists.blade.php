@@ -107,13 +107,14 @@
                                 type="search"
                                 class="therapists-page__input"
                                 placeholder="Search by name or email..."
-                                wire:model.live.debounce.300ms="search"
+                                wire:model.live.debounce.300ms="draftSearch"
+                                wire:keydown.enter="applyFilters"
                             />
                         </div>
 
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-status">Status</label>
-                            <select id="filter-status" class="therapists-page__select" wire:model.live="status">
+                            <select id="filter-status" class="therapists-page__select" wire:model.live="draftStatus">
                                 <option value="all">All account statuses</option>
                                 <option value="active">Active</option>
                                 <option value="suspended">Suspended</option>
@@ -122,7 +123,7 @@
 
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-subscription">Subscription</label>
-                            <select id="filter-subscription" class="therapists-page__select" wire:model.live="planId">
+                            <select id="filter-subscription" class="therapists-page__select" wire:model.live="draftPlanId">
                                 <option value="all">All plans</option>
                                 @foreach ($this->selectableSubscriptionPlans as $plan)
                                     <option value="{{ $plan->id }}">{{ \App\Domains\Subscriptions\Enums\SubscriptionPlan::tryFrom($plan->name)?->label() ?? ucfirst((string) $plan->name) }}</option>
@@ -132,7 +133,7 @@
 
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-ending">Ending</label>
-                            <select id="filter-ending" class="therapists-page__select" wire:model.live="endingWithin">
+                            <select id="filter-ending" class="therapists-page__select" wire:model.live="draftEndingWithin">
                                 <option value="all">Any time</option>
                                 <option value="today">Ends today</option>
                                 <option value="week">Ends this week</option>
@@ -142,13 +143,26 @@
 
                         <div class="therapists-page__filter therapists-page__filterbar-filter therapists-page__filterbar-clear">
                             <span class="therapists-page__label therapists-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                                wire:click="clearFilters"
-                            >
-                                <span class="pcd-btn__label">Clear filters</span>
-                            </button>
+                            <div class="therapists-page__filter-actions">
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    wire:click="applyFilters"
+                                    wire:loading.attr="disabled"
+                                    wire:target="applyFilters,clearFilters"
+                                >
+                                    <span class="pcd-btn__label">Apply filters</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                                    wire:click="clearFilters"
+                                    wire:loading.attr="disabled"
+                                    wire:target="applyFilters,clearFilters"
+                                >
+                                    <span class="pcd-btn__label">Clear</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -169,11 +183,13 @@
                 id="therapists-table-section"
                 class="therapists-page__table-section"
                 aria-label="Therapists table"
-                wire:key="therapists-table-{{ $status }}-{{ $planId }}-{{ $search }}-{{ $endingWithin }}-{{ $therapists->currentPage() }}"
+                {{-- Do not put $search in wire:key — remounting the table on every
+                     keystroke breaks loading overlays and makes filters feel stuck. --}}
+                wire:key="therapists-table-{{ $status }}-{{ $planId }}-{{ $endingWithin }}-{{ $therapists->currentPage() }}"
             >
                 <div class="therapists-page__table-container tl-loading-table-anchor">
 
-                    <x-loading.table-overlay target="gotoPage,search,status,planId,endingWithin,setTherapistActive" />
+                    <x-loading.table-overlay target="applyFilters,clearFilters,gotoPage,setTherapistActive" />
 
                     {{-- Only this wrapper scrolls horizontally — table is direct child --}}
                     <div class="therapists-page__table-scroller">
@@ -286,7 +302,7 @@
             <section
                 class="therapists-page__pagination"
                 aria-label="Pagination"
-                wire:key="therapists-pagination-{{ $status }}-{{ $planId }}-{{ $search }}-{{ $endingWithin }}-{{ $paginator->currentPage() }}"
+                wire:key="therapists-pagination-{{ $status }}-{{ $planId }}-{{ $endingWithin }}-{{ $paginator->currentPage() }}"
             >
                 <x-ui.pagination-footer
                     :total="$paginator->total()"
