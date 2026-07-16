@@ -24,14 +24,15 @@ Do **not** invent per-page spinners. Pick **one** primitive below.
 | Edit → fetch then open modal | 8 | Busy on trigger — `<x-loading.busy-button busy-label="Loading…">` | Spinner inside empty modal |
 | Login / full POST form | 9 | Auth login CSS only | Livewire/Alpine components |
 | Wizard / 2FA setup panel | 10 | `<x-loading.section-overlay variant="pulse">` | Busy button |
+| First paint / CSS FOUC | 11 | `<x-loading.css-gate>` via AdminPanelProvider + PhysioPanelProvider (inline critical CSS + JS release) | Per-page spinners |
 
 ---
 
 ## Rules
 
-1. **Components = markup/CSS only.** Busy state logic lives on the page (`*Submitting`, `loadingList`, `wire:loading`).
+1. **Components = markup/CSS only.** Busy state logic lives on the page (`*Submitting`, `loadingList`, `wire:loading`). Case 11 release logic lives in `public/js/filament/loading-actions.js`.
 2. **Modals:** `lock-when` + disabled `fieldset` are required for case 1 — see `theralink-form-modal-pattern.mdc`.
-3. **Styles:** `public/css/filament/loading.css` only — no new loader CSS in page-specific files.
+3. **Styles:** `public/css/filament/loading.css` only — no new loader CSS in page-specific files. Case 11 critical gate styles are **inline** in `filament/shared/css-gate-critical.blade.php` (must not wait on external CSS).
 4. **Location:** `resources/views/components/loading/` — never `app/Filament/`.
 5. **Legacy `wire:loading`:** OK on unmigrated inline pages until replaced with Alpine + `busy-button`.
 
@@ -56,13 +57,16 @@ Do **not** invent per-page spinners. Pick **one** primitive below.
     <x-loading.section-overlay alpine-show="loadingList" variant="spinner" />
     <div x-show="!loadingList">...</div>
 </div>
+
+{{-- Case 11 — panel FOUC gate (Admin/Physio PanelProvider hooks; do not copy per page) --}}
+{{-- HEAD: filament.{admin|physio}.css-gate-critical | BODY: <x-loading.css-gate /> --}}
 ```
 
 ---
 
 ## Before generating loading UI
 
-- [ ] Identified case number (1–10)
+- [ ] Identified case number (1–11)
 - [ ] Matched component from decision table
 - [ ] Modal case 1 uses Alpine instant busy, not `wire:loading`
-- [ ] CSS in `loading.css`, not page CSS
+- [ ] CSS in `loading.css`, not page CSS (except case 11 inline critical)

@@ -17,6 +17,114 @@ window.tlRunWire = window.tlRunWire || function tlRunWire(ctx, flag, callback) {
     });
 };
 
+(function initTheraLinkCssGate() {
+    if (window.__tlCssGateInitialized) {
+        return;
+    }
+
+    window.__tlCssGateInitialized = true;
+
+    const PENDING_CLASS = 'tl-css-pending';
+    const HARD_TIMEOUT_MS = 1500;
+    let releaseTimer = null;
+    let releaseGeneration = 0;
+
+    const clearReleaseTimer = () => {
+        if (releaseTimer !== null) {
+            clearTimeout(releaseTimer);
+            releaseTimer = null;
+        }
+    };
+
+    const releaseGate = (generation) => {
+        if (generation !== releaseGeneration) {
+            return;
+        }
+
+        clearReleaseTimer();
+        document.documentElement.classList.remove(PENDING_CLASS);
+
+        const gate = document.getElementById('tl-css-gate');
+        if (gate) {
+            gate.setAttribute('aria-busy', 'false');
+        }
+    };
+
+    const waitForStylesheet = (link) => {
+        if (! link) {
+            return Promise.resolve();
+        }
+
+        try {
+            if (link.sheet) {
+                return Promise.resolve();
+            }
+        } catch (error) {
+            // Cross-origin sheet access can throw; treat as loaded.
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            const done = () => {
+                link.removeEventListener('load', done);
+                link.removeEventListener('error', done);
+                resolve();
+            };
+
+            link.addEventListener('load', done);
+            link.addEventListener('error', done);
+        });
+    };
+
+    const hasPendingStylesheets = () => {
+        const links = document.querySelectorAll('link[rel="stylesheet"]');
+
+        for (const link of links) {
+            try {
+                if (! link.sheet) {
+                    return true;
+                }
+            } catch (error) {
+                // Ignore cross-origin access errors.
+            }
+        }
+
+        return false;
+    };
+
+    const armGate = ({ forcePending = false } = {}) => {
+        const generation = ++releaseGeneration;
+        clearReleaseTimer();
+
+        if (forcePending || hasPendingStylesheets()) {
+            document.documentElement.classList.add(PENDING_CLASS);
+
+            const gate = document.getElementById('tl-css-gate');
+            if (gate) {
+                gate.setAttribute('aria-busy', 'true');
+            }
+        }
+
+        const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
+        const waitAll = Promise.all(links.map(waitForStylesheet));
+
+        releaseTimer = setTimeout(() => releaseGate(generation), HARD_TIMEOUT_MS);
+
+        waitAll.finally(() => releaseGate(generation));
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => armGate());
+    } else {
+        armGate();
+    }
+
+    document.addEventListener('livewire:navigated', () => {
+        // SPA navigations may inject body <link> tags late — briefly re-gate if needed.
+        armGate({ forcePending: hasPendingStylesheets() });
+    });
+})();
+
 (function initTheraLinkNavProgress() {
     if (window.__tlNavProgressInitialized) {
         return;
