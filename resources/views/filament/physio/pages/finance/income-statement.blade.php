@@ -296,6 +296,17 @@
                     <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
                     <span class="is-date-range__sep">to</span>
                     <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
+                        wire:click="applyFilters"
+                        @disabled(! $this->canApplyCustomDateRange())
+                        wire:loading.attr="disabled"
+                        wire:target="applyFilters"
+                    >
+                        <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
+                        <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
+                    </button>
                     @if (!blank($dateFrom) && !blank($dateTo))
                         <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" wire:click="clearDateRange" aria-label="Clear date range">
                             <span class="pcd-btn__label">Clear</span>
@@ -342,7 +353,7 @@
         <div
             class="is-stat-grid"
             wire:loading.class="opacity-60"
-            wire:target="setPeriod, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, dateFrom, dateTo, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
+            wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
         >
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#eaf3de;">
@@ -492,10 +503,9 @@
                 @if ($hasSeriesData)
                     <div
                         class="is-chart-series-wrap"
-                        wire:ignore
                         wire:key="is-series-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($series)) }}"
                     >
-                        <canvas id="is-chart-series"></canvas>
+                        <canvas id="is-chart-series" wire:ignore></canvas>
                     </div>
                 @else
                     <div class="is-chart-empty is-chart-series-wrap">
@@ -516,10 +526,9 @@
                     <div class="is-chart-donut-wrap">
                         <div
                             class="is-chart-donut-canvas"
-                            wire:ignore
                             wire:key="is-donut-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $displayCurrency }}-{{ md5(json_encode($breakdown)) }}"
                         >
-                            <canvas id="is-chart-donut"></canvas>
+                            <canvas id="is-chart-donut" wire:ignore></canvas>
                         </div>
                         <div class="is-donut-center">
                             <span class="is-donut-center-label">Total Expenses</span>

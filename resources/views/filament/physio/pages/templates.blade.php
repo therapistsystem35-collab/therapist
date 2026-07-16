@@ -5,9 +5,36 @@
 
     @php
         $createUrl = \App\Filament\Physio\Templates\EditTemplate::getUrl(panel: 'physio');
+        $templates = $this->getDummyTemplates();
+        $searchCatalog = collect($templates)
+            ->map(static fn (array $template): array => [
+                'key' => $template['key'],
+                'name' => $template['name'],
+                'description' => $template['description'],
+            ])
+            ->values()
+            ->all();
     @endphp
 
-    <div class="templates-page">
+    <div
+        class="templates-page"
+        x-data="{
+            search: '',
+            catalog: @js($searchCatalog),
+            matches(name, description) {
+                const query = this.search.trim().toLowerCase();
+                if (query === '') {
+                    return true;
+                }
+
+                return String(name).toLowerCase().includes(query)
+                    || String(description).toLowerCase().includes(query);
+            },
+            get visibleCount() {
+                return this.catalog.filter((template) => this.matches(template.name, template.description)).length;
+            },
+        }"
+    >
         <header class="templates-page__header">
             <div>
                 <h1 class="templates-page__title">Templates</h1>
@@ -17,12 +44,15 @@
 
         <div class="templates-toolbar">
             <div class="templates-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                        d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z"
-                    />
-                </svg>
-                <input type="search" name="templates_search" placeholder="Search templates…" autocomplete="off" />
+                <x-heroicon-o-magnifying-glass class="templates-search__icon" aria-hidden="true" />
+                <input
+                    type="search"
+                    name="templates_search"
+                    placeholder="Search templates…"
+                    autocomplete="off"
+                    aria-label="Search templates"
+                    x-model="search"
+                />
             </div>
             <div class="templates-actions">
                 <a href="{{ $createUrl }}" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
@@ -33,7 +63,7 @@
         </div>
 
         <div class="templates-list" role="list">
-            @foreach ($this->getDummyTemplates() as $template)
+            @forelse ($templates as $template)
                 @php
                     $iconTone = (string) ($template['icon_tone'] ?? 'primary');
                     $iconClass = 'template-icon';
@@ -52,7 +82,13 @@
                     };
                 @endphp
 
-                <article class="template-card template-library-card" role="listitem" wire:key="physio-template-{{ $template['key'] }}">
+                <article
+                    class="template-card template-library-card"
+                    role="listitem"
+                    wire:key="physio-template-{{ $template['key'] }}"
+                    x-show="matches(@js($template['name']), @js($template['description']))"
+                    x-cloak
+                >
                     <div class="template-library-body">
                         <div class="{{ $iconClass }}" aria-hidden="true">
                             <x-dynamic-component :component="$iconComponent" class="template-icon__svg" />
@@ -93,7 +129,29 @@
                         </a>
                     </div>
                 </article>
-            @endforeach
+            @empty
+                <div class="templates-empty">
+                    <div class="templates-empty__icon" aria-hidden="true">
+                        <x-heroicon-o-document-text class="size-8" />
+                    </div>
+                    <h3 class="templates-empty__title">No templates yet</h3>
+                    <p class="templates-empty__subtitle">Create a reusable intake or assessment form to get started.</p>
+                </div>
+            @endforelse
+
+            @if ($templates !== [])
+                <div
+                    class="templates-empty"
+                    x-show="search.trim() !== '' && visibleCount === 0"
+                    x-cloak
+                >
+                    <div class="templates-empty__icon" aria-hidden="true">
+                        <x-heroicon-o-magnifying-glass class="size-8" />
+                    </div>
+                    <h3 class="templates-empty__title">No templates match your search</h3>
+                    <p class="templates-empty__subtitle">Try a different name or clear the search field.</p>
+                </div>
+            @endif
         </div>
     </div>
 </x-filament::page>

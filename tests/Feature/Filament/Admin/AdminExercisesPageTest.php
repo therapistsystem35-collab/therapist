@@ -283,7 +283,7 @@ it('preserves a non-therapist non-admin user_id when updating with creater other
         ->and($row->user_id)->toBe((int) $other->getKey());
 });
 
-it('paginates admin exercise cards via fetchLibraryPage', function (): void {
+it('paginates admin exercise cards via admin json library api', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
@@ -313,21 +313,16 @@ it('paginates admin exercise cards via fetchLibraryPage', function (): void {
         'is_default' => true,
     ]);
 
-    $component = Livewire::test(Exercises::class)
-        ->call('fetchLibraryPage', [
-            'page' => 1,
-            'search' => '',
-            'body_area' => 'knee',
-            'difficulty' => '',
-            'active_filter' => 'all',
-            'default_filter' => 'all',
-            'append' => false,
-        ]);
+    $response = $this->getJson(route('admin.api.exercises', [
+        'page' => 1,
+        'body_area' => 'knee',
+    ]));
 
-    $rows = $component->get('exerciseCardRows');
-    $meta = $component->get('libraryMeta');
+    $response->assertOk()
+        ->assertJsonPath('meta.total', 5);
 
-    expect($meta['total'])->toBe(5)
-        ->and(count($rows))->toBeLessThanOrEqual(36)
-        ->and(collect($rows)->pluck('body_area')->unique()->all())->toBe(['knee']);
+    $names = collect($response->json('data'))->pluck('name')->all();
+
+    expect($names)->not->toContain('Admin Shoulder')
+        ->and($names)->toContain('Admin Card 01');
 });

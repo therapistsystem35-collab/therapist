@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Pages;
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Domains\Patients\Models\Patient;
+use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
@@ -14,6 +15,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class Analysis extends Page
 {
+    use ValidatesCustomDateRangeApply;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static ?string $navigationLabel = 'Analytics';
@@ -92,7 +95,7 @@ class Analysis extends Page
 
     public function applyFilters(): void
     {
-        $this->loadAnalytics();
+        $this->applyCustomDateRangeOrNotify(fn (): mixed => $this->loadAnalytics());
     }
 
     public function setPeriod(string $period): void

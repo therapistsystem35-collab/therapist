@@ -698,21 +698,13 @@ it('loads session usage rows on exercise details for the logged-in therapist inj
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
-        ->test(ExerciseDetails::class)
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
-        ->assertReturned(function (array $result) use ($sessionExercise, $patient): bool {
-            if (($result['ok'] ?? false) !== true) {
-                return false;
-            }
+    $response = $this->getJson(route('physio.api.exercises.session-usage', ['exercise' => $exercise->getKey()]))
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('rows.0.session_exercise_id', (int) $sessionExercise->getKey())
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patient->getKey());
 
-            $row = $result['rows'][0] ?? null;
-
-            return is_array($row)
-                && ($row['session_exercise_id'] ?? null) === (int) $sessionExercise->getKey()
-                && ($row['patient_user_id'] ?? null) === (int) $patient->getKey()
-                && str_contains((string) ($row['patient_name'] ?? ''), 'Sam');
-        });
+    expect((string) $response->json('rows.0.patient_name'))->toContain('Sam');
 
     $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
 
@@ -776,10 +768,9 @@ it('does not include session usage from other therapists injuries on exercise de
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
-        ->test(ExerciseDetails::class)
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1);
+    $this->getJson(route('physio.api.exercises.session-usage', ['exercise' => $exercise->getKey()]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1);
 });
 
 it('filters physio session usage rows by patient through the repository', function (): void {
@@ -821,13 +812,13 @@ it('filters physio session usage rows by patient through the repository', functi
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
-        ->test(ExerciseDetails::class)
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
-            'patient_user_id' => (string) $patientA->getKey(),
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
-            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientA->getKey());
+    $this->getJson(route('physio.api.exercises.session-usage', [
+        'exercise' => $exercise->getKey(),
+        'patient_user_id' => $patientA->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patientA->getKey());
 });
 
 it('chains session usage filters so a later patient filter replaces stale results from an earlier one', function (): void {
@@ -869,29 +860,28 @@ it('chains session usage filters so a later patient filter replaces stale result
 
     $this->actingAs($user);
 
-    $component = Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
-        ->test(ExerciseDetails::class);
+    $this->getJson(route('physio.api.exercises.session-usage', [
+        'exercise' => $exercise->getKey(),
+        'patient_user_id' => $patientAlpha->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patientAlpha->getKey());
 
-    $component
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
-            'patient_user_id' => (string) $patientAlpha->getKey(),
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
-            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientAlpha->getKey());
+    $this->getJson(route('physio.api.exercises.session-usage', [
+        'exercise' => $exercise->getKey(),
+        'patient_user_id' => $patientBeta->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patientBeta->getKey());
 
-    $component
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
-            'patient_user_id' => (string) $patientBeta->getKey(),
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
-            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientBeta->getKey()
-            && ($result['rows'][0]['patient_user_id'] ?? null) !== (int) $patientAlpha->getKey());
-
-    $component
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
-            'patient_user_id' => (string) $patientAlpha->getKey(),
-            'search' => 'ChainBeta',
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 0
-            && ($result['rows'] ?? []) === []);
+    $this->getJson(route('physio.api.exercises.session-usage', [
+        'exercise' => $exercise->getKey(),
+        'patient_user_id' => $patientAlpha->getKey(),
+        'search' => 'ChainBeta',
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 0)
+        ->assertJsonPath('rows', []);
 });

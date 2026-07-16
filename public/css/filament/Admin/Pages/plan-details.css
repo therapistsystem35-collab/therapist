@@ -214,12 +214,27 @@
     min-width: 0;
 }
 
+.plan-details-page__filter-field--actions {
+    justify-content: flex-end;
+}
+
+.plan-details-page__filter-field--actions .pcd-btn {
+    min-height: 2.375rem;
+    white-space: nowrap;
+}
+
 .plan-details-page__filter-label {
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: #6b7280;
+}
+
+.plan-details-page__filter-label--spacer {
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
 }
 
 .dark .plan-details-page__filter-label {

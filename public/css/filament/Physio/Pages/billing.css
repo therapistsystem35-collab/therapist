@@ -314,6 +314,38 @@
     color: var(--color-muted);
 }
 
+.physio-billing__filter-label--spacer {
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
+}
+
+.physio-billing__filter-field--actions {
+    justify-content: flex-end;
+    min-width: auto;
+}
+
+.physio-billing__filter-field--actions .pcd-btn {
+    min-height: 2.375rem;
+    white-space: nowrap;
+}
+
+.physio-billing__result-summary {
+    margin: 0 0 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.physio-billing__result-summary-muted {
+    font-weight: 500;
+    color: var(--color-muted);
+}
+
+.dark .physio-billing__result-summary {
+    color: #f8fafc;
+}
+
 .physio-billing__filter-input {
     border: 1px solid var(--color-border);
     border-radius: 0.625rem;

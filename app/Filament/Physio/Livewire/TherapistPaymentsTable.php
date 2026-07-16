@@ -43,6 +43,14 @@ final class TherapistPaymentsTable extends Component
         $this->resetPage();
     }
 
+    public function clearFilters(): void
+    {
+        $this->paymentStatusFilter = 'all';
+        $this->paymentOrderFilter = 'newest';
+        $this->paymentPerPage = 10;
+        $this->resetPage();
+    }
+
     #[On('therapist-subscriptions-changed')]
     public function refreshPayments(): void
     {
@@ -57,7 +65,8 @@ final class TherapistPaymentsTable extends Component
             return view('filament.physio.livewire.therapist-payments-table', [
                 'paymentsPaginator' => null,
                 'paymentRows' => [],
-                'paymentsTotalForTherapist' => 0,
+                'paymentsMatchingCount' => 0,
+                'paymentsUnfilteredCount' => 0,
             ]);
         }
 
@@ -78,20 +87,35 @@ final class TherapistPaymentsTable extends Component
             ? $this->paymentStatusFilter
             : 'all';
 
+        $filters = [
+            'status' => $status,
+            'order' => $order,
+        ];
+
         $paginator = $this->billingService->paginateForTherapist(
             (int) $therapistUserId,
-            [
-                'status' => $status,
-                'order' => $order,
-            ],
+            $filters,
             $perPage,
             $this->getPage(),
         );
 
+        if ($paginator->isEmpty() && $paginator->total() > 0 && $this->getPage() > 1) {
+            $this->resetPage();
+            $paginator = $this->billingService->paginateForTherapist(
+                (int) $therapistUserId,
+                $filters,
+                $perPage,
+                $this->getPage(),
+            );
+        }
+
+        $paymentsUnfilteredCount = $this->billingService->countForTherapist((int) $therapistUserId);
+
         return view('filament.physio.livewire.therapist-payments-table', [
             'paymentsPaginator' => $paginator,
             'paymentRows' => $paginator->items(),
-            'paymentsTotalForTherapist' => $this->billingService->countForTherapist((int) $therapistUserId),
+            'paymentsMatchingCount' => (int) $paginator->total(),
+            'paymentsUnfilteredCount' => $paymentsUnfilteredCount,
         ]);
     }
 }

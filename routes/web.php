@@ -1,11 +1,15 @@
 <?php
 
+use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\CspViolationReportController;
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\Admin\ExerciseLibraryJsonController as AdminExerciseLibraryJsonController;
+use App\Http\Controllers\Admin\ExerciseSessionUsageJsonController as AdminExerciseSessionUsageJsonController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
+use App\Http\Controllers\Physio\ExerciseSessionUsageJsonController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
@@ -56,4 +60,22 @@ Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
         Route::get('/exercises', ExerciseLibraryJsonController::class)
             ->middleware('throttle:60,1')
             ->name('physio.api.exercises');
+
+        Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
+            ->middleware('throttle:60,1')
+            ->whereNumber('exercise')
+            ->name('physio.api.exercises.session-usage');
+    });
+
+Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
+    ->prefix('admin-api')
+    ->group(function (): void {
+        Route::get('/exercises', AdminExerciseLibraryJsonController::class)
+            ->middleware('throttle:60,1')
+            ->name('admin.api.exercises');
+
+        Route::get('/exercises/{exercise}/session-usage', AdminExerciseSessionUsageJsonController::class)
+            ->middleware('throttle:60,1')
+            ->whereNumber('exercise')
+            ->name('admin.api.exercises.session-usage');
     });

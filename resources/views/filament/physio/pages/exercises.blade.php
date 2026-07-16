@@ -21,9 +21,10 @@
             })"
         x-on:close-create-exercise-modal.window="createModalOpen = false"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
-        x-on:exercise-created.window="if ($event.detail && $event.detail.exercise) { upsertExerciseRow($event.detail.exercise); }"
+        x-on:exercise-created.window="refreshLibraryFromJson(false, false)"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
     >
+        <div wire:ignore class="exercises-page__library-island">
         <header class="exercises-page__header">
             <div class="exercises-page__header-row">
                 <div class="exercises-page__header-copy">
@@ -127,6 +128,7 @@
             ></p>
         </div>
         </div>
+        </div>{{-- /wire:ignore library island --}}
 
         @include('filament.physio.pages.partials.create-exercise-modal')
         <div wire:ignore>

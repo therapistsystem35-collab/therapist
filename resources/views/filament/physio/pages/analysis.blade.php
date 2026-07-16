@@ -36,13 +36,14 @@
 
                 <div class="analytics-filter-group analytics-filter-group--date">
                     <label for="analytics-date-from">Date range</label>
-                    <input type="date" id="analytics-date-from" wire:model="dateFrom" aria-label="From date">
+                    <input type="date" id="analytics-date-from" wire:model.live="dateFrom" aria-label="From date">
                     <span class="date-to">to</span>
-                    <input type="date" id="analytics-date-to" wire:model="dateTo" aria-label="To date">
+                    <input type="date" id="analytics-date-to" wire:model.live="dateTo" aria-label="To date">
                     <button
                         type="button"
                         class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact analytics-date-range__apply"
                         wire:click="applyFilters"
+                        @disabled(! $this->canApplyCustomDateRange())
                         wire:loading.attr="disabled"
                         wire:target="applyFilters"
                     >
@@ -163,10 +164,9 @@
                 @if ($bookedVsCompleted['has_data'] ?? false)
                     <div
                         style="position:relative;height:220px;"
-                        wire:ignore
                         wire:key="chart-booked-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bookedVsCompleted)) }}"
                     >
-                        <canvas id="chart-booked-vs-completed"></canvas>
+                        <canvas id="chart-booked-vs-completed" wire:ignore></canvas>
                     </div>
                 @else
                     @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'calendar-off'])
@@ -179,10 +179,9 @@
                 @if ($appointmentStatus['has_data'] ?? false)
                     <div
                         style="position:relative;height:160px;"
-                        wire:ignore
                         wire:key="chart-status-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($appointmentStatus)) }}"
                     >
-                        <canvas id="chart-appointment-status"></canvas>
+                        <canvas id="chart-appointment-status" wire:ignore></canvas>
                     </div>
                     <div class="analytics-legend analytics-legend--center">
                         @foreach ($appointmentStatus['legend'] ?? [] as $item)
@@ -219,10 +218,9 @@
                 @if ($casesOpenedVsClosed['has_data'] ?? false)
                     <div
                         style="position:relative;height:200px;"
-                        wire:ignore
                         wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
                     >
-                        <canvas id="chart-cases-opened-closed"></canvas>
+                        <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
                     </div>
                 @else
                     @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'folder-off'])
@@ -235,10 +233,9 @@
                 @if ($peakHours['has_data'] ?? false)
                     <div
                         style="position:relative;height:220px;"
-                        wire:ignore
                         wire:key="chart-peak-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($peakHours)) }}"
                     >
-                        <canvas id="chart-peak-hours"></canvas>
+                        <canvas id="chart-peak-hours" wire:ignore></canvas>
                     </div>
                 @else
                     @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'clock-off'])
@@ -255,10 +252,9 @@
                 @if ($bodyAreas['has_data'] ?? false)
                     <div
                         style="position:relative;height:220px;"
-                        wire:ignore
                         wire:key="chart-body-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bodyAreas)) }}"
                     >
-                        <canvas id="chart-body-areas"></canvas>
+                        <canvas id="chart-body-areas" wire:ignore></canvas>
                     </div>
                 @else
                     @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'body-scan'])
@@ -270,10 +266,9 @@
                 @if ($caseSeverity['has_data'] ?? false)
                     <div
                         style="position:relative;height:160px;"
-                        wire:ignore
                         wire:key="chart-severity-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($caseSeverity)) }}"
                     >
-                        <canvas id="chart-case-severity"></canvas>
+                        <canvas id="chart-case-severity" wire:ignore></canvas>
                     </div>
                 @else
                     @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-pie-off'])
@@ -328,10 +323,9 @@
                 @if ($busiestDays['has_data'] ?? false)
                     <div
                         style="position:relative;height:200px;"
-                        wire:ignore
                         wire:key="chart-busiest-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($busiestDays)) }}"
                     >
-                        <canvas id="chart-busiest-days"></canvas>
+                        <canvas id="chart-busiest-days" wire:ignore></canvas>
                     </div>
                 @else
                     @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])

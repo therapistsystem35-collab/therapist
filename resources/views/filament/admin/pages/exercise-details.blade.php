@@ -8,6 +8,9 @@
         'exerciseId' => $this->exerciseId,
         'filterOptions' => $this->adminExerciseFilterOptions,
         'exercisesIndexUrl' => \App\Filament\Admin\Pages\Exercises::getUrl(panel: 'admin'),
+        'sessionUsageJsonUrl' => $this->exerciseId
+            ? route('admin.api.exercises.session-usage', ['exercise' => $this->exerciseId])
+            : '',
     ];
 
     /** @var array<string, mixed> $e */
@@ -174,7 +177,7 @@
                 </section>
             </div>
 
-            <section class="admin-exercise-details__card admin-exercise-details__card--full admin-exercise-details__sessions-section" aria-label="Session exercise usage">
+            <section class="admin-exercise-details__card admin-exercise-details__card--full admin-exercise-details__sessions-section" aria-label="Session exercise usage" wire:ignore>
                 <div class="admin-exercise-details__sessions-head">
                     <div>
                         <h3 class="admin-exercise-details__card-title">Session usage</h3>
@@ -185,6 +188,7 @@
                 </div>
 
                 @include('filament.admin.pages.partials.exercise-details-session-usage')
+            </section>
 
 
         @include('filament.admin.pages.partials.edit-exercise-details-modal')

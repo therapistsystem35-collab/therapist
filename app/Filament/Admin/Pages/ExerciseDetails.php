@@ -10,14 +10,10 @@ use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageRowPresenter;
-use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageStatsPresenter;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
-use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
-use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -34,10 +30,6 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesAdminExercisePayload;
-
-    private const SESSION_USAGE_PER_PAGE = 50;
-
-    private const SESSION_USAGE_MAX_PAGES = 100;
 
     protected static ?string $slug = 'exercise-details';
 
@@ -352,61 +344,6 @@ class ExerciseDetails extends Page
         $this->syncEditDataFromExercise();
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array{
-     *     ok: bool,
-     *     rows?: list<array<string, mixed>>,
-     *     pagination?: array<string, int|bool>,
-     *     stats?: array<string, mixed>,
-     *     therapist_filter_options?: list<array{user_id: int, label: string}>,
-     *     error?: string,
-     * }
-     */
-    public function loadSessionUsage(int $exerciseId, int $page = 1, array $filters = []): array
-    {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
-        $exercise = Exercise::query()->find($exerciseId);
-
-        if ($exercise === null) {
-            return ['ok' => false, 'error' => 'Exercise not found. Refresh the page.'];
-        }
-
-        $this->authorize('view', $exercise);
-
-        $page = max(1, min($page, self::SESSION_USAGE_MAX_PAGES));
-
-        $data = $this->buildSessionUsageQueryData($exerciseId, $page, $filters);
-
-        $repository = app(ISessionExerciseRepository::class);
-        $paginator = $repository->paginateForExerciseWithSessionContext($data);
-        $rawStats = $repository->statsForExerciseWithSessionContext($data);
-
-        $rows = $paginator->getCollection()
-            ->map(static fn ($sessionExercise): array => AdminExerciseSessionUsageRowPresenter::toArray($sessionExercise))
-            ->values()
-            ->all();
-
-        return [
-            'ok' => true,
-            'rows' => $rows,
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'from' => $paginator->firstItem() ?? 0,
-                'to' => $paginator->lastItem() ?? 0,
-                'has_more_pages' => $paginator->hasMorePages(),
-                'capped' => (bool) ($rawStats['capped'] ?? false),
-                'full_total' => (int) ($rawStats['full_total'] ?? $paginator->total()),
-            ],
-            'stats' => AdminExerciseSessionUsageStatsPresenter::toArray($rawStats),
-            'therapist_filter_options' => $repository->therapistFilterOptionsForExercise($exerciseId),
-        ];
-    }
-
     public function getTitle(): string
     {
         return $this->exerciseName !== '' ? $this->exerciseName : 'Exercise details';
@@ -478,53 +415,5 @@ class ExerciseDetails extends Page
         natcasesort($merged);
 
         return array_values($merged);
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function buildSessionUsageQueryData(int $exerciseId, int $page, array $filters): ListExerciseSessionUsageData
-    {
-        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
-        $patientUserId = $this->positiveIntOrNull($filters['patient_user_id'] ?? null);
-        $therapistId = $this->positiveIntOrNull($filters['therapist_id'] ?? null);
-        $injuryId = $this->positiveIntOrNull($filters['injury_id'] ?? null);
-        $sessionId = $this->positiveIntOrNull($filters['session_id'] ?? null);
-        $sessionExerciseId = $this->positiveIntOrNull($filters['session_exercise_id'] ?? null);
-
-        $datePreset = isset($filters['date_preset']) ? trim((string) $filters['date_preset']) : 'all';
-        if (! in_array($datePreset, ['all', '7d', '30d', '90d', 'custom'], true)) {
-            $datePreset = 'all';
-        }
-
-        $dateFrom = isset($filters['date_from']) ? trim((string) $filters['date_from']) : '';
-        $dateTo = isset($filters['date_to']) ? trim((string) $filters['date_to']) : '';
-
-        return new ListExerciseSessionUsageData(
-            exerciseId: $exerciseId,
-            page: $page,
-            perPage: self::SESSION_USAGE_PER_PAGE,
-            maxPages: self::SESSION_USAGE_MAX_PAGES,
-            search: $search !== '' ? $search : null,
-            patientUserId: $patientUserId,
-            therapistId: $therapistId,
-            injuryId: $injuryId,
-            sessionId: $sessionId,
-            sessionExerciseId: $sessionExerciseId,
-            datePreset: $datePreset,
-            dateFrom: $dateFrom !== '' ? $dateFrom : null,
-            dateTo: $dateTo !== '' ? $dateTo : null,
-        );
-    }
-
-    private function positiveIntOrNull(mixed $value): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        $int = (int) $value;
-
-        return $int > 0 ? $int : null;
     }
 }

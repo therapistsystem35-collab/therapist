@@ -7,10 +7,10 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="notif-detail-title"
-    x-bind:class="{ 'is-open': detailModalOpen && $wire.viewingNotificationId }"
+    x-bind:class="{ 'is-open': $store.notifModals.detailModalOpen && $wire.viewingNotificationId }"
     x-cloak
-    x-on:click.self="detailModalOpen = false; $wire.closeNotificationDetail()"
-    x-on:keydown.escape.window="if (detailModalOpen && $wire.viewingNotificationId) { detailModalOpen = false; $wire.closeNotificationDetail(); }"
+    x-on:click.self="$store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail()"
+    x-on:keydown.escape.window="if ($store.notifModals.detailModalOpen && $wire.viewingNotificationId) { $store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail(); }"
 >
     @if ($notification)
         <div
@@ -43,7 +43,7 @@
                 <button
                     type="button"
                     class="tm-modal__close notif-detail-header__close"
-                    x-on:click="detailModalOpen = false; $wire.closeNotificationDetail()"
+                    x-on:click="$store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail()"
                     aria-label="Close notification details"
                 >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -76,7 +76,7 @@
                 <button
                     type="button"
                     class="tm-btn tm-btn--cancel"
-                    x-on:click="detailModalOpen = false; $wire.closeNotificationDetail()"
+                    x-on:click="$store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail()"
                 >
                     Close
                 </button>

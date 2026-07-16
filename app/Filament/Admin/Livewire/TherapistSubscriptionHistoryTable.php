@@ -51,6 +51,13 @@ final class TherapistSubscriptionHistoryTable extends Component
         $this->resetPage();
     }
 
+    public function clearFilters(): void
+    {
+        $this->subscriptionSearch = '';
+        $this->subscriptionStatusFilter = 'all';
+        $this->resetPage();
+    }
+
     public function render(): View
     {
         if ($this->therapistUserId === null || $this->therapistUserId <= 0) {

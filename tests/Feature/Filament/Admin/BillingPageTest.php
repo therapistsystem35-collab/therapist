@@ -214,3 +214,42 @@ it('shows empty state when no payments exist', function (): void {
         ->assertSuccessful()
         ->assertSee('No payments yet.');
 });
+
+it('shows matching payment count that follows filters and labels the unfiltered total', function (): void {
+    actingAsAdminUser();
+
+    $visibleTherapist = adminBillingTherapist([
+        'first_name' => 'Count',
+        'last_name' => 'Visible',
+        'email' => 'count.visible@example.com',
+    ]);
+    $hiddenTherapist = adminBillingTherapist([
+        'first_name' => 'Count',
+        'last_name' => 'Hidden',
+        'email' => 'count.hidden@example.com',
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Count Honesty Plan']);
+
+    $visibleSubscription = Subscription::factory()->create([
+        'therapist_id' => $visibleTherapist->id,
+        'plan_id' => $plan->id,
+    ]);
+    $hiddenSubscription = Subscription::factory()->create([
+        'therapist_id' => $hiddenTherapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    Payment::factory()->paid()->create(['subscription_id' => $visibleSubscription->id]);
+    Payment::factory()->paid()->create(['subscription_id' => $hiddenSubscription->id]);
+    Payment::factory()->failed()->create(['subscription_id' => $hiddenSubscription->id]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->assertSee('3 payments')
+        ->set('paymentStatusFilter', 'paid')
+        ->assertSee('2 matching')
+        ->assertSee('3 total (unfiltered)')
+        ->call('clearFilters')
+        ->assertSee('3 payments')
+        ->assertDontSee('total (unfiltered)');
+});

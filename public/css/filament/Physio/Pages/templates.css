@@ -110,7 +110,8 @@
     max-width: 420px;
 }
 
-.templates-search svg {
+.templates-search svg,
+.templates-search__icon {
     position: absolute;
     top: 50%;
     left: 12px;
@@ -118,6 +119,7 @@
     height: 16px;
     color: #94a3b8;
     transform: translateY(-50%);
+    pointer-events: none;
 }
 
 .templates-search input,
@@ -343,6 +345,7 @@
     color: #e05a47;
 }
 
+.templates-empty,
 .templates-empty-state {
     margin-top: 18px;
     padding: 28px 20px;
@@ -350,6 +353,31 @@
     border: 1px dashed #cbd5e1;
     background: #ffffff;
     text-align: center;
+}
+
+.templates-empty__icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 12px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    color: #94a3b8;
+}
+
+.templates-empty__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.templates-empty__subtitle {
+    margin: 8px 0 0;
+    color: #64748b;
+    font-size: 14px;
 }
 
 .empty-state-icon {

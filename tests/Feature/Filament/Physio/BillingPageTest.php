@@ -133,6 +133,39 @@ it('shows empty state when therapist has no payments', function (): void {
         ->assertSee('No payments yet.');
 });
 
+it('shows matching payment count that follows status filter and clears back to defaults', function (): void {
+    $user = physioBillingTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Count Honesty Physio Plan']);
+
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    Payment::factory()->paid()->create([
+        'subscription_id' => $subscription->id,
+        'invoice_number' => 'INV-COUNT-PAID',
+    ]);
+    Payment::factory()->failed()->create([
+        'subscription_id' => $subscription->id,
+        'invoice_number' => 'INV-COUNT-FAILED',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(TherapistPaymentsTable::class)
+        ->assertSee('2 payments')
+        ->set('paymentStatusFilter', 'paid')
+        ->assertSee('1 matching')
+        ->assertSee('2 total (unfiltered)')
+        ->assertSee('INV-COUNT-PAID')
+        ->assertDontSee('INV-COUNT-FAILED')
+        ->call('clearFilters')
+        ->assertSet('paymentStatusFilter', 'all')
+        ->assertSee('2 payments')
+        ->assertSee('INV-COUNT-FAILED');
+});
+
 it('calculates outstanding count from pending and overdue payments', function (): void {
     $user = physioBillingTherapist();
     $plan = SubscriptionPlan::factory()->create(['name' => 'Outstanding Plan']);

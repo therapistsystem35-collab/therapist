@@ -104,10 +104,6 @@ window.physioExercisesPage = function (options) {
         return value === null || value === undefined ? '' : String(value).trim();
     }
 
-    function hasText(value) {
-        return trimmed(value) !== '';
-    }
-
     function isNotSpecified(value) {
         var s = trimmed(value);
         return s === '' || s === 'Not specified';
@@ -129,19 +125,6 @@ window.physioExercisesPage = function (options) {
         });
 
         return out;
-    }
-
-    function exerciseMatchesFilters(exercise, state) {
-        // Kept for rare client-only contentFilter; primary filters are server-side.
-        if (state.contentFilter === 'fully_documented') {
-            var hasDesc = hasText(exercise.desc);
-            var hasInstr = hasText(exercise.instructions);
-            if (!hasDesc || !hasInstr) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     function emptySessionUsageFilters() {
@@ -202,13 +185,13 @@ window.physioExercisesPage = function (options) {
         selectedDifficulty: '',
         librarySource: 'all',
         activeStatus: 'all',
-        contentFilter: '',
         editModalOpen: false,
         editSubmitting: false,
         editingExerciseIdLocal: null,
         editDraft: emptyEditDraft(),
         loadingList: false,
         libraryJsonUrl: options.libraryJsonUrl || '',
+        sessionUsageJsonUrl: options.sessionUsageJsonUrl || '',
         detailsMode: !!options.detailsMode,
         detailExerciseId: options.detailExerciseId || null,
         exercisesIndexUrl: options.exercisesIndexUrl || '',
@@ -281,7 +264,6 @@ window.physioExercisesPage = function (options) {
             this.$watch('selectedDifficulty', schedule);
             this.$watch('librarySource', schedule);
             this.$watch('activeStatus', schedule);
-            this.$watch('contentFilter', schedule);
             document.addEventListener('livewire:navigated', function () {
                 if (self._navRefreshTimer) {
                     clearTimeout(self._navRefreshTimer);
@@ -334,32 +316,6 @@ window.physioExercisesPage = function (options) {
             this.exercises = [...this.exercises].sort(function (a, b) {
                 return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
             });
-        },
-        upsertExerciseRow(row) {
-            if (!row || row.id === undefined || row.id === null) {
-                return;
-            }
-            var idx = this.exercises.findIndex(function (e) {
-                return e.id === row.id;
-            });
-            if (idx >= 0) {
-                this.exercises[idx] = row;
-            } else {
-                this.exercises.push(row);
-                this.meta.total = (Number(this.meta.total) || 0) + 1;
-                if (this.serverStats) {
-                    this.serverStats.total = (Number(this.serverStats.total) || 0) + 1;
-                    if (!row.is_default) {
-                        this.serverStats.myCustom = (Number(this.serverStats.myCustom) || 0) + 1;
-                        if (row.is_active) {
-                            this.serverStats.myActive = (Number(this.serverStats.myActive) || 0) + 1;
-                        } else {
-                            this.serverStats.myInactive = (Number(this.serverStats.myInactive) || 0) + 1;
-                        }
-                    }
-                }
-            }
-            this.sortExercisesByName();
         },
         buildLibraryQueryUrl(page) {
             var url = new URL(this.libraryJsonUrl, window.location.origin);
@@ -459,14 +415,7 @@ window.physioExercisesPage = function (options) {
             }
         },
         get filteredExercises() {
-            var state = this;
-            if (this.contentFilter === '') {
-                return this.exercises;
-            }
-
-            return this.exercises.filter(function (exercise) {
-                return exerciseMatchesFilters(exercise, state);
-            });
+            return this.exercises;
         },
         get matchedTotal() {
             return Number(this.meta.total) || 0;
@@ -628,18 +577,41 @@ window.physioExercisesPage = function (options) {
             if (!this.detailsMode || !this.detailExerciseId) {
                 return;
             }
-            var wire = resolveWire(this);
-            if (!wire || typeof wire.loadSessionUsage !== 'function') {
+            if (!this.sessionUsageJsonUrl) {
                 return;
             }
             var seq = ++this.sessionUsageFetchSeq;
             this.sessionUsage.loading = true;
             try {
-                var result = await wire.loadSessionUsage(
-                    Number(this.detailExerciseId),
-                    page,
-                    clonePlainPayload(this.sessionUsageFiltersPayload()),
-                );
+                var url = new URL(this.sessionUsageJsonUrl, window.location.origin);
+                url.searchParams.set('page', String(page));
+                var filters = this.sessionUsageFiltersPayload();
+                Object.keys(filters).forEach(function (key) {
+                    var value = filters[key];
+                    if (value === null || value === undefined || value === '') {
+                        return;
+                    }
+                    url.searchParams.set(key, String(value));
+                });
+                var csrf = document.querySelector('meta[name="csrf-token"]');
+                var headers = {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                };
+                if (csrf && csrf.getAttribute('content')) {
+                    headers['X-CSRF-TOKEN'] = csrf.getAttribute('content');
+                }
+                var res = await fetch(url.toString(), {
+                    credentials: 'same-origin',
+                    headers: headers,
+                });
+                if (seq !== this.sessionUsageFetchSeq) {
+                    return;
+                }
+                if (!res.ok) {
+                    return;
+                }
+                var result = await res.json();
                 if (seq !== this.sessionUsageFetchSeq) {
                     return;
                 }
@@ -725,8 +697,7 @@ window.physioExercisesPage = function (options) {
                 trimmed(this.search) !== '' ||
                 this.selectedBodyArea !== '' ||
                 this.selectedDifficulty !== '' ||
-                this.activeStatus !== 'all' ||
-                this.contentFilter !== ''
+                this.activeStatus !== 'all'
             );
         },
         hasActiveFilters() {
@@ -741,7 +712,6 @@ window.physioExercisesPage = function (options) {
             this.selectedDifficulty = '';
             this.librarySource = 'all';
             this.activeStatus = 'all';
-            this.contentFilter = '';
             this.resetExercisePaging();
         },
         applyQuickFilter(kind) {
@@ -753,8 +723,6 @@ window.physioExercisesPage = function (options) {
             } else if (kind === 'my_inactive') {
                 this.librarySource = 'mine';
                 this.activeStatus = 'inactive';
-            } else if (kind === 'documented') {
-                this.contentFilter = 'fully_documented';
             }
             this.resetExercisePaging();
         },
@@ -841,9 +809,7 @@ window.physioExercisesPage = function (options) {
             try {
                 var updateResult = await wire.updateExercise(this.editingExerciseIdLocal, payload);
                 if (updateResult && updateResult.ok) {
-                    if (updateResult.exercise) {
-                        this.upsertExerciseRow(updateResult.exercise);
-                    }
+                    await this.refreshLibraryFromJson(true, false);
                     this.closeEditModalFromServer();
                 }
             } catch (e) {

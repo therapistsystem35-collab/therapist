@@ -54,21 +54,21 @@ Use this file as the **implementation checklist**. Tick tasks in order within ea
 | 4 | Admin | Storage | P1 ≈ A | **A** | Done — no change |
 | 5 | Admin | Subscription Plans | P1 ≈ A | **A** | Done — optional Clear button |
 | 6 | Admin | Plan details discounts | P1 ≈ A | **A** | Done — remove dead pagination noise optional |
-| 7 | Admin | Billing payments table | P8 ≈ A | **A** | Fix count label |
-| 8 | Physio | Billing payments table | P8 ≈ A | **A** | Fix count label |
-| 9 | Admin | Therapist sub history | P8 ≈ A | **A** | Done |
-| 10 | Physio | Subscription history | P8 ≈ A | **A** | Done |
-| 11 | Admin | Exercises library | **P3** | **B1** | **Migrate** (critical) |
-| 12 | Physio | Exercises library | P4 ≈ B1 | **B1** | Harden (`wire:ignore`, drop orphan client filter) |
-| 13 | Admin | Exercise details session usage | **P3** | **B1** | **Migrate** |
-| 14 | Physio | Exercise details session usage | **P3** | **B1** | **Migrate** |
-| 15 | Physio | Appointments | P11 ≈ D | **D** | **Fix** dispatch + typeahead isolation |
-| 16 | Admin | Analytics | P5 ≈ C | **C** | Harden Apply + charts + donut filter |
-| 17 | Physio | Analysis | P5 ≈ C | **C** | Harden Apply + charts |
-| 18 | Physio | Income Statement | **P6** + P10 | **C** + type pills | **Migrate dates to C** |
-| 19 | Physio | Patient cases | P7 ≈ B2 | **B2** | Keep unless list grows |
-| 20 | Physio | Templates list | **P12** | **B2** or remove | Wire or delete search |
-| 21 | Both | Notifications | P9 ≈ E | **E** | Optional polish |
+| 7 | Admin | Billing payments table | P8 ≈ A | **A** | Done — matching count + unfiltered label |
+| 8 | Physio | Billing payments table | P8 ≈ A | **A** | Done — matching count + Clear + clamp |
+| 9 | Admin | Therapist sub history | P8 ≈ A | **A** | Done — Clear filters |
+| 10 | Physio | Subscription history | P8 ≈ A | **A** | Done — Clear filters + empty-page clamp |
+| 11 | Admin | Exercises library | **P3** → B1 | **B1** | Done — `admin.api.exercises` |
+| 12 | Physio | Exercises library | P4 ≈ B1 | **B1** | Done — hardened |
+| 13 | Admin | Exercise details session usage | **P3** → B1 | **B1** | Done — JSON + wire:ignore |
+| 14 | Physio | Exercise details session usage | **P3** → B1 | **B1** | Done — JSON + wire:ignore |
+| 15 | Physio | Appointments | P11 ≈ D | **D** | Done — dispatch on clear + Alpine typeahead |
+| 16 | Admin | Analytics | P5 ≈ C | **C** | Done — Apply harden + All time donut |
+| 17 | Physio | Analysis | P5 ≈ C | **C** | Done — Apply harden + canvas ignore |
+| 18 | Physio | Income Statement | **P6** + P10 | **C** + type pills | Done — Apply Pattern C |
+| 19 | Physio | Patient cases | P7 ≈ B2 | **B2** | Done — keep; A if list grows |
+| 20 | Physio | Templates list | **P12** | **B2** | Done — Alpine `x-model` search |
+| 21 | Both | Notifications | P9 ≈ E | **E** | Done — store modal flags |
 
 ---
 
@@ -190,8 +190,8 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 |--|--|
 | **Files** | `AdminPaymentsTable.php`, `admin-payments-table.blade.php` |
 | **Tasks** | |
-| | [ ] Change total to filtered count **or** label “All payments (unfiltered)” |
-| | [ ] Keep live search/status/plan/order composition |
+| | [x] Change total to filtered count **or** label “All payments (unfiltered)” |
+| | [x] Keep live search/status/plan/order composition |
 | **Done when** | Header number matches visible filter semantics |
 
 #### T2.2 TherapistPaymentsTable — same → **A**
@@ -199,15 +199,18 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | | |
 |--|--|
 | **Files** | `TherapistPaymentsTable.php`, blade |
-| **Tasks** | Same as T2.1 |
+| **Tasks** | |
+| | [x] Matching count follows filters; unfiltered total labeled when narrowed |
+| | [x] Clear filters + empty-page clamp |
+| **Done when** | Header number matches visible filter semantics |
 
 #### T2.3 Subscription history tables (Admin + Physio) — verify → **A**
 
 | | |
 |--|--|
 | **Tasks** | |
-| | [ ] Confirm `resetPage()` on every filter (already mostly true) |
-| | [ ] Optional Clear filters button for parity |
+| | [x] Confirm `resetPage()` on every filter (already mostly true) |
+| | [x] Optional Clear filters button for parity |
 | **Done when** | No empty page after filter tighten |
 
 ---
@@ -222,10 +225,10 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | **Target** | B1 |
 | **Files** | `exercises.js`, `exercises.blade.php`, `exercises-stats-filters.blade.php`, API route |
 | **Tasks** | |
-| | [ ] Put Alpine root (filters + cards) in `wire:ignore` |
-| | [ ] After create/edit success: JSON refresh only (no filter remorph) |
-| | [ ] Remove or API-wire `contentFilter` (no half client filter) |
-| | [ ] Keep Abort/`fetchSeq` |
+| | [x] Put Alpine root (filters + cards) in `wire:ignore` |
+| | [x] After create/edit success: JSON refresh only (no filter remorph) |
+| | [x] Remove or API-wire `contentFilter` (no half client filter) |
+| | [x] Keep Abort/`fetchSeq` |
 | **Done when** | Filtering never resets after modal save; counts match list |
 
 #### T3.2 Admin Exercises — migrate P3 → **B1**
@@ -236,12 +239,12 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | **Target** | B1 |
 | **Files** | `Exercises.php`, `admin-exercises-list.js`, `exercises.blade.php`, new/admin JSON route if needed |
 | **Tasks** | |
-| | [ ] Add Admin JSON library endpoint (mirror Physio) **or** reuse shared API with admin policy |
-| | [ ] Change JS: filter `$watch` → `fetch(json)` not `$wire.fetchLibraryPage` |
-| | [ ] Stop mutating Livewire public rows on filter fetch (or delete that path) |
-| | [ ] Alpine root `wire:ignore` |
-| | [ ] Keep rate limit on HTTP API if needed |
-| | [ ] Update `AdminExercisesPageTest` / rate-limit tests for new path |
+| | [x] Add Admin JSON library endpoint (mirror Physio) **or** reuse shared API with admin policy |
+| | [x] Change JS: filter `$watch` → `fetch(json)` not `$wire.fetchLibraryPage` |
+| | [x] Stop mutating Livewire public rows on filter fetch (or delete that path) |
+| | [x] Alpine root `wire:ignore` |
+| | [x] Keep rate limit on HTTP API if needed |
+| | [x] Update `AdminExercisesPageTest` / rate-limit tests for new path |
 | **Done when** | Multi-filter + typing never clears inputs; no Livewire remorph on filter |
 
 #### T3.3 Admin session usage — migrate P3 → **B1**
@@ -252,10 +255,10 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | **Target** | B1 |
 | **Files** | `ExerciseDetails.php`, `admin-exercise-details.js`, session-usage blade, new JSON endpoint |
 | **Tasks** | |
-| | [ ] JSON endpoint: exercise id + filters + page |
-| | [ ] Alpine `$watch` → `fetch` only |
-| | [ ] `wire:ignore` on session-usage Alpine island |
-| | [ ] Keep Reset filters |
+| | [x] JSON endpoint: exercise id + filters + page |
+| | [x] Alpine `$watch` → `fetch` only |
+| | [x] `wire:ignore` on session-usage Alpine island |
+| | [x] Keep Reset filters |
 | **Done when** | Filters survive edit-modal Livewire cycles |
 
 #### T3.4 Physio session usage — migrate P3 → **B1**
@@ -277,10 +280,10 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | **Target** | D |
 | **Files** | `Appointments.php`, `appointments.blade.php` |
 | **Tasks** | |
-| | [ ] In `updatedToolbarPatientSearch`: when clearing `toolbarSelectedPatientId`, also `dispatch('appointments-updated')` |
-| | [ ] Isolate patient typeahead Alpine (`wire:ignore` on dropdown island **or** drive open state without remorph loss) |
-| | [ ] Confirm status filter still dispatches (already does) |
-| | [ ] Pest/manual: select patient → type again → calendar shows unfiltered (or new selection), not stale patient |
+| | [x] In `updatedToolbarPatientSearch`: when clearing `toolbarSelectedPatientId`, also `dispatch('appointments-updated')` |
+| | [x] Isolate patient typeahead Alpine (`wire:ignore` on dropdown island **or** drive open state without remorph loss) |
+| | [x] Confirm status filter still dispatches (already does) |
+| | [x] Pest/manual: select patient → type again → calendar shows unfiltered (or new selection), not stale patient |
 | **Done when** | Status + patient always agree with calendar; dropdown usable repeatedly |
 
 ---
@@ -293,10 +296,10 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 |--|--|
 | **Files** | `Analytics.php`, `analytics.blade.php`, date resolver, chart JS |
 | **Tasks** | |
-| | [ ] Disable Apply until both dates set |
-| | [ ] Incomplete Apply: error UI, do not leave lying inputs |
-| | [ ] Pass filter into subscription breakdown **or** label donut “All time” |
-| | [ ] Move `wire:ignore` to canvas only |
+| | [x] Disable Apply until both dates set |
+| | [x] Incomplete Apply: error UI, do not leave lying inputs |
+| | [x] Pass filter into subscription breakdown **or** label donut “All time” |
+| | [x] Move `wire:ignore` to canvas only |
 | **Done when** | Period + custom range always match every chart that claims to |
 
 #### T5.2 Physio Analysis → harden **C**
@@ -304,7 +307,10 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | | |
 |--|--|
 | **Files** | `Analysis.php`, `analysis.blade.php` |
-| **Tasks** | Same Apply + canvas rules as T5.1 |
+| **Tasks** | |
+| | [x] Disable Apply until both dates set |
+| | [x] Incomplete Apply: error UI, do not leave lying inputs |
+| | [x] Move `wire:ignore` to canvas only |
 
 #### T5.3 Income Statement — migrate P6 → **C**
 
@@ -314,11 +320,11 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 | **Target** | C (match Analytics) |
 | **Files** | `IncomeStatement.php`, `income-statement.blade.php` |
 | **Tasks** | |
-| | [ ] Change dates from live-auto to Apply button (reuse Analytics UX) |
-| | [ ] Remove confusing half-applied live behavior (`applyDateRangeIfComplete` as sole path) |
-| | [ ] Keep period pills immediate |
-| | [ ] Keep category type pills (P10) as-is |
-| | [ ] Fix chart `wire:ignore` to canvas only |
+| | [x] Change dates from live-auto to Apply button (reuse Analytics UX) |
+| | [x] Remove confusing half-applied live behavior (`applyDateRangeIfComplete` as sole path) |
+| | [x] Keep period pills immediate |
+| | [x] Keep category type pills (P10) as-is |
+| | [x] Fix chart `wire:ignore` to canvas only |
 | **Done when** | Date UX matches Analytics; no silent period fallback with filled inputs |
 
 ---
@@ -331,7 +337,7 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 |--|--|
 | **Files** | `TemplatesList.php`, `templates.blade.php` |
 | **Tasks** | |
-| | [ ] **Option A:** `x-model="search"` + filter `getDummyTemplates()` / real list in Alpine |
+| | [x] **Option A:** `x-model="search"` + filter `getDummyTemplates()` / real list in Alpine |
 | | [ ] **Option B:** Delete search input until real data exists |
 | **Done when** | No decorative non-working search |
 
@@ -341,26 +347,27 @@ Goal: server-side filters you can trust. Minimal code change; treat as gold stan
 |--|--|
 | **Files** | `PatientCases.php`, `cases/index.blade.php` |
 | **Tasks** | |
-| | [ ] Keep in-memory search if case count stays small |
-| | [ ] If cases grow large later: migrate to **A** (server query) — park as follow-up |
+| | [x] Keep in-memory search if case count stays small |
+| | [x] If cases grow large later: migrate to **A** (server query) — park as follow-up |
 | **Done when** | Search bound and resets page (already) |
+| **Follow-up** | When a patient routinely exceeds ~100 cases, migrate search/pagination to Pattern **A** (server query) |
 
 #### T6.3 Notifications — keep **E**
 
 | | |
 |--|--|
 | **Tasks** | |
-| | [ ] Optional: isolate Alpine modal flags from filter remorph |
-| | [ ] No pattern change required for v1 |
+| | [x] Optional: isolate Alpine modal flags from filter remorph |
+| | [x] No pattern change required for v1 |
 
 ---
 
 ### Batch 7 — Cleanup & docs
 
-- [ ] **T7.1** Delete unused `$wire.fetchLibraryPage` / dead Apply methods if fully replaced.
-- [ ] **T7.2** Update [01] inventory: mark each surface with **Target** column status (Done / Pending).
-- [ ] **T7.3** Add short rule to `.cursor/rules` or forms-style decision doc: “Filters: A for tables, B1 for card libraries, C for analytics dates, ban P3.”
-- [ ] **T7.4** Run relevant Pest suites: Patients, Therapists, Exercises, Appointments, Analytics, Billing, Subscription history.
+- [x] **T7.1** Delete unused `$wire.fetchLibraryPage` / dead Apply methods if fully replaced.
+- [x] **T7.2** Update [01] inventory: mark each surface with **Target** column status (Done / Pending).
+- [x] **T7.3** Add short rule to `.cursor/rules` or forms-style decision doc: “Filters: A for tables, B1 for card libraries, C for analytics dates, ban P3.”
+- [x] **T7.4** Run relevant Pest suites: Patients, Therapists, Exercises, Appointments, Analytics, Billing, Subscription history.
 
 ---
 
@@ -411,9 +418,9 @@ Is it Alpine $watch → $wire.fetch/load?
 
 ## 10. Definition of done (whole initiative)
 
-- [ ] No remaining **P3** surfaces (Admin Exercises + both session usages migrated to **B1**)
-- [ ] No remaining **P6** (Income uses **C**)
-- [ ] No remaining **P12** (Templates wired or search removed)
-- [ ] Patients + Therapists verified Pattern **A** with multi-filter Pest coverage
-- [ ] Appointments patient + status stay in sync with calendar
-- [ ] [01] inventory updated to reflect targets as Done
+- [x] No remaining **P3** surfaces (Admin Exercises + both session usages migrated to **B1**)
+- [x] No remaining **P6** (Income uses **C**)
+- [x] No remaining **P12** (Templates wired or search removed)
+- [x] Patients + Therapists verified Pattern **A** with multi-filter Pest coverage
+- [x] Appointments patient + status stay in sync with calendar
+- [x] [01] inventory updated to reflect targets as Done

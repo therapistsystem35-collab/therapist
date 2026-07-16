@@ -220,3 +220,27 @@ it('shows empty state when filters match no rows', function (): void {
         ->set('subscriptionDateFilter', now()->subDays(10)->format('Y-m-d'))
         ->assertSee('No records match the selected filters.');
 });
+
+it('clears subscription history filters back to defaults', function (): void {
+    $user = physioHistoryTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Clear History Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionHistoryTable::class)
+        ->set('subscriptionRecordTypeFilter', 'validity_days')
+        ->set('subscriptionOrderFilter', 'oldest')
+        ->set('subscriptionPerPage', 25)
+        ->assertDontSee('Clear History Plan')
+        ->call('clearFilters')
+        ->assertSet('subscriptionRecordTypeFilter', 'all')
+        ->assertSet('subscriptionOrderFilter', 'newest')
+        ->assertSet('subscriptionDateFilter', 'all')
+        ->assertSet('subscriptionPerPage', 10)
+        ->assertSee('Clear History Plan');
+});

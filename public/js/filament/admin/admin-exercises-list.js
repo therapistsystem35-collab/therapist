@@ -245,6 +245,7 @@ window.adminExercisesPage = function (payload) {
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
         targetMuscles: (payload.filterOptions && payload.filterOptions.target_muscles) || [],
         exerciseDetailUrlSample: payload.exerciseDetailUrlSample || '',
+        libraryJsonUrl: payload.libraryJsonUrl || '',
         meta: payload.meta || {
             current_page: 1,
             last_page: 1,
@@ -449,72 +450,38 @@ window.adminExercisesPage = function (payload) {
             );
         },
         applyLibraryUpdate(detail) {
-            if (!detail) {
-                return;
-            }
-
-            // Livewire named-event payloads are usually an object; occasionally a single-element array.
-            var data = detail;
-            if (Array.isArray(detail)) {
-                data = detail.length === 1 && detail[0] && typeof detail[0] === 'object' ? detail[0] : detail;
-            }
-
-            if (data.stats && typeof data.stats === 'object') {
-                this.stats = {
-                    total: Number(data.stats.total) || 0,
-                    active: Number(data.stats.active) || 0,
-                    inactive: Number(data.stats.inactive) || 0,
-                    default_library: Number(data.stats.default_library) || 0,
-                    with_images: Number(data.stats.with_images) || 0,
-                };
-            }
-            if (data.filterOptions && typeof data.filterOptions === 'object') {
-                this.bodyAreas = data.filterOptions.body_areas || this.bodyAreas;
-                this.difficulties = data.filterOptions.difficulties || this.difficulties;
-                this.targetMuscles = data.filterOptions.target_muscles || this.targetMuscles;
-            }
-
-            // Create/update/delete refresh is unfiltered page 1. Re-fetch only when Alpine filters
-            // are active so the list stays filtered; otherwise apply the event payload directly
-            // (avoids a Livewire remorph race that left an empty ghost card beside the new one).
-            if (this.hasActiveClientFilters()) {
-                this.refetchLibrary(false);
-
-                return;
-            }
-
-            if (Array.isArray(data.exercises)) {
-                this.exercises = data.exercises.filter(function (row) {
-                    return row && row.id !== null && row.id !== undefined;
-                });
-                this.sortExercisesByName();
-            }
-            if (data.meta && typeof data.meta === 'object') {
-                this.meta = {
-                    current_page: Number(data.meta.current_page) || 1,
-                    last_page: Number(data.meta.last_page) || 1,
-                    per_page: Number(data.meta.per_page) || 36,
-                    total: Number(data.meta.total) || 0,
-                    has_more: !!data.meta.has_more,
-                };
-            }
+            // After create/update: always re-fetch via JSON so Alpine filters stay intact.
+            this.refetchLibrary(false);
         },
-        libraryFilterPayload(page, append) {
-            return {
-                page: page,
-                search: this.search,
-                body_area: this.bodyArea,
-                difficulty: this.difficulty,
-                active_filter: this.activeFilter,
-                default_filter: this.defaultFilter,
-                append: !!append,
-            };
+        buildLibraryQueryUrl(page) {
+            var url = new URL(this.libraryJsonUrl, window.location.origin);
+            url.searchParams.set('page', String(page));
+            url.searchParams.set('per_page', String(Number(this.meta.per_page) || 36));
+            if (String(this.search || '').trim() !== '') {
+                url.searchParams.set('q', String(this.search).trim());
+            }
+            if (String(this.bodyArea || '') !== '') {
+                url.searchParams.set('body_area', String(this.bodyArea));
+            }
+            if (String(this.difficulty || '') !== '') {
+                url.searchParams.set('difficulty', String(this.difficulty));
+            }
+            if (this.activeFilter && this.activeFilter !== 'all') {
+                url.searchParams.set('active_status', this.activeFilter);
+            }
+            if (this.defaultFilter && this.defaultFilter !== 'all') {
+                url.searchParams.set('default_filter', this.defaultFilter);
+            }
+
+            return url.toString();
         },
         applyFetchResult(result, append) {
             if (!result || typeof result !== 'object') {
                 return;
             }
-            var rows = Array.isArray(result.exercises) ? result.exercises : [];
+            var rows = Array.isArray(result.data)
+                ? result.data
+                : (Array.isArray(result.exercises) ? result.exercises : []);
             if (append) {
                 this.exercises = this.exercises.concat(rows);
             } else {
@@ -546,7 +513,7 @@ window.adminExercisesPage = function (payload) {
             }
         },
         async refetchLibrary(append) {
-            if (!this.$wire || typeof this.$wire.fetchLibraryPage !== 'function') {
+            if (!this.libraryJsonUrl) {
                 return;
             }
             var seq = ++this.libraryFetchSeq;
@@ -556,7 +523,25 @@ window.adminExercisesPage = function (payload) {
             }
             this.libraryLoading = true;
             try {
-                var result = await this.$wire.fetchLibraryPage(this.libraryFilterPayload(nextPage, append));
+                var csrf = document.querySelector('meta[name="csrf-token"]');
+                var headers = {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                };
+                if (csrf && csrf.getAttribute('content')) {
+                    headers['X-CSRF-TOKEN'] = csrf.getAttribute('content');
+                }
+                var res = await fetch(this.buildLibraryQueryUrl(nextPage), {
+                    credentials: 'same-origin',
+                    headers: headers,
+                });
+                if (seq !== this.libraryFetchSeq) {
+                    return;
+                }
+                if (!res.ok) {
+                    return;
+                }
+                var result = await res.json();
                 if (seq !== this.libraryFetchSeq) {
                     return;
                 }
@@ -596,7 +581,6 @@ window.adminExercisesPage = function (payload) {
             this.difficulty = '';
             this.activeFilter = 'all';
             this.defaultFilter = 'all';
-            // Force unfiltered page 1 — do not rely on watches alone (x-model.debounce can re-apply a stale search).
             this.refetchLibrary(false);
         },
         sortExercisesByName() {

@@ -197,12 +197,12 @@ it('loads empty session usage data when the exercise is not used in sessions', f
         'is_default' => true,
     ]);
 
-    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
-        ->assertReturned(fn (array $result): bool => ($result['ok'] ?? false) === true
-            && ($result['rows'] ?? null) === []
-            && ($result['stats']['total'] ?? -1) === 0
-            && ($result['pagination']['per_page'] ?? 0) === 50);
+    $this->getJson(route('admin.api.exercises.session-usage', ['exercise' => $exercise->getKey()]))
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('rows', [])
+        ->assertJsonPath('stats.total', 0)
+        ->assertJsonPath('pagination.per_page', 50);
 });
 
 it('loads paginated session exercise usage rows with patient, therapist, and session context', function (): void {
@@ -247,27 +247,19 @@ it('loads paginated session exercise usage rows with patient, therapist, and ses
         'exercise_id' => $exercise->getKey(),
     ]);
 
-    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [])
-        ->assertReturned(function (array $result) use ($patient, $injury, $session, $sessionExercise): bool {
-            if (($result['ok'] ?? false) !== true) {
-                return false;
-            }
-
-            $row = $result['rows'][0] ?? null;
-
-            return is_array($row)
-                && ($row['session_exercise_id'] ?? null) === (int) $sessionExercise->getKey()
-                && ($row['patient_user_id'] ?? null) === (int) $patient->getKey()
-                && ($row['therapist_name'] ?? '') === 'Taylor Therapist'
-                && ($row['injury_id'] ?? null) === (int) $injury->getKey()
-                && ($row['session_id'] ?? null) === (int) $session->getKey()
-                && ($row['date'] ?? '') === 'May 10, 2026'
-                && ($result['stats']['total'] ?? 0) === 1
-                && ($result['stats']['unique_patients'] ?? 0) === 1
-                && ($result['stats']['unique_sessions'] ?? 0) === 1
-                && ($result['pagination']['per_page'] ?? 0) === 50;
-        });
+    $this->getJson(route('admin.api.exercises.session-usage', ['exercise' => $exercise->getKey()]))
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('rows.0.session_exercise_id', (int) $sessionExercise->getKey())
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patient->getKey())
+        ->assertJsonPath('rows.0.therapist_name', 'Taylor Therapist')
+        ->assertJsonPath('rows.0.injury_id', (int) $injury->getKey())
+        ->assertJsonPath('rows.0.session_id', (int) $session->getKey())
+        ->assertJsonPath('rows.0.date', 'May 10, 2026')
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('stats.unique_patients', 1)
+        ->assertJsonPath('stats.unique_sessions', 1)
+        ->assertJsonPath('pagination.per_page', 50);
 });
 
 it('filters session usage rows by patient id', function (): void {
@@ -308,12 +300,13 @@ it('filters session usage rows by patient id', function (): void {
         ]);
     }
 
-    Livewire::test(ExerciseDetails::class, ['exerciseId' => (int) $exercise->getKey()])
-        ->call('loadSessionUsage', (int) $exercise->getKey(), 1, [
-            'patient_user_id' => (string) $patientA->getKey(),
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
-            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientA->getKey());
+    $this->getJson(route('admin.api.exercises.session-usage', [
+        'exercise' => $exercise->getKey(),
+        'patient_user_id' => $patientA->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patientA->getKey());
 });
 
 it('chains session usage filters so a later therapist filter replaces stale results from an earlier one', function (): void {
@@ -371,33 +364,31 @@ it('chains session usage filters so a later therapist filter replaces stale resu
     }
 
     $exerciseId = (int) $exercise->getKey();
-    $exerciseDetailsTest = static fn (): \Livewire\Features\SupportTesting\Testable => Livewire::test(
-        ExerciseDetails::class,
-        ['exerciseId' => $exerciseId],
-    );
 
-    $exerciseDetailsTest()
-        ->call('loadSessionUsage', $exerciseId, 1, [
-            'therapist_id' => (string) $therapistAlpha->getKey(),
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
-            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientAlpha->getKey());
+    $this->getJson(route('admin.api.exercises.session-usage', [
+        'exercise' => $exerciseId,
+        'therapist_id' => $therapistAlpha->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patientAlpha->getKey());
 
-    $exerciseDetailsTest()
-        ->call('loadSessionUsage', $exerciseId, 1, [
-            'therapist_id' => (string) $therapistBeta->getKey(),
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 1
-            && ($result['rows'][0]['patient_user_id'] ?? null) === (int) $patientBeta->getKey()
-            && ($result['rows'][0]['patient_user_id'] ?? null) !== (int) $patientAlpha->getKey());
+    $this->getJson(route('admin.api.exercises.session-usage', [
+        'exercise' => $exerciseId,
+        'therapist_id' => $therapistBeta->getKey(),
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('rows.0.patient_user_id', (int) $patientBeta->getKey());
 
-    $exerciseDetailsTest()
-        ->call('loadSessionUsage', $exerciseId, 1, [
-            'therapist_id' => (string) $therapistAlpha->getKey(),
-            'search' => 'UniqueBeta',
-        ])
-        ->assertReturned(fn (array $result): bool => ($result['stats']['total'] ?? 0) === 0
-            && ($result['rows'] ?? []) === []);
+    $this->getJson(route('admin.api.exercises.session-usage', [
+        'exercise' => $exerciseId,
+        'therapist_id' => $therapistAlpha->getKey(),
+        'search' => 'UniqueBeta',
+    ]))
+        ->assertOk()
+        ->assertJsonPath('stats.total', 0)
+        ->assertJsonPath('rows', []);
 });
 
 it('exposes can_delete on the details payload when no session exercises reference the row', function (): void {

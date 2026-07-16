@@ -6,7 +6,6 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Exercises as AdminExercises;
 use App\Filament\Physio\Pages\Exercises as PhysioExercises;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -40,53 +39,23 @@ it('allows normal physio exercise json usage within the per-minute limit', funct
     }
 });
 
-it('blocks admin fetchLibraryPage livewire calls after the per-minute limit', function (): void {
+it('returns 429 when the admin exercise json route exceeds the per-minute limit', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
-
-    $filters = [
-        'page' => 1,
-        'search' => '',
-        'body_area' => '',
-        'difficulty' => '',
-        'active_filter' => 'all',
-        'default_filter' => 'all',
-        'append' => false,
-    ];
-
-    $component = Livewire::test(AdminExercises::class);
-    ExerciseRateLimiter::clearLivewire((int) $admin->id, 'fetchLibraryPage');
 
     for ($i = 0; $i < 60; $i++) {
-        $component->call('fetchLibraryPage', $filters)->assertHasNoErrors();
+        $this->getJson(route('admin.api.exercises'))->assertOk();
     }
 
-    $component->call('fetchLibraryPage', $filters)
-        ->assertHasErrors(['rate_limit']);
+    $this->getJson(route('admin.api.exercises'))->assertStatus(429);
 });
 
-it('allows normal admin fetchLibraryPage usage within the per-minute limit', function (): void {
+it('allows normal admin exercise json usage within the per-minute limit', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    ExerciseRateLimiter::clearLivewire((int) $admin->id, 'fetchLibraryPage');
-
-    $filters = [
-        'page' => 1,
-        'search' => '',
-        'body_area' => '',
-        'difficulty' => '',
-        'active_filter' => 'all',
-        'default_filter' => 'all',
-        'append' => false,
-    ];
-
-    $component = Livewire::test(AdminExercises::class);
-    ExerciseRateLimiter::clearLivewire((int) $admin->id, 'fetchLibraryPage');
-
     foreach (range(1, 5) as $page) {
-        $component->call('fetchLibraryPage', array_merge($filters, ['page' => $page]))
-            ->assertHasNoErrors();
+        $this->getJson(route('admin.api.exercises', ['page' => $page]))->assertOk();
     }
 });
 

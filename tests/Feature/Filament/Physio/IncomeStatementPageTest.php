@@ -80,15 +80,29 @@ it('switches to yearly period', function (): void {
         ->assertSet('period', 'yearly');
 });
 
-it('applies custom date range', function (): void {
+it('applies custom date range only after Apply', function (): void {
     $user = incomeStatementUser('is-custom@example.com');
     $this->actingAs($user);
 
     Livewire::test(IncomeStatement::class)
         ->set('dateFrom', '2026-01-01')
         ->set('dateTo', '2026-03-31')
+        ->call('applyFilters')
         ->assertSet('dateFrom', '2026-01-01')
         ->assertSet('dateTo', '2026-03-31');
+});
+
+it('rejects an incomplete income statement date range and clears lying inputs', function (): void {
+    $user = incomeStatementUser('is-incomplete@example.com');
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->set('dateFrom', '2026-01-01')
+        ->set('dateTo', '')
+        ->call('applyFilters')
+        ->assertSet('dateFrom', '')
+        ->assertSet('dateTo', '')
+        ->assertNotified();
 });
 
 it('clears custom date range', function (): void {
@@ -98,6 +112,7 @@ it('clears custom date range', function (): void {
     Livewire::test(IncomeStatement::class)
         ->set('dateFrom', '2026-01-01')
         ->set('dateTo', '2026-03-31')
+        ->call('applyFilters')
         ->call('clearDateRange')
         ->assertSet('dateFrom', '')
         ->assertSet('dateTo', '');

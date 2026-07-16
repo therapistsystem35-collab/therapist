@@ -438,60 +438,27 @@ class Exercises extends Page
     }
 
     /**
-     * Alpine calls this to load/filter pages without hydrating the full library.
-     *
-     * @param  array{
-     *     page?: int|string,
-     *     search?: string,
-     *     body_area?: string,
-     *     difficulty?: string,
-     *     active_filter?: string,
-     *     default_filter?: string,
-     *     append?: bool|string|int
-     * }  $filters
-     * @return array{
-     *     exercises: list<array<string, mixed>>,
-     *     stats: array<string, int>,
-     *     meta: array{current_page: int, last_page: int, per_page: int, total: int, has_more: bool},
-     *     filterOptions: array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>},
-     *     append: bool
-     * }
+     * Seed initial library rows for Alpine (mount / after mutations).
+     * Filter refetches use admin.api.exercises JSON — not Livewire.
      */
-    public function fetchLibraryPage(array $filters, IExerciseRepository $exerciseRepository): array
+    private function refreshExerciseLibrary(IExerciseRepository $exerciseRepository): void
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
-        if (! ExerciseRateLimiter::attemptLivewire('fetchLibraryPage', 60, 60)) {
-            throw ValidationException::withMessages([
-                'rate_limit' => 'Too many library requests. Please wait a moment and try again.',
-            ]);
-        }
-
-        $this->authorize('viewAny', Exercise::class);
-
-        $append = filter_var($filters['append'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $page = max(1, (int) ($filters['page'] ?? 1));
-
         $query = new ExerciseLibraryQueryData(
-            page: $page,
+            page: 1,
             perPage: self::PER_PAGE,
-            search: trim((string) ($filters['search'] ?? '')),
-            bodyArea: trim((string) ($filters['body_area'] ?? '')),
-            difficulty: trim((string) ($filters['difficulty'] ?? '')),
-            activeStatus: $this->normalizeLibraryChoice((string) ($filters['active_filter'] ?? 'all'), ['all', 'active', 'inactive']),
-            defaultFilter: $this->normalizeLibraryChoice((string) ($filters['default_filter'] ?? 'all'), ['all', 'default', 'custom']),
+            search: '',
+            bodyArea: '',
+            difficulty: '',
+            activeStatus: 'all',
+            defaultFilter: 'all',
         );
 
         $paginator = $exerciseRepository->paginateForAdminCardList($query);
-        $rows = $paginator
+        $this->exerciseCardRows = $paginator
             ->getCollection()
             ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toAdminLibraryArray($exercise))
             ->values()
             ->all();
-
-        $this->exerciseCardRows = $append
-            ? array_values(array_merge($this->exerciseCardRows, $rows))
-            : $rows;
         $this->adminExerciseStats = $exerciseRepository->adminLibraryStats();
         $this->libraryMeta = [
             'current_page' => $paginator->currentPage(),
@@ -500,48 +467,11 @@ class Exercises extends Page
             'total' => $paginator->total(),
             'has_more' => $paginator->hasMorePages(),
         ];
-
-        return [
-            'exercises' => $rows,
-            'stats' => $this->adminExerciseStats,
-            'meta' => $this->libraryMeta,
-            'filterOptions' => $this->adminExerciseFilterOptions,
-            'append' => $append,
-        ];
-    }
-
-    private function refreshExerciseLibrary(IExerciseRepository $exerciseRepository): void
-    {
-        $this->fetchLibraryPage([
-            'page' => 1,
-            'search' => '',
-            'body_area' => '',
-            'difficulty' => '',
-            'active_filter' => 'all',
-            'default_filter' => 'all',
-            'append' => false,
-        ], $exerciseRepository);
     }
 
     private function dispatchLibraryUpdated(): void
     {
-        $this->dispatch(
-            'admin-exercises-library-updated',
-            exercises: $this->exerciseCardRows,
-            stats: $this->adminExerciseStats,
-            filterOptions: $this->adminExerciseFilterOptions,
-            meta: $this->libraryMeta,
-        );
-    }
-
-    /**
-     * @param  list<string>  $allowed
-     */
-    private function normalizeLibraryChoice(string $value, array $allowed): string
-    {
-        $value = trim($value);
-
-        return in_array($value, $allowed, true) ? $value : $allowed[0];
+        $this->dispatch('admin-exercises-library-updated');
     }
 
     /**

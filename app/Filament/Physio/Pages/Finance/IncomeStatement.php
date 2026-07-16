@@ -20,6 +20,7 @@ use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Finance\Support\CurrencyFormatter;
+use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
@@ -36,6 +37,8 @@ use UnitEnum;
 
 class IncomeStatement extends Page
 {
+    use ValidatesCustomDateRangeApply;
+
     private const PER_PAGE = 20;
 
     private const CATEGORY_PER_PAGE = 10;
@@ -180,26 +183,10 @@ class IncomeStatement extends Page
 
     public function applyFilters(): void
     {
-        $this->resetCursor();
-        $this->loadStatement();
-    }
-
-    public function updatedDateFrom(): void
-    {
-        $this->applyDateRangeIfComplete();
-    }
-
-    public function updatedDateTo(): void
-    {
-        $this->applyDateRangeIfComplete();
-    }
-
-    private function applyDateRangeIfComplete(): void
-    {
-        if (! blank($this->dateFrom) && ! blank($this->dateTo)) {
+        $this->applyCustomDateRangeOrNotify(function (): void {
             $this->resetCursor();
             $this->loadStatement();
-        }
+        });
     }
 
     public function clearDateRange(): void

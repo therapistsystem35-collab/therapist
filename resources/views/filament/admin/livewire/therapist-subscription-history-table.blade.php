@@ -18,6 +18,16 @@
                 <option value="cancelled">Cancelled</option>
             </select>
         </label>
+        <div class="plan-details-page__filter-field plan-details-page__filter-field--actions">
+            <span class="plan-details-page__filter-label plan-details-page__filter-label--spacer" aria-hidden="true">&nbsp;</span>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                wire:click="clearFilters"
+            >
+                <span class="pcd-btn__label">Clear filters</span>
+            </button>
+        </div>
     </div>
 
     @if (count($subscriptionRows) === 0)

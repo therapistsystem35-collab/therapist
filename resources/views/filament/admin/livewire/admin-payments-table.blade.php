@@ -66,9 +66,20 @@
         </div>
     </div>
 
+    @if ($paymentsUnfilteredCount > 0)
+        <p class="billing-page__result-summary" aria-live="polite">
+            @if ($paymentsMatchingCount === $paymentsUnfilteredCount)
+                {{ number_format($paymentsMatchingCount) }} payments
+            @else
+                {{ number_format($paymentsMatchingCount) }} matching
+                <span class="billing-page__result-summary-muted">· {{ number_format($paymentsUnfilteredCount) }} total (unfiltered)</span>
+            @endif
+        </p>
+    @endif
+
     @if (count($paymentRows) === 0)
         <p class="billing-page__empty">
-            @if ($paymentsTotalCount === 0)
+            @if ($paymentsUnfilteredCount === 0)
                 No payments yet.
             @else
                 No payments match the selected filters.

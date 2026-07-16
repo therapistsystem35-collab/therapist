@@ -163,7 +163,7 @@
             <div class="physio-billing__subsection">
                 <div class="physio-billing__subsection-head">
                     <h3 class="physio-billing__subsection-title">Payment history</h3>
-                    <p class="physio-billing__subsection-subtitle">All subscription charges for your account.</p>
+                    <p class="physio-billing__subsection-subtitle">Subscription charges for your account.</p>
                 </div>
 
                 @livewire(\App\Filament\Physio\Livewire\TherapistPaymentsTable::class)

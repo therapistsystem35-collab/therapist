@@ -35,6 +35,11 @@
                 detailsMode: true,
                 detailExerciseId: @js($this->exerciseId),
                 exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
+                sessionUsageJsonUrl: @js(
+                    $this->exerciseId
+                        ? route('physio.api.exercises.session-usage', ['exercise' => $this->exerciseId])
+                        : ''
+                ),
             }),
             {
                 editModalOpen: false,
@@ -150,7 +155,7 @@
             </section>
         </div>
 
-        <section class="exercise-details-session-usage" aria-labelledby="physio-session-usage-heading">
+        <section class="exercise-details-session-usage" aria-labelledby="physio-session-usage-heading" wire:ignore>
             <header class="exercise-details-session-usage__header">
                 <h2 id="physio-session-usage-heading" class="exercise-details-session-usage__title">Session usage</h2>
                 <p class="exercise-details-session-usage__lead">

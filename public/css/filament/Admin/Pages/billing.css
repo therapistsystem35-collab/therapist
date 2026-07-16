@@ -207,6 +207,26 @@
     width: 100%;
 }
 
+.billing-page__result-summary {
+    margin: 0 0 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.billing-page__result-summary-muted {
+    font-weight: 500;
+    color: #6b7280;
+}
+
+.dark .billing-page__result-summary {
+    color: #f8fafc;
+}
+
+.dark .billing-page__result-summary-muted {
+    color: #94a3b8;
+}
+
 .billing-page__empty {
     margin: 0;
     padding: 2.5rem 1rem;

@@ -91,9 +91,13 @@ final class AdminPaymentsTable extends Component
             ->orderBy('name')
             ->pluck('name', 'id');
 
+        $paymentsMatchingCount = count($paymentRows);
+        $paymentsUnfilteredCount = $this->billingService->countAll();
+
         return view('filament.admin.livewire.admin-payments-table', [
             'paymentRows' => $paymentRows,
-            'paymentsTotalCount' => $this->billingService->countAll(),
+            'paymentsMatchingCount' => $paymentsMatchingCount,
+            'paymentsUnfilteredCount' => $paymentsUnfilteredCount,
             'planOptions' => $planOptions,
         ]);
     }

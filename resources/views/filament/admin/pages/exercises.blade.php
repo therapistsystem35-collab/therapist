@@ -4,6 +4,7 @@
         'filterOptions' => $adminExerciseFilterOptions,
         'stats' => $adminExerciseStats,
         'meta' => $libraryMeta,
+        'libraryJsonUrl' => route('admin.api.exercises'),
         'exerciseDetailUrlSample' => \App\Filament\Admin\Pages\ExerciseDetails::getUrl(['exercise_id' => 1], panel: 'admin'),
         'currentUserId' => auth()->id() !== null ? (int) auth()->id() : null,
         'therapistUserIds' => array_map(
@@ -42,6 +43,7 @@
                 </x-slot:actions>
             </x-ui.admin-page-header>
 
+            <div wire:ignore class="exercises-page__library-island">
             <section class="exercises-page__stats" aria-label="Exercise library statistics">
                 <article class="exercises-page__stat-card">
                     <p class="exercises-page__stat-label">Total exercises</p>
@@ -145,8 +147,8 @@
                 </p>
             </div>
 
-            {{-- Alpine owns the card list — keep Livewire morph from cloning empty x-for shells after create. --}}
-            <div class="exercises-page__cards-wrap" wire:ignore x-show="filteredExercises.length > 0" x-cloak>
+            {{-- Alpine owns the card list. --}}
+            <div class="exercises-page__cards-wrap" x-show="filteredExercises.length > 0" x-cloak>
                 <ul class="exercises-page__card-grid">
                     <template x-for="ex in visibleFilteredExercises" :key="'exercise-' + ex.id">
                         <li class="exercises-page__card">
@@ -238,6 +240,7 @@
                     <span class="pcd-btn__label">Reset filters</span>
                 </button>
             </div>
+            </div>{{-- /wire:ignore library island --}}
 
         @include('filament.admin.pages.partials.add-admin-exercise-modal')
         <div wire:ignore>

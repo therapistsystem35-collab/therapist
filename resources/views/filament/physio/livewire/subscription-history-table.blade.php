@@ -47,6 +47,16 @@
                 <option value="50">50</option>
             </select>
         </label>
+        <div class="physio-subscription-history__filter-field physio-subscription-history__filter-field--actions">
+            <span class="physio-subscription-history__filter-label physio-subscription-history__filter-label--spacer" aria-hidden="true">&nbsp;</span>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                wire:click="clearFilters"
+            >
+                <span class="pcd-btn__label">Clear filters</span>
+            </button>
+        </div>
     </div>
 
     @if (count($subscriptionRows) === 0)

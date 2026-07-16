@@ -334,6 +334,15 @@
     color: var(--admin-dash-text);
 }
 
+.admin-analytics__chart-title-meta {
+    margin-left: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--admin-dash-muted, #6b7280);
+}
+
 .admin-analytics__chart-canvas-wrap {
     position: relative;
     flex: 1;

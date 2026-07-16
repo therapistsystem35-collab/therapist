@@ -1,28 +1,75 @@
 # Filters inventory by pattern
 
-**Updated:** 2026-07-16 (full repo scan — Admin + Physio Filament panels)  
-**Companions:** [02] filters_bug_analysis.md · [03] filters_migration_plan.md (now → target + tasks)  
+**Updated:** 2026-07-16 (post-migration inventory — all 21 surfaces **Done**)  
+**Companions:** [02] filters_bug_analysis.md · [03] filters_migration_plan.md (target patterns + tasks)  
 **Scope:** List / table / card / chart filters that narrow page data.  
 **Out of scope:** Modal typeaheads (Add Patient, appointment form patient pick), panel chrome `panel-page-search` (nav page finder only), Patient panel.
 
 ---
 
-## Pattern legend
+## Migration status
+
+All filter surfaces have reached their target pattern. See [03] filters_migration_plan.md for implementation checklists.
+
+| # | Panel | Surface | Now (legacy P#) | Target | Status |
+|---|-------|---------|-----------------|--------|--------|
+| 1 | Admin | Therapists | P1 | **A** | Done |
+| 2 | Admin | Patients | P1 | **A** | Done |
+| 3 | Physio | Patients | P2 | **A** (+ `#[Url]`) | Done |
+| 4 | Admin | Storage | P1 | **A** | Done |
+| 5 | Admin | Subscription Plans | P1 | **A** | Done |
+| 6 | Admin | Plan details discounts | P1 | **A** | Done |
+| 7 | Admin | Billing payments table | P8 | **A** | Done |
+| 8 | Physio | Billing payments table | P8 | **A** | Done |
+| 9 | Admin | Therapist sub history | P8 | **A** | Done |
+| 10 | Physio | Subscription history | P8 | **A** | Done |
+| 11 | Admin | Exercises library | P3 | **B1** | Done |
+| 12 | Physio | Exercises library | P4 | **B1** | Done |
+| 13 | Admin | Exercise details session usage | P3 | **B1** | Done |
+| 14 | Physio | Exercise details session usage | P3 | **B1** | Done |
+| 15 | Physio | Appointments | P11 | **D** | Done |
+| 16 | Admin | Analytics | P5 | **C** | Done |
+| 17 | Physio | Analysis | P5 | **C** | Done |
+| 18 | Physio | Income Statement | P6 + P10 | **C** + type pills | Done |
+| 19 | Physio | Patient cases | P7 | **B2** | Done |
+| 20 | Physio | Templates list | P12 | **B2** | Done |
+| 21 | Both | Notifications | P9 | **E** | Done |
+
+---
+
+## Target patterns (current standard)
+
+Use **A–E** when implementing or auditing filters. Full rules and checklists: [03] filters_migration_plan.md §1.
+
+| Target | Name | Surfaces (this repo) |
+|--------|------|----------------------|
+| **A** | Server Livewire table | Therapists, Patients (both panels), Storage, plan lists, payments, subscription history |
+| **B1** | Alpine → JSON API | Exercise libraries + session-usage grids (Admin + Physio) |
+| **B2** | Alpine / Livewire in-memory | Patient cases, Templates list |
+| **C** | Apply date range + period pills | Analytics, Analysis, Income Statement |
+| **D** | Livewire + external JS consumer | Appointments calendar |
+| **E** | Livewire chips + load-more | Notifications (shared) |
+
+---
+
+## Legacy pattern legend (historical)
+
+Pre-migration inventory IDs. **P3, P6, and P12 have zero remaining surfaces** — migrate away if found in new code.
 
 | ID | Label | Mechanism |
 |----|-------|-----------|
 | **P1** | Livewire live search/select + `updated*` | `wire:model.live` (± debounce) → `updated*` → server re-query; usually `resetPage()` / `resetCursor()` |
 | **P2** | Livewire live + `#[Url]` | Same as P1, filter state mirrored in query string |
-| **P3** | Alpine → Livewire RPC | Alpine `x-model` / `$watch` → `$wire.fetch*` / `$wire.load*` (server filter); Alpine owns UI state |
-| **P4** | Alpine → JSON `fetch` | Alpine filters → HTTP JSON API; load-more; little/no Livewire on filter change |
-| **P5** | Apply-button date range + period pills | Period applies immediately; custom dates need Apply (or equivalent) |
-| **P6** | Livewire live auto date-range | Dates `wire:model.live`; reload only when both sides set |
-| **P7** | Livewire collection slice | Full collection in memory; PHP filter + offset page |
-| **P8** | Nested Livewire table filters | Child `@livewire` component owns filters + (optional) pagination |
-| **P9** | Livewire tabs / chips + load-more | Tab + date chips; sliding `loadedCount` window |
-| **P10** | Livewire type pills | Pill buttons swap subset (e.g. income vs expense categories) |
-| **P11** | Livewire live select + typeahead | Select + patient typeahead; external JS (calendar) refreshes on event |
-| **P12** | UI shell unwired | Filter control rendered, not bound to Livewire/Alpine |
+| **P3** | Alpine → Livewire RPC | Alpine `x-model` / `$watch` → `$wire.fetch*` / `$wire.load*` — **banned**; migrated to **B1** |
+| **P4** | Alpine → JSON `fetch` | Alpine filters → HTTP JSON API; load-more; little/no Livewire on filter change → now **B1** |
+| **P5** | Apply-button date range + period pills | Period applies immediately; custom dates need Apply → now **C** |
+| **P6** | Livewire live auto date-range | Dates `wire:model.live`; reload only when both sides set — **banned**; migrated to **C** |
+| **P7** | Livewire collection slice | Full collection in memory; PHP filter + offset page → now **B2** |
+| **P8** | Nested Livewire table filters | Child `@livewire` component owns filters + (optional) pagination → now **A** |
+| **P9** | Livewire tabs / chips + load-more | Tab + date chips; sliding `loadedCount` window → now **E** |
+| **P10** | Livewire type pills | Pill buttons swap subset (e.g. income vs expense categories) — kept beside **C** on Income Statement |
+| **P11** | Livewire live select + typeahead | Select + patient typeahead; external JS (calendar) refreshes on event → now **D** |
+| **P12** | UI shell unwired | Filter control rendered, not bound — **banned**; migrated to **B2** |
 
 **Global chrome (not a list filter):** `panel-page-search` in Admin + Physio panel providers — Alpine client filter of **nav pages** only (`wire:ignore`). Does not filter any list below.
 
@@ -30,31 +77,35 @@
 
 ## Summary counts
 
-| Pattern | Admin surfaces | Physio surfaces | Total |
-|---------|----------------|-----------------|-------|
-| P1 | 5 | 0 | 5 |
-| P2 | 0 | 1 | 1 |
-| P3 | 2 | 1 | 3 |
-| P4 | 0 | 1 | 1 |
-| P5 | 1 | 1 | 2 |
-| P6 | 0 | 1 | 1 |
-| P7 | 0 | 1 | 1 |
-| P8 | 2 | 2 | 4 |
-| P9 | 1 | 1 | 2 |
-| P10 | 0 | 1* | 1* |
-| P11 | 0 | 1 | 1 |
-| P12 | 0 | 1 | 1 |
+### By target pattern (current)
 
-\*Income Statement categories section shares the page with P6.
+| Target | Admin surfaces | Physio surfaces | Total |
+|--------|----------------|-----------------|-------|
+| **A** | 7 | 3 | 10 |
+| **B1** | 2 | 2 | 4 |
+| **B2** | 0 | 2 | 2 |
+| **C** | 1 | 2 | 3 |
+| **D** | 0 | 1 | 1 |
+| **E** | 1 | 1 | 2* |
+
+\*Notifications counted once per panel in the matrix (row 21 = shared surface).
+
+### Legacy patterns remaining
+
+| Pattern | Count | Notes |
+|---------|-------|-------|
+| P3 | **0** | Admin Exercises + both session usages → **B1** |
+| P6 | **0** | Income Statement → **C** (Apply dates) |
+| P12 | **0** | Templates → **B2** (`x-model` search) |
 
 **URL-tracked filters:** Physio Patients only (`q`, `status`).  
-**Dedicated Clear filters button:** Admin Therapists, Patients, Storage, Payments, Exercises (Alpine); Physio Exercises, Exercise details session usage; others mostly “set back to All”.
+**Dedicated Clear filters button:** Admin Therapists, Patients, Storage, Payments, Exercises (Alpine); Physio Exercises, Exercise details session usage, payments, subscription history; others mostly “set back to All”.
 
 ---
 
 ## Admin panel — surfaces WITH filters
 
-### 1. Therapists — **P1**
+### 1. Therapists — **A** (was P1) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -67,7 +118,7 @@
 
 ---
 
-### 2. Patients — **P1**
+### 2. Patients — **A** (was P1) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -82,36 +133,39 @@
 
 ---
 
-### 3. Exercises (library cards) — **P3**
+### 3. Exercises (library cards) — **B1** (was P3) · Done
 
 | Field | Detail |
 |-------|--------|
-| **PHP** | `app/Filament/Admin/Pages/Exercises.php` → `fetchLibraryPage()` |
+| **PHP** | `app/Filament/Admin/Pages/Exercises.php` (create/edit/delete only) |
 | **Blade** | `resources/views/filament/admin/pages/exercises.blade.php` |
 | **JS** | `public/js/filament/admin/admin-exercises-list.js` |
+| **API** | `admin.api.exercises` JSON endpoint |
 | **Props** | Alpine-only: `search`, `bodyArea`, `difficulty`, `activeFilter`, `defaultFilter` |
-| **Apply** | `x-model` → `$watch` → debounced `$wire.fetchLibraryPage({...})` |
+| **Apply** | `x-model` → `$watch` → debounced `fetch(route('admin.api.exercises'))` with query params — **not** `$wire.fetchLibraryPage` |
 | **Pagination** | Alpine load-more; filter refetch forces page 1 |
 | **Clear** | Alpine `clearFilters()` |
-| **Notes** | Card grid + edit modal use `wire:ignore`; **Alpine filter root does not** |
+| **Notes** | Filter bar + card grid in `wire:ignore` island; Livewire only for modals |
 
 ---
 
-### 4. Exercise details — session usage — **P3**
+### 4. Exercise details — session usage — **B1** (was P3) · Done
 
 | Field | Detail |
 |-------|--------|
-| **PHP** | `app/Filament/Admin/Pages/ExerciseDetails.php` → `loadSessionUsage()` |
+| **PHP** | `app/Filament/Admin/Pages/ExerciseDetails.php` (page shell only) |
 | **Blade** | `.../partials/exercise-details-session-usage.blade.php` |
 | **JS** | `public/js/filament/admin/admin-exercise-details.js` |
+| **API** | `admin-api/exercises/{id}/session-usage` JSON endpoint |
 | **Props** | Alpine `sessionUsage.filters`: `search`, `therapist_id` |
-| **Apply** | `$watch` → `$wire.loadSessionUsage(id, page, filters)` |
+| **Apply** | `$watch` → `fetch(jsonUrl)` with filters + page — **not** `$wire.loadSessionUsage` |
 | **Pagination** | Alpine client pages; filter → page 1 |
 | **Clear** | `resetSessionUsageFilters()` / `clearSessionUsageFilters()` |
+| **Notes** | Session-usage Alpine island is `wire:ignore` |
 
 ---
 
-### 5. Subscription Plans — **P1** (no pagination)
+### 5. Subscription Plans — **A** (was P1) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -123,7 +177,7 @@
 
 ---
 
-### 6. Plan details — discounts — **P1**
+### 6. Plan details — discounts — **A** (was P1) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -136,20 +190,20 @@
 
 ---
 
-### 7. Analytics — **P5**
+### 7. Analytics — **C** (was P5) · Done
 
 | Field | Detail |
 |-------|--------|
 | **PHP** | `app/Filament/Admin/Pages/Analytics.php` |
 | **Blade** | `resources/views/filament/admin/pages/analytics.blade.php` |
 | **Props** | `period`, `dateFrom`, `dateTo` |
-| **Apply** | Period pills: `setPeriod` / `updatedPeriod` (clears dates). Dates: `wire:model` (not live) + Apply `applyFilters` |
+| **Apply** | Period pills: `setPeriod` / `updatedPeriod` (clears dates). Dates: `wire:model` (not live) + Apply `applyFilters` — disabled until both dates set |
 | **Clear** | `clearDateRange()` |
-| **Charts** | Canvas wraps use `wire:ignore`; refresh via `$wire.on('admin-analytics-updated')` |
+| **Charts** | `wire:ignore` on canvas only; refresh via `$wire.on('admin-analytics-updated')` |
 
 ---
 
-### 8. Storage — **P1** (search only)
+### 8. Storage — **A** (was P1) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -161,7 +215,7 @@
 
 ---
 
-### 9. Billing → AdminPaymentsTable — **P8**
+### 9. Billing → AdminPaymentsTable — **A** (was P8) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -175,7 +229,7 @@
 
 ---
 
-### 10. Therapist details → TherapistSubscriptionHistoryTable — **P8**
+### 10. Therapist details → TherapistSubscriptionHistoryTable — **A** (was P8) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -188,7 +242,7 @@
 
 ---
 
-### 11. Notifications — **P9**
+### 11. Notifications — **E** (was P9) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -203,7 +257,7 @@
 
 ## Physio panel — surfaces WITH filters
 
-### 1. Patients — **P2**
+### 1. Patients — **A** (was P2) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -217,71 +271,76 @@
 
 ---
 
-### 2. Appointments — **P11**
+### 2. Appointments — **D** (was P11) · Done
 
 | Field | Detail |
 |-------|--------|
 | **PHP** | `app/Filament/Physio/Pages/Appointments.php` |
 | **Blade** | `resources/views/filament/physio/pages/appointments.blade.php` |
 | **Props** | `statusFilter`; `toolbarPatientSearch`, `toolbarSelectedPatientId`, `toolbarPatientResults` |
-| **Apply** | Status live → `appointments-updated`. Patient typeahead live debounce; select/clear dispatch event. Calendar `wire:ignore` + `$wire.on('appointments-updated')` |
-| **Clear** | `clearToolbarPatient()`; status → All |
+| **Apply** | Status live → `appointments-updated`. Patient typeahead live debounce; select/clear dispatch event (including on clear). Calendar `wire:ignore` + `$wire.on('appointments-updated')` |
+| **Clear** | `clearToolbarPatient()` dispatches refresh; status → All |
 
 ---
 
-### 3. Exercises — **P4**
+### 3. Exercises — **B1** (was P4) · Done
 
 | Field | Detail |
 |-------|--------|
 | **PHP** | `Pages/Exercises.php` (seed only) |
 | **Blade** | `pages/exercises.blade.php` + `partials/exercises-stats-filters.blade.php` |
 | **JS** | `public/js/filament/filament/exercises.js` |
+| **API** | `physio.api.exercises` JSON endpoint |
 | **Props** | Alpine: `search`, `librarySource`, `activeStatus`, `selectedBodyArea`, `selectedDifficulty`, `contentFilter` |
 | **Apply** | `$watch` → `fetch(route('physio.api.exercises'))` with query params |
 | **Pagination** | Server page 1 on filter; load-more append |
 | **Clear** | Alpine `clearFilters()` |
-| **Notes** | Primary filters hit JSON API (avoids Livewire remorph). `contentFilter` is client-only if used |
+| **Notes** | Filter bar + cards in `wire:ignore`; JSON refresh after modal save |
 
 ---
 
-### 4. Exercise details — session usage — **P3**
+### 4. Exercise details — session usage — **B1** (was P3) · Done
 
 | Field | Detail |
 |-------|--------|
-| **PHP** | `Pages/ExerciseDetails.php` → `loadSessionUsage()` |
+| **PHP** | `Pages/ExerciseDetails.php` (page shell only) |
 | **Blade** | `partials/physio-exercise-details-session-usage.blade.php` |
 | **JS** | `public/js/filament/filament/exercises.js` (`detailsMode`) |
+| **API** | `physio-api/exercises/{id}/session-usage` JSON endpoint |
 | **Props** | Alpine: `search`, `patient_user_id`, `injury_id`, `date_preset`, `date_from`, `date_to` |
-| **Apply** | `$watch` → `$wire.loadSessionUsage(..., page=1, filters)` |
+| **Apply** | `$watch` → `fetch(jsonUrl)` with filters + page — **not** `$wire.loadSessionUsage` |
 | **Clear** | `resetSessionUsageFilters()` |
+| **Notes** | Session-usage Alpine island is `wire:ignore` |
 
 ---
 
-### 5. Analytics (Analysis) — **P5**
+### 5. Analytics (Analysis) — **C** (was P5) · Done
 
 | Field | Detail |
 |-------|--------|
 | **PHP** | `app/Filament/Physio/Pages/Analysis.php` |
 | **Blade** | `resources/views/filament/physio/pages/analysis.blade.php` |
 | **Props** | `period`, `dateFrom`, `dateTo` |
-| **Apply** | Same Apply + period pattern as Admin Analytics |
+| **Apply** | Period pills immediate. Custom dates: `wire:model` (not live) + Apply — disabled until both dates set |
 | **Clear** | `clearDateRange()` |
+| **Charts** | `wire:ignore` on canvas only |
 
 ---
 
-### 6. Income Statement — **P6** + **P10**
+### 6. Income Statement — **C** + type pills (was P6 + P10) · Done
 
 | Field | Detail |
 |-------|--------|
 | **PHP** | `Pages/Finance/IncomeStatement.php` |
 | **Blade** | `pages/finance/income-statement.blade.php` + `partials/categories-section.blade.php` |
 | **Props** | Statement: `period`, `dateFrom`, `dateTo`, cursor/page. Categories: `categoryFilterType` |
-| **Apply** | Period pills immediate. Dates `wire:model.live` → `applyDateRangeIfComplete()` when **both** filled. `applyFilters()` exists in PHP but **unused in Blade**. Category pills: `setCategoryFilterType` |
+| **Apply** | Period pills immediate. Custom dates: `wire:model` (not live) + Apply `applyFilters` — disabled until both dates set (matches Analytics). Category pills: `setCategoryFilterType` |
 | **Clear** | `clearDateRange()` |
+| **Charts** | `wire:ignore` on canvas only |
 
 ---
 
-### 7. Patient cases — **P7**
+### 7. Patient cases — **B2** (was P7) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -293,7 +352,7 @@
 
 ---
 
-### 8. Billing → TherapistPaymentsTable — **P8**
+### 8. Billing → TherapistPaymentsTable — **A** (was P8) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -305,7 +364,7 @@
 
 ---
 
-### 9. Subscription → SubscriptionHistoryTable — **P8**
+### 9. Subscription → SubscriptionHistoryTable — **A** (was P8) · Done
 
 | Field | Detail |
 |-------|--------|
@@ -317,20 +376,20 @@
 
 ---
 
-### 10. Notifications — **P9**
+### 10. Notifications — **E** (was P9) · Done
 
 Same shared `BaseNotificationsPage` + `notifications.blade.php` as Admin.
 
 ---
 
-### 11. Templates list — **P12** (broken shell)
+### 11. Templates list — **B2** (was P12) · Done
 
 | Field | Detail |
 |-------|--------|
 | **PHP** | `Pages/TemplatesList.php` |
 | **Blade** | `pages/templates.blade.php` |
-| **UI** | `<input type="search" name="templates_search" …>` — **no** `wire:model` / `x-model` / JS |
-| **Data** | `getDummyTemplates()` static catalog |
+| **UI** | `<input type="search" x-model="search">` — Alpine filters catalog by name/description |
+| **Data** | `getDummyTemplates()` static catalog seeded into Alpine `catalog` |
 
 ---
 
@@ -363,24 +422,26 @@ Same shared `BaseNotificationsPage` + `notifications.blade.php` as Admin.
 
 ---
 
-## Cross-panel pattern map (quick)
+## Cross-panel pattern map (current targets)
 
-| Concern | Admin approach | Physio approach |
-|---------|----------------|-----------------|
-| Patient list | P1 Livewire (no URL) | P2 Livewire + `#[Url]` + cursor |
-| Exercise library | P3 Alpine → `$wire` | P4 Alpine → JSON API |
-| Exercise session usage | P3 Alpine → `$wire` | P3 Alpine → `$wire` |
-| Analytics | P5 Apply dates | P5 Apply dates |
-| Finance dates | — | P6 Live auto (both required) |
-| Payments | P8 nested | P8 nested |
-| Notifications | P9 shared | P9 shared |
+| Concern | Admin | Physio |
+|---------|-------|--------|
+| Patient list | **A** Livewire (no URL) | **A** Livewire + `#[Url]` + cursor |
+| Exercise library | **B1** Alpine → `admin.api.exercises` | **B1** Alpine → `physio.api.exercises` |
+| Exercise session usage | **B1** Alpine → JSON API | **B1** Alpine → JSON API |
+| Analytics / dates | **C** Apply dates | **C** Apply dates (Analysis + Income) |
+| Income category pills | — | **C** + type pills (P10 retained) |
+| Payments / history tables | **A** nested Livewire | **A** nested Livewire |
+| Appointments | — | **D** Livewire + calendar dispatch |
+| Small catalogs | — | **B2** (cases, templates) |
+| Notifications | **E** shared | **E** shared |
 
 ---
 
 ## Scan notes
 
-1. **Many patterns, no single standard** — same product concern (narrow a list) is implemented 8+ ways.  
+1. **All 21 surfaces migrated** — targets **A–E** are the current standard; legacy P1–P12 retained for history only.  
 2. **`panel-page-search` is never used as a list filter** — easy to confuse with page search inputs.  
 3. **Only one URL-synced list** — Physio Patients; everything else loses filter state on hard reload.  
-4. **Alpine-owned libraries (P3/P4)** are the outlier vs pure Livewire lists (P1/P2/P8) — highest morph/race risk (see bug report).  
+4. **No remaining P3 / P6 / P12** — exercise libraries and session usage use **B1** JSON; Income uses **C** Apply; Templates wired as **B2**.  
 5. Counts are **filter surfaces** (one toolbar/section each), not Filament page count.

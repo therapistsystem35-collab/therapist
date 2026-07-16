@@ -36,17 +36,39 @@
         ];
     @endphp
 
+    {{-- Modal Alpine flags live in Alpine.store so Livewire filter remorphs do not close open modals. --}}
+    @script
+    <script>
+        (() => {
+            const registerNotifModalsStore = () => {
+                if (window.__theralinkNotifModalsStoreReady) {
+                    return;
+                }
+
+                window.__theralinkNotifModalsStoreReady = true;
+                Alpine.store('notifModals', {
+                    deleteConfirmOpen: false,
+                    deleteConfirming: false,
+                    markAllConfirmOpen: false,
+                    markAllConfirming: false,
+                    detailModalOpen: false,
+                });
+            };
+
+            if (window.Alpine) {
+                registerNotifModalsStore();
+            } else {
+                document.addEventListener('alpine:init', registerNotifModalsStore);
+            }
+        })();
+    </script>
+    @endscript
+
     <div
         class="notif-page"
-        x-data="{
-            deleteConfirmOpen: false,
-            deleteConfirming: false,
-            markAllConfirmOpen: false,
-            markAllConfirming: false,
-            detailModalOpen: false,
-        }"
-        x-on:open-notification-detail.window="detailModalOpen = true"
-        x-effect="document.body.style.overflow = (deleteConfirmOpen || markAllConfirmOpen || detailModalOpen) ? 'hidden' : ''"
+        x-data
+        x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
+        x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen) ? 'hidden' : ''"
     >
         <div class="notif-page__inner">
         @if (filament()->getId() === 'admin')
@@ -58,7 +80,7 @@
                     <x-slot:actions>
                         <button
                             type="button"
-                            x-on:click="markAllConfirmOpen = true"
+                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
                             @class([
                                 'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
                                 'notif-page__mark-all' => ! $isPhysioPanel,
@@ -85,7 +107,7 @@
                     <div class="notif-page__header-actions">
                         <button
                             type="button"
-                            x-on:click="markAllConfirmOpen = true"
+                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
                             @class([
                                 'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
                                 'notif-page__mark-all' => ! $isPhysioPanel,
@@ -112,7 +134,7 @@
                     <div class="notif-page__header-actions">
                         <button
                             type="button"
-                            x-on:click="markAllConfirmOpen = true"
+                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
                             @class([
                                 'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
                                 'notif-page__mark-all' => ! $isPhysioPanel,
@@ -264,7 +286,7 @@
                     </button>
                     <button
                         type="button"
-                        x-on:click="deleteConfirmOpen = true"
+                        x-on:click="$store.notifModals.deleteConfirmOpen = true"
                         @class([
                             'pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit pcd-btn--compact' => $isPhysioPanel,
                             'notif-bulk-bar__btn notif-bulk-bar__btn--delete' => ! $isPhysioPanel,
@@ -396,8 +418,8 @@
         <x-confirm-modal
             title="Mark all as read?"
             subtitle="All {{ $unreadCount }} unread notifications will be marked as read."
-            alpine-show="markAllConfirmOpen"
-            lock-when="markAllConfirming"
+            alpine-show="$store.notifModals.markAllConfirmOpen"
+            lock-when="$store.notifModals.markAllConfirming"
             dialog-id="notif-mark-all-read"
         >
             <p class="tm-confirm-text">
@@ -409,26 +431,26 @@
                 <button
                     type="button"
                     class="tm-btn tm-btn--cancel"
-                    x-bind:disabled="markAllConfirming"
-                    x-on:click="markAllConfirmOpen = false"
+                    x-bind:disabled="$store.notifModals.markAllConfirming"
+                    x-on:click="$store.notifModals.markAllConfirmOpen = false"
                 >
                     Cancel
                 </button>
                 <button
                     type="button"
                     class="tm-btn tm-btn--primary"
-                    x-bind:disabled="markAllConfirming"
+                    x-bind:disabled="$store.notifModals.markAllConfirming"
                     x-on:click="
-                        if (markAllConfirming) return;
-                        markAllConfirming = true;
+                        if ($store.notifModals.markAllConfirming) return;
+                        $store.notifModals.markAllConfirming = true;
                         $wire.markAllAsRead().finally(() => {
-                            markAllConfirming = false;
-                            markAllConfirmOpen = false;
+                            $store.notifModals.markAllConfirming = false;
+                            $store.notifModals.markAllConfirmOpen = false;
                         });
                     "
                 >
                     <x-loading.busy-button
-                        alpine-busy="markAllConfirming"
+                        alpine-busy="$store.notifModals.markAllConfirming"
                         idle-label="Mark all as read"
                         busy-label="Marking…"
                     />
@@ -439,8 +461,8 @@
         <x-confirm-modal
             title="Delete notifications?"
             subtitle="This action cannot be undone."
-            alpine-show="deleteConfirmOpen"
-            lock-when="deleteConfirming"
+            alpine-show="$store.notifModals.deleteConfirmOpen"
+            lock-when="$store.notifModals.deleteConfirming"
             dialog-id="notif-bulk-delete"
         >
             <p class="tm-confirm-text">
@@ -459,26 +481,26 @@
                 <button
                     type="button"
                     class="tm-btn tm-btn--cancel"
-                    x-bind:disabled="deleteConfirming"
-                    x-on:click="deleteConfirmOpen = false"
+                    x-bind:disabled="$store.notifModals.deleteConfirming"
+                    x-on:click="$store.notifModals.deleteConfirmOpen = false"
                 >
                     Cancel
                 </button>
                 <button
                     type="button"
                     class="tm-btn tm-btn--danger"
-                    x-bind:disabled="deleteConfirming"
+                    x-bind:disabled="$store.notifModals.deleteConfirming"
                     x-on:click="
-                        if (deleteConfirming) return;
-                        deleteConfirming = true;
+                        if ($store.notifModals.deleteConfirming) return;
+                        $store.notifModals.deleteConfirming = true;
                         $wire.bulkDelete().finally(() => {
-                            deleteConfirming = false;
-                            deleteConfirmOpen = false;
+                            $store.notifModals.deleteConfirming = false;
+                            $store.notifModals.deleteConfirmOpen = false;
                         });
                     "
                 >
                     <x-loading.busy-button
-                        alpine-busy="deleteConfirming"
+                        alpine-busy="$store.notifModals.deleteConfirming"
                         idle-label="Delete"
                         busy-label="Deleting…"
                     />

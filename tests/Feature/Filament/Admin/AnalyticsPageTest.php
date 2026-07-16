@@ -106,3 +106,45 @@ it('serves admin analytics csv via the direct export route', function (): void {
         ->assertOk()
         ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 });
+
+it('applies a complete custom date range and labels the subscription donut as all time', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Analytics::class)
+        ->assertSee('All time')
+        ->set('dateFrom', '2026-01-01')
+        ->set('dateTo', '2026-01-31')
+        ->call('applyFilters')
+        ->assertSet('dateFrom', '2026-01-01')
+        ->assertSet('dateTo', '2026-01-31')
+        ->assertSet('summary.new_therapists', 0);
+});
+
+it('rejects an incomplete custom date range and clears lying inputs', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Analytics::class)
+        ->call('setPeriod', 'monthly')
+        ->set('dateFrom', '2026-01-01')
+        ->set('dateTo', '')
+        ->call('applyFilters')
+        ->assertSet('dateFrom', '')
+        ->assertSet('dateTo', '')
+        ->assertNotified();
+});
+
+it('clears custom dates when switching period pills', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Analytics::class)
+        ->set('dateFrom', '2026-01-01')
+        ->set('dateTo', '2026-01-31')
+        ->call('applyFilters')
+        ->call('setPeriod', 'weekly')
+        ->assertSet('dateFrom', '')
+        ->assertSet('dateTo', '')
+        ->assertSet('period', 'weekly');
+});

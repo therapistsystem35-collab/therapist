@@ -489,7 +489,14 @@ class Appointments extends Page
 
     public function updatedToolbarPatientSearch(): void
     {
+        $hadSelection = $this->toolbarSelectedPatientId > 0;
         $this->toolbarSelectedPatientId = 0;
+
+        // Typing after a selection clears the patient filter — calendar must
+        // refetch or it keeps showing the previous patient's events (Pattern D).
+        if ($hadSelection) {
+            $this->dispatch('appointments-updated');
+        }
 
         if (blank($this->toolbarPatientSearch) || strlen($this->toolbarPatientSearch) < 2) {
             $this->toolbarPatientResults = [];

@@ -142,10 +142,30 @@
                 <x-physio.icon name="plus" class="appt-icon appt-icon--sm" aria-hidden="true" />Add Appointment
             </button>
 
-            {{-- Patient search (toolbar filter — separate from slide-over search) --}}
+            {{-- Patient search (toolbar filter — separate from slide-over search).
+                 Results + open state are Alpine-driven from $wire so Livewire remorph
+                 does not leave the dropdown stuck closed (Pattern D). --}}
             <div
                 class="search-wrap appt-search"
-                x-data="{ open: false }"
+                wire:key="appt-toolbar-patient-search"
+                x-data="{
+                    open: false,
+                    syncOpenFromWire() {
+                        const results = this.$wire.toolbarPatientResults || [];
+                        if (Array.isArray(results) && results.length > 0) {
+                            this.open = true;
+                        }
+                    },
+                    init() {
+                        this.syncOpenFromWire();
+                        this.$wire.$watch('toolbarPatientResults', () => this.syncOpenFromWire());
+                        this.$wire.$watch('toolbarSelectedPatientId', (id) => {
+                            if (Number(id) > 0) {
+                                this.open = false;
+                            }
+                        });
+                    },
+                }"
                 style="position:relative;"
             >
                 <x-physio.icon name="search" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
@@ -158,62 +178,69 @@
                     x-on:click.outside="open = false"
                     autocomplete="off"
                     aria-label="Filter calendar by patient"
-                    @if($toolbarSelectedPatientId > 0)
-                        style="border-color:#1a7abf;background:#eff8ff;"
-                    @endif
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                    x-bind:style="Number($wire.toolbarSelectedPatientId) > 0
+                        ? 'border-color:#1a7abf;background:#eff8ff;'
+                        : null"
                 >
 
-                @if($toolbarSelectedPatientId > 0)
-                    <button
-                        wire:click="clearToolbarPatient"
-                        class="appt-search-clear"
-                        title="Clear patient filter"
-                        aria-label="Clear patient filter"
-                    >
-                        <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
-                    </button>
-                @endif
+                <button
+                    type="button"
+                    wire:click="clearToolbarPatient"
+                    class="appt-search-clear"
+                    title="Clear patient filter"
+                    aria-label="Clear patient filter"
+                    x-show="Number($wire.toolbarSelectedPatientId) > 0"
+                    x-cloak
+                >
+                    <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
+                </button>
 
-                @if(count($toolbarPatientResults) > 0)
-                    <div
-                        x-show="open"
-                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
-                               background:#ffffff;border:1px solid #e5e7eb;
-                               border-radius:8px;
-                               box-shadow:0 4px 16px rgba(0,0,0,0.08);
-                               z-index:200;max-height:220px;overflow-y:auto;"
-                    >
-                        @foreach($toolbarPatientResults as $result)
+                <div
+                    class="appt-toolbar-patient-dropdown"
+                    x-show="open && ($wire.toolbarPatientResults || []).length > 0"
+                    x-cloak
+                    role="listbox"
+                    style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                           background:#ffffff;border:1px solid #e5e7eb;
+                           border-radius:8px;
+                           box-shadow:0 4px 16px rgba(0,0,0,0.08);
+                           z-index:200;max-height:220px;overflow-y:auto;"
+                >
+                    <template x-for="result in ($wire.toolbarPatientResults || [])" :key="result.id">
+                        <div
+                            role="option"
+                            x-on:click="open = false; $wire.selectToolbarPatient(result.id, result.name)"
+                            style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f9fafb;"
+                            x-on:mouseenter="$el.style.background='#f9fafb'"
+                            x-on:mouseleave="$el.style.background='#ffffff'"
+                        >
+                            <div style="font-size:13px;font-weight:500;color:#111827;" x-text="result.name"></div>
                             <div
-                                wire:click="selectToolbarPatient({{ $result['id'] }}, @js($result['name']))"
-                                x-on:click="open = false"
-                                style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f9fafb;"
-                                x-on:mouseenter="$el.style.background='#f9fafb'"
-                                x-on:mouseleave="$el.style.background='#ffffff'"
-                            >
-                                <div style="font-size:13px;font-weight:500;color:#111827;">
-                                    {{ $result['name'] }}
-                                </div>
-                                @if($result['phone'])
-                                    <div style="font-size:11px;color:#6b7280;margin-top:2px;">
-                                        {{ $result['phone'] }}
-                                    </div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
+                                style="font-size:11px;color:#6b7280;margin-top:2px;"
+                                x-show="result.phone"
+                                x-text="result.phone"
+                                x-cloak
+                            ></div>
+                        </div>
+                    </template>
+                </div>
 
-                @if(strlen($toolbarPatientSearch) >= 2 && count($toolbarPatientResults) === 0 && $toolbarSelectedPatientId === 0)
-                    <div
-                        x-show="open"
-                        style="position:absolute;top:calc(100% + 4px);left:0;right:0;
-                               background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;
-                               padding:12px 14px;font-size:12px;color:#9ca3af;z-index:200;"
-                    >
-                        No patients found.
-                    </div>
-                @endif
+                <div
+                    class="appt-toolbar-patient-empty"
+                    x-show="open
+                        && String($wire.toolbarPatientSearch || '').length >= 2
+                        && ($wire.toolbarPatientResults || []).length === 0
+                        && Number($wire.toolbarSelectedPatientId) === 0"
+                    x-cloak
+                    style="position:absolute;top:calc(100% + 4px);left:0;right:0;
+                           background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;
+                           padding:12px 14px;font-size:12px;color:#9ca3af;z-index:200;"
+                >
+                    No patients found.
+                </div>
             </div>
 
             {{-- Status filter --}}

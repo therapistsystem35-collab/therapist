@@ -51,6 +51,15 @@ final class SubscriptionHistoryTable extends Component
         $this->resetPage();
     }
 
+    public function clearFilters(): void
+    {
+        $this->subscriptionOrderFilter = 'newest';
+        $this->subscriptionDateFilter = 'all';
+        $this->subscriptionRecordTypeFilter = TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
+        $this->subscriptionPerPage = 10;
+        $this->resetPage();
+    }
+
     #[On('therapist-subscriptions-changed')]
     public function refreshSubscriptions(): void
     {
@@ -83,16 +92,28 @@ final class SubscriptionHistoryTable extends Component
             ? $this->subscriptionRecordTypeFilter
             : TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
 
+        $filters = [
+            'order' => $order,
+            'date' => $this->subscriptionDateFilter,
+            'record_type' => $recordType,
+        ];
+
         $paginator = $this->historyService->paginateForTherapist(
             (int) $therapistUserId,
-            [
-                'order' => $order,
-                'date' => $this->subscriptionDateFilter,
-                'record_type' => $recordType,
-            ],
+            $filters,
             $perPage,
             $this->getPage(),
         );
+
+        if ($paginator->isEmpty() && $paginator->total() > 0 && $this->getPage() > 1) {
+            $this->resetPage();
+            $paginator = $this->historyService->paginateForTherapist(
+                (int) $therapistUserId,
+                $filters,
+                $perPage,
+                $this->getPage(),
+            );
+        }
 
         return view('filament.physio.livewire.subscription-history-table', [
             'subscriptionsPaginator' => $paginator,

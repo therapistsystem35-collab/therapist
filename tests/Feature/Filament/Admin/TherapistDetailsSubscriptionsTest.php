@@ -95,3 +95,34 @@ it('refreshes subscription history when therapist-subscriptions-changed is dispa
         ->assertSee('Fresh Plan')
         ->assertSee('Active');
 });
+
+it('clears subscription history filters and resets to page one', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $activePlan = SubscriptionPlan::factory()->create(['name' => 'Clear Active Plan']);
+    $cancelledPlan = SubscriptionPlan::factory()->create(['name' => 'Clear Cancelled Plan']);
+
+    Subscription::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'plan_id' => $activePlan->id,
+    ]);
+    Subscription::factory()->cancelled()->create([
+        'therapist_id' => $profile->user_id,
+        'plan_id' => $cancelledPlan->id,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(TherapistSubscriptionHistoryTable::class, [
+        'therapistUserId' => $profile->user_id,
+    ])
+        ->set('subscriptionSearch', 'Clear Cancelled')
+        ->set('subscriptionStatusFilter', 'cancelled')
+        ->assertSee('Clear Cancelled Plan')
+        ->assertDontSee('Clear Active Plan')
+        ->call('clearFilters')
+        ->assertSet('subscriptionSearch', '')
+        ->assertSet('subscriptionStatusFilter', 'all')
+        ->assertSee('Clear Active Plan')
+        ->assertSee('Clear Cancelled Plan');
+});

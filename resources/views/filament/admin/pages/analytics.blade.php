@@ -49,26 +49,27 @@
                 </div>
             </div>
 
-            <div class="admin-analytics__filter-group">
+                <div class="admin-analytics__filter-group">
                 <label class="admin-analytics__filter-label" for="admin-analytics-date-from">Custom date range</label>
                 <div class="admin-analytics__date-range">
                     <input
                         type="date"
                         id="admin-analytics-date-from"
-                        wire:model="dateFrom"
+                        wire:model.live="dateFrom"
                         aria-label="From date"
                     >
                     <span class="admin-analytics__date-separator" aria-hidden="true">to</span>
                     <input
                         type="date"
                         id="admin-analytics-date-to"
-                        wire:model="dateTo"
+                        wire:model.live="dateTo"
                         aria-label="To date"
                     >
                     <button
                         type="button"
                         class="admin-analytics__action-btn"
                         wire:click="applyFilters"
+                        @disabled(! $this->canApplyCustomDateRange())
                         wire:loading.attr="disabled"
                         wire:target="applyFilters"
                     >Apply</button>
@@ -140,9 +141,9 @@
         <div class="admin-analytics__charts">
             <article class="admin-analytics__card admin-analytics__chart-card" aria-label="Therapist sign-ups over selected period">
                 <h3 class="admin-analytics__chart-title">Therapist sign-ups</h3>
-                <div class="admin-analytics__chart-canvas-wrap" wire:ignore>
+                <div class="admin-analytics__chart-canvas-wrap">
                     @if ($therapistGrowth['has_data'] ?? false)
-                        <canvas id="admin-chart-therapist-growth" role="img" aria-label="Line chart of therapist sign-ups"></canvas>
+                        <canvas id="admin-chart-therapist-growth" wire:ignore role="img" aria-label="Line chart of therapist sign-ups"></canvas>
                     @else
                         <div class="admin-analytics__empty">
                             <p class="admin-analytics__empty-title">No therapist sign-ups in this period</p>
@@ -154,9 +155,9 @@
 
             <article class="admin-analytics__card admin-analytics__chart-card" aria-label="New patient accounts over selected period">
                 <h3 class="admin-analytics__chart-title">Patient account growth</h3>
-                <div class="admin-analytics__chart-canvas-wrap" wire:ignore>
+                <div class="admin-analytics__chart-canvas-wrap">
                     @if ($patientGrowth['has_data'] ?? false)
-                        <canvas id="admin-chart-patient-growth" role="img" aria-label="Line chart of new patient accounts"></canvas>
+                        <canvas id="admin-chart-patient-growth" wire:ignore role="img" aria-label="Line chart of new patient accounts"></canvas>
                     @else
                         <div class="admin-analytics__empty">
                             <p class="admin-analytics__empty-title">No new patient accounts in this period</p>
@@ -172,10 +173,13 @@
         <h2 id="admin-analytics-subscriptions-heading" class="admin-analytics__section-title">Subscriptions</h2>
         <div class="admin-analytics__charts admin-analytics__charts--subscriptions">
             <article class="admin-analytics__card admin-analytics__chart-card admin-analytics__chart-card--donut" aria-label="Subscription status breakdown">
-                <h3 class="admin-analytics__chart-title">Status breakdown</h3>
-                <div class="admin-analytics__chart-canvas-wrap admin-analytics__chart-canvas-wrap--donut" wire:ignore>
+                <h3 class="admin-analytics__chart-title">
+                    Status breakdown
+                    <span class="admin-analytics__chart-title-meta">All time</span>
+                </h3>
+                <div class="admin-analytics__chart-canvas-wrap admin-analytics__chart-canvas-wrap--donut">
                     @if ($subscriptionBreakdown['has_data'] ?? false)
-                        <canvas id="admin-chart-subscription-status" role="img" aria-label="Donut chart of subscription statuses"></canvas>
+                        <canvas id="admin-chart-subscription-status" wire:ignore role="img" aria-label="Donut chart of subscription statuses (all time)"></canvas>
                     @else
                         <div class="admin-analytics__empty">
                             <p class="admin-analytics__empty-title">No subscriptions yet</p>

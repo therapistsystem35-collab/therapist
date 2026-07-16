@@ -6,6 +6,7 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsFilterData;
 use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -13,6 +14,8 @@ use UnitEnum;
 
 class Analytics extends Page
 {
+    use ValidatesCustomDateRangeApply;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static string|UnitEnum|null $navigationGroup = 'Business';
@@ -80,7 +83,7 @@ class Analytics extends Page
 
     public function applyFilters(): void
     {
-        $this->loadAnalytics();
+        $this->applyCustomDateRangeOrNotify(fn (): mixed => $this->loadAnalytics());
     }
 
     public function setPeriod(string $period): void

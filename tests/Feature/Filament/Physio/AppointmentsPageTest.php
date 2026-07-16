@@ -1765,6 +1765,43 @@ describe('toolbar patient filter', function () {
         expect($component->get('toolbarPatientSearch'))->toBe('');
     });
 
+    it('typing after a selected patient clears selection, refetches calendar, and dispatches appointments-updated', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $p1 = apptPageMakePatient($therapist);
+        $p2 = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '09:00:00']);
+        apptPageMakeAppt($therapist, $p2, ['date' => '2026-05-27', 'time' => '10:00:00']);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->call('selectToolbarPatient', $p1->id, 'Patient One')
+            ->assertSet('toolbarSelectedPatientId', $p1->id)
+            ->assertDispatched('appointments-updated');
+
+        expect($component->instance()->getDayAppointments())->toHaveCount(1);
+
+        $component
+            ->set('toolbarPatientSearch', 'Pa')
+            ->assertSet('toolbarSelectedPatientId', 0)
+            ->assertDispatched('appointments-updated');
+
+        expect($component->instance()->getDayAppointments())->toHaveCount(2);
+    });
+
+    it('changing status filter dispatches appointments-updated', function (): void {
+        [$user] = apptPageMakeTherapist();
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->set('statusFilter', 'scheduled')
+            ->assertDispatched('appointments-updated');
+    });
+
     it('patient filter combined with status filter works correctly', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $p1 = apptPageMakePatient($therapist);

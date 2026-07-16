@@ -133,6 +133,7 @@ window.adminExerciseDetailsPage = function (payload) {
         deleteConfirming: false,
         exerciseId: payload.exerciseId !== null && payload.exerciseId !== undefined ? Number(payload.exerciseId) : 0,
         exercise: payload.exercise || {},
+        sessionUsageJsonUrl: payload.sessionUsageJsonUrl || '',
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
         formatBodyAreaLabel: formatBodyAreaLabel,
         formatTargetMuscleLabel: formatTargetMuscleLabel,
@@ -268,18 +269,41 @@ window.adminExerciseDetailsPage = function (payload) {
             this.loadSessionUsagePage(target);
         },
         async loadSessionUsagePage(page) {
-            var wire = resolveWire(this);
-            if (!wire || typeof wire.loadSessionUsage !== 'function') {
+            if (!this.sessionUsageJsonUrl) {
                 return;
             }
             var seq = ++this.sessionUsageFetchSeq;
             this.sessionUsage.loading = true;
             try {
-                var result = await wire.loadSessionUsage(
-                    this.exerciseId,
-                    page,
-                    clonePlainPayload(this.sessionUsageFiltersPayload()),
-                );
+                var url = new URL(this.sessionUsageJsonUrl, window.location.origin);
+                url.searchParams.set('page', String(page));
+                var filters = this.sessionUsageFiltersPayload();
+                Object.keys(filters).forEach(function (key) {
+                    var value = filters[key];
+                    if (value === null || value === undefined || value === '') {
+                        return;
+                    }
+                    url.searchParams.set(key, String(value));
+                });
+                var csrf = document.querySelector('meta[name="csrf-token"]');
+                var headers = {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                };
+                if (csrf && csrf.getAttribute('content')) {
+                    headers['X-CSRF-TOKEN'] = csrf.getAttribute('content');
+                }
+                var res = await fetch(url.toString(), {
+                    credentials: 'same-origin',
+                    headers: headers,
+                });
+                if (seq !== this.sessionUsageFetchSeq) {
+                    return;
+                }
+                if (!res.ok) {
+                    return;
+                }
+                var result = await res.json();
                 if (seq !== this.sessionUsageFetchSeq) {
                     return;
                 }
