@@ -16,6 +16,7 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -122,14 +123,14 @@ class AdminPatientService implements IAdminPatientService
         $email = $email === '' ? null : $email;
 
         if ($email !== null && UserCredentialGuard::emailIsReserved($email, $userId)) {
-            throw new RuntimeException('Email already in use by another account.');
+            throw new RuntimeException(PatientUniqueConstraint::emailInUseByAnotherAccountMessage());
         }
 
         $phone = $data->phone !== null ? trim($data->phone) : null;
         $phone = $phone === '' ? null : $phone;
 
         if ($phone !== null && UserCredentialGuard::phoneIsReserved($phone, $userId)) {
-            throw new RuntimeException('Phone already in use by another account.');
+            throw new RuntimeException(PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
         }
 
         $gender = strtolower(trim($data->gender));

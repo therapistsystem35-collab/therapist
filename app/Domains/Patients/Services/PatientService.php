@@ -102,16 +102,12 @@ class PatientService implements IPatientService
                 // withTrashed() so a previously-unlinked (soft-deleted) patients
                 // row is found: without it Patient::query() skips it, then the
                 // INSERT below hits the unique constraint and throws.
-                $alreadyLinked = Patient::withTrashed()
-                    ->where('user_id', (int) $patientUser->id)
-                    ->where('therapist_id', $resolvedTherapistUserId)
-                    ->first();
+                $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
+                    (int) $patientUser->id,
+                    $resolvedTherapistUserId,
+                );
 
                 if ($alreadyLinked !== null) {
-                    if ($alreadyLinked->trashed()) {
-                        $alreadyLinked->restore();
-                    }
-
                     return $this->patientRepository->findWithUser((int) $alreadyLinked->id);
                 }
 
@@ -137,6 +133,13 @@ class PatientService implements IPatientService
                     'first_visit_date' => null,
                     'note' => null,
                 ]);
+
+                // Concurrent create raced past the pre-check; repository returned
+                // the winner's row (wasRecentlyCreated = false). Match the
+                // already-linked early return — do not re-run post-insert work.
+                if (! $patient->wasRecentlyCreated) {
+                    return $this->patientRepository->findWithUser((int) $patient->id);
+                }
 
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
 

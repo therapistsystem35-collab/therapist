@@ -254,19 +254,12 @@ it('rejects upload when therapist storage quota would be exceeded', function ():
 
     $user = physioTherapistUser();
     $profile = $user->therapistProfile;
-    $profile->forceFill(['max_storage' => 1])->saveQuietly();
+    $profile->forceFill([
+        'max_storage' => 1,
+        'storage_used_bytes' => 1024 * 1024,
+    ])->saveQuietly();
 
     $patient = makePatient((int) $user->id);
-
-    \App\Domains\Storage\Models\FileUsage::query()->create([
-        'user_id' => $patient->user_id,
-        'uploaded_by' => $user->id,
-        'source_type' => 'patient_document',
-        'source_id' => 1,
-        'file_name' => 'existing.bin',
-        'file_size' => 1024 * 1024,
-        'file_path' => 'patients/'.$user->id.'/'.$patient->id.'/existing.bin',
-    ]);
 
     cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
@@ -280,7 +273,8 @@ it('rejects upload when therapist storage quota would be exceeded', function ():
         ->assertNotified()
         ->assertSet('showUploadForm', true);
 
-    expect(PatientDocument::query()->where('user_id', $patient->user_id)->count())->toBe(0);
+    expect(PatientDocument::query()->where('user_id', $patient->user_id)->count())->toBe(0)
+        ->and((int) $profile->fresh()->storage_used_bytes)->toBe(1024 * 1024);
 });
 
 it('forbids inline edit for a therapist who does not own the patient', function (): void {

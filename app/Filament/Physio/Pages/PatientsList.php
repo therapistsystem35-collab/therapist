@@ -1137,19 +1137,35 @@ class PatientsList extends Page
 
     private function mapCreatePatientRuntimeException(\RuntimeException $exception): bool
     {
-        if ($exception->getMessage() !== 'This email address is already registered.') {
-            return false;
+        $message = $exception->getMessage();
+
+        if ($message === 'This email address is already registered.') {
+            $this->addError('addForm_email', 'This email address is already registered.');
+
+            Notification::make()
+                ->title('Email already registered')
+                ->body('This email address is already registered.')
+                ->danger()
+                ->send();
+
+            return true;
         }
 
-        $this->addError('addForm_email', 'This email address is already registered.');
+        if ($message === 'This phone number is already registered.') {
+            $this->addError('addForm_phone', 'This phone number is already registered.');
+            $this->searchState = 'idle';
+            $this->searchResults = [];
 
-        Notification::make()
-            ->title('Email already registered')
-            ->body('This email address is already registered.')
-            ->danger()
-            ->send();
+            Notification::make()
+                ->title('Phone already registered')
+                ->body('A patient with this phone number already exists in the system. Please search again and select them from the results.')
+                ->danger()
+                ->send();
 
-        return true;
+            return true;
+        }
+
+        return false;
     }
 
     public function getTitle(): string

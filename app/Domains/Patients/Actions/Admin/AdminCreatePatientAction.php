@@ -92,18 +92,12 @@ class AdminCreatePatientAction
                     throw new RuntimeException('Therapist profile could not be resolved to a user account.');
                 }
 
-                $alreadyLinked = Patient::withoutGlobalScopes()
-                    ->where('user_id', (int) $patientUser->id)
-                    ->where('therapist_id', $therapistUserId)
-                    ->first();
+                $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
+                    (int) $patientUser->id,
+                    $therapistUserId,
+                );
 
                 if ($alreadyLinked !== null) {
-                    // If this patients row was previously soft-deleted (therapist
-                    // unlinked then re-adds), restore it so it reappears in lists.
-                    if ($alreadyLinked->deleted_at !== null) {
-                        $alreadyLinked->restore();
-                    }
-
                     return $patientUser;
                 }
 
@@ -132,6 +126,12 @@ class AdminCreatePatientAction
                     'first_visit_date' => null,
                     'note' => null,
                 ]);
+
+                // Concurrent create raced past the pre-check; repository returned
+                // the winner's row. Match the already-linked early return.
+                if (! $patient->wasRecentlyCreated) {
+                    return $patientUser;
+                }
 
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
 

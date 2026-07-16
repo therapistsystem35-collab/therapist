@@ -3,49 +3,151 @@
 declare(strict_types=1);
 
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
+use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Support\UploadGuard;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
-beforeEach(function (): void {
-    RateLimiter::clear('upload:therapist:42');
-});
+it('rejects upload when atomic reserve would exceed quota', function (): void {
+    $profile = makeTherapistProfile();
+    $profile->forceFill([
+        'max_storage' => 1,
+        'storage_used_bytes' => 900 * 1024,
+    ])->saveQuietly();
 
-it('rejects upload when used bytes plus incoming exceed quota', function (): void {
-    $quotaMb = 10;
-    $quotaBytes = $quotaMb * 1024 * 1024;
+    RateLimiter::clear('upload:therapist:'.$profile->id);
 
-    expect(fn () => UploadGuard::check(
-        therapistProfileId: 42,
-        incomingFileBytes: 2 * 1024 * 1024,
-        currentUsedBytes: 9 * 1024 * 1024,
-        quotaBytes: $quotaBytes,
-        quotaMb: $quotaMb,
+    expect(fn () => UploadGuard::guard(
+        therapistProfileId: (int) $profile->id,
+        incomingFileBytes: 200 * 1024,
     ))->toThrow(StorageQuotaExceededException::class);
+
+    expect((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe(900 * 1024);
 });
 
-it('allows upload when used bytes plus incoming equal quota', function (): void {
-    $quotaMb = 10;
-    $quotaBytes = $quotaMb * 1024 * 1024;
+it('reserves bytes when used plus incoming equals quota', function (): void {
+    $profile = makeTherapistProfile();
+    $quotaBytes = 10 * 1024 * 1024;
+    $profile->forceFill([
+        'max_storage' => 10,
+        'storage_used_bytes' => 9 * 1024 * 1024,
+    ])->saveQuietly();
 
-    UploadGuard::check(
-        therapistProfileId: 42,
+    RateLimiter::clear('upload:therapist:'.$profile->id);
+
+    $reservation = UploadGuard::guard(
+        therapistProfileId: (int) $profile->id,
         incomingFileBytes: 1 * 1024 * 1024,
-        currentUsedBytes: 9 * 1024 * 1024,
-        quotaBytes: $quotaBytes,
-        quotaMb: $quotaMb,
     );
 
-    expect(true)->toBeTrue();
+    expect($reservation)->not->toBeNull()
+        ->and($reservation->reservedBytes)->toBe(1 * 1024 * 1024)
+        ->and((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe($quotaBytes);
+
+    UploadGuard::release($reservation);
 });
 
-it('skips byte quota check when quota mb is -1', function (): void {
-    UploadGuard::check(
-        therapistProfileId: 42,
-        incomingFileBytes: 500 * 1024 * 1024,
-        currentUsedBytes: 900 * 1024 * 1024,
-        quotaBytes: -1,
-        quotaMb: -1,
+it('skips quota ceiling when max_storage is unlimited but still increments', function (): void {
+    $profile = makeTherapistProfile();
+    $profile->forceFill([
+        'max_storage' => -1,
+        'storage_used_bytes' => 900 * 1024 * 1024,
+    ])->saveQuietly();
+
+    RateLimiter::clear('upload:therapist:'.$profile->id);
+
+    $incoming = 500 * 1024 * 1024;
+    $reservation = UploadGuard::guard(
+        therapistProfileId: (int) $profile->id,
+        incomingFileBytes: $incoming,
     );
 
-    expect(true)->toBeTrue();
+    expect((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe(900 * 1024 * 1024 + $incoming);
+
+    UploadGuard::release($reservation);
+});
+
+it('rate-limits without reserving when reserveQuota is false', function (): void {
+    $profile = makeTherapistProfile();
+    $profile->forceFill([
+        'max_storage' => 1,
+        'storage_used_bytes' => 0,
+    ])->saveQuietly();
+
+    RateLimiter::clear('upload:therapist:'.$profile->id);
+
+    $reservation = UploadGuard::guard(
+        therapistProfileId: (int) $profile->id,
+        incomingFileBytes: 1024,
+        reserveQuota: false,
+    );
+
+    expect($reservation)->toBeNull()
+        ->and((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe(0);
+});
+
+it('releases a reservation back to storage_used_bytes', function (): void {
+    $profile = makeTherapistProfile();
+    $profile->forceFill([
+        'max_storage' => 10,
+        'storage_used_bytes' => 0,
+    ])->saveQuietly();
+
+    RateLimiter::clear('upload:therapist:'.$profile->id);
+
+    $reservation = UploadGuard::reserve((int) $profile->id, 2500);
+    expect((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe(2500)
+        ->and(UploadGuard::hasReservationPending((int) $profile->id))->toBeTrue()
+        ->and(Cache::get(UploadGuard::reservationPendingKey((int) $profile->id)))->toBe(1);
+
+    UploadGuard::release($reservation);
+
+    expect((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe(0)
+        ->and(UploadGuard::hasReservationPending((int) $profile->id))->toBeFalse();
+});
+
+it('refcounts pending markers across overlapping reservations', function (): void {
+    $profile = makeTherapistProfile();
+    $profile->forceFill([
+        'max_storage' => 10,
+        'storage_used_bytes' => 0,
+    ])->saveQuietly();
+
+    RateLimiter::clear('upload:therapist:'.$profile->id);
+
+    $first = UploadGuard::reserve((int) $profile->id, 100);
+    $second = UploadGuard::reserve((int) $profile->id, 200);
+
+    expect(Cache::get(UploadGuard::reservationPendingKey((int) $profile->id)))->toBe(2);
+
+    UploadGuard::clearReservationPending((int) $profile->id);
+    expect(UploadGuard::hasReservationPending((int) $profile->id))->toBeTrue()
+        ->and(Cache::get(UploadGuard::reservationPendingKey((int) $profile->id)))->toBe(1);
+
+    UploadGuard::release($second);
+    expect(UploadGuard::hasReservationPending((int) $profile->id))->toBeFalse();
+
+    UploadGuard::release($first);
+});
+
+it('exposes tryReserveBytes on the storage repository', function (): void {
+    $profile = makeTherapistProfile();
+    $profile->forceFill([
+        'max_storage' => 1,
+        'storage_used_bytes' => 512 * 1024,
+    ])->saveQuietly();
+
+    $repo = app(IStorageRepository::class);
+
+    expect($repo->tryReserveBytes((int) $profile->id, 512 * 1024))->toBeTrue()
+        ->and($repo->tryReserveBytes((int) $profile->id, 1))->toBeFalse()
+        ->and((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
+        ->toBe(1024 * 1024);
 });

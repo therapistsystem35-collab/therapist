@@ -55,7 +55,7 @@ it('counts files from file_usage in getFileCount', function (): void {
     expect(app(IStorageRepository::class)->getFileCount((int) $therapist->id))->toBe(2);
 });
 
-it('calculates actual used bytes from file_usage', function (): void {
+it('calculates actual used bytes from file_usage independently of the recorded counter', function (): void {
     $therapist = makeTherapistProfile();
     $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
 
@@ -79,7 +79,25 @@ it('calculates actual used bytes from file_usage', function (): void {
         'file_path' => 'cases/1/b.pdf',
     ]);
 
-    expect(app(StorageRepository::class)->calculateActualUsedBytes((int) $therapist->id))->toBe(1500);
+    DB::table('therapist_profiles')->where('id', $therapist->id)->update([
+        'storage_used_bytes' => 999999,
+    ]);
+
+    $repository = app(StorageRepository::class);
+
+    expect($repository->calculateActualUsedBytes((int) $therapist->id))->toBe(1500)
+        ->and($repository->getRecordedUsedBytes((int) $therapist->id))->toBe(999999)
+        ->and($repository->getUsedBytes((int) $therapist->id))->toBe(1500);
+});
+
+it('reads recorded used bytes from therapist_profiles.storage_used_bytes', function (): void {
+    $therapist = makeTherapistProfile();
+
+    DB::table('therapist_profiles')->where('id', $therapist->id)->update([
+        'storage_used_bytes' => 4242,
+    ]);
+
+    expect(app(IStorageRepository::class)->getRecordedUsedBytes((int) $therapist->id))->toBe(4242);
 });
 
 it('returns aggregate system stats from file_usage and therapist profile quotas', function (): void {

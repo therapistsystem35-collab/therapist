@@ -14,8 +14,10 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection as SupportCollection;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Carbon;
+use RuntimeException;
 
 class PatientRepository implements IPatientRepository
 {
@@ -461,6 +464,24 @@ class PatientRepository implements IPatientRepository
         return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 
+    public function findOrRestoreTherapistLink(int $userId, int $therapistUserId): ?Patient
+    {
+        $patient = Patient::withTrashed()
+            ->where('user_id', $userId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+
+        if ($patient === null) {
+            return null;
+        }
+
+        if ($patient->trashed()) {
+            $patient->restore();
+        }
+
+        return $patient;
+    }
+
     public function createPatientUser(array $attributes): User
     {
         $phone = trim((string) ($attributes['phone'] ?? ''));
@@ -480,25 +501,65 @@ class PatientRepository implements IPatientRepository
         }
 
         if ($phone !== null && UserCredentialGuard::phoneIsReserved($phone)) {
-            throw new \RuntimeException('This phone number is already registered.');
+            throw new RuntimeException(PatientUniqueConstraint::phoneAlreadyRegisteredMessage());
         }
 
         if ($email !== null && UserCredentialGuard::emailIsReserved($email)) {
-            throw new \RuntimeException('This email address is already registered.');
+            throw new RuntimeException(PatientUniqueConstraint::emailAlreadyRegisteredMessage());
         }
 
         $attributes['password'] = Hash::make((string) $attributes['password']);
         unset($attributes['role']);
 
-        $user = User::create($attributes);
-        $user->assignRole(UserRole::Patient);
+        try {
+            return DB::transaction(function () use ($attributes): User {
+                $user = User::create($attributes);
+                $user->assignRole(UserRole::Patient);
 
-        return $user;
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE) && $phone !== null) {
+                $winner = User::query()->where('phone', $phone)->first();
+
+                if ($winner !== null) {
+                    return $winner;
+                }
+
+                throw new RuntimeException(PatientUniqueConstraint::phoneAlreadyRegisteredMessage());
+            }
+
+            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_EMAIL)) {
+                throw new RuntimeException(PatientUniqueConstraint::emailAlreadyRegisteredMessage());
+            }
+
+            throw $exception;
+        }
     }
 
     public function createPatientRecord(array $attributes): Patient
     {
-        return Patient::create($attributes);
+        try {
+            // Nested transaction → savepoint when already inside createForTherapist's
+            // DB::transaction(). Postgres aborts the whole txn on 23505 unless the
+            // failed INSERT is isolated to a savepoint we can roll back.
+            return DB::transaction(fn (): Patient => Patient::create($attributes));
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! PatientUniqueConstraint::is($exception, PatientUniqueConstraint::PATIENTS_USER_THERAPIST)) {
+                throw $exception;
+            }
+
+            $existing = $this->findOrRestoreTherapistLink(
+                (int) $attributes['user_id'],
+                (int) $attributes['therapist_id'],
+            );
+
+            if ($existing === null) {
+                throw $exception;
+            }
+
+            return $existing;
+        }
     }
 
     public function findWithUser(int $patientId): Patient

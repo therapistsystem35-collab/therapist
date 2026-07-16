@@ -9,10 +9,12 @@ use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -77,10 +79,30 @@ final class PatientIdentityService implements IPatientIdentityService
                 ];
             }
 
-            $user->forceFill(array_map(
-                static fn (array $values): mixed => $values['new'],
-                $changedFields,
-            ))->save();
+            try {
+                // Nested transaction → savepoint so a phone/email 23505 does not
+                // abort the outer identity-update transaction before mapping.
+                DB::transaction(function () use ($user, $changedFields): void {
+                    $user->forceFill(array_map(
+                        static fn (array $values): mixed => $values['new'],
+                        $changedFields,
+                    ))->save();
+                });
+            } catch (UniqueConstraintViolationException $exception) {
+                if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE)) {
+                    throw ValidationException::withMessages([
+                        'phone' => PatientUniqueConstraint::phoneInUseByAnotherAccountMessage(),
+                    ]);
+                }
+
+                if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_EMAIL)) {
+                    throw ValidationException::withMessages([
+                        'email' => PatientUniqueConstraint::emailInUseByAnotherAccountMessage(),
+                    ]);
+                }
+
+                throw $exception;
+            }
 
             foreach ($auditEntries as $entry) {
                 $this->auditLogService->log(
@@ -418,7 +440,7 @@ final class PatientIdentityService implements IPatientIdentityService
 
         if ($conflict !== null && (int) $conflict->id !== $userId) {
             throw ValidationException::withMessages([
-                'phone' => 'Phone already in use by another account.',
+                'phone' => PatientUniqueConstraint::phoneInUseByAnotherAccountMessage(),
             ]);
         }
     }
@@ -445,7 +467,7 @@ final class PatientIdentityService implements IPatientIdentityService
 
         if ($conflict) {
             throw ValidationException::withMessages([
-                'email' => 'Email already in use by another account.',
+                'email' => PatientUniqueConstraint::emailInUseByAnotherAccountMessage(),
             ]);
         }
     }
