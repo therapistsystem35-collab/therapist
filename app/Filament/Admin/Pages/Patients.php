@@ -70,7 +70,7 @@ class Patients extends Page
 
     public string $therapistSearch = '';
 
-    public string $statusFilter = '';
+    public string $statusFilter = 'all';
 
     private const int PER_PAGE = 25;
 
@@ -155,17 +155,31 @@ class Patients extends Page
 
     public function updatedSearch(): void
     {
+        $this->search = trim($this->search);
         $this->resetPage();
     }
 
     public function updatedTherapistSearch(): void
     {
+        $this->therapistSearch = trim($this->therapistSearch);
         $this->resetPage();
         $this->refreshTherapistSuggestions();
     }
 
     public function updatedStatusFilter(): void
     {
+        if ($this->statusFilter === '') {
+            $this->statusFilter = 'all';
+        }
+        $this->resetPage();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->search = '';
+        $this->therapistSearch = '';
+        $this->statusFilter = 'all';
+        $this->therapistSuggestions = [];
         $this->resetPage();
     }
 
@@ -697,12 +711,20 @@ class Patients extends Page
         $filters = new AdminPatientFilterData(
             search: $this->search !== '' ? $this->search : null,
             therapistSearch: $this->therapistSearch !== '' ? $this->therapistSearch : null,
-            statusFilter: $this->statusFilter !== '' ? $this->statusFilter : null,
+            statusFilter: in_array($this->statusFilter, ['active', 'disabled'], true) ? $this->statusFilter : null,
         );
 
+        $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
+
+        // After clearing a tight filter, page can still be past the last page → blank table.
+        if ($patients->isEmpty() && $patients->total() > 0 && $this->getPage() > 1) {
+            $this->resetPage();
+            $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
+        }
+
         return [
-            'patients' => $this->service->list($filters, self::PER_PAGE, $this->getPage()),
-            'totalCount' => $this->service->count($filters),
+            'patients' => $patients,
+            'totalCount' => $patients->total(),
             'stats' => $this->service->stats(),
             'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
         ];

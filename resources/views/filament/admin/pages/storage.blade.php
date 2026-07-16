@@ -117,14 +117,29 @@
         </div>
     </div>
 
-    <div style="display:flex; align-items:center; justify-content:space-between;
-                gap:12px; margin-bottom:16px; flex-wrap:wrap;">
-        <input
-            type="text"
-            wire:model.live.debounce.300ms="search"
-            placeholder="Search by name, email, phone..."
-            style="flex:1; min-width:200px; max-width:360px; padding:8px 12px;
-                   border:1px solid #d1d5db; border-radius:8px; font-size:14px; outline:none;" />
+    <div class="strg-filters" role="search" aria-label="Storage filters">
+        <div class="strg-filters__field strg-filters__field--search">
+            <label class="strg-filters__label" for="storage-search">Search</label>
+            <input
+                id="storage-search"
+                type="search"
+                class="strg-filters__input"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Search by name, email, phone..."
+                autocomplete="off"
+            />
+        </div>
+
+        <div class="strg-filters__field strg-filters__field--actions">
+            <span class="strg-filters__label strg-filters__label--spacer" aria-hidden="true">&nbsp;</span>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                wire:click="clearFilters"
+            >
+                <span class="pcd-btn__label">Clear filters</span>
+            </button>
+        </div>
     </div>
 
     <div class="strg-table-wrap"

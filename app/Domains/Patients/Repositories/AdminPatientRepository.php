@@ -42,24 +42,12 @@ class AdminPatientRepository implements IAdminPatientRepository
 
     public function countByStatus(): array
     {
-        $total = User::query()
-            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
-            ->count();
+        $base = User::query()
+            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes());
 
-        $active = User::query()
-            ->whereHas(
-                'patients',
-                fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
-            )
-            ->count();
-
-        $disabled = User::query()
-            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
-            ->whereDoesntHave(
-                'patients',
-                fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
-            )
-            ->count();
+        $total = (clone $base)->count();
+        $active = (clone $base)->where('users.is_active', true)->count();
+        $disabled = (clone $base)->where('users.is_active', false)->count();
 
         return [
             'total' => $total,
@@ -93,39 +81,51 @@ class AdminPatientRepository implements IAdminPatientRepository
 
     private function filteredUsersQuery(AdminPatientFilterData $filters): Builder
     {
-        $query = User::query()
-            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
-            ->with([
-                'patients' => fn ($q) => $q->withoutGlobalScopes()
-                    ->with(['therapist.therapistProfile']),
-            ]);
+        $therapistMatcher = null;
 
         if (! blank($filters->therapistSearch)) {
             $term = '%'.$filters->therapistSearch.'%';
+            $therapistMatcher = static function (Builder $tq) use ($term): void {
+                $tq->where(function (Builder $inner) use ($term): void {
+                    $inner->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
+                        ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
+                        ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])
+                        ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term])
+                        ->orWhere('users.phone', 'LIKE', $term);
+                });
+            };
+        }
 
-            $query->whereHas('patients', function (Builder $pq) use ($term): void {
+        $query = User::query()
+            ->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
+            ->with([
+                'patients' => function ($q) use ($therapistMatcher): void {
+                    $q->withoutGlobalScopes()
+                        ->with(['therapist.therapistProfile']);
+
+                    // When filtering by therapist, only eager-load matching
+                    // relationships so the table's patients->first() shows the
+                    // therapist the admin searched for (not another link).
+                    if ($therapistMatcher !== null) {
+                        $q->whereHas('therapist', $therapistMatcher);
+                    }
+                },
+            ]);
+
+        if ($therapistMatcher !== null) {
+            $query->whereHas('patients', function (Builder $pq) use ($therapistMatcher): void {
                 $pq->withoutGlobalScopes()
-                    ->whereHas('therapist', function (Builder $tq) use ($term): void {
-                        $tq->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
-                            ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
-                            ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])
-                            ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term])
-                            ->orWhere('users.phone', 'LIKE', $term);
-                    });
+                    ->whereHas('therapist', $therapistMatcher);
             });
         }
 
+        // Account status = users.is_active (same as Patient Detail). Do not use
+        // patients.is_active here: Patient::$is_active is a computed injury accessor
+        // that shadows the column and breaks the admin filter/badge.
         if ($filters->statusFilter === 'active') {
-            $query->whereHas(
-                'patients',
-                fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
-            );
+            $query->where('users.is_active', true);
         } elseif ($filters->statusFilter === 'disabled') {
-            $query->whereHas('patients', fn (Builder $q) => $q->withoutGlobalScopes())
-                ->whereDoesntHave(
-                    'patients',
-                    fn (Builder $q) => $q->withoutGlobalScopes()->where('is_active', true),
-                );
+            $query->where('users.is_active', false);
         }
 
         if (! blank($filters->search)) {

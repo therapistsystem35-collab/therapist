@@ -82,7 +82,7 @@
                         type="search"
                         class="exercises-page__filter-input"
                         placeholder="Search name, area, muscle, equipment…"
-                        x-model.debounce.300ms="search"
+                        x-model="search"
                         autocomplete="off"
                     />
                 </div>
@@ -127,7 +127,8 @@
                     </label>
 
                     <div class="exercises-page__filter-actions">
-                        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" x-on:click="clearFilters()">
+                        <span class="exercises-page__filter-label exercises-page__filter-label--spacer" aria-hidden="true">&nbsp;</span>
+                        <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="clearFilters()">
                             <span class="pcd-btn__label">Clear filters</span>
                         </button>
                     </div>
@@ -233,7 +234,7 @@
                     <span x-show="stats.total > 0">Try clearing filters or changing your search.</span>
                     <span x-show="stats.total === 0">There are no exercises in the database yet.</span>
                 </p>
-                <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" x-on:click="clearFilters()" x-show="exercises.length > 0">
+                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="clearFilters()" x-show="hasActiveClientFilters()">
                     <span class="pcd-btn__label">Reset filters</span>
                 </button>
             </div>

@@ -53,6 +53,17 @@
                 <option value="oldest">Oldest first</option>
             </select>
         </div>
+
+        <div class="billing-page__filter billing-page__filter--actions">
+            <span class="billing-page__label billing-page__label--spacer" aria-hidden="true">&nbsp;</span>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                wire:click="clearFilters"
+            >
+                <span class="pcd-btn__label">Clear filters</span>
+            </button>
+        </div>
     </div>
 
     @if (count($paymentRows) === 0)

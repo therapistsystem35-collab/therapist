@@ -342,12 +342,11 @@ class PatientService implements IPatientService
         $patient = $this->patientRepository->findByOwningTherapist($patientId, $therapistUserId);
         abort_unless($patient !== null, 403);
 
-        // Set patients.is_active (drives the admin patient list display).
+        // Relationship flag (admin/physio relationship enablement).
         $patient->forceFill(['is_active' => false])->save();
 
-        // Set users.is_active — this is the column that LoginResponse and
-        // panel middleware check. Without it, a deactivated patient can
-        // still log in. Mirrors TherapistService::toggleTherapistStatus().
+        // Account flag — drives login, panel middleware, and admin Account status.
+        // Mirrors TherapistService::toggleTherapistStatus().
         $patient->load('user');
         $user = $patient->user;
         $wasActive = $user !== null && (bool) $user->is_active;

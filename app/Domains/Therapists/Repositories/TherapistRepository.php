@@ -37,7 +37,7 @@ class TherapistRepository implements ITherapistRepository
             ->get();
     }
 
-    public function filterTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator
+    public function filterTherapists(FilterTherapistsDTO $dto, int $page = 1): LengthAwarePaginator
     {
         $query = TherapistProfile::query()
             ->withLinkedUser()
@@ -117,7 +117,7 @@ class TherapistRepository implements ITherapistRepository
 
         return $query
             ->orderBy('therapist_profiles.id', 'desc')
-            ->paginate(10);
+            ->paginate(perPage: 10, page: max(1, $page));
     }
 
     /**

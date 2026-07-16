@@ -71,14 +71,14 @@
                                 href="{{ route('filament.admin.exports.patients', array_filter([
                                     'search' => $search !== '' ? $search : null,
                                     'therapist_search' => $therapistSearch !== '' ? $therapistSearch : null,
-                                    'status' => $statusFilter !== '' ? $statusFilter : null,
+                                    'status' => in_array($statusFilter, ['active', 'disabled'], true) ? $statusFilter : null,
                                 ])) }}"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                             >
                                 <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                 <span class="pcd-btn__label">Export Excel</span>
                             </a>
-                            @if ($search || $therapistSearch || $statusFilter)
+                            @if ($search || $therapistSearch || (isset($statusFilter) && $statusFilter !== 'all' && $statusFilter !== ''))
                                 <span class="patients-page__export-note">Exporting filtered results</span>
                             @endif
                         </div>
@@ -173,10 +173,21 @@
                         class="patients-page__select"
                         wire:model.live="statusFilter"
                     >
-                        <option value="">All accounts</option>
+                        <option value="all">All accounts</option>
                         <option value="active">Active</option>
                         <option value="disabled">Disabled</option>
                     </select>
+                </div>
+
+                <div class="patients-page__filter patients-page__filter--actions">
+                    <span class="patients-page__label patients-page__label--spacer" aria-hidden="true">&nbsp;</span>
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                        wire:click="clearFilters"
+                    >
+                        <span class="pcd-btn__label">Clear filters</span>
+                    </button>
                 </div>
             </section>
 
@@ -209,7 +220,7 @@
                                     $firstTherapistUser = $firstPatient?->therapist;
                                     $firstTherapistProfile = $firstTherapistUser?->therapistProfile;
                                     $therapistName = trim(($firstTherapistUser?->first_name ?? '').' '.($firstTherapistUser?->last_name ?? ''));
-                                    $isActive = $user->patients->contains('is_active', true);
+                                    $isActive = (bool) $user->is_active;
                                     $statusVariant = $isActive ? 'success' : 'neutral';
                                     $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                                     $patientName = $patientName !== '' ? $patientName : '—';
@@ -335,7 +346,7 @@
                             $detailPatientId = $firstPatient !== null
                                 ? \App\Core\Support\EncryptedId::encode((int) $firstPatient->id)
                                 : null;
-                            $isActive = $user->patients->contains('is_active', true);
+                            $isActive = (bool) $user->is_active;
                             $statusVariant = $isActive ? 'success' : 'neutral';
                             $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                             $patientName = $patientName !== '' ? $patientName : '—';

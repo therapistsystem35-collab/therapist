@@ -114,7 +114,7 @@
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-status">Status</label>
                             <select id="filter-status" class="therapists-page__select" wire:model.live="status">
-                                <option value="">All account statuses</option>
+                                <option value="all">All account statuses</option>
                                 <option value="active">Active</option>
                                 <option value="suspended">Suspended</option>
                             </select>
@@ -123,7 +123,7 @@
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-subscription">Subscription</label>
                             <select id="filter-subscription" class="therapists-page__select" wire:model.live="planId">
-                                <option value="">All plans</option>
+                                <option value="all">All plans</option>
                                 @foreach ($this->selectableSubscriptionPlans as $plan)
                                     <option value="{{ $plan->id }}">{{ \App\Domains\Subscriptions\Enums\SubscriptionPlan::tryFrom($plan->name)?->label() ?? ucfirst((string) $plan->name) }}</option>
                                 @endforeach
@@ -133,11 +133,22 @@
                         <div class="therapists-page__filter therapists-page__filterbar-filter">
                             <label class="therapists-page__label" for="filter-ending">Ending</label>
                             <select id="filter-ending" class="therapists-page__select" wire:model.live="endingWithin">
-                                <option value="">Any time</option>
+                                <option value="all">Any time</option>
                                 <option value="today">Ends today</option>
                                 <option value="week">Ends this week</option>
                                 <option value="month">Ends this month</option>
                             </select>
+                        </div>
+
+                        <div class="therapists-page__filter therapists-page__filterbar-filter therapists-page__filterbar-clear">
+                            <span class="therapists-page__label therapists-page__label--spacer" aria-hidden="true">&nbsp;</span>
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                                wire:click="clearFilters"
+                            >
+                                <span class="pcd-btn__label">Clear filters</span>
+                            </button>
                         </div>
                     </div>
 

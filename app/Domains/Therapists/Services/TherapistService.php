@@ -340,9 +340,9 @@ class TherapistService implements ITherapistService
         return $this->therapistRepository->getAll();
     }
 
-    public function getFilteredTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator
+    public function getFilteredTherapists(FilterTherapistsDTO $dto, int $page = 1): LengthAwarePaginator
     {
-        return $this->therapistRepository->filterTherapists($dto);
+        return $this->therapistRepository->filterTherapists($dto, max(1, $page));
     }
 
     public function findById(int $id): TherapistProfile

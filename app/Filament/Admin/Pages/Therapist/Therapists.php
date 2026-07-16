@@ -56,11 +56,11 @@ class Therapists extends Page
 
     public string $search = '';
 
-    public string $status = '';
+    public string $status = 'all';
 
-    public string $planId = '';
+    public string $planId = 'all';
 
-    public string $endingWithin = '';
+    public string $endingWithin = 'all';
 
     public array $createData = [
         'email' => '',
@@ -111,24 +111,44 @@ class Therapists extends Page
 
     public function updatedSearch(): void
     {
+        $this->search = trim($this->search);
         unset($this->therapists);
         $this->resetPage();
     }
 
     public function updatedStatus(): void
     {
+        if ($this->status === '') {
+            $this->status = 'all';
+        }
         unset($this->therapists);
         $this->resetPage();
     }
 
     public function updatedPlanId(): void
     {
+        if ($this->planId === '') {
+            $this->planId = 'all';
+        }
         unset($this->therapists);
         $this->resetPage();
     }
 
     public function updatedEndingWithin(): void
     {
+        if ($this->endingWithin === '') {
+            $this->endingWithin = 'all';
+        }
+        unset($this->therapists);
+        $this->resetPage();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->search = '';
+        $this->status = 'all';
+        $this->planId = 'all';
+        $this->endingWithin = 'all';
         unset($this->therapists);
         $this->resetPage();
     }
@@ -409,8 +429,8 @@ class Therapists extends Page
     {
         return new FilterTherapistsDTO(
             search: $this->search !== '' ? $this->search : null,
-            status: $this->status !== '' ? $this->status : null,
-            planId: $this->planId !== '' ? (int) $this->planId : null,
+            status: in_array($this->status, ['active', 'suspended'], true) ? $this->status : null,
+            planId: ($this->planId !== '' && $this->planId !== 'all') ? (int) $this->planId : null,
             endingWithin: in_array($this->endingWithin, ['today', 'week', 'month'], true)
                 ? $this->endingWithin
                 : null,
@@ -420,7 +440,7 @@ class Therapists extends Page
     // ── Provides therapist list to the blade view ──
     public function getTherapistsProperty(): LengthAwarePaginator
     {
-        return $this->therapistService->getFilteredTherapists($this->buildFilterDto());
+        return $this->therapistService->getFilteredTherapists($this->buildFilterDto(), $this->getPage());
     }
 
     /**
@@ -504,9 +524,16 @@ class Therapists extends Page
 
     protected function getViewData(): array
     {
+        $therapists = $this->therapistService->getFilteredTherapists($this->buildFilterDto(), $this->getPage());
+
+        if ($therapists->isEmpty() && $therapists->total() > 0 && $this->getPage() > 1) {
+            $this->resetPage();
+            $therapists = $this->therapistService->getFilteredTherapists($this->buildFilterDto(), $this->getPage());
+        }
+
         return [
             'stats' => $this->therapistService->stats(),
-            'therapists' => $this->therapistService->getFilteredTherapists($this->buildFilterDto()),
+            'therapists' => $therapists,
         ];
     }
 }

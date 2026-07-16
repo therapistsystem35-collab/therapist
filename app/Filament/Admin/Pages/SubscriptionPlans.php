@@ -374,6 +374,16 @@ class SubscriptionPlans extends Page
         return $this->planRepository->listFiltered($this->planListQueryData());
     }
 
+    public function updatedStatusFilter(string $value): void
+    {
+        $this->statusFilter = $value !== '' ? $value : 'all';
+    }
+
+    public function updatedBillingPeriodFilter(string $value): void
+    {
+        $this->billingPeriodFilter = $value !== '' ? $value : 'all';
+    }
+
     public function getHasAnyPlansProperty(): bool
     {
         return $this->planRepository->listAll(null)->isNotEmpty();
