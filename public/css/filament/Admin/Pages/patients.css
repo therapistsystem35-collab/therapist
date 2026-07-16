@@ -134,9 +134,28 @@
 
 @media (min-width: 900px) {
     .patients-page__toolbar {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem 7rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem auto;
         align-items: end;
     }
+}
+
+.patients-page__filter--actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    justify-content: flex-end;
+}
+
+.patients-page__filter--actions .pcd-btn {
+    min-height: 36px;
+    height: 36px;
+    white-space: nowrap;
+}
+
+.patients-page__label--spacer {
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
 }
 
 .dark .patients-page__toolbar {

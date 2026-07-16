@@ -81,6 +81,7 @@ describe('Task 13 fuzzy name search — Admin Patients', function (): void {
         $activeMatch = User::factory()->patient()->create([
             'first_name' => 'Hussein',
             'last_name' => 'Active',
+            'is_active' => true,
         ]);
         Patient::factory()->create([
             'user_id' => $activeMatch->id,
@@ -91,6 +92,7 @@ describe('Task 13 fuzzy name search — Admin Patients', function (): void {
         $disabledMatch = User::factory()->patient()->create([
             'first_name' => 'Hussein',
             'last_name' => 'Disabled',
+            'is_active' => false,
         ]);
         Patient::factory()->create([
             'user_id' => $disabledMatch->id,
@@ -101,6 +103,7 @@ describe('Task 13 fuzzy name search — Admin Patients', function (): void {
         $wrongTherapist = User::factory()->patient()->create([
             'first_name' => 'Hussein',
             'last_name' => 'Elsewhere',
+            'is_active' => true,
         ]);
         Patient::factory()->create([
             'user_id' => $wrongTherapist->id,

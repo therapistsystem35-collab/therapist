@@ -177,11 +177,13 @@ class PaymentRepository implements IPaymentRepository
             $like = '%'.$search.'%';
 
             $query->whereHas('subscription.therapist', static function (Builder $therapistQuery) use ($like): void {
-                $therapistQuery->where('email', 'like', $like)
-                    ->orWhereRaw(
-                        "CONCAT(COALESCE(first_name, ''), ' ', COALESCE(middle_name, ''), ' ', COALESCE(last_name, '')) LIKE ?",
-                        [$like],
-                    );
+                $therapistQuery->where(function (Builder $inner) use ($like): void {
+                    $inner->whereRaw('LOWER(email) LIKE LOWER(?)', [$like])
+                        ->orWhereRaw(
+                            "LOWER(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(middle_name, ''), ' ', COALESCE(last_name, ''))) LIKE LOWER(?)",
+                            [$like],
+                        );
+                });
             });
         }
 

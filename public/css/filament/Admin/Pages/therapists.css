@@ -179,6 +179,26 @@ main.fi-main:has(.therapists-page) {
     min-width: 200px;
 }
 
+.therapists-page__filterbar-clear {
+    flex: 0 0 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.therapists-page__filterbar-clear .pcd-btn {
+    width: 100%;
+    min-height: 36px;
+    height: 36px;
+}
+
+.therapists-page__label--spacer {
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
+}
+
 .therapists-page__filterbar-right {
     flex: 0 0 auto;
     align-self: flex-end;
@@ -202,7 +222,7 @@ main.fi-main:has(.therapists-page) {
 
     .therapists-page__filterbar-left {
         flex-wrap: nowrap;
-        align-items: center;
+        align-items: flex-end;
     }
 }
 

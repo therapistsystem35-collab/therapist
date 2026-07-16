@@ -131,7 +131,7 @@ class AdminPatientsExport
                     SpreadsheetFormulaGuard::sanitize($user->gender ?? '—'),
                     SpreadsheetFormulaGuard::sanitize($therapists !== '' ? $therapists : '—'),
                     SpreadsheetFormulaGuard::sanitize($disciplines !== '' ? $disciplines : '—'),
-                    $user->patients->contains('is_active', true) ? 'Active' : 'Disabled',
+                    (bool) $user->is_active ? 'Active' : 'Disabled',
                     $user->created_at !== null ? $user->created_at->format('M d, Y') : '—',
                 ];
             })

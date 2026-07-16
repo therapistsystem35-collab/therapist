@@ -287,7 +287,7 @@ window.adminExercisesPage = function (payload) {
             }
             this._filterTimer = setTimeout(function () {
                 self.refetchLibrary(false);
-            }, 50);
+            }, 250);
         },
         closeCreateModal() {
             if (this.exerciseCreateSubmitting) {
@@ -587,12 +587,17 @@ window.adminExercisesPage = function (payload) {
             return Number(this.meta.total) || 0;
         },
         clearFilters() {
+            if (this._filterTimer) {
+                clearTimeout(this._filterTimer);
+                this._filterTimer = null;
+            }
             this.search = '';
             this.bodyArea = '';
             this.difficulty = '';
             this.activeFilter = 'all';
             this.defaultFilter = 'all';
-            // Watches fire refetchLibrary.
+            // Force unfiltered page 1 — do not rely on watches alone (x-model.debounce can re-apply a stale search).
+            this.refetchLibrary(false);
         },
         sortExercisesByName() {
             this.exercises = [...this.exercises].sort(function (a, b) {

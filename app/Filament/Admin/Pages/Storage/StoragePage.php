@@ -53,6 +53,16 @@ class StoragePage extends Page
         $this->storageService = $storageService;
     }
 
+    public function updatedSearch(string $value): void
+    {
+        $this->search = trim($value);
+    }
+
+    public function clearFilters(): void
+    {
+        $this->search = '';
+    }
+
     public function getSubheading(): string|Htmlable|null
     {
         return null;

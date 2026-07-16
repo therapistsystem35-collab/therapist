@@ -27,6 +27,34 @@ final class AdminPaymentsTable extends Component
         $this->billingService = $billingService;
     }
 
+    public function updatedPaymentSearch(string $value): void
+    {
+        $this->paymentSearch = trim($value);
+    }
+
+    public function updatedPaymentStatusFilter(string $value): void
+    {
+        $this->paymentStatusFilter = $value !== '' ? $value : 'all';
+    }
+
+    public function updatedPaymentPlanFilter(string $value): void
+    {
+        $this->paymentPlanFilter = $value !== '' ? $value : 'all';
+    }
+
+    public function updatedPaymentOrderFilter(string $value): void
+    {
+        $this->paymentOrderFilter = $value === 'oldest' ? 'oldest' : 'newest';
+    }
+
+    public function clearFilters(): void
+    {
+        $this->paymentSearch = '';
+        $this->paymentStatusFilter = 'all';
+        $this->paymentPlanFilter = 'all';
+        $this->paymentOrderFilter = 'newest';
+    }
+
     #[On('therapist-subscriptions-changed')]
     public function refreshPayments(): void
     {

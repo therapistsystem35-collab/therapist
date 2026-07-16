@@ -222,6 +222,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Filament\Admin\Livewire\TherapistQuotaLimitsTable::class,
         );
 
+        \Livewire\Livewire::component(
+            'app.filament.admin.livewire.admin-payments-table',
+            \App\Filament\Admin\Livewire\AdminPaymentsTable::class,
+        );
+
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
         });

@@ -23,7 +23,7 @@ interface ITherapistService
 
     public function getAll(): Collection;
 
-    public function getFilteredTherapists(FilterTherapistsDTO $dto): LengthAwarePaginator;
+    public function getFilteredTherapists(FilterTherapistsDTO $dto, int $page = 1): LengthAwarePaginator;
 
     public function findById(int $id): TherapistProfile;
 

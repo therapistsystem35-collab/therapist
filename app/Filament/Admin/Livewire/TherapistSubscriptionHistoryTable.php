@@ -39,11 +39,15 @@ final class TherapistSubscriptionHistoryTable extends Component
 
     public function updatedSubscriptionSearch(): void
     {
+        $this->subscriptionSearch = trim($this->subscriptionSearch);
         $this->resetPage();
     }
 
     public function updatedSubscriptionStatusFilter(): void
     {
+        if ($this->subscriptionStatusFilter === '') {
+            $this->subscriptionStatusFilter = 'all';
+        }
         $this->resetPage();
     }
 
@@ -66,6 +70,19 @@ final class TherapistSubscriptionHistoryTable extends Component
             self::PER_PAGE,
             $this->getPage(),
         );
+
+        if ($paginator->isEmpty() && $paginator->total() > 0 && $this->getPage() > 1) {
+            $this->resetPage();
+            $paginator = $this->subscriptionRepository->paginateForTherapist(
+                $this->therapistUserId,
+                [
+                    'search' => $this->subscriptionSearch,
+                    'status' => $this->subscriptionStatusFilter,
+                ],
+                self::PER_PAGE,
+                $this->getPage(),
+            );
+        }
 
         $subscriptionRows = $paginator->getCollection()
             ->map(static fn (Subscription $subscription): array => SubscriptionTableRowFormatter::formatRow($subscription))

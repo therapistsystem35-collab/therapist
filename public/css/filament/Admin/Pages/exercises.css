@@ -221,7 +221,21 @@
 
 .exercises-page__filter-actions {
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
+    gap: 0.3rem;
+    justify-content: flex-end;
+    align-self: end;
+}
+
+.exercises-page__filter-actions .pcd-btn {
+    min-height: 2.5rem;
+    white-space: nowrap;
+}
+
+.exercises-page__filter-label--spacer {
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
 }
 
 .exercises-page__btn-secondary {

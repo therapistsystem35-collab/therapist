@@ -125,13 +125,24 @@
 
 @media (min-width: 1024px) {
     .billing-page__filters {
-        grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+        grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)) auto;
         align-items: end;
     }
 }
 
 .billing-page__filter {
     min-width: 0;
+}
+
+.billing-page__filter--actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.billing-page__filter--actions .pcd-btn {
+    min-height: 2.75rem;
+    white-space: nowrap;
 }
 
 .billing-page__label {
@@ -142,6 +153,12 @@
     text-transform: uppercase;
     color: #6b7280;
     margin: 0 0 0.35rem;
+}
+
+.billing-page__label--spacer {
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
 }
 
 .dark .billing-page__label {
