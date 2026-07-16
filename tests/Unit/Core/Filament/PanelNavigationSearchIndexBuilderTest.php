@@ -21,12 +21,13 @@ it('indexes admin sidebar pages and excludes external links', function (): void 
         ->toContain('Patients')
         ->toContain('Settings')
         ->toContain('Storage')
-        ->not->toContain('Logs');
+        ->not->toContain('Logs'); // external LogBull URL (new tab) — excluded from in-app search
 
     foreach ($urls as $url) {
         expect($url)
             ->not->toContain('{')
-            ->not->toStartWith('http://localhost:4005');
+            ->not->toStartWith('http://localhost:4005')
+            ->not->toStartWith('http://127.0.0.1:4005');
     }
 });
 

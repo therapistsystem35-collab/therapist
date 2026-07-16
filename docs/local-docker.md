@@ -25,7 +25,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml --profile asset
 | App (nginx) | `${APP_PORT:-8080}` |
 | Postgres | `${POSTGRES_PORT:-15432}` (container internal `5432`) |
 | Redis    | `6379` |
-| LogBull UI | `4005` |
+| LogBull UI | `4005` (local only — see also [LogBull on Fly](logbull-fly-access.md)) |
 | Vite     | `${VITE_PORT:-5173}` (profile `vite`) |
 
 ## Common commands

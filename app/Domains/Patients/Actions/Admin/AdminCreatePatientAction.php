@@ -23,6 +23,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -53,127 +54,132 @@ class AdminCreatePatientAction
         $auditContext = null;
         $linkNotificationContext = null;
 
-        $patientUser = DB::transaction(function () use ($data, &$auditContext, &$linkNotificationContext): User {
-            if ($data->existingUserId !== null) {
-                $patientUser = User::query()->findOrFail($data->existingUserId);
-            } else {
-                $email = trim((string) ($data->email ?? ''));
+        $patientUser = $this->runCreateTransactionWithDeadlockRetry(
+            function () use ($data, &$auditContext, &$linkNotificationContext): User {
+                // Serialize file_no generation for the full create transaction.
+                $this->patientRepository->acquireFileNoGenerationLock();
 
-                $patientUser = $this->patientRepository->createPatientUser([
-                    'first_name' => $data->firstName,
-                    'middle_name' => $data->middleName,
-                    'last_name' => $data->lastName,
-                    'email' => $email !== '' ? $email : null,
-                    'phone' => $this->nullableNonEmptyString($data->phone),
-                    'date_of_birth' => $data->dateOfBirth,
-                    'gender' => strtolower($data->gender),
-                    'password' => Str::password(40),
-                    'role' => UserRole::Patient,
-                    'is_active' => true,
+                if ($data->existingUserId !== null) {
+                    $patientUser = User::query()->findOrFail($data->existingUserId);
+                } else {
+                    $email = trim((string) ($data->email ?? ''));
+
+                    $patientUser = $this->patientRepository->createPatientUser([
+                        'first_name' => $data->firstName,
+                        'middle_name' => $data->middleName,
+                        'last_name' => $data->lastName,
+                        'email' => $email !== '' ? $email : null,
+                        'phone' => $this->nullableNonEmptyString($data->phone),
+                        'date_of_birth' => $data->dateOfBirth,
+                        'gender' => strtolower($data->gender),
+                        'password' => Str::password(40),
+                        'role' => UserRole::Patient,
+                        'is_active' => true,
+                    ]);
+                }
+
+                $therapistProfileId = (int) ($data->therapistProfileId ?? 0);
+
+                if ($therapistProfileId <= 0) {
+                    throw new RuntimeException('A therapist must be assigned before creating a patient.');
+                }
+
+                $therapistUserId = (int) TherapistProfile::query()
+                    ->whereKey($therapistProfileId)
+                    ->value('user_id');
+
+                if ($therapistUserId <= 0) {
+                    throw new RuntimeException('Therapist profile could not be resolved to a user account.');
+                }
+
+                $alreadyLinked = Patient::withoutGlobalScopes()
+                    ->where('user_id', (int) $patientUser->id)
+                    ->where('therapist_id', $therapistUserId)
+                    ->first();
+
+                if ($alreadyLinked !== null) {
+                    // If this patients row was previously soft-deleted (therapist
+                    // unlinked then re-adds), restore it so it reappears in lists.
+                    if ($alreadyLinked->deleted_at !== null) {
+                        $alreadyLinked->restore();
+                    }
+
+                    return $patientUser;
+                }
+
+                $this->profileUsageGuard->assertCanAddPatient(
+                    $therapistUserId,
+                    TherapistProfileUsageGuard::AUDIENCE_ADMIN,
+                );
+
+                $fileNo = $this->patientRepository->generateFileNo();
+
+                // Capture first-relationship flag before the new row is inserted.
+                $isFirstRelationship = ! Patient::query()
+                    ->where('user_id', (int) $patientUser->id)
+                    ->exists();
+
+                $patient = $this->patientRepository->createPatientRecord([
+                    'user_id' => $patientUser->id,
+                    'therapist_id' => $therapistUserId,
+                    'file_no' => $fileNo,
+                    'mother_name' => null,
+                    'profession' => null,
+                    'educational_level' => null,
+                    'marital_status' => null,
+                    'nb_children' => null,
+                    'reffered_by' => null,
+                    'first_visit_date' => null,
+                    'note' => null,
                 ]);
-            }
 
-            $therapistProfileId = (int) ($data->therapistProfileId ?? 0);
+                $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
 
-            if ($therapistProfileId <= 0) {
-                throw new RuntimeException('A therapist must be assigned before creating a patient.');
-            }
+                if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
+                    $patient->forceFill([
+                        'reports_access_status' => $reportsStatus->value,
+                        'pending_since' => $reportsStatus === PatientReportsAccessStatus::Pending ? now() : null,
+                    ])->save();
+                }
 
-            $therapistUserId = (int) TherapistProfile::query()
-                ->whereKey($therapistProfileId)
-                ->value('user_id');
+                if ($this->hasCompleteGuardianSet($data)) {
+                    $this->linkGuardianForPatient($data, $patient);
+                }
 
-            if ($therapistUserId <= 0) {
-                throw new RuntimeException('Therapist profile could not be resolved to a user account.');
-            }
+                DB::table('patient_therapist_visits')->insert([
+                    'patient_id' => $patient->id,
+                    'therapist_id' => $therapistUserId,
+                    'first_visited_at' => now(),
+                    'last_visited_at' => now(),
+                    'visits_count' => 1,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-            $alreadyLinked = Patient::withoutGlobalScopes()
-                ->where('user_id', (int) $patientUser->id)
-                ->where('therapist_id', $therapistUserId)
-                ->first();
+                Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
+                Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
+                Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+                cache()->forget(AdminPatientService::STATS_CACHE_KEY);
+                cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
 
-            if ($alreadyLinked !== null) {
-                // If this patients row was previously soft-deleted (therapist
-                // unlinked then re-adds), restore it so it reappears in lists.
-                if ($alreadyLinked->deleted_at !== null) {
-                    $alreadyLinked->restore();
+                $auditContext = [
+                    'patient' => $patient,
+                    'file_no' => $fileNo,
+                    'therapist_profile_id' => $therapistProfileId,
+                    'reports_status' => $reportsStatus,
+                ];
+
+                if ($data->existingUserId !== null && ! $isFirstRelationship) {
+                    $linkNotificationContext = [
+                        'patient_user_id' => (int) $patientUser->id,
+                        'therapist_user_id' => $therapistUserId,
+                    ];
                 }
 
                 return $patientUser;
-            }
-
-            $this->profileUsageGuard->assertCanAddPatient(
-                $therapistUserId,
-                TherapistProfileUsageGuard::AUDIENCE_ADMIN,
-            );
-
-            $fileNo = $this->generateFileNo();
-
-            // Capture first-relationship flag before the new row is inserted.
-            $isFirstRelationship = ! Patient::query()
-                ->where('user_id', (int) $patientUser->id)
-                ->exists();
-
-            $patient = $this->patientRepository->createPatientRecord([
-                'user_id' => $patientUser->id,
-                'therapist_id' => $therapistUserId,
-                'file_no' => $fileNo,
-                'mother_name' => null,
-                'profession' => null,
-                'educational_level' => null,
-                'marital_status' => null,
-                'nb_children' => null,
-                'reffered_by' => null,
-                'first_visit_date' => null,
-                'note' => null,
-            ]);
-
-            $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
-
-            if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
-                $patient->forceFill([
-                    'reports_access_status' => $reportsStatus->value,
-                    'pending_since' => $reportsStatus === PatientReportsAccessStatus::Pending ? now() : null,
-                ])->save();
-            }
-
-            if ($this->hasCompleteGuardianSet($data)) {
-                $this->linkGuardianForPatient($data, $patient);
-            }
-
-            DB::table('patient_therapist_visits')->insert([
-                'patient_id' => $patient->id,
-                'therapist_id' => $therapistUserId,
-                'first_visited_at' => now(),
-                'last_visited_at' => now(),
-                'visits_count' => 1,
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
-            Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
-            Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
-            cache()->forget(AdminPatientService::STATS_CACHE_KEY);
-            cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
-
-            $auditContext = [
-                'patient' => $patient,
-                'file_no' => $fileNo,
-                'therapist_profile_id' => $therapistProfileId,
-                'reports_status' => $reportsStatus,
-            ];
-
-            if ($data->existingUserId !== null && ! $isFirstRelationship) {
-                $linkNotificationContext = [
-                    'patient_user_id' => (int) $patientUser->id,
-                    'therapist_user_id' => $therapistUserId,
-                ];
-            }
-
-            return $patientUser;
-        });
+            },
+        );
 
         if ($auditContext !== null) {
             /** @var Patient $createdPatient */
@@ -261,27 +267,34 @@ class AdminCreatePatientAction
         return PatientReportsAccessStatus::NotApplicable;
     }
 
-    private function generateFileNo(): string
+    /**
+     * @template TReturn
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    private function runCreateTransactionWithDeadlockRetry(callable $callback): mixed
     {
-        $baseQuery = fn () => DB::table('patients')->where('file_no', 'like', 'P-%');
+        $attempts = 0;
+        $maxAttempts = 3;
 
-        $latest = match (DB::connection()->getDriverName()) {
-            'pgsql' => $baseQuery()
-                ->orderByRaw('CAST(SUBSTRING(file_no FROM 3) AS INTEGER) DESC')
-                ->value('file_no'),
-            default => $baseQuery()
-                ->orderByRaw('CAST(SUBSTR(file_no, 3) AS INTEGER) DESC')
-                ->value('file_no'),
-        };
+        while (true) {
+            $attempts++;
 
-        if (blank($latest)) {
-            return 'P-0001';
+            try {
+                return DB::transaction($callback);
+            } catch (QueryException $e) {
+                if ($attempts >= $maxAttempts || ! $this->isRetryableConcurrencyFailure($e)) {
+                    throw $e;
+                }
+            }
         }
+    }
 
-        $number = (int) substr((string) $latest, 2);
-        $next = $number + 1;
+    private function isRetryableConcurrencyFailure(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? '');
 
-        return 'P-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        return $sqlState === '40P01' || $sqlState === '40001';
     }
 
     private function assertPatientContactPresent(AdminCreatePatientData $data): void

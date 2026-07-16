@@ -109,6 +109,20 @@ interface IPatientRepository
 
     public function patientFileNoExists(string $fileNo): bool;
 
+    /**
+     * Acquire the transaction-scoped Postgres advisory lock that serializes
+     * clinic-wide `file_no` generation. Must be the first statement inside the
+     * patient-create `DB::transaction()` so generate + insert share the lock.
+     * No-op on non-pgsql drivers.
+     */
+    public function acquireFileNoGenerationLock(): void;
+
+    /**
+     * Next clinic-wide file number (`P-XXXX`): highest existing `P-%` + 1.
+     * Callers must hold {@see acquireFileNoGenerationLock()} in the same transaction.
+     */
+    public function generateFileNo(): string;
+
     public function createPatientUser(array $attributes): User;
 
     public function createPatientRecord(array $attributes): Patient;
