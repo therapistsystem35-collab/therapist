@@ -111,21 +111,25 @@ class Therapists extends Page
 
     public function updatedSearch(): void
     {
+        unset($this->therapists);
         $this->resetPage();
     }
 
     public function updatedStatus(): void
     {
+        unset($this->therapists);
         $this->resetPage();
     }
 
     public function updatedPlanId(): void
     {
+        unset($this->therapists);
         $this->resetPage();
     }
 
     public function updatedEndingWithin(): void
     {
+        unset($this->therapists);
         $this->resetPage();
     }
 
@@ -401,10 +405,9 @@ class Therapists extends Page
         $this->dispatch('close-delete-therapist-modal');
     }
 
-    // ── Provides therapist list to the blade view ──
-    public function getTherapistsProperty(): LengthAwarePaginator
+    private function buildFilterDto(): FilterTherapistsDTO
     {
-        $dto = new FilterTherapistsDTO(
+        return new FilterTherapistsDTO(
             search: $this->search !== '' ? $this->search : null,
             status: $this->status !== '' ? $this->status : null,
             planId: $this->planId !== '' ? (int) $this->planId : null,
@@ -412,8 +415,12 @@ class Therapists extends Page
                 ? $this->endingWithin
                 : null,
         );
+    }
 
-        return $this->therapistService->getFilteredTherapists($dto);
+    // ── Provides therapist list to the blade view ──
+    public function getTherapistsProperty(): LengthAwarePaginator
+    {
+        return $this->therapistService->getFilteredTherapists($this->buildFilterDto());
     }
 
     /**
@@ -499,6 +506,7 @@ class Therapists extends Page
     {
         return [
             'stats' => $this->therapistService->stats(),
+            'therapists' => $this->therapistService->getFilteredTherapists($this->buildFilterDto()),
         ];
     }
 }

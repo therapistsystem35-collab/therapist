@@ -31,11 +31,15 @@
     overflow: visible;
 }
 
-:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-sidebar-header-logo-ctn img.fi-logo,
-:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar img.fi-logo {
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-sidebar-header-logo-ctn img.fi-logo {
     transform: scale(var(--dashboard-brand-logo-scale));
     transform-origin: left center;
     width: auto !important;
+}
+
+/* Topbar wordmark removed — sidebar header logo is the single brand anchor. */
+:is(.fi-panel-admin, .fi-panel-physio, .fi-panel-patient) .fi-topbar-start > a:has(img.fi-logo) {
+    display: none !important;
 }
 
 .admin-sidebar-brand-logo,

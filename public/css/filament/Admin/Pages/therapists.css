@@ -20,6 +20,129 @@ main.fi-main:has(.therapists-page) {
 
 }
 
+/* ── Stat cards ─────────────────────────────────────────────────── */
+.therapists-page__stats {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .therapists-page__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .therapists-page__stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.therapists-page__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.therapists-page__stat:hover {
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    border-color: #d1d5db;
+}
+
+.dark .therapists-page__stat {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.dark .therapists-page__stat:hover {
+    border-color: rgba(148, 163, 184, 0.28);
+}
+
+.therapists-page__stat-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.therapists-page__stat-label {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    line-height: 1.35;
+}
+
+.dark .therapists-page__stat-label {
+    color: #94a3b8;
+}
+
+.therapists-page__stat-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ca3af;
+}
+
+.therapists-page__stat-icon--success {
+    color: #16a34a;
+}
+
+.therapists-page__stat-icon--warning {
+    color: #d97706;
+}
+
+.therapists-page__stat-value {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #111827;
+    line-height: 1.15;
+}
+
+.therapists-page__stat-value--success {
+    color: #16a34a;
+}
+
+.therapists-page__stat-value--warning {
+    color: #d97706;
+}
+
+.dark .therapists-page__stat-value {
+    color: #f8fafc;
+}
+
+.dark .therapists-page__stat-value--success {
+    color: #4ade80;
+}
+
+.dark .therapists-page__stat-value--warning {
+    color: #fbbf24;
+}
+
+.therapists-page__stat-meta {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #9ca3af;
+    line-height: 1.35;
+}
+
+.dark .therapists-page__stat-meta {
+    color: #94a3b8;
+}
+
 .therapists-page__toolbar {
     display: flex;
     flex-direction: row;

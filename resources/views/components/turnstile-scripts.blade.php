@@ -34,11 +34,15 @@
         }
     }
 
-    function disableSubmit(statusText) {
+    function disableSubmitOnly() {
         var btn = getSubmitButton();
         if (btn) {
             btn.disabled = true;
         }
+    }
+
+    function disableSubmit(statusText) {
+        disableSubmitOnly();
         setStatus(statusText || '');
     }
 
@@ -50,12 +54,16 @@
         setStatus('');
     }
 
-    // Disable submit until the widget resolves.
+    // Disable submit until the widget resolves; no status text until interaction.
     document.addEventListener('DOMContentLoaded', function () {
-        disableSubmit('Checking you\u2019re not a robot\u2026');
+        disableSubmitOnly();
     });
 
-    // Named global callbacks referenced by data-callback attributes on the widget.
+    // Named global callbacks referenced by data-* attributes on the widget.
+    window.theralink_turnstileAfterInteractive = function () {
+        setStatus('Checking you\u2019re not a robot\u2026');
+    };
+
     window.theralink_turnstileOnSuccess = function () {
         enableSubmit();
     };

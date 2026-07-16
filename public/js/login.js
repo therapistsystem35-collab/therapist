@@ -68,6 +68,7 @@
             sessionStorage.setItem('loginSubmitting', '1');
             loginBtn.disabled = true;
             loginBtn.classList.add('is-loading');
+            loginBtn.setAttribute('aria-busy', 'true');
         });
     }
 
@@ -76,6 +77,7 @@
         if (loginBtn) {
             loginBtn.disabled = false;
             loginBtn.classList.remove('is-loading');
+            loginBtn.removeAttribute('aria-busy');
         }
     });
 })();

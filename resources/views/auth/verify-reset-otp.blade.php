@@ -12,7 +12,7 @@
             <header class="login-card__header">
                 <div class="login-card__logo-wrap">
                     <img
-                        src="{{ asset('Images/Logo.png') }}"
+                        src="{{ asset('Images/Logo-dashboards.png') }}"
                         alt="TheraLink Logo"
                         class="login-card__logo"
                         loading="eager"

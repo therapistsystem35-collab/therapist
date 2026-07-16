@@ -61,46 +61,40 @@
                 subtitle="Manage therapist accounts, subscriptions, and platform access."
             />
 
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
-                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
-                        <span style="font-size:12px;font-weight:600;color:#9CA3AF;letter-spacing:0.05em;text-transform:uppercase;">
-                            Total Therapists
+            <section class="therapists-page__stats" aria-label="Therapist statistics">
+                <article class="therapists-page__stat">
+                    <div class="therapists-page__stat-head">
+                        <p class="therapists-page__stat-label">Total Therapists</p>
+                        <span class="therapists-page__stat-icon" aria-hidden="true">
+                            <x-heroicon-o-users class="size-5" />
                         </span>
-                        <x-heroicon-o-users style="width:20px;height:20px;color:#9CA3AF;" />
                     </div>
-                    <div style="font-size:28px;font-weight:700;color:#111827;margin-bottom:4px;">
-                        {{ number_format($stats['total']) }}
-                    </div>
-                    <div style="font-size:13px;color:#9CA3AF;">All therapists on the platform</div>
-                </div>
+                    <p class="therapists-page__stat-value">{{ number_format($stats['total']) }}</p>
+                    <p class="therapists-page__stat-meta">All therapists on the platform</p>
+                </article>
 
-                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
-                        <span style="font-size:12px;font-weight:600;color:#9CA3AF;letter-spacing:0.05em;text-transform:uppercase;">
-                            Active Therapists
+                <article class="therapists-page__stat">
+                    <div class="therapists-page__stat-head">
+                        <p class="therapists-page__stat-label">Active Therapists</p>
+                        <span class="therapists-page__stat-icon therapists-page__stat-icon--success" aria-hidden="true">
+                            <x-heroicon-o-check-circle class="size-5" />
                         </span>
-                        <x-heroicon-o-check-circle style="width:20px;height:20px;color:#16a34a;" />
                     </div>
-                    <div style="font-size:28px;font-weight:700;color:#16a34a;margin-bottom:4px;">
-                        {{ number_format($stats['active']) }}
-                    </div>
-                    <div style="font-size:13px;color:#9CA3AF;">Accounts currently active</div>
-                </div>
+                    <p class="therapists-page__stat-value therapists-page__stat-value--success">{{ number_format($stats['active']) }}</p>
+                    <p class="therapists-page__stat-meta">Accounts currently active</p>
+                </article>
 
-                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px;">
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
-                        <span style="font-size:12px;font-weight:600;color:#9CA3AF;letter-spacing:0.05em;text-transform:uppercase;">
-                            Expiring Soon
+                <article class="therapists-page__stat">
+                    <div class="therapists-page__stat-head">
+                        <p class="therapists-page__stat-label">Expiring Soon</p>
+                        <span class="therapists-page__stat-icon therapists-page__stat-icon--warning" aria-hidden="true">
+                            <x-heroicon-o-clock class="size-5" />
                         </span>
-                        <x-heroicon-o-clock style="width:20px;height:20px;color:#d97706;" />
                     </div>
-                    <div style="font-size:28px;font-weight:700;color:#d97706;margin-bottom:4px;">
-                        {{ number_format($stats['expiring_soon']) }}
-                    </div>
-                    <div style="font-size:13px;color:#9CA3AF;">Subscriptions expiring within 30 days</div>
-                </div>
-            </div>
+                    <p class="therapists-page__stat-value therapists-page__stat-value--warning">{{ number_format($stats['expiring_soon']) }}</p>
+                    <p class="therapists-page__stat-meta">Subscriptions expiring within 30 days</p>
+                </article>
+            </section>
 
             <section class="therapists-page__toolbar" aria-label="Therapist filters">
                 <div class="therapists-page__filterbar">
@@ -164,6 +158,7 @@
                 id="therapists-table-section"
                 class="therapists-page__table-section"
                 aria-label="Therapists table"
+                wire:key="therapists-table-{{ $status }}-{{ $planId }}-{{ $search }}-{{ $endingWithin }}-{{ $therapists->currentPage() }}"
             >
                 <div class="therapists-page__table-container tl-loading-table-anchor">
 
@@ -183,7 +178,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse ($this->therapists as $profile)
+                                @forelse ($therapists as $profile)
                                     @php
                                         $user = $profile->user;
                                         $therapistDetailsUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl([
@@ -274,10 +269,14 @@
             </section>
 
             @php
-                $paginator = $this->therapists;
+                $paginator = $therapists;
             @endphp
 
-            <section class="therapists-page__pagination" aria-label="Pagination">
+            <section
+                class="therapists-page__pagination"
+                aria-label="Pagination"
+                wire:key="therapists-pagination-{{ $status }}-{{ $planId }}-{{ $search }}-{{ $endingWithin }}-{{ $paginator->currentPage() }}"
+            >
                 <x-ui.pagination-footer
                     :total="$paginator->total()"
                     :per-page="$paginator->perPage()"

@@ -14,7 +14,7 @@
             <header class="login-card__header">
                 <div class="login-card__logo-wrap">
                     <img
-                        src="{{ asset('Images/Logo.png') }}"
+                        src="{{ asset('Images/Logo-dashboards.png') }}"
                         alt="TheraLink Logo"
                         class="login-card__logo"
                         loading="eager"
@@ -91,8 +91,50 @@
                 <x-turnstile-widget />
 
                 <button type="submit" class="login-button" id="loginBtn">
-                    <span class="login-button__text">Sign In</span>
-                    <span class="login-button__loader" aria-hidden="true"></span>
+                    <span class="login-button__inner">
+                        <span class="login-button__label">
+                            <span class="login-button__text">Sign In</span>
+                            {{-- Idle: compact ECG to the right of the label; stroke inherits button text color --}}
+                            <svg
+                                class="login-button__pulse login-button__pulse--idle"
+                                width="40"
+                                height="28"
+                                viewBox="0 0 48 20"
+                                aria-hidden="true"
+                                focusable="false"
+                            >
+                                <path
+                                    class="login-button__pulse-path"
+                                    pathLength="100"
+                                    d="M1 10 H11 L14 10 L16 5 L18 15 L21 2 L24 12 L27 10 H47"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.25"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </span>
+                        {{-- Loading: full-width elongated ECG spanning the button edge-to-edge --}}
+                        <svg
+                            class="login-button__pulse login-button__pulse--wide"
+                            viewBox="0 0 600 60"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                            focusable="false"
+                        >
+                            <path
+                                class="login-button__pulse-path"
+                                pathLength="100"
+                                d="M0 30 H210 L235 30 L255 12 L275 48 L305 4 L335 38 L355 30 H600"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </span>
                 </button>
             </form>
 
