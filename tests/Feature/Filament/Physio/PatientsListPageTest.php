@@ -1096,6 +1096,62 @@ it('paginates by advancing $cursor in component state instead of navigating to a
         ->assertSet('currentPage', 1);
 });
 
+it('applies an immediate search override even when draftSearch is still stale', function (): void {
+    // Regression: Apply/Enter used to race wire:model.live.debounce so the
+    // next filter operation could run against the previous draftSearch.
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $matchUser = User::factory()->patient()->create(['first_name' => 'OverrideMatch']);
+    Patient::factory()->create(['user_id' => $matchUser->id, 'therapist_id' => $therapistProfile->user_id]);
+    $otherUser = User::factory()->patient()->create(['first_name' => 'OtherPerson']);
+    Patient::factory()->create(['user_id' => $otherUser->id, 'therapist_id' => $therapistProfile->user_id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->assertSet('draftSearch', '')
+        ->call('applyFilters', '__keep', 'OverrideMatch')
+        ->assertSet('search', 'OverrideMatch')
+        ->assertSet('draftSearch', 'OverrideMatch')
+        ->assertSet('cursor', null)
+        ->assertSet('currentPage', 1);
+
+    expect(Livewire::test(PatientsList::class)
+        ->call('applyFilters', '__keep', 'OverrideMatch')
+        ->get('totalCount'))->toBe(1);
+});
+
+it('keeps filtered results when advancing to the next cursor page', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    for ($i = 0; $i < 25; $i++) {
+        $patientUser = User::factory()->patient()->create(['first_name' => 'PagedFilter'.$i]);
+        Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $therapistProfile->user_id,
+        ]);
+    }
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(PatientsList::class)
+        ->call('applyFilters', '__keep', 'PagedFilter');
+
+    expect($component->get('totalCount'))->toBe(25);
+
+    $next = $component->get('patients')->nextCursor()?->encode();
+    expect($next)->not->toBeNull();
+
+    $component->call('nextPage', $next)
+        ->assertSet('currentPage', 2);
+
+    expect($component->get('patients')->count())->toBe(5)
+        ->and($component->get('totalCount'))->toBe(25)
+        ->and($component->get('search'))->toBe('PagedFilter');
+});
+
 it('clears the cursor and resets currentPage when filters are applied', function (): void {
     // Cursors are keysets; the previous keyset is meaningless against a
     // new WHERE clause. applyFilters must rewind $cursor to null AND

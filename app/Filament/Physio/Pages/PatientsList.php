@@ -461,9 +461,15 @@ class PatientsList extends Page
      * Defaults (empty / All / "*") are unrestricted (*) per dimension.
      *
      * @param  string|null|'__keep'  $statusFilter  Pass from Alpine pills; omit to keep current.
+     * @param  string|null  $draftSearchOverride  Pass the input value on Apply/Enter so debounced
+     *                                            wire:model cannot leave a stale draft on the server.
      */
-    public function applyFilters(mixed $statusFilter = '__keep'): void
+    public function applyFilters(mixed $statusFilter = '__keep', ?string $draftSearchOverride = null): void
     {
+        if ($draftSearchOverride !== null) {
+            $this->draftSearch = $draftSearchOverride;
+        }
+
         // Live draft search is always on the server; Alpine passes status.
         $this->search = trim($this->draftSearch);
 

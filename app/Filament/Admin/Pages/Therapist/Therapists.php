@@ -121,9 +121,15 @@ class Therapists extends Page
         $this->discountRepository = $discountRepository;
     }
 
-    public function applyFilters(): void
+    public function applyFilters(?string $draftSearchOverride = null): void
     {
-        // Copy toolbar drafts → applied query filters (fixes deferred wire:model miss).
+        // Copy toolbar drafts → applied query filters.
+        // Optional override flushes the search input immediately so Enter/Apply
+        // cannot race past wire:model.live.debounce and apply a stale draft.
+        if ($draftSearchOverride !== null) {
+            $this->draftSearch = $draftSearchOverride;
+        }
+
         $this->search = $this->draftSearch;
         $this->status = $this->draftStatus;
         $this->planId = $this->draftPlanId;

@@ -163,8 +163,20 @@ class Patients extends Page
         $this->therapistUserSelectRepository = $therapistUserSelectRepository;
     }
 
-    public function applyFilters(): void
-    {
+    public function applyFilters(
+        ?string $draftSearchOverride = null,
+        ?string $draftTherapistSearchOverride = null,
+    ): void {
+        // Optional overrides flush text inputs immediately so Enter/Apply cannot
+        // race past wire:model.live.debounce and apply a stale draft.
+        if ($draftSearchOverride !== null) {
+            $this->draftSearch = $draftSearchOverride;
+        }
+
+        if ($draftTherapistSearchOverride !== null) {
+            $this->draftTherapistSearch = $draftTherapistSearchOverride;
+        }
+
         $this->search = $this->draftSearch;
         $this->therapistSearch = $this->draftTherapistSearch;
         $this->statusFilter = $this->draftStatusFilter;

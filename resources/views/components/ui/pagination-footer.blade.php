@@ -22,7 +22,7 @@
         <button
             type="button"
             class="tl-pagination__btn tl-pagination__btn--prev tl-pagination__btn--arrow"
-            wire:click="{{ $onPrev }}('{{ $prevCursor }}')"
+            wire:click="{{ $onPrev }}({{ \Illuminate\Support\Js::from($prevCursor) }})"
             wire:loading.attr="disabled"
         >
             ← Prev
@@ -52,7 +52,7 @@
         <button
             type="button"
             class="tl-pagination__btn tl-pagination__btn--next tl-pagination__btn--arrow"
-            wire:click="{{ $onNext }}('{{ $nextCursor }}')"
+            wire:click="{{ $onNext }}({{ \Illuminate\Support\Js::from($nextCursor) }})"
             wire:loading.attr="disabled"
         >
             Next →

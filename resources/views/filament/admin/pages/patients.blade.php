@@ -150,7 +150,7 @@
                         class="patients-page__input"
                         placeholder="Search by name, email or phone..."
                         wire:model.live.debounce.300ms="draftSearch"
-                        wire:keydown.enter="applyFilters"
+                        x-on:keydown.enter.prevent="$wire.applyFilters($el.value, document.getElementById('therapist-search')?.value ?? '')"
                     />
                 </div>
 
@@ -164,7 +164,7 @@
                         class="patients-page__input"
                         placeholder="Search therapist by name, phone or email..."
                         wire:model.live.debounce.300ms="draftTherapistSearch"
-                        wire:keydown.enter="applyFilters"
+                        x-on:keydown.enter.prevent="$wire.applyFilters(document.getElementById('patient-search')?.value ?? '', $el.value)"
                         aria-describedby="therapist-search-hint"
                         title="Free-text filter — type to match; picking a suggestion is optional."
                     />
@@ -192,7 +192,7 @@
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                            wire:click="applyFilters"
+                            x-on:click="$wire.applyFilters(document.getElementById('patient-search')?.value ?? '', document.getElementById('therapist-search')?.value ?? '')"
                             wire:loading.attr="disabled"
                             wire:target="applyFilters,clearFilters"
                         >

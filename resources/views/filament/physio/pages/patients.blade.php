@@ -185,6 +185,7 @@
                 <input
                     type="search"
                     id="patient-filter"
+                    x-ref="filterInput"
                     wire:model.live.debounce.300ms="draftSearch"
                     placeholder="Filter my patients by name, phone, or email..."
                     autocomplete="off"
@@ -193,7 +194,7 @@
                            color:#111827; outline:none;"
                     x-on:focus="$el.style.borderColor='#207FBF'"
                     x-on:blur="$el.style.borderColor='#e5e7eb'"
-                    x-on:keydown.enter.prevent="$wire.applyFilters(draftStatus)"
+                    x-on:keydown.enter.prevent="$wire.applyFilters(draftStatus, $refs.filterInput.value)"
                     aria-describedby="patient-filter-hint"
                 >
                 @if (strlen(trim($draftSearch)) === 1)
@@ -209,7 +210,7 @@
                     class="min-h-[44px] md:min-h-0"
                     style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
                            background:#207FBF; color:#ffffff; border:none; cursor:pointer; white-space:nowrap;"
-                    x-on:click="$wire.applyFilters(draftStatus)"
+                    x-on:click="$wire.applyFilters(draftStatus, $refs.filterInput.value)"
                     wire:loading.attr="disabled"
                     wire:target="applyFilters,clearFilters"
                 >
@@ -460,6 +461,7 @@
             </div>
 
             <x-ui.pagination-footer
+                wire:key="physio-patients-pagination-{{ $statusFilter ?? 'all' }}-{{ md5($search) }}-{{ $this->currentPage }}-{{ $this->cursor ?? 'start' }}"
                 :total="$this->totalCount"
                 :per-page="20"
                 :current-page="$this->currentPage"

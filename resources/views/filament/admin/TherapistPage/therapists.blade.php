@@ -108,7 +108,7 @@
                                 class="therapists-page__input"
                                 placeholder="Search by name or email..."
                                 wire:model.live.debounce.300ms="draftSearch"
-                                wire:keydown.enter="applyFilters"
+                                x-on:keydown.enter.prevent="$wire.applyFilters($el.value)"
                             />
                         </div>
 
@@ -147,7 +147,7 @@
                                 <button
                                     type="button"
                                     class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                                    wire:click="applyFilters"
+                                    x-on:click="$wire.applyFilters(document.getElementById('therapist-search')?.value ?? '')"
                                     wire:loading.attr="disabled"
                                     wire:target="applyFilters,clearFilters"
                                 >
