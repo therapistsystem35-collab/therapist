@@ -6,7 +6,7 @@ namespace App\Domains\Analytics\Actions;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Exports\AnalyticsExport;
-use App\Domains\Exports\DTO\GeneratedExportBinary;
+use App\Core\Export\ExportBinary;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
@@ -22,7 +22,7 @@ final class ExportPhysioAnalyticsExcelAction
         string $period,
         string $dateFrom,
         string $dateTo,
-    ): GeneratedExportBinary {
+    ): ExportBinary {
         $data = $this->pdfAction->buildExportData($filter);
 
         $contents = Excel::raw(
@@ -40,7 +40,7 @@ final class ExportPhysioAnalyticsExcelAction
             ExcelFormat::XLSX,
         );
 
-        return new GeneratedExportBinary(
+        return new ExportBinary(
             contents: $contents,
             fileName: $this->pdfAction->filename($period, $dateFrom, $dateTo, 'xlsx'),
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -11,9 +11,6 @@ use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\DeleteTransactionAction;
-use App\Domains\Exports\Enums\ExportKind;
-use App\Filament\Concerns\RequestsQueuedExport;
-use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
 use App\Domains\Finance\Actions\UpdateTransactionAction;
 use App\Domains\Finance\DTO\CreateTransactionData;
@@ -39,7 +36,6 @@ use UnitEnum;
 
 class IncomeStatement extends Page
 {
-    use RequestsQueuedExport;
     private const PER_PAGE = 20;
 
     private const CATEGORY_PER_PAGE = 10;
@@ -708,26 +704,6 @@ class IncomeStatement extends Page
             Log::error('Income statement delete transaction failed', ['exception' => $e]);
             $this->notifySaveFailed();
         }
-    }
-
-    // ─── PDF Export ───────────────────────────────────────────────────────────
-
-    public function exportPdf(): void
-    {
-        [$from, $to] = $this->resolveDateRange();
-        $therapistId = $this->resolveTherapistId();
-        $user        = auth()->user();
-        $bucket      = $this->resolveBucket($from, $to);
-
-        $this->queueExport(ExportKind::PhysioIncomeStatementPdf, [
-            'therapistId' => $therapistId,
-            'therapistName' => $user?->fullName() ?? '',
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
-            'currency' => $this->displayCurrency,
-            'lbpRate' => $this->resolveLbpRate(),
-            'bucket' => $bucket,
-        ]);
     }
 
     // ─── View data ────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ namespace App\Domains\Patients\Exports;
 
 use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Core\Export\SimpleXlsxWriter;
-use App\Domains\Exports\DTO\GeneratedExportBinary;
+use App\Core\Export\ExportBinary;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Users\Models\User;
@@ -21,7 +21,7 @@ class AdminPatientsExport
         private readonly IAdminPatientRepository $repository,
     ) {}
 
-    public function generate(): GeneratedExportBinary
+    public function generate(): ExportBinary
     {
         $filename = 'theralink-patients-'.now()->format('Y-m-d').'.xlsx';
         $tempPath = tempnam(sys_get_temp_dir(), 'theralink-xlsx-');
@@ -40,7 +40,7 @@ class AdminPatientsExport
         $contents = (string) file_get_contents($xlsxPath);
         @unlink($xlsxPath);
 
-        return new GeneratedExportBinary(
+        return new ExportBinary(
             contents: $contents,
             fileName: $filename,
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

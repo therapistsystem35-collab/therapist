@@ -28,11 +28,9 @@ use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Exports\Enums\ExportKind;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Filament\Concerns\NotifiesWithFilament;
-use App\Filament\Concerns\RequestsQueuedExport;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
@@ -43,7 +41,6 @@ use Throwable;
 class Appointments extends Page
 {
     use NotifiesWithFilament;
-    use RequestsQueuedExport;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
@@ -1592,38 +1589,6 @@ class Appointments extends Page
     // Status filter is intentionally NOT applied — the printout is a complete
     // schedule, including cancelled rows, because the receptionist needs to
     // know which slots opened up just as much as which are booked.
-
-    public function exportWeekSchedule(): void
-    {
-        abort_unless(
-            auth()->check() && auth()->user()?->therapistProfile !== null,
-            403,
-        );
-
-        $this->queueExport(ExportKind::PhysioAppointmentsWeekPdf, [
-            'therapistId' => $this->therapistId(),
-            'therapistName' => auth()->user()?->fullName() ?? '',
-            'year' => $this->currentYear,
-            'month' => $this->currentMonth,
-            'day' => $this->currentDay,
-        ]);
-    }
-
-    public function exportDayPdf(): void
-    {
-        abort_unless(
-            auth()->check() && auth()->user()?->therapistProfile !== null,
-            403,
-        );
-
-        $this->queueExport(ExportKind::PhysioAppointmentsDayPdf, [
-            'therapistId' => $this->therapistId(),
-            'therapistName' => auth()->user()?->fullName() ?? '',
-            'year' => $this->currentYear,
-            'month' => $this->currentMonth,
-            'day' => $this->currentDay,
-        ]);
-    }
 
     // ─── Blade helpers ───────────────────────────────────────────────────────
 

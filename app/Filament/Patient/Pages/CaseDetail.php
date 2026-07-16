@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
-use App\Domains\Exports\Enums\ExportKind;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
-use App\Domains\Sessions\Models\WorkoutSession;
 use BackedEnum;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -18,7 +15,6 @@ use Livewire\Attributes\Locked;
 
 class CaseDetail extends Page
 {
-    use RequestsQueuedExport;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
     protected static ?string $slug = 'case/{injuryId}';
@@ -87,31 +83,5 @@ class CaseDetail extends Page
         return Patient::query()
             ->with(['therapist.therapistProfile'])
             ->findOrFail($this->patientId);
-    }
-
-    public function downloadCaseReport(): void
-    {
-        $injury = $this->injury;
-
-        abort_unless(
-            $injury->status === 'closed' && $injury->hasReport(),
-            403,
-        );
-
-        $this->queueExport(ExportKind::PatientCaseReportPdf, [
-            'injuryId' => $this->injuryId,
-        ]);
-    }
-
-    public function downloadSessionReport(int $sessionId): void
-    {
-        $session = WorkoutSession::query()->with('injury')->find($sessionId);
-        abort_unless($session instanceof WorkoutSession, 404);
-
-        abort_unless((int) $session->injury_id === $this->injuryId, 403);
-
-        $this->queueExport(ExportKind::PatientSessionReportPdf, [
-            'sessionId' => $sessionId,
-        ]);
     }
 }

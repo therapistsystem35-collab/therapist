@@ -22,7 +22,6 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
-use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Mockery\MockInterface;
 
@@ -2363,9 +2362,7 @@ describe('openSlideoverForDate', function () {
 
 describe('exportWeekSchedule', function () {
 
-    it('queues a week schedule PDF export', function (): void {
-        Queue::fake();
-
+    it('streams a week schedule PDF via the direct export route', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
 
@@ -2374,9 +2371,9 @@ describe('exportWeekSchedule', function () {
 
         actingAs($user);
 
-        Livewire::test(Appointments::class)->call('exportWeekSchedule');
-
-        Queue::assertPushed(\App\Domains\Exports\Jobs\ProcessExportJob::class);
+        $this->get('/physio-dashboard/exports/appointments/week?year=2026&month=5&day=25')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     });
 
     it('groups appointments under the correct day inside the rendered PDF view', function (): void {
@@ -2400,10 +2397,6 @@ describe('exportWeekSchedule', function () {
             'date'  => '2026-05-25',
             'time'  => '11:00:00',
         ])])->groupBy(fn ($a) => $a->date->format('Y-m-d'));
-
-        // Reuse the exporter to ensure we exercise the real grouping path.
-        $component = Livewire::test(Appointments::class);
-        $component->call('exportWeekSchedule');
 
         // Direct view assertion — guarantees the print template's columns
         // and per-day grouping render correctly without relying on dompdf.

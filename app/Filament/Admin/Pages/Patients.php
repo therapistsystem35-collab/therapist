@@ -8,8 +8,6 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Exports\Enums\ExportKind;
-use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
@@ -37,7 +35,6 @@ use UnitEnum;
 
 class Patients extends Page
 {
-    use RequestsQueuedExport;
     use WithPagination;
     /** @var list<string> */
     private const GUARDIAN_RELATIONSHIPS = [
@@ -693,15 +690,6 @@ class Patients extends Page
         $this->searchResults = [];
 
         return true;
-    }
-
-    public function exportExcel(): void
-    {
-        $this->queueExport(ExportKind::AdminPatientsXlsx, [
-            'search' => $this->search !== '' ? $this->search : null,
-            'therapistSearch' => $this->therapistSearch !== '' ? $this->therapistSearch : null,
-            'statusFilter' => $this->statusFilter !== '' ? $this->statusFilter : null,
-        ]);
     }
 
     protected function getViewData(): array

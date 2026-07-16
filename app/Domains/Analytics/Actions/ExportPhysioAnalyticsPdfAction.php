@@ -6,8 +6,8 @@ namespace App\Domains\Analytics\Actions;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
-use App\Domains\Exports\DTO\GeneratedExportBinary;
-use App\Domains\Exports\Support\ExportLogoHelper;
+use App\Core\Export\ExportBinary;
+use App\Core\Export\ExportLogoHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -44,7 +44,7 @@ final class ExportPhysioAnalyticsPdfAction
         string $period,
         string $dateFrom,
         string $dateTo,
-    ): GeneratedExportBinary {
+    ): ExportBinary {
         $data = $this->buildExportData($filter);
 
         $pdf = Pdf::loadView('exports.analytics-report', [
@@ -64,7 +64,7 @@ final class ExportPhysioAnalyticsPdfAction
             'logoDataUri' => ExportLogoHelper::logoDataUri(),
         ])->setPaper('a4', 'portrait');
 
-        return new GeneratedExportBinary(
+        return new ExportBinary(
             contents: $pdf->output(),
             fileName: $this->filename($period, $dateFrom, $dateTo, 'pdf'),
             mimeType: 'application/pdf',

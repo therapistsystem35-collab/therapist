@@ -58,22 +58,28 @@
             </div>
 
             <div class="analytics-toolbar-actions">
-                <button
-                    type="button"
+                <a
+                    href="{{ route('filament.physio.exports.analytics.pdf', array_filter([
+                        'period' => $period,
+                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                        'date_to' => $dateTo !== '' ? $dateTo : null,
+                    ])) }}"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    wire:click="exportPdf"
                 >
                     <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Export PDF</span>
-                </button>
-                <button
-                    type="button"
+                </a>
+                <a
+                    href="{{ route('filament.physio.exports.analytics.xlsx', array_filter([
+                        'period' => $period,
+                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                        'date_to' => $dateTo !== '' ? $dateTo : null,
+                    ])) }}"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    wire:click="exportExcel"
                 >
                     <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Export Excel</span>
-                </button>
+                </a>
             </div>
         </div>
 
@@ -338,14 +344,13 @@
                     @if (($inactivePatients['flagged_count'] ?? 0) > 0)
                         <div class="analytics-inactive-header-actions">
                             <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
-                            <button
-                                type="button"
+                            <a
+                                href="{{ route('filament.physio.exports.inactive-patients') }}"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact"
-                                wire:click="exportInactivePatients"
                             >
                                 <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                 <span class="pcd-btn__label">Export</span>
-                            </button>
+                            </a>
                         </div>
                     @endif
                 </div>

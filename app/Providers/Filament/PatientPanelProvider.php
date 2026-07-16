@@ -7,6 +7,7 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
+use App\Http\Controllers\Exports\PatientExportController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -34,7 +35,7 @@ class PatientPanelProvider extends PanelProvider
             ->path('patient-dashboard')
             ->brandName('TheraLink · Patient Portal')
             ->brandLogo(asset('Images/Logo-dashboards.png'))
-            ->favicon(asset('Images/Logo-dashboards.png'))
+            ->favicon(asset('Images/icon.png'))
             ->brandLogoHeight('50px')
             ->colors([
                 'primary' => '#0EA5E9',
@@ -86,6 +87,13 @@ class PatientPanelProvider extends PanelProvider
                         'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
                     ]);
                 })->where('sessionId', '[0-9]+')->name('report.session.view');
+
+                Route::get('/exports/case/{injuryId}', [PatientExportController::class, 'caseReport'])
+                    ->where('injuryId', '[0-9]+')
+                    ->name('exports.case');
+                Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])
+                    ->where('sessionId', '[0-9]+')
+                    ->name('exports.session');
             })
             // Hooks must use null/global scope (not panel id). Filament matches
             // scoped hooks against page class names from getRenderHookScopes(), so

@@ -289,10 +289,13 @@
                      Alpine `calView`, which is entangled to `$calendarView`,
                      so toggling tabs hides/shows the right button without a
                      server round-trip. --}}
-                <button
-                    type="button"
+                <a
+                    href="{{ route('filament.physio.exports.appointments.day', [
+                        'year' => $currentYear,
+                        'month' => $currentMonth,
+                        'day' => $currentDay,
+                    ]) }}"
                     class="appt-export-btn"
-                    wire:click="exportDayPdf"
                     x-show="calView === 'day'"
                     x-cloak
                     title="Print today's schedule as PDF"
@@ -300,12 +303,15 @@
                 >
                     <x-physio.icon name="printer" class="appt-icon appt-icon--xs" aria-hidden="true" />
                     <span>Print Day</span>
-                </button>
+                </a>
 
-                <button
-                    type="button"
+                <a
+                    href="{{ route('filament.physio.exports.appointments.week', [
+                        'year' => $currentYear,
+                        'month' => $currentMonth,
+                        'day' => $currentDay,
+                    ]) }}"
                     class="appt-export-btn"
-                    wire:click="exportWeekSchedule"
                     x-show="calView === 'week'"
                     x-cloak
                     title="Export this week's schedule as PDF"
@@ -313,7 +319,7 @@
                 >
                     <x-physio.icon name="download" class="appt-icon appt-icon--xs" aria-hidden="true" />
                     <span>Export week</span>
-                </button>
+                </a>
             </div>
         </div>
 

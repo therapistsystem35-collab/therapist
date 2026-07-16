@@ -25,7 +25,9 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Http\Controllers\Exports\PhysioExportController;
 
 class PhysioPanelProvider extends PanelProvider
 {
@@ -37,7 +39,7 @@ class PhysioPanelProvider extends PanelProvider
             ->login(false)
             ->brandName('TheraLink')
             ->brandLogo(asset('Images/Logo-dashboards.png'))
-            ->favicon(asset('Images/Logo-dashboards.png'))
+            ->favicon(asset('Images/icon.png'))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#207Fbf',
@@ -95,6 +97,24 @@ class PhysioPanelProvider extends PanelProvider
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPhysioTherapist::class,
             ])
+            ->authenticatedRoutes(function (): void {
+                Route::get('/exports/analytics/pdf', [PhysioExportController::class, 'analyticsPdf'])
+                    ->name('exports.analytics.pdf');
+                Route::get('/exports/analytics/xlsx', [PhysioExportController::class, 'analyticsXlsx'])
+                    ->name('exports.analytics.xlsx');
+                Route::get('/exports/inactive-patients', [PhysioExportController::class, 'inactivePatients'])
+                    ->name('exports.inactive-patients');
+                Route::get('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])
+                    ->name('exports.patient-record');
+                Route::get('/exports/case-report', [PhysioExportController::class, 'caseReport'])
+                    ->name('exports.case-report');
+                Route::get('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])
+                    ->name('exports.income-statement');
+                Route::get('/exports/appointments/day', [PhysioExportController::class, 'appointmentsDay'])
+                    ->name('exports.appointments.day');
+                Route::get('/exports/appointments/week', [PhysioExportController::class, 'appointmentsWeek'])
+                    ->name('exports.appointments.week');
+            })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exports\Jobs\ProcessExportJob;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -99,13 +98,11 @@ it('shows revenue insufficient-data empty state when paid payments are below thr
         ->assertSee('at least 5 required');
 });
 
-it('queues admin analytics csv export via livewire', function (): void {
-    Queue::fake();
-
+it('serves admin analytics csv via the direct export route', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    Livewire::test(Analytics::class)->call('exportCsv');
-
-    Queue::assertPushed(ProcessExportJob::class);
+    $this->get('/admin-dashboard/exports/analytics?period=monthly')
+        ->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 });

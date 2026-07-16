@@ -67,18 +67,17 @@
                 <x-slot:actions>
                     <div class="patients-page__header-actions admin-page-actions">
                         <div class="patients-page__export-wrap">
-                            <button
-                                type="button"
+                            <a
+                                href="{{ route('filament.admin.exports.patients', array_filter([
+                                    'search' => $search !== '' ? $search : null,
+                                    'therapist_search' => $therapistSearch !== '' ? $therapistSearch : null,
+                                    'status' => $statusFilter !== '' ? $statusFilter : null,
+                                ])) }}"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                                wire:click="exportExcel"
-                                wire:loading.attr="disabled"
-                                wire:target="exportExcel"
                             >
-                                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportExcel" aria-hidden="true" />
-                                <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm patients-page__export-spinner" wire:loading wire:target="exportExcel" aria-hidden="true" />
-                                <span class="pcd-btn__label" wire:loading.remove wire:target="exportExcel">Export Excel</span>
-                                <span class="pcd-btn__label" wire:loading wire:target="exportExcel">Generating…</span>
-                            </button>
+                                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Export Excel</span>
+                            </a>
                             @if ($search || $therapistSearch || $statusFilter)
                                 <span class="patients-page__export-note">Exporting filtered results</span>
                             @endif

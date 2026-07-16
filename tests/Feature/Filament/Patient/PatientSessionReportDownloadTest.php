@@ -12,11 +12,6 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Domains\Exports\Jobs\ProcessExportJob;
-use App\Filament\Patient\Pages\CaseDetail;
-use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 
 function sessionReportTherapist(): array
 {
@@ -38,9 +33,7 @@ function sessionReportPatient(TherapistProfile $profile, array $overrides = []):
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('queues a session report download for an approved patient', function (): void {
-    Queue::fake();
-
+it('downloads a session report via the direct export route', function (): void {
     ['user' => $therapistUser, 'profile' => $profile] = sessionReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = sessionReportPatient($profile);
 
@@ -54,10 +47,10 @@ it('queues a session report download for an approved patient', function (): void
 
     $this->actingAs($patientUser);
 
-    Livewire::test(CaseDetail::class, ['injuryId' => $case->id])
-        ->call('downloadSessionReport', (int) $session->id);
+    $response = $this->get('/patient-dashboard/exports/session/'.$session->id);
 
-    Queue::assertPushed(ProcessExportJob::class);
+    $response->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
 });
 
 it('rejects download for a session outside the viewer approved relationships', function (): void {
@@ -76,8 +69,7 @@ it('rejects download for a session outside the viewer approved relationships', f
 
     $this->actingAs($otherUser);
 
-    Livewire::test(CaseDetail::class, ['injuryId' => $otherCase->id])
-        ->call('downloadSessionReport', $session->id)
+    $this->get('/patient-dashboard/exports/session/'.$session->id)
         ->assertForbidden();
 });
 
@@ -112,18 +104,16 @@ it('rejects download for pending or declined relationships', function (): void {
 
     $this->actingAs($pendingUser);
 
-    $this->get('/patient-dashboard/case/' . $pendingCase->id)
+    $this->get('/patient-dashboard/exports/session/'.$pendingSession->id)
         ->assertForbidden();
 
     $this->actingAs($declinedUser);
 
-    $this->get('/patient-dashboard/case/' . $declinedCase->id)
+    $this->get('/patient-dashboard/exports/session/'.$declinedSession->id)
         ->assertForbidden();
 });
 
-it('writes an audit log when the queued session report job completes', function (): void {
-    Storage::fake('r2');
-
+it('writes an audit log when a session report is downloaded directly', function (): void {
     ['user' => $therapistUser, 'profile' => $profile] = sessionReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = sessionReportPatient($profile);
 
@@ -134,19 +124,9 @@ it('writes an audit log when the queued session report job completes', function 
         'session_date' => now()->toDateString(),
     ]);
 
-    $export = \App\Domains\Exports\Models\GeneratedExport::query()->create([
-        'uuid' => (string) str()->uuid(),
-        'user_id' => $patientUser->id,
-        'kind' => \App\Domains\Exports\Enums\ExportKind::PatientSessionReportPdf->value,
-        'status' => \App\Domains\Exports\Enums\GeneratedExportStatus::Pending->value,
-        'payload' => ['sessionId' => $session->id],
-    ]);
-
-    (new ProcessExportJob($export->id))->handle(
-        app(\App\Domains\Exports\Registry\ExportGeneratorRegistry::class),
-        app(\App\Domains\Exports\Interface\Services\IExportStorageService::class),
-        app(\App\Domains\Notifications\Interface\Services\INotificationService::class),
-    );
+    $this->actingAs($patientUser)
+        ->get('/patient-dashboard/exports/session/'.$session->id)
+        ->assertOk();
 
     expect(AuditLog::query()
         ->where('action', 'patient.session_report_downloaded')

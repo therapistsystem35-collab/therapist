@@ -7,9 +7,6 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Patients\Actions\ExportCaseReportAction;
-use App\Domains\Exports\Enums\ExportKind;
-use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
@@ -48,7 +45,6 @@ class PatientCaseDetail extends Page
     use GuardsClosedPhysioCase;
     use ManagesPhysicalExamination;
     use NotifiesWithFilament;
-    use RequestsQueuedExport;
     use WithFileUploads;
 
     public string $encryptedPatientId = '';
@@ -114,18 +110,6 @@ class PatientCaseDetail extends Page
     public ?int $deletingDocumentId = null;
 
     public bool $showDeleteCaseModal = false;
-
-    /** @var array<string, bool> */
-    public array $exportSections = [
-        'personal_info'    => true,
-        'referral'         => true,
-        'medications'      => true,
-        'medical_history'  => true,
-        'surgical_history' => true,
-        'rehabilitation'   => true,
-        'cases'            => true,
-        'notes'            => true,
-    ];
 
     public string $deleteConfirmText = '';
 
@@ -428,60 +412,6 @@ class PatientCaseDetail extends Page
         $this->resetCloseCaseForm();
         $this->dispatch('close-close-case-modal');
         $this->notifySuccess('Case closed.');
-    }
-
-    public function resetExportForm(): void
-    {
-        $this->ensurePatient();
-        $this->ensureCase();
-
-        $this->exportSections = [
-            'personal_info'    => true,
-            'referral'         => true,
-            'medications'      => true,
-            'medical_history'  => true,
-            'surgical_history' => true,
-            'rehabilitation'   => true,
-            'cases'            => true,
-            'notes'            => true,
-        ];
-    }
-
-    /**
-     * Toggle full-record vs cases-only section flags in one Livewire request.
-     */
-    public function applyExportScope(string $scope): void
-    {
-        $this->ensurePatient();
-        $this->ensureCase();
-
-        $full = $scope === 'full';
-        foreach (['medications', 'medical_history', 'surgical_history', 'rehabilitation'] as $key) {
-            $this->exportSections[$key] = $full;
-        }
-    }
-
-    public function exportCase(): void
-    {
-        abort_unless(
-            \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
-                ->where('therapist_id', auth()->id())
-                ->exists(),
-            403
-        );
-
-        $allowed = ['personal_info', 'referral', 'cases', 'notes'];
-
-        $sections = array_values(array_intersect(
-            array_keys(array_filter($this->exportSections)),
-            $allowed
-        ));
-
-        $this->queueExport(ExportKind::PhysioCaseReportPdf, [
-            'patientId' => $this->patientId,
-            'caseId' => $this->caseId,
-            'sections' => $sections,
-        ]);
     }
 
     public function openDeleteCaseModal(): void

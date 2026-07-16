@@ -7,7 +7,7 @@ namespace App\Domains\AdminAnalytics\Actions;
 use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
 use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
-use App\Domains\Exports\DTO\GeneratedExportBinary;
+use App\Core\Export\ExportBinary;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Carbon\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -19,7 +19,7 @@ final class ExportAdminAnalyticsAction
         private readonly IAuditLogService $auditLogService,
     ) {}
 
-    public function generate(AdminAnalyticsExportData $data): GeneratedExportBinary
+    public function generate(AdminAnalyticsExportData $data): ExportBinary
     {
         $rows = $this->buildRowsForData($data);
 
@@ -51,7 +51,7 @@ final class ExportAdminAnalyticsAction
         $contents = stream_get_contents($handle) ?: '';
         fclose($handle);
 
-        return new GeneratedExportBinary(
+        return new ExportBinary(
             contents: $contents,
             fileName: $this->filename($data),
             mimeType: 'text/csv; charset=UTF-8',

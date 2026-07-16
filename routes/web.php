@@ -3,7 +3,6 @@
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\CspViolationReportController;
-use App\Http\Controllers\DownloadExportController;
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
@@ -17,12 +16,6 @@ Route::get('/', function () {
 
 Route::post('/csp-violation-report', CspViolationReportController::class)
     ->name('csp.violation-report');
-
-Route::middleware(['web', 'auth'])->group(function (): void {
-    Route::get('/exports/{uuid}/download', DownloadExportController::class)
-        ->whereUuid('uuid')
-        ->name('exports.download');
-});
 
 Route::middleware('web')->group(function (): void {
     Route::get('/activate/{token}', [ActivateAccountController::class, 'show'])

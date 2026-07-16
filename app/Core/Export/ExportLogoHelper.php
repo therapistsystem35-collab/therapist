@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Exports\Support;
+namespace App\Core\Export;
 
 final class ExportLogoHelper
 {

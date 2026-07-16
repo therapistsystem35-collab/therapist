@@ -19,9 +19,6 @@ use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
-use App\Domains\Patients\Actions\ExportPatientRecordAction;
-use App\Domains\Exports\Enums\ExportKind;
-use App\Filament\Concerns\RequestsQueuedExport;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
@@ -69,7 +66,6 @@ class PatientProfile extends Page
     use DecryptsRouteIds;
     use ManagesPatientPortalActivation;
     use NotifiesWithFilament;
-    use RequestsQueuedExport;
 
     public string $encryptedPatientId = '';
 
@@ -225,18 +221,6 @@ class PatientProfile extends Page
     public string $bookingType         = 'followup';
     public string $bookingNotes        = '';
     public bool   $bookingConflictWarn = false;
-
-    /** @var array<string, bool> */
-    public array $exportSections = [
-        'personal_info'    => true,
-        'referral'         => true,
-        'medications'      => true,
-        'medical_history'  => true,
-        'surgical_history' => true,
-        'rehabilitation'   => true,
-        'cases'            => true,
-        'notes'            => true,
-    ];
 
     protected static ?string $navigationLabel = null;
 
@@ -661,71 +645,6 @@ class PatientProfile extends Page
     {
         $this->showUnlinkBlockedModal = false;
         $this->unlinkBlockedMessage = '';
-    }
-
-    public function resetExportForm(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('view', $patient);
-
-        $this->exportSections = [
-            'personal_info'    => true,
-            'referral'         => true,
-            'medications'      => true,
-            'medical_history'  => true,
-            'surgical_history' => true,
-            'rehabilitation'   => true,
-            'cases'            => true,
-            'notes'            => true,
-        ];
-    }
-
-    /**
-     * Toggle full-record vs cases-only section flags in one Livewire request.
-     */
-    public function applyExportScope(string $scope): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('view', $patient);
-
-        $full = $scope === 'full';
-        foreach (['medications', 'medical_history', 'surgical_history', 'rehabilitation'] as $key) {
-            $this->exportSections[$key] = $full;
-        }
-    }
-
-    public function exportRecord(): void
-    {
-        abort_unless(
-            \App\Domains\Patients\Models\Patient::where('id', $this->patientId)
-                ->where('therapist_id', auth()->id())
-                ->exists(),
-            403
-        );
-
-        $allowed = [
-            'personal_info', 'referral', 'medications',
-            'medical_history', 'surgical_history',
-            'rehabilitation', 'cases', 'notes',
-        ];
-
-        $sections = array_values(array_intersect(
-            array_keys(array_filter($this->exportSections)),
-            $allowed
-        ));
-
-        $this->queueExport(ExportKind::PhysioPatientRecordPdf, [
-            'patientId' => $this->patientId,
-            'sections' => $sections,
-        ]);
     }
 
     // ─── Appointment booking ─────────────────────────────────────────────────

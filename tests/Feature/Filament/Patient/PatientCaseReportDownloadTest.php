@@ -2,15 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exports\Jobs\ProcessExportJob;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\CaseDetail;
-use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 function caseReportTherapist(): array
@@ -33,9 +30,7 @@ function caseReportPatient(TherapistProfile $profile, array $overrides = []): ar
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('queues a case report download for an approved closed case via CaseDetail', function (): void {
-    Queue::fake();
-
+it('downloads a case report for an approved closed case via the direct export route', function (): void {
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = caseReportPatient($profile);
 
@@ -54,9 +49,9 @@ it('queues a case report download for an approved closed case via CaseDetail', f
         ->assertSee('View')
         ->assertSee('Download');
 
-    $component->call('downloadCaseReport');
-
-    Queue::assertPushed(ProcessExportJob::class);
+    $this->get('/patient-dashboard/exports/case/'.$case->id)
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
 });
 
 it('does not show the case report banner for an active case', function (): void {

@@ -22,7 +22,9 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Http\Controllers\Exports\AdminExportController;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -35,7 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(false)
             ->brandName('TheraLink')
             ->brandLogo(asset('Images/Logo-dashboards.png'))
-            ->favicon(asset('Images/Logo-dashboards.png'))
+            ->favicon(asset('Images/icon.png'))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#3E6AB3',
@@ -86,6 +88,12 @@ class AdminPanelProvider extends PanelProvider
                 FilamentRedirectToLogin::class,
                 EnsureUserIsAdmin::class,
             ])
+            ->authenticatedRoutes(function (): void {
+                Route::get('/exports/analytics', [AdminExportController::class, 'analytics'])
+                    ->name('exports.analytics');
+                Route::get('/exports/patients', [AdminExportController::class, 'patients'])
+                    ->name('exports.patients');
+            })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())

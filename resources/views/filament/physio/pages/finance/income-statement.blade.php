@@ -323,17 +323,18 @@
             </div>
 
             <div class="is-toolbar-actions">
-                <button
-                    type="button"
+                <a
+                    href="{{ route('filament.physio.exports.income-statement', array_filter([
+                        'period' => $period,
+                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                        'date_to' => $dateTo !== '' ? $dateTo : null,
+                        'currency' => $displayCurrency,
+                    ])) }}"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    wire:click="exportPdf"
-                    wire:loading.attr="disabled"
-                    wire:target="exportPdf"
                 >
-                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="exportPdf" aria-hidden="true" />
-                    <span class="pcd-btn__label" wire:loading.remove wire:target="exportPdf">Export PDF</span>
-                    <span class="pcd-btn__label" wire:loading wire:target="exportPdf">Generating…</span>
-                </button>
+                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Export PDF</span>
+                </a>
             </div>
         </div>
 

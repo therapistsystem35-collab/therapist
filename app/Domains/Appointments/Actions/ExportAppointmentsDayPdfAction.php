@@ -6,8 +6,8 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
-use App\Domains\Exports\DTO\GeneratedExportBinary;
-use App\Domains\Exports\Support\ExportLogoHelper;
+use App\Core\Export\ExportBinary;
+use App\Core\Export\ExportLogoHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -17,7 +17,7 @@ final class ExportAppointmentsDayPdfAction
         private readonly IAppointmentRepository $repository,
     ) {}
 
-    public function execute(int $therapistId, string $therapistName, Carbon $date): GeneratedExportBinary
+    public function execute(int $therapistId, string $therapistName, Carbon $date): ExportBinary
     {
         $date = $date->copy()->startOfDay();
 
@@ -58,7 +58,7 @@ final class ExportAppointmentsDayPdfAction
             ],
         )->setPaper('A4', 'portrait');
 
-        return new GeneratedExportBinary(
+        return new ExportBinary(
             contents: $pdf->output(),
             fileName: 'theralink-day-'.$date->format('Y-m-d').'.pdf',
             mimeType: 'application/pdf',

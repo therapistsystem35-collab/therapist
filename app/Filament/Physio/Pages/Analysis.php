@@ -6,9 +6,7 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
-use App\Domains\Exports\Enums\ExportKind;
 use App\Domains\Patients\Models\Patient;
-use App\Filament\Concerns\RequestsQueuedExport;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
@@ -16,7 +14,6 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class Analysis extends Page
 {
-    use RequestsQueuedExport;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static ?string $navigationLabel = 'Analytics';
@@ -118,48 +115,6 @@ class Analysis extends Page
         $this->dateFrom = '';
         $this->dateTo = '';
         $this->loadAnalytics();
-    }
-
-    public function exportPdf(): void
-    {
-        $this->authorize('viewAny', Patient::class);
-
-        [$from, $to] = $this->resolveDateRange();
-
-        $this->queueExport(ExportKind::PhysioAnalyticsPdf, [
-            'therapistId' => $this->resolveTherapistId(),
-            'therapistName' => auth()->user()?->fullName() ?? '',
-            'period' => $this->period,
-            'dateFrom' => $this->dateFrom,
-            'dateTo' => $this->dateTo,
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
-        ]);
-    }
-
-    public function exportExcel(): void
-    {
-        $this->authorize('viewAny', Patient::class);
-
-        [$from, $to] = $this->resolveDateRange();
-
-        $this->queueExport(ExportKind::PhysioAnalyticsXlsx, [
-            'therapistId' => $this->resolveTherapistId(),
-            'period' => $this->period,
-            'dateFrom' => $this->dateFrom,
-            'dateTo' => $this->dateTo,
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
-        ]);
-    }
-
-    public function exportInactivePatients(): void
-    {
-        $this->authorize('viewAny', Patient::class);
-
-        $this->queueExport(ExportKind::PhysioInactivePatientsXlsx, [
-            'therapistId' => $this->resolveTherapistId(),
-        ]);
     }
 
     /**

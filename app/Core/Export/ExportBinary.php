@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Exports\DTO;
+namespace App\Core\Export;
 
-final readonly class GeneratedExportBinary
+final readonly class ExportBinary
 {
     public function __construct(
         public string $contents,

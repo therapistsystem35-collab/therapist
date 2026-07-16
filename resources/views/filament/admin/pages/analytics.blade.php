@@ -85,13 +85,16 @@
         </div>
 
         <div class="admin-analytics__toolbar-actions">
-            <button
-                type="button"
+            <a
+                href="{{ route('filament.admin.exports.analytics', array_filter([
+                    'period' => $period,
+                    'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                    'date_to' => $dateTo !== '' ? $dateTo : null,
+                ])) }}"
                 class="admin-analytics__action-btn admin-analytics__action-btn--primary"
-                wire:click="exportCsv"
             >
                 Export CSV
-            </button>
+            </a>
         </div>
     </section>
 

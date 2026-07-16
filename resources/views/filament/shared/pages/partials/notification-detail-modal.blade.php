@@ -73,14 +73,6 @@
             </div>
 
             <div class="tm-footer notif-detail-footer">
-                @if (filled($notification->metadata['export_uuid'] ?? null) && ! ($notification->metadata['failed'] ?? false))
-                    <a
-                        href="{{ route('exports.download', $notification->metadata['export_uuid']) }}"
-                        class="tm-btn tm-btn--primary"
-                    >
-                        Download
-                    </a>
-                @endif
                 <button
                     type="button"
                     class="tm-btn tm-btn--cancel"

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
-use App\Domains\Exports\DTO\GeneratedExportBinary;
-use App\Domains\Exports\Support\ExportLogoHelper;
+use App\Core\Export\ExportBinary;
+use App\Core\Export\ExportLogoHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -16,7 +16,7 @@ final class ExportAppointmentsWeekPdfAction
         private readonly IAppointmentRepository $repository,
     ) {}
 
-    public function execute(int $therapistId, string $therapistName, Carbon $weekStart): GeneratedExportBinary
+    public function execute(int $therapistId, string $therapistName, Carbon $weekStart): ExportBinary
     {
         $weekStart = $weekStart->copy()->startOfWeek(Carbon::SUNDAY);
         $weekEnd = $weekStart->copy()->addDays(6);
@@ -57,7 +57,7 @@ final class ExportAppointmentsWeekPdfAction
             ],
         )->setPaper('A4', 'portrait');
 
-        return new GeneratedExportBinary(
+        return new ExportBinary(
             contents: $pdf->output(),
             fileName: 'schedule-'.$weekStart->format('Y-m-d').'.pdf',
             mimeType: 'application/pdf',

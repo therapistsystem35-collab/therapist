@@ -1130,7 +1130,9 @@
             'modalTitle' => 'Export patient record',
             'modalSubtitle' => $patient ? $patient->fullName().' · File No '.$patient->file_no : null,
             'showScopeToggle' => true,
-            'exportAction' => 'exportRecord',
+            'exportRoute' => 'filament.physio.exports.patient-record',
+            'encryptedPatientId' => $encryptedPatientId,
+            'encryptedCaseId' => null,
         ])
 
         @if ($patient)

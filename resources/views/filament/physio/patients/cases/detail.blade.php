@@ -747,7 +747,9 @@
         'modalTitle' => 'Export case report',
         'modalSubtitle' => $patient->fullName().' · '.($case->title ?? 'Case'),
         'showScopeToggle' => false,
-        'exportAction' => 'exportCase',
+        'exportRoute' => 'filament.physio.exports.case-report',
+        'encryptedPatientId' => $encryptedPatientId,
+        'encryptedCaseId' => $encryptedCaseId,
     ])
 
     @include('filament.physio.patients.partials.close-case-modal')
