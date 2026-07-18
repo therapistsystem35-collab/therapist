@@ -20,7 +20,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 function makeB2Therapist(): array
@@ -140,7 +140,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
         $admin = User::factory()->admin()->create();
 
-        RateLimiter::clear('portal-activation:'.$patientUser->id);
+        Cache::forget('portal-activation:'.$patientUser->id);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice();
 
@@ -148,7 +148,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
         $action->execute($data);
 
-        RateLimiter::clear('portal-activation:'.$patientUser->id);
+        Cache::forget('portal-activation:'.$patientUser->id);
 
         $action->execute(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $admin->id));
 
@@ -157,7 +157,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
 
     it('throws ActivationRateLimitException after 1 send per hour', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
-        RateLimiter::clear('portal-activation:'.$patientUser->id);
+        Cache::forget('portal-activation:'.$patientUser->id);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 

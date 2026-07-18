@@ -812,6 +812,37 @@
         width: 40px;
         height: 40px;
     }
+
+    /* Categories card rows — reset desktop column widths; compact Type/Source */
+    .is-categories-table .is-categories-table__name,
+    .is-categories-table .is-categories-table__num,
+    .is-categories-table .is-categories-table__actions {
+        width: auto;
+        max-width: none;
+        text-align: left;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: unset;
+    }
+    .is-categories-table td[data-label="Type"],
+    .is-categories-table td[data-label="Source"] {
+        align-items: center;
+        padding: 4px 0;
+        gap: 8px;
+    }
+    .is-categories-table td[data-label="Type"]::before,
+    .is-categories-table td[data-label="Source"]::before {
+        min-width: 56px;
+    }
+    .is-categories-table td[data-label="Actions"] {
+        justify-content: flex-end;
+        padding-top: 10px;
+        margin-top: 4px;
+        border-top: 1px solid #f3f4f6;
+    }
+    .is-categories-table td[data-label="Actions"]::before {
+        display: none;
+    }
 }
 
 /* Very small phones */

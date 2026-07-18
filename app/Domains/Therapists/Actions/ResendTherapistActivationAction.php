@@ -9,7 +9,6 @@ use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
 
 final class ResendTherapistActivationAction
@@ -47,12 +46,11 @@ final class ResendTherapistActivationAction
         $this->activationService->assertActivationSendAllowed($user);
 
         $hadPriorSend = $this->activationService->hadPriorActivationSend($user);
-        $rateLimitKey = 'portal-activation:'.$user->id;
 
         try {
             $this->sendMessageAction->execute($user);
         } catch (MessageDeliveryException $exception) {
-            RateLimiter::clear($rateLimitKey);
+            $this->activationService->releaseActivationSendSlot($user);
 
             throw $exception;
         }

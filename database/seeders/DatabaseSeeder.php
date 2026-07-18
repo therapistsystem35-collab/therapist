@@ -32,5 +32,11 @@ class DatabaseSeeder extends Seeder
         $this->call(PatientSeeder::class);
 
         $this->call(DemoDataSeeder::class);
+
+        // Opt-in only — never runs unless SEED_FULL_DEMO=true (or 1).
+        // Prefer: php artisan db:seed --class=FullDemoDatasetSeeder
+        if (filter_var(env('SEED_FULL_DEMO', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->call(FullDemoDatasetSeeder::class);
+        }
     }
 }

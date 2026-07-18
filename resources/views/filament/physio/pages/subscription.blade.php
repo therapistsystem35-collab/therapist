@@ -22,8 +22,8 @@
         class="plans-view-mode"
         x-data="{
             selectedMonths: 1,
-            periods: window.physioSubscriptionPlansPayload?.periods || [1, 3, 6, 12],
-            plans: window.physioSubscriptionPlansPayload?.plans || [],
+            periods: @js($periods),
+            plans: @js($plans),
             hasActiveSubscription: @js($hasActiveSubscription),
             subscribeModalOpen: false,
             cancelModalOpen: false,

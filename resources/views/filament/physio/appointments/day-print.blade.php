@@ -3,12 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Day Schedule</title>
-    <link rel="stylesheet" href="{{ asset('css/filament/Physio/appointments-day-print.css') }}?v={{ filemtime(public_path('css/filament/Physio/appointments-day-print.css')) }}">
     {{--
-        Same dompdf-tested styling baseline as week-print.blade.php:
+        DomPDF: enable_remote is false — CSS must be inlined (same pattern as
+        resources/views/exports/*). External asset() links are never fetched.
         - DejaVu Sans for reliable UTF-8 in patient names.
         - All sizes in px so dompdf renders the same on every environment.
     --}}
+    <style>
+        {!! file_get_contents(public_path('css/filament/Physio/appointments-day-print.css')) !!}
+    </style>
 </head>
 <body>
 
@@ -63,8 +66,10 @@
                         <td>{{ blank($phone) ? '—' : $phone }}</td>
                         <td>{{ $appt->injury?->title ?? '—' }}</td>
                         <td>{{ $appt->type->label() }}</td>
-                        <td class="status-{{ $appt->status->value }}">
-                            {{ $appt->status->label() }}
+                        <td>
+                            <span class="status-badge status-{{ $appt->status->value }}">
+                                {{ $appt->status->label() }}
+                            </span>
                         </td>
                         <td style="color:#6b7280;">
                             {{ blank($appt->notes) ? '—' : $appt->notes }}

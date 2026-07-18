@@ -6,11 +6,15 @@ namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class AdminPatientRepository implements IAdminPatientRepository
 {
@@ -74,9 +78,25 @@ class AdminPatientRepository implements IAdminPatientRepository
 
     public function updateUserIdentity(int $userId, array $data): void
     {
-        User::query()
-            ->where('id', $userId)
-            ->update($data);
+        try {
+            // Nested transaction → savepoint so a 23505 does not abort an outer
+            // RefreshDatabase / service transaction before we translate the error.
+            DB::transaction(function () use ($userId, $data): void {
+                User::query()
+                    ->where('id', $userId)
+                    ->update($data);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE)) {
+                throw new RuntimeException(PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
+            }
+
+            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_EMAIL)) {
+                throw new RuntimeException(PatientUniqueConstraint::emailInUseByAnotherAccountMessage());
+            }
+
+            throw $exception;
+        }
     }
 
     private function filteredUsersQuery(AdminPatientFilterData $filters): Builder

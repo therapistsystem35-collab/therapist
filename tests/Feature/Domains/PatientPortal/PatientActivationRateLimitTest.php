@@ -10,11 +10,12 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 function rateLimitPatientSetup(?string $phone = null): array
@@ -40,6 +41,11 @@ function activationRateLimitKey(User $patientUser): string
     return 'portal-activation:'.$targetUser->id;
 }
 
+function clearActivationRateLimit(User $patientUser): void
+{
+    Cache::forget(activationRateLimitKey($patientUser));
+}
+
 function sendOneActivationMessage(Patient $patient, User $patientUser, int $actorUserId): void
 {
     test()->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
@@ -55,7 +61,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
     it('allows 1 send per hour for the same target user and blocks the 2nd', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
 
-        RateLimiter::clear(activationRateLimitKey($patientUser));
+        clearActivationRateLimit($patientUser);
 
         sendOneActivationMessage($patient, $patientUser, (int) $therapistUser->id);
 
@@ -69,7 +75,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
     it('allows another send once the rate limit bucket is released', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
 
-        RateLimiter::clear(activationRateLimitKey($patientUser));
+        clearActivationRateLimit($patientUser);
 
         sendOneActivationMessage($patient, $patientUser, (int) $therapistUser->id);
 
@@ -79,7 +85,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
             actorUserId: (int) $therapistUser->id,
         )))->toThrow(ActivationRateLimitException::class);
 
-        RateLimiter::clear(activationRateLimitKey($patientUser));
+        clearActivationRateLimit($patientUser);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
@@ -94,8 +100,8 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         ['patientUser' => $patientAUser, 'patient' => $patientA, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
         ['patientUser' => $patientBUser, 'patient' => $patientB] = rateLimitPatientSetup();
 
-        RateLimiter::clear(activationRateLimitKey($patientAUser));
-        RateLimiter::clear(activationRateLimitKey($patientBUser));
+        clearActivationRateLimit($patientAUser);
+        clearActivationRateLimit($patientBUser);
 
         sendOneActivationMessage($patientA, $patientAUser, (int) $therapistUser->id);
 
@@ -128,7 +134,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         $targetUser = app(IAccountActivationService::class)->resolveActivationTargetUser($patientUser);
         expect((int) $targetUser->id)->not->toBe((int) $patientUser->id);
 
-        RateLimiter::clear(activationRateLimitKey($patientUser));
+        clearActivationRateLimit($patientUser);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
@@ -141,14 +147,64 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         $action->execute($data);
 
-        expect(RateLimiter::tooManyAttempts('portal-activation:'.$targetUser->id, 1))->toBeTrue();
+        expect(Cache::has('portal-activation:'.$targetUser->id))->toBeTrue();
+    });
+
+    it('allows only one of two concurrent Cache::add claims on redis', function (): void {
+        // Array store is process-local and not atomic across processes — force redis
+        // (local Compose default) so this matches production-capable Cache::add semantics.
+        config(['cache.default' => 'redis']);
+        Cache::store('redis')->flush();
+
+        $key = 'portal-activation:concurrency-'.uniqid('', true);
+
+        $wonA = Cache::store('redis')->add($key, true, AccountActivationService::RATE_LIMIT_WINDOW_SECONDS);
+        $wonB = Cache::store('redis')->add($key, true, AccountActivationService::RATE_LIMIT_WINDOW_SECONDS);
+
+        expect($wonA)->toBeTrue()
+            ->and($wonB)->toBeFalse()
+            ->and(Cache::store('redis')->has($key))->toBeTrue();
+
+        Cache::store('redis')->forget($key);
+    });
+
+    it('allows only one concurrent assertActivationSendAllowed under redis', function (): void {
+        config(['cache.default' => 'redis']);
+
+        $target = User::factory()->patient()->create([
+            'phone' => '+96178'.random_int(100000, 999999),
+        ]);
+        $key = 'portal-activation:'.$target->id;
+        Cache::store('redis')->forget($key);
+
+        $service = app(IAccountActivationService::class);
+
+        $firstAllowed = true;
+        try {
+            $service->assertActivationSendAllowed($target);
+        } catch (ActivationRateLimitException) {
+            $firstAllowed = false;
+        }
+
+        $secondBlocked = false;
+        try {
+            $service->assertActivationSendAllowed($target);
+        } catch (ActivationRateLimitException) {
+            $secondBlocked = true;
+        }
+
+        expect($firstAllowed)->toBeTrue()
+            ->and($secondBlocked)->toBeTrue()
+            ->and(Cache::store('redis')->has($key))->toBeTrue();
+
+        Cache::store('redis')->forget($key);
     });
 });
 
 describe('Activation resend UI — rate limit surfacing', function (): void {
     it('surfaces rate limit when resendActivationLinkFromMenu is called twice', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
-        RateLimiter::clear(activationRateLimitKey($patientUser));
+        clearActivationRateLimit($patientUser);
         $this->actingAs($therapistUser);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
@@ -168,7 +224,7 @@ describe('Activation resend UI — rate limit surfacing', function (): void {
     it('surfaces rate limit on admin PatientDetail sendActivationLink', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = rateLimitPatientSetup();
         $admin = User::factory()->admin()->create();
-        RateLimiter::clear(activationRateLimitKey($patientUser));
+        clearActivationRateLimit($patientUser);
         $this->actingAs($admin);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();

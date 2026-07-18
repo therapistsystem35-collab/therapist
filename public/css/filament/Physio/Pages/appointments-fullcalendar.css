@@ -90,3 +90,62 @@
     font-weight: 600;
     font-size: 11px;
 }
+
+/*
+ * Month daygrid at phone widths (~375–480px): 7 columns leave ~45–55px/cell.
+ * FullCalendar events default to nowrap; without clipping they spill into
+ * adjacent columns and force horizontal overflow. Task 18 toolbar/modal
+ * rules live in appointments.css — do not weaken those here.
+ */
+@media (max-width: 480px) {
+    .appointments-page .cal-card {
+        overflow-x: hidden;
+    }
+
+    .appointments-page .appt-fc-root .fc-daygrid-day,
+    .appointments-page .appt-fc-root .fc-daygrid-day-frame,
+    .appointments-page .appt-fc-root .fc-daygrid-day-events,
+    .appointments-page .appt-fc-root .fc-daygrid-event-harness {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .appointments-page .appt-fc-root .fc-daygrid-event-harness {
+        overflow: hidden;
+    }
+
+    .appointments-page .appt-fc-root .fc-daygrid-event,
+    .appointments-page .appt-fc-root .fc-event {
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 10px;
+        padding: 1px 2px;
+        box-sizing: border-box;
+    }
+
+    .appointments-page .appt-fc-root .fc-event-main,
+    .appointments-page .appt-fc-root .fc-event-title,
+    .appointments-page .appt-fc-root .fc-event-time {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100%;
+    }
+
+    .appointments-page .appt-fc-root .fc-daygrid-day-number {
+        font-size: 11px;
+        padding: 2px 4px;
+    }
+
+    .appointments-page .appt-fc-root .fc-more-link {
+        font-size: 10px;
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+

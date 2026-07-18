@@ -105,16 +105,12 @@ final class StorageTestSeeder extends Seeder
             ->first();
 
         if ($fullProfile !== null) {
-            $quotaBytes = self::QUOTA_MB * 1024 * 1024;
-            $usedBytes = (int) $fullProfile->fresh()->storage_used_bytes;
             $incomingBytes = 500 * 1024 * 1024;
 
             try {
-                UploadGuard::check(
-                    therapistProfileId: $fullProfile->id,
+                UploadGuard::guard(
+                    therapistProfileId: (int) $fullProfile->id,
                     incomingFileBytes: $incomingBytes,
-                    currentUsedBytes: $usedBytes,
-                    quotaBytes: $quotaBytes,
                 );
             } catch (Throwable) {
                 // Expected — generates "Storage: quota exceeded, upload blocked" warning log.

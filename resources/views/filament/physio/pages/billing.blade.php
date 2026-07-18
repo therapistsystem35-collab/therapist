@@ -33,10 +33,10 @@
                         <p class="physio-billing__usage-caption">No patient limit on your account.</p>
                     @elseif ($this->usageStats['patients']['percent'] !== null)
                         <div class="physio-billing__usage-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $this->usageStats['patients']['percent'] }}">
-                            <div @class([
-                                'physio-billing__usage-meter-fill',
-                                'w-['.$this->usageStats['patients']['percent'].'%]',
-                            ])></div>
+                            <div
+                                class="physio-billing__usage-meter-fill"
+                                style="width: {{ $this->usageStats['patients']['percent'] }}%;"
+                            ></div>
                         </div>
                         <p class="physio-billing__usage-caption">{{ $this->usageStats['patients']['percent'] }}% of your patient limit</p>
                     @else
@@ -77,10 +77,10 @@
                         <p class="physio-billing__usage-caption">No storage limit on your account.</p>
                     @elseif ($this->usageStats['storage']['percent'] !== null)
                         <div class="physio-billing__usage-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $this->usageStats['storage']['percent'] }}">
-                            <div @class([
-                                'physio-billing__usage-meter-fill',
-                                'w-['.$this->usageStats['storage']['percent'].'%]',
-                            ])></div>
+                            <div
+                                class="physio-billing__usage-meter-fill"
+                                style="width: {{ $this->usageStats['storage']['percent'] }}%;"
+                            ></div>
                         </div>
                         <p class="physio-billing__usage-caption">{{ $this->usageStats['storage']['percent'] }}% of your storage limit</p>
                     @else

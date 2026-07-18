@@ -49,6 +49,11 @@ interface IAccountActivationService
      */
     public function assertActivationSendAllowed(User $targetUser): void;
 
+    /**
+     * Release a previously claimed activation send slot (failed delivery retry path).
+     */
+    public function releaseActivationSendSlot(User $targetUser): void;
+
     public function markPortalEnabled(User $patientUser): void;
 
     public function hadPriorActivationSend(User $patientUser): bool;

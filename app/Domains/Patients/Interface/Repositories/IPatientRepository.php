@@ -123,6 +123,13 @@ interface IPatientRepository
      */
     public function generateFileNo(): string;
 
+    /**
+     * Find the (user_id, therapist_id) patients row including soft-deleted,
+     * restoring it when trashed. Shared by therapist and admin create paths
+     * so both honor the unique constraint without duplicated lookup logic.
+     */
+    public function findOrRestoreTherapistLink(int $userId, int $therapistUserId): ?Patient;
+
     public function createPatientUser(array $attributes): User;
 
     public function createPatientRecord(array $attributes): Patient;

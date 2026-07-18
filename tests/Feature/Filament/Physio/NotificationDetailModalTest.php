@@ -64,9 +64,27 @@ describe('Physio notification detail modal', function (): void {
 
         Livewire::test(Notifications::class)
             ->call('openNotificationDetail', $notification->id)
-            ->assertSet('viewingNotificationId', $notification->id);
+            ->assertSet('viewingNotificationId', $notification->id)
+            ->assertDispatched('refresh-sidebar');
 
         expect($notification->fresh()->read_at)->not->toBeNull();
+        expect(Notifications::getNavigationBadge())->toBeNull();
+    });
+
+    it('does not refresh sidebar badge when opening an already-read notification', function (): void {
+        $therapist = physioNotifTherapist();
+        $admin = User::factory()->admin()->create();
+
+        $notification = physioNotifCreate((int) $therapist->id, (int) $admin->id, [
+            'status' => 'read',
+            'read_at' => now()->subHour(),
+        ]);
+
+        $this->actingAs($therapist);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertNotDispatched('refresh-sidebar');
     });
 
     it('opens detail for an already-read notification', function (): void {

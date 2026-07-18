@@ -21,7 +21,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Twilio\Exceptions\TwilioException;
 
@@ -421,7 +421,7 @@ describe('SendPatientActivationAction — manual send', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
-        RateLimiter::clear('portal-activation:'.$patientUser->id);
+        Cache::forget('portal-activation:'.$patientUser->id);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
@@ -472,7 +472,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
-        RateLimiter::clear('portal-activation:'.$patientUser->id);
+        Cache::forget('portal-activation:'.$patientUser->id);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 

@@ -25,7 +25,7 @@ use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Patient\Pages\TherapistDetail;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
         $admin = User::factory()->admin()->create();
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
-        RateLimiter::clear('portal-activation:'.$guardianUser->id);
+        Cache::forget('portal-activation:'.$guardianUser->id);
 
         $this->actingAs($admin);
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
@@ -463,7 +463,7 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         ]);
 
         $admin = User::factory()->admin()->create();
-        RateLimiter::clear('portal-activation:'.$patientUser->id);
+        Cache::forget('portal-activation:'.$patientUser->id);
 
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')

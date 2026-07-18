@@ -16,9 +16,9 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -163,11 +163,20 @@ final class AccountActivationService implements IAccountActivationService
     {
         $rateLimitKey = 'portal-activation:'.$targetUser->id;
 
-        if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_SENDS_PER_HOUR)) {
+        // Atomic set-if-absent: Redis (Lua) and database (insertOrIgnore) both
+        // serialize concurrent misses so only one send wins the hour window.
+        if (! Cache::add($rateLimitKey, true, self::RATE_LIMIT_WINDOW_SECONDS)) {
             throw new ActivationRateLimitException(self::RATE_LIMIT_MESSAGE);
         }
+    }
 
-        RateLimiter::hit($rateLimitKey, self::RATE_LIMIT_WINDOW_SECONDS);
+    /**
+     * Release the activation send slot (e.g. after a failed WhatsApp delivery)
+     * so the actor can retry without waiting out the full window.
+     */
+    public function releaseActivationSendSlot(User $targetUser): void
+    {
+        Cache::forget('portal-activation:'.$targetUser->id);
     }
 
     public function markPortalEnabled(User $patientUser): void

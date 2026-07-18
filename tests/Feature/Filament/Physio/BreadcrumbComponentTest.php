@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
@@ -18,10 +19,34 @@ function breadcrumbPhysioTherapist(): User
     return $user;
 }
 
+/**
+ * Patient whose display name includes an apostrophe so assertSee must match Blade escaping.
+ */
+function breadcrumbPatient(int $therapistUserId): Patient
+{
+    $user = User::factory()->patient()->create([
+        'first_name' => 'Katherine',
+        'middle_name' => null,
+        'last_name' => "O'Keefe",
+        'phone' => '+961'.fake()->unique()->numerify('#######'),
+    ]);
+
+    $patient = Patient::factory()->create([
+        'user_id' => $user->id,
+        'therapist_id' => $therapistUserId,
+    ]);
+
+    linkPatientToTherapist($patient, $therapistUserId);
+
+    return $patient->load('user');
+}
+
 it('renders unified breadcrumb on patient profile with patients link and current name', function (): void {
     $user = breadcrumbPhysioTherapist();
-    $patient = makePatient((int) $user->id);
+    $patient = breadcrumbPatient((int) $user->id);
     $patientName = $patient->fullName();
+
+    expect($patientName)->toBe("Katherine O'Keefe");
 
     $this->actingAs($user);
 
@@ -32,7 +57,7 @@ it('renders unified breadcrumb on patient profile with patients link and current
         ->assertSee('tl-breadcrumb__link', false)
         ->assertSee('tl-breadcrumb__current', false)
         ->assertSee('Patients', false)
-        ->assertSee($patientName, false)
+        ->assertSee($patientName)
         ->assertSee(PatientsList::getUrl(panel: 'physio'), false)
         ->assertDontSee('mh-breadcrumb', false)
         ->assertDontSee('pcd-breadcrumb', false);
@@ -40,7 +65,7 @@ it('renders unified breadcrumb on patient profile with patients link and current
 
 it('builds a three-segment medical history breadcrumb trail with profile link', function (): void {
     $user = breadcrumbPhysioTherapist();
-    $patient = makePatient((int) $user->id);
+    $patient = breadcrumbPatient((int) $user->id);
     $encryptedPatientId = EncryptedId::encode((int) $patient->id);
 
     $this->actingAs($user);
@@ -50,7 +75,7 @@ it('builds a three-segment medical history breadcrumb trail with profile link', 
         ->assertSuccessful()
         ->assertSee('tl-breadcrumb', false)
         ->assertSee('Patients', false)
-        ->assertSee($patient->fullName(), false)
+        ->assertSee($patient->fullName())
         ->assertSee('Medical History', false)
         ->assertSee(PatientsList::getUrl(panel: 'physio'), false)
         ->assertSee(PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'), false)
@@ -59,7 +84,7 @@ it('builds a three-segment medical history breadcrumb trail with profile link', 
 
 it('returns expected breadcrumb items from patient profile page class', function (): void {
     $user = breadcrumbPhysioTherapist();
-    $patient = makePatient((int) $user->id);
+    $patient = breadcrumbPatient((int) $user->id);
 
     $this->actingAs($user);
 
@@ -71,6 +96,6 @@ it('returns expected breadcrumb items from patient profile page class', function
     expect($items)->toHaveCount(2)
         ->and($items[0]['label'])->toBe('Patients')
         ->and($items[0]['url'])->toBe(PatientsList::getUrl(panel: 'physio'))
-        ->and($items[1]['label'])->toBe($patient->fullName())
+        ->and($items[1]['label'])->toBe("Katherine O'Keefe")
         ->and($items[1]['url'])->toBeNull();
 });

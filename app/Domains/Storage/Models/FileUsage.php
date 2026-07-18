@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Storage\Models;
 
 use App\Domains\Users\Models\User;
+use Database\Factories\FileUsageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FileUsage extends Model
 {
+    /** @use HasFactory<FileUsageFactory> */
     use HasFactory;
+
+    protected static function newFactory(): FileUsageFactory
+    {
+        return FileUsageFactory::new();
+    }
 
     protected $table = 'file_usage';
 

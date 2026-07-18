@@ -26,6 +26,13 @@ final class StorageRepository implements IStorageRepository
         return $this->fileUsageRepository->sumBytesForTherapist($therapistUserId);
     }
 
+    public function getRecordedUsedBytes(int $therapistProfileId): int
+    {
+        return (int) (DB::table('therapist_profiles')
+            ->where('id', $therapistProfileId)
+            ->value('storage_used_bytes') ?? 0);
+    }
+
     public function getQuotaMb(int $therapistProfileId): int
     {
         $value = DB::table('therapist_profiles')
@@ -44,7 +51,9 @@ final class StorageRepository implements IStorageRepository
 
     public function calculateActualUsedBytes(int $therapistProfileId): int
     {
-        return $this->getUsedBytes($therapistProfileId);
+        $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
+
+        return $this->fileUsageRepository->sumBytesForTherapist($therapistUserId);
     }
 
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void
@@ -52,6 +61,43 @@ final class StorageRepository implements IStorageRepository
         DB::table('therapist_profiles')
             ->where('id', $therapistProfileId)
             ->update(['max_storage' => $quotaMb]);
+    }
+
+    public function tryReserveBytes(int $therapistProfileId, int $bytes): bool
+    {
+        if ($bytes <= 0) {
+            return true;
+        }
+
+        $affected = DB::update(
+            'UPDATE therapist_profiles
+             SET storage_used_bytes = storage_used_bytes + ?
+             WHERE id = ?
+               AND (
+                   max_storage = -1
+                   OR storage_used_bytes + ? <= (COALESCE(max_storage, ?)::bigint * 1024 * 1024)
+               )',
+            [$bytes, $therapistProfileId, $bytes, self::DEFAULT_QUOTA_MB],
+        );
+
+        return $affected > 0;
+    }
+
+    public function releaseReservedBytes(int $therapistProfileId, int $bytes): void
+    {
+        if ($bytes <= 0) {
+            return;
+        }
+
+        DB::update(
+            'UPDATE therapist_profiles
+             SET storage_used_bytes = CASE
+                 WHEN storage_used_bytes >= ? THEN storage_used_bytes - ?
+                 ELSE 0
+             END
+             WHERE id = ?',
+            [$bytes, $bytes, $therapistProfileId],
+        );
     }
 
     public function getSystemStats(): array
