@@ -220,9 +220,16 @@
                                         role="link"
                                         tabindex="0"
                                         data-href="{{ $therapistDetailsUrl }}"
+                                        title="View {{ $user->fullName() }}"
                                         aria-label="View {{ $user->fullName() }}"
-                                        onclick="if (event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapist-active-toggle-wrap')) return; window.location.href = this.dataset.href;"
-                                        onkeydown="if (event.key !== 'Enter' && event.key !== ' ') return; if (event.target !== this) return; event.preventDefault(); window.location.href = this.dataset.href;"
+                                        x-on:click="
+                                            if ($event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapist-active-toggle-wrap, .pcd-icon-btn, .at-switch')) {
+                                                return;
+                                            }
+                                            window.location.href = $el.dataset.href;
+                                        "
+                                        x-on:keydown.enter.prevent="window.location.href = $el.dataset.href"
+                                        x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
                                     >
                                         <td class="therapists-page__col-name">
                                             <div class="therapists-page__name">

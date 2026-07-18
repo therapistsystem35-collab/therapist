@@ -423,12 +423,12 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable {
-    cursor: pointer !important;
+    cursor: pointer;
     transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable > td {
-    cursor: pointer !important;
+    cursor: pointer;
     transition: background-color 0.15s ease;
 }
 
@@ -438,6 +438,10 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover {
     box-shadow: inset 3px 0 0 #3E6AB3;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:active > td {
+    background: #dbe7f6 !important;
 }
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:focus-visible > td {
@@ -450,7 +454,17 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable a.therapists-page__name-link {
-    cursor: pointer !important;
+    cursor: pointer;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable .therapists-page__row-actions,
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable .therapist-active-toggle-wrap {
+    cursor: default;
+}
+
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable .therapists-page__row-actions .pcd-icon-btn,
+.therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable .therapist-active-toggle-wrap .at-switch {
+    cursor: pointer;
 }
 
 .dark .therapists-page__table tbody td {
@@ -468,6 +482,10 @@ main.fi-main:has(.therapists-page) {
 
 .dark .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover {
     box-shadow: inset 3px 0 0 #5b87c9;
+}
+
+.dark .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:active > td {
+    background: rgba(62, 106, 179, 0.28) !important;
 }
 
 /* Name column: truncates so Actions keeps space on ~1440px; scroll on smaller viewports */
