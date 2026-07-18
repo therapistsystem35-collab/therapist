@@ -28,12 +28,12 @@ abstract class BaseNotificationsPage extends Page
 
     public bool $showCustomDateInputs = false;
 
-    public int $loadedCount = 15;
+    public int $currentPage = 1;
 
     #[Locked]
     public ?int $viewingNotificationId = null;
 
-    protected int $loadMoreStep = 15;
+    public const PER_PAGE = 50;
 
     protected string $view = 'filament.shared.pages.notifications';
 
@@ -44,6 +44,8 @@ abstract class BaseNotificationsPage extends Page
 
     public function getNotificationsProperty(): Collection
     {
+        $page = max(1, $this->currentPage);
+
         return app(INotificationService::class)->listForUser(
             (int) auth()->id(),
             new NotificationFilterData(
@@ -51,7 +53,8 @@ abstract class BaseNotificationsPage extends Page
                 dateRange: $this->activeDateRange,
                 customFrom: $this->customFrom,
                 customTo: $this->customTo,
-                limit: $this->loadedCount,
+                limit: self::PER_PAGE,
+                offset: ($page - 1) * self::PER_PAGE,
             ),
         );
     }
@@ -69,9 +72,29 @@ abstract class BaseNotificationsPage extends Page
         );
     }
 
-    public function loadMore(): void
+    public function getLastPageProperty(): int
     {
-        $this->loadedCount += $this->loadMoreStep;
+        $total = $this->totalFilteredCount;
+
+        return max(1, (int) ceil($total / self::PER_PAGE));
+    }
+
+    public function gotoPage(string|int $page): void
+    {
+        $page = max(1, (int) $page);
+        $this->currentPage = min($page, $this->lastPage);
+        $this->selectedIds = [];
+        $this->selectAll = false;
+    }
+
+    public function nextPage(): void
+    {
+        $this->gotoPage($this->currentPage + 1);
+    }
+
+    public function prevPage(): void
+    {
+        $this->gotoPage($this->currentPage - 1);
     }
 
     /**
@@ -155,7 +178,7 @@ abstract class BaseNotificationsPage extends Page
 
     private function resetNotificationListWindow(): void
     {
-        $this->loadedCount = 15;
+        $this->currentPage = 1;
         $this->selectedIds = [];
         $this->selectAll = false;
     }
@@ -255,7 +278,7 @@ abstract class BaseNotificationsPage extends Page
 
         $this->selectedIds = [];
         $this->selectAll = false;
-        $this->loadedCount = 15;
+        $this->currentPage = 1;
         $this->refreshSidebarBadge();
     }
 

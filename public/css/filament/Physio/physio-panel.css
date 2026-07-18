@@ -112,7 +112,8 @@
             .appointments-page__header,
             .notif-page__header,
             .templates-page__header,
-            .cases-page__header
+            .cases-page__header,
+            .analytics-page__header
         ) {
         flex-direction: row;
         align-items: flex-end;

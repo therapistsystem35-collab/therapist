@@ -44,15 +44,14 @@
 
         @include('filament.physio.pages.partials.exercises-stats-filters')
 
-        <div class="tl-loading-section-anchor tl-loading-section-anchor--min">
+        <div class="exercise-cards-container tl-loading-section-anchor tl-loading-section-anchor--min">
             <x-loading.section-overlay
                 alpine-show="loadingList"
                 variant="spinner"
                 message="Loading exercises…"
             />
 
-            <div class="exercise-cards-container" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
-            <div class="exercise-grid">
+            <div class="exercise-grid" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
             <template x-for="exercise in visibleFilteredExercises" :key="exercise.id">
                 <div
                     class="exercise-card"
@@ -109,7 +108,7 @@
             </template>
             </div>
 
-            <div class="exercise-load-more" x-show="hasMoreFilteredExercises" x-cloak>
+            <div class="exercise-load-more" x-show="!loadingList && hasMoreFilteredExercises" x-cloak>
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
@@ -119,14 +118,13 @@
                     <span class="pcd-btn__label" x-text="loadingList ? 'Loading…' : 'Load more'"></span>
                 </button>
             </div>
-        </div>
 
-        <div class="empty-state" x-show="!loadingList && filteredExercises.length === 0" x-cloak>
-            <h3>No exercises found</h3>
-            <p
-                x-text="libraryStats.total > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
-            ></p>
-        </div>
+            <div class="empty-state" x-show="!loadingList && filteredExercises.length === 0" x-cloak>
+                <h3>No exercises found</h3>
+                <p
+                    x-text="libraryStats.total > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
+                ></p>
+            </div>
         </div>
         </div>{{-- /wire:ignore library island --}}
 

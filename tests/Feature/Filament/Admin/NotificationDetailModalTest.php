@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\Notifications;
+use Livewire\Livewire;
+
+function adminNotifCreate(int $toUserId, int $fromUserId, array $overrides = []): Notification
+{
+    $status = $overrides['status'] ?? 'unread';
+
+    return Notification::query()->create(array_merge([
+        'from_user_id' => $fromUserId,
+        'to_user_id' => $toUserId,
+        'user_id' => $toUserId,
+        'title' => 'Therapist registered',
+        'message' => 'A new therapist completed onboarding.',
+        'body' => 'A new therapist completed onboarding.',
+        'type' => 'patient_created',
+        'status' => $status,
+        'read_at' => $status === 'read' ? now() : null,
+        'severity' => 'info',
+    ], $overrides));
+}
+
+describe('Admin notification detail modal', function (): void {
+    it('opens detail for an owned notification and shows full content', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Storage quota warning',
+            'body' => 'Clinic storage is approaching the plan limit.',
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertSet('viewingNotificationId', $notification->id)
+            ->assertSee('Storage quota warning')
+            ->assertSee('Clinic storage is approaching the plan limit.');
+    });
+
+    it('marks an unread notification as read when opening detail', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertSet('viewingNotificationId', $notification->id)
+            ->assertDispatched('refresh-sidebar');
+
+        expect($notification->fresh()->read_at)->not->toBeNull();
+        expect(Notifications::getNavigationBadge())->toBeNull();
+    });
+
+    it('renders gmail-style inbox row markup', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Inbox row subject',
+            'body' => 'Preview line for the inbox row.',
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->assertSeeHtml('notif-item__subject')
+            ->assertSeeHtml('notif-item__preview')
+            ->assertSeeHtml('openNotificationDetail(')
+            ->assertSeeHtml('notif-filters-dropdowns')
+            ->assertSeeHtml('notif-filter-select')
+            ->assertDontSeeHtml('wire:click="bulkMarkAsRead"')
+            ->assertDontSeeHtml('notif-filter-tabs');
+    });
+
+    it('paginates admin notifications at 50 per page', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        for ($i = 1; $i <= 55; $i++) {
+            adminNotifCreate((int) $admin->id, (int) $sender->id, [
+                'title' => "Admin notice {$i}",
+            ]);
+        }
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->assertSet('currentPage', 1)
+            ->assertSeeHtml('notif-pagination-wrap')
+            ->tap(function ($component): void {
+                expect($component->get('notifications')->count())->toBe(50)
+                    ->and($component->get('lastPage'))->toBe(2);
+            })
+            ->call('gotoPage', 2)
+            ->assertSet('currentPage', 2)
+            ->tap(function ($component): void {
+                expect($component->get('notifications')->count())->toBe(5);
+            });
+    });
+});

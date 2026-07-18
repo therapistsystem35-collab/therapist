@@ -112,19 +112,118 @@
 .btn-add:hover { background: #185fa5; }
 
 .search-wrap {
-    position: relative; flex: 1; min-width: 160px; max-width: 320px;
+    position: relative;
+    flex: 1;
+    min-width: 160px;
+    max-width: 320px;
 }
-.search-wrap .appt-icon {
-    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+
+.appt-search__field {
+    position: relative;
+    width: 100%;
+}
+
+.appt-search__icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
     pointer-events: none;
+    z-index: 1;
 }
+
 .search-input {
-    width: 100%; padding: 7px 12px 7px 32px;
-    border: 1px solid var(--appt-border); border-radius: 8px;
-    font-size: 13px; color: var(--appt-heading); background: var(--appt-surface);
+    width: 100%;
+    padding: 7px 12px 7px 32px;
+    border: 1px solid var(--appt-border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--appt-heading);
+    background: var(--appt-surface);
     outline: none;
 }
-.search-input:focus { border-color: var(--appt-primary); box-shadow: 0 0 0 3px var(--appt-primary-soft); }
+
+.search-input--has-clear {
+    padding-right: 34px;
+}
+
+.search-input--selected {
+    border-color: var(--appt-primary);
+    background: #eff8ff;
+}
+
+.search-input:focus {
+    border-color: var(--appt-primary);
+    box-shadow: 0 0 0 3px var(--appt-primary-soft);
+}
+
+.appt-search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    color: #9ca3af;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.appt-search-clear:hover {
+    color: #6b7280;
+}
+
+.appt-toolbar-patient-dropdown,
+.appt-toolbar-patient-empty {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--appt-surface, #ffffff);
+    border: 1px solid var(--appt-border, #e5e7eb);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    z-index: 200;
+}
+
+.appt-toolbar-patient-dropdown {
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.appt-toolbar-patient-dropdown__row {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--appt-border-soft, #f3f4f6);
+}
+
+.appt-toolbar-patient-dropdown__row:hover {
+    background: var(--appt-surface-muted, #f9fafb);
+}
+
+.appt-toolbar-patient-dropdown__name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--appt-heading, #111827);
+}
+
+.appt-toolbar-patient-dropdown__phone {
+    font-size: 11px;
+    color: var(--appt-muted, #6b7280);
+    margin-top: 2px;
+}
+
+.appt-toolbar-patient-empty {
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--appt-muted, #9ca3af);
+}
 
 .status-select {
     padding: 7px 10px; border: 1px solid var(--appt-border); border-radius: 8px;
@@ -408,12 +507,6 @@
 }
 .appt-export-btn:hover { background: var(--appt-border-soft); }
 .appt-export-btn .appt-icon { color: currentColor; }
-.appt-search-clear {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer; padding: 2px;
-    color: #9ca3af; display: flex; align-items: center; justify-content: center;
-}
-.appt-search-clear:hover { color: #6b7280; }
 .appt-icon {
     flex-shrink: 0;
     color: currentColor;

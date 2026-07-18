@@ -221,60 +221,59 @@
                         });
                     },
                 }"
-                style="position:relative;"
             >
-                <x-physio.icon name="search" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                <input
-                    type="text"
-                    class="search-input"
-                    placeholder="Search patient..."
-                    wire:model.live.debounce.300ms="toolbarPatientSearch"
-                    x-on:focus="open = true"
-                    x-on:click.outside="open = false"
-                    autocomplete="off"
-                    aria-label="Filter calendar by patient"
-                    aria-autocomplete="list"
-                    aria-expanded="false"
-                    x-bind:aria-expanded="open ? 'true' : 'false'"
-                    x-bind:style="Number($wire.toolbarSelectedPatientId) > 0
-                        ? 'border-color:#1a7abf;background:#eff8ff;'
-                        : null"
-                >
+                {{-- Field shell only — clear/search icons position against the input,
+                     not against the wrap (dropdown used to pull clear off-center). --}}
+                <div class="appt-search__field">
+                    <x-physio.icon name="search" class="appt-icon appt-icon--md appt-icon--muted appt-search__icon" aria-hidden="true" />
+                    <input
+                        type="text"
+                        class="search-input"
+                        placeholder="Search patient..."
+                        wire:model.live.debounce.300ms="toolbarPatientSearch"
+                        x-on:focus="open = true"
+                        x-on:click.outside="open = false"
+                        autocomplete="off"
+                        aria-label="Filter calendar by patient"
+                        aria-autocomplete="list"
+                        aria-expanded="false"
+                        x-bind:aria-expanded="open ? 'true' : 'false'"
+                        x-bind:class="{
+                            'search-input--selected': Number($wire.toolbarSelectedPatientId) > 0,
+                            'search-input--has-clear': Number($wire.toolbarSelectedPatientId) > 0
+                                || String($wire.toolbarPatientSearch || '').length > 0,
+                        }"
+                    >
 
-                <button
-                    type="button"
-                    wire:click="clearToolbarPatient"
-                    class="appt-search-clear"
-                    title="Clear patient filter"
-                    aria-label="Clear patient filter"
-                    x-show="Number($wire.toolbarSelectedPatientId) > 0"
-                    x-cloak
-                >
-                    <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
-                </button>
+                    <button
+                        type="button"
+                        wire:click="clearToolbarPatient"
+                        class="appt-search-clear"
+                        title="Clear patient filter"
+                        aria-label="Clear patient filter"
+                        x-show="Number($wire.toolbarSelectedPatientId) > 0
+                            || String($wire.toolbarPatientSearch || '').length > 0"
+                        x-cloak
+                    >
+                        <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
+                    </button>
+                </div>
 
                 <div
                     class="appt-toolbar-patient-dropdown"
                     x-show="open && ($wire.toolbarPatientResults || []).length > 0"
                     x-cloak
                     role="listbox"
-                    style="position:absolute;top:calc(100% + 4px);left:0;right:0;
-                           background:#ffffff;border:1px solid #e5e7eb;
-                           border-radius:8px;
-                           box-shadow:0 4px 16px rgba(0,0,0,0.08);
-                           z-index:200;max-height:220px;overflow-y:auto;"
                 >
                     <template x-for="result in ($wire.toolbarPatientResults || [])" :key="result.id">
                         <div
                             role="option"
-                            x-on:click="open = false; $wire.selectToolbarPatient(result.id, result.name)"
-                            style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f9fafb;"
-                            x-on:mouseenter="$el.style.background='#f9fafb'"
-                            x-on:mouseleave="$el.style.background='#ffffff'"
+                            class="appt-toolbar-patient-dropdown__row"
+                            x-on:mousedown.prevent="open = false; $wire.selectToolbarPatient(result.id, result.name)"
                         >
-                            <div style="font-size:13px;font-weight:500;color:#111827;" x-text="result.name"></div>
+                            <div class="appt-toolbar-patient-dropdown__name" x-text="result.name"></div>
                             <div
-                                style="font-size:11px;color:#6b7280;margin-top:2px;"
+                                class="appt-toolbar-patient-dropdown__phone"
                                 x-show="result.phone"
                                 x-text="result.phone"
                                 x-cloak
@@ -290,9 +289,6 @@
                         && ($wire.toolbarPatientResults || []).length === 0
                         && Number($wire.toolbarSelectedPatientId) === 0"
                     x-cloak
-                    style="position:absolute;top:calc(100% + 4px);left:0;right:0;
-                           background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;
-                           padding:12px 14px;font-size:12px;color:#9ca3af;z-index:200;"
                 >
                     No patients found.
                 </div>

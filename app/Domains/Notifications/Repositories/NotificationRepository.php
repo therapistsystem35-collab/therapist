@@ -92,7 +92,8 @@ final class NotificationRepository implements INotificationRepository
 
         return $query
             ->orderByDesc('created_at')
-            ->take($filters->limit)
+            ->skip(max(0, $filters->offset))
+            ->take(max(1, $filters->limit))
             ->get();
     }
 

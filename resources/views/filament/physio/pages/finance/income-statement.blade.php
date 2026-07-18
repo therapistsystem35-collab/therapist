@@ -24,10 +24,16 @@
         $palette = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
     @endphp
 
-    <script nonce="{{ $cspNonce }}">
-        window.financeTransactionPayload = @js($transactionsById);
-        window.financeAllCategoriesByType = @js($allCategoriesByType);
-    </script>
+    <script
+        type="application/json"
+        id="finance-transactions-rows-payload"
+        wire:key="finance-tx-rows-{{ collect($transactionsById)->keys()->join('-') }}-{{ count($transactionsById) }}-{{ $displayCurrency }}"
+    >@json($transactionsById)</script>
+    <script
+        type="application/json"
+        id="finance-categories-by-type-payload"
+        wire:key="finance-cats-{{ md5(json_encode($allCategoriesByType)) }}"
+    >@json($allCategoriesByType)</script>
 
     <div
         class="is-page"
@@ -52,8 +58,34 @@
             },
             deletingName: '',
             displayCurrency: @js($displayCurrency),
-            rowsById: window.financeTransactionPayload || {},
-            allCategoriesByType: window.financeAllCategoriesByType || { income: [], expense: [] },
+            rowsById: {},
+            allCategoriesByType: { income: [], expense: [] },
+
+            parseJsonPayload(elId) {
+                var el = document.getElementById(elId);
+                if (!el || !el.textContent) return null;
+                try {
+                    return JSON.parse(el.textContent);
+                } catch (error) {
+                    return null;
+                }
+            },
+            syncTransactionsById() {
+                var payload = this.parseJsonPayload('finance-transactions-rows-payload');
+                if (!payload) return;
+                this.rowsById = payload;
+                window.financeTransactionPayload = payload;
+            },
+            syncCategoriesByType() {
+                var payload = this.parseJsonPayload('finance-categories-by-type-payload');
+                if (!payload) return;
+                this.allCategoriesByType = payload;
+                window.financeAllCategoriesByType = payload;
+            },
+            syncFinanceClientPayloads() {
+                this.syncTransactionsById();
+                this.syncCategoriesByType();
+            },
 
             stripAmountInput(val) {
                 val = String(val || '').replace(/,/g, '');
@@ -80,6 +112,7 @@
 
             openEditModal(row) {
                 if (!row || !row.id) return;
+                this.syncCategoriesByType();
                 this.editingIdLocal = Number(row.id);
                 this.editDraft = {
                     type: row.type || 'income',
@@ -88,11 +121,11 @@
                     amount: this.formatAmountDisplay(String(row.amount || '')),
                     transactionDate: row.transactionDate || '',
                 };
-                this.allCategoriesByType = window.financeAllCategoriesByType || this.allCategoriesByType;
                 this.editModalOpen = true;
             },
             openEditById(id) {
-                var rows = window.financeTransactionPayload || this.rowsById || {};
+                this.syncTransactionsById();
+                var rows = this.rowsById || {};
                 var key = String(id);
                 var row = rows[key] || rows[id];
                 if (!row) return;
@@ -147,12 +180,20 @@
                     if (!this.allCategoriesByType[ev.type]) this.allCategoriesByType[ev.type] = [];
                     this.allCategoriesByType[ev.type].push({ id: ev.id, name: ev.name });
                     window.financeAllCategoriesByType = this.allCategoriesByType;
+                    var catsEl = document.getElementById('finance-categories-by-type-payload');
+                    if (catsEl) {
+                        catsEl.textContent = JSON.stringify(this.allCategoriesByType);
+                    }
                 }
             },
             onFinanceCategoriesChanged(ev) {
                 if (ev && ev.allCategoriesByType) {
                     window.financeAllCategoriesByType = ev.allCategoriesByType;
                     this.allCategoriesByType = ev.allCategoriesByType;
+                    var catsEl = document.getElementById('finance-categories-by-type-payload');
+                    if (catsEl) {
+                        catsEl.textContent = JSON.stringify(ev.allCategoriesByType);
+                    }
                 }
                 if (ev && ev.deletedCategoryId) {
                     var deletedId = String(ev.deletedCategoryId);
@@ -165,6 +206,10 @@
                 if (!transactionsById) return;
                 window.financeTransactionPayload = transactionsById;
                 this.rowsById = transactionsById;
+                var rowsEl = document.getElementById('finance-transactions-rows-payload');
+                if (rowsEl) {
+                    rowsEl.textContent = JSON.stringify(transactionsById);
+                }
             },
             onFinanceDisplayCurrencyChanged(ev) {
                 if (ev && ev.transactionsById) {
@@ -250,6 +295,12 @@
                 $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
             },
         }"
+        x-init="
+            syncFinanceClientPayloads();
+            const onFinancePayloadUpdated = () => syncFinanceClientPayloads();
+            document.addEventListener('livewire:morph.updated', onFinancePayloadUpdated);
+            document.addEventListener('livewire:navigated', onFinancePayloadUpdated);
+        "
         x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
         x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
         x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"

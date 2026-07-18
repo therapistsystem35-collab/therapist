@@ -312,15 +312,46 @@
 }
 
 .exercise-cards-container {
+    position: relative;
     margin-top: 24px;
+    width: 100%;
+    min-height: 12rem;
+    border-radius: 12px;
+}
+
+/*
+ * Column masonry (not CSS Grid rows): cards pack top-to-bottom per column,
+ * so one tall/expanded card does not stretch siblings that only look like
+ * they share a row.
+ */
+.exercise-grid {
+    column-count: 1;
+    column-gap: 12px;
     width: 100%;
 }
 
-/* ≥5 columns on typical full-width main (~1180px+); still auto-fills on narrow viewports */
-.exercise-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr));
-    gap: 12px;
+@media (min-width: 480px) {
+    .exercise-grid {
+        column-count: 2;
+    }
+}
+
+@media (min-width: 768px) {
+    .exercise-grid {
+        column-count: 3;
+    }
+}
+
+@media (min-width: 1024px) {
+    .exercise-grid {
+        column-count: 4;
+    }
+}
+
+@media (min-width: 1280px) {
+    .exercise-grid {
+        column-count: 5;
+    }
 }
 
 .exercise-load-more {
@@ -362,7 +393,11 @@
     border-radius: 10px;
     padding: 12px;
     transition: 0.2s;
-    min-height: 100%;
+    width: 100%;
+    margin: 0 0 12px;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
 }
 
 .exercise-card:hover {

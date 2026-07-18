@@ -2,85 +2,52 @@
     $notification = $this->viewingNotification;
 @endphp
 
-<div
-    class="tm-overlay notif-detail-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="notif-detail-title"
-    x-bind:class="{ 'is-open': $store.notifModals.detailModalOpen && $wire.viewingNotificationId }"
-    x-cloak
-    x-on:click.self="$store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail()"
-    x-on:keydown.escape.window="if ($store.notifModals.detailModalOpen && $wire.viewingNotificationId) { $store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail(); }"
+{{-- Pattern A shell: Alpine store keeps the dialog open across Livewire remorphs. --}}
+<x-form-modal
+    :title="$notification?->title ?? 'Notification'"
+    :subtitle="$notification ? $notification->created_at->format('M d, Y · g:i A') : null"
+    dialog-id="notif-detail"
+    alpine-show="$store.notifModals.detailModalOpen && $wire.viewingNotificationId"
+    alpine-close-method="closeNotificationDetailModal"
+    overlay-class="notif-detail-overlay"
+    modal-class="notif-detail-modal"
 >
     @if ($notification)
-        <div
-            class="tm-modal notif-detail-modal"
-            wire:click.stop
-            x-on:click.stop
-            wire:key="notif-detail-{{ $notification->id }}"
-        >
-            <div class="notif-detail-header">
-                <div class="notif-detail-header__main">
-                    <div class="notif-detail-header__badges">
-                        <span class="notif-badge">{{ $notification->displayTypeLabel() }}</span>
-                        <span class="notif-badge notif-badge--status">
-                            {{ $notification->isUnread() ? 'Unread' : 'Read' }}
-                        </span>
-                    </div>
-
-                    <h2 id="notif-detail-title" class="notif-detail-header__title">{{ $notification->title }}</h2>
-                    <p class="notif-detail-header__meta">
-                        <time datetime="{{ $notification->created_at->toIso8601String() }}">
-                            {{ $notification->created_at->format('M d, Y') }}
-                        </time>
-                        <span aria-hidden="true">·</span>
-                        <span>{{ $notification->created_at->format('g:i A') }}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{{ $notification->created_at->diffForHumans() }}</span>
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    class="tm-modal__close notif-detail-header__close"
-                    x-on:click="$store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail()"
-                    aria-label="Close notification details"
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12"/>
-                    </svg>
-                </button>
+        <div class="tm-form-body notif-detail-body" wire:key="notif-detail-{{ $notification->id }}">
+            <div class="notif-detail-header__badges">
+                <span class="notif-badge">{{ $notification->displayTypeLabel() }}</span>
+                <span class="notif-badge notif-badge--status">
+                    {{ $notification->isUnread() ? 'Unread' : 'Read' }}
+                </span>
             </div>
 
-            <div class="notif-detail-content">
-                <section class="notif-detail-section">
-                    <p class="notif-detail-section__label">Message</p>
-                    @if (filled($notification->displayBody()))
-                        <div class="notif-detail-message">{{ $notification->displayBody() }}</div>
-                    @else
-                        <div class="notif-detail-message">
-                            <span class="notif-detail-message__empty">No additional message provided.</span>
-                        </div>
-                    @endif
-                </section>
-
-                @if ($notification->fromUser)
-                    <section class="notif-detail-section notif-detail-section--meta">
-                        <p class="notif-detail-section__label">From</p>
-                        <p class="notif-detail-from">{{ $notification->fromUser->fullName() }}</p>
-                    </section>
+            <div class="tm-section">
+                <p class="tm-label">Message</p>
+                @if (filled($notification->displayBody()))
+                    <div class="notif-detail-message">{{ $notification->displayBody() }}</div>
+                @else
+                    <div class="notif-detail-message">
+                        <span class="notif-detail-message__empty">No additional message provided.</span>
+                    </div>
                 @endif
             </div>
 
-            <div class="tm-footer notif-detail-footer">
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--cancel"
-                    x-on:click="$store.notifModals.detailModalOpen = false; $wire.closeNotificationDetail()"
-                >
-                    Close
-                </button>
-            </div>
+            @if ($notification->fromUser)
+                <div class="tm-section">
+                    <p class="tm-label">From</p>
+                    <p class="notif-detail-from">{{ $notification->fromUser->fullName() }}</p>
+                </div>
+            @endif
+        </div>
+
+        <div class="tm-footer">
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                x-on:click="closeNotificationDetailModal()"
+            >
+                Close
+            </button>
         </div>
     @endif
-</div>
+</x-form-modal>

@@ -156,10 +156,10 @@ it('renders admin notifications page via Livewire', function (): void {
         ->assertSee('Notifications');
 });
 
-it('load more increases the loaded count', function (): void {
+it('paginates notifications at 50 per page', function (): void {
     $admin = User::factory()->admin()->create();
 
-    for ($i = 1; $i <= 20; $i++) {
+    for ($i = 1; $i <= 55; $i++) {
         sharedNotifCreate((int) $admin->id, (int) $admin->id, ['title' => "Notice {$i}"]);
     }
 
@@ -167,17 +167,21 @@ it('load more increases the loaded count', function (): void {
 
     $component = Livewire::test(AdminNotifications::class);
 
-    expect($component->get('loadedCount'))->toBe(15);
+    expect($component->get('currentPage'))->toBe(1)
+        ->and($component->get('notifications')->count())->toBe(50)
+        ->and($component->get('totalFilteredCount'))->toBe(55)
+        ->and($component->get('lastPage'))->toBe(2);
 
-    $component->call('loadMore');
+    $component->call('gotoPage', 2);
 
-    expect($component->get('loadedCount'))->toBe(30);
+    expect($component->get('currentPage'))->toBe(2)
+        ->and($component->get('notifications')->count())->toBe(5);
 });
 
-it('resets loadedCount when custom notification date filters change', function (): void {
+it('resets to page 1 when custom notification date filters change', function (): void {
     $admin = User::factory()->admin()->create();
 
-    for ($i = 1; $i <= 25; $i++) {
+    for ($i = 1; $i <= 55; $i++) {
         sharedNotifCreate((int) $admin->id, (int) $admin->id, [
             'title' => "Custom range notice {$i}",
             'type' => 'system',
@@ -188,14 +192,14 @@ it('resets loadedCount when custom notification date filters change', function (
 
     $component = Livewire::test(AdminNotifications::class)
         ->call('setDateRange', 'custom')
-        ->call('loadMore')
-        ->assertSet('loadedCount', 30);
+        ->call('gotoPage', 2)
+        ->assertSet('currentPage', 2);
 
     $component
         ->set('customFrom', now()->subDays(7)->format('Y-m-d'))
-        ->assertSet('loadedCount', 15)
+        ->assertSet('currentPage', 1)
         ->set('customTo', now()->format('Y-m-d'))
-        ->assertSet('loadedCount', 15);
+        ->assertSet('currentPage', 1);
 });
 
 it('deleteAllFiltered deletes all matching notifications not just loaded', function (): void {

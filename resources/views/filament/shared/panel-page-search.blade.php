@@ -18,8 +18,8 @@
     x-on:click.outside="close()"
     wire:ignore
 >
-    {{-- Desktop / expanded search input --}}
-    <div class="panel-page-search__field-wrap" x-show="! mobileCollapsed || mobileExpanded" x-cloak>
+    {{-- Desktop search input --}}
+    <div class="panel-page-search__field-wrap" x-show="! mobileCollapsed" x-cloak>
         <label class="sr-only" for="panel-page-search-input-{{ $panelId }}">Search pages</label>
         <div class="panel-page-search__field">
             <x-heroicon-o-magnifying-glass class="panel-page-search__icon" aria-hidden="true" />
@@ -87,15 +87,4 @@
             </ul>
         </div>
     </div>
-
-    {{-- Mobile toggle --}}
-    <button
-        type="button"
-        class="panel-page-search__mobile-toggle"
-        x-show="mobileCollapsed && ! mobileExpanded"
-        x-on:click="openMobile()"
-        aria-label="Search pages"
-    >
-        <x-heroicon-o-magnifying-glass class="panel-page-search__mobile-toggle-icon" aria-hidden="true" />
-    </button>
 </div>

@@ -8,6 +8,30 @@
                 <h1 class="analytics-page__title">Analytics</h1>
                 <p class="analytics-page__subtitle">Track sessions, caseload trends, and clinical insights for your practice.</p>
             </div>
+            <div class="analytics-page__header-actions">
+                <a
+                    href="{{ route('filament.physio.exports.analytics.pdf', array_filter([
+                        'period' => $period,
+                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                        'date_to' => $dateTo !== '' ? $dateTo : null,
+                    ])) }}"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
+                >
+                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Export PDF</span>
+                </a>
+                <a
+                    href="{{ route('filament.physio.exports.analytics.xlsx', array_filter([
+                        'period' => $period,
+                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                        'date_to' => $dateTo !== '' ? $dateTo : null,
+                    ])) }}"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
+                >
+                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Export Excel</span>
+                </a>
+            </div>
         </header>
 
         {{-- Toolbar --}}
@@ -56,31 +80,6 @@
                         </button>
                     @endif
                 </div>
-            </div>
-
-            <div class="analytics-toolbar-actions">
-                <a
-                    href="{{ route('filament.physio.exports.analytics.pdf', array_filter([
-                        'period' => $period,
-                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
-                        'date_to' => $dateTo !== '' ? $dateTo : null,
-                    ])) }}"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                >
-                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export PDF</span>
-                </a>
-                <a
-                    href="{{ route('filament.physio.exports.analytics.xlsx', array_filter([
-                        'period' => $period,
-                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
-                        'date_to' => $dateTo !== '' ? $dateTo : null,
-                    ])) }}"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                >
-                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export Excel</span>
-                </a>
             </div>
         </div>
 

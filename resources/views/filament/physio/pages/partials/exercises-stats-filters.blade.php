@@ -1,4 +1,4 @@
-<section class="exercises-stats" x-show="!loadingList" x-cloak aria-label="Library statistics">
+<section class="exercises-stats" aria-label="Library statistics">
     <article class="exercise-stat-card">
         <p class="exercise-stat-label">In your library</p>
         <p class="exercise-stat-value" x-text="formatCount(libraryStats.total)"></p>

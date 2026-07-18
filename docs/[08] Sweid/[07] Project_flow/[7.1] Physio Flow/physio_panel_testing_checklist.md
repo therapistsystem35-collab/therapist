@@ -26,21 +26,21 @@ Work **one task at a time**.
 
 ## T2 — Appointments
 
-- [ ] **T2 done**
-- [ ] Calendar opens (day / week / month)
-- [ ] Create appointment with selected patient → appears on calendar
-- [ ] Create with typed walk-in name (no patient) → saves
-- [ ] Edit appointment → changes show
-- [ ] Complete → status completed
-- [ ] No-show → status no-show
-- [ ] Cancel → status cancelled
-- [ ] Reschedule / drag → new time
-- [ ] Filter by patient → only that patient
-- [ ] Filter by status → matches
-- [ ] Clear filters → all back
-- [ ] Export day / week PDF works
-- [ ] Cannot pick another therapist’s patient
-- [ ] Completed / cancelled cannot be “reopened” via normal edit
+- [x] **T2 done**
+- [x] Calendar opens (day / week / month)
+- [x] Create appointment with selected patient → appears on calendar
+- [x] Create with typed walk-in name (no patient) → saves
+- [x] Edit appointment → changes show
+- [x] Complete → status completed
+- [x] No-show → status no-show
+- [x] Cancel → status cancelled
+- [x] Reschedule / drag → new time
+- [x] Filter by patient → only that patient
+- [x] Filter by status → matches
+- [x] Clear filters → all back
+- [x] Export day / week PDF works
+- [x] Cannot pick another therapist’s patient
+- [x] Completed / cancelled cannot be “reopened” via normal edit
 
 ---
 

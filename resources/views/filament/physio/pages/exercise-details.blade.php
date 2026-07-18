@@ -46,6 +46,8 @@
                 editSubmitting: false,
                 deleteModalOpen: false,
                 deleteSubmitting: false,
+                uploadImageModalOpen: false,
+                imageUploadSubmitting: false,
                 openEditModalPatternA() {
                     var exercise = (this.exercises && this.exercises[0]) ? this.exercises[0] : null;
                     if (!exercise || !exercise.can_edit) return;
@@ -65,6 +67,16 @@
                     if (this.deleteSubmitting) return;
                     this.deleteModalOpen = false;
                 },
+                openUploadImageModalPatternA() {
+                    if (this.imageUploadSubmitting) return;
+                    $wire.resetUploadImageForm();
+                    this.uploadImageModalOpen = true;
+                },
+                closeUploadImageModalPatternA() {
+                    if (this.imageUploadSubmitting) return;
+                    this.uploadImageModalOpen = false;
+                    $wire.resetUploadImageForm();
+                },
                 async confirmDeleteExercisePatternA() {
                     if (this.deleteSubmitting) return;
                     this.deleteSubmitting = true;
@@ -76,10 +88,17 @@
                     this.editSubmitting = true;
                     $wire.updateExerciseFromForm().finally(() => { this.editSubmitting = false; });
                 },
+                async submitUploadImageModalPatternA(formEl) {
+                    if (this.imageUploadSubmitting) return;
+                    if (!formEl || !formEl.reportValidity()) return;
+                    this.imageUploadSubmitting = true;
+                    $wire.uploadExerciseImage().finally(() => { this.imageUploadSubmitting = false; });
+                },
             }
         )"
         x-on:close-edit-exercise-modal.window="editModalOpen = false"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
+        x-on:close-upload-exercise-image-modal.window="uploadImageModalOpen = false; imageUploadSubmitting = false"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || uploadImageModalOpen) ? 'hidden' : ''"
     >
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -121,39 +140,105 @@
             </div>
         </header>
 
-        <div class="exercise-details-grid">
-            <section class="exercise-details-card">
-                <h2 class="exercise-details-card-title">Summary</h2>
-                <dl class="exercise-details-dl">
-                    <div class="exercise-details-row">
-                        <dt>Body area</dt>
-                        <dd>{{ $val(isset($e['body_area']) && is_string($e['body_area']) ? ExerciseBodyAreas::label($e['body_area']) : null) }}</dd>
-                    </div>
-                    <div class="exercise-details-row">
-                        <dt>Difficulty</dt>
-                        <dd>{{ $val(isset($e['difficulety_klevel']) && is_string($e['difficulety_klevel']) ? ExerciseDifficultyLevels::label($e['difficulety_klevel']) : null) }}</dd>
-                    </div>
-                    <div class="exercise-details-row">
-                        <dt>Target muscle</dt>
-                        <dd>{{ $val(isset($e['target_munscle']) && is_string($e['target_munscle']) ? ExerciseTargetMuscles::label($e['target_munscle']) : null) }}</dd>
-                    </div>
-                    <div class="exercise-details-row">
-                        <dt>Equipment</dt>
-                        <dd>{{ $val($e['equipment_needed'] ?? null) }}</dd>
-                    </div>
-                </dl>
-            </section>
+        @php
+            $bodyAreaLabel = isset($e['body_area']) && is_string($e['body_area'])
+                ? ExerciseBodyAreas::label($e['body_area'])
+                : null;
+            $difficultyLabel = isset($e['difficulety_klevel']) && is_string($e['difficulety_klevel'])
+                ? ExerciseDifficultyLevels::label($e['difficulety_klevel'])
+                : null;
+            $targetMuscleLabel = isset($e['target_munscle']) && is_string($e['target_munscle'])
+                ? ExerciseTargetMuscles::label($e['target_munscle'])
+                : null;
+            $equipmentLabel = isset($e['equipment_needed']) ? trim((string) $e['equipment_needed']) : '';
+            $descriptionText = isset($e['desc']) ? trim((string) $e['desc']) : '';
+            $instructionsRaw = isset($e['instructions']) ? trim((string) $e['instructions']) : '';
+            $instructionSteps = $instructionsRaw !== ''
+                ? collect(preg_split('/\r\n|\r|\n+/', $instructionsRaw) ?: [])
+                    ->map(static fn (string $line): string => trim($line))
+                    ->map(static fn (string $line): string => preg_replace('/^\d+[\).\-\:\s]+/', '', $line) ?? $line)
+                    ->filter(static fn (string $line): bool => $line !== '')
+                    ->values()
+                    ->all()
+                : [];
+        @endphp
 
-            <section class="exercise-details-card exercise-details-card--wide">
-                <h2 class="exercise-details-card-title">Description</h2>
-                <p class="exercise-details-body">{{ $val($e['desc'] ?? null) }}</p>
-            </section>
+        <section class="exercise-details-overview" aria-labelledby="exercise-overview-heading">
+            <div class="exercise-details-overview__intro">
+                <h2 id="exercise-overview-heading" class="exercise-details-overview__title">Exercise overview</h2>
+                <p class="exercise-details-overview__lead">Key attributes, purpose, and how to perform this movement.</p>
+            </div>
 
-            <section class="exercise-details-card exercise-details-card--full">
-                <h2 class="exercise-details-card-title">Instructions</h2>
-                <p class="exercise-details-body exercise-details-body--pre">{{ $val($e['instructions'] ?? null) }}</p>
-            </section>
-        </div>
+            <ul class="exercise-details-meta" aria-label="Exercise attributes">
+                <li class="exercise-details-meta__item">
+                    <span class="exercise-details-meta__icon" aria-hidden="true">
+                        <x-heroicon-o-map-pin class="size-4" />
+                    </span>
+                    <span class="exercise-details-meta__copy">
+                        <span class="exercise-details-meta__label">Body area</span>
+                        <span class="exercise-details-meta__value">{{ $val($bodyAreaLabel) }}</span>
+                    </span>
+                </li>
+                <li class="exercise-details-meta__item">
+                    <span class="exercise-details-meta__icon" aria-hidden="true">
+                        <x-heroicon-o-signal class="size-4" />
+                    </span>
+                    <span class="exercise-details-meta__copy">
+                        <span class="exercise-details-meta__label">Difficulty</span>
+                        <span class="exercise-details-meta__value">{{ $val($difficultyLabel) }}</span>
+                    </span>
+                </li>
+                <li class="exercise-details-meta__item">
+                    <span class="exercise-details-meta__icon" aria-hidden="true">
+                        <x-heroicon-o-bolt class="size-4" />
+                    </span>
+                    <span class="exercise-details-meta__copy">
+                        <span class="exercise-details-meta__label">Target muscle</span>
+                        <span class="exercise-details-meta__value">{{ $val($targetMuscleLabel) }}</span>
+                    </span>
+                </li>
+                <li class="exercise-details-meta__item">
+                    <span class="exercise-details-meta__icon" aria-hidden="true">
+                        <x-heroicon-o-wrench-screwdriver class="size-4" />
+                    </span>
+                    <span class="exercise-details-meta__copy">
+                        <span class="exercise-details-meta__label">Equipment</span>
+                        <span class="exercise-details-meta__value">{{ $equipmentLabel !== '' ? $equipmentLabel : $dash }}</span>
+                    </span>
+                </li>
+            </ul>
+
+            <div class="exercise-details-overview__body">
+                <article class="exercise-details-block">
+                    <h3 class="exercise-details-block__title">Description</h3>
+                    @if ($descriptionText !== '')
+                        <p class="exercise-details-block__text">{{ $descriptionText }}</p>
+                    @else
+                        <p class="exercise-details-block__empty">No description provided.</p>
+                    @endif
+                </article>
+
+                <article class="exercise-details-block exercise-details-block--flow">
+                    <h3 class="exercise-details-block__title">Exercise flow</h3>
+                    @if (count($instructionSteps) > 1)
+                        <ol class="exercise-details-flow">
+                            @foreach ($instructionSteps as $index => $step)
+                                <li class="exercise-details-flow__step" wire:key="exercise-flow-step-{{ $index }}">
+                                    <span class="exercise-details-flow__index" aria-hidden="true">{{ $index + 1 }}</span>
+                                    <p class="exercise-details-flow__text">{{ $step }}</p>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @elseif (count($instructionSteps) === 1)
+                        <p class="exercise-details-block__text exercise-details-block__text--pre">{{ $instructionSteps[0] }}</p>
+                    @else
+                        <p class="exercise-details-block__empty">No instructions provided.</p>
+                    @endif
+                </article>
+            </div>
+        </section>
+
+        @include('filament.physio.pages.partials.exercise-details-gallery')
 
         <section class="exercise-details-session-usage" aria-labelledby="physio-session-usage-heading" wire:ignore>
             <header class="exercise-details-session-usage__header">
@@ -167,5 +252,6 @@
 
         @include('filament.physio.pages.partials.exercise-details-edit-modal')
         @include('filament.physio.pages.partials.exercise-delete-confirm-modal')
+        @include('filament.physio.pages.partials.exercise-upload-image-modal')
     </div>
 </x-filament::page>

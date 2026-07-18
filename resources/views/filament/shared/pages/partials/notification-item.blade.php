@@ -1,38 +1,58 @@
 @php
     /** @var \App\Domains\Notifications\Models\Notification $notification */
     $isUnread = $isUnread ?? $notification->isUnread();
-    $isSelected = $isSelected ?? in_array((string) $notification->id, array_map('strval', $selectedIds ?? []));
+    $isSelected = $isSelected ?? in_array((string) $notification->id, array_map('strval', $selectedIds ?? []), true);
+    $isViewing = (bool) ($isViewing ?? false);
+
+    $fromLabel = $notification->fromUser?->fullName()
+        ?: $notification->displayTypeLabel();
+
+    $created = $notification->created_at;
+    if ($created->isToday()) {
+        $dateLabel = $created->format('g:i A');
+    } elseif ($created->isCurrentYear()) {
+        $dateLabel = $created->format('M j');
+    } else {
+        $dateLabel = $created->format('M j, Y');
+    }
+
+    $preview = trim((string) $notification->displayBody());
 @endphp
 
 <div
-    class="notif-item {{ $isUnread ? 'unread' : '' }} {{ $isSelected ? 'selected' : '' }}"
+    class="notif-item {{ $isUnread ? 'unread' : '' }} {{ $isSelected || $isViewing ? 'selected' : '' }}"
     wire:key="notif-item-{{ $notification->id }}"
     role="button"
     tabindex="0"
     wire:click="openNotificationDetail({{ $notification->id }})"
+    wire:keydown.enter.prevent="openNotificationDetail({{ $notification->id }})"
+    aria-label="{{ $isUnread ? 'Unread notification: ' : 'Notification: ' }}{{ $notification->title }}"
 >
-    <div class="notif-checkbox">
+    <div class="notif-checkbox" wire:click.stop>
         <input
             type="checkbox"
             wire:model.live="selectedIds"
             value="{{ $notification->id }}"
             wire:click.stop
+            aria-label="Select notification"
         >
     </div>
 
-    <div class="notif-item__body">
-        <div class="notif-title-row">
-            <p class="notif-title">{{ $notification->title }}</p>
-            <span class="notif-badge">{{ $notification->displayTypeLabel() }}</span>
-            @if ($isUnread)
-                <span class="notif-badge notif-badge--status">Unread</span>
-            @endif
-        </div>
-        <p class="notif-body">{{ $notification->displayBody() }}</p>
-        <p class="notif-time">{{ $notification->created_at->diffForHumans() }}</p>
+    <span class="notif-item__unread-marker" aria-hidden="true"></span>
+
+    <span class="notif-item__from" title="{{ $fromLabel }}">{{ $fromLabel }}</span>
+
+    <div class="notif-item__main">
+        <span class="notif-item__subject">{{ $notification->title }}</span>
+        @if ($preview !== '')
+            <span class="notif-item__sep" aria-hidden="true">—</span>
+            <span class="notif-item__preview">{{ $preview }}</span>
+        @endif
     </div>
 
-    @if ($isUnread)
-        <span class="notif-unread-dot" aria-hidden="true"></span>
-    @endif
+    <time
+        class="notif-item__date"
+        datetime="{{ $created->toIso8601String() }}"
+        title="{{ $created->format('M d, Y g:i A') }}"
+    >{{ $dateLabel }}</time>
 </div>

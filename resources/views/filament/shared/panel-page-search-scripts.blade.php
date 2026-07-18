@@ -14,9 +14,10 @@
 
                     const syncMobile = () => {
                         this.mobileCollapsed = media.matches;
+                        this.mobileExpanded = false;
 
-                        if (! media.matches) {
-                            this.mobileExpanded = false;
+                        if (media.matches) {
+                            this.close();
                         }
                     };
 
@@ -41,6 +42,10 @@
                 },
 
                 openDropdown() {
+                    if (this.mobileCollapsed) {
+                        return;
+                    }
+
                     this.open = true;
                     this.activeIndex = 0;
                 },
@@ -61,16 +66,11 @@
                     this.mobileExpanded = false;
                 },
 
-                openMobile() {
-                    this.mobileExpanded = true;
-                    this.openDropdown();
-
-                    this.$nextTick(() => {
-                        this.$refs.input?.focus();
-                    });
-                },
-
                 moveActive(step) {
+                    if (this.mobileCollapsed) {
+                        return;
+                    }
+
                     if (! this.open) {
                         this.openDropdown();
                     }
@@ -85,6 +85,10 @@
                 },
 
                 navigateActive() {
+                    if (this.mobileCollapsed) {
+                        return;
+                    }
+
                     const page = this.filteredPages[this.activeIndex];
 
                     if (! page?.url) {
@@ -107,6 +111,10 @@
                         return;
                     }
 
+                    if (this.mobileCollapsed) {
+                        return;
+                    }
+
                     const tag = event.target?.tagName?.toLowerCase();
 
                     if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) {
@@ -114,13 +122,6 @@
                     }
 
                     event.preventDefault();
-
-                    if (this.mobileCollapsed) {
-                        this.openMobile();
-
-                        return;
-                    }
-
                     this.openDropdown();
                     this.$refs.input?.focus();
                 },

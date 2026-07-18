@@ -31,16 +31,7 @@
         </div>
     </div>
 
-    <div class="exercises-filters__chips" aria-label="Quick date filters">
-        <span class="exercises-filters__chips-label">Date</span>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': sessionUsage.filters.date_preset === 'all' }" x-on:click="setSessionUsageDatePreset('all')">All</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': sessionUsage.filters.date_preset === '7d' }" x-on:click="setSessionUsageDatePreset('7d')">7 days</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': sessionUsage.filters.date_preset === '30d' }" x-on:click="setSessionUsageDatePreset('30d')">30 days</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': sessionUsage.filters.date_preset === '90d' }" x-on:click="setSessionUsageDatePreset('90d')">90 days</button>
-        <button type="button" class="exercises-filter-chip" x-bind:class="{ 'exercises-filter-chip--active': sessionUsage.filters.date_preset === 'custom' }" x-on:click="setSessionUsageDatePreset('custom')">Custom</button>
-    </div>
-
-    <div class="exercises-filters__grid">
+    <div class="exercises-filters__grid physio-exercise-details__usage-filters-grid">
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Patient</span>
             <select class="filter-select" x-model="sessionUsage.filters.patient_user_id">
@@ -59,11 +50,28 @@
                 </template>
             </select>
         </label>
-        <label class="exercises-filters__field" x-show="sessionUsage.filters.date_preset === 'custom'" x-cloak>
+        <label class="exercises-filters__field">
+            <span class="exercises-filters__label">Date</span>
+            <select
+                class="filter-select"
+                x-bind:value="sessionUsage.filters.date_preset"
+                x-on:change="setSessionUsageDatePreset($event.target.value)"
+            >
+                <option value="all">All time</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+                <option value="custom">Custom range</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="exercises-filters__grid physio-exercise-details__usage-custom-dates" x-show="sessionUsage.filters.date_preset === 'custom'" x-cloak>
+        <label class="exercises-filters__field">
             <span class="exercises-filters__label">From</span>
             <input type="date" class="filter-select" x-model="sessionUsage.filters.date_from" />
         </label>
-        <label class="exercises-filters__field" x-show="sessionUsage.filters.date_preset === 'custom'" x-cloak>
+        <label class="exercises-filters__field">
             <span class="exercises-filters__label">To</span>
             <input type="date" class="filter-select" x-model="sessionUsage.filters.date_to" />
         </label>
