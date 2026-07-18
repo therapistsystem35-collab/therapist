@@ -51,6 +51,40 @@ it('loads the correct patient identity and assigned therapist on patient detail'
     expect(EncryptedId::decode((string) $component->get('encryptedPatientId')))->toBe((int) $patient->id);
 });
 
+it('saves identity edits with lowercase gender values', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'Sarah',
+        'last_name' => 'Demo',
+        'gender' => 'female',
+        'date_of_birth' => '1992-06-15',
+    ]);
+
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('startEditIdentity')
+        ->assertSet('editGender', 'female')
+        ->set('editMiddleName', 'ali')
+        ->call('saveIdentity')
+        ->assertHasNoErrors()
+        ->assertSet('editingIdentity', false);
+
+    $patientUser->refresh();
+
+    expect($patientUser->middle_name)->toBe('ali')
+        ->and($patientUser->gender)->toBe('female');
+});
+
 it('scopes detail data to the patient record from the query param when the user has multiple therapists', function (): void {
     $admin = User::factory()->admin()->create();
 

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
+use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
@@ -685,21 +685,27 @@ class PatientRepository implements IPatientRepository
             ->whereIn('injury_id', (clone $injuryQuery)->select('id'))
             ->count();
 
-        $appointmentCount = AppointmentSchedule::query()
-            ->where('patient_id', $patient->id)
-            ->count();
-
-        $formEntryCount = FormEntry::query()
-            ->where('patient_user_id', $patient->user_id)
-            ->where('therapist_id', $therapistUserId)
-            ->count();
-
         return new RelationshipClinicalDataCounts(
             cases: $caseCount,
             sessions: $sessionCount,
-            appointments: $appointmentCount,
-            formEntries: $formEntryCount,
         );
+    }
+
+    public function assertUnlinkAllowed(int $patientId): void
+    {
+        $patient = Patient::query()->findOrFail($patientId);
+
+        $user = User::query()->find($patient->user_id);
+
+        if ($user?->hasClaimedAccount()) {
+            throw new PatientHasClaimedAccountException;
+        }
+
+        $clinicalCounts = $this->describeRelationshipClinicalData($patientId);
+
+        if (! $clinicalCounts->isEmpty()) {
+            throw new PatientHasClinicalDataException($clinicalCounts);
+        }
     }
 
     public function userHasAnyRelationshipClinicalData(int $userId): bool

@@ -494,8 +494,8 @@ class PatientDetail extends Page
     private function formatGenderForEdit(?string $gender): string
     {
         return match (strtolower((string) $gender)) {
-            'male' => 'Male',
-            'female' => 'Female',
+            'male' => 'male',
+            'female' => 'female',
             default => '',
         };
     }

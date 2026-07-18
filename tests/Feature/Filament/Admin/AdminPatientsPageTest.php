@@ -261,6 +261,26 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->assertSet('addForm_guardianRelationship', '');
     });
 
+    it('renders guardian phone with blur sync and retains server value across re-render', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        $guardianPhone = '+96170999123';
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_hasGuardian', true)
+            ->set('addForm_guardianPhone', $guardianPhone)
+            ->assertSet('addForm_guardianPhone', $guardianPhone)
+            ->assertSeeHtml('id="admin-ap-guardian-phone"')
+            ->assertSeeHtml('data-wire-model="addForm_guardianPhone"')
+            ->assertSeeHtml('data-wire-model-blur')
+            ->assertSeeHtml('value="'.$guardianPhone.'"')
+            ->call('$refresh')
+            ->assertSet('addForm_guardianPhone', $guardianPhone)
+            ->assertSeeHtml('value="'.$guardianPhone.'"');
+    });
+
     it('rejects a duplicate email when creating a new patient directly', function (): void {
         $admin = User::factory()->admin()->create();
         $therapistUser = User::factory()->therapist()->create();
@@ -631,5 +651,70 @@ describe('admin patients list filters — Apply button', function (): void {
 
         expect(collect($anded->viewData('patients')->items())->pluck('id')->all())
             ->toBe([$activeA->id]);
+    });
+});
+
+describe('admin add patient modal — search field minimum', function (): void {
+    it('blocks searchPatient when no identifying fields are filled', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->call('searchPatient')
+            ->assertHasErrors(['addForm_phone'])
+            ->assertSet('searchState', 'idle');
+    });
+
+    it('blocks searchPatient when only middle name and gender are filled', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_middleName', 'Hassan')
+            ->set('addForm_gender', 'male')
+            ->call('searchPatient')
+            ->assertHasErrors(['addForm_phone'])
+            ->assertSet('searchState', 'idle');
+    });
+
+    it('allows searchPatient with a single valid field', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        $singleFieldCombinations = [
+            ['addForm_phone' => '+96170000001'],
+            ['addForm_firstName' => 'Sara'],
+            ['addForm_lastName' => 'Khoury'],
+            ['addForm_dob' => '1990-01-01'],
+            ['addForm_email' => 'lone@example.com'],
+        ];
+
+        foreach ($singleFieldCombinations as $combination) {
+            $component = Livewire::test(Patients::class)->call('resetAddModal');
+
+            foreach ($combination as $field => $value) {
+                $component->set($field, $value);
+            }
+
+            $component->call('searchPatient')
+                ->assertHasNoErrors()
+                ->assertSet('searchState', 'notfound');
+        }
+    });
+
+    it('rejects phone with fewer than 4 digits as a filled search field', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        // String length ≥ 4 so Laravel min:4 passes; digit count < 4 so the
+        // search gate still rejects (middle name / gender do not help).
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '1-2-3')
+            ->call('searchPatient')
+            ->assertHasErrors(['addForm_phone'])
+            ->assertSet('searchState', 'idle');
     });
 });

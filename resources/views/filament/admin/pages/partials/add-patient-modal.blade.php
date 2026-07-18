@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add patient"
-    subtitle="Fill in at least 2 fields to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
+    subtitle="Fill in at least 1 field to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
     alpine-show="createModalOpen"
     alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
@@ -317,6 +317,8 @@
                             type="tel"
                             data-lebanon-phone
                             data-wire-model="addForm_guardianPhone"
+                            data-wire-model-blur
+                            value="{{ $addForm_guardianPhone ?? '' }}"
                             placeholder="+961 81 234 567"
                             autocomplete="off"
                             maxlength="15"

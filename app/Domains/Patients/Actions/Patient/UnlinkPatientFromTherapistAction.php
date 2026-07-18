@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -44,11 +43,7 @@ class UnlinkPatientFromTherapistAction
             ->where('user_id', $therapistUserId)
             ->value('id');
 
-        $clinicalCounts = $this->patientRepository->describeRelationshipClinicalData($patientId);
-
-        if (! $clinicalCounts->isEmpty()) {
-            throw new PatientHasClinicalDataException($clinicalCounts);
-        }
+        $this->patientRepository->assertUnlinkAllowed($patientId);
 
         $oldValues = [
             'patient_id' => (int) $patient->id,

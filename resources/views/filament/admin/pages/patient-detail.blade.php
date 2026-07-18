@@ -140,8 +140,8 @@
                                         <label for="edit-gender" class="patient-detail__kv-label">Gender</label>
                                         <select id="edit-gender" wire:model="editGender" class="patient-detail__input @error('editGender') is-invalid @enderror">
                                             <option value="">— Select —</option>
-                                            <option value="Male">Male</option>
-                                            <option value="Female">Female</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
                                         </select>
                                         @error('editGender')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
