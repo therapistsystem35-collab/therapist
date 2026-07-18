@@ -490,16 +490,46 @@ class FullDemoDatasetSeeder extends Seeder
             $cursor = $cursor >= $therapistCount - 1 ? 1 : $cursor + 1;
         }
 
-        // Physio is richest — ensure others stay below physio target when possible.
+        // Cap non-physio buckets below physio; redistribute overflow to therapists with room.
+        $cap = max(1, $physioTarget - 1);
+        $overflow = 0;
         for ($i = 1; $i < $therapistCount; $i++) {
-            if ($buckets[$i] >= $physioTarget && $physioTarget > 1) {
-                $overflow = $buckets[$i] - ($physioTarget - 1);
-                $buckets[$i] = $physioTarget - 1;
-                $buckets[0] += $overflow;
+            if ($buckets[$i] > $cap) {
+                $overflow += $buckets[$i] - $cap;
+                $buckets[$i] = $cap;
+            }
+        }
+
+        $cursor = 1;
+        while ($overflow > 0 && $otherCount > 0) {
+            if ($buckets[$cursor] < $cap) {
+                $buckets[$cursor]++;
+                $overflow--;
+            }
+            $next = $cursor + 1;
+            $cursor = $next >= $therapistCount ? 1 : $next;
+
+            // Safety: if everyone is capped, stop (physio already has the richest seat).
+            if ($cursor === 1 && $this->allBucketsAtCap($buckets, $cap)) {
+                break;
             }
         }
 
         return $buckets;
+    }
+
+    /**
+     * @param  list<int>  $buckets
+     */
+    private function allBucketsAtCap(array $buckets, int $cap): bool
+    {
+        for ($i = 1, $n = count($buckets); $i < $n; $i++) {
+            if ($buckets[$i] < $cap) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -1055,9 +1085,7 @@ class FullDemoDatasetSeeder extends Seeder
         }
 
         $marker = 'full-demo-notification';
-        if (Notification::query()->where('title', 'like', 'Full demo%')->exists()) {
-            return;
-        }
+        Notification::query()->where('title', 'like', 'Full demo%')->delete();
 
         foreach ($entries as $entry) {
             $entry['title'] = str_starts_with($entry['title'], 'Full demo')
@@ -1180,6 +1208,8 @@ class FullDemoDatasetSeeder extends Seeder
             DB::table('previous_rehabilation')->whereIn('user_id', $allUserIds)->delete();
             DB::table('file_usage')->whereIn('user_id', $userIds)->delete();
             DB::table('notifications')->whereIn('to_user_id', $allUserIds)->delete();
+            DB::table('notifications')->where('title', 'like', 'Full demo%')->delete();
+            DB::table('transactions')->whereIn('therapist_id', $userIds)->where('description', 'like', 'Full demo%')->delete();
             DB::table('transactions')->whereIn('therapist_id', $userIds)->delete();
 
             $subscriptionIds = Subscription::query()->whereIn('therapist_id', $userIds)->pluck('id');
