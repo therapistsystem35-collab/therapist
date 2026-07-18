@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\Appointments\Models;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -9,11 +11,21 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Database\Factories\AppointmentScheduleFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AppointmentSchedule extends Model
 {
+    /** @use HasFactory<AppointmentScheduleFactory> */
+    use HasFactory;
+
+    protected static function newFactory(): AppointmentScheduleFactory
+    {
+        return AppointmentScheduleFactory::new();
+    }
+
     protected $table = 'appointment_schedules';
 
     protected $fillable = [

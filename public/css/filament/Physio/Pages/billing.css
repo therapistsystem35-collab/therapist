@@ -25,6 +25,9 @@
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
     padding: 1.5rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 .physio-billing__section-head {
@@ -60,6 +63,9 @@
     border: 1px solid var(--color-border);
     background: #f8fafc;
     padding: 1.25rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 .dark .physio-billing__usage-card {
@@ -149,6 +155,13 @@
 .physio-billing__usage-chart {
     position: relative;
     height: 8.75rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.physio-billing__usage-chart canvas {
+    max-width: 100%;
 }
 
 .physio-billing__usage-chart-empty {

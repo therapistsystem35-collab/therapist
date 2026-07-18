@@ -45,6 +45,15 @@
                     this.activeIndex = 0;
                 },
 
+                clearQuery() {
+                    this.query = '';
+                    this.activeIndex = 0;
+                    this.open = false;
+                    this.$nextTick(() => {
+                        this.$refs.input?.focus();
+                    });
+                },
+
                 close() {
                     this.open = false;
                     this.query = '';

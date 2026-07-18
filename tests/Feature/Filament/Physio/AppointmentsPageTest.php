@@ -2467,6 +2467,10 @@ describe('exportWeekSchedule', function () {
         expect($html)->toContain('Bring X-ray');
         // Empty days fall back to the placeholder text.
         expect($html)->toContain('No appointments scheduled');
+        // DomPDF cannot fetch remote CSS — styles must be inlined.
+        expect($html)->toContain('<style>');
+        expect($html)->toContain('status-badge');
+        expect($html)->toContain('border-collapse: collapse');
     });
 });
 

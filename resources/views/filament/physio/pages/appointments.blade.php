@@ -549,7 +549,8 @@
                     height: fcHeight,
                     expandRows: !isTimeGrid,
                     slotEventOverlap: true,
-                    dayMaxEvents: 3,
+                    // Narrow viewports: show fewer pills so "+N more" engages sooner.
+                    dayMaxEvents: window.matchMedia('(max-width: 480px)').matches ? 1 : 3,
                     editable: true,
                     eventDurationEditable: true,
                     eventAllow: function (dropInfo, draggedEvent) {

@@ -172,6 +172,7 @@ abstract class BaseNotificationsPage extends Page
     public function markAsRead(int $id): void
     {
         app(INotificationService::class)->markAsRead($id, (int) auth()->id());
+        $this->refreshSidebarBadge();
     }
 
     public function openNotificationDetail(int $id): void
@@ -189,6 +190,15 @@ abstract class BaseNotificationsPage extends Page
         }
 
         $this->dispatch('open-notification-detail');
+    }
+
+    /**
+     * Sidebar nav badge is a separate Livewire component; ask it to re-render
+     * so the unread count updates immediately after read/delete actions.
+     */
+    private function refreshSidebarBadge(): void
+    {
+        $this->dispatch('refresh-sidebar');
     }
 
     public function closeNotificationDetail(): void
@@ -221,6 +231,7 @@ abstract class BaseNotificationsPage extends Page
         );
         $this->selectedIds = [];
         $this->selectAll = false;
+        $this->refreshSidebarBadge();
     }
 
     public function bulkDelete(): void
@@ -245,6 +256,7 @@ abstract class BaseNotificationsPage extends Page
         $this->selectedIds = [];
         $this->selectAll = false;
         $this->loadedCount = 15;
+        $this->refreshSidebarBadge();
     }
 
     public function bulkMarkAsRead(): void
@@ -267,6 +279,7 @@ abstract class BaseNotificationsPage extends Page
 
         $this->selectedIds = [];
         $this->selectAll = false;
+        $this->refreshSidebarBadge();
     }
 
     public function updatedSelectAll(bool $value): void

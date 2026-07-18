@@ -3,19 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <title>Week Schedule</title>
-    <link rel="stylesheet" href="{{ asset('css/filament/Physio/appointments-week-print.css') }}?v={{ filemtime(public_path('css/filament/Physio/appointments-week-print.css')) }}">
     {{--
-        Styling notes for dompdf:
-        - DejaVu Sans is the only font dompdf bundles with reliable UTF-8
-          coverage out of the box, so it's the safe default for non-ASCII
-          patient names ("José", "Aïsha", etc.) and for the en-dash in the
-          week label.
-        - `page-break-inside: avoid` on each day-block keeps a single day's
-          table from being split across pages — receptionists scan by day,
-          and a half-day on page 1, half on page 2 is unreadable.
-        - All sizes are in px; dompdf supports them and they survive A4
-          portrait rendering at 96dpi without surprises.
+        DomPDF: enable_remote is false — CSS must be inlined (same pattern as
+        resources/views/exports/*). External asset() links are never fetched.
+        - DejaVu Sans for reliable UTF-8 in patient names.
+        - page-break-inside: avoid on each day-block keeps a day from splitting.
+        - All sizes in px; dompdf supports them at 96dpi A4 portrait.
     --}}
+    <style>
+        {!! file_get_contents(public_path('css/filament/Physio/appointments-week-print.css')) !!}
+    </style>
 </head>
 <body>
 
@@ -77,8 +74,10 @@
                                     @endif
                                 </td>
                                 <td>{{ $appt->type->label() }}</td>
-                                <td class="status-{{ $appt->status->value }}">
-                                    {{ $appt->status->label() }}
+                                <td>
+                                    <span class="status-badge status-{{ $appt->status->value }}">
+                                        {{ $appt->status->label() }}
+                                    </span>
                                 </td>
                                 <td style="color:#6b7280;font-size:11px;">
                                     {{ blank($appt->notes) ? '—' : $appt->notes }}

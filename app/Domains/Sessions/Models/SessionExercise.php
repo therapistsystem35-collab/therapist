@@ -3,13 +3,20 @@
 namespace App\Domains\Sessions\Models;
 
 use App\Domains\Exercises\Models\Exercise;
+use Database\Factories\SessionExerciseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SessionExercise extends Model
 {
+    /** @use HasFactory<SessionExerciseFactory> */
     use HasFactory;
+
+    protected static function newFactory(): SessionExerciseFactory
+    {
+        return SessionExerciseFactory::new();
+    }
 
     protected $table = 'session_exercise';
 

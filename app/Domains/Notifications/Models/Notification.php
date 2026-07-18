@@ -9,6 +9,7 @@ use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\NotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Users\Models\User;
+use Database\Factories\NotificationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,13 @@ use Illuminate\Support\Str;
 
 class Notification extends Model
 {
+    /** @use HasFactory<NotificationFactory> */
     use HasFactory;
+
+    protected static function newFactory(): NotificationFactory
+    {
+        return NotificationFactory::new();
+    }
 
     protected $fillable = [
         'from_user_id',

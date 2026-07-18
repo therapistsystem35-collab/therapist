@@ -79,6 +79,7 @@ trait InteractsWithNotificationInbox
         $this->notificationService->markAsRead($id, (int) auth()->id());
 
         unset($this->getNotifications, $this->getUnreadCount);
+        $this->dispatch('refresh-sidebar');
     }
 
     public function markAllRead(): void
@@ -86,6 +87,7 @@ trait InteractsWithNotificationInbox
         $this->notificationService->markAllAsRead((int) auth()->id());
 
         unset($this->getNotifications, $this->getUnreadCount);
+        $this->dispatch('refresh-sidebar');
     }
 
     public function setFilter(string $filter): void
@@ -160,6 +162,7 @@ trait InteractsWithNotificationInbox
         $this->selectedIds = [];
 
         unset($this->getNotifications, $this->getUnreadCount);
+        $this->dispatch('refresh-sidebar');
     }
 
     public function toggleExpand(int $id): void

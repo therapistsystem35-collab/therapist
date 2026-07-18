@@ -6,11 +6,21 @@ namespace App\Domains\Finance\Models;
 
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Users\Models\User;
+use Database\Factories\TransactionFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Transaction extends Model
 {
+    /** @use HasFactory<TransactionFactory> */
+    use HasFactory;
+
+    protected static function newFactory(): TransactionFactory
+    {
+        return TransactionFactory::new();
+    }
+
     protected $fillable = [
         'therapist_id',
         'transaction_category_id',

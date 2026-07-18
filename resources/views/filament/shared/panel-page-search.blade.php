@@ -39,6 +39,16 @@
                 x-on:keydown.arrow-up.prevent="moveActive(-1)"
                 x-on:keydown.enter.prevent="navigateActive()"
             />
+            <button
+                type="button"
+                class="panel-page-search__clear"
+                x-show="query.trim() !== ''"
+                x-cloak
+                x-on:click="clearQuery()"
+                aria-label="Clear search"
+            >
+                <x-heroicon-o-x-mark class="panel-page-search__clear-icon" aria-hidden="true" />
+            </button>
             <kbd class="panel-page-search__shortcut" aria-hidden="true">⌘K</kbd>
         </div>
 

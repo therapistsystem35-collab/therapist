@@ -49,6 +49,29 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         ->assertDontSee('Free Tier');
 });
 
+it('embeds plans and periods in alpine x-data for spa-safe pricing', function (): void {
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Professional',
+        'price' => 49.0,
+        'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => true,
+    ]);
+
+    $html = Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->html();
+
+    expect($html)
+        ->toContain('base_total_label')
+        ->toContain('$49')
+        ->not->toContain('window.physioSubscriptionPlansPayload?.plans')
+        ->not->toContain('window.physioSubscriptionPlansPayload?.periods');
+});
+
 it('shows current plan banner and cancel footer when subscription is active', function (): void {
     $user = physioSubscriptionTherapist();
     $user->therapistProfile?->update([
