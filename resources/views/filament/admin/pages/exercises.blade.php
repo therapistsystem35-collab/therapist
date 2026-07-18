@@ -16,7 +16,7 @@
 
 <x-filament::page>
     @push('styles')
-        <link href="{{ asset('css/filament/Admin/Pages/exercises.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/exercises.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/exercises.css')) }}" rel="stylesheet">
     @endpush
 
     <div

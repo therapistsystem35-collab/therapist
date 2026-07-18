@@ -138,9 +138,51 @@
                             <td class="billing-page__actions-col">
                                 <details
                                     class="billing-page__actions"
-                                    @toggle="if ($el.open) { $el.closest('.billing-page')?.querySelectorAll('details.billing-page__actions[open]').forEach((menu) => { if (menu !== $el) { menu.removeAttribute('open'); } }); }"
+                                    x-data="{
+                                        placePanel() {
+                                            const panel = this.$refs.panel;
+                                            const trigger = this.$refs.trigger;
+                                            if (! panel || ! trigger) {
+                                                return;
+                                            }
+
+                                            const rect = trigger.getBoundingClientRect();
+                                            const gap = 6;
+                                            panel.style.position = 'fixed';
+                                            panel.style.top = `${Math.round(rect.bottom + gap)}px`;
+                                            panel.style.right = `${Math.round(window.innerWidth - rect.right)}px`;
+                                            panel.style.left = 'auto';
+                                            panel.style.zIndex = '80';
+                                        },
+                                        onTableScroll() {
+                                            if (this.$root.open) {
+                                                this.$root.removeAttribute('open');
+                                            }
+                                        },
+                                    }"
+                                    x-init="
+                                        const wrap = $el.closest('.billing-page__table-wrap');
+                                        if (wrap) {
+                                            wrap.addEventListener('scroll', () => onTableScroll(), { passive: true });
+                                        }
+                                    "
+                                    x-on:toggle="
+                                        if ($el.open) {
+                                            $el.closest('.billing-page')?.querySelectorAll('details.billing-page__actions[open]').forEach((menu) => {
+                                                if (menu !== $el) {
+                                                    menu.removeAttribute('open');
+                                                }
+                                            });
+                                            $nextTick(() => placePanel());
+                                        }
+                                    "
+                                    x-on:scroll.window="if ($el.open) { placePanel(); }"
+                                    x-on:resize.window="if ($el.open) { placePanel(); }"
                                 >
-                                    <summary aria-label="Actions for {{ $row['therapist_name'] }}">
+                                    <summary
+                                        x-ref="trigger"
+                                        aria-label="Actions for {{ $row['therapist_name'] }}"
+                                    >
                                         <span class="billing-page__actions-trigger">
                                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                                 <circle cx="5" cy="12" r="1.75"/>
@@ -149,7 +191,12 @@
                                             </svg>
                                         </span>
                                     </summary>
-                                    <div class="billing-page__actions-panel" role="menu" aria-label="Billing actions">
+                                    <div
+                                        x-ref="panel"
+                                        class="billing-page__actions-panel"
+                                        role="menu"
+                                        aria-label="Billing actions"
+                                    >
                                         <span
                                             class="billing-page__action-item"
                                             @if ($row['invoice_number_title'] !== '') title="{{ $row['invoice_number_title'] }}" @endif
