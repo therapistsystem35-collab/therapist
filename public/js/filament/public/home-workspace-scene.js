@@ -847,10 +847,11 @@
             createPanel(3.42, colors.blue, 'Support', 'Move forward with a clearer care journey.')
         ];
 
-        // Care-path route, raised so it arcs above the desk/chair/plinth silhouettes and can
-        // stay depth-tested — it occludes correctly behind nearer furniture instead of the old
-        // global depthTest:false overlay that floated in front of the patient chair. Endpoints
-        // still dip toward each chair so the path reads as physically linking the two people.
+        // Care-path route in root-local space (same frame as chairs/desk/panels — not world).
+        // root is already offset by config.layout.rootX; do not bake rootX into these anchors.
+        // Raised so it arcs above desk/chair/plinth silhouettes and can stay depth-tested —
+        // it occludes correctly behind nearer furniture. Endpoints still dip toward each chair
+        // so the path reads as physically linking the two people.
         const panelAnchor = new THREE.Vector3(2.32, 2.12, -2.86);
         const patientAnchor = new THREE.Vector3(0.84, 1.34, 1.04);
         const monitorAnchor = new THREE.Vector3(2.44, 1.94, -0.2);
@@ -1069,6 +1070,16 @@
         const scrubPos = new THREE.Vector3();
         const scrubLook = new THREE.Vector3();
 
+        // Snap dampers to the scrubbed keyframe immediately (band-change rebuild, initial sync).
+        // Without this, a fresh runtime starts damping from config.camera.start and lerps toward
+        // the mid-timeline pose — a visible camera snap/jank after resize.
+        function snapCamera() {
+            dampedPos.set(state.cameraPos.x, state.cameraPos.y, state.cameraPos.z);
+            dampedTarget.set(state.cameraTarget.x, state.cameraTarget.y, state.cameraTarget.z);
+            camera.position.copy(dampedPos);
+            camera.lookAt(dampedTarget);
+        }
+
         function setCamera() {
             // Camera damping (no smooth-scroll dependency): lerp the rendered camera toward the
             // scrubbed keyframe each frame so moves carry weight and raw scroll jitter is filtered.
@@ -1209,6 +1220,7 @@
             update: update,
             resize: resize,
             destroy: destroy,
+            snapCamera: snapCamera,
             enablePostProcessing: enablePostProcessing
         };
     };

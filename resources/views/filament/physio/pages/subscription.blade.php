@@ -18,7 +18,7 @@
         window.physioSubscriptionPlansPayload = @js($previewPayload);
     </script>
 
-        <div
+    <div
         class="plans-view-mode"
         x-data="{
             selectedMonths: 1,

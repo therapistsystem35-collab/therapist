@@ -215,14 +215,14 @@
             });
         }
 
-        function setPhase(progress) {
+        function setPhase(progress, immediate) {
             const phase = activePhase(config, progress);
             hero.dataset.phase = phase;
             if (progressFill) progressFill.style.transform = 'scaleX(' + progress + ')';
             phaseButtons.forEach(function (button) {
                 button.classList.toggle('is-active', button.getAttribute('data-phase-dot') === phase);
             });
-            animateMessageTo(phase, false);
+            animateMessageTo(phase, !!immediate);
         }
 
         function buildTimeline() {
@@ -408,8 +408,11 @@
                     config: config
                 });
                 buildTimeline();
-                animateMessageTo(currentMessageKey, true);
+                // Refresh applies current scroll progress into the new timeline/state before we
+                // snap dampers — otherwise the camera lerps from start and visibly jumps.
                 ScrollTrigger.refresh();
+                if (typeof runtime.snapCamera === 'function') runtime.snapCamera();
+                setPhase(timeline && timeline.scrollTrigger ? timeline.scrollTrigger.progress : 0, true);
                 applyPostProcessing();
                 if (heroVisible && !document.hidden) start();
                 return;
@@ -496,6 +499,7 @@
         return {
             destroy: function () {
                 window.removeEventListener('resize', resizeHandler);
+                window.removeEventListener('theralink:webgl-ready', applyPostProcessing);
                 window.clearTimeout(resizeTimer);
                 if (observer) observer.disconnect();
                 if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
@@ -515,6 +519,7 @@
                     animation.kill();
                 });
                 destroySceneOnly();
+                runtime = null;
                 if (progressFill) progressFill.style.transform = 'scaleX(0)';
             }
         };
