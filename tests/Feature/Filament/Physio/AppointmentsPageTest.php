@@ -807,7 +807,7 @@ it('returns null from getDetailAppointment when no id is set', function (): void
 // tests are replaced below by the live-search coverage that exercises the
 // repository-backed flow end-to-end.
 
-it('updatedNewPatient returns matching patients for this therapist', function (): void {
+it('openPatientPicker loads this therapist patients for the create dropdown', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
 
     $match = apptPageMakePatient($therapist);
@@ -825,86 +825,20 @@ it('updatedNewPatient returns matching patients for this therapist', function ()
     actingAs($user);
 
     $component = Livewire::test(Appointments::class)
-        ->set('newPatient', 'aurelia');
+        ->call('openPatientPicker');
 
-    $results = $component->get('patientSearchResults');
-
-    expect($results)->toHaveCount(1)
-        ->and($results[0]['id'])->toBe($match->id)
-        ->and($results[0]['name'])->toBe(apptPagePatientDisplayName($match->user))
-        ->and($results[0])->toHaveKey('phone')
-        ->and($results[0]['phone'])->toBe('+1-555-0142');
-});
-
-it('updatedNewPatient finds patients by phone number digits', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-
-    $match = apptPageMakePatient($therapist);
-    $match->user->update([
-        'first_name' => 'Zara',
-        'last_name'  => 'Klein',
-        'phone'      => '+1-555-0142',
-    ]);
-
-    $noise = apptPageMakePatient($therapist);
-    $noise->user->update([
-        'first_name' => 'Roland',
-        'last_name'  => 'Smith',
-        'phone'      => '+1-555-9999',
-    ]);
-
-    actingAs($user);
-
-    // "0142" matches only Zara's stored phone digits — confirms the PHP-side
-    // filter on the encrypted phone column is wired through the component.
-    $component = Livewire::test(Appointments::class)
-        ->set('newPatient', '0142');
-
-    $ids = collect($component->get('patientSearchResults'))->pluck('id')->all();
+    $results = $component->get('patientPickerOptions');
+    $ids = collect($results)->pluck('id')->all();
 
     expect($ids)->toContain($match->id)
-        ->and($ids)->not->toContain($noise->id);
+        ->and($ids)->toContain($noise->id);
+
+    $aurelia = collect($results)->firstWhere('id', $match->id);
+    expect($aurelia['name'])->toBe(apptPagePatientDisplayName($match->user))
+        ->and($aurelia['phone'])->toBe('+1-555-0142');
 });
 
-it('updatedNewPatient routes a digits-only term through the phone branch (Round 2)', function () {
-    // Round 2 collapsed the digit-threshold rule into a simpler branch:
-    // any digits-only term goes to the phone filter regardless of length.
-    // The 2-char minimum still applies at the component level — it just
-    // no longer doubles as a phone-vs-name gate. "55" overlaps the
-    // patient's stored phone "+1-555-0142", so the typeahead must surface
-    // them via the phone branch.
-    [$user, $therapist] = apptPageMakeTherapist();
-
-    $patient = apptPageMakePatient($therapist);
-    $patient->user->update([
-        'first_name' => 'Zara',
-        'last_name'  => 'Klein',
-        'phone'      => '+1-555-0142',
-    ]);
-
-    actingAs($user);
-
-    $component = Livewire::test(Appointments::class)
-        ->set('newPatient', '55');
-
-    $ids = collect($component->get('patientSearchResults'))->pluck('id')->all();
-    expect($ids)->toContain($patient->id);
-});
-
-it('updatedNewPatient returns an empty list when term is shorter than 2 chars', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
-
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->set('newPatient', 'a')
-        ->assertSet('patientSearchResults', [])
-        ->assertSet('selectedPatientId', 0);
-});
-
-it('updatedNewPatient never returns another therapist patients', function (): void {
+it('openPatientPicker never returns another therapist patients', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
     [, $therapist2]       = apptPageMakeTherapist();
 
@@ -916,13 +850,58 @@ it('updatedNewPatient never returns another therapist patients', function (): vo
 
     actingAs($user1);
 
-    $component = Livewire::test(Appointments::class)
-        ->set('newPatient', 'shared');
-
-    $ids = collect($component->get('patientSearchResults'))->pluck('id')->all();
+    $ids = collect(
+        Livewire::test(Appointments::class)
+            ->call('openPatientPicker')
+            ->get('patientPickerOptions')
+    )->pluck('id')->all();
 
     expect($ids)->toContain($mine->id);
     expect($ids)->not->toContain($foreign->id);
+});
+
+it('openPatientPicker is idempotent and does not clear a loaded list', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    apptPageMakePatient($therapist);
+
+    actingAs($user);
+
+    $component = Livewire::test(Appointments::class)
+        ->call('openPatientPicker');
+
+    $first = $component->get('patientPickerOptions');
+
+    $component->call('openPatientPicker');
+
+    expect($component->get('patientPickerOptions'))->toBe($first);
+});
+
+it('updatedNewPatient clears selection when the typed name diverges', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient = apptPageMakePatient($therapist);
+    $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('selectPatient', $patient->id, 'Aurelia Hawthorne')
+        ->assertSet('selectedPatientId', $patient->id)
+        ->set('newPatient', 'Aurelia Haw')
+        ->assertSet('selectedPatientId', 0)
+        ->assertSet('selectedPatientLabel', '');
+});
+
+it('updatedNewPatient clears selection when the field is emptied', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient = apptPageMakePatient($therapist);
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('selectPatient', $patient->id, 'Someone')
+        ->set('newPatient', '')
+        ->assertSet('selectedPatientId', 0)
+        ->assertSet('selectedPatientLabel', '');
 });
 
 it('selectPatient sets the id, mirrors the name, and clears the result list', function (): void {
@@ -965,9 +944,11 @@ it('patientSearchResults resets when the slide-over opens', function (): void {
     actingAs($user);
 
     Livewire::test(Appointments::class)
+        ->call('openPatientPicker')
         ->set('newPatient', 'aurelia')
         ->call('openSlideover')
         ->assertSet('patientSearchResults', [])
+        ->assertSet('patientPickerOptions', [])
         ->assertSet('newPatient', '')
         ->assertSet('selectedPatientId', 0);
 });
@@ -980,9 +961,11 @@ it('patientSearchResults resets when the slide-over closes', function (): void {
     actingAs($user);
 
     Livewire::test(Appointments::class)
+        ->call('openPatientPicker')
         ->set('newPatient', 'aurelia')
         ->call('closeSlideover')
         ->assertSet('patientSearchResults', [])
+        ->assertSet('patientPickerOptions', [])
         ->assertSet('newPatient', '')
         ->assertSet('selectedPatientId', 0);
 });
@@ -1217,6 +1200,53 @@ it('switches to the day view via switchToDay', function (): void {
         ->assertSet('currentYear', 2026)
         ->assertSet('currentMonth', 5)
         ->assertSet('currentDay', 28);
+});
+
+it('clamps the day when month navigation lands on a shorter month', function (): void {
+    [$user] = apptPageMakeTherapist();
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->set('calendarView', 'month')
+        ->set('currentYear', 2026)
+        ->set('currentMonth', 1)
+        ->set('currentDay', 31)
+        ->call('navigateNext')
+        ->assertSet('currentMonth', 2)
+        ->assertSet('currentDay', 28);
+});
+
+it('updates calendarView via changeCalendarView without changing the anchor date', function (): void {
+    [$user] = apptPageMakeTherapist();
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->set('currentYear', 2026)
+        ->set('currentMonth', 5)
+        ->set('currentDay', 27)
+        ->set('calendarView', 'day')
+        ->call('changeCalendarView', 'month')
+        ->assertSet('calendarView', 'month')
+        ->assertSet('currentDay', 27);
+});
+
+it('formats month / week / day titles for the calendar header', function (): void {
+    [$user] = apptPageMakeTherapist();
+    actingAs($user);
+
+    $component = Livewire::test(Appointments::class)
+        ->set('currentYear', 2026)
+        ->set('currentMonth', 5)
+        ->set('currentDay', 27)
+        ->set('calendarView', 'month');
+
+    expect($component->instance()->getCalendarTitle())->toBe('May 2026');
+
+    $component->set('calendarView', 'week');
+    expect($component->instance()->getCalendarTitle())->toBe('May 24 – May 30, 2026');
+
+    $component->set('calendarView', 'day');
+    expect($component->instance()->getCalendarTitle())->toBe('Wed, May 27 2026');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -2474,6 +2504,69 @@ describe('exportWeekSchedule', function () {
     });
 });
 
+describe('exportMonthSchedule', function () {
+
+    it('streams a month schedule PDF via the direct export route', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-03', 'time' => '09:00:00']);
+        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-28', 'time' => '14:00:00']);
+
+        actingAs($user);
+
+        $this->get('/physio-dashboard/exports/appointments/month?year=2026&month=5')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    });
+
+    it('groups appointments under the correct day inside the month PDF view', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
+
+        apptPageMakeAppt($therapist, $patient, [
+            'date'  => '2026-05-12',
+            'time'  => '09:00:00',
+            'notes' => 'Monthly review',
+        ]);
+
+        actingAs($user);
+
+        $monthStart = \Carbon\Carbon::parse('2026-05-01');
+        $appts = \App\Domains\Appointments\Models\AppointmentSchedule::query()
+            ->with(['patient.user:id,first_name,last_name', 'injury:id,title'])
+            ->where('therapist_id', $therapist->user_id)
+            ->get();
+
+        $byDate = $appts->groupBy(fn ($a) => $a->date->format('Y-m-d'));
+        $days   = [];
+        for ($i = 0; $i < 31; $i++) {
+            $d  = $monthStart->copy()->addDays($i);
+            $ds = $d->format('Y-m-d');
+            $days[] = [
+                'label'        => $d->format('l, M d Y'),
+                'date'         => $ds,
+                'appointments' => $byDate->get($ds, collect())->sortBy('time')->values()->all(),
+            ];
+        }
+
+        $html = view('filament.physio.appointments.month-print', [
+            'days'          => $days,
+            'therapistName' => 'Test Therapist',
+            'monthLabel'    => 'May 2026',
+        ])->render();
+
+        expect($html)->toContain('Monthly Schedule');
+        expect($html)->toContain('Test Therapist');
+        expect($html)->toContain('May 2026');
+        expect($html)->toContain('Aurelia');
+        expect($html)->toContain('Monthly review');
+        expect($html)->toContain('No appointments scheduled');
+        expect($html)->toContain('<style>');
+    });
+});
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Clinical context helpers — getVisitNumber / getDayTotalHours / getDetailContext
 // These power the day-view visit pulse, the day-header booked-hours badge,
@@ -2781,6 +2874,9 @@ describe('calendar events', function (): void {
 
         expect($event)->not->toBeNull()
             ->and($event)->not->toHaveKey('end')
+            ->and($event)->not->toHaveKey('color')
+            ->and($event['classNames'])->toContain('appt-fc-event')
+            ->and($event['classNames'])->toContain('appt-fc-event--scheduled')
             ->and($event['duration'])->toBe('00:45')
             ->and($event['start'])->toContain('08:00');
     });

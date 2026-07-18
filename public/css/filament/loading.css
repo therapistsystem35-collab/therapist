@@ -236,6 +236,19 @@
 
 /* ── Case 1: busy button labels (screen-reader friendly) ── */
 
+.tl-loading-busy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.tl-loading-spinner--btn {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-width: 2px;
+}
+
 .tl-loading-busy-label[hidden] {
     display: none !important;
 }

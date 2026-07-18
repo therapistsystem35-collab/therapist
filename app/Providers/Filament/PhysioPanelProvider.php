@@ -114,6 +114,8 @@ class PhysioPanelProvider extends PanelProvider
                     ->name('exports.appointments.day');
                 Route::get('/exports/appointments/week', [PhysioExportController::class, 'appointmentsWeek'])
                     ->name('exports.appointments.week');
+                Route::get('/exports/appointments/month', [PhysioExportController::class, 'appointmentsMonth'])
+                    ->name('exports.appointments.month');
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())

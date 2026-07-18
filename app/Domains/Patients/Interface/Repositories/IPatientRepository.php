@@ -139,6 +139,14 @@ interface IPatientRepository
     public function updateProfileDetails(Patient $patient, array $attributes): Patient;
 
     /**
+     * Therapist-owned patients for the appointment create typeahead.
+     * Bounded list ordered by name — Alpine filters client-side on focus/type.
+     *
+     * @return SupportCollection<int, Patient>
+     */
+    public function listOwnedForPicker(int $therapistUserId, int $limit = 150): SupportCollection;
+
+    /**
      * Search patients belonging to a specific therapist by full name.
      *
      * Used by the appointment slide-over live search. Scoped to

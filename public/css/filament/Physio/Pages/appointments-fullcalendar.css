@@ -1,10 +1,65 @@
-/* FullCalendar skin for Physio Appointments — scoped under .appointments-page */
+/* FullCalendar skin for Physio Appointments — scoped under .appointments-page
+ *
+ * Status drives fill + text + left border only (no right border on event cards).
+ * Tokens match physio-panel.css + PDF print status badges.
+ */
 .appointments-page {
-    --appt-fc-brand-blue: #1E78BE;
-    --appt-fc-brand-teal: #46AA8C;
+    --appt-fc-brand-blue: #207fbf;
+    --appt-fc-brand-teal: #4caf93;
     --appt-fc-border: #e5e7eb;
     --appt-fc-muted: #6b7280;
+    --appt-fc-text: #0f172a;
     --appt-fc-surface: #ffffff;
+    --appt-fc-today: rgba(32, 127, 191, 0.08);
+
+    /* ── Status theme (fill / text / accent) ── */
+    --appt-status-scheduled-bg: #dbeafe;
+    --appt-status-scheduled-text: #1e40af;
+    --appt-status-scheduled-accent: #207fbf;
+
+    --appt-status-completed-bg: #d1fae5;
+    --appt-status-completed-text: #065f46;
+    --appt-status-completed-accent: #4caf93;
+
+    --appt-status-missed-bg: #fecaca;
+    --appt-status-missed-text: #991b1b;
+    --appt-status-missed-accent: #dc2626;
+
+    --appt-status-cancelled-bg: #f3f4f6;
+    --appt-status-cancelled-text: #6b7280;
+    --appt-status-cancelled-accent: #9ca3af;
+
+    --appt-status-overdue-bg: #fef9c3;
+    --appt-status-overdue-text: #854d0e;
+    --appt-status-overdue-accent: #ca8a04;
+}
+
+.dark .appointments-page {
+    --appt-fc-border: rgba(148, 163, 184, 0.15);
+    --appt-fc-muted: #94a3b8;
+    --appt-fc-text: #f8fafc;
+    --appt-fc-surface: #0f172a;
+    --appt-fc-today: rgba(32, 127, 191, 0.18);
+
+    --appt-status-scheduled-bg: rgba(32, 127, 191, 0.28);
+    --appt-status-scheduled-text: #bfdbfe;
+    --appt-status-scheduled-accent: #60a5fa;
+
+    --appt-status-completed-bg: rgba(76, 175, 147, 0.28);
+    --appt-status-completed-text: #a7f3d0;
+    --appt-status-completed-accent: #4caf93;
+
+    --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
+    --appt-status-missed-text: #fecaca;
+    --appt-status-missed-accent: #f87171;
+
+    --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
+    --appt-status-cancelled-text: #94a3b8;
+    --appt-status-cancelled-accent: #64748b;
+
+    --appt-status-overdue-bg: rgba(234, 179, 8, 0.28);
+    --appt-status-overdue-text: #fde68a;
+    --appt-status-overdue-accent: #eab308;
 }
 
 .appointments-page .appt-fc-root {
@@ -22,6 +77,7 @@
 .appointments-page .appt-fc-root .fc {
     font-family: Inter, system-ui, sans-serif;
     font-size: 13px;
+    color: var(--appt-fc-text);
 }
 
 .appointments-page .appt-fc-root .fc-col-header-cell-cushion,
@@ -39,31 +95,79 @@
 }
 
 .appointments-page .appt-fc-root .fc-daygrid-day-number {
-    color: #374151;
+    color: var(--appt-fc-text);
     font-weight: 600;
     font-size: 12px;
     padding: 4px 6px;
 }
 
 .appointments-page .appt-fc-root .fc-day-today {
-    background: #eff8ff;
+    background: var(--appt-fc-today);
 }
 
 .appointments-page .appt-fc-root .fc-day-today .fc-daygrid-day-number {
     color: var(--appt-fc-brand-blue);
 }
 
-.appointments-page .appt-fc-root .fc-event {
-    border-width: 0 0 0 3px;
+.appointments-page .appt-fc-root .fc-event,
+.appointments-page .appt-fc-root .fc-event.appt-fc-event {
+    border-style: solid;
+    border-width: 0 0 0 3px !important;
+    border-right-width: 0 !important;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    padding: 2px 4px;
+    padding: 2px 6px;
     cursor: pointer;
+    box-shadow: none;
+    /* Default = scheduled; status classes override */
+    background-color: var(--appt-status-scheduled-bg) !important;
+    border-color: transparent !important;
+    border-left-color: var(--appt-status-scheduled-accent) !important;
+    color: var(--appt-status-scheduled-text) !important;
+}
+
+.appointments-page .appt-fc-root .fc-event .fc-event-main,
+.appointments-page .appt-fc-root .fc-event .fc-event-title,
+.appointments-page .appt-fc-root .fc-event .fc-event-time {
+    color: inherit !important;
 }
 
 .appointments-page .appt-fc-root .fc-event-title {
     font-weight: 600;
+}
+
+/* ── Status themes (primary) ── */
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--scheduled {
+    background-color: var(--appt-status-scheduled-bg) !important;
+    border-left-color: var(--appt-status-scheduled-accent) !important;
+    color: var(--appt-status-scheduled-text) !important;
+}
+
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--completed {
+    background-color: var(--appt-status-completed-bg) !important;
+    border-left-color: var(--appt-status-completed-accent) !important;
+    color: var(--appt-status-completed-text) !important;
+}
+
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--missed {
+    background-color: var(--appt-status-missed-bg) !important;
+    border-left-color: var(--appt-status-missed-accent) !important;
+    color: var(--appt-status-missed-text) !important;
+}
+
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--cancelled {
+    background-color: var(--appt-status-cancelled-bg) !important;
+    border-left-color: var(--appt-status-cancelled-accent) !important;
+    color: var(--appt-status-cancelled-text) !important;
+    opacity: 0.9;
+}
+
+/* Overdue = scheduled past end — yellow warning, still a scheduled row */
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--overdue {
+    background-color: var(--appt-status-overdue-bg) !important;
+    border-left-color: var(--appt-status-overdue-accent) !important;
+    color: var(--appt-status-overdue-text) !important;
 }
 
 .appointments-page .appt-fc-root .fc-timegrid-now-indicator-line {
@@ -91,12 +195,18 @@
     font-size: 11px;
 }
 
-/*
- * Month daygrid at phone widths (~375–480px): 7 columns leave ~45–55px/cell.
- * FullCalendar events default to nowrap; without clipping they spill into
- * adjacent columns and force horizontal overflow. Task 18 toolbar/modal
- * rules live in appointments.css — do not weaken those here.
- */
+.dark .appointments-page .appt-fc-root .fc-theme-standard td,
+.dark .appointments-page .appt-fc-root .fc-theme-standard th,
+.dark .appointments-page .appt-fc-root .fc-theme-standard .fc-scrollgrid {
+    border-color: var(--appt-fc-border);
+}
+
+.dark .appointments-page .appt-fc-root .fc-col-header-cell,
+.dark .appointments-page .appt-fc-root .fc-timegrid-axis,
+.dark .appointments-page .appt-fc-root .fc-timegrid-slot {
+    background-color: transparent;
+}
+
 @media (max-width: 480px) {
     .appointments-page .cal-card {
         overflow-x: hidden;
@@ -148,4 +258,3 @@
         white-space: nowrap;
     }
 }
-

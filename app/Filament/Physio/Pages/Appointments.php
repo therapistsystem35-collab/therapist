@@ -148,6 +148,14 @@ class Appointments extends Page
      */
     public array $patientSearchResults = [];
 
+    /**
+     * Preloaded therapist patients for the create-appointment typeahead.
+     * Loaded on focus; Alpine filters client-side as the therapist types.
+     *
+     * @var array<int, array{id: int, name: string, phone: ?string}>
+     */
+    public array $patientPickerOptions = [];
+
     // Edit-mode flags — server-controlled only; client JS must NOT mutate them.
     //
     // editingApptId is stored as an **encrypted** string (EncryptedId::encode)
@@ -407,56 +415,55 @@ class Appointments extends Page
     }
 
     // ─── Patient live search ─────────────────────────────────────────────────
-    // The slide-over typeahead writes to $newPatient via wire:model.live.
-    // Livewire then fires updatedNewPatient(), which delegates the actual
-    // SQL to the patient repository. No Eloquent queries are issued from
-    // inside the component — that boundary is the DDD seam this page enforces.
+    // Create-modal typeahead: openPatientPicker() loads this therapist's
+    // patients once; Alpine filters that list client-side while typing.
+    // updatedNewPatient() only clears a stale selection when the typed name
+    // diverges — it no longer hits the DB on every keystroke.
 
     /**
-     * Fires every time the user types into the patient search input.
-     *
-     * Sub-2-character terms are intentionally rejected — a single-letter
-     * query against `LIKE %x%` would scan a meaningful fraction of every
-     * therapist's patient table and pollute the UI with near-misses. Empty
-     * input also resets the prior selection so the form cannot silently
-     * carry a stale `selectedPatientId` when the user clears the field.
-     *
-     * The SQL itself lives in PatientRepository::searchForTherapist — this
-     * method only owns the trim + lowercase normalization and the result
-     * projection (id + display name).
+     * Load (once) the therapist's patients for the create-appointment picker.
+     * Called on input focus so the dropdown opens with the full list.
      */
-    public function updatedNewPatient(): void
+    public function openPatientPicker(): void
     {
-        if (blank($this->newPatient) || strlen($this->newPatient) < 2) {
-            $this->patientSearchResults = [];
-            $this->selectedPatientId    = 0;
-            $this->selectedPatientLabel = '';
-
+        if ($this->patientPickerOptions !== []) {
             return;
         }
 
-        if ($this->selectedPatientId > 0 && trim($this->newPatient) !== $this->selectedPatientLabel) {
-            $this->selectedPatientId    = 0;
-            $this->selectedPatientLabel = '';
-        }
-
         $results = app(IPatientRepository::class)
-            ->searchForTherapist(
+            ->listOwnedForPicker(
                 therapistUserId: $this->therapistId(),
-                term:        strtolower(trim($this->newPatient)),
-                limit:       10,
+                limit: 150,
             );
 
-        $this->patientSearchResults = $results
+        $this->patientPickerOptions = $results
             ->map(fn ($p): array => [
-                'id'    => (int) $p->id,
-                'name'  => $this->patientUserDisplayName($p->user),
+                'id' => (int) $p->id,
+                'name' => $this->patientUserDisplayName($p->user),
                 'phone' => $p->user?->phone !== null && $p->user->phone !== ''
                     ? (string) $p->user->phone
                     : null,
             ])
             ->values()
             ->all();
+
+        // Keep legacy property in sync for any callers still reading it.
+        $this->patientSearchResults = $this->patientPickerOptions;
+    }
+
+    public function updatedNewPatient(): void
+    {
+        if (blank($this->newPatient)) {
+            $this->selectedPatientId = 0;
+            $this->selectedPatientLabel = '';
+
+            return;
+        }
+
+        if ($this->selectedPatientId > 0 && trim($this->newPatient) !== $this->selectedPatientLabel) {
+            $this->selectedPatientId = 0;
+            $this->selectedPatientLabel = '';
+        }
     }
 
     /**
@@ -466,9 +473,9 @@ class Appointments extends Page
      */
     public function selectPatient(int $patientId, string $patientName): void
     {
-        $this->selectedPatientId    = $patientId;
+        $this->selectedPatientId = $patientId;
         $this->selectedPatientLabel = $patientName;
-        $this->newPatient           = $patientName;
+        $this->newPatient = $patientName;
         $this->patientSearchResults = [];
     }
 
@@ -480,7 +487,7 @@ class Appointments extends Page
      */
     public function useWalkInPatientName(): void
     {
-        $this->selectedPatientId    = 0;
+        $this->selectedPatientId = 0;
         $this->selectedPatientLabel = '';
         $this->patientSearchResults = [];
     }
@@ -585,12 +592,20 @@ class Appointments extends Page
         $overdue    = $appt->status === AppointmentStatus::Scheduled && $appt->isPast();
         $displayName = $this->appointmentPatientDisplayName($appt);
 
+        // Prefer classNames over FullCalendar `color` — `color` forces white text
+        // on pastel fills and breaks contrast. Theme fills/text live in CSS.
+        $classNames = array_values(array_filter([
+            'appt-fc-event',
+            'appt-fc-event--'.$appt->status->value,
+            $overdue ? 'appt-fc-event--overdue' : null,
+            'appt-fc-event-type--'.$appt->type->value,
+        ]));
+
         return [
             'title'       => $displayName !== '' ? $displayName : '—',
             'start'       => $startAt->toIso8601String(),
             'duration'    => $this->formatCalendarDuration((int) $appt->duration),
-            'color'       => $this->appointmentStatusBackgroundColor($appt->status, $overdue),
-            'borderColor' => $this->appointmentTypeBorderColor($appt->type),
+            'classNames'  => $classNames,
             'extendedProps' => [
                 'status'         => $appt->status->value,
                 'type'           => $appt->type->value,
@@ -613,30 +628,6 @@ class Appointments extends Page
         return sprintf('%02d:%02d', $hours, $mins);
     }
 
-    private function appointmentStatusBackgroundColor(AppointmentStatus $status, bool $overdue): string
-    {
-        if ($overdue) {
-            return '#fef9c3';
-        }
-
-        return match ($status) {
-            AppointmentStatus::Scheduled => '#dbeafe',
-            AppointmentStatus::Completed => '#e5e7eb',
-            AppointmentStatus::Missed    => '#fecaca',
-            AppointmentStatus::Cancelled => '#f3f4f6',
-        };
-    }
-
-    private function appointmentTypeBorderColor(AppointmentType $type): string
-    {
-        return match ($type) {
-            AppointmentType::Initial      => '#7c3aed',
-            AppointmentType::FollowUp     => '#1a7abf',
-            AppointmentType::ReAssessment => '#d97706',
-            AppointmentType::Discharge    => '#059669',
-        };
-    }
-
     /**
      * Maps $calendarView to the FullCalendar view name used by the JS layer.
      */
@@ -654,12 +645,44 @@ class Appointments extends Page
      */
     public function getCalendarAnchorDate(): string
     {
-        return sprintf(
-            '%04d-%02d-%02d',
-            $this->currentYear,
-            $this->currentMonth,
-            $this->currentDay,
-        );
+        return $this->calendarAnchorCarbon()->format('Y-m-d');
+    }
+
+    /**
+     * Keep currentDay inside the active month (avoids Carbon overflow e.g. Jan 31 → Feb → Mar 3).
+     */
+    private function clampCurrentDay(): void
+    {
+        $daysInMonth = (int) Carbon::create($this->currentYear, $this->currentMonth, 1)->daysInMonth;
+        if ($this->currentDay > $daysInMonth) {
+            $this->currentDay = $daysInMonth;
+        }
+        if ($this->currentDay < 1) {
+            $this->currentDay = 1;
+        }
+    }
+
+    private function calendarAnchorCarbon(): Carbon
+    {
+        $daysInMonth = (int) Carbon::create($this->currentYear, $this->currentMonth, 1)->daysInMonth;
+        $day = min(max(1, $this->currentDay), $daysInMonth);
+
+        return Carbon::create($this->currentYear, $this->currentMonth, $day)->startOfDay();
+    }
+
+    /**
+     * Sync view tab → Livewire without remorphing the FullCalendar island.
+     * Title is Alpine-driven; this keeps navigate / export / filters consistent.
+     */
+    public function changeCalendarView(string $view): void
+    {
+        if (! in_array($view, ['month', 'week', 'day'], true)) {
+            return;
+        }
+
+        $this->calendarView = $view;
+        $this->clampCurrentDay();
+        $this->skipRender();
     }
 
     private function dispatchCalendarSync(): void
@@ -983,6 +1006,7 @@ class Appointments extends Page
             'newNotes',
             'editingPatientName',
             'patientSearchResults',
+            'patientPickerOptions',
         );
 
         $this->isEditing       = false;
@@ -1034,6 +1058,7 @@ class Appointments extends Page
             'newNotes',
             'editingPatientName',
             'patientSearchResults',
+            'patientPickerOptions',
         );
 
         $this->isEditing       = false;
@@ -1057,6 +1082,7 @@ class Appointments extends Page
     public function openEdit(string $encryptedId): void
     {
         $this->patientSearchResults = [];
+        $this->patientPickerOptions = [];
 
         try {
             $apptId = EncryptedId::decode($encryptedId);
@@ -1114,6 +1140,7 @@ class Appointments extends Page
         $this->selectedPatientId    = 0;
         $this->selectedPatientLabel = '';
         $this->patientSearchResults = [];
+        $this->patientPickerOptions = [];
     }
 
     public function resetAppointmentForm(): void
@@ -1449,13 +1476,28 @@ class Appointments extends Page
     /**
      * Reverse a closed appointment back to Scheduled. Surfaces in the detail
      * modal as the "Mark scheduled" button when the current status is
-     * Completed, Cancelled, or Missed — i.e. the therapist needs to undo a
-     * mis-click without recreating the row. The service re-arms the
-     * auto-close job because the appointment is active again.
+     * Completed, Cancelled, or Missed — and only when the appointment end
+     * time is still in the future. Past rows stay closed (Completed/Missed/
+     * Cancelled); reopening them as Scheduled would immediately fight the
+     * past→Completed schedule rule.
      */
     public function rescheduleToActive(int $id): void
     {
         try {
+            $appt = $this->repository->findForTherapist($id, $this->therapistId());
+
+            if ($appt === null) {
+                $this->notifyError('Appointment not found.');
+
+                return;
+            }
+
+            if ($appt->isPast()) {
+                $this->notifyError('Past appointments cannot be marked as scheduled.');
+
+                return;
+            }
+
             app(RescheduleToScheduledAction::class)->execute($id, $this->therapistId());
 
             $this->closeDetail();
@@ -1472,7 +1514,8 @@ class Appointments extends Page
         try {
             app(DeleteAppointmentAction::class)->execute($id, $this->therapistId());
 
-            $this->closeDetail();
+            $this->showDetail = false;
+            $this->detailApptId = 0;
             $this->invalidateCache();
 
             $this->notifySuccess('Appointment deleted.');
@@ -1515,13 +1558,14 @@ class Appointments extends Page
                 $this->currentMonth = 12;
                 $this->currentYear--;
             }
+            $this->clampCurrentDay();
         } elseif ($this->calendarView === 'week') {
-            $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay)->subWeek();
+            $date = $this->calendarAnchorCarbon()->subWeek();
             $this->currentYear  = (int) $date->year;
             $this->currentMonth = (int) $date->month;
             $this->currentDay   = (int) $date->day;
         } else {
-            $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay)->subDay();
+            $date = $this->calendarAnchorCarbon()->subDay();
             $this->currentYear  = (int) $date->year;
             $this->currentMonth = (int) $date->month;
             $this->currentDay   = (int) $date->day;
@@ -1538,13 +1582,14 @@ class Appointments extends Page
                 $this->currentMonth = 1;
                 $this->currentYear++;
             }
+            $this->clampCurrentDay();
         } elseif ($this->calendarView === 'week') {
-            $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay)->addWeek();
+            $date = $this->calendarAnchorCarbon()->addWeek();
             $this->currentYear  = (int) $date->year;
             $this->currentMonth = (int) $date->month;
             $this->currentDay   = (int) $date->day;
         } else {
-            $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay)->addDay();
+            $date = $this->calendarAnchorCarbon()->addDay();
             $this->currentYear  = (int) $date->year;
             $this->currentMonth = (int) $date->month;
             $this->currentDay   = (int) $date->day;
@@ -1611,15 +1656,14 @@ class Appointments extends Page
         }
 
         if ($this->calendarView === 'week') {
-            $date     = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
+            $date     = $this->calendarAnchorCarbon();
             $sunday   = $date->copy()->startOfWeek(Carbon::SUNDAY);
             $saturday = $sunday->copy()->addDays(6);
 
             return $sunday->format('M d') . ' – ' . $saturday->format('M d, Y');
         }
 
-        return Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay)
-            ->format('D, M d Y');
+        return $this->calendarAnchorCarbon()->format('D, M d Y');
     }
 
     // ─── LEGACY dynamic hour grid — INACTIVE (2026-07-05) ────────────────────

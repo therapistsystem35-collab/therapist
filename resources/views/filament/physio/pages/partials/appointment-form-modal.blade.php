@@ -33,19 +33,66 @@
                 @else
                     <div
                         class="tm-field tm-field--full"
-                        x-data="{ open: false }"
+                        wire:key="appt-patient-picker"
+                        x-data="{
+                            open: false,
+                            draft: @js($newPatient),
+                            init() {
+                                this.draft = this.$wire.newPatient || '';
+                                this.$wire.$watch('newPatient', (value) => {
+                                    this.draft = value ?? '';
+                                });
+                            },
+                            options() {
+                                return this.$wire.patientPickerOptions || [];
+                            },
+                            filtered() {
+                                const q = String(this.draft || '').trim().toLowerCase();
+                                const opts = this.options();
+                                if (! q) {
+                                    return opts;
+                                }
+                                const qDigits = q.replace(/\D/g, '');
+                                return opts.filter((p) => {
+                                    const name = String(p.name || '').toLowerCase();
+                                    const phoneDigits = String(p.phone || '').replace(/\D/g, '');
+                                    return name.includes(q)
+                                        || (qDigits.length >= 2 && phoneDigits.includes(qDigits));
+                                });
+                            },
+                            showWalkIn() {
+                                return String(this.draft || '').trim().length >= 2
+                                    && Number(this.$wire.selectedPatientId || 0) === 0;
+                            },
+                            showDropdown() {
+                                return this.open && (
+                                    this.filtered().length > 0
+                                    || this.showWalkIn()
+                                    || this.options().length === 0
+                                );
+                            },
+                            async onFocus() {
+                                this.open = true;
+                                await this.$wire.openPatientPicker();
+                            },
+                            onInput(event) {
+                                this.draft = event.target.value;
+                                this.open = true;
+                            },
+                        }"
                         x-on:keydown.escape.window="open = false"
                     >
                         <label for="appt-patient" class="tm-label">
                             Patient <span class="tm-required">*</span>
                         </label>
-                        <div style="position:relative;">
+                        <div class="appt-patient-picker">
                             <input
                                 id="appt-patient"
                                 type="text"
-                                placeholder="Type a name — no profile required…"
+                                placeholder="Search patients or type a walk-in name…"
                                 wire:model.live.debounce.300ms="newPatient"
-                                x-on:focus="open = true"
+                                x-on:focus="onFocus()"
+                                x-on:input="onInput($event)"
                                 x-on:keydown.tab="open = false"
                                 x-on:blur="setTimeout(() => open = false, 150)"
                                 autocomplete="off"
@@ -53,62 +100,73 @@
                                 minlength="2"
                                 maxlength="150"
                                 class="tm-input @error('newPatient') is-invalid @enderror"
-                                style="@if(strlen($newPatient) >= 2 && $selectedPatientId > 0) border-color:#1d9e75;background:#f0fdf4; @endif"
+                                @if(strlen($newPatient) >= 2 && $selectedPatientId > 0)
+                                    data-linked="1"
+                                @endif
                             >
 
-                            @if (strlen($newPatient) >= 2)
+                            <div
+                                class="appt-patient-picker__menu"
+                                x-show="showDropdown()"
+                                x-cloak
+                                x-transition.opacity.duration.100ms
+                            >
                                 <div
-                                    x-show="open"
+                                    class="appt-patient-picker__walkin"
+                                    x-show="showWalkIn()"
                                     x-cloak
-                                    style="position:absolute;top:calc(100% + 4px);left:0;right:0;
-                                           background:#ffffff;border:1px solid #e5e7eb;
-                                           border-radius:8px;
-                                           box-shadow:0 4px 16px rgba(0,0,0,0.08);
-                                           z-index:200;max-height:240px;overflow-y:auto;"
+                                    wire:click="useWalkInPatientName"
+                                    x-on:click="open = false"
                                 >
-                                    <div
-                                        wire:click="useWalkInPatientName"
-                                        x-on:click="open = false"
-                                        style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #e5e7eb;
-                                               background:#f0fdf4;font-size:12px;font-weight:600;color:#166534;"
-                                        x-on:mouseenter="$el.style.background='#dcfce7'"
-                                        x-on:mouseleave="$el.style.background='#f0fdf4'"
-                                    >
-                                        Use "{{ $newPatient }}" as walk-in (no profile)
-                                    </div>
-
-                                    @if (count($patientSearchResults) > 0)
-                                        <div style="padding:6px 14px 4px;font-size:10px;font-weight:600;
-                                                    letter-spacing:0.04em;text-transform:uppercase;color:#9ca3af;">
-                                            Or link an existing profile
-                                        </div>
-                                        @foreach ($patientSearchResults as $result)
-                                            <div
-                                                wire:click="selectPatient({{ $result['id'] }}, @js($result['name']))"
-                                                x-on:click="open = false"
-                                                style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f3f4f6;"
-                                                x-on:mouseenter="$el.style.background='#f9fafb'"
-                                                x-on:mouseleave="$el.style.background='#ffffff'"
-                                            >
-                                                <div style="font-size:13px;font-weight:500;color:#111827;">
-                                                    {{ $result['name'] }}
-                                                </div>
-                                                @if (! empty($result['phone']))
-                                                    <div style="font-size:11px;color:#6b7280;margin-top:2px;">
-                                                        {{ $result['phone'] }}
-                                                    </div>
-                                                @endif
-                                            </div>
-                                        @endforeach
-                                    @endif
+                                    Use “<span x-text="String(draft || '').trim()"></span>” as walk-in (no profile)
                                 </div>
-                            @endif
+
+                                <div
+                                    class="appt-patient-picker__heading"
+                                    x-show="filtered().length > 0"
+                                    x-cloak
+                                    x-text="String(draft || '').trim().length === 0 ? 'Your patients' : 'Matching patients'"
+                                ></div>
+
+                                <template x-for="result in filtered()" :key="result.id">
+                                    <div
+                                        class="appt-patient-picker__row"
+                                        x-on:mousedown.prevent="
+                                            $wire.selectPatient(result.id, result.name);
+                                            open = false;
+                                        "
+                                    >
+                                        <div class="appt-patient-picker__name" x-text="result.name"></div>
+                                        <div
+                                            class="appt-patient-picker__phone"
+                                            x-show="result.phone"
+                                            x-text="result.phone"
+                                        ></div>
+                                    </div>
+                                </template>
+
+                                <div
+                                    class="appt-patient-picker__empty"
+                                    x-show="options().length === 0 && String(draft || '').trim().length === 0"
+                                    x-cloak
+                                >
+                                    No patients linked yet — type a walk-in name.
+                                </div>
+
+                                <div
+                                    class="appt-patient-picker__empty"
+                                    x-show="options().length > 0 && filtered().length === 0 && ! showWalkIn()"
+                                    x-cloak
+                                >
+                                    No matching patients.
+                                </div>
+                            </div>
                         </div>
-                        <p class="tm-hint" style="margin:0.35rem 0 0;font-size:0.75rem;">
+                        <p class="tm-hint appt-patient-picker__hint">
                             @if ($selectedPatientId > 0)
                                 Linked to an existing profile — keep typing to switch to a walk-in name.
                             @else
-                                Tab to the next field to keep "{{ strlen($newPatient) >= 2 ? $newPatient : 'your name' }}" as a walk-in, or pick a profile from the list.
+                                Focus to browse your patients, or type to filter / use a walk-in name.
                             @endif
                         </p>
                         @error('newPatient')

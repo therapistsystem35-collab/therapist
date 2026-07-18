@@ -883,21 +883,75 @@ describe('job dispatch', function () {
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
     });
 
-    it('update() on a terminal appointment does NOT re-arm the close job', function () {
-        // Editing a completed/cancelled/missed row is allowed for record
-        // correction, but the auto-close job has nothing useful to do on a
-        // terminal status — queueing it would just produce a no-op when it
-        // eventually runs. The service should leave close_job_id alone (or
-        // null it via the pre-update clear) and skip the redispatch.
+    it('update() on a cancelled appointment preserves cancelled and does NOT re-arm close job', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $appt = svcMakeAppt($therapist, $patient, [
+            'status' => AppointmentStatus::Cancelled->value,
+        ]);
+
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+
+        expect($updated->status)->toBe(AppointmentStatus::Cancelled);
+        Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
+    });
+
+    it('update() on a missed appointment preserves missed and does NOT re-arm close job', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $appt = svcMakeAppt($therapist, $patient, [
+            'status' => AppointmentStatus::Missed->value,
+        ]);
+
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+
+        expect($updated->status)->toBe(AppointmentStatus::Missed);
+        Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
+    });
+
+    it('update() moving a completed appointment into the future reopens it as scheduled', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
 
         $appt = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
+            'date'   => '2026-06-01',
+            'time'   => '09:00:00',
         ]);
 
-        $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+        // svcUpdateData → 2026-07-01 (future relative to test now 2026-06-15)
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
+        expect($updated->status)->toBe(AppointmentStatus::Scheduled);
+        Queue::assertPushed(CloseAppointmentAtEndTimeJob::class);
+    });
+
+    it('update() moving a scheduled appointment into the past marks it completed', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $appt = svcMakeAppt($therapist, $patient, [
+            'status' => AppointmentStatus::Scheduled->value,
+            'date'   => '2026-07-01',
+            'time'   => '09:00:00',
+        ]);
+
+        $updated = $this->service->update(
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date:          '2026-06-01',
+                time:          '09:00:00',
+                duration:      45,
+                type:          AppointmentType::FollowUp,
+                injuryId:      null,
+                notes:         null,
+            ),
+            $therapist->user_id,
+        );
+
+        expect($updated->status)->toBe(AppointmentStatus::Completed);
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
     });
 });

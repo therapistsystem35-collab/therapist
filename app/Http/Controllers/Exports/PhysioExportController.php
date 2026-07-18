@@ -12,6 +12,7 @@ use App\Domains\Analytics\Actions\ExportPhysioAnalyticsPdfAction;
 use App\Domains\Analytics\Actions\ExportPhysioInactivePatientsExcelAction;
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
+use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\Interface\Services\ITransactionService;
@@ -226,6 +227,28 @@ final class PhysioExportController extends Controller
             $therapistId,
             auth()->user()?->fullName() ?? '',
             $weekStart,
+        );
+
+        return ExportResponse::stream($binary);
+    }
+
+    public function appointmentsMonth(
+        Request $request,
+        ExportAppointmentsMonthPdfAction $action,
+    ): StreamedResponse {
+        $this->authorizeTherapistProfile();
+
+        $therapistId = (int) auth()->id();
+        $monthAnchor = Carbon::create(
+            (int) $request->query('year', now()->year),
+            (int) $request->query('month', now()->month),
+            1,
+        );
+
+        $binary = $action->execute(
+            $therapistId,
+            auth()->user()?->fullName() ?? '',
+            $monthAnchor,
         );
 
         return ExportResponse::stream($binary);

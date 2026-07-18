@@ -577,6 +577,22 @@ class PatientRepository implements IPatientRepository
         return $patient->fresh(['user']);
     }
 
+    public function listOwnedForPicker(int $therapistUserId, int $limit = 150): SupportCollection
+    {
+        $limit = max(1, min($limit, 300));
+
+        return Patient::query()
+            ->where('therapist_id', $therapistUserId)
+            ->with('user:id,first_name,middle_name,last_name,phone')
+            ->join('users', 'users.id', '=', 'patients.user_id')
+            ->orderBy('users.first_name')
+            ->orderBy('users.last_name')
+            ->orderBy('patients.id')
+            ->select('patients.*')
+            ->limit($limit)
+            ->get();
+    }
+
     public function searchForTherapist(int $therapistUserId, string $term, int $limit = 10): SupportCollection
     {
         $term      = trim($term);

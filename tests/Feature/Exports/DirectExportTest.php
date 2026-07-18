@@ -191,7 +191,7 @@ it('streams a patient case report and writes a download audit log', function ():
         ->exists())->toBeTrue();
 });
 
-it('registers all twelve direct export routes on their panels', function (): void {
+it('registers all thirteen direct export routes on their panels', function (): void {
     $routeNames = [
         'filament.admin.exports.analytics',
         'filament.admin.exports.patients',
@@ -203,6 +203,7 @@ it('registers all twelve direct export routes on their panels', function (): voi
         'filament.physio.exports.income-statement',
         'filament.physio.exports.appointments.day',
         'filament.physio.exports.appointments.week',
+        'filament.physio.exports.appointments.month',
         'filament.patient.exports.case',
         'filament.patient.exports.session',
     ];

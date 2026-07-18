@@ -13,6 +13,7 @@ use App\Domains\Appointments\Interface\Services\IAppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
+use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -112,10 +113,20 @@ final class AppointmentService implements IAppointmentService
             'notes'          => $data->notes,
         ]);
 
-        // Only re-arm the auto-close job when the appointment is still in
-        // an active (Scheduled) state. Editing a terminal appointment is
-        // just a record correction — there is no future end-time event to
-        // trigger, and queuing a job we know will no-op is just noise.
+        // After date/time/duration change: derive status from the new window
+        // (past → Completed, future → Scheduled) unless Cancelled/Missed —
+        // those stay as therapist-conditioned statuses.
+        $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
+            $updated->status,
+            $updated->endTime(),
+        );
+
+        if ($resolvedStatus !== $updated->status) {
+            $this->repository->updateStatus($updated->id, $resolvedStatus);
+            $updated = $updated->fresh() ?? $updated;
+        }
+
+        // Re-arm auto-close only while the row is Scheduled again.
         if ($updated->status === AppointmentStatus::Scheduled) {
             $this->scheduleAutoClose($updated);
         }

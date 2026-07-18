@@ -1,6 +1,62 @@
 /* ── Reset ──────────────────────────────────────────────────── */
 .cal-wrap * { box-sizing: border-box; }
 
+.appointments-page {
+    --appt-primary: #207fbf;
+    --appt-primary-soft: #e6f1fb;
+    --appt-success: #4caf93;
+    --appt-success-soft: #e1f5ee;
+    --appt-danger: #dc2626;
+    --appt-danger-soft: #fcebeb;
+    --appt-muted: #6b7280;
+    --appt-text: #0f172a;
+    --appt-heading: #111827;
+    --appt-surface: #ffffff;
+    --appt-surface-muted: #f9fafb;
+    --appt-border: #e5e7eb;
+    --appt-border-soft: #f3f4f6;
+
+    /* Shared status palette (calendar events, legend, detail pills) */
+    --appt-status-scheduled-bg: #dbeafe;
+    --appt-status-scheduled-text: #1e40af;
+    --appt-status-scheduled-accent: #207fbf;
+    --appt-status-completed-bg: #d1fae5;
+    --appt-status-completed-text: #065f46;
+    --appt-status-completed-accent: #4caf93;
+    --appt-status-missed-bg: #fecaca;
+    --appt-status-missed-text: #991b1b;
+    --appt-status-missed-accent: #dc2626;
+    --appt-status-cancelled-bg: #f3f4f6;
+    --appt-status-cancelled-text: #6b7280;
+    --appt-status-cancelled-accent: #9ca3af;
+}
+
+.dark .appointments-page {
+    --appt-muted: #94a3b8;
+    --appt-text: #e2e8f0;
+    --appt-heading: #f8fafc;
+    --appt-surface: #0f172a;
+    --appt-surface-muted: rgba(148, 163, 184, 0.08);
+    --appt-border: rgba(148, 163, 184, 0.15);
+    --appt-border-soft: rgba(148, 163, 184, 0.1);
+    --appt-primary-soft: rgba(32, 127, 191, 0.2);
+    --appt-success-soft: rgba(76, 175, 147, 0.15);
+    --appt-danger-soft: rgba(220, 38, 38, 0.15);
+
+    --appt-status-scheduled-bg: rgba(32, 127, 191, 0.28);
+    --appt-status-scheduled-text: #bfdbfe;
+    --appt-status-scheduled-accent: #60a5fa;
+    --appt-status-completed-bg: rgba(76, 175, 147, 0.28);
+    --appt-status-completed-text: #a7f3d0;
+    --appt-status-completed-accent: #4caf93;
+    --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
+    --appt-status-missed-text: #fecaca;
+    --appt-status-missed-accent: #f87171;
+    --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
+    --appt-status-cancelled-text: #94a3b8;
+    --appt-status-cancelled-accent: #64748b;
+}
+
 /* ── Stat cards ──────────────────────────────────────────────── */
 .stat-grid {
     display: grid;
@@ -12,8 +68,8 @@
     .stat-grid { grid-template-columns: repeat(3, 1fr); }
 }
 .stat-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--appt-surface);
+    border: 1px solid var(--appt-border);
     border-radius: 12px;
     padding: 20px 24px;
     display: flex;
@@ -27,11 +83,13 @@
     flex-shrink: 0;
 }
 .stat-icon .appt-icon { color: currentColor; }
-.stat-icon.blue   { background: #e6f1fb; color: #1a7abf; }
-.stat-icon.green  { background: #e1f5ee; color: #0f6e56; }
-.stat-icon.red    { background: #fcebeb; color: #a32d2d; }
-.stat-label { font-size: 12px; color: #6b7280; margin-bottom: 3px; }
-.stat-value { font-size: 22px; font-weight: 600; color: #111827; line-height: 1; }
+.stat-icon.blue   { background: var(--appt-primary-soft); color: var(--appt-primary); }
+.stat-icon.green  { background: var(--appt-success-soft); color: #0f6e56; }
+.stat-icon.red    { background: var(--appt-danger-soft); color: #a32d2d; }
+.dark .stat-icon.green { color: #6ee7b7; }
+.dark .stat-icon.red { color: #fca5a5; }
+.stat-label { font-size: 12px; color: var(--appt-muted); margin-bottom: 3px; }
+.stat-value { font-size: 22px; font-weight: 600; color: var(--appt-heading); line-height: 1; }
 
 /* ── Toolbar ─────────────────────────────────────────────────── */
 .cal-toolbar {
@@ -45,7 +103,7 @@
 .cal-toolbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .btn-add {
-    background: #1a7abf; color: #ffffff;
+    background: var(--appt-primary); color: #ffffff;
     border: none; border-radius: 8px;
     padding: 8px 16px; font-size: 13px; font-weight: 500;
     cursor: pointer; display: flex; align-items: center; gap: 6px;
@@ -62,23 +120,23 @@
 }
 .search-input {
     width: 100%; padding: 7px 12px 7px 32px;
-    border: 1px solid #e5e7eb; border-radius: 8px;
-    font-size: 13px; color: #111827; background: #ffffff;
+    border: 1px solid var(--appt-border); border-radius: 8px;
+    font-size: 13px; color: var(--appt-heading); background: var(--appt-surface);
     outline: none;
 }
-.search-input:focus { border-color: #1a7abf; box-shadow: 0 0 0 3px #e6f1fb; }
+.search-input:focus { border-color: var(--appt-primary); box-shadow: 0 0 0 3px var(--appt-primary-soft); }
 
 .status-select {
-    padding: 7px 10px; border: 1px solid #e5e7eb; border-radius: 8px;
-    font-size: 13px; color: #374151; background: #ffffff; cursor: pointer;
+    padding: 7px 10px; border: 1px solid var(--appt-border); border-radius: 8px;
+    font-size: 13px; color: var(--appt-text); background: var(--appt-surface); cursor: pointer;
     outline: none;
 }
-.status-select:focus { border-color: #1a7abf; }
+.status-select:focus { border-color: var(--appt-primary); }
 
 /* ── Calendar card ───────────────────────────────────────────── */
 .cal-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--appt-surface);
+    border: 1px solid var(--appt-border);
     border-radius: 12px;
     overflow: hidden;
 }
@@ -93,11 +151,11 @@
 .cal-card--timegrid .cal-toolbar-sticky {
     flex-shrink: 0;
     z-index: 10;
-    background: #ffffff;
+    background: var(--appt-surface);
 }
 
 .cal-card--timegrid .cal-toolbar-sticky .legend-bar:last-child {
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--appt-border-soft);
 }
 
 .cal-card--timegrid .appt-fc-root {
@@ -110,35 +168,35 @@
 .cal-header {
     display: flex; align-items: center; justify-content: space-between;
     padding: 14px 18px;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--appt-border-soft);
     flex-wrap: wrap; gap: 10px;
 }
 .cal-header-left  { display: flex; align-items: center; gap: 8px; }
-.cal-title        { font-size: 18px; font-weight: 600; color: #111827; }
+.cal-title        { font-size: 18px; font-weight: 600; color: var(--appt-heading); }
 .nav-btn {
     width: 32px; height: 32px; border-radius: 8px;
-    border: 1px solid #e5e7eb; background: #f9fafb;
+    border: 1px solid var(--appt-border); background: var(--appt-surface-muted);
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; color: #374151;
+    cursor: pointer; color: var(--appt-text);
 }
 .nav-btn .appt-icon { color: currentColor; }
-.nav-btn:hover { background: #f3f4f6; }
+.nav-btn:hover { background: var(--appt-border-soft); }
 .today-btn {
-    padding: 5px 12px; border: 1px solid #e5e7eb; border-radius: 8px;
-    background: #f9fafb; font-size: 13px; color: #374151; cursor: pointer;
+    padding: 5px 12px; border: 1px solid var(--appt-border); border-radius: 8px;
+    background: var(--appt-surface-muted); font-size: 13px; color: var(--appt-text); cursor: pointer;
 }
-.today-btn:hover { background: #f3f4f6; }
+.today-btn:hover { background: var(--appt-border-soft); }
 .view-tabs {
     display: flex; gap: 2px;
-    background: #f3f4f6; border-radius: 8px; padding: 3px;
+    background: var(--appt-border-soft); border-radius: 8px; padding: 3px;
 }
 .view-tab {
     padding: 5px 14px; font-size: 13px; border-radius: 6px;
-    cursor: pointer; border: none; background: transparent; color: #6b7280;
+    cursor: pointer; border: none; background: transparent; color: var(--appt-muted);
 }
 .view-tab.active {
-    background: #ffffff; color: #111827; font-weight: 500;
-    border: 1px solid #e5e7eb;
+    background: var(--appt-surface); color: var(--appt-heading); font-weight: 500;
+    border: 1px solid var(--appt-border);
 }
 
 /* ── Status legend ───────────────────────────────────────────── */
@@ -149,20 +207,19 @@
     flex-wrap: wrap;
     gap: 14px;
     padding: 8px 18px;
-    background: #f9fafb;
-    border-bottom: 1px solid #f3f4f6;
+    background: var(--appt-surface-muted);
+    border-bottom: 1px solid var(--appt-border-soft);
     font-size: 11px;
-    color: #6b7280;
+    color: var(--appt-muted);
 }
 
 .legend-bar--types {
     padding-block: 6px;
-    background: #fafafa;
 }
 
 .legend-bar__label {
     font-weight: 500;
-    color: #9ca3af;
+    color: var(--appt-muted);
     font-size: 10px;
     letter-spacing: 0.04em;
     flex-shrink: 0;
@@ -188,10 +245,65 @@
     height: 10px;
     border-radius: 2px;
 }
-.dot-scheduled { background: #378add; }
-.dot-completed { background: #888780; }
-.dot-cancelled { background: #d1d5db; }
-.dot-missed    { background: #e24b4a; }
+
+/* Status legend dots — same accents as calendar left border */
+.leg-dot--scheduled { background: var(--appt-status-scheduled-accent, #207fbf); }
+.leg-dot--completed { background: var(--appt-status-completed-accent, #4caf93); }
+.leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
+.leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
+
+.leg-dot--type-initial      { background: #7c3aed; }
+.leg-dot--type-followup     { background: #207fbf; }
+.leg-dot--type-reassessment { background: #d97706; }
+.leg-dot--type-discharge    { background: #059669; }
+
+.dot-scheduled { background: var(--appt-status-scheduled-accent, #207fbf); }
+.dot-completed { background: var(--appt-status-completed-accent, #4caf93); }
+.dot-cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
+.dot-missed    { background: var(--appt-status-missed-accent, #dc2626); }
+
+/* Detail modal — status / type badges share calendar status theme */
+.d-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.d-status-pill.scheduled {
+    background: var(--appt-status-scheduled-bg, #dbeafe);
+    color: var(--appt-status-scheduled-text, #1e40af);
+}
+.d-status-pill.completed {
+    background: var(--appt-status-completed-bg, #d1fae5);
+    color: var(--appt-status-completed-text, #065f46);
+}
+.d-status-pill.missed {
+    background: var(--appt-status-missed-bg, #fecaca);
+    color: var(--appt-status-missed-text, #991b1b);
+}
+.d-status-pill.cancelled {
+    background: var(--appt-status-cancelled-bg, #f3f4f6);
+    color: var(--appt-status-cancelled-text, #6b7280);
+}
+
+.d-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #f3f4f6;
+    color: #374151;
+}
+.d-type-badge.initial { background: #ede9fe; color: #5b21b6; }
+.d-type-badge.follow-up { background: #dbeafe; color: #1e40af; }
+.d-type-badge.re-assessment { background: #ffedd5; color: #9a3412; }
+.d-type-badge.discharge { background: #d1fae5; color: #065f46; }
 
 
 /* ── DETAIL MODAL ────────────────────────────────────────────── */
@@ -224,8 +336,40 @@
 .dc-time  { font-size: 12px; color: #6b7280; margin-top: 3px; }
 .dc-body  { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
 .dc-row   { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4b5563; }
+.dc-row--top { align-items: flex-start; }
 .dc-row .appt-icon { flex-shrink: 0; }
 .dc-row .appt-icon--align-top { margin-top: 2px; }
+.dc-row__content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.dc-row__label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+.dc-row__value {
+    font-size: 12px;
+    color: #4b5563;
+}
+.dc-row__value--muted {
+    color: #6b7280;
+}
+.dc-row__link {
+    font-size: 13px;
+    color: #207fbf;
+    text-decoration: none;
+}
+.dc-row__link:hover {
+    text-decoration: underline;
+}
+.dc-row__pain {
+    font-weight: 600;
+}
 .dc-actions {
     padding: 12px 18px; border-top: 1px solid #f3f4f6;
     display: flex; flex-direction: column; align-items: stretch;
@@ -258,11 +402,11 @@
 .appt-detail-close .appt-icon { color: currentColor; }
 .appt-export-btn {
     padding: 5px 12px; font-size: 12px;
-    border: 1px solid #e5e7eb; border-radius: 8px;
-    background: #f9fafb; cursor: pointer; color: #374151;
+    border: 1px solid var(--appt-border); border-radius: 8px;
+    background: var(--appt-surface-muted); cursor: pointer; color: var(--appt-text);
     display: flex; align-items: center; gap: 5px;
 }
-.appt-export-btn:hover { background: #f3f4f6; }
+.appt-export-btn:hover { background: var(--appt-border-soft); }
 .appt-export-btn .appt-icon { color: currentColor; }
 .appt-search-clear {
     position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
@@ -395,4 +539,84 @@
 @media (min-width: 481px) {
     .appt-nav-date-full  { display: inline; }
     .appt-nav-date-short { display: none; }
+}
+
+/* ── Create appointment patient picker ───────────────────────── */
+.appt-patient-picker {
+    position: relative;
+}
+
+.appt-patient-picker__menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--appt-surface, #ffffff);
+    border: 1px solid var(--appt-border, #e5e7eb);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    z-index: 200;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.appt-patient-picker__walkin {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--appt-border, #e5e7eb);
+    background: #f0fdf4;
+    font-size: 12px;
+    font-weight: 600;
+    color: #166534;
+}
+
+.appt-patient-picker__walkin:hover {
+    background: #dcfce7;
+}
+
+.appt-patient-picker__heading {
+    padding: 6px 14px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--appt-muted, #9ca3af);
+}
+
+.appt-patient-picker__row {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--appt-border-soft, #f3f4f6);
+}
+
+.appt-patient-picker__row:hover {
+    background: var(--appt-surface-muted, #f9fafb);
+}
+
+.appt-patient-picker__name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--appt-heading, #111827);
+}
+
+.appt-patient-picker__phone {
+    font-size: 11px;
+    color: var(--appt-muted, #6b7280);
+    margin-top: 2px;
+}
+
+.appt-patient-picker__empty {
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--appt-muted, #6b7280);
+}
+
+.appt-patient-picker__hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.75rem;
+}
+
+.tm-input[data-linked="1"] {
+    border-color: #1d9e75;
+    background: #f0fdf4;
 }

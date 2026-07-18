@@ -21,6 +21,9 @@
     class="cal-wrap appointments-page"
     x-data="{
         calView: @entangle('calendarView'),
+        currentYear: @entangle('currentYear'),
+        currentMonth: @entangle('currentMonth'),
+        currentDay: @entangle('currentDay'),
         appointmentModalOpen: false,
         showDetail: @entangle('showDetail'),
         saveAppointmentSubmitting: false,
@@ -29,6 +32,52 @@
         pendingDeleteAppointmentId: null,
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
+        safeDay() {
+            var daysInMonth = new Date(this.currentYear, this.currentMonth, 0).getDate();
+            return Math.min(Math.max(1, this.currentDay || 1), daysInMonth);
+        },
+        anchorDate() {
+            return new Date(this.currentYear, this.currentMonth - 1, this.safeDay());
+        },
+        fmtMonthDay(date, withYear) {
+            var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            var label = months[date.getMonth()] + ' ' + String(date.getDate()).padStart(2, '0');
+            return withYear ? (label + ', ' + date.getFullYear()) : label;
+        },
+        calendarTitleFull() {
+            var date = this.anchorDate();
+            if (this.calView === 'month') {
+                var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                return months[date.getMonth()] + ' ' + date.getFullYear();
+            }
+            if (this.calView === 'week') {
+                var sunday = new Date(date);
+                sunday.setDate(date.getDate() - date.getDay());
+                var saturday = new Date(sunday);
+                saturday.setDate(sunday.getDate() + 6);
+                return this.fmtMonthDay(sunday, false) + ' – ' + this.fmtMonthDay(saturday, true);
+            }
+            var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            return days[date.getDay()] + ', ' + months[date.getMonth()] + ' ' + String(date.getDate()).padStart(2, '0') + ' ' + date.getFullYear();
+        },
+        calendarTitleShort() {
+            var date = this.anchorDate();
+            if (this.calView === 'month') {
+                var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                return months[date.getMonth()] + ' ' + date.getFullYear();
+            }
+            if (this.calView === 'week') {
+                var sunday = new Date(date);
+                sunday.setDate(date.getDate() - date.getDay());
+                var saturday = new Date(sunday);
+                saturday.setDate(sunday.getDate() + 6);
+                return this.fmtMonthDay(sunday, false) + ' – ' + this.fmtMonthDay(saturday, false);
+            }
+            var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            return days[date.getDay()] + ', ' + months[date.getMonth()] + ' ' + date.getDate();
+        },
         runWire(flag, callback) {
             if (this[flag]) {
                 return Promise.resolve();
@@ -64,14 +113,20 @@
             this.appointmentDeleteSubmitting = true;
             $wire.deleteAppointment(this.pendingDeleteAppointmentId)
                 .then(() => {
+                    // Close confirm + detail after success (do not call
+                    // closeDeleteAppointmentModal while submitting — it no-ops).
                     this.showDetail = false;
-                    this.closeDeleteAppointmentModal();
+                    this.deleteAppointmentModalOpen = false;
+                    this.pendingDeleteAppointmentId = null;
+                    this.pendingDeleteAppointmentName = '';
                 })
-                .finally(() => { this.appointmentDeleteSubmitting = false; });
+                .finally(() => {
+                    this.appointmentDeleteSubmitting = false;
+                });
         },
         apptChangeView(view) {
-            // Entangled calView syncs on the next Livewire request — avoid a live $wire.set morph.
             this.calView = view;
+            $wire.changeCalendarView(view);
             var fcView = { month: 'dayGridMonth', week: 'timeGridWeek', day: 'timeGridDay' }[view] || 'timeGridDay';
             if (window.__apptCalendar) {
                 window.__apptCalendar.changeView(fcView);
@@ -271,10 +326,11 @@
                 </button>
                 {{-- Today --}}
                 <button class="today-btn" wire:click="goToday">Today</button>
-                {{-- Title --}}
-                <span class="cal-title">
-                    <span class="appt-nav-date-full">{{ $this->getCalendarTitle() }}</span>
-                    <span class="appt-nav-date-short">{{ \Carbon\Carbon::create($currentYear, $currentMonth, $currentDay)->format('D, M j') }}</span>
+                {{-- Title: Alpine-driven so month/week/day tabs update instantly
+                     without remorphing the FullCalendar island. --}}
+                <span class="cal-title" wire:ignore>
+                    <span class="appt-nav-date-full" x-text="calendarTitleFull()">{{ $this->getCalendarTitle() }}</span>
+                    <span class="appt-nav-date-short" x-text="calendarTitleShort()">{{ \Carbon\Carbon::parse($this->getCalendarAnchorDate())->format('D, M j') }}</span>
                 </span>
             </div>
 
@@ -311,11 +367,8 @@
                 </div>
 
                 {{-- Per-view print buttons. The export surface is view-scoped:
-                     Day view prints just today's table; Week view prints the
-                     full Sun-Sat receptionist hand-off. x-show keys to the
-                     Alpine `calView`, which is entangled to `$calendarView`,
-                     so toggling tabs hides/shows the right button without a
-                     server round-trip. --}}
+                     Day / Week / Month each print the matching range. x-show keys
+                     to Alpine `calView` (synced via changeCalendarView). --}}
                 <a
                     href="{{ route('filament.physio.exports.appointments.day', [
                         'year' => $currentYear,
@@ -347,6 +400,21 @@
                     <x-physio.icon name="download" class="appt-icon appt-icon--xs" aria-hidden="true" />
                     <span>Export week</span>
                 </a>
+
+                <a
+                    href="{{ route('filament.physio.exports.appointments.month', [
+                        'year' => $currentYear,
+                        'month' => $currentMonth,
+                    ]) }}"
+                    class="appt-export-btn"
+                    x-show="calView === 'month'"
+                    x-cloak
+                    title="Export this month's schedule as PDF"
+                    aria-label="Export this month's schedule as PDF"
+                >
+                    <x-physio.icon name="download" class="appt-icon appt-icon--xs" aria-hidden="true" />
+                    <span>Export month</span>
+                </a>
             </div>
         </div>
 
@@ -354,13 +422,14 @@
              this self-contained even if the page-level CSS forgets a class. --}}
         <div class="legend-bar" aria-hidden="true">
             <span class="legend-bar__label">STATUS:</span>
-            <div class="leg"><div class="leg-dot" style="background:#378add;"></div> Scheduled</div>
-            <div class="leg"><div class="leg-dot" style="background:#888780;"></div> Completed</div>
-            <div class="leg"><div class="leg-dot" style="background:#e24b4a;"></div> Missed</div>
-            <div class="leg"><div class="leg-dot" style="background:#d1d5db;"></div> Cancelled</div>
+            <div class="leg"><div class="leg-dot leg-dot--scheduled"></div> Scheduled</div>
+            <div class="leg"><div class="leg-dot leg-dot--completed"></div> Completed</div>
+            <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
+            <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
         </div>
 
-        {{-- Type legend — week/day time grids show type-coloured borders on events. --}}
+        {{-- Type legend — colour key for appointment type (detail / filters).
+             Event cards use status fill + left border only. --}}
         <div
             class="legend-bar legend-bar--types"
             x-show="calView !== 'month'"
@@ -368,10 +437,10 @@
             aria-hidden="true"
         >
             <span class="legend-bar__label">TYPE:</span>
-            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#7c3aed;"></div> Initial</div>
-            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#1a7abf;"></div> Follow-up</div>
-            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#d97706;"></div> Re-assessment</div>
-            <div class="leg"><div class="leg-dot leg-dot--square" style="background:#059669;"></div> Discharge</div>
+            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-initial"></div> Initial</div>
+            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-followup"></div> Follow-up</div>
+            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-reassessment"></div> Re-assessment</div>
+            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-discharge"></div> Discharge</div>
         </div>
         </div>{{-- /cal-toolbar-sticky --}}
 
@@ -549,6 +618,10 @@
                     height: fcHeight,
                     expandRows: !isTimeGrid,
                     slotEventOverlap: true,
+                    // Theme colors come from CSS classNames — disable FC default blue+white text.
+                    eventBackgroundColor: 'transparent',
+                    eventBorderColor: 'transparent',
+                    eventTextColor: 'inherit',
                     // Narrow viewports: show fewer pills so "+N more" engages sooner.
                     dayMaxEvents: window.matchMedia('(max-width: 480px)').matches ? 1 : 3,
                     editable: true,
@@ -814,13 +887,19 @@
                         <div class="dc-body">
                             <div class="dc-row">
                                 <x-physio.icon name="tag" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                                <span class="d-type-badge {{ $typeClass }}">{{ $detail->type->label() }}</span>
+                                <div class="dc-row__content">
+                                    <span class="dc-row__label">Type</span>
+                                    <span class="d-type-badge {{ $typeClass }}">{{ $detail->type->label() }}</span>
+                                </div>
                             </div>
                             <div class="dc-row">
                                 <x-physio.icon name="status-dot" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                                <span class="d-status-pill {{ $statusValue }}">
-                                    {{ $detail->status->label() }}
-                                </span>
+                                <div class="dc-row__content">
+                                    <span class="dc-row__label">Status</span>
+                                    <span class="d-status-pill {{ $statusValue }}">
+                                        {{ $detail->status->label() }}
+                                    </span>
+                                </div>
                             </div>
 
                             {{-- Phone — tap-to-call. Rendered as <a href="tel:">
@@ -833,12 +912,15 @@
                             @if(! blank($detail->patient?->user?->phone))
                                 <div class="dc-row">
                                     <x-physio.icon name="phone" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                                    <a
-                                        href="tel:{{ $detail->patient->user->phone }}"
-                                        style="font-size:13px;color:#1a7abf;text-decoration:none;"
-                                    >
-                                        {{ $detail->patient->user->phone }}
-                                    </a>
+                                    <div class="dc-row__content">
+                                        <span class="dc-row__label">Phone</span>
+                                        <a
+                                            href="tel:{{ $detail->patient->user->phone }}"
+                                            class="dc-row__link"
+                                        >
+                                            {{ $detail->patient->user->phone }}
+                                        </a>
+                                    </div>
                                 </div>
                             @endif
 
@@ -856,22 +938,20 @@
                             @endphp
 
                             @if($lastSession)
-                                <div class="dc-row" style="align-items:flex-start;">
+                                <div class="dc-row dc-row--top">
                                     <x-physio.icon name="clock" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
-                                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-                                        <div style="font-size:10px;font-weight:600;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;">
-                                            Last Session
-                                        </div>
-                                        <div style="font-size:12px;color:#4b5563;">
+                                    <div class="dc-row__content">
+                                        <span class="dc-row__label">Last session</span>
+                                        <div class="dc-row__value">
                                             {{ $lastSession->session_date->format('M j, Y') }}
                                             @if(! is_null($painPre))
                                                 &nbsp;·&nbsp;
-                                                <span style="font-weight:600;color:{{ $painColor((int) $painPre) }};">
+                                                <span class="dc-row__pain" style="color:{{ $painColor((int) $painPre) }};">
                                                     Pain {{ (int) $painPre }}/10
                                                 </span>
                                                 @if(! is_null($painPost))
                                                     →
-                                                    <span style="font-weight:600;color:{{ $painColor((int) $painPost) }};">
+                                                    <span class="dc-row__pain" style="color:{{ $painColor((int) $painPost) }};">
                                                         {{ (int) $painPost }}/10
                                                     </span>
                                                 @endif
@@ -883,9 +963,12 @@
 
                             {{-- Notes row — only when present. --}}
                             @if($detail->notes)
-                                <div class="dc-row">
-                                    <x-physio.icon name="note" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                                    <span style="font-size:12px;color:#6b7280;">{{ $detail->notes }}</span>
+                                <div class="dc-row dc-row--top">
+                                    <x-physio.icon name="note" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
+                                    <div class="dc-row__content">
+                                        <span class="dc-row__label">Notes</span>
+                                        <span class="dc-row__value dc-row__value--muted">{{ $detail->notes }}</span>
+                                    </div>
                                 </div>
                             @endif
 
@@ -958,7 +1041,10 @@
                                     </a>
                                 @endif
 
-                                @if($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled)
+                                @if(
+                                    $detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
+                                    && ! $detail->isPast()
+                                )
                                     <button
                                         type="button"
                                         class="appt-detail-secondary-btn"
