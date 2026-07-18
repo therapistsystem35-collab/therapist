@@ -17,6 +17,7 @@ return [
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
     App\Providers\Filament\PatientPanelProvider::class,
+    App\Providers\Filament\PublicPanelProvider::class,
     App\Providers\FortifyServiceProvider::class,
     App\Providers\VoltServiceProvider::class,
     App\Domains\Automation\AutomationServiceProvider::class,
