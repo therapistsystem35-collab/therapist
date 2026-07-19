@@ -15,7 +15,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -160,8 +160,7 @@ class AdminCreatePatientAction
                 Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
                 Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
                 Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
-                cache()->forget(AdminPatientService::STATS_CACHE_KEY);
-                cache()->forget(AdminPatientService::TOTAL_COUNT_CACHE_KEY);
+                AdminPatientListCacheInvalidator::forget();
 
                 $auditContext = [
                     'patient' => $patient,

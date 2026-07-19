@@ -9,11 +9,11 @@ use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
@@ -62,13 +62,13 @@ class CheckSubscriptionExpiryCommand extends Command
                 continue;
             }
 
-            $type = $this->resolveNotificationType($profile->subscription_ends_at);
+            $type = SubscriptionExpiryNotificationWindow::resolveNotificationType($profile->subscription_ends_at);
 
             if ($type === null) {
                 continue;
             }
 
-            if ($type === 'subscription_expired') {
+            if ($type === SubscriptionExpiryNotificationWindow::TYPE_EXPIRED) {
                 $planId = Subscription::query()
                     ->where('therapist_id', (int) $user->id)
                     ->latest('id')
@@ -122,25 +122,6 @@ class CheckSubscriptionExpiryCommand extends Command
         $this->info("Sent {$notified} subscription expiry notification(s).");
 
         return self::SUCCESS;
-    }
-
-    private function resolveNotificationType(Carbon $endsAt): ?string
-    {
-        if ($endsAt->isToday() || $endsAt->isPast()) {
-            return 'subscription_expired';
-        }
-
-        $daysUntilExpiry = (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay());
-
-        if ($daysUntilExpiry <= 1) {
-            return 'subscription_expiry_1d';
-        }
-
-        if ($daysUntilExpiry <= 7) {
-            return 'subscription_expiry_7d';
-        }
-
-        return null;
     }
 
     /**

@@ -253,22 +253,21 @@
     </div>
 
     @if (! $addExistingSelected)
-        <div class="tm-section">
+        <div class="tm-section" x-data="{ hasGuardian: @entangle('addForm_hasGuardian') }">
             <div class="tm-field tm-field--full">
                 <label for="admin-ap-has-guardian" class="tm-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-weight:400; cursor:pointer;">
                     <input
                         id="admin-ap-has-guardian"
                         name="has_guardian"
                         type="checkbox"
-                        wire:model.live="addForm_hasGuardian"
+                        x-model="hasGuardian"
                         style="margin-top:0.2rem; flex-shrink:0;"
                     />
                     <span>This patient has a guardian or someone responsible for them</span>
                 </label>
             </div>
 
-            @if ($addForm_hasGuardian)
-                <div class="tm-grid" style="margin-top:0.75rem;">
+            <div class="tm-grid" style="margin-top:0.75rem;" x-show="hasGuardian" x-cloak>
                     <div class="tm-field">
                         <label for="admin-ap-guardian-first-name" class="tm-label">
                             Guardian first name <span class="tm-required">*</span>
@@ -352,7 +351,6 @@
                         @enderror
                     </div>
                 </div>
-            @endif
         </div>
     @endif
 

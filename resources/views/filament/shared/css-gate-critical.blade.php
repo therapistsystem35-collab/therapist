@@ -56,6 +56,6 @@
         border-top-color: {{ $spinnerColor }};
     }
 </style>
-<script nonce="{{ $cspNonce ?? '' }}">
+<script nonce="{{ $cspNonce ?? '' }}" data-navigate-once>
     document.documentElement.classList.add('tl-css-pending');
 </script>

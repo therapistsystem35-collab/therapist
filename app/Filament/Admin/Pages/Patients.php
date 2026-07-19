@@ -19,6 +19,7 @@ use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -170,6 +171,10 @@ class Patients extends Page
         ?string $draftSearchOverride = null,
         ?string $draftTherapistSearchOverride = null,
     ): void {
+        if (! $this->guardPatientSearchRateLimit()) {
+            return;
+        }
+
         // Optional overrides flush text inputs immediately so Enter/Apply cannot
         // race past wire:model.live.debounce and apply a stale draft.
         if ($draftSearchOverride !== null) {
@@ -411,6 +416,10 @@ class Patients extends Page
 
     public function searchPatient(): void
     {
+        if (! $this->guardPatientSearchRateLimit()) {
+            return;
+        }
+
         $this->validate([
             'addForm_phone' => ['nullable', 'string', 'min:4'],
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
@@ -842,6 +851,22 @@ class Patients extends Page
             ->success()
             ->duration(3000)
             ->send();
+    }
+
+    private function guardPatientSearchRateLimit(): bool
+    {
+        if (AdminPatientSearchRateLimiter::attempt()) {
+            return true;
+        }
+
+        Notification::make()
+            ->title('Too many searches')
+            ->body('Please wait a moment before searching again.')
+            ->warning()
+            ->duration(5000)
+            ->send();
+
+        return false;
     }
 
     private function refreshTherapistSuggestions(): void

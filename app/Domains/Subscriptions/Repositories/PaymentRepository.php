@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 class PaymentRepository implements IPaymentRepository
 {
@@ -102,6 +103,18 @@ class PaymentRepository implements IPaymentRepository
             'failed_count' => $failedCount,
             'outstanding_count' => $outstandingCount,
         ];
+    }
+
+    public function sumPaidRevenueForCalendarMonth(int $year, int $month): float
+    {
+        $from = Carbon::create($year, $month, 1)->startOfMonth();
+        $to = $from->copy()->endOfMonth();
+
+        return (float) Payment::query()
+            ->where('status', PaymentStatus::Paid)
+            ->whereNotNull('paid_at')
+            ->whereBetween('paid_at', [$from, $to])
+            ->sum('amount');
     }
 
     /**

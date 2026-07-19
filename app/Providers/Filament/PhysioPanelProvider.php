@@ -39,7 +39,7 @@ class PhysioPanelProvider extends PanelProvider
             ->login(false)
             ->brandName('TheraLink')
             ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon(asset('Images/icon.png'))
+            ->favicon('/Images/icon.png')
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#207Fbf',

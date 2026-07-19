@@ -41,4 +41,17 @@ interface IAdminBillingService
      * }
      */
     public function statsGlobal(): array;
+
+    /**
+     * @return array{
+     *     current_amount: float,
+     *     prior_amount: float,
+     *     current_label: string,
+     *     prior_label: string,
+     *     has_prior_data: bool,
+     *     change_label: string|null,
+     *     change_positive: bool,
+     * }
+     */
+    public function monthlyRevenueDashboardStats(): array;
 }

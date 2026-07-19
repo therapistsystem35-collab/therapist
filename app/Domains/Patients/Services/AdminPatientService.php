@@ -16,6 +16,7 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
@@ -434,7 +435,6 @@ class AdminPatientService implements IAdminPatientService
 
     private function forgetAdminPatientListCaches(): void
     {
-        cache()->forget(self::STATS_CACHE_KEY);
-        cache()->forget(self::TOTAL_COUNT_CACHE_KEY);
+        AdminPatientListCacheInvalidator::forget();
     }
 }

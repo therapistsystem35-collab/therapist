@@ -41,10 +41,10 @@ flowchart TD
   Toggle -->|activate or done| List
   Revoke --> List
 
-  List -->|Delete confirm| DelGuard{Blocking related rows?}
-  DelGuard -->|yes| DelBlock[Cannot delete toast]
+  List -->|Delete confirm| DelGuard{Deletion guard blocking rows?}
+  DelGuard -->|patients incl soft-deleted injuries appointments transactions| DelBlock[Cannot delete toast with reason]
   DelBlock --> List
-  DelGuard -->|no| DelOk[Delete user cascade]
+  DelGuard -->|zero footprint| DelOk[forceDelete user + DB cascades]
   DelOk --> List
 
   List -->|View / name| Enc[encrypt profile id]
@@ -122,12 +122,23 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  A[Confirm delete] --> B{Related rows exist}
-  B -->|patients appointments cases sessions templates forms exercises notifications reminders devices payments| C[Blocked]
-  B -->|none| D[User deleted]
-  C --> E[List]
+  A[Confirm delete] --> B{TherapistDeletionGuardRepository}
+  B -->|any patients row incl soft-deleted| C1[Blocked: patient relationship records]
+  B -->|any injuries| C2[Blocked: clinical injury records]
+  B -->|any appointment_schedules| C3[Blocked: appointment records]
+  B -->|any transactions| C4[Blocked: finance transaction records]
+  B -->|patients.user_id = therapist| C5[Blocked: patient profile linked]
+  B -->|none| D[forceDelete users row + DB cascades]
+  C1 --> E[List]
+  C2 --> E
+  C3 --> E
+  C4 --> E
+  C5 --> E
   D --> E
 ```
+
+Guard runs via `CheckTherapistDeletableAction` before `TherapistService::deleteTherapist()`.
+Only zero-footprint mistake accounts pass; admin sees the specific blocking reason in the danger toast.
 
 ---
 

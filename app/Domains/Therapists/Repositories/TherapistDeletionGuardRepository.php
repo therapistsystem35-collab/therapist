@@ -15,16 +15,32 @@ class TherapistDeletionGuardRepository implements ITherapistDeletionGuardReposit
 
         if (DB::table('patients')
             ->where('therapist_id', $therapistUserId)
-            ->whereNull('deleted_at')
             ->exists()) {
-            $reasons[] = 'This therapist has linked patient relationships.';
+            $reasons[] = 'This therapist has patient relationship records.';
         }
 
         if (DB::table('patients')
             ->where('user_id', $therapistUserId)
-            ->whereNull('deleted_at')
             ->exists()) {
             $reasons[] = 'This user has a patient profile linked.';
+        }
+
+        if (DB::table('injuries')
+            ->where('therapist_id', $therapistUserId)
+            ->exists()) {
+            $reasons[] = 'This therapist has clinical injury records.';
+        }
+
+        if (DB::table('appointment_schedules')
+            ->where('therapist_id', $therapistUserId)
+            ->exists()) {
+            $reasons[] = 'This therapist has appointment records.';
+        }
+
+        if (DB::table('transactions')
+            ->where('therapist_id', $therapistUserId)
+            ->exists()) {
+            $reasons[] = 'This therapist has finance transaction records.';
         }
 
         return $reasons;

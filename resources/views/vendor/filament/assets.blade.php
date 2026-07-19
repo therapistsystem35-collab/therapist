@@ -1,5 +1,5 @@
 @if (isset($data))
-    <script nonce="{{ $cspNonce }}">
+    <script nonce="{{ $cspNonce }}" data-navigate-once>
         window.filamentData = @js($data)
     </script>
 @endif

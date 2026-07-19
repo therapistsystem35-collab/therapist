@@ -90,15 +90,15 @@
         {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_AFTER, scopes: $renderHookScopes) }}
 
         @if (! filament()->hasDarkMode())
-            <script nonce="{{ $cspNonce }}">
+            <script nonce="{{ $cspNonce }}" data-navigate-once>
                 localStorage.setItem('theme', 'light')
             </script>
         @elseif (filament()->hasDarkModeForced())
-            <script nonce="{{ $cspNonce }}">
+            <script nonce="{{ $cspNonce }}" data-navigate-once>
                 localStorage.setItem('theme', 'dark')
             </script>
         @else
-            <script nonce="{{ $cspNonce }}">
+            <script nonce="{{ $cspNonce }}" data-navigate-once>
                 const loadDarkMode = () => {
                     window.theme = localStorage.getItem('theme') ?? @js(filament()->getDefaultThemeMode()->value)
 
@@ -150,7 +150,7 @@
         @endif
 
         @if (filament()->hasDarkMode() && (! filament()->hasDarkModeForced()))
-            <script nonce="{{ $cspNonce }}">
+            <script nonce="{{ $cspNonce }}" data-navigate-once>
                 loadDarkMode()
             </script>
         @endif

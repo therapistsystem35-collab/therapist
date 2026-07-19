@@ -36,9 +36,11 @@
             })
             ->all();
     @endphp
-    <script nonce="{{ $cspNonce }}">
-        window.adminTemplatesPayload = @js($templateRowsById);
-    </script>
+    <script
+        type="application/json"
+        id="admin-templates-rows-payload"
+        wire:key="admin-templates-rows-{{ $this->templates->pluck('id')->join('-') }}-{{ $this->templates->count() }}"
+    >@json($templateRowsById)</script>
 
     <div
         class="templates-page"
@@ -58,7 +60,18 @@
                 level: '',
                 is_default: '1',
             },
-            templatesById: window.adminTemplatesPayload || {},
+            templatesById: @js($templateRowsById),
+            syncTemplatesById() {
+                var el = document.getElementById('admin-templates-rows-payload');
+                if (!el || !el.textContent) {
+                    return;
+                }
+                try {
+                    this.templatesById = JSON.parse(el.textContent);
+                } catch (error) {
+                    // keep existing map
+                }
+            },
             isTherapistOwner() {
                 return $wire.createData.owner_type === 'therapist';
             },
@@ -128,6 +141,12 @@
                     .finally(() => { this.templateCreateSubmitting = false; });
             },
         }"
+        x-init="
+            syncTemplatesById();
+            const onTemplatesPayloadUpdated = () => syncTemplatesById();
+            document.addEventListener('livewire:morph.updated', onTemplatesPayloadUpdated);
+            document.addEventListener('livewire:navigated', onTemplatesPayloadUpdated);
+        "
         x-on:close-create-template-modal.window="createModalOpen = false"
         x-on:close-edit-template-modal.window="closeEditTemplateModalFromServer()"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"

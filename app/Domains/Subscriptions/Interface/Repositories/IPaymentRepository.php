@@ -67,4 +67,6 @@ interface IPaymentRepository
      * }
      */
     public function statsGlobal(): array;
+
+    public function sumPaidRevenueForCalendarMonth(int $year, int $month): float;
 }

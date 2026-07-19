@@ -34,4 +34,8 @@ interface ITherapistRepository
      * @return array{total: int, active: int, expiring_soon: int}
      */
     public function countByStatus(): array;
+
+    public function countActiveSubscriptions(): int;
+
+    public function countExpiringInSevenDayWindow(): int;
 }

@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -81,6 +82,7 @@ class UnlinkPatientFromTherapistAction
         Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
         Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        AdminPatientListCacheInvalidator::forget();
 
         $this->cleanupOrphanedPatientUserAction->execute($userId, $actorUserId);
     }

@@ -16,6 +16,7 @@ use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -231,9 +232,12 @@ class PatientService implements IPatientService
         //   * System-wide patient user list (2 min TTL) — any therapist
         //     opening the Add Patient search modal must immediately see
         //     a newly created user, not wait out the TTL.
+        //   * Admin dashboard patient stats/total count (60s TTL) — keep
+        //     admin list metrics in sync after physio-side creates.
         Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
         Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        AdminPatientListCacheInvalidator::forget();
 
         return $patient;
     }

@@ -19,6 +19,11 @@
     if (!hero || !canvas || !copyCard) return;
 
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const chapterEase = 'power3.inOut';
+    const finalSettleEase = 'back.out(0.65)';
+    const copyExitDuration = 0.14;
+    const copyEnterDuration = 0.28;
+    const copyEnterDelay = 0.035;
 
     const messages = {
         enter: {
@@ -198,8 +203,8 @@
             gsap.to(copyCard, {
                 autoAlpha: 0,
                 y: -14,
-                duration: 0.16,
-                ease: 'power2.in',
+                duration: copyExitDuration,
+                ease: chapterEase,
                 onComplete: function () {
                     renderMessage(key);
                     gsap.fromTo(copyCard, {
@@ -208,8 +213,9 @@
                     }, {
                         autoAlpha: 1,
                         y: 0,
-                        duration: 0.2,
-                        ease: 'power2.out'
+                        duration: copyEnterDuration,
+                        delay: copyEnterDelay,
+                        ease: chapterEase
                     });
                 }
             });
@@ -227,6 +233,8 @@
 
         function buildTimeline() {
             timeline = gsap.timeline({
+                // Camera keyframes stay linear so the renderer's damping lerp is their sole ease.
+                // Copy fades and temperature crossfades opt into power3.inOut independently.
                 defaults: { ease: 'none' },
                 scrollTrigger: {
                     trigger: hero,
@@ -276,7 +284,11 @@
             }, 0.38);
             timeline.to(runtime.state, { monitorPower: 1, duration: 0.16 }, 0.42);
             // Workspace/system beat: crisp cool light.
-            timeline.to(runtime.state, { temperature: 0.12, duration: 0.2 }, 0.4);
+            timeline.to(runtime.state, {
+                temperature: 0.12,
+                duration: 0.2,
+                ease: chapterEase
+            }, 0.4);
 
             timeline.to(runtime.state.cameraPos, {
                 x: config.camera.contact.pos.x,
@@ -297,7 +309,11 @@
                 duration: 0.18
             }, 0.62);
             // Human-connection beat: warm, softer light.
-            timeline.to(runtime.state, { temperature: 0.9, duration: 0.2 }, 0.6);
+            timeline.to(runtime.state, {
+                temperature: 0.9,
+                duration: 0.2,
+                ease: chapterEase
+            }, 0.6);
 
             timeline.to(runtime.state.cameraPos, {
                 x: config.camera.connection.pos.x,
@@ -313,25 +329,36 @@
             }, 0.8);
             timeline.to(runtime.state, { connectionProgress: 1, duration: 0.12 }, 0.8);
             // Care-path glow travels patient → panel along its length as the path completes.
+            // Its longer, earlier pass deliberately trails at a different rate than the camera.
             timeline.to(runtime.state, { pathTravel: 1, duration: 0.24 }, 0.78);
-            timeline.to(runtime.state, { temperature: 0.82, duration: 0.12 }, 0.8);
+            timeline.to(runtime.state, {
+                temperature: 0.82,
+                duration: 0.12,
+                ease: chapterEase
+            }, 0.8);
 
             timeline.to(runtime.state.cameraPos, {
                 x: config.camera.final.pos.x,
                 y: config.camera.final.pos.y,
                 z: config.camera.final.pos.z,
-                duration: 0.08
+                duration: 0.08,
+                ease: finalSettleEase
             }, 0.92);
             timeline.to(runtime.state.cameraTarget, {
                 x: config.camera.final.target.x,
                 y: config.camera.final.target.y,
                 z: config.camera.final.target.z,
-                duration: 0.08
+                duration: 0.08,
+                ease: finalSettleEase
             }, 0.92);
             timeline.to(runtime.state, { finalGlow: 1, duration: 0.08 }, 0.92);
             // Settled beat: light temperature relaxes back toward balanced, and the monitor calms
             // so it stops competing with the plinth — the plinth leads the settled wide composition.
-            timeline.to(runtime.state, { temperature: 0.52, duration: 0.08 }, 0.92);
+            timeline.to(runtime.state, {
+                temperature: 0.52,
+                duration: 0.08,
+                ease: chapterEase
+            }, 0.92);
             timeline.to(runtime.state, { monitorPower: 0.42, duration: 0.1 }, 0.9);
 
             timeline.to('.tl-scroll-indicator', {

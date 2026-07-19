@@ -37,8 +37,9 @@ Work **one task at a time**. Path: `/admin-dashboard`.
 - [ ] Edit therapist → changes show
 - [ ] Activate / deactivate toggle works
 - [ ] Open row → therapist details
-- [ ] Delete with no blocking data → removed
-- [ ] Delete with linked clinical / billing data → blocked
+- [ ] Delete zero-footprint mistake account → hard-deleted (user + profile gone; email/phone reusable)
+- [ ] Delete blocked when any patients row exists (incl. soft-deleted) → danger toast with reason
+- [ ] Delete blocked when injuries / appointments / transactions exist (even without patients) → danger toast with reason
 
 ---
 

@@ -341,14 +341,4 @@
 
         @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>
-
-    <script nonce="{{ $cspNonce }}">
-        // Scroll to top of table after Livewire page change
-        window.addEventListener('page-changed', () => {
-            const section = document.getElementById('therapists-table-section');
-            if (section) {
-                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
-    </script>
 </x-filament::page>

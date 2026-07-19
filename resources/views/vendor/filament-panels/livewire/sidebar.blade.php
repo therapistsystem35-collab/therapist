@@ -131,7 +131,7 @@
                 @endforeach
             </ul>
 
-            <script nonce="{{ $cspNonce }}">
+            <script nonce="{{ $cspNonce }}" data-navigate-once>
                 var collapsedGroups = JSON.parse(
                     localStorage.getItem('collapsedGroups'),
                 )

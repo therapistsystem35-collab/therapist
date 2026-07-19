@@ -267,8 +267,8 @@
                                         tabindex="0"
                                         data-href="{{ $patientDetailsUrl }}"
                                         aria-label="View {{ $patientName }}"
-                                        onclick="if (event.target.closest('a, button, input, label, summary, .patients-page__row-actions')) return; window.location.href = this.dataset.href;"
-                                        onkeydown="if (event.key !== 'Enter' && event.key !== ' ') return; if (event.target !== this) return; event.preventDefault(); window.location.href = this.dataset.href;"
+                                        x-on:click="if ($event.target.closest('a, button, input, label, summary, .patients-page__row-actions')) return; window.location.href = $el.dataset.href;"
+                                        x-on:keydown="if ($event.key !== 'Enter' && $event.key !== ' ') return; if ($event.target !== $el) return; $event.preventDefault(); window.location.href = $el.dataset.href;"
                                     @else
                                         class="patients-page__row"
                                     @endif

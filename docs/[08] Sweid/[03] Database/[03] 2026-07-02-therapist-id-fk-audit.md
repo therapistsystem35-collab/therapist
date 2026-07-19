@@ -80,3 +80,29 @@ This table also has `therapist_id` → `users` (correct). The redundant `therapi
 ## Inconsistency impact
 
 All `therapist_id` ownership columns now store **`users.id`**, so therapist scoping can use `auth()->id()` everywhere without profile lookups. The only remaining legacy column is `add_validity_days.therapist_profile_id` (see special case above).
+
+---
+
+## Admin therapist hard-delete (application layer, Jul 2026)
+
+**Path:** `DeleteTherapistAction` → `CheckTherapistDeletableAction` →
+`TherapistDeletionGuardRepository` → `TherapistService::deleteTherapist()` → `User::forceDelete()`.
+
+**Guard blocks** (raw `DB::table` counts; `patients` includes soft-deleted rows):
+
+| Check | Message |
+|-------|---------|
+| `patients.therapist_id` | Patient relationship records |
+| `patients.user_id` | Patient profile linked |
+| `injuries.therapist_id` | Clinical injury records |
+| `appointment_schedules.therapist_id` | Appointment records |
+| `transactions.therapist_id` | Finance transaction records |
+
+**When guard passes:** PostgreSQL `ON DELETE CASCADE` from `users.id` removes therapist-owned
+rows (`therapist_profiles`, `subscriptions`, `payments`, `quota_limits`, `transactions`,
+`transaction_categories`, etc.). Clinical tables (`patients`, `injuries`, …) are unreachable
+because the guard blocks first.
+
+**R2:** FK cascade does not delete Cloudflare R2 objects. The guarded path should not leave
+clinical document rows (and thus no clinical R2 paths) — see `Storage & Documents` flow for
+explicit blob deletion on document/case delete actions.

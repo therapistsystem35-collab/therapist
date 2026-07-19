@@ -59,7 +59,7 @@
             </div>
         </div>
     </div>
-    <script nonce="{{ $cspNonce }}">
+    <script nonce="{{ $cspNonce }}" data-navigate-once>
         window.adminSidebarFooter = function () {
             return {};
         };

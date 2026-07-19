@@ -47,6 +47,9 @@
                     </div>
                     <p class="admin-dashboard__stat-value">{{ number_format($therapistStats['total']) }}</p>
                     <p class="admin-dashboard__stat-meta">Across all clinics</p>
+                    @if ((int) $therapistStats['total'] === 0)
+                        <p class="admin-dashboard__stat-empty">No therapists yet. Add your first from Therapist Management.</p>
+                    @endif
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -60,6 +63,9 @@
                     </div>
                     <p class="admin-dashboard__stat-value">{{ number_format($patientStats['total']) }}</p>
                     <p class="admin-dashboard__stat-meta">{{ number_format($patientStats['active']) }} active · {{ number_format($patientStats['disabled']) }} disabled</p>
+                    @if ((int) $patientStats['total'] === 0)
+                        <p class="admin-dashboard__stat-empty">No patients yet. They will appear here once therapists add them.</p>
+                    @endif
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -71,8 +77,7 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">94</p>
-                    <p class="admin-dashboard__stat-meta">92% renewal rate <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Stable</span></p>
+                    <p class="admin-dashboard__stat-value">{{ number_format((int) ($subscriptionStats['active_count'] ?? 0)) }}</p>
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -84,8 +89,15 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">$48.2k</p>
-                    <p class="admin-dashboard__stat-meta">vs. $44.1k prior month <span class="admin-dashboard__badge admin-dashboard__badge--success">+9.4%</span></p>
+                    <p class="admin-dashboard__stat-value">{{ $monthlyRevenue['current_label'] }}</p>
+                    <p class="admin-dashboard__stat-meta">
+                        @if ($monthlyRevenue['has_prior_data'])
+                            vs. {{ $monthlyRevenue['prior_label'] }} prior month
+                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $monthlyRevenue['change_positive'] ? 'success' : 'danger' }}">{{ $monthlyRevenue['change_label'] }}</span>
+                        @else
+                            No prior-month data yet
+                        @endif
+                    </p>
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -103,22 +115,25 @@
 
                 <article class="admin-dashboard__stat">
                     <div class="admin-dashboard__stat-head">
-                        <p class="admin-dashboard__stat-label">Pending verifications</p>
+                        <p class="admin-dashboard__stat-label">Subscriptions expiring in 7 days</p>
                         <span class="admin-dashboard__stat-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                 <path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">7</p>
-                    <p class="admin-dashboard__stat-meta">Therapist &amp; document checks <span class="admin-dashboard__badge admin-dashboard__badge--warning">Action</span></p>
+                    <p class="admin-dashboard__stat-value">{{ number_format((int) ($subscriptionStats['expiring_seven_days'] ?? 0)) }}</p>
+                    <p class="admin-dashboard__stat-meta">Expires in 2–7 days <span class="admin-dashboard__badge admin-dashboard__badge--warning">Action</span></p>
                 </article>
             </div>
         </section>
 
         <section aria-labelledby="admin-dash-insights-heading">
-            <h2 id="admin-dash-insights-heading" class="admin-dashboard__section-title">Needs attention</h2>
-            <div class="admin-dashboard__insights">
+            <div class="admin-dashboard__section-head">
+                <h2 id="admin-dash-insights-heading" class="admin-dashboard__section-title">Needs attention</h2>
+                <span class="admin-dashboard__badge admin-dashboard__badge--neutral admin-dashboard__preview-badge">Coming soon</span>
+            </div>
+            <div class="admin-dashboard__insights admin-dashboard__insights--preview">
                 <article class="admin-dashboard__insight">
                     <div class="admin-dashboard__insight-top">
                         <h3 class="admin-dashboard__insight-title">Expired subscriptions</h3>
@@ -161,9 +176,9 @@
             <section class="admin-dashboard__panel" aria-labelledby="admin-dash-activity-heading">
                 <div class="admin-dashboard__panel-head">
                     <h2 id="admin-dash-activity-heading" class="admin-dashboard__panel-title">Recent activity</h2>
-                    <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Last 24h</span>
+                    <span class="admin-dashboard__badge admin-dashboard__badge--neutral admin-dashboard__preview-badge">Sample data</span>
                 </div>
-                <div class="admin-dashboard__panel-body">
+                <div class="admin-dashboard__panel-body admin-dashboard__panel-body--preview">
                     <ul class="admin-dashboard__activity-list">
                         <li class="admin-dashboard__activity-item">
                             <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
@@ -255,7 +270,7 @@
                             </svg>
                         </span>
                     </a>
-                    @if (filled(config('logging.channels.logbull.project_id')))
+                    @if (LogsAccess::isUiAvailable())
                     <a href="{{ LogsAccess::getLogBullUiUrl() }}" target="_blank" rel="noopener noreferrer" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

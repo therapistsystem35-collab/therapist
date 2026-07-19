@@ -112,7 +112,7 @@ Open Dashboard → read stats → (optional) click quick link → module
 
 **Edit:** Row/detail → edit → valid? → save · invalid → errors
 
-**Delete:** Select → confirm? → delete · cancel → stay
+**Delete:** Select → confirm → `CheckTherapistDeletableAction` (any `patients` row incl. soft-deleted, any `injuries`, any `appointment_schedules`, any `transactions` under therapist) → blocked? → danger toast with reason · pass (zero-footprint mistake account)? → `forceDelete` user + DB cascades · cancel → stay
 
 **Toggle active:** Toggle → set active/inactive → refresh
 

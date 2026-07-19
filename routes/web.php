@@ -19,6 +19,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::post('/csp-violation-report', CspViolationReportController::class)
+    ->middleware('throttle:30,1')
     ->name('csp.violation-report');
 
 Route::middleware('web')->group(function (): void {

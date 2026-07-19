@@ -1005,8 +1005,37 @@ pages for `audit_logs` or system errors in the current tree.
 Key Business Rules & Patterns
 `AdminSetting` — `id=1` singleton, explicit assignment.
 `audit_logs` — append-only business audit trail via `AuditLogService`; ops observability in LogBull only.
+**Therapist delete (mistake-account only, Jul 2026)** — Admin list/detail →
+`Therapists::confirmDeleteTherapist()` → `DeleteTherapistAction` →
+`CheckTherapistDeletableAction` → `TherapistDeletionGuardRepository`, then
+`TherapistService::deleteTherapist()` **hard-deletes** the therapist `users` row via
+`forceDelete()` so PostgreSQL `cascadeOnDelete()` constraints fire. `SoftDeletes` on `User`
+remains for patient orphan cleanup and auth; therapist delete is the only admin path that
+force-deletes a user.
+**Deletion guard** (stricter than active-patients-only; same repository mechanism) — blocks
+when **any** row exists for the therapist's `users.id` in:
+| Table / column | Admin message |
+|---|---|
+| `patients.therapist_id` (includes soft-deleted rows; raw `DB::table`) | `This therapist has patient relationship records.` |
+| `patients.user_id` (therapist also has a patient profile) | `This user has a patient profile linked.` |
+| `injuries.therapist_id` | `This therapist has clinical injury records.` |
+| `appointment_schedules.therapist_id` | `This therapist has appointment records.` |
+| `transactions.therapist_id` | `This therapist has finance transaction records.` |
+Blocked → danger toast `Cannot delete therapist` with reason from
+`TherapistDeletabilityResult::message()`. Allowed → success toast + hard-delete.
+**When guard passes (zero-footprint mistake account):** cascades remove therapist-owned rows
+(`therapist_profiles`, `subscriptions` → `payments`, `quota_limits`, `add_validity_days`,
+`transaction_categories`, `device_fingerprints`, `account_activation_tokens`, `file_usage`,
+`notifications`, etc.). No clinical PHI tables are touched because the guard blocks any
+patients / injuries / appointments / transactions rows first. R2 object storage is not
+cleaned by FK cascade; this path does not upload clinical documents, so no R2 cleanup is
+expected (see `Storage & Documents` §8 for explicit delete actions that remove blobs).
+**Audit / cache:** `therapist.deleted` logged via `AuditLogService` before delete;
+`admin:therapists:stats` busted in `forgetStatsCache()`.
+**Tests:** `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`.
 Implemented Features Checklist
 [x] Therapist account creation/management UI
+[x] Therapist hard-delete with tightened deletion guard (`TherapistDeletionGuardRepository`)
 [x] Welcome activation WhatsApp on therapist creation (`SendTherapistActivationMessageListener`)
 [x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`) with billing-period flags + discounts
 [x] Therapist quota limits UI (`TherapistQuotaLimitsTable` on Therapist Details)
@@ -1329,6 +1358,7 @@ Jun 29 follow-up	LogBull Docker service + optional slow-query/failed-job logging
 Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-password (email silent path + neutral WhatsApp failure copy); `POST /reset-password` submit rate limit (`PasswordResetSubmitGuard`, 5/15min per email+IP); session revocation on reset (`RevokeUserSessionsAction`). Full suite: **1441 passed, 0 failed** (8849 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 Jul 11 follow-up	Cloudflare Turnstile bot protection — `VerifyTurnstile` middleware on `POST /login` (before lockout throttle); `VerifyTurnstileTokenAction` on `POST /forgot-password` and `POST /activate/{token}`; Blade components `turnstile-scripts` / `turnstile-widget`; config `services.turnstile`. Full suite: **1689 passed, 0 failed** (9941 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 Jul 14 follow-up	Observability split — `system_errors` table + `SystemError` model + admin Errors page removed (`2026_07_14_000001_drop_system_errors_table`); `UncaughtExceptionReporter` → LogBull `exception.uncaught`; six production failure sites + CSP/slow-query/failed-job on `logbull` channel only; business audit via `audit_logs` / `AuditLogService` (no `Log::info` in `app/`). New audit events: `therapist.deleted`, `patient.document_uploaded`, `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`, `user.password_reset_completed`; `patient.portal_activated` canonical at first login (`LoginResponse`). See §1 / §2 / §12.
+Jul 19 follow-up	Therapist hard-delete — `TherapistService::deleteTherapist()` uses `User::forceDelete()` (DB cascades). `TherapistDeletionGuardRepository` blocks when any `patients` row (incl. soft-deleted), `injuries`, `appointment_schedules`, or `transactions` exists for the therapist; only zero-footprint mistake accounts may delete. Tests: `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`. See §12.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
