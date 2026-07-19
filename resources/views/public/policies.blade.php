@@ -36,8 +36,8 @@
                 </div>
 
                 <div class="tl-policies-hero__icon" aria-hidden="true">
-                    <x-heroicon-o-shield-check class="tl-policies-icon tl-policies-icon--hero" />
-                    <span class="tl-policies-hero__icon-lock"><x-heroicon-o-lock-closed class="tl-policies-icon tl-policies-icon--hero-lock" /></span>
+                    <x-heroicon-o-shield-check class="tl-policies-icon tl-policies-icon--hero" width="70" height="70" />
+                    <span class="tl-policies-hero__icon-lock"><x-heroicon-o-lock-closed class="tl-policies-icon tl-policies-icon--hero-lock" width="22" height="22" /></span>
                 </div>
             </div>
         </header>
@@ -51,7 +51,7 @@
 
                 <div class="tl-policy-overview__grid tl-policy-overview__grid--pair">
                     <a class="tl-policy-overview-card" href="#information-we-collect">
-                        <span class="tl-policy-overview-card__icon" aria-hidden="true"><x-heroicon-o-shield-check class="tl-policies-icon tl-policies-icon--card" /></span>
+                        <span class="tl-policy-overview-card__icon" aria-hidden="true"><x-heroicon-o-shield-check class="tl-policies-icon tl-policies-icon--card" width="25" height="25" /></span>
                         <span class="tl-policy-overview-card__copy">
                             <strong>Privacy Policy</strong>
                             <span>What we collect, who can see it, where it is stored, and your choices.</span>
@@ -60,7 +60,7 @@
                     </a>
 
                     <a class="tl-policy-overview-card" href="#terms-of-service">
-                        <span class="tl-policy-overview-card__icon tl-policy-overview-card__icon--green" aria-hidden="true"><x-heroicon-o-clipboard-document-check class="tl-policies-icon tl-policies-icon--card" /></span>
+                        <span class="tl-policy-overview-card__icon tl-policy-overview-card__icon--green" aria-hidden="true"><x-heroicon-o-clipboard-document-check class="tl-policies-icon tl-policies-icon--card" width="25" height="25" /></span>
                         <span class="tl-policy-overview-card__copy">
                             <strong>Terms of Service</strong>
                             <span>Account rules, subscriptions, acceptable use, and governing law.</span>

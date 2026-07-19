@@ -133,7 +133,7 @@
 
 .tl-content-theme .tl-public-plans__badge--success {
     color: var(--tl-content-accent-dark);
-    background: #e9f6f1;
+    background: var(--tl-pale-green);
 }
 
 .tl-content-theme .tl-public-plans__pricing {
@@ -210,9 +210,9 @@
     gap: 0.55rem;
     align-items: flex-start;
     padding: 0.65rem 0.75rem;
-    border: 1px solid #a7f3d0;
+    border: 1px solid color-mix(in srgb, var(--tl-green) 35%, white);
     border-radius: 0.75rem;
-    background: #ecfdf5;
+    background: var(--tl-pale-green);
 }
 
 .tl-content-theme .tl-public-plans__discount-icon {
@@ -220,7 +220,7 @@
     width: 1rem;
     height: 1rem;
     margin-top: 0.1rem;
-    color: #059669;
+    color: var(--tl-green-dark);
 }
 
 .tl-content-theme .tl-public-plans__discount-copy {
@@ -231,13 +231,13 @@
 }
 
 .tl-content-theme .tl-public-plans__discount-label {
-    color: #047857;
+    color: var(--tl-green-dark);
     font-size: 0.82rem;
     font-weight: 700;
 }
 
 .tl-content-theme .tl-public-plans__discount-expiry {
-    color: #059669;
+    color: var(--tl-green-dark);
     font-size: 0.75rem;
 }
 

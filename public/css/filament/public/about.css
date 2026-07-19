@@ -1,15 +1,15 @@
 .tl-about-page {
-    --tl-about-blue: #207FBF;
-    --tl-about-blue-dark: #176B9F;
-    --tl-about-green: #4CAF93;
-    --tl-about-green-dark: #2E7A63;
-    --tl-about-bg: #EBF5EE;
-    --tl-about-surface: #FFFFFF;
-    --tl-about-text: #1F2A37;
-    --tl-about-muted: #6B7280;
+    --tl-about-blue: var(--tl-blue);
+    --tl-about-blue-dark: var(--tl-blue-dark);
+    --tl-about-green: var(--tl-green);
+    --tl-about-green-dark: var(--tl-green-dark);
+    --tl-about-bg: var(--tl-page-bg);
+    --tl-about-surface: var(--tl-surface);
+    --tl-about-text: var(--tl-text);
+    --tl-about-muted: var(--tl-text-secondary);
     --tl-about-faint: #9CA3AF;
     --tl-about-border: #E5E7EB;
-    --tl-about-pale-blue: #EAF5FA;
+    --tl-about-pale-blue: var(--tl-pale-blue);
     --tl-about-radius: 12px;
     background: var(--tl-about-surface);
     color: var(--tl-about-text);
@@ -148,11 +148,11 @@
 }
 
 .tl-about-page .tl-btn--primary {
-    background: var(--tl-blue-dark);
+    background: var(--tl-blue);
 }
 
 .tl-about-page .tl-btn--primary:hover {
-    background: #155B88;
+    background: var(--tl-blue-dark);
 }
 
 .tl-connection-map {
@@ -160,6 +160,7 @@
     width: 100%;
     aspect-ratio: 1.12;
     min-width: 0;
+    overflow: hidden;
     border: 1px solid rgba(32, 127, 191, 0.14);
     border-radius: 20px;
     background:
@@ -222,6 +223,7 @@
 
 .tl-connection-map__node {
     gap: 7px;
+    min-width: 0;
     min-height: 46px;
     padding: 9px 12px;
     border-radius: 12px;
@@ -232,8 +234,6 @@
 }
 
 .tl-connection-map__node .tl-about-icon {
-    width: 20px;
-    height: 20px;
     color: var(--tl-about-blue);
 }
 
@@ -355,8 +355,8 @@
 
 .tl-workflow-shift__panel--after {
     border-color: rgba(76, 175, 147, 0.26);
-    background: #F0F9F5;
-    box-shadow: 0 18px 38px rgba(76, 175, 147, 0.09);
+    background: var(--tl-pale-green);
+    box-shadow: 0 18px 38px var(--tl-green-tint);
 }
 
 .tl-workflow-shift__heading {
@@ -432,11 +432,6 @@
     background: var(--tl-about-surface);
 }
 
-.tl-workflow-shift__arrow .tl-about-icon {
-    width: 20px;
-    height: 20px;
-}
-
 .tl-about-mission {
     background: var(--tl-about-pale-blue);
 }
@@ -480,6 +475,7 @@
     height: 48px;
     margin-bottom: 24px;
     place-items: center;
+    overflow: hidden;
     border: 1px solid rgba(32, 127, 191, 0.16);
     border-radius: 12px;
     color: var(--tl-about-blue);
@@ -487,10 +483,6 @@
 }
 
 .tl-about-icon {
-    display: block;
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
     stroke-width: 1.75;
 }
 
@@ -498,7 +490,7 @@
 .tl-about-card:nth-child(2n) .tl-about-icon-wrap {
     border-color: rgba(76, 175, 147, 0.2);
     color: var(--tl-about-green-dark);
-    background: #EAF7F2;
+    background: var(--tl-pale-green);
 }
 
 .tl-about-feature-card h2 {
@@ -589,7 +581,7 @@
 }
 
 .tl-about-link .tl-about-eyebrow {
-    color: #D6F4E9;
+    color: var(--tl-green-soft);
 }
 
 .tl-about-link__copy h2 {
@@ -628,7 +620,7 @@
 
 .tl-about-link__ring--green {
     right: 1px;
-    border-color: #82D4BC;
+    border-color: var(--tl-green-soft);
     transform: rotate(42deg);
 }
 
@@ -651,7 +643,7 @@
 }
 
 .tl-about-link__principle span {
-    color: #D6F4E9;
+    color: var(--tl-green-soft);
     font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -680,7 +672,7 @@
 }
 
 .tl-about-audience__cards .tl-about-card:nth-child(2) {
-    border-top-color: #389AA8;
+    border-top-color: var(--tl-green);
 }
 
 .tl-about-audience__cards .tl-about-card:nth-child(3) {
@@ -697,7 +689,7 @@
     border: 1px solid rgba(76, 175, 147, 0.24);
     border-radius: var(--tl-about-radius);
     color: #596273;
-    background: #F0F9F5;
+    background: var(--tl-pale-green);
     font-size: 0.98rem;
     line-height: 1.6;
 }
@@ -738,6 +730,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0;
     min-height: 74px;
     padding: 16px;
     border: 1px solid var(--tl-about-border);
@@ -775,7 +768,7 @@
     border-radius: 20px;
     background:
         radial-gradient(circle at 90% 12%, rgba(76, 175, 147, 0.16), transparent 30%),
-        linear-gradient(135deg, #EAF5FA 0%, #F1F9F5 100%);
+        linear-gradient(135deg, var(--tl-pale-blue) 0%, var(--tl-pale-green) 100%);
 }
 
 .tl-about-final__copy {
@@ -1032,11 +1025,6 @@
 
     .tl-connection-map__node--person {
         min-width: 92px;
-    }
-
-    .tl-connection-map__node .tl-about-icon {
-        width: 17px;
-        height: 17px;
     }
 
     .tl-connection-map__node--patient {

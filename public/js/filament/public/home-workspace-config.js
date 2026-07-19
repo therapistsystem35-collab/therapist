@@ -11,6 +11,7 @@
         const isMobile = qualityTier === 'mobile';
         const isTablet = qualityTier === 'tablet';
         const isPortraitTablet = isTablet && Number(viewportHeight || 0) > viewportWidth;
+        const tabletFrameCameraZ = isPortraitTablet ? 0.30 : 0.75;
         const isConstrained = !!(deviceProfile && deviceProfile.constrained);
         const geometryDetail = isMobile
             ? { sphereWidth: 12, sphereHeight: 8, cylinder: 12, ringTube: 8, ring: 40 }
@@ -32,9 +33,9 @@
             : isTablet
                 ? {
                     start: { pos: { x: -2.25, y: 2.45, z: 5.90 }, target: { x: 2.0, y: 1.5, z: -0.25 } },
-                    frame1: { pos: { x: 2.10, y: 2.22, z: 0.0 }, target: { x: 2.10, y: 2.08, z: -3.0 } },
-                    frame2: { pos: { x: 3.30, y: 2.22, z: 0.0 }, target: { x: 3.30, y: 2.08, z: -3.0 } },
-                    frame3: { pos: { x: 4.50, y: 2.22, z: 0.0 }, target: { x: 4.50, y: 2.08, z: -3.0 } },
+                    frame1: { pos: { x: 2.10, y: 2.22, z: tabletFrameCameraZ }, target: { x: 2.10, y: 2.08, z: -3.0 } },
+                    frame2: { pos: { x: 3.30, y: 2.22, z: tabletFrameCameraZ }, target: { x: 3.30, y: 2.08, z: -3.0 } },
+                    frame3: { pos: { x: 4.50, y: 2.22, z: tabletFrameCameraZ }, target: { x: 4.50, y: 2.08, z: -3.0 } },
                     reveal: { pos: { x: -1.10, y: 2.42, z: 5.35 }, target: { x: 3.0, y: 1.2, z: 0.88 } }
                 }
                 : {
@@ -95,8 +96,8 @@
             colors: {
                 // Care-path gradient — the only saturated, emissive element in the room.
                 blue: 0x207FBF,
-                blueDeep: 0x0284C7,
-                blueDeeper: 0x0369A1,
+                blueDeep: 0x207FBF,
+                blueDeeper: 0x1B6EA5,
                 green: 0x4CAF93,
                 // Anchor navy — every dark element in the room resolves to one of these two.
                 navy: 0x1F2A37,
@@ -130,7 +131,7 @@
                 skirting: 0xCBD3CA,
                 glass: 0xF7FCFF,
                 lamp: 0xF1D7B8,
-                leaf: 0x6EA88C,
+                leaf: 0x4CAF93,
                 slate: 0x55697A
             }
         };

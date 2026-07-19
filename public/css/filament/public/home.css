@@ -4,6 +4,10 @@
     --tl-blue-dark: #1B6EA5;
     --tl-green: #4CAF93;
     --tl-green-dark: #2B7359;
+    --tl-blue-tint: rgba(32, 127, 191, 0.07);
+    --tl-green-tint: rgba(76, 175, 147, 0.07);
+    --tl-blue-soft: color-mix(in srgb, var(--tl-blue) 28%, white);
+    --tl-green-soft: color-mix(in srgb, var(--tl-green) 28%, white);
     --tl-navy: #1F2A37;
     --tl-ivory: #F6F8F7;
     --tl-surface: #FFFFFF;
@@ -59,6 +63,82 @@ button {
 .tl-footer img {
     max-width: 100%;
     height: auto;
+}
+
+/*
+ * Heroicon SVGs ship viewBox-only (no width/height attributes). Without explicit
+ * dimensions, flex items (min-width: auto) and max-width: 100% can blow icons up
+ * to the full viewport width on public pages.
+ */
+svg.tl-about-icon,
+svg.tl-policies-icon,
+svg.tl-contact-icon {
+    display: block;
+    flex: none;
+    min-width: 0;
+    overflow: hidden;
+}
+
+svg.tl-about-icon,
+svg.tl-policies-icon {
+    width: 24px;
+    height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+}
+
+svg.tl-contact-icon {
+    width: 22px;
+    height: 22px;
+    max-width: 22px;
+    max-height: 22px;
+}
+
+svg.tl-policies-icon--hero {
+    width: 70px;
+    height: 70px;
+    max-width: 70px;
+    max-height: 70px;
+}
+
+svg.tl-policies-icon--hero-lock {
+    width: 22px;
+    height: 22px;
+    max-width: 22px;
+    max-height: 22px;
+}
+
+svg.tl-policies-icon--card {
+    width: 25px;
+    height: 25px;
+    max-width: 25px;
+    max-height: 25px;
+}
+
+.tl-connection-map__node svg.tl-about-icon,
+.tl-workflow-shift__arrow svg.tl-about-icon {
+    width: 20px;
+    height: 20px;
+    max-width: 20px;
+    max-height: 20px;
+}
+
+@media (max-width: 1023px) {
+    svg.tl-policies-icon--hero {
+        width: 58px;
+        height: 58px;
+        max-width: 58px;
+        max-height: 58px;
+    }
+}
+
+@media (max-width: 520px) {
+    .tl-connection-map__node svg.tl-about-icon {
+        width: 17px;
+        height: 17px;
+        max-width: 17px;
+        max-height: 17px;
+    }
 }
 
 .tl-hero__canvas {
@@ -684,7 +764,7 @@ button {
     border-radius: 50% 50% 24px 24px;
     background:
         radial-gradient(circle at 50% 28%, rgba(76, 175, 147, 0.9), rgba(76, 175, 147, 0.08) 64%),
-        linear-gradient(180deg, rgba(133, 180, 153, 0.76), rgba(76, 175, 147, 0.14));
+        linear-gradient(180deg, rgba(76, 175, 147, 0.76), rgba(76, 175, 147, 0.14));
 }
 
 .tl-fallback-room__plant::before {
@@ -704,7 +784,7 @@ button {
     bottom: 29%;
     height: 8px;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--tl-blue), rgba(56, 154, 168, 0.82), var(--tl-green));
+    background: linear-gradient(90deg, var(--tl-blue), var(--tl-green), var(--tl-green));
     box-shadow:
         0 0 20px rgba(32, 127, 191, 0.18),
         0 0 28px rgba(76, 175, 147, 0.16);

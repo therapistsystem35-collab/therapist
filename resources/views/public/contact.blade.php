@@ -40,14 +40,14 @@
 
                     @if (session('contact_success'))
                         <div class="tl-contact-alert tl-contact-alert--success" role="status" aria-live="polite" tabindex="-1" data-contact-feedback>
-                            <x-heroicon-o-check-circle class="tl-contact-icon" aria-hidden="true" />
+                            <x-heroicon-o-check-circle class="tl-contact-icon" width="22" height="22" aria-hidden="true" />
                             <p>{{ session('contact_success') }}</p>
                         </div>
                     @endif
 
                     @if ($visibleContactError)
                         <div class="tl-contact-alert tl-contact-alert--error" role="alert" aria-live="assertive" tabindex="-1" data-contact-feedback>
-                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" aria-hidden="true" />
+                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="22" height="22" aria-hidden="true" />
                             <p>
                                 {{ $visibleContactError }}
                                 <a href="mailto:{{ $contactEmail }}">Email {{ $contactEmail }}</a>
@@ -64,7 +64,7 @@
                             tabindex="-1"
                             data-validation-summary
                         >
-                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" aria-hidden="true" />
+                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="22" height="22" aria-hidden="true" />
                             <div>
                                 <h3 id="contact-validation-heading">Please check the highlighted fields.</h3>
                                 <ul>
@@ -229,7 +229,7 @@
 
                     <div class="tl-contact-info-block">
                         <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-envelope class="tl-contact-icon" />
+                            <x-heroicon-o-envelope class="tl-contact-icon" width="22" height="22" />
                         </span>
                         <div>
                             <h3>Email</h3>
@@ -239,7 +239,7 @@
 
                     <div class="tl-contact-info-block">
                         <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-user-plus class="tl-contact-icon" />
+                            <x-heroicon-o-user-plus class="tl-contact-icon" width="22" height="22" />
                         </span>
                         <div>
                             <h3>Account access</h3>
@@ -249,7 +249,7 @@
 
                     <div class="tl-contact-info-block">
                         <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-shield-exclamation class="tl-contact-icon" />
+                            <x-heroicon-o-shield-exclamation class="tl-contact-icon" width="22" height="22" />
                         </span>
                         <div>
                             <h3>Safety and privacy</h3>

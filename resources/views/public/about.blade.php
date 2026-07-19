@@ -64,11 +64,11 @@
                     </svg>
 
                     <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--patient" aria-hidden="true">
-                        <x-heroicon-o-user class="tl-about-icon" />
+                        <x-heroicon-o-user class="tl-about-icon" width="24" height="24" />
                         <span>Patient</span>
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--therapist" aria-hidden="true">
-                        <x-heroicon-o-user-circle class="tl-about-icon" />
+                        <x-heroicon-o-user-circle class="tl-about-icon" width="24" height="24" />
                         <span>Therapist</span>
                     </div>
                     <div class="tl-connection-map__hub" aria-hidden="true">
@@ -77,19 +77,19 @@
                         <small>Connected care</small>
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--appointments" aria-hidden="true">
-                        <x-heroicon-o-calendar-days class="tl-about-icon" />
+                        <x-heroicon-o-calendar-days class="tl-about-icon" width="24" height="24" />
                         <span>Appointments</span>
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--records" aria-hidden="true">
-                        <x-heroicon-o-identification class="tl-about-icon" />
+                        <x-heroicon-o-identification class="tl-about-icon" width="24" height="24" />
                         <span>Records</span>
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--sessions" aria-hidden="true">
-                        <x-heroicon-o-clipboard-document-list class="tl-about-icon" />
+                        <x-heroicon-o-clipboard-document-list class="tl-about-icon" width="24" height="24" />
                         <span>Sessions</span>
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--reports" aria-hidden="true">
-                        <x-heroicon-o-document-chart-bar class="tl-about-icon" />
+                        <x-heroicon-o-document-chart-bar class="tl-about-icon" width="24" height="24" />
                         <span>Reports</span>
                     </div>
                 </div>
@@ -123,7 +123,7 @@
                         </ul>
                     </article>
                     <div class="tl-workflow-shift__arrow" aria-hidden="true">
-                        <x-heroicon-o-arrow-right class="tl-about-icon" />
+                        <x-heroicon-o-arrow-right class="tl-about-icon" width="20" height="20" />
                     </div>
                     <article class="tl-workflow-shift__panel tl-workflow-shift__panel--after">
                         <div class="tl-workflow-shift__heading">
@@ -145,7 +145,7 @@
             <div class="tl-about-container tl-about-mission__grid">
                 <article class="tl-about-feature-card tl-about-feature-card--mission">
                     <div class="tl-about-icon-wrap" aria-hidden="true">
-                        <x-heroicon-o-map class="tl-about-icon" />
+                        <x-heroicon-o-map class="tl-about-icon" width="24" height="24" />
                     </div>
                     <p class="tl-about-eyebrow">Our mission</p>
                     <h2>Give every therapy practice a calmer way to organize care.</h2>
@@ -155,7 +155,7 @@
                 </article>
                 <article class="tl-about-feature-card tl-about-feature-card--vision">
                     <div class="tl-about-icon-wrap" aria-hidden="true">
-                        <x-heroicon-o-globe-alt class="tl-about-icon" />
+                        <x-heroicon-o-globe-alt class="tl-about-icon" width="24" height="24" />
                     </div>
                     <p class="tl-about-eyebrow">Our vision</p>
                     <h2>A connected care experience across therapy disciplines.</h2>
@@ -176,42 +176,42 @@
                 <div class="tl-about-card-grid tl-about-card-grid--three">
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-calendar-days class="tl-about-icon" />
+                            <x-heroicon-o-calendar-days class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Appointments</h3>
                         <p>Keep the practice schedule clear through organized appointment views and workflows.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-identification class="tl-about-icon" />
+                            <x-heroicon-o-identification class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Patient records</h3>
                         <p>Replace scattered paper files with structured, accessible patient information.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-clipboard-document-list class="tl-about-icon" />
+                            <x-heroicon-o-clipboard-document-list class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Cases and sessions</h3>
                         <p>Follow each course of care through documented cases, sessions, and clinical details.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-document-chart-bar class="tl-about-icon" />
+                            <x-heroicon-o-document-chart-bar class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Reports</h3>
                         <p>Create clear case and session reports for appropriate patient access.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-arrow-trending-up class="tl-about-icon" />
+                            <x-heroicon-o-arrow-trending-up class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Progress</h3>
                         <p>Maintain a dependable history of care and progress across visits.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-user-circle class="tl-about-icon" />
+                            <x-heroicon-o-user-circle class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Patient access</h3>
                         <p>Give approved patients limited access to their files and available reports.</p>
@@ -262,28 +262,28 @@
                 <div class="tl-about-card-grid tl-about-card-grid--four">
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-squares-2x2 class="tl-about-icon" />
+                            <x-heroicon-o-squares-2x2 class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Structured by default</h3>
                         <p>Information belongs in predictable, understandable places.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-shield-check class="tl-about-icon" />
+                            <x-heroicon-o-shield-check class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Private by design</h3>
                         <p>Access should remain appropriate to each user’s role and relationship to the patient.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-arrow-path class="tl-about-icon" />
+                            <x-heroicon-o-arrow-path class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Continuous across visits</h3>
                         <p>Appointments, sessions, records, and reports should tell one coherent care story.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-heart class="tl-about-icon" />
+                            <x-heroicon-o-heart class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Calm to use</h3>
                         <p>The interface should support clinical attention instead of competing with it.</p>
@@ -302,21 +302,21 @@
                 <div class="tl-about-card-grid tl-about-card-grid--three tl-about-audience__cards">
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-user class="tl-about-icon" />
+                            <x-heroicon-o-user class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Solo therapists</h3>
                         <p>A clearer way to manage patients, appointments, sessions, and reports.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-building-office-2 class="tl-about-icon" />
+                            <x-heroicon-o-building-office-2 class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Growing practices</h3>
                         <p>A dependable structure for practices managing increasing clinical and administrative work.</p>
                     </article>
                     <article class="tl-about-card">
                         <div class="tl-about-icon-wrap" aria-hidden="true">
-                            <x-heroicon-o-user-group class="tl-about-icon" />
+                            <x-heroicon-o-user-group class="tl-about-icon" width="24" height="24" />
                         </div>
                         <h3>Multi-therapist clinics</h3>
                         <p>A foundation for coordinated practices where access and responsibilities remain clearly scoped.</p>
@@ -342,23 +342,23 @@
 
                 <ul class="tl-about-trust__list">
                     <li>
-                        <x-heroicon-o-key class="tl-about-icon" aria-hidden="true" />
+                        <x-heroicon-o-key class="tl-about-icon" width="24" height="24" aria-hidden="true" />
                         <span>Role-scoped access</span>
                     </li>
                     <li>
-                        <x-heroicon-o-folder-open class="tl-about-icon" aria-hidden="true" />
+                        <x-heroicon-o-folder-open class="tl-about-icon" width="24" height="24" aria-hidden="true" />
                         <span>Structured patient records</span>
                     </li>
                     <li>
-                        <x-heroicon-o-list-bullet class="tl-about-icon" aria-hidden="true" />
+                        <x-heroicon-o-list-bullet class="tl-about-icon" width="24" height="24" aria-hidden="true" />
                         <span>Auditable activity</span>
                     </li>
                     <li>
-                        <x-heroicon-o-document-check class="tl-about-icon" aria-hidden="true" />
+                        <x-heroicon-o-document-check class="tl-about-icon" width="24" height="24" aria-hidden="true" />
                         <span>Clear patient report permissions</span>
                     </li>
                     <li>
-                        <x-heroicon-o-arrows-right-left class="tl-about-icon" aria-hidden="true" />
+                        <x-heroicon-o-arrows-right-left class="tl-about-icon" width="24" height="24" aria-hidden="true" />
                         <span>Appropriate therapist ownership boundaries</span>
                     </li>
                 </ul>

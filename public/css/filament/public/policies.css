@@ -1,11 +1,11 @@
 .tl-policies-page {
-    --policy-blue: #207fbf;
-    --policy-blue-dark: #166b9f;
-    --policy-green: #4caf93;
-    --policy-bg: #ebf5ee;
-    --policy-surface: #ffffff;
-    --policy-text: #1f2a37;
-    --policy-secondary: #6b7280;
+    --policy-blue: var(--tl-blue);
+    --policy-blue-dark: var(--tl-blue-dark);
+    --policy-green: var(--tl-green);
+    --policy-bg: var(--tl-page-bg);
+    --policy-surface: var(--tl-surface);
+    --policy-text: var(--tl-text);
+    --policy-secondary: var(--tl-text-secondary);
     --policy-muted: #9ca3af;
     --policy-border: #e5e7eb;
     --policy-danger: #dc2626;
@@ -55,40 +55,20 @@
 
 .tl-policies-icon {
     display: block;
-    width: 24px;
-    height: 24px;
-    max-width: 100%;
-    max-height: 100%;
-    flex: 0 0 auto;
+    flex: none;
     stroke-width: 1.75;
 }
 
 .tl-policies-icon--hero {
-    width: 70px;
-    height: 70px;
     stroke-width: 1.35;
 }
 
 .tl-policies-icon--hero-lock {
-    width: 22px;
-    height: 22px;
     stroke-width: 1.75;
 }
 
-.tl-policies-icon--draft {
-    width: 24px;
-    height: 24px;
-}
-
 .tl-policies-icon--card {
-    width: 25px;
-    height: 25px;
     stroke-width: 1.7;
-}
-
-.tl-policies-icon--callout {
-    width: 22px;
-    height: 22px;
 }
 
 .tl-policies-hero {
@@ -101,7 +81,7 @@
     background:
         radial-gradient(circle at 84% 32%, rgba(76, 175, 147, 0.14), transparent 24%),
         radial-gradient(circle at 14% 14%, rgba(32, 127, 191, 0.12), transparent 28%),
-        linear-gradient(145deg, #f8fcfb 0%, #eef8f3 50%, #eaf5fa 100%);
+        linear-gradient(145deg, #f8fcfb 0%, var(--tl-pale-green) 50%, var(--tl-pale-blue) 100%);
 }
 
 .tl-policies-hero__inner {
@@ -142,6 +122,7 @@
     width: 132px;
     height: 132px;
     overflow: hidden;
+    overflow: hidden;
     border: 1px solid rgba(32, 127, 191, 0.16);
     border-radius: 32px;
     color: var(--policy-blue);
@@ -158,7 +139,7 @@
     place-items: center;
     width: 48px;
     height: 48px;
-    border: 4px solid #eef8f3;
+    border: 4px solid var(--tl-pale-green);
     border-radius: 50%;
     color: #fff;
     background: var(--policy-green);
@@ -318,12 +299,12 @@
     height: 46px;
     border-radius: 10px;
     color: var(--policy-blue);
-    background: #eaf5fa;
+    background: var(--tl-pale-blue);
 }
 
 .tl-policy-overview-card__icon--green {
-    color: #27745f;
-    background: #eaf7f2;
+    color: var(--tl-green-dark);
+    background: var(--tl-pale-green);
 }
 
 .tl-policy-overview-card__copy {
@@ -376,7 +357,7 @@
     padding: 18px;
     border: 1px solid rgba(32, 127, 191, 0.14);
     border-radius: var(--policy-radius);
-    background: #f4fafe;
+    background: var(--tl-pale-blue);
     scrollbar-width: thin;
 }
 
@@ -418,7 +399,7 @@
 }
 
 .tl-policy-toc a[aria-current="location"] {
-    color: #0f5f91;
+    color: var(--tl-blue-dark);
     background: #fff;
     box-shadow: inset 3px 0 0 var(--policy-blue);
 }
@@ -517,7 +498,7 @@
 
 .tl-legal-section a,
 .tl-table-note a {
-    color: #0d679f;
+    color: var(--tl-blue-dark);
     font-weight: 650;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -529,14 +510,14 @@
     gap: 16px;
     margin: 28px 0;
     padding: 22px;
-    border: 1px solid #cfe7f5;
+    border: 1px solid color-mix(in srgb, var(--tl-blue) 22%, white);
     border-radius: var(--policy-radius);
-    background: #f2f9fd;
+    background: var(--tl-pale-blue);
 }
 
 .tl-callout--green {
-    border-color: #cce9df;
-    background: #f1faf6;
+    border-color: color-mix(in srgb, var(--tl-green) 22%, white);
+    background: var(--tl-pale-green);
 }
 
 .tl-callout--neutral {
@@ -560,7 +541,7 @@
 }
 
 .tl-callout--green .tl-callout__icon {
-    color: #27745f;
+    color: var(--tl-green-dark);
 }
 
 .tl-callout--draft .tl-callout__icon {
@@ -598,9 +579,9 @@
     gap: 3px;
     min-height: 70px;
     padding: 15px 16px 15px 58px;
-    border: 1px solid #dcefe7;
+    border: 1px solid color-mix(in srgb, var(--tl-green) 18%, white);
     border-radius: 10px;
-    background: #f6fbf8;
+    background: var(--tl-pale-green);
     counter-increment: policy-process;
 }
 
@@ -666,7 +647,7 @@
 
 .tl-table-wrap thead th {
     color: #344453;
-    background: #f3f8fb;
+    background: var(--tl-pale-blue);
     font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.035em;
@@ -694,8 +675,8 @@
     max-width: 100%;
     padding: 2px 5px;
     border-radius: 5px;
-    color: #155f8f;
-    background: #edf7fc;
+    color: var(--tl-blue-dark);
+    background: var(--tl-pale-blue);
     font-size: 0.82rem;
     overflow-wrap: anywhere;
 }
@@ -716,9 +697,9 @@
 
 .tl-responsibility-grid > div {
     padding: 18px;
-    border: 1px solid #dbeaf2;
+    border: 1px solid color-mix(in srgb, var(--tl-blue) 18%, white);
     border-radius: 10px;
-    background: #f8fbfd;
+    background: var(--tl-pale-blue);
 }
 
 .tl-responsibility-grid p {
@@ -798,7 +779,7 @@
     padding: clamp(26px, 4vw, 38px);
     border: 1px solid rgba(32, 127, 191, 0.16);
     border-radius: var(--policy-radius);
-    background: linear-gradient(135deg, #fff, #f1f9fd);
+    background: linear-gradient(135deg, var(--tl-surface), var(--tl-pale-blue));
     box-shadow: 0 12px 30px rgba(31, 42, 55, 0.06);
 }
 
@@ -869,11 +850,6 @@
         border-radius: 26px;
     }
 
-    .tl-policies-icon--hero {
-        width: 58px;
-        height: 58px;
-    }
-
     .tl-policy-sidebar {
         display: none;
     }
@@ -884,7 +860,7 @@
         margin: 0 auto 20px;
         border: 1px solid rgba(32, 127, 191, 0.18);
         border-radius: var(--policy-radius);
-        background: #f4fafe;
+        background: var(--tl-pale-blue);
     }
 
     .tl-policy-mobile-toc summary {
@@ -943,7 +919,7 @@
     }
 
     .tl-policy-mobile-toc a[aria-current="location"] {
-        color: #0f5f91;
+        color: var(--tl-blue-dark);
         box-shadow: inset 0 -3px 0 var(--policy-blue);
     }
 
@@ -994,11 +970,6 @@
     .tl-draft-notice__icon {
         width: 36px;
         height: 36px;
-    }
-
-    .tl-policies-icon--draft {
-        width: 21px;
-        height: 21px;
     }
 
     .tl-draft-badge {
