@@ -1,0 +1,253 @@
+/*
+ * Contact page — public marketing site.
+ * Reuses the PRD blue/green/white token set defined in home.css :root.
+ */
+
+body {
+    background: var(--tl-page-bg, #EBF5EE);
+}
+
+.tl-section--contact {
+    padding-top: clamp(24px, 4vw, 40px);
+}
+
+.tl-contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 28px;
+    max-width: 1120px;
+    margin: 0 auto;
+    align-items: start;
+}
+
+.tl-contact-panel {
+    padding: clamp(20px, 3vw, 36px);
+    background: var(--tl-surface);
+    border: 1px solid var(--tl-border);
+    border-radius: 24px;
+    box-shadow: var(--tl-shadow-soft);
+}
+
+/* Alerts ------------------------------------------------------------------ */
+
+.tl-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.tl-alert .tl-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+}
+
+.tl-alert strong {
+    display: block;
+}
+
+.tl-alert--success {
+    color: var(--tl-text);
+    background: var(--tl-pale-green);
+    border: 1px solid rgba(76, 175, 147, 0.4);
+    border-left: 4px solid var(--tl-green);
+}
+
+.tl-alert--success strong {
+    color: var(--tl-green-dark);
+}
+
+.tl-alert--success .tl-icon {
+    color: var(--tl-green-dark);
+}
+
+.tl-alert--error {
+    color: var(--tl-text);
+    background: var(--tl-surface);
+    border: 1px solid rgba(220, 38, 38, 0.35);
+    border-left: 4px solid var(--tl-danger);
+}
+
+.tl-alert--error strong {
+    color: var(--tl-danger);
+}
+
+.tl-alert--error .tl-icon {
+    color: var(--tl-danger);
+}
+
+/* Form -------------------------------------------------------------------- */
+
+.tl-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.tl-field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.tl-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tl-field label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--tl-text);
+}
+
+.tl-field__optional {
+    font-weight: 400;
+    color: var(--tl-text-secondary);
+}
+
+.tl-field input,
+.tl-field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--tl-text);
+    background: var(--tl-surface);
+    border: 1px solid var(--tl-input-border);
+    border-radius: 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tl-field textarea {
+    resize: vertical;
+    min-height: 130px;
+}
+
+.tl-field input::placeholder,
+.tl-field textarea::placeholder {
+    color: var(--tl-text-secondary);
+}
+
+.tl-field input:focus,
+.tl-field textarea:focus {
+    outline: none;
+    border-color: var(--tl-blue);
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.16);
+}
+
+.tl-field input[aria-invalid="true"],
+.tl-field textarea[aria-invalid="true"] {
+    border-color: var(--tl-danger);
+}
+
+.tl-field__error {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--tl-danger);
+}
+
+.tl-form__submit {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+.tl-form__submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.turnstile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.turnstile-status-text {
+    font-size: 0.82rem;
+    color: var(--tl-text-secondary);
+}
+
+/* Aside ------------------------------------------------------------------- */
+
+.tl-contact-aside {
+    padding: clamp(20px, 3vw, 32px);
+    background:
+        linear-gradient(160deg, rgba(32, 127, 191, 0.06), rgba(76, 175, 147, 0.06)),
+        var(--tl-surface);
+    border: 1px solid var(--tl-border);
+    border-radius: 24px;
+    box-shadow: var(--tl-shadow-soft);
+}
+
+.tl-contact-aside h2 {
+    margin: 0 0 18px;
+    font-size: 1.2rem;
+    color: var(--tl-text);
+}
+
+.tl-contact-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.tl-contact-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.tl-contact-list__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    color: var(--tl-blue);
+    background: var(--tl-pale-blue);
+}
+
+.tl-contact-list__label {
+    margin: 0;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tl-text-secondary);
+}
+
+.tl-contact-list__value {
+    margin: 2px 0 0;
+    color: var(--tl-text);
+    font-weight: 600;
+}
+
+.tl-contact-note {
+    margin: 20px 0 0;
+    font-size: 0.82rem;
+    color: var(--tl-text-secondary);
+}
+
+@media (max-width: 1023px) {
+    .tl-contact-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .tl-field-row {
+        grid-template-columns: 1fr;
+    }
+}

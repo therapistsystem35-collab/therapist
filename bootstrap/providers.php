@@ -13,6 +13,7 @@ return [
     App\Providers\AnalyticsServiceProvider::class,
     App\Providers\AdminAnalyticsServiceProvider::class,
     App\Providers\FinanceServiceProvider::class,
+    App\Providers\ContactServiceProvider::class,
     App\Domains\Notifications\Providers\NotificationServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,

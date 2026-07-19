@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#EBF5EE">
     <title>TheraLink | Where care finds connection</title>
     <meta
         name="description"
@@ -10,23 +11,10 @@
     >
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/home-content-theme.css') }}">
 </head>
 <body>
-    <a class="tl-skip-link" href="#main-content">Skip to content</a>
-
-    <header class="tl-nav" aria-label="Primary navigation">
-        <a class="tl-nav__logo" href="{{ url('/home') }}">
-            <span class="tl-nav__mark" aria-hidden="true"></span>
-            <span>Thera<span>Link</span></span>
-        </a>
-
-        <nav class="tl-nav__links">
-            <a href="#features">Features</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#about">About</a>
-            <a href="{{ url('/login') }}" class="tl-btn tl-btn--nav">Sign in</a>
-        </nav>
-    </header>
+    @include('partials.public-nav')
 
     <section
         id="tl-hero"
@@ -37,7 +25,7 @@
         data-phase="enter"
         data-card-position="lead"
     >
-        <canvas id="tl-canvas" class="tl-hero__canvas" aria-hidden="true"></canvas>
+        <canvas id="tl-canvas" class="tl-hero__canvas" aria-hidden="true" role="presentation"></canvas>
         <div class="tl-hero__ambient" aria-hidden="true"></div>
 
         <div class="tl-hero__fallback" aria-hidden="true">
@@ -71,20 +59,20 @@
                     aria-atomic="true"
                     data-position="lead"
                 >
-                    <p class="tl-kicker" id="tl-hero-kicker">Inside the Therapist&rsquo;s Workspace</p>
-                    <h1 id="tl-hero-heading">A better space for care.</h1>
+                    <p class="tl-kicker" id="tl-hero-kicker">For physiotherapy practices</p>
+                    <h1 id="tl-hero-heading">Run your practice. Keep care connected.</h1>
                     <p class="tl-copy-card__support" id="tl-hero-support">
-                        TheraLink connects therapists and patients through one trusted system.
+                        TheraLink brings appointments, patient records, sessions, reports, and progress into one calm workspace.
                     </p>
                     <p class="tl-copy-card__body" id="tl-hero-body">
-                        Step into a calm therapist room where sessions, messages, progress, and support stay connected without losing the human side of care.
+                        Keep every patient connection clear from first contact through ongoing care.
                     </p>
                     <div class="tl-copy-card__actions">
-                        <a href="#features" class="tl-btn tl-btn--primary" id="tl-copy-primary">Explore TheraLink</a>
+                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary" id="tl-copy-primary">Request access</a>
                         <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary tl-hidden" id="tl-copy-secondary">Sign in</a>
-                        <button type="button" class="tl-btn tl-btn--ghost" id="tl-copy-skip" data-skip-intro>Skip intro</button>
                     </div>
                 </article>
+
             </div>
 
             <div class="tl-hero__hud">
@@ -97,17 +85,11 @@
                     <p class="tl-progress__current" id="tl-progress-current">Enter</p>
                     <div class="tl-phase-nav" role="group" aria-label="Hero chapters">
                         <button type="button" class="tl-phase-nav__button is-active" data-phase-dot="enter">Enter</button>
-                        <button type="button" class="tl-phase-nav__button" data-phase-dot="wall">Wall</button>
-                        <button type="button" class="tl-phase-nav__button" data-phase-dot="workspace">Workspace</button>
-                        <button type="button" class="tl-phase-nav__button" data-phase-dot="contact">Contact</button>
-                        <button type="button" class="tl-phase-nav__button" data-phase-dot="connection">Connection</button>
-                        <button type="button" class="tl-phase-nav__button" data-phase-dot="final">TheraLink</button>
+                        <button type="button" class="tl-phase-nav__button tl-phase-nav__button--frame" data-phase-dot="frame1">Policies</button>
+                        <button type="button" class="tl-phase-nav__button tl-phase-nav__button--frame" data-phase-dot="frame2">About</button>
+                        <button type="button" class="tl-phase-nav__button tl-phase-nav__button--frame" data-phase-dot="frame3">Contact</button>
+                        <button type="button" class="tl-phase-nav__button" data-phase-dot="reveal">TheraLink</button>
                     </div>
-                </div>
-
-                <div class="tl-scroll-indicator" aria-hidden="true">
-                    <span>Scroll through the workspace</span>
-                    <i></i>
                 </div>
 
                 <p class="tl-webgl-note" role="status">
@@ -117,10 +99,35 @@
         </div>
     </section>
 
-    <main id="main-content" class="tl-main">
+    <nav class="tl-cinematic-destinations" aria-label="Cinematic destinations">
+        <article class="tl-cinematic-destination">
+            <p class="tl-cinematic-destination__kicker">Trust &amp; privacy</p>
+            <h2>Policies</h2>
+            <p>Clear privacy, terms, and trust guidance for every person using TheraLink.</p>
+            <a href="{{ url('/policies') }}">Read policies</a>
+        </article>
+        <article class="tl-cinematic-destination">
+            <p class="tl-cinematic-destination__kicker">Our purpose</p>
+            <h2>About Us</h2>
+            <p>Meet the purpose and principles behind a calmer, more connected care workspace.</p>
+            <a href="{{ url('/about') }}">Discover our story</a>
+        </article>
+        <article class="tl-cinematic-destination">
+            <p class="tl-cinematic-destination__kicker">Let&rsquo;s talk</p>
+            <h2>Contact</h2>
+            <p>Questions about TheraLink? Reach our team and start a clear conversation.</p>
+            <a href="{{ url('/contact') }}">Contact our team</a>
+        </article>
+    </nav>
+
+    <main id="main-content" class="tl-main tl-content-theme">
         <section class="tl-section tl-section--intro" id="features">
             <div class="tl-section__heading">
                 <p class="tl-kicker">Features</p>
+                <svg class="tl-link-mark tl-link-mark--heading" viewBox="0 0 112 56" aria-hidden="true" focusable="false">
+                    <rect class="tl-link-mark__loop tl-link-mark__loop--blue" x="8" y="13" width="58" height="30" rx="15" transform="rotate(-8 37 28)" />
+                    <rect class="tl-link-mark__loop tl-link-mark__loop--green" x="46" y="13" width="58" height="30" rx="15" transform="rotate(8 75 28)" />
+                </svg>
                 <h2>The platform is built around a calm care relationship.</h2>
                 <p>
                     TheraLink keeps communication, scheduling, progress, and support inside one coherent system so patients and therapists do not have to reconstruct the story of care across scattered tools.
@@ -128,15 +135,26 @@
             </div>
 
             <div class="tl-feature-grid">
+                <div class="tl-card-connector" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
                 <article class="tl-card">
+                    <svg class="tl-link-mark tl-link-mark--card" viewBox="0 0 112 56" aria-hidden="true" focusable="false">
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--blue" x="8" y="13" width="58" height="30" rx="15" transform="rotate(-8 37 28)" />
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--green" x="46" y="13" width="58" height="30" rx="15" transform="rotate(8 75 28)" />
+                    </svg>
                     <h3>Connect</h3>
                     <p>Reach the right person through one trusted channel designed for continuity instead of fragmentation.</p>
                 </article>
                 <article class="tl-card">
+                    <span class="tl-feature-node tl-feature-node--organize" aria-hidden="true"></span>
                     <h3>Organize</h3>
                     <p>Sessions, messages, and care details stay together in a workspace that remains readable under real clinical pressure.</p>
                 </article>
                 <article class="tl-card">
+                    <span class="tl-feature-node tl-feature-node--support" aria-hidden="true"></span>
                     <h3>Support</h3>
                     <p>Progress stays visible for both sides so the care journey keeps moving forward with more clarity and less friction.</p>
                 </article>
@@ -146,10 +164,17 @@
         <section class="tl-section tl-section--workflow" id="how-it-works">
             <div class="tl-section__heading">
                 <p class="tl-kicker">How it works</p>
+                <svg class="tl-link-mark tl-link-mark--heading" viewBox="0 0 112 56" aria-hidden="true" focusable="false">
+                    <rect class="tl-link-mark__loop tl-link-mark__loop--blue" x="8" y="13" width="58" height="30" rx="15" transform="rotate(-8 37 28)" />
+                    <rect class="tl-link-mark__loop tl-link-mark__loop--green" x="46" y="13" width="58" height="30" rx="15" transform="rotate(8 75 28)" />
+                </svg>
                 <h2>One workspace, from first message to ongoing care.</h2>
             </div>
 
             <div class="tl-steps">
+                <div class="tl-care-path" aria-hidden="true">
+                    <span class="tl-care-path__pulse"></span>
+                </div>
                 <article class="tl-step">
                     <span>01</span>
                     <h3>Invite and connect</h3>
@@ -180,6 +205,13 @@
                     </ul>
                 </article>
 
+                <div class="tl-benefit-link" aria-hidden="true">
+                    <svg class="tl-link-mark tl-link-mark--benefits" viewBox="0 0 112 56" focusable="false">
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--blue" x="8" y="13" width="58" height="30" rx="15" transform="rotate(-8 37 28)" />
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--green" x="46" y="13" width="58" height="30" rx="15" transform="rotate(8 75 28)" />
+                    </svg>
+                </div>
+
                 <article class="tl-panel">
                     <p class="tl-kicker">Therapist benefits</p>
                     <h2>A practice environment that supports real care.</h2>
@@ -196,6 +228,10 @@
             <div class="tl-privacy">
                 <div>
                     <p class="tl-kicker">Privacy and trust</p>
+                    <svg class="tl-link-mark tl-link-mark--trust" viewBox="0 0 112 56" aria-hidden="true" focusable="false">
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--blue" x="8" y="13" width="58" height="30" rx="15" transform="rotate(-8 37 28)" />
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--green" x="46" y="13" width="58" height="30" rx="15" transform="rotate(8 75 28)" />
+                    </svg>
                     <h2>The connection matters most when it is trusted.</h2>
                 </div>
                 <div class="tl-privacy__cards">
@@ -227,7 +263,7 @@
                     <p class="tl-plan-label">Starter</p>
                     <p class="tl-price">Flexible</p>
                     <p>For therapists shaping a more connected patient experience.</p>
-                    <a href="#about" class="tl-btn tl-btn--secondary">Learn more</a>
+                    <a href="{{ url('/about') }}" class="tl-btn tl-btn--secondary">Learn more</a>
                 </article>
 
                 <article class="tl-card tl-card--pricing tl-card--featured">
@@ -266,22 +302,26 @@
 
         <section class="tl-section tl-section--cta">
             <div class="tl-cta">
+                <div class="tl-cta__mark" aria-hidden="true">
+                    <svg class="tl-link-mark tl-link-mark--cta" viewBox="0 0 112 56" focusable="false">
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--blue" x="8" y="13" width="58" height="30" rx="15" transform="rotate(-8 37 28)" />
+                        <rect class="tl-link-mark__loop tl-link-mark__loop--green" x="46" y="13" width="58" height="30" rx="15" transform="rotate(8 75 28)" />
+                    </svg>
+                </div>
                 <div>
                     <p class="tl-kicker">Final CTA</p>
                     <h2>Bring therapists and patients into one connected space.</h2>
                     <p>Explore the product or sign in to continue with the TheraLink workspace.</p>
                 </div>
                 <div class="tl-cta__actions">
-                    <a href="#features" class="tl-btn tl-btn--primary">Explore TheraLink</a>
+                    <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Request access</a>
                     <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary">Sign in</a>
                 </div>
             </div>
         </section>
     </main>
 
-    <footer class="tl-footer">
-        <p>&copy; {{ date('Y') }} TheraLink. All rights reserved.</p>
-    </footer>
+    @include('partials.public-footer')
 
     <script src="{{ asset('js/vendor/three/0.158.0/three.min.js') }}"></script>
     {{-- Import map so the ESM post-processing addons resolve "three" to the single UMD instance above. --}}

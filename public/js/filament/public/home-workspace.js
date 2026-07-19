@@ -12,7 +12,6 @@
     const body = document.getElementById('tl-hero-body');
     const primaryAction = document.getElementById('tl-copy-primary');
     const secondaryAction = document.getElementById('tl-copy-secondary');
-    const skipAction = document.getElementById('tl-copy-skip');
     const phaseButtons = Array.prototype.slice.call(document.querySelectorAll('[data-phase-dot]'));
     const skipControls = Array.prototype.slice.call(document.querySelectorAll('[data-skip-intro]'));
 
@@ -20,79 +19,37 @@
 
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const chapterEase = 'power3.inOut';
-    const finalSettleEase = 'back.out(0.65)';
-    const copyExitDuration = 0.14;
-    const copyEnterDuration = 0.28;
-    const copyEnterDelay = 0.035;
+    const finalSettleEase = 'power2.inOut';
 
+    // Opening and reveal carry DOM narrative copy. During frame beats the card clears the view;
+    // the visible destination copy is printed directly into each Three.js board texture.
     const messages = {
         enter: {
             label: 'Enter',
-            kicker: 'Inside the Therapist\'s Workspace',
-            title: 'A better space for care.',
-            support: 'TheraLink connects therapists and patients through one trusted system.',
-            body: 'Step into a calm therapist room where sessions, messages, progress, and support stay connected without losing the human side of care.',
+            kicker: 'For physiotherapy practices',
+            title: 'Run your practice. Keep care connected.',
+            support: 'TheraLink brings appointments, patient records, sessions, reports, and progress into one calm workspace.',
+            body: 'Keep every patient connection clear from first contact through ongoing care.',
             position: 'lead',
             showPrimary: true,
-            showSecondary: false,
-            showSkip: true
+            showSecondary: true
         },
-        wall: {
-            label: 'Wall',
-            kicker: 'Chapter 2',
-            title: 'Connect, organize, support.',
-            support: 'Keep relationships close, information orderly, and care easier to follow.',
-            body: 'Architectural panels emerge from the wall with clear blue and green structure instead of floating placeholder cards.',
-            position: 'wall',
-            showPrimary: false,
-            showSecondary: false,
-            showSkip: false
-        },
-        workspace: {
-            label: 'Workspace',
-            kicker: 'Chapter 3',
-            title: 'Everything your practice needs, in one connected space.',
-            support: 'Sessions, patient messages, progress, and direct contact stay organized in one therapist workspace.',
-            body: 'The monitor becomes a focal point with a readable TheraLink interface, stronger desk lighting, and clear clinical tools around it.',
-            position: 'workspace',
-            showPrimary: false,
-            showSecondary: false,
-            showSkip: false
-        },
-        contact: {
-            label: 'Contact',
-            kicker: 'Chapter 4',
-            title: 'Contact your therapist.',
-            support: 'Reach out when support matters.',
-            body: 'The patient chair receives a calmer blue accent while the therapist chair gains a richer green rim light and a stronger professional silhouette behind the desk.',
-            position: 'contact',
-            showPrimary: false,
-            showSecondary: false,
-            showSkip: false
-        },
-        connection: {
-            label: 'Connection',
-            kicker: 'Chapter 5',
-            title: 'Care works better when it stays connected.',
-            support: 'TheraLink brings therapists and patients into one trusted care journey.',
-            body: 'A controlled blue-green path links the patient chair, workspace, therapist chair, and care panels without turning the room into an effects demo.',
-            position: 'connection',
-            showPrimary: false,
-            showSecondary: false,
-            showSkip: false
-        },
-        final: {
+        frame1: { label: 'Policies', hideCard: true },
+        frame2: { label: 'About', hideCard: true },
+        frame3: { label: 'Contact', hideCard: true },
+        reveal: {
             label: 'TheraLink',
             kicker: 'TheraLink',
             title: 'Where care finds connection.',
-            support: 'A trusted space for therapists and patients to move forward together.',
-            body: 'The complete room settles into one bright, balanced composition with the full care relationship visible at a glance.',
+            support: 'TheraLink keeps appointments, patient records, sessions, reports, and progress connected so therapists and patients can move care forward together.',
+            body: 'Care stays clear, continuous, and human.',
             position: 'final',
             showPrimary: true,
-            showSecondary: true,
-            showSkip: true
+            showSecondary: true
         }
     };
+
+    const frameIndexByPhase = { frame1: 0, frame2: 1, frame3: 2 };
 
     function hasWebGL() {
         try {
@@ -113,29 +70,30 @@
     function setCardButtons(message) {
         primaryAction.classList.toggle('tl-hidden', !message.showPrimary);
         secondaryAction.classList.toggle('tl-hidden', !message.showSecondary);
-        skipAction.classList.toggle('tl-hidden', !message.showSkip);
     }
 
     function renderMessage(key) {
         const message = messages[key] || messages.enter;
+        if (progressCurrent) progressCurrent.textContent = message.label;
+        // Frame beats hand visible copy to the physical board, so there is no DOM card to update.
+        if (message.hideCard) return;
         hero.dataset.cardPosition = message.position;
         copyCard.dataset.position = message.position;
         kicker.textContent = message.kicker;
         heading.textContent = message.title;
         support.textContent = message.support;
         body.textContent = message.body;
-        if (progressCurrent) progressCurrent.textContent = message.label;
         setCardButtons(message);
     }
 
     function setStaticMode() {
         document.body.classList.add('tl-static');
         hero.dataset.scene = 'static';
-        hero.dataset.phase = 'final';
-        renderMessage('final');
+        hero.dataset.phase = 'reveal';
+        renderMessage('reveal');
         if (progressFill) progressFill.style.transform = 'scaleX(1)';
         phaseButtons.forEach(function (button) {
-            button.classList.toggle('is-active', button.getAttribute('data-phase-dot') === 'final');
+            button.classList.toggle('is-active', button.getAttribute('data-phase-dot') === 'reveal');
         });
     }
 
@@ -189,46 +147,160 @@
         let currentMessageKey = 'enter';
         const sectionAnimations = [];
 
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let hoveredPortal = -1;
+        let portalDownAt = null;
+        let portalMoveHandler = null;
+        let portalLeaveHandler = null;
+        let portalDownHandler = null;
+        let portalUpHandler = null;
+        let portalClickAllowed = true;
+
+        function getPortalMeshes() {
+            if (!runtime || !runtime.panels) return [];
+            const activeIndex = runtime.state.activePanel;
+            const activePanel = runtime.panels[activeIndex];
+            return activePanel && activePanel.face ? [activePanel.face] : [];
+        }
+
+        function setPortalHover(index) {
+            if (!runtime || !runtime.state) return;
+            hoveredPortal = index;
+            runtime.state.portalHover[0] = index === 0 ? 1 : 0;
+            runtime.state.portalHover[1] = index === 1 ? 1 : 0;
+            runtime.state.portalHover[2] = index === 2 ? 1 : 0;
+        }
+
+        function clearPortalHover() {
+            if (!runtime || !runtime.state) return;
+            hoveredPortal = -1;
+            runtime.state.portalHover[0] = 0;
+            runtime.state.portalHover[1] = 0;
+            runtime.state.portalHover[2] = 0;
+            if (canvas) canvas.style.cursor = '';
+        }
+
+        function onPortalPointerMove(event) {
+            if (config.isMobile || !runtime || !runtime.camera || !canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, runtime.camera);
+            const intersects = raycaster.intersectObjects(getPortalMeshes(), false);
+            if (intersects.length > 0) {
+                const data = intersects[0].object.userData;
+                if (typeof data.portalIndex === 'number') {
+                    setPortalHover(data.portalIndex);
+                    canvas.style.cursor = 'pointer';
+                    return;
+                }
+            }
+            clearPortalHover();
+        }
+
+        function onPortalPointerDown(event) {
+            if (config.isMobile) return;
+            portalDownAt = { x: event.clientX, y: event.clientY };
+            portalClickAllowed = true;
+        }
+
+        function onPortalPointerMoveWindow(event) {
+            if (!portalDownAt || config.isMobile) return;
+            const dx = event.clientX - portalDownAt.x;
+            const dy = event.clientY - portalDownAt.y;
+            if (Math.sqrt(dx * dx + dy * dy) > 8) {
+                portalClickAllowed = false;
+            }
+        }
+
+        function onPortalPointerUp(event) {
+            if (config.isMobile || !portalDownAt) return;
+            portalDownAt = null;
+            if (!portalClickAllowed) return;
+            // Re-resolve the exact release point so a frame click does not depend on whether a
+            // throttled mousemove happened to run immediately before mouseup.
+            onPortalPointerMove(event);
+            if (hoveredPortal >= 0 && runtime && runtime.portalDestinations) {
+                window.location.href = runtime.portalDestinations[hoveredPortal];
+            }
+        }
+
+        function connectPortalInteraction() {
+            if (!canvas || config.isMobile) return;
+            canvas.classList.add('tl-hero__canvas--interactive');
+            portalMoveHandler = onPortalPointerMove;
+            portalLeaveHandler = clearPortalHover;
+            portalDownHandler = onPortalPointerDown;
+            portalUpHandler = onPortalPointerUp;
+            canvas.addEventListener('mousemove', portalMoveHandler);
+            canvas.addEventListener('mouseleave', portalLeaveHandler);
+            canvas.addEventListener('mousedown', portalDownHandler);
+            window.addEventListener('mousemove', onPortalPointerMoveWindow);
+            window.addEventListener('mouseup', portalUpHandler);
+        }
+
+        function disconnectPortalInteraction() {
+            if (!canvas) return;
+            canvas.classList.remove('tl-hero__canvas--interactive');
+            if (portalMoveHandler) canvas.removeEventListener('mousemove', portalMoveHandler);
+            if (portalLeaveHandler) canvas.removeEventListener('mouseleave', portalLeaveHandler);
+            if (portalDownHandler) canvas.removeEventListener('mousedown', portalDownHandler);
+            window.removeEventListener('mousemove', onPortalPointerMoveWindow);
+            if (portalUpHandler) window.removeEventListener('mouseup', portalUpHandler);
+            portalMoveHandler = null;
+            portalLeaveHandler = null;
+            portalDownHandler = null;
+            portalUpHandler = null;
+        }
+
         function animateMessageTo(key, immediate) {
             if (currentMessageKey === key && !immediate) return;
             currentMessageKey = key;
             gsap.killTweensOf(copyCard);
 
-            if (immediate) {
-                renderMessage(key);
-                gsap.set(copyCard, { autoAlpha: 1, y: 0 });
+            const message = messages[key] || messages.enter;
+
+            // Keep this phase change deterministic. On software WebGL and low-end devices a
+            // frame-based opacity tween can lag for seconds behind the already-settled camera,
+            // obscuring a physical board or leaving the final card translucent.
+            if (message.hideCard) {
+                if (progressCurrent) progressCurrent.textContent = message.label;
+                gsap.set(copyCard, { autoAlpha: 0, y: -14 });
                 return;
             }
 
-            gsap.to(copyCard, {
-                autoAlpha: 0,
-                y: -14,
-                duration: copyExitDuration,
-                ease: chapterEase,
-                onComplete: function () {
-                    renderMessage(key);
-                    gsap.fromTo(copyCard, {
-                        autoAlpha: 0,
-                        y: 18
-                    }, {
-                        autoAlpha: 1,
-                        y: 0,
-                        duration: copyEnterDuration,
-                        delay: copyEnterDelay,
-                        ease: chapterEase
-                    });
-                }
-            });
+            renderMessage(key);
+            gsap.set(copyCard, { autoAlpha: 1, y: 0 });
         }
 
         function setPhase(progress, immediate) {
             const phase = activePhase(config, progress);
             hero.dataset.phase = phase;
+            const activePanel = Object.prototype.hasOwnProperty.call(frameIndexByPhase, phase)
+                ? frameIndexByPhase[phase]
+                : -1;
+            if (runtime.state.activePanel !== activePanel) {
+                clearPortalHover();
+                runtime.state.activePanel = activePanel;
+            }
             if (progressFill) progressFill.style.transform = 'scaleX(' + progress + ')';
             phaseButtons.forEach(function (button) {
                 button.classList.toggle('is-active', button.getAttribute('data-phase-dot') === phase);
             });
             animateMessageTo(phase, !!immediate);
+        }
+
+        function moveCameraTo(key, at, dur, ease) {
+            const keyframe = config.camera[key];
+            timeline.to(runtime.state.cameraPos, {
+                x: keyframe.pos.x, y: keyframe.pos.y, z: keyframe.pos.z,
+                duration: dur, ease: ease || 'none'
+            }, at);
+            timeline.to(runtime.state.cameraTarget, {
+                x: keyframe.target.x, y: keyframe.target.y, z: keyframe.target.z,
+                duration: dur, ease: ease || 'none'
+            }, at);
         }
 
         function buildTimeline() {
@@ -246,125 +318,70 @@
                     scrub: 0.68,
                     anticipatePin: 1,
                     invalidateOnRefresh: true,
+                    onToggle: function (self) {
+                        // A pinned element can briefly report as non-intersecting while its
+                        // spacer is being transformed. ScrollTrigger is the authoritative
+                        // visibility signal during the cinematic itself.
+                        heroVisible = self.isActive;
+                        hero.dataset.cinematicActive = self.isActive ? 'true' : 'false';
+                        if (self.isActive && !document.hidden) start();
+                        else if (!self.isActive) stop();
+                    },
                     onUpdate: function (self) {
+                        if (self.isActive && !document.hidden) start();
                         setPhase(self.progress);
                     }
                 }
             });
 
-            timeline.to(runtime.state.cameraPos, {
-                x: config.camera.wall.pos.x,
-                y: config.camera.wall.pos.y,
-                z: config.camera.wall.pos.z,
-                duration: 0.18
-            }, 0);
-            timeline.to(runtime.state.cameraTarget, {
-                x: config.camera.wall.target.x,
-                y: config.camera.wall.target.y,
-                z: config.camera.wall.target.z,
-                duration: 0.18
-            }, 0);
-            timeline.to(runtime.state, { roomIntro: 1, duration: 0.18 }, 0);
+            if (config.isMobile) {
+                // Mobile fallback: calm opening → reveal, with normal destination cards below.
+                timeline.to(runtime.state, { roomIntro: 1, duration: 0.3 }, 0);
+                timeline.to(runtime.state, { panel1: 1, panel2: 1, panel3: 1, duration: 0.3 }, 0.1);
+                moveCameraTo('reveal', 0.44, 0.34, finalSettleEase);
+                timeline.to(runtime.state, {
+                    chairReveal: 1, patientAccent: 1, therapistAccent: 1, duration: 0.22
+                }, 0.48);
+                timeline.to(runtime.state, { connectionProgress: 1, duration: 0.18 }, 0.70);
+                timeline.to(runtime.state, { monitorPower: 0.4, duration: 0.18 }, 0.52);
+                timeline.to(runtime.state, { temperature: 0.82, duration: 0.24, ease: chapterEase }, 0.5);
+                timeline.to(runtime.state, { finalGlow: 1, duration: 0.16 }, 0.72);
+                timeline.to(runtime.state, { finalHold: 1, duration: 0.12 }, 0.88);
+                return;
+            }
 
-            timeline.to(runtime.state, { panel1: 1, duration: 0.08 }, 0.22);
-            timeline.to(runtime.state, { panel2: 1, duration: 0.08 }, 0.28);
-            timeline.to(runtime.state, { panel3: 1, duration: 0.08 }, 0.34);
+            // Desktop / tablet — restrained physical frame inspection.
+            // Reveal the wall frames early so they read as lit as the camera approaches them.
+            timeline.to(runtime.state, { roomIntro: 1, duration: 0.14 }, 0);
+            timeline.to(runtime.state, { panel1: 1, duration: 0.06 }, 0.1);
+            timeline.to(runtime.state, { panel2: 1, duration: 0.06 }, 0.12);
+            timeline.to(runtime.state, { panel3: 1, duration: 0.06 }, 0.14);
+            // Frames are nav destinations, not the workspace beat — hold light cool/neutral here.
+            timeline.to(runtime.state, { temperature: 0.32, duration: 0.14, ease: chapterEase }, 0.12);
 
-            timeline.to(runtime.state.cameraPos, {
-                x: config.camera.workspace.pos.x,
-                y: config.camera.workspace.pos.y,
-                z: config.camera.workspace.pos.z,
-                duration: 0.22
-            }, 0.38);
-            timeline.to(runtime.state.cameraTarget, {
-                x: config.camera.workspace.target.x,
-                y: config.camera.workspace.target.y,
-                z: config.camera.workspace.target.z,
-                duration: 0.22
-            }, 0.38);
-            timeline.to(runtime.state, { monitorPower: 1, duration: 0.16 }, 0.42);
-            // Workspace/system beat: crisp cool light.
+            // Camera retains the wall composition while the selected object supplies emphasis.
+            moveCameraTo('frame1', 0.10, 0.08, chapterEase);
+            moveCameraTo('frame2', 0.32, 0.08, chapterEase);
+            moveCameraTo('frame3', 0.54, 0.08, chapterEase);
+            timeline.to(runtime.state, { frameFocus1: 1, duration: 0.05, ease: 'power2.inOut' }, 0.14);
+            timeline.to(runtime.state, { frameFocus1: 0, duration: 0.05, ease: 'sine.inOut' }, 0.31);
+            timeline.to(runtime.state, { frameFocus2: 1, duration: 0.05, ease: 'power2.inOut' }, 0.36);
+            timeline.to(runtime.state, { frameFocus2: 0, duration: 0.05, ease: 'sine.inOut' }, 0.53);
+            timeline.to(runtime.state, { frameFocus3: 1, duration: 0.05, ease: 'power2.inOut' }, 0.58);
+            timeline.to(runtime.state, { frameFocus3: 0, duration: 0.05, ease: 'sine.inOut' }, 0.75);
+
+            // Final pull-back reveal: chairs + seated avatars + the care-path linking the two people.
+            moveCameraTo('reveal', 0.76, 0.09, finalSettleEase);
             timeline.to(runtime.state, {
-                temperature: 0.12,
-                duration: 0.2,
-                ease: chapterEase
-            }, 0.4);
-
-            timeline.to(runtime.state.cameraPos, {
-                x: config.camera.contact.pos.x,
-                y: config.camera.contact.pos.y,
-                z: config.camera.contact.pos.z,
-                duration: 0.2
-            }, 0.6);
-            timeline.to(runtime.state.cameraTarget, {
-                x: config.camera.contact.target.x,
-                y: config.camera.contact.target.y,
-                z: config.camera.contact.target.z,
-                duration: 0.2
-            }, 0.6);
-            timeline.to(runtime.state, {
-                chairReveal: 1,
-                patientAccent: 1,
-                therapistAccent: 1,
-                duration: 0.18
-            }, 0.62);
-            // Human-connection beat: warm, softer light.
-            timeline.to(runtime.state, {
-                temperature: 0.9,
-                duration: 0.2,
-                ease: chapterEase
-            }, 0.6);
-
-            timeline.to(runtime.state.cameraPos, {
-                x: config.camera.connection.pos.x,
-                y: config.camera.connection.pos.y,
-                z: config.camera.connection.pos.z,
-                duration: 0.12
-            }, 0.8);
-            timeline.to(runtime.state.cameraTarget, {
-                x: config.camera.connection.target.x,
-                y: config.camera.connection.target.y,
-                z: config.camera.connection.target.z,
-                duration: 0.12
-            }, 0.8);
-            timeline.to(runtime.state, { connectionProgress: 1, duration: 0.12 }, 0.8);
-            // Care-path glow travels patient → panel along its length as the path completes.
-            // Its longer, earlier pass deliberately trails at a different rate than the camera.
-            timeline.to(runtime.state, { pathTravel: 1, duration: 0.24 }, 0.78);
-            timeline.to(runtime.state, {
-                temperature: 0.82,
-                duration: 0.12,
-                ease: chapterEase
-            }, 0.8);
-
-            timeline.to(runtime.state.cameraPos, {
-                x: config.camera.final.pos.x,
-                y: config.camera.final.pos.y,
-                z: config.camera.final.pos.z,
-                duration: 0.08,
-                ease: finalSettleEase
-            }, 0.92);
-            timeline.to(runtime.state.cameraTarget, {
-                x: config.camera.final.target.x,
-                y: config.camera.final.target.y,
-                z: config.camera.final.target.z,
-                duration: 0.08,
-                ease: finalSettleEase
-            }, 0.92);
-            timeline.to(runtime.state, { finalGlow: 1, duration: 0.08 }, 0.92);
-            // Settled beat: light temperature relaxes back toward balanced, and the monitor calms
-            // so it stops competing with the plinth — the plinth leads the settled wide composition.
-            timeline.to(runtime.state, {
-                temperature: 0.52,
-                duration: 0.08,
-                ease: chapterEase
-            }, 0.92);
-            timeline.to(runtime.state, { monitorPower: 0.42, duration: 0.1 }, 0.9);
-
-            timeline.to('.tl-scroll-indicator', {
-                autoAlpha: 0,
-                duration: 0.08
-            }, 0.16);
+                chairReveal: 1, patientAccent: 1, therapistAccent: 1, duration: 0.05
+            }, 0.78);
+            // The care path appears only after both chest anchors reach their settled base pose.
+            timeline.to(runtime.state, { connectionProgress: 1, duration: 0.07 }, 0.84);
+            timeline.to(runtime.state, { monitorPower: 0.45, duration: 0.08 }, 0.80);
+            // Human-connection beat: warm, softer light for the reveal.
+            timeline.to(runtime.state, { temperature: 0.85, duration: 0.10, ease: chapterEase }, 0.78);
+            timeline.to(runtime.state, { finalGlow: 1, duration: 0.06 }, 0.87);
+            timeline.to(runtime.state, { finalHold: 1, duration: 0.07 }, 0.93);
         }
 
         function frame() {
@@ -389,7 +406,10 @@
 
         function connectObservers() {
             observer = new IntersectionObserver(function (entries) {
-                heroVisible = !!entries[0] && entries[0].isIntersecting;
+                const cinematicActive = !!(timeline
+                    && timeline.scrollTrigger
+                    && timeline.scrollTrigger.isActive);
+                heroVisible = (!!entries[0] && entries[0].isIntersecting) || cinematicActive;
                 if (heroVisible && !document.hidden) start();
                 else stop();
             }, { threshold: 0 });
@@ -424,6 +444,7 @@
             const nextBand = currentBand(window.innerWidth);
 
             if (nextBand !== band) {
+                disconnectPortalInteraction();
                 destroySceneOnly();
                 hero.dataset.scene = 'loading';
                 config = nextConfig;
@@ -441,6 +462,7 @@
                 if (typeof runtime.snapCamera === 'function') runtime.snapCamera();
                 setPhase(timeline && timeline.scrollTrigger ? timeline.scrollTrigger.progress : 0, true);
                 applyPostProcessing();
+                connectPortalInteraction();
                 if (heroVisible && !document.hidden) start();
                 return;
             }
@@ -471,6 +493,7 @@
         setPhase(0);
         applyPostProcessing();
         start();
+        connectPortalInteraction();
 
         skipHandler = function () {
             const mainContent = document.getElementById('main-content');
@@ -492,7 +515,10 @@
 
             if (!phase) return;
 
-            const destination = trigger.start + ((trigger.end - trigger.start) * phase.start);
+            const phaseTarget = Object.prototype.hasOwnProperty.call(frameIndexByPhase, phase.key)
+                ? phase.start + ((phase.end - phase.start) * 0.5)
+                : phase.start;
+            const destination = trigger.start + ((trigger.end - trigger.start) * phaseTarget);
             window.scrollTo({
                 top: destination,
                 behavior: reducedMotionQuery.matches ? 'auto' : 'smooth'
@@ -545,8 +571,10 @@
                     if (animation.scrollTrigger) animation.scrollTrigger.kill();
                     animation.kill();
                 });
+                disconnectPortalInteraction();
                 destroySceneOnly();
                 runtime = null;
+                delete hero.dataset.cinematicActive;
                 if (progressFill) progressFill.style.transform = 'scaleX(0)';
             }
         };
