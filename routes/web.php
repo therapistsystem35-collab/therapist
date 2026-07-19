@@ -1,16 +1,17 @@
 <?php
 
+use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
-use App\Http\Controllers\Auth\ActivateAccountController;
-use App\Http\Controllers\CspViolationReportController;
-use App\Core\Auth\Http\Controllers\ResetPasswordController;
-use App\Http\Controllers\Auth\PasswordRecoveryController;
-use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\Admin\ExerciseLibraryJsonController as AdminExerciseLibraryJsonController;
 use App\Http\Controllers\Admin\ExerciseSessionUsageJsonController as AdminExerciseSessionUsageJsonController;
+use App\Http\Controllers\Auth\ActivateAccountController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
 use App\Http\Controllers\Physio\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\PublicSite\ContactController;
+use App\Http\Middleware\ProtectContactForm;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
@@ -29,7 +30,7 @@ Route::middleware('web')->group(function (): void {
 
     Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('/contact', [ContactController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware([ProtectContactForm::class, 'throttle:contact'])
         ->name('contact.store');
 });
 

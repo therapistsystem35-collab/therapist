@@ -3,29 +3,39 @@
 
     window.TheraLinkWorkspace = window.TheraLinkWorkspace || {};
 
-    window.TheraLinkWorkspace.createHomepageConfig = function createHomepageConfig(viewportWidth) {
-        const isMobile = viewportWidth < 768;
-        const isTablet = viewportWidth >= 768 && viewportWidth < 1120;
+    window.TheraLinkWorkspace.createHomepageConfig = function createHomepageConfig(viewportWidth, requestedTier, viewportHeight, deviceProfile) {
+        const viewportTier = viewportWidth < 768 ? 'mobile' : (viewportWidth < 1120 ? 'tablet' : 'desktop');
+        const qualityTier = ['desktop', 'tablet', 'mobile'].includes(requestedTier)
+            ? requestedTier
+            : viewportTier;
+        const isMobile = qualityTier === 'mobile';
+        const isTablet = qualityTier === 'tablet';
+        const isPortraitTablet = isTablet && Number(viewportHeight || 0) > viewportWidth;
+        const isConstrained = !!(deviceProfile && deviceProfile.constrained);
+        const geometryDetail = isMobile
+            ? { sphereWidth: 12, sphereHeight: 8, cylinder: 12, ringTube: 8, ring: 40 }
+            : isTablet
+                ? { sphereWidth: 16, sphereHeight: 12, cylinder: 16, ringTube: 10, ring: 64 }
+                : { sphereWidth: 24, sphereHeight: 18, cylinder: 24, ringTube: 12, ring: 90 };
 
-        // Desktop/tablet examine the wall as a physical composition. The camera stays far enough
-        // back to retain all three frames and some room context; each selected frame supplies the
-        // remaining emphasis by pulling away from the wall. Mobile keeps a calm opening → reveal
-        // move and exposes the destinations as normal HTML below the cinematic.
+        // Phones and tablets use dedicated, moderate-lens compositions. Each frame camera moves
+        // toward the physical board instead of widening the lens until the clinic becomes a
+        // miniature overview. Desktop values remain the approved cinematic baseline.
         const camera = isMobile
             ? {
-                start: { pos: { x: -2.5, y: 2.45, z: 6.3 }, target: { x: 1.05, y: 1.45, z: 0.05 } },
-                frame1: { pos: { x: -0.35, y: 2.34, z: 4.75 }, target: { x: 1.92, y: 2.08, z: -3.2 } },
-                frame2: { pos: { x: 1.0, y: 2.3, z: 4.6 }, target: { x: 3.12, y: 2.08, z: -3.2 } },
-                frame3: { pos: { x: 2.4, y: 2.3, z: 4.5 }, target: { x: 4.32, y: 2.08, z: -3.2 } },
-                reveal: { pos: { x: -2.66, y: 2.64, z: 6.76 }, target: { x: 1.2, y: 1.48, z: 0.06 } }
+                start: { pos: { x: -1.25, y: 2.34, z: 5.35 }, target: { x: 2.05, y: 1.45, z: -0.45 } },
+                frame1: { pos: { x: 1.92, y: 2.40, z: 0.65 }, target: { x: 1.92, y: 2.08, z: -2.86 } },
+                frame2: { pos: { x: 3.12, y: 2.40, z: 0.65 }, target: { x: 3.12, y: 2.08, z: -2.86 } },
+                frame3: { pos: { x: 4.32, y: 2.40, z: 0.65 }, target: { x: 4.32, y: 2.08, z: -2.86 } },
+                reveal: { pos: { x: -1.10, y: 2.38, z: 5.18 }, target: { x: 2.88, y: 1.18, z: 0.88 } }
             }
             : isTablet
                 ? {
-                    start: { pos: { x: -3.18, y: 2.42, z: 6.66 }, target: { x: 1.16, y: 1.48, z: 0.02 } },
-                    frame1: { pos: { x: 2.50, y: 2.22, z: 1.20 }, target: { x: 2.50, y: 2.08, z: -3.3 } },
-                    frame2: { pos: { x: 3.30, y: 2.22, z: 1.20 }, target: { x: 3.30, y: 2.08, z: -3.3 } },
-                    frame3: { pos: { x: 4.10, y: 2.22, z: 1.20 }, target: { x: 4.10, y: 2.08, z: -3.3 } },
-                    reveal: { pos: { x: -3.24, y: 2.62, z: 6.9 }, target: { x: 1.28, y: 1.47, z: 0.08 } }
+                    start: { pos: { x: -2.25, y: 2.45, z: 5.90 }, target: { x: 2.0, y: 1.5, z: -0.25 } },
+                    frame1: { pos: { x: 2.10, y: 2.22, z: 0.0 }, target: { x: 2.10, y: 2.08, z: -3.0 } },
+                    frame2: { pos: { x: 3.30, y: 2.22, z: 0.0 }, target: { x: 3.30, y: 2.08, z: -3.0 } },
+                    frame3: { pos: { x: 4.50, y: 2.22, z: 0.0 }, target: { x: 4.50, y: 2.08, z: -3.0 } },
+                    reveal: { pos: { x: -1.10, y: 2.42, z: 5.35 }, target: { x: 3.0, y: 1.2, z: 0.88 } }
                 }
                 : {
                     start: { pos: { x: -3.52, y: 2.48, z: 6.84 }, target: { x: 1.22, y: 1.5, z: -0.04 } },
@@ -35,12 +45,13 @@
                     reveal: { pos: { x: -3.58, y: 2.68, z: 7.05 }, target: { x: 1.32, y: 1.48, z: 0.06 } }
                 };
 
-        // Desktop/tablet run the five-beat physical frame-inspection map; mobile runs a two-beat
-        // calm move (opening → reveal) and keeps destinations in normal HTML below the scene.
-        const phases = isMobile
+        const phases = isMobile || isTablet
             ? [
-                { key: 'enter', start: 0, end: 0.5 },
-                { key: 'reveal', start: 0.5, end: 1 }
+                { key: 'enter', start: 0, end: 0.13 },
+                { key: 'frame1', start: 0.13, end: 0.34 },
+                { key: 'frame2', start: 0.34, end: 0.55 },
+                { key: 'frame3', start: 0.55, end: 0.77 },
+                { key: 'reveal', start: 0.77, end: 1 }
             ]
             : [
                 { key: 'enter', start: 0, end: 0.14 },
@@ -51,13 +62,28 @@
             ];
 
         return {
+            qualityTier: qualityTier,
             isMobile: isMobile,
             isTablet: isTablet,
-            pixelRatioCap: isMobile ? 1.2 : (isTablet ? 1.35 : 1.5),
-            cameraFov: isMobile ? 47 : (isTablet ? 42 : 39),
-            scrollLength: isMobile ? '+=320%' : (isTablet ? '+=520%' : '+=580%'),
-            framePullDistance: isMobile ? 0 : 0.62,
-            frameActiveScale: 1.075,
+            pixelRatioCap: isMobile
+                ? (isConstrained ? 1 : 1.35)
+                : (isTablet ? (isConstrained ? 1.2 : 1.5) : 1.75),
+            cameraFov: isMobile ? 44 : (isTablet ? (isPortraitTablet ? 42 : 40) : 39),
+            scrollLength: isMobile ? '+=460%' : (isTablet ? '+=420%' : '+=580%'),
+            scrollTrackHeight: isMobile ? '560svh' : (isTablet ? '520svh' : null),
+            usesStickyTrack: isMobile || isTablet,
+            framePullDistance: isMobile ? 0.66 : 0.62,
+            frameActiveScale: isMobile ? 1.08 : 1.075,
+            antialias: !isMobile,
+            alpha: !isMobile,
+            powerPreference: isMobile || isTablet ? 'low-power' : 'high-performance',
+            shadows: !isMobile,
+            shadowMapSize: isTablet ? 512 : 1024,
+            postProcessing: qualityTier === 'desktop',
+            geometryDetail: geometryDetail,
+            decorationBookCount: isMobile ? 2 : (isTablet ? 3 : 5),
+            hazePlaneCount: isMobile ? 1 : 2,
+            animateCarePulse: qualityTier === 'desktop',
             camera: camera,
             phases: phases,
             layout: {
@@ -92,6 +118,9 @@
                 patientFabric: 0xE0E8E4,
                 therapistFabric: 0xA8B5B4,
                 therapistDark: 0x6E7D80,
+                therapistCoat: 0xE7EEEB,
+                therapistCoatShadow: 0xCDD9D5,
+                therapistScrub: 0x5F7880,
                 // Matte seated-figure tones — clothing (cool, on-token) + muted, low-chroma skin so
                 // the head/hands read as a person without adding a second saturated element.
                 avatarPatient: 0x8A97A0,

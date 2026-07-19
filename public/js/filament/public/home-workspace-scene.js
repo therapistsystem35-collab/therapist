@@ -6,6 +6,7 @@
     window.TheraLinkWorkspace.createSceneRuntime = function createSceneRuntime(options) {
         const THREE = options.THREE;
         const hero = options.hero;
+        const stage = options.stage || hero;
         const canvas = options.canvas;
         let config = options.config;
         let colors = config.colors;
@@ -44,35 +45,43 @@
             } else if ('encoding' in texture && THREE.sRGBEncoding) {
                 texture.encoding = THREE.sRGBEncoding;
             }
-            texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            const anisotropyCap = config.isMobile ? 2 : (config.isTablet ? 4 : 8);
+            texture.anisotropy = Math.min(anisotropyCap, renderer.capabilities.getMaxAnisotropy());
             texture.needsUpdate = true;
             return texture;
         }
 
         const renderer = new THREE.WebGLRenderer({
             canvas: canvas,
-            antialias: !config.isMobile,
-            alpha: true,
-            powerPreference: 'high-performance'
+            antialias: config.antialias,
+            alpha: config.alpha,
+            powerPreference: config.powerPreference
         });
 
         if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, config.pixelRatioCap));
-        renderer.setSize(hero.clientWidth, hero.clientHeight, false);
+        renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+        if (!config.alpha) renderer.setClearColor(colors.ivory, 1);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         // Exposure pulled back so the ivory/greige shell reads as a warm tone instead of
         // clipping to cold flat white, and the navy darks keep their value (Phase 3 grade;
         // full key/fill/rim + AO + bloom is Phase 4).
         renderer.toneMappingExposure = config.isMobile ? 0.9 : 0.93;
-        renderer.shadowMap.enabled = !config.isMobile;
+        renderer.shadowMap.enabled = config.shadows;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        canvas.dataset.qualityTier = config.qualityTier;
+        canvas.dataset.pixelRatioCap = String(config.pixelRatioCap);
+        canvas.dataset.pixelRatio = String(renderer.getPixelRatio());
+        canvas.dataset.shadows = renderer.shadowMap.enabled ? 'enabled' : 'disabled';
+        canvas.dataset.postProcessing = 'disabled';
 
         const scene = new THREE.Scene();
         scene.fog = new THREE.Fog(colors.ivory, 12, 25);
 
         const camera = new THREE.PerspectiveCamera(
             config.cameraFov,
-            hero.clientWidth / hero.clientHeight,
+            stage.clientWidth / stage.clientHeight,
             0.1,
             42
         );
@@ -233,20 +242,20 @@
             context.fillRect(contentX, cursorY, contentWidth, 3);
             cursorY += 100;
 
-            context.fillStyle = rgba(colors.navy, 0.88);
-            context.font = '500 72px Inter, Arial, sans-serif';
+            context.fillStyle = rgba(colors.navyDeep, 0.94);
+            context.font = '500 80px Inter, Arial, sans-serif';
             context.letterSpacing = '0px';
             wrapCanvasText(context, spec.body, contentWidth).slice(0, 4).forEach(function (line) {
                 context.fillText(line, contentX, cursorY);
-                cursorY += 98;
+                cursorY += 104;
             });
 
             const actionY = height - 196;
             context.fillStyle = rgba(spec.accent, 0.98);
-            context.font = '700 58px Inter, Arial, sans-serif';
+            context.font = '700 64px Inter, Arial, sans-serif';
             context.fillText(spec.action, contentX, actionY);
             const actionWidth = context.measureText(spec.action).width;
-            context.lineWidth = 8;
+            context.lineWidth = 9;
             context.lineCap = 'round';
             context.lineJoin = 'round';
             context.strokeStyle = rgba(spec.accent, 0.98);
@@ -390,10 +399,19 @@
 
         const geometries = {
             box: ownGeometry(new THREE.BoxGeometry(1, 1, 1)),
-            sphere: ownGeometry(new THREE.SphereGeometry(0.5, 24, 18)),
-            cylinder: ownGeometry(new THREE.CylinderGeometry(0.5, 0.5, 1, 24)),
+            sphere: ownGeometry(new THREE.SphereGeometry(
+                0.5,
+                config.geometryDetail.sphereWidth,
+                config.geometryDetail.sphereHeight
+            )),
+            cylinder: ownGeometry(new THREE.CylinderGeometry(0.5, 0.5, 1, config.geometryDetail.cylinder)),
             plane: ownGeometry(new THREE.PlaneGeometry(1, 1)),
-            ring: ownGeometry(new THREE.TorusGeometry(1, 0.036, 12, 90))
+            ring: ownGeometry(new THREE.TorusGeometry(
+                1,
+                0.036,
+                config.geometryDetail.ringTube,
+                config.geometryDetail.ring
+            ))
         };
 
         // Matte-dominant across the board: the only specular surfaces in the room are
@@ -428,6 +446,9 @@
             patientFabric: standardMaterial(colors.patientFabric, 0.94, 0.02),
             therapistFabric: standardMaterial(colors.therapistFabric, 0.92, 0.02),
             therapistDark: standardMaterial(colors.therapistDark, 0.9, 0.02),
+            therapistCoat: standardMaterial(colors.therapistCoat, 0.96, 0),
+            therapistCoatShadow: standardMaterial(colors.therapistCoatShadow, 0.96, 0),
+            therapistScrub: standardMaterial(colors.therapistScrub, 0.95, 0),
             // Seated-figure tones — matte clothing + muted low-chroma skin, no emissive.
             avatarPatient: standardMaterial(colors.avatarPatient, 0.95, 0.02),
             avatarTherapist: standardMaterial(colors.avatarTherapist, 0.94, 0.02),
@@ -576,21 +597,21 @@
             // Wall art and certificate are matte painted surfaces — they take room light
             // like everything else rather than self-lighting.
             addMesh(parent, geometries.box, materials.navyDeep, { x: 4.72, y: 2.4, z: -3.36 }, { x: 1.13, y: 1.44, z: 0.03 });
-            addMesh(
-                parent,
-                geometries.plane,
-                ownMaterial(new THREE.MeshStandardMaterial({
-                    map: createGradientTexture([
-                        { at: 0, color: rgba(colors.blue, 0.2) },
-                        { at: 0.55, color: rgba(colors.green, 0.14) },
-                        { at: 1, color: rgba(colors.surface, 0.96) }
-                    ], 256, 320, true),
-                    roughness: 0.9,
-                    metalness: 0.02
-                })),
-                { x: 4.72, y: 2.4, z: -3.34 },
-                { x: 1.05, y: 1.36, z: 1 }
-            );
+            // Three opaque, low-poly painted bands replace the artifact-prone CanvasTexture.
+            // They read as a restrained blue-to-green connection study on every renderer.
+            [
+                { x: 4.38, color: 0x2F86B4 },
+                { x: 4.72, color: 0x4C9EA7 },
+                { x: 5.06, color: 0x63AE99 }
+            ].forEach(function (band) {
+                addMesh(
+                    parent,
+                    geometries.box,
+                    standardMaterial(band.color, 0.94, 0),
+                    { x: band.x, y: 2.4, z: -3.335 },
+                    { x: 0.33, y: 1.34, z: 0.018 }
+                );
+            });
 
             addMesh(parent, geometries.box, materials.navyDeep, { x: 0.02, y: 2.62, z: -3.32 }, { x: 0.84, y: 1.02, z: 0.03 });
             addMesh(
@@ -608,7 +629,7 @@
             const shelf = addGroup(parent, { x: 4.02, y: 3.18, z: -3.2 });
             addMesh(shelf, geometries.box, materials.walnut, { x: 0, y: 0, z: 0 }, { x: 1.68, y: 0.06, z: 0.18 });
             addMesh(shelf, geometries.box, materials.navy, { x: -0.6, y: 0.12, z: 0.04 }, { x: 0.1, y: 0.18, z: 0.1 });
-            for (let index = 0; index < 5; index += 1) {
+            for (let index = 0; index < config.decorationBookCount; index += 1) {
                 const bookMaterial = ownMaterial(new THREE.MeshStandardMaterial({
                     color: [colors.blue, colors.green, colors.navy, colors.softGray, colors.navyDeep][index],
                     roughness: 0.9,
@@ -651,7 +672,9 @@
             return haze;
         }
         addHazePlane({ x: 2.1, y: 2.7, z: -3.44 }, 9.2, 0.055);
-        addHazePlane({ x: 4.6, y: 2.4, z: -1.4 }, 6.0, 0.015);
+        if (config.hazePlaneCount > 1) {
+            addHazePlane({ x: 4.6, y: 2.4, z: -1.4 }, 6.0, 0.015);
+        }
 
         const ambientLight = new THREE.HemisphereLight(0xffffff, colors.wallShade, 0.56);
         scene.add(ambientLight);
@@ -669,8 +692,8 @@
         sunLight.target.position.set(config.layout.rootX + 1.6, 1.5, -0.24);
         sunLight.castShadow = renderer.shadowMap.enabled;
         if (renderer.shadowMap.enabled) {
-            sunLight.shadow.mapSize.width = 1024;
-            sunLight.shadow.mapSize.height = 1024;
+            sunLight.shadow.mapSize.width = config.shadowMapSize;
+            sunLight.shadow.mapSize.height = config.shadowMapSize;
             sunLight.shadow.camera.near = 0.5;
             sunLight.shadow.camera.far = 18;
             sunLight.shadow.camera.left = -6.5;
@@ -910,8 +933,11 @@
             const chest = new THREE.Vector3(0, seatY + 0.70, spec.forwardLean);
             const hipCenter = new THREE.Vector3(0, seatY + 0.15, 0.01);
             const shoulderY = chest.y;
-            const headCenter = new THREE.Vector3(0, seatY + 0.99, spec.forwardLean + 0.02);
+            const headCenter = new THREE.Vector3(0, seatY + 0.99 + (spec.headOffsetY || 0), spec.forwardLean + 0.02);
             const parts = {};
+            const clinicalCoat = !!spec.clinicalCoat;
+            const shoulderMaterial = clinicalCoat ? materials.therapistCoat : material;
+            const sleeveMaterial = clinicalCoat ? materials.therapistCoat : material;
 
             parts.pelvis = createBodyPart(avatar, 'pelvis');
             addMesh(parts.pelvis, geometries.sphere, material, { x: 0, y: seatY + 0.09, z: 0.02 }, { x: 0.25, y: 0.15, z: 0.23 });
@@ -930,9 +956,11 @@
             addMesh(
                 parts.shoulders,
                 geometries.sphere,
-                material,
+                shoulderMaterial,
                 { x: 0, y: chest.y - 0.09, z: spec.forwardLean },
-                { x: 0.31, y: 0.18, z: 0.22 }
+                clinicalCoat
+                    ? { x: 0.30, y: 0.15, z: 0.23 }
+                    : { x: 0.31, y: 0.18, z: 0.22 }
             );
 
             const leftShoulder = new THREE.Vector3(-0.285, shoulderY - 0.01, spec.forwardLean);
@@ -940,13 +968,20 @@
 
             // A short tapered neck overlaps both torso and head. Keeping it vertical and narrow
             // avoids the detached ball silhouette produced by a near-zero-length capsule.
-            const neckBaseY = shoulderY - 0.015;
+            const neckBaseY = shoulderY - 0.015 + (spec.neckBaseOffsetY || 0);
             const neckTopY = headCenter.y - 0.105;
             const neckHeight = neckTopY - neckBaseY;
             parts.neck = createBodyPart(avatar, 'neck');
             addMesh(
                 parts.neck,
-                ownGeometry(new THREE.CylinderGeometry(0.048, 0.055, neckHeight, 8, 1, false)),
+                ownGeometry(new THREE.CylinderGeometry(
+                    clinicalCoat ? 0.043 : 0.048,
+                    clinicalCoat ? 0.048 : 0.055,
+                    neckHeight,
+                    8,
+                    1,
+                    false
+                )),
                 skinMaterial,
                 { x: 0, y: (neckBaseY + neckTopY) * 0.5, z: spec.forwardLean + 0.01 }
             );
@@ -957,20 +992,88 @@
             addMesh(parts.head, geometries.sphere, skinMaterial, { x: 0, y: 0, z: 0 }, { x: 0.20, y: 0.25, z: 0.21 });
             addMesh(parts.head, geometries.sphere, materials.avatarHair, { x: 0, y: 0.09, z: -0.025 }, { x: 0.205, y: 0.15, z: 0.215 });
 
+            if (clinicalCoat) {
+                // The coat is a lightweight therapist-root hierarchy: a tapered matte shell sits
+                // clear of the scrub torso, while separate front details make the garment read as
+                // clinical clothing without a floating fabric simulation.
+                parts.coat = addGroup(avatar, { x: 0, y: 0, z: 0 });
+                parts.coat.name = 'clinicalCoat';
+                const coatHeight = 0.68;
+                const coatCenterY = seatY + 0.39;
+                const coatBody = addMesh(
+                    parts.coat,
+                    ownGeometry(new THREE.CylinderGeometry(0.315, 0.235, coatHeight, 10, 2, false)),
+                    materials.therapistCoat,
+                    { x: 0, y: coatCenterY, z: spec.forwardLean + 0.012 }
+                );
+                coatBody.name = 'clinicalCoatBody';
+
+                // Muted scrub top remains visible through the open neckline and front opening.
+                addMesh(
+                    parts.coat,
+                    geometries.box,
+                    materials.therapistScrub,
+                    { x: 0, y: chest.y - 0.17, z: spec.forwardLean + 0.238 },
+                    { x: 0.135, y: 0.30, z: 0.018 }
+                );
+
+                // Restrained lapels, open seam, and shallow pockets are offset from the coat face
+                // enough to avoid z-fighting while staying clear of the chair and thighs.
+                [-1, 1].forEach(function (side) {
+                    addMesh(
+                        parts.coat,
+                        geometries.box,
+                        materials.therapistCoatShadow,
+                        { x: side * 0.095, y: chest.y - 0.12, z: spec.forwardLean + 0.252 },
+                        { x: 0.105, y: 0.28, z: 0.020 },
+                        { x: 0, y: 0, z: side * 0.34 }
+                    );
+                    addMesh(
+                        parts.coat,
+                        geometries.box,
+                        materials.therapistCoatShadow,
+                        { x: side * 0.17, y: seatY + 0.20, z: spec.forwardLean + 0.228 },
+                        { x: 0.14, y: 0.09, z: 0.018 }
+                    );
+                });
+                addMesh(
+                    parts.coat,
+                    geometries.box,
+                    materials.therapistCoatShadow,
+                    { x: 0, y: seatY + 0.30, z: spec.forwardLean + 0.247 },
+                    { x: 0.014, y: 0.36, z: 0.015 }
+                );
+            }
+
             [-1, 1].forEach(function (side, sideIndex) {
                 const sideName = side < 0 ? 'left' : 'right';
                 const shoulder = side < 0 ? leftShoulder : rightShoulder;
                 const elbow = new THREE.Vector3(side * spec.elbowX, spec.armrestY + spec.elbowLift, spec.elbowZ[sideIndex]);
                 const hand = new THREE.Vector3(side * spec.handX, spec.armrestY + 0.045, spec.handZ[sideIndex]);
-                parts[sideName + 'UpperArm'] = createLimbBetween(avatar, sideName + 'UpperArm', shoulder, elbow, 0.072, material);
-                parts[sideName + 'Forearm'] = createLimbBetween(avatar, sideName + 'Forearm', elbow, hand, 0.061, material);
+                parts[sideName + 'UpperArm'] = createLimbBetween(
+                    avatar,
+                    sideName + 'UpperArm',
+                    shoulder,
+                    elbow,
+                    clinicalCoat ? 0.082 : 0.072,
+                    sleeveMaterial
+                );
+                parts[sideName + 'Forearm'] = createLimbBetween(
+                    avatar,
+                    sideName + 'Forearm',
+                    elbow,
+                    hand,
+                    clinicalCoat ? 0.069 : 0.061,
+                    sleeveMaterial
+                );
                 parts[sideName + 'Hand'] = createBodyPart(avatar, sideName + 'Hand');
                 addMesh(parts[sideName + 'Hand'], geometries.sphere, skinMaterial, hand, { x: 0.075, y: 0.06, z: 0.10 });
 
+                const kneeX = Array.isArray(spec.kneeX) ? spec.kneeX[sideIndex] : spec.kneeX;
                 const hip = new THREE.Vector3(side * 0.15, seatY + 0.08, 0.1);
-                const knee = new THREE.Vector3(side * spec.kneeX, seatY - 0.015, spec.kneeZ[sideIndex]);
-                const ankle = new THREE.Vector3(side * spec.kneeX, 0.095, spec.ankleZ[sideIndex]);
-                const toe = new THREE.Vector3(side * spec.kneeX, 0.075, spec.toeZ[sideIndex]);
+                const knee = new THREE.Vector3(side * kneeX, seatY - 0.015, spec.kneeZ[sideIndex]);
+                const ankle = new THREE.Vector3(side * kneeX, 0.095, spec.ankleZ[sideIndex]);
+                const toe = new THREE.Vector3(side * kneeX, 0.075, spec.toeZ[sideIndex]);
                 parts[sideName + 'Thigh'] = createLimbBetween(avatar, sideName + 'Thigh', hip, knee, 0.095, material);
                 parts[sideName + 'Shin'] = createLimbBetween(avatar, sideName + 'Shin', knee, ankle, 0.075, material);
                 parts[sideName + 'Foot'] = createLimbBetween(avatar, sideName + 'Foot', ankle, toe, 0.06, material);
@@ -978,8 +1081,14 @@
 
             const connectionAnchor = new THREE.Object3D();
             connectionAnchor.name = 'connectionAnchor';
-            connectionAnchor.position.set(spec.connectionX || 0, chest.y - 0.03, chest.z + 0.22);
-            avatar.add(connectionAnchor);
+            connectionAnchor.position.set(
+                spec.connectionX || 0,
+                chest.y + (spec.connectionYOffset == null ? -0.03 : spec.connectionYOffset),
+                chest.z + (spec.connectionZOffset == null ? 0.22 : spec.connectionZOffset)
+            );
+            // The therapist endpoint lives in the coat/root hierarchy, so any future seated-pose
+            // adjustment carries the visible chest node with the clinical garment.
+            (parts.coat || avatar).add(connectionAnchor);
             avatar.userData.parts = parts;
             avatar.userData.connectionAnchor = connectionAnchor;
             return avatar;
@@ -999,17 +1108,22 @@
             handX: 0.39,
             handZ: [0.30, 0.23],
             armrestY: 0.62,
-            kneeX: 0.18,
-            kneeZ: [0.55, 0.50],
-            ankleZ: [0.58, 0.54],
-            toeZ: [0.82, 0.77],
+            // Bring the near leg just outside the chair silhouette so the shin visibly joins the
+            // floor-planted foot in the settled camera, without changing the seated pose.
+            kneeX: [0.30, 0.18],
+            kneeZ: [0.62, 0.50],
+            ankleZ: [0.69, 0.54],
+            toeZ: [0.91, 0.77],
             connectionX: -0.11
         });
-        const therapistAvatar = createSeatedAvatar(therapistChair, materials.avatarTherapist, materials.avatarSkinDeep, {
+        const therapistAvatar = createSeatedAvatar(therapistChair, materials.therapistScrub, materials.avatarSkinDeep, {
             name: 'therapistAvatar',
             seatY: 0.63,
             forwardLean: 0.015,
             headTurn: -0.07,
+            // A 0.06-unit head drop shortens the visible 0.20-unit neck to 0.14 (30%).
+            headOffsetY: -0.06,
+            clinicalCoat: true,
             elbowX: 0.39,
             elbowLift: 0.18,
             elbowZ: [0.04, 0.08],
@@ -1019,7 +1133,10 @@
             kneeX: 0.17,
             kneeZ: [0.56, 0.51],
             ankleZ: [0.59, 0.55],
-            toeZ: [0.84, 0.79]
+            toeZ: [0.84, 0.79],
+            connectionX: -0.06,
+            connectionYOffset: -0.045,
+            connectionZOffset: 0.285
         });
 
         // Screen spill is near-white cool, not saturated blue — the UI it emits is mostly white.
@@ -1178,7 +1295,7 @@
             lineColors.push(color.r, color.g, color.b);
         }
         connectionGeometry.setAttribute('color', new THREE.Float32BufferAttribute(lineColors, 3));
-        connectionGeometry.setDrawRange(0, 0);
+        connectionGeometry.setDrawRange(0, connectionPoints.length);
 
         const connectionLine = new THREE.Line(connectionGeometry, ownMaterial(new THREE.LineBasicMaterial({
             vertexColors: true,
@@ -1254,6 +1371,7 @@
         let bloomPass = null;
         let saoPass = null;
         let postEnabled = false;
+        let renderCount = 0;
         const ownedPostPasses = [];
         const postClearColor = new THREE.Color();
 
@@ -1312,14 +1430,14 @@
         };
 
         function enablePostProcessing(passes) {
-            if (postEnabled || config.isMobile || config.isTablet) return;
+            if (postEnabled || !config.postProcessing) return;
             if (!passes || !passes.EffectComposer) return;
             // QA / low-tier escape hatch: ?nopost forces the direct-render path.
             if (typeof window !== 'undefined' && window.location
                 && /[?&]nopost\b/.test(window.location.search)) return;
             try {
-                const w = hero.clientWidth;
-                const h = hero.clientHeight;
+                const w = stage.clientWidth;
+                const h = stage.clientHeight;
 
                 // Bloom-only pass: render the care-path layer on black, bloom it, keep off-screen.
                 bloomComposer = new passes.EffectComposer(renderer);
@@ -1356,6 +1474,7 @@
                 ownedPostPasses.push(vignettePass, outputPass);
 
                 postEnabled = true;
+                canvas.dataset.postProcessing = 'enabled';
             } catch (error) {
                 disposePostProcessing();
                 if (window.console && window.console.warn) {
@@ -1376,9 +1495,11 @@
             bloomPass = null;
             saoPass = null;
             postEnabled = false;
+            canvas.dataset.postProcessing = 'disabled';
         }
 
         function renderFrame() {
+            renderCount += 1;
             if (postEnabled && finalComposer) {
                 const savedAlpha = renderer.getClearAlpha();
                 renderer.getClearColor(postClearColor);
@@ -1397,8 +1518,8 @@
 
         function resizePost() {
             if (!postEnabled || !finalComposer) return;
-            const w = hero.clientWidth;
-            const h = hero.clientHeight;
+            const w = stage.clientWidth;
+            const h = stage.clientHeight;
             bloomComposer.setSize(w, h);
             finalComposer.setSize(w, h);
         }
@@ -1419,12 +1540,19 @@
             camera.lookAt(dampedTarget);
         }
 
+        function cameraIsSettled() {
+            scrubPos.set(state.cameraPos.x, state.cameraPos.y, state.cameraPos.z);
+            scrubLook.set(state.cameraTarget.x, state.cameraTarget.y, state.cameraTarget.z);
+            return dampedPos.distanceToSquared(scrubPos) < 0.00005
+                && dampedTarget.distanceToSquared(scrubLook) < 0.00005;
+        }
+
         function setCamera(time) {
             // Camera damping (no smooth-scroll dependency): lerp the rendered camera toward the
             // scrubbed keyframe so moves carry weight and raw scroll jitter is filtered. Convert
             // the 60fps damping value to elapsed time so slow GPUs do not trail the scroll state
             // for several seconds while fast displays settle almost immediately.
-            const baseDamp = config.isMobile ? 0.16 : 0.11;
+            const baseDamp = config.isMobile ? 0.26 : (config.isTablet ? 0.22 : 0.11);
             const delta = previousCameraTime == null
                 ? (1 / 60)
                 : Math.min(0.1, Math.max(1 / 240, time - previousCameraTime));
@@ -1438,11 +1566,22 @@
             camera.lookAt(dampedTarget);
         }
 
+        const panelFocusValues = [0, 0, 0];
+        const panelVisibilityValues = [0, 0, 0];
+        const expectedPanelPosition = new THREE.Vector3();
+        const expectedPanelScale = new THREE.Vector3();
         function updatePanels() {
-            const focusValues = [state.frameFocus1, state.frameFocus2, state.frameFocus3];
-            [state.panel1, state.panel2, state.panel3].forEach(function (value, index) {
+            panelFocusValues[0] = state.frameFocus1;
+            panelFocusValues[1] = state.frameFocus2;
+            panelFocusValues[2] = state.frameFocus3;
+            panelVisibilityValues[0] = state.panel1;
+            panelVisibilityValues[1] = state.panel2;
+            panelVisibilityValues[2] = state.panel3;
+
+            for (let index = 0; index < panels.length; index += 1) {
+                const value = panelVisibilityValues[index];
                 const panel = panels[index];
-                const focus = focusValues[index];
+                const focus = panelFocusValues[index];
                 const hover = state.activePanel === index ? (state.portalHover[index] || 0) : 0;
                 const pullDistance = focus * config.framePullDistance + hover * 0.02;
                 const basePosition = panel.group.userData.basePosition;
@@ -1453,11 +1592,31 @@
 
                 const brightness = 0.87 + value * 0.04 + focus * 0.09 + hover * 0.02;
                 panel.faceMaterial.color.setScalar(brightness);
-                panel.faceMaterial.emissiveIntensity = 0.015 + focus * 0.035;
+                panel.faceMaterial.emissiveIntensity = 0.018 + focus * 0.052;
                 panel.frameMaterial.color.set(colors.navy).multiplyScalar(0.90 + focus * 0.10 + hover * 0.02);
-                panel.wallShadow.material.opacity = 0.12 + focus * 0.30;
+                const shadowGain = config.isMobile ? 0.40 : 0.30;
+                panel.wallShadow.material.opacity = 0.12 + focus * shadowGain;
                 panel.wallShadow.scale.set(1.04 + focus * 0.22, 1.54 + focus * 0.22, 1);
-            });
+            }
+        }
+
+        function panelTransformsAreSettled() {
+            for (let index = 0; index < panels.length; index += 1) {
+                const panel = panels[index];
+                const focus = panelFocusValues[index];
+                const hover = state.activePanel === index ? (state.portalHover[index] || 0) : 0;
+                const pullDistance = focus * config.framePullDistance + hover * 0.02;
+                expectedPanelPosition.copy(panel.group.userData.basePosition)
+                    .addScaledVector(panel.group.userData.baseNormal, pullDistance);
+                expectedPanelScale.copy(panel.group.userData.baseScale)
+                    .multiplyScalar(1 + focus * (config.frameActiveScale - 1) + hover * 0.006);
+                if (panel.group.position.distanceToSquared(expectedPanelPosition) > 0.000001
+                    || panel.group.scale.distanceToSquared(expectedPanelScale) > 0.000001
+                    || panel.group.quaternion.angleTo(panel.group.userData.baseRotation) > 0.00001) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         function updateMonitor() {
@@ -1485,25 +1644,34 @@
         const pulseColor = new THREE.Color();
         function updateConnection(time) {
             const progress = state.connectionProgress;
-            const drawCount = Math.max(0, Math.floor(connectionPoints.length * progress));
-            connectionLine.geometry.setDrawRange(0, drawCount);
+            // The complete base path fades in as one stable object. It never becomes an empty
+            // draw range between pulse cycles, so final visibility is deterministic at any fps.
+            connectionLine.geometry.setDrawRange(0, connectionPoints.length);
             // Tier-aware opacity: on the desktop composer path the selective-bloom pass lifts the
             // care-path into a glow, so it's kept pulled down to avoid clipping to a white smear;
             // on the tablet/mobile direct-render path there's no bloom, so it holds the fuller
             // Phase-3 matte presence to stay the readable jewel.
             const tubeGain = postEnabled ? 0.38 : 0.52;
             const lineCap = postEnabled ? 0.72 : 0.86;
+            connectionLine.visible = progress > 0.001;
+            connectionTube.visible = progress > 0.001;
             connectionLine.material.opacity = Math.min(lineCap, progress * (lineCap + 0.02));
-            connectionTube.material.opacity = progress * tubeGain + state.finalGlow * 0.1;
+            connectionTube.material.opacity = progress * tubeGain + state.finalGlow * 0.08;
 
             // Once revealed, one small time-based pulse moves calmly patient → therapist. It is
             // independent of scroll direction, so reversing the camera never jumps the pulse.
-            const travelAt = (time * 0.055) % 1;
-            connectionCurve.getPoint(travelAt, pulsePoint);
-            connectionPulse.position.copy(pulsePoint);
-            connectionPulse.material.color.copy(carePathColor(travelAt, pulseColor));
-            connectionPulse.scale.setScalar(0.066 + Math.sin(time * 1.8) * 0.0025);
-            connectionPulse.material.opacity = progress > 0.55 ? progress * 0.72 : 0;
+            if (config.animateCarePulse) {
+                const travelAt = (time * 0.055) % 1;
+                connectionCurve.getPoint(travelAt, pulsePoint);
+                connectionPulse.position.copy(pulsePoint);
+                connectionPulse.material.color.copy(carePathColor(travelAt, pulseColor));
+                connectionPulse.scale.setScalar(0.066 + Math.sin(time * 1.8) * 0.0025);
+                connectionPulse.visible = progress > 0.55;
+                connectionPulse.material.opacity = progress > 0.55 ? progress * 0.72 : 0;
+            } else {
+                connectionPulse.visible = false;
+                connectionPulse.material.opacity = 0;
+            }
 
             patientEndpointGlow.material.opacity = progress * 0.30;
             therapistEndpointGlow.material.opacity = progress * 0.30;
@@ -1512,7 +1680,8 @@
         function updateEnvironment(time) {
             architecture.windowGlow.material.opacity = 0.34 + state.roomIntro * 0.1 + state.finalGlow * 0.06;
 
-            lampHalo.material.opacity = 0.16 + state.monitorPower * 0.08 + Math.sin(time * 1.08) * 0.01;
+            const ambientPulse = config.qualityTier === 'desktop' ? Math.sin(time * 1.08) * 0.01 : 0;
+            lampHalo.material.opacity = 0.16 + state.monitorPower * 0.08 + ambientPulse;
             lampLight.intensity = 0.68 + state.finalGlow * 0.14;
             // Softer hemisphere fill keeps the shell off the cold-white ceiling and lets the
             // navy anchors read as true darks; the directional key carries the modelling.
@@ -1527,7 +1696,40 @@
             sunLight.color.copy(keyCoolColor).lerp(keyWarmColor, temp);
             fillLight.color.copy(fillCoolColor).lerp(fillWarmColor, temp);
 
-            root.rotation.y = Math.sin(time * 0.08) * 0.008;
+            root.rotation.y = config.qualityTier === 'desktop' ? Math.sin(time * 0.08) * 0.008 : 0;
+        }
+
+        const renderedState = {
+            frameFocus1: NaN,
+            frameFocus2: NaN,
+            frameFocus3: NaN,
+            chairReveal: NaN,
+            connectionProgress: NaN,
+            finalGlow: NaN,
+            monitorPower: NaN
+        };
+
+        function rememberRenderedState() {
+            renderedState.frameFocus1 = state.frameFocus1;
+            renderedState.frameFocus2 = state.frameFocus2;
+            renderedState.frameFocus3 = state.frameFocus3;
+            renderedState.chairReveal = state.chairReveal;
+            renderedState.connectionProgress = state.connectionProgress;
+            renderedState.finalGlow = state.finalGlow;
+            renderedState.monitorPower = state.monitorPower;
+        }
+
+        function visualsAreSettled() {
+            const epsilon = 0.00001;
+            return cameraIsSettled()
+                && panelTransformsAreSettled()
+                && Math.abs(renderedState.frameFocus1 - state.frameFocus1) < epsilon
+                && Math.abs(renderedState.frameFocus2 - state.frameFocus2) < epsilon
+                && Math.abs(renderedState.frameFocus3 - state.frameFocus3) < epsilon
+                && Math.abs(renderedState.chairReveal - state.chairReveal) < epsilon
+                && Math.abs(renderedState.connectionProgress - state.connectionProgress) < epsilon
+                && Math.abs(renderedState.finalGlow - state.finalGlow) < epsilon
+                && Math.abs(renderedState.monitorPower - state.monitorPower) < epsilon;
         }
 
         function update() {
@@ -1539,6 +1741,7 @@
             updateConnection(time);
             updateEnvironment(time);
             renderFrame();
+            rememberRenderedState();
 
             if (!sceneReady) {
                 hero.dataset.scene = 'ready';
@@ -1551,11 +1754,12 @@
                 config = nextConfig;
                 colors = config.colors;
             }
-            camera.aspect = hero.clientWidth / hero.clientHeight;
+            camera.aspect = stage.clientWidth / stage.clientHeight;
             camera.fov = config.cameraFov;
             camera.updateProjectionMatrix();
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, config.pixelRatioCap));
-            renderer.setSize(hero.clientWidth, hero.clientHeight, false);
+            renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+            canvas.dataset.pixelRatio = String(renderer.getPixelRatio());
             resizePost();
         }
 
@@ -1563,6 +1767,9 @@
             destroyed = true;
             disposePostProcessing();
             renderer.dispose();
+            if (renderer.renderLists && typeof renderer.renderLists.dispose === 'function') {
+                renderer.renderLists.dispose();
+            }
             ownedGeometries.forEach(function (geometry) {
                 geometry.dispose();
             });
@@ -1580,10 +1787,93 @@
             resize: resize,
             destroy: destroy,
             snapCamera: snapCamera,
+            cameraIsSettled: cameraIsSettled,
+            visualsAreSettled: visualsAreSettled,
             enablePostProcessing: enablePostProcessing,
             camera: camera,
             panels: panels,
-            portalDestinations: ['/policies', '/about', '/contact']
+            portalDestinations: ['/policies', '/about', '/contact'],
+            diagnostics: function () {
+                scene.updateMatrixWorld(true);
+                camera.updateMatrixWorld(true);
+                const focusValues = [state.frameFocus1, state.frameFocus2, state.frameFocus3];
+                const frameDiagnostics = panels.map(function (panel, index) {
+                    const basePosition = panel.group.userData.basePosition;
+                    const baseScale = panel.group.userData.baseScale;
+                    const corners = [
+                        new THREE.Vector3(-0.47, -0.72, 0.04),
+                        new THREE.Vector3(0.47, -0.72, 0.04),
+                        new THREE.Vector3(0.47, 0.72, 0.04),
+                        new THREE.Vector3(-0.47, 0.72, 0.04)
+                    ];
+                    let minX = Infinity;
+                    let minY = Infinity;
+                    let maxX = -Infinity;
+                    let maxY = -Infinity;
+                    corners.forEach(function (corner) {
+                        panel.group.localToWorld(corner);
+                        corner.project(camera);
+                        const x = (corner.x + 1) * 0.5 * stage.clientWidth;
+                        const y = (1 - corner.y) * 0.5 * stage.clientHeight;
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x);
+                        maxY = Math.max(maxY, y);
+                    });
+
+                    return {
+                        index: index,
+                        focus: focusValues[index],
+                        displacement: panel.group.position.distanceTo(basePosition),
+                        scaleRatio: baseScale.x === 0 ? 1 : panel.group.scale.x / baseScale.x,
+                        rotationDelta: panel.group.quaternion.angleTo(panel.group.userData.baseRotation),
+                        screenBounds: {
+                            left: minX,
+                            top: minY,
+                            right: maxX,
+                            bottom: maxY,
+                            width: maxX - minX,
+                            height: maxY - minY
+                        }
+                    };
+                });
+                const patientAnchor = patientAvatar.userData.connectionAnchor.getWorldPosition(new THREE.Vector3());
+                const therapistAnchor = therapistAvatar.userData.connectionAnchor.getWorldPosition(new THREE.Vector3());
+
+                return {
+                    qualityTier: config.qualityTier,
+                    pixelRatio: renderer.getPixelRatio(),
+                    pixelRatioCap: config.pixelRatioCap,
+                    width: stage.clientWidth,
+                    height: stage.clientHeight,
+                    shadows: renderer.shadowMap.enabled,
+                    shadowMapSize: renderer.shadowMap.enabled ? config.shadowMapSize : 0,
+                    postProcessing: postEnabled,
+                    animateCarePulse: config.animateCarePulse,
+                    renderCount: renderCount,
+                    connectionProgress: state.connectionProgress,
+                    chairReveal: state.chairReveal,
+                    cameraSettled: cameraIsSettled(),
+                    visualSettled: visualsAreSettled(),
+                    activePanel: state.activePanel,
+                    frameFocus: [state.frameFocus1, state.frameFocus2, state.frameFocus3],
+                    frames: frameDiagnostics,
+                    camera: {
+                        fov: camera.fov,
+                        position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+                        target: { x: state.cameraTarget.x, y: state.cameraTarget.y, z: state.cameraTarget.z }
+                    },
+                    connectionAnchors: {
+                        patient: { x: patientAnchor.x, y: patientAnchor.y, z: patientAnchor.z },
+                        therapist: { x: therapistAnchor.x, y: therapistAnchor.y, z: therapistAnchor.z }
+                    },
+                    memory: {
+                        geometries: renderer.info.memory.geometries,
+                        textures: renderer.info.memory.textures
+                    },
+                    destroyed: destroyed
+                };
+            }
         };
     };
 })();

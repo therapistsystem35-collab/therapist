@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Contact\Actions;
 
 use App\Domains\Contact\DTOs\ContactSubmissionData;
-use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
 
 final class SubmitContactFormAction
@@ -14,8 +13,8 @@ final class SubmitContactFormAction
         private readonly IContactSubmissionService $service,
     ) {}
 
-    public function execute(ContactSubmissionData $data): ContactSubmission
+    public function execute(ContactSubmissionData $data): void
     {
-        return $this->service->submit($data);
+        $this->service->submit($data);
     }
 }

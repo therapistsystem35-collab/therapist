@@ -4,29 +4,28 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Mail;
 
-use App\Domains\Contact\Models\ContactSubmission;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Domains\Contact\DTOs\ContactSubmissionData;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class ContactFormReceived extends Mailable implements ShouldQueue
+class ContactFormReceived extends Mailable
 {
-    use Queueable;
-    use SerializesModels;
-
     public function __construct(
-        public readonly ContactSubmission $submission,
+        public readonly ContactSubmissionData $submission,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'New contact enquiry: '.$this->submission->subject,
+            from: new Address(
+                (string) config('mail.from.address'),
+                (string) config('mail.from.name'),
+            ),
             replyTo: [new Address($this->submission->email, $this->submission->name)],
+            subject: '[TheraLink Contact] '.$this->submission->enquiryType->label()
+                .' — '.$this->submission->subject,
         );
     }
 
@@ -34,6 +33,7 @@ class ContactFormReceived extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'mail.contact-form-received',
+            text: 'mail.contact-form-received-text',
         );
     }
 }
