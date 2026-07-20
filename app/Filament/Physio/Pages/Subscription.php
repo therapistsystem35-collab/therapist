@@ -40,6 +40,18 @@ class Subscription extends Page
 
     protected ISubscriptionRepository $subscriptionRepository;
 
+    public bool $subscribeThankYouOpen = false;
+
+    /**
+     * @var array{planName: string, periodLabel: string, totalLabel: string, endsAtLabel: string}
+     */
+    public array $subscribeThankYou = [
+        'planName' => '',
+        'periodLabel' => '',
+        'totalLabel' => '',
+        'endsAtLabel' => '',
+    ];
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -220,8 +232,37 @@ class Subscription extends Page
             ->success()
             ->send();
 
+        $subscription->loadMissing('plan');
+        $profile->refresh();
+
+        $durationMonths = (int) $subscription->duration;
+        $periodLabel = $durationMonths === 1 ? '1 month' : $durationMonths.' months';
+        $amount = (float) $subscription->total_price;
+        $totalLabel = '$'.($amount === floor($amount)
+            ? number_format($amount, 0)
+            : number_format($amount, 2));
+
+        $this->subscribeThankYou = [
+            'planName' => (string) ($subscription->plan?->name ?? 'your plan'),
+            'periodLabel' => $periodLabel,
+            'totalLabel' => $totalLabel,
+            'endsAtLabel' => $profile->subscription_ends_at?->format('M j, Y') ?? '',
+        ];
+        $this->subscribeThankYouOpen = true;
+
         $this->dispatch('therapist-subscriptions-changed');
         $this->dispatch('close-subscribe-modal');
+    }
+
+    public function closeSubscribeThankYou(): void
+    {
+        $this->subscribeThankYouOpen = false;
+        $this->subscribeThankYou = [
+            'planName' => '',
+            'periodLabel' => '',
+            'totalLabel' => '',
+            'endsAtLabel' => '',
+        ];
     }
 
     public function resetSubscribeModal(): void

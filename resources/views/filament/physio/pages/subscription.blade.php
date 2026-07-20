@@ -65,10 +65,12 @@
                 this.pendingPlan = plan;
                 this.subscribeModalOpen = true;
             },
-            closeSubscribeModal() {
+            closeSubscribeModal(fromServer = false) {
                 this.subscribeModalOpen = false;
                 this.pendingPlan = null;
-                this.$wire.resetSubscribeModal();
+                if (! fromServer) {
+                    this.$wire.resetSubscribeModal();
+                }
             },
             openCancelModal() {
                 this.cancelModalOpen = true;
@@ -78,9 +80,9 @@
                 this.$wire.resetCancelSubscriptionModal();
             },
         }"
-        x-effect="document.body.style.overflow = (subscribeModalOpen || cancelModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (subscribeModalOpen || cancelModalOpen || $wire.subscribeThankYouOpen) ? 'hidden' : ''"
         x-on:close-cancel-subscription-modal.window="closeCancelModal()"
-        x-on:close-subscribe-modal.window="closeSubscribeModal()"
+        x-on:close-subscribe-modal.window="closeSubscribeModal(true)"
     >
         <header class="plans-view-mode__header">
             <div>
@@ -169,6 +171,7 @@
             'hasActiveSubscription' => $hasActiveSubscription,
             'accountContext' => $accountContext,
         ])
+        @include('filament.physio.pages.partials.subscribe-thank-you-modal')
         @include('filament.physio.pages.partials.cancel-subscription-modal', [
             'graceEndsAtLabel' => $cancellationGraceEndsAtLabel,
         ])

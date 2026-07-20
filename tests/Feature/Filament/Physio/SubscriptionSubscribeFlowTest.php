@@ -50,7 +50,12 @@ it('completes demo subscribe checkout from the subscription page', function (): 
         ->assertHasNoErrors()
         ->assertDispatched('therapist-subscriptions-changed')
         ->assertDispatched('close-subscribe-modal')
-        ->assertSee('Checkout Flow Plan');
+        ->assertSet('subscribeThankYouOpen', true)
+        ->assertSet('subscribeThankYou.planName', 'Checkout Flow Plan')
+        ->assertSet('subscribeThankYou.periodLabel', '3 months')
+        ->assertSee('Checkout Flow Plan')
+        ->assertSeeHtml('physio-subscribe-thank-you-title')
+        ->assertSee('Thank you!');
 
     $latest = Subscription::query()
         ->where('therapist_id', $user->id)

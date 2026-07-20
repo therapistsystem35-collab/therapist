@@ -337,8 +337,17 @@
     transition: background-color 0.15s ease;
 }
 
+.physio-patients-row td:first-child {
+    border-left: 3px solid transparent;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
 .physio-patients-row:hover td {
     background-color: #f9fafb;
+}
+
+.physio-patients-row:hover td:first-child {
+    border-left-color: var(--patients-primary, #207fbf);
 }
 
 .physio-patients-row:focus-visible {
@@ -852,8 +861,17 @@
     transition: background-color 180ms ease, transform 180ms ease;
 }
 
+.patient-row td:first-child {
+    border-left: 3px solid transparent;
+    transition: border-color 180ms ease, background-color 180ms ease;
+}
+
 .patient-row:hover td {
     background: #f8fbfe;
+}
+
+.patient-row:hover td:first-child {
+    border-left-color: var(--patients-primary, #207fbf);
 }
 
 .patient-row:focus-visible {
