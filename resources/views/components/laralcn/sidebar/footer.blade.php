@@ -2,7 +2,7 @@
 
 @php
     $classes = \TailwindMerge\Laravel\Facades\TailwindMerge::merge(
-        'flex flex-col gap-2 p-2',
+        'flex shrink-0 flex-col gap-2 p-2',
         $attributes->get('class'),
     );
 @endphp

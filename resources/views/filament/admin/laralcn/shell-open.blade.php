@@ -63,28 +63,10 @@
         class="admin-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
         x-data="{
-            open: @js((bool) $sidebarOpen),
-            openMobile: false,
-            isMobile: false,
-            get state() { return this.open ? 'expanded' : 'collapsed' },
-            toggleSidebar() {
-                if (this.isMobile) { this.openMobile = !this.openMobile; }
-                else { this.open = !this.open; }
-            },
-            init() {
-                const mq = window.matchMedia('(max-width: 767px)');
-                this.isMobile = mq.matches;
-                mq.addEventListener('change', e => { this.isMobile = e.matches });
-                this.$watch('open', v => {
-                    document.cookie = `admin_sidebar_state=${v}; path=/; max-age=604800`;
-                });
-                window.addEventListener('keydown', e => {
-                    if (e.key === 'b' && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        this.toggleSidebar();
-                    }
-                });
-            },
+            @include('filament.shared.laralcn.sidebar-provider-data', [
+                'cookieName' => 'admin_sidebar_state',
+                'sidebarOpen' => $sidebarOpen,
+            ])
         }"
     >
         <x-laralcn.sidebar side="left" collapsible="icon">
@@ -165,7 +147,7 @@
         </x-laralcn.sidebar>
 
         <div class="admin-laralcn-shell__inset relative flex min-h-svh flex-1 flex-col bg-background min-w-0">
-            <header class="admin-laralcn-shell__header relative flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 py-2 md:px-5">
+            <header class="admin-laralcn-shell__header relative flex h-12 shrink-0 items-center gap-2 border-b border-border px-5 py-2.5 md:px-6">
                 <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
                     <x-laralcn.sidebar.trigger class="-ml-1" />
                     <x-laralcn.separator orientation="vertical" class="mr-1 h-4" />

@@ -51,13 +51,13 @@
     top: 0;
     z-index: 30;
     min-height: 3rem;
-    padding-block: 0.5rem;
-    padding-inline: 1rem;
+    padding-block: 0.625rem;
+    padding-inline: 1.25rem;
 }
 
 @media (min-width: 768px) {
     .physio-laralcn-shell__header {
-        padding-inline: 1.25rem;
+        padding-inline: 1.5rem;
     }
 }
 
@@ -179,4 +179,68 @@
 .physio-laralcn-shell .laralcn-collapsible-content__inner {
     min-height: 0;
     overflow: hidden;
+}
+
+/* Desktop fixed sidebar fills viewport */
+.physio-laralcn-shell .laralcn-sidebar-panel {
+    top: 0;
+    bottom: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+}
+
+@supports not (height: 100dvh) {
+    .physio-laralcn-shell .laralcn-sidebar-panel {
+        height: 100svh;
+        max-height: 100svh;
+    }
+}
+
+/* Mobile off-canvas: full phone height + safe area, nav scrolls inside */
+.physio-laralcn-shell .laralcn-sidebar-mobile__panel {
+    top: 0;
+    bottom: 0;
+    width: var(--sidebar-width-mobile, 18rem);
+    max-width: min(var(--sidebar-width-mobile, 18rem), 100vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+@supports not (height: 100dvh) {
+    .physio-laralcn-shell .laralcn-sidebar-mobile__panel {
+        height: 100svh;
+        max-height: 100svh;
+    }
+}
+
+.physio-laralcn-shell .laralcn-sidebar-mobile__inner,
+.physio-laralcn-shell .laralcn-sidebar-panel__inner {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+}
+
+.physio-laralcn-shell [data-sidebar='content'] {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+/* Lock page scroll while mobile sidebar is open */
+html.laralcn-sidebar-mobile-open,
+html.laralcn-sidebar-mobile-open body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
+    position: fixed;
+    left: 0;
+    right: 0;
+    width: 100%;
 }
