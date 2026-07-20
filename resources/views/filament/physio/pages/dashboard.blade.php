@@ -32,12 +32,12 @@
 
                 <article class="physio-dashboard__stat">
                     <div class="physio-dashboard__stat-head">
-                        <p class="physio-dashboard__stat-label">Active patients</p>
+                        <p class="physio-dashboard__stat-label">Open cases</p>
                         <span class="physio-dashboard__stat-icon" aria-hidden="true">
                             <x-ui.icon name="users" class="size-4" />
                         </span>
                     </div>
-                    <p class="physio-dashboard__stat-value">{{ number_format($this->activePatientCount) }}</p>
+                    <p class="physio-dashboard__stat-value">{{ number_format($this->openCaseCount) }}</p>
                     <p class="physio-dashboard__stat-meta">Under your care</p>
                 </article>
             </div>

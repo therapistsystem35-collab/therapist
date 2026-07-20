@@ -6,7 +6,6 @@
             rel="stylesheet"
         >
     @endpush
-    @include('filament.shared.tabler-icons-webfont')
 
     <div
         x-data="{
@@ -56,206 +55,176 @@
             },
             filterApplySubmitting: false,
             filterClearSubmitting: false,
-            submitApplyFilters(callback) {
-                return this.runWire('filterApplySubmitting', callback);
+            submitApplyFilters() {
+                return window.tlRunFilterApply(this, () => $wire.applyFilters(
+                    document.getElementById('patient-filter')?.value ?? '',
+                    document.getElementById('physio-patient-case-status-filter')?.value ?? '',
+                    document.getElementById('physio-patient-account-status-filter')?.value ?? '',
+                ));
             },
-            submitClearFilters(callback) {
-                return this.runWire('filterClearSubmitting', callback);
+            submitClearFilters() {
+                return window.tlRunFilterClear(this, () => $wire.clearFilters());
             },
         }"
         x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
         x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
-        <header class="patients-page__header">
-            <div class="patients-page__header-text">
-                <h1 class="patients-page__heading">Patients</h1>
-                <p class="patients-page__subheading">Search, filter, and access patient records quickly.</p>
+        <header class="patients-page__header physio-patients-header">
+            <div class="physio-patients-header__row">
+                <div class="patients-page__header-text">
+                    <h1 class="patients-page__heading">Patients</h1>
+                    <p class="patients-page__subheading">Search, filter, and access patient records quickly.</p>
+                </div>
+                <button
+                    type="button"
+                    class="physio-patients-btn physio-patients-btn--primary"
+                    x-on:click="createModalOpen = true"
+                >
+                    <x-physio.icon name="plus" class="physio-patients-btn__icon" aria-hidden="true" />
+                    <span>Add patient</span>
+                </button>
             </div>
         </header>
 
+        <section class="physio-patients-stats" aria-labelledby="physio-patients-stats-heading">
+            <h2 id="physio-patients-stats-heading" class="physio-patients-stats__heading">Caseload overview</h2>
+            <div class="physio-patients-stats__grid">
+                <article class="physio-patients-stat">
+                    <div class="physio-patients-stat__head">
+                        <p class="physio-patients-stat__label">Total patients</p>
+                        <span class="physio-patients-stat__icon" aria-hidden="true">
+                            <x-ui.icon name="users" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="physio-patients-stat__value">{{ number_format($this->caseloadCount) }}</p>
+                    <p class="physio-patients-stat__meta">Your full caseload</p>
+                </article>
+
+                <article class="physio-patients-stat physio-patients-stat--open">
+                    <div class="physio-patients-stat__head">
+                        <p class="physio-patients-stat__label">Open cases</p>
+                        <span class="physio-patients-stat__icon physio-patients-stat__icon--success" aria-hidden="true">
+                            <x-ui.icon name="check-circle" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="physio-patients-stat__value physio-patients-stat__value--open">{{ number_format($this->openCaseCount) }}</p>
+                    <p class="physio-patients-stat__meta">Active or on hold</p>
+                </article>
+
+                <article class="physio-patients-stat physio-patients-stat--closed">
+                    <div class="physio-patients-stat__head">
+                        <p class="physio-patients-stat__label">Closed cases</p>
+                        <span class="physio-patients-stat__icon physio-patients-stat__icon--muted" aria-hidden="true">
+                            <x-ui.icon name="user-x" class="size-4" />
+                        </span>
+                    </div>
+                    <p class="physio-patients-stat__value physio-patients-stat__value--closed">{{ number_format($this->closedCaseCount) }}</p>
+                    <p class="physio-patients-stat__meta">No open injuries</p>
+                </article>
+            </div>
+        </section>
+
+        @php
+            $filtersActive = strlen(trim($search)) >= 2
+                || ($caseStatusFilter !== 'all' && $caseStatusFilter !== '')
+                || ($accountStatusFilter !== 'all' && $accountStatusFilter !== '');
+        @endphp
         {{--
-            Stat cards — overview of the therapist's caseload. Sits
-            above the filter bar so the totals stay visible regardless
-            of the current All/Active/Inactive pill or search term.
-
-            Counts come from computed properties on PatientsList:
-              - $caseloadCount → getCaseloadCountProperty (unfiltered caseload;
-                                 Total Patients card — stable while filtering)
-              - $totalCount    → getTotalCountProperty (filtered row count;
-                                 pagination footer / "of N")
-              - $activeCount   → getActiveCountProperty (cached via
-                                 PatientRepository::countActiveForTherapist)
-              - $inactiveCount → getInactiveCountProperty (cached via
-                                 PatientRepository::countInactiveForTherapist)
-
-            The grid switches from 1 column on mobile to 3 columns at
-            md+ via the `.stat-cards-grid` class declared in the
-            shared `_responsive-utils.blade.php` partial above. Card
-            internals use plain inline styles — they don't need
-            breakpoints.
+            Filter toolbar: search + case/account status selects + Apply/Clear.
+            Deferred apply — drafts live-sync; Apply commits to URL-tracked state.
         --}}
-        <div class="stat-cards-grid">
-            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
-                <div>
-                    <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Total Patients</div>
-                    <div style="font-size:28px; font-weight:600; color:#111827; margin-top:4px;">{{ number_format($this->caseloadCount) }}</div>
-                </div>
-                <i class="ti ti-users" style="font-size:20px; color:#6b7280;" aria-hidden="true"></i>
-            </div>
-
-            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
-                <div>
-                    <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Active Patients</div>
-                    <div style="font-size:28px; font-weight:600; color:#15803d; margin-top:4px;">{{ number_format($this->activeCount) }}</div>
-                </div>
-                <i class="ti ti-user-check" style="font-size:20px; color:#16a34a;" aria-hidden="true"></i>
-            </div>
-
-            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px 24px; display:flex; align-items:flex-start; justify-content:space-between;">
-                <div>
-                    <div style="font-size:11px; font-weight:500; color:#9ca3af; text-transform:uppercase; letter-spacing:0.06em;">Inactive Patients</div>
-                    <div style="font-size:28px; font-weight:600; color:#6b7280; margin-top:4px;">{{ number_format($this->inactiveCount) }}</div>
-                </div>
-                <i class="ti ti-user-off" style="font-size:20px; color:#9ca3af;" aria-hidden="true"></i>
-            </div>
-        </div>
-
-        {{--
-            Top bar: status pills + table filter search + Add Patient button.
-
-            Three completely separate controls. The pills and the table
-            filter share the same `$search` / `$statusFilter` component
-            state and only filter THIS therapist's patients. The Add
-            Patient button opens the modal partial included at the
-            bottom of this template (Alpine-owned visibility) and
-            never touches the table filter.
-        --}}
-        {{--
-            Draft toolbar: search live-syncs to $draftSearch; status pills are
-            Alpine draft until Apply copies both into applied $search / $statusFilter.
-        --}}
-        <div
-            class="flex! flex-col md:flex-row items-stretch! md:items-center! flex-wrap md:flex-nowrap"
-            style="display:flex; align-items:center; gap:10px; margin-bottom:20px;"
-            wire:key="physio-patients-filter-bar-{{ $statusFilter ?? 'all' }}-{{ $search }}"
-            x-data="{ draftStatus: @js($statusFilter) }"
-        >
-            <div class="flex-shrink-0 overflow-x-auto md:overflow-visible whitespace-nowrap" style="display:flex; gap:6px; flex-shrink:0;" role="group" aria-label="Status filter">
-                <button
-                    type="button"
-                    x-on:click="draftStatus = null"
-                    class="min-h-[44px] md:min-h-0"
-                    :style="draftStatus === null
-                        ? 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #207FBF; background:#207FBF; color:#ffffff; cursor:pointer;'
-                        : 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #e5e7eb; background:#ffffff; color:#6b7280; cursor:pointer;'"
-                >
-                    All
-                </button>
-                <button
-                    type="button"
-                    x-on:click="draftStatus = 'active'"
-                    class="min-h-[44px] md:min-h-0"
-                    :style="draftStatus === 'active'
-                        ? 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #16a34a; background:#16a34a; color:#ffffff; cursor:pointer;'
-                        : 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #e5e7eb; background:#ffffff; color:#6b7280; cursor:pointer;'"
-                >
-                    Active
-                </button>
-                <button
-                    type="button"
-                    x-on:click="draftStatus = 'inactive'"
-                    class="min-h-[44px] md:min-h-0"
-                    :style="draftStatus === 'inactive'
-                        ? 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #4b5563; background:#4b5563; color:#ffffff; cursor:pointer;'
-                        : 'font-size:12px; font-weight:500; padding:6px 16px; border-radius:99px; border:1.5px solid #e5e7eb; background:#ffffff; color:#6b7280; cursor:pointer;'"
-                >
-                    Inactive
-                </button>
-            </div>
-
-            <div class="w-full md:flex-1" style="flex:1; position:relative;">
-                <svg
-                    style="position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:#9ca3af;"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input
-                    type="search"
-                    id="patient-filter"
-                    x-ref="filterInput"
-                    wire:model.live.debounce.300ms="draftSearch"
-                    placeholder="Filter my patients by name, phone, or email..."
-                    autocomplete="off"
-                    style="width:100%; padding:8px 12px 8px 34px; font-size:13px;
-                           border:1px solid #e5e7eb; border-radius:8px; background:#ffffff;
-                           color:#111827; outline:none;"
-                    x-on:focus="$el.style.borderColor='#207FBF'"
-                    x-on:blur="$el.style.borderColor='#e5e7eb'"
-                    x-on:keydown.enter.prevent="$root.submitApplyFilters(() => $wire.applyFilters(draftStatus, $refs.filterInput.value))"
-                    aria-describedby="patient-filter-hint"
-                >
-                @if (strlen(trim($draftSearch)) === 1)
-                    <p id="patient-filter-hint" style="margin:6px 0 0; font-size:12px; color:#9ca3af;">
-                        Type at least 2 characters to filter
-                    </p>
-                @endif
-            </div>
-
-            <div class="flex! flex-shrink-0 gap-2" style="display:flex; gap:8px; flex-shrink:0;">
-                <button
-                    type="button"
-                    class="min-h-[44px] md:min-h-0"
-                    style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
-                           background:#207FBF; color:#ffffff; border:none; cursor:pointer; white-space:nowrap;"
-                    x-on:click="$root.submitApplyFilters(() => $wire.applyFilters(draftStatus, $refs.filterInput.value))"
-                    x-bind:disabled="$root.filterApplySubmitting"
-                    wire:loading.attr="disabled"
-                    wire:target="applyFilters,clearFilters"
-                >
-                    Apply filters
-                </button>
-                <button
-                    type="button"
-                    class="min-h-[44px] md:min-h-0"
-                    style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
-                           background:#ffffff; color:#6b7280; border:1px solid #e5e7eb; cursor:pointer; white-space:nowrap;"
-                    x-on:click="draftStatus = null; $root.submitClearFilters(() => $wire.clearFilters())"
-                    x-bind:disabled="$root.filterClearSubmitting"
-                    wire:loading.attr="disabled"
-                    wire:target="applyFilters,clearFilters"
-                >
-                    Clear
-                </button>
-            </div>
-
-            {{--
-                Opens the dedicated Add Patient search modal below.
-                Visibility is owned by Alpine (`createModalOpen`) so the
-                button does not trigger a Livewire round-trip — the modal
-                is always in the DOM and toggles instantly.
-            --}}
-            <button
-                type="button"
-                x-on:click="createModalOpen = true"
-                class="w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                style="font-size:13px; font-weight:500; padding:8px 18px; border-radius:8px;
-                       background:#207FBF; color:#ffffff; border:none; cursor:pointer;
-                       white-space:nowrap; flex-shrink:0;"
+        <section class="physio-patients-toolbar" aria-label="Patient search and filters">
+            <div
+                class="physio-patients-filterbar"
+                wire:key="physio-patients-filter-bar-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ $search }}"
             >
-                + Add Patient
-            </button>
-        </div>
+                <div class="physio-patients-filterbar__search">
+                    <svg
+                        class="physio-patients-filterbar__search-icon"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input
+                        type="search"
+                        id="patient-filter"
+                        wire:model.live.debounce.300ms="draftSearch"
+                        placeholder="Filter by name, phone, or email…"
+                        autocomplete="off"
+                        class="physio-patients-filterbar__input"
+                        x-on:keydown.enter.prevent="submitApplyFilters()"
+                        aria-describedby="patient-filter-hint"
+                    >
+                    @if (strlen(trim($draftSearch)) === 1)
+                        <p id="patient-filter-hint" class="physio-patients-filterbar__hint">
+                            Type at least 2 characters to filter
+                        </p>
+                    @endif
+                </div>
+
+                <div class="physio-patients-filterbar__select-wrap">
+                    <label class="physio-patients-filterbar__label" for="physio-patient-case-status-filter">Case status</label>
+                    <select
+                        id="physio-patient-case-status-filter"
+                        class="physio-patients-filterbar__select"
+                        wire:model.live="draftCaseStatusFilter"
+                    >
+                        <option value="all">All cases</option>
+                        <option value="open">Open</option>
+                        <option value="closed">Closed</option>
+                    </select>
+                </div>
+
+                <div class="physio-patients-filterbar__select-wrap">
+                    <label class="physio-patients-filterbar__label" for="physio-patient-account-status-filter">Account status</label>
+                    <select
+                        id="physio-patient-account-status-filter"
+                        class="physio-patients-filterbar__select"
+                        wire:model.live="draftAccountStatusFilter"
+                    >
+                        <option value="all">All accounts</option>
+                        <option value="active">Active</option>
+                        <option value="disabled">Disabled</option>
+                    </select>
+                </div>
+
+                <div class="physio-patients-filterbar__actions">
+                    <span class="physio-patients-filterbar__label physio-patients-filterbar__label--spacer" aria-hidden="true">&nbsp;</span>
+                    <div class="physio-patients-filterbar__action-buttons">
+                        <button
+                            type="button"
+                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--primary"
+                            x-on:click="submitApplyFilters()"
+                            x-bind:disabled="filterApplySubmitting"
+                            wire:loading.attr="disabled"
+                            wire:target="applyFilters,clearFilters"
+                        >
+                            Apply filters
+                        </button>
+                        <button
+                            type="button"
+                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--secondary"
+                            x-on:click="submitClearFilters()"
+                            x-bind:disabled="filterClearSubmitting"
+                            wire:loading.attr="disabled"
+                            wire:target="applyFilters,clearFilters"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <div class="physio-patients-table-card tl-loading-table-anchor">
             <x-loading.table-overlay target="applyFilters,clearFilters,prevPage,previousPage,nextPage" />
@@ -299,6 +268,8 @@
                                 $patientEmail = $patientUser?->email;
                                 $hasEmail = $patientEmail !== null && trim((string) $patientEmail) !== '';
                                 $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
+                                $hasOpenCase = (bool) ($patient->has_open_case ?? false);
+                                $accountActive = (bool) ($patientUser?->is_active ?? true);
                             @endphp
                             <tr
                                 class="physio-patients-row patient-row"
@@ -341,25 +312,20 @@
                                     @endif
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--status">
-                                    @if ($patient->is_active)
-                                        <span style="
-                                            display:inline-flex;align-items:center;gap:5px;
-                                            padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
-                                            background:#d1fae5;color:#065f46;
-                                        ">
-                                            <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
-                                            Active
-                                        </span>
-                                    @else
-                                        <span style="
-                                            display:inline-flex;align-items:center;gap:5px;
-                                            padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
-                                            background:#f3f4f6;color:#6b7280;
-                                        ">
-                                            <span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
-                                            Inactive
-                                        </span>
-                                    @endif
+                                    <div class="physio-patients-status-badges">
+                                        <div class="physio-patients-status-item">
+                                            <span class="physio-patients-status-micro-label">Case</span>
+                                            <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCase ? 'open' : 'closed' }}" title="Case status">
+                                                {{ $hasOpenCase ? 'Open' : 'Closed' }}
+                                            </span>
+                                        </div>
+                                        <div class="physio-patients-status-item">
+                                            <span class="physio-patients-status-micro-label">Account</span>
+                                            <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActive ? 'active' : 'disabled' }}" title="Account status">
+                                                {{ $accountActive ? 'Active' : 'Disabled' }}
+                                            </span>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--actions">
                                     <a
@@ -378,14 +344,14 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                                         </svg>
                                         <p class="physio-patients-empty__title">
-                                            @if (strlen(trim($search)) >= 2 || $statusFilter !== null)
+                                            @if ($filtersActive)
                                                 No patients match the current filters.
                                             @else
                                                 No patients yet.
                                             @endif
                                         </p>
                                         <p class="physio-patients-empty__sub">
-                                            @if (strlen(trim($search)) >= 2 || $statusFilter !== null)
+                                            @if ($filtersActive)
                                                 Try clearing the search or filters.
                                             @else
                                                 Click + Add Patient to register your first patient.
@@ -417,6 +383,8 @@
                         $liM = $lnM !== '' ? mb_strtoupper(mb_substr($lnM, 0, 1)) : '';
                         $initialsM = $fiM.$liM === '' ? '?' : $fiM.$liM;
                         $profileUrlM = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
+                        $hasOpenCaseM = (bool) ($patient->has_open_case ?? false);
+                        $accountActiveM = (bool) ($patientUserM?->is_active ?? true);
                     @endphp
                     <div wire:key="patient-card-{{ $patient->id }}" class="p-4 flex flex-col gap-3">
                         <div class="flex items-start gap-3">
@@ -425,25 +393,20 @@
                                 <p class="text-sm font-medium text-gray-900 truncate">{{ $listNameM }}</p>
                                 <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $patient->phone }}</p>
                             </div>
-                            @if ($patient->is_active)
-                                <span style="
-                                    display:inline-flex;align-items:center;gap:5px;
-                                    padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
-                                    background:#d1fae5;color:#065f46;
-                                " class="flex-shrink-0">
-                                    <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
-                                    Active
-                                </span>
-                            @else
-                                <span style="
-                                    display:inline-flex;align-items:center;gap:5px;
-                                    padding:2px 10px;border-radius:99px;font-size:11px;font-weight:500;
-                                    background:#f3f4f6;color:#6b7280;
-                                " class="flex-shrink-0">
-                                    <span style="width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;"></span>
-                                    Inactive
-                                </span>
-                            @endif
+                            <div class="physio-patients-status-badges flex-shrink-0">
+                                <div class="physio-patients-status-item">
+                                    <span class="physio-patients-status-micro-label">Case</span>
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCaseM ? 'open' : 'closed' }}" title="Case status">
+                                        {{ $hasOpenCaseM ? 'Open' : 'Closed' }}
+                                    </span>
+                                </div>
+                                <div class="physio-patients-status-item">
+                                    <span class="physio-patients-status-micro-label">Account</span>
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActiveM ? 'active' : 'disabled' }}" title="Account status">
+                                        {{ $accountActiveM ? 'Active' : 'Disabled' }}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                         <a href="{{ $profileUrlM }}" class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium text-blue-700 border border-blue-200 rounded-lg bg-white hover:bg-blue-50 transition-colors">
                             View details
@@ -452,14 +415,14 @@
                 @empty
                     <div class="p-6 text-center">
                         <p class="text-sm font-medium text-gray-500">
-                            @if (strlen(trim($search)) >= 2 || $statusFilter !== null)
+                            @if ($filtersActive)
                                 No patients match the current filters.
                             @else
                                 No patients yet.
                             @endif
                         </p>
                         <p class="text-xs text-gray-400 mt-1">
-                            @if (strlen(trim($search)) >= 2 || $statusFilter !== null)
+                            @if ($filtersActive)
                                 Try clearing the search or filters.
                             @else
                                 Click + Add Patient to register your first patient.
@@ -470,7 +433,7 @@
             </div>
 
             <x-ui.pagination-footer
-                wire:key="physio-patients-pagination-{{ $statusFilter ?? 'all' }}-{{ md5($search) }}-{{ $this->currentPage }}-{{ $this->cursor ?? 'start' }}"
+                wire:key="physio-patients-pagination-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ md5($search) }}-{{ $this->currentPage }}-{{ $this->cursor ?? 'start' }}"
                 :total="$this->totalCount"
                 :per-page="20"
                 :current-page="$this->currentPage"

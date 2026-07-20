@@ -46,8 +46,8 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
 
         $logs = countFilterApplyDebugLogsForScreen(function (): void {
             Livewire::test(PatientsList::class)
-                ->call('applyFilters', '__keep', 'DedupePhysio')
-                ->call('applyFilters', '__keep', 'DedupePhysio');
+                ->call('applyFilters', 'DedupePhysio')
+                ->call('applyFilters', 'DedupePhysio');
         }, 'physio.patients');
 
         expect($logs)->toBe(1);
@@ -61,8 +61,8 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
 
         $logs = countFilterApplyDebugLogsForScreen(function (): void {
             Livewire::test(PatientsList::class)
-                ->call('applyFilters', '__keep', 'Alpha')
-                ->call('applyFilters', '__keep', 'Beta');
+                ->call('applyFilters', 'Alpha')
+                ->call('applyFilters', 'Beta');
         }, 'physio.patients');
 
         expect($logs)->toBe(2);
@@ -75,7 +75,7 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
         $this->actingAs($user);
 
         $component = Livewire::test(PatientsList::class)
-            ->call('applyFilters', '__keep', 'Something')
+            ->call('applyFilters', 'Something')
             ->assertSet('search', 'Something');
 
         $logs = countFilterApplyDebugLogsForScreen(function () use ($component): void {
@@ -86,7 +86,8 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
 
         expect($logs)->toBe(1)
             ->and($component->get('search'))->toBe('')
-            ->and($component->get('statusFilter'))->toBeNull();
+            ->and($component->get('caseStatusFilter'))->toBe('all')
+            ->and($component->get('accountStatusFilter'))->toBe('all');
     });
 });
 

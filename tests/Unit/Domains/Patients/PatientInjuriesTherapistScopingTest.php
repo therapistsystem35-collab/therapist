@@ -42,7 +42,7 @@ it('does not treat another therapist open case as active for this patient row', 
         ->and($patientForB->injuries)->toHaveCount(0);
 });
 
-it('countActiveForTherapist ignores open cases owned by another therapist for the same user', function (): void {
+it('countOpenCasesForTherapist ignores open cases owned by another therapist for the same user', function (): void {
     Cache::flush();
 
     $sharedUser = User::factory()->patient()->create();
@@ -66,6 +66,6 @@ it('countActiveForTherapist ignores open cases owned by another therapist for th
         'status' => 'active',
     ]);
 
-    expect(app(IPatientRepository::class)->countActiveForTherapist($therapistA->user_id))->toBe(1)
-        ->and(app(IPatientRepository::class)->countActiveForTherapist($therapistB->user_id))->toBe(0);
+    expect(app(IPatientRepository::class)->countOpenCasesForTherapist($therapistA->user_id))->toBe(1)
+        ->and(app(IPatientRepository::class)->countOpenCasesForTherapist($therapistB->user_id))->toBe(0);
 });

@@ -157,8 +157,8 @@ class AdminCreatePatientAction
                     'updated_at' => now(),
                 ]);
 
-                Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
-                Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
+                Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
+                Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
                 Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
                 AdminPatientListCacheInvalidator::forget();
 

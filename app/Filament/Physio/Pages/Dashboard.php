@@ -8,6 +8,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -56,13 +57,9 @@ class Dashboard extends Page
     }
 
     /**
-     * Active patient count for the "Active Patients" stat card.
-     *
-     * Uses the raw `is_active` flag scoped to this therapist's user id —
-     * a single indexed scan, never a relationship traversal. Fast at any
-     * patient volume.
+     * Open-case count for the "Open cases" stat card.
      */
-    public function getActivePatientCountProperty(): int
+    public function getOpenCaseCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -70,7 +67,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countActiveForTherapist($therapistUserId);
+        return app(IPhysioPatientListService::class)->countOpenCasesForTherapist($therapistUserId);
     }
 
     /**

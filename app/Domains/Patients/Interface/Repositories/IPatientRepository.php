@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Interface\Repositories;
 
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
@@ -33,8 +34,7 @@ interface IPatientRepository
      */
     public function listForTherapist(
         int $therapistUserId,
-        ?string $search = null,
-        ?string $status = null,
+        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData(),
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator;
@@ -54,8 +54,7 @@ interface IPatientRepository
      */
     public function countForTherapist(
         int $therapistUserId,
-        ?string $search = null,
-        ?string $status = null,
+        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData(),
     ): int;
 
     /**
@@ -97,13 +96,16 @@ interface IPatientRepository
     public function findByOwningTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**
-     * Count of patients with at least one open case (`injuries.status = active`)
-     * owned by the given therapist user. Powers the physio patients list
-     * "Active Patients" stat card (Redis-cached, 60s TTL).
+     * Count of patients with at least one open case (`active` or `on_hold`)
+     * owned by the given therapist user. Powers physio Open Cases stat cards
+     * (Redis-cached, 60s TTL).
      */
-    public function countActiveForTherapist(int $therapistUserId): int;
+    public function countOpenCasesForTherapist(int $therapistUserId): int;
 
-    public function countInactiveForTherapist(int $therapistUserId): int;
+    /**
+     * Count of patients with no open cases (all closed and/or zero cases).
+     */
+    public function countClosedCasesForTherapist(int $therapistUserId): int;
 
     public function patientUserEmailExists(string $email): bool;
 

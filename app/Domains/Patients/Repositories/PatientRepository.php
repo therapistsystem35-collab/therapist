@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
@@ -16,6 +17,7 @@ use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Support\UserCredentialGuard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pagination\Cursor;
@@ -29,6 +31,9 @@ use RuntimeException;
 
 class PatientRepository implements IPatientRepository
 {
+    /** @var list<string> */
+    private const OPEN_INJURY_STATUSES = ['active', 'on_hold'];
+
     public function __construct(
         private readonly INameSearchService $nameSearchService,
     ) {}
@@ -69,14 +74,14 @@ class PatientRepository implements IPatientRepository
      * PatientService / UnlinkPatientFromTherapistAction (which bust it
      * on mutation). Always use this helper — never inline the key.
      */
-    public static function activePatientCountKey(int $therapistUserId): string
+    public static function openCaseCountKey(int $therapistUserId): string
     {
-        return "therapist:{$therapistUserId}:active_patient_count";
+        return "therapist:{$therapistUserId}:open_case_count";
     }
 
-    public static function inactivePatientCountKey(int $therapistUserId): string
+    public static function closedCaseCountKey(int $therapistUserId): string
     {
-        return "therapist:{$therapistUserId}:inactive_patient_count";
+        return "therapist:{$therapistUserId}:closed_case_count";
     }
     /**
      * Paginated patient list for the physio panel.
@@ -118,29 +123,31 @@ class PatientRepository implements IPatientRepository
      */
     public function listForTherapist(
         int $therapistUserId,
-        ?string $search = null,
-        ?string $status = null,
+        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData(),
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
-        return $this->buildFilteredPatientQuery($therapistUserId, $search, $status)
-            ->with('user')
+        return $this->buildFilteredPatientQuery($therapistUserId, $filters)
             ->select('patients.*')
+            ->with('user')
+            ->withExists([
+                'injuries as has_open_case' => static fn (Builder $injuryQuery) => $injuryQuery
+                    ->whereIn('status', self::OPEN_INJURY_STATUSES),
+            ])
             ->orderBy('patients.id')
             ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
     }
 
     public function countForTherapist(
         int $therapistUserId,
-        ?string $search = null,
-        ?string $status = null,
+        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData(),
     ): int {
         // Reuses the SAME builder as listForTherapist so the count and
         // the page rows can never drift apart (a copy-pasted second
         // filter chain would be a silent UI bug factory). We skip
         // select() / with() / orderBy() on purpose — count(*) ignores
         // them and the planner picks idx_patients_therapist_id.
-        return $this->buildFilteredPatientQuery($therapistUserId, $search, $status)
+        return $this->buildFilteredPatientQuery($therapistUserId, $filters)
             ->count();
     }
 
@@ -173,23 +180,26 @@ class PatientRepository implements IPatientRepository
      */
     private function buildFilteredPatientQuery(
         int $therapistUserId,
-        ?string $search,
-        ?string $status,
-    ): \Illuminate\Database\Eloquent\Builder {
+        PhysioPatientListFilterData $filters,
+    ): Builder {
         $query = Patient::query()
             ->where('patients.therapist_id', $therapistUserId)
-            ->join('users', 'users.id', '=', 'patients.user_id')
-            ->when(
-                $status === 'active',
-                fn ($q) => $q->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
-            )
-            ->when(
-                $status === 'inactive',
-                fn ($q) => $q->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active')),
-            );
+            ->join('users', 'users.id', '=', 'patients.user_id');
 
-        if (! blank($search)) {
-            $term = $search;
+        if ($filters->caseStatusFilter === 'open') {
+            $this->constrainHasOpenCase($query);
+        } elseif ($filters->caseStatusFilter === 'closed') {
+            $this->constrainHasNoOpenCase($query);
+        }
+
+        if ($filters->accountStatusFilter === 'active') {
+            $query->where('users.is_active', true);
+        } elseif ($filters->accountStatusFilter === 'disabled') {
+            $query->where('users.is_active', false);
+        }
+
+        if (! blank($filters->search)) {
+            $term = $filters->search;
             $like = '%'.$term.'%';
             $tier = $this->nameSearchService->resolveMatchingTier(
                 $query,
@@ -251,66 +261,45 @@ class PatientRepository implements IPatientRepository
             ->first();
     }
 
-    public function countActiveForTherapist(int $therapistUserId): int
+    private function constrainHasOpenCase(Builder $query): Builder
     {
-        // Redis-backed cache. The dashboard hits this on every load,
-        // and the underlying COUNT(*) is the only query the panel
-        // actually needs to repeat at sub-second cadence. TTL is short
-        // (60s) and the key is also explicitly invalidated by the
-        // Service / Action layer on every create / activate / deactivate
-        // / unlink, so the cache cannot serve a stale number across a
-        // mutation in the same request cycle.
-        return (int) Cache::remember(
-            self::activePatientCountKey($therapistUserId),
-            self::ACTIVE_COUNT_TTL_SECONDS,
-            fn (): int => Patient::query()
-                ->where('therapist_id', $therapistUserId)
-                ->whereHas('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
-                ->count(),
+        return $query->whereHas(
+            'injuries',
+            static fn (Builder $injuryQuery) => $injuryQuery->whereIn('status', self::OPEN_INJURY_STATUSES),
         );
     }
 
-    public function countInactiveForTherapist(int $therapistUserId): int
+    private function constrainHasNoOpenCase(Builder $query): Builder
     {
-        // Same caching contract as countActiveForTherapist — the two
-        // counts feed sibling stat cards on the physio patients list
-        // page and must invalidate together. The TTL safety-net is
-        // shared (ACTIVE_COUNT_TTL_SECONDS) so both keys age out at
-        // the same cadence even if a future mutation path forgets to
-        // bust one of them explicitly.
-        return (int) Cache::remember(
-            self::inactivePatientCountKey($therapistUserId),
-            self::ACTIVE_COUNT_TTL_SECONDS,
-            fn (): int => Patient::query()
-                ->where('therapist_id', $therapistUserId)
-                ->whereDoesntHave('injuries', fn ($injuryQuery) => $injuryQuery->where('status', 'active'))
-                ->count(),
+        return $query->whereDoesntHave(
+            'injuries',
+            static fn (Builder $injuryQuery) => $injuryQuery->whereIn('status', self::OPEN_INJURY_STATUSES),
         );
     }
 
-    /**
-     * Full system list of `users` rows that own (or have ever owned) a
-     * patients row. Powers the Add Patient search modal in the physio
-     * panel — that flow needs to scan every existing patient-user once,
-     * then filter in-memory across fuzzy phone/name/DOB/email criteria
-     * the SQL layer cannot express cleanly.
-     *
-     * Cached in Redis because:
-     *  1. The set changes only when a brand-new patient is created
-     *     (rare relative to search frequency).
-     *  2. Every therapist hitting the modal repeats the same query.
-     *
-     * Cache key is busted from PatientService::createForTherapist().
-     * TTL is short on purpose — if invalidation is ever missed, the
-     * worst case is a 2-minute window where a newly created patient
-     * does not yet appear in the search.
-     *
-     * Includes the legacy fallback against `patients.user_id` for
-     * deployments where the User → Patient hasOne relation cannot
-     * be eager-loaded (e.g. soft-deleted patient rows would otherwise
-     * hide their owning user); the second query only fires when the
-     * first returned zero rows.
-     */
+    public function countOpenCasesForTherapist(int $therapistUserId): int
+    {
+        return (int) Cache::remember(
+            self::openCaseCountKey($therapistUserId),
+            self::ACTIVE_COUNT_TTL_SECONDS,
+            fn (): int => $this->constrainHasOpenCase(
+                Patient::query()->where('therapist_id', $therapistUserId),
+            )->count(),
+        );
+    }
+
+    public function countClosedCasesForTherapist(int $therapistUserId): int
+    {
+        return (int) Cache::remember(
+            self::closedCaseCountKey($therapistUserId),
+            self::ACTIVE_COUNT_TTL_SECONDS,
+            fn (): int => $this->constrainHasNoOpenCase(
+                Patient::query()->where('therapist_id', $therapistUserId),
+            )->count(),
+        );
+    }
+
+
     public function allUsersWithPatients(): Collection
     {
         return Cache::remember(

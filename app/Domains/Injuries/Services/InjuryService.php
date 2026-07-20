@@ -261,8 +261,8 @@ class InjuryService implements IInjuryService
             return;
         }
 
-        Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
-        Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
+        Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
+        Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
     }
 
     private function notifyCaseOpened(Injury $injury): void

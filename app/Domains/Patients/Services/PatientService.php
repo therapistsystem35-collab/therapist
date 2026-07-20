@@ -234,8 +234,8 @@ class PatientService implements IPatientService
         //     a newly created user, not wait out the TTL.
         //   * Admin dashboard patient stats/total count (60s TTL) — keep
         //     admin list metrics in sync after physio-side creates.
-        Cache::forget(PatientRepository::activePatientCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::inactivePatientCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::openCaseCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::closedCaseCountKey((int) $patient->therapist_id));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
 

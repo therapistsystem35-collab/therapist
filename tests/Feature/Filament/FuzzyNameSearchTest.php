@@ -244,7 +244,7 @@ describe('Task 13 fuzzy name search — Physio Patients list', function (): void
         expect($component->get('patients')->count())->toBe(0);
     });
 
-    it('keeps statusFilter AND logic with fuzzy name search', function (): void {
+    it('keeps caseStatusFilter AND logic with fuzzy name search', function (): void {
         $therapistUser = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
@@ -271,7 +271,7 @@ describe('Task 13 fuzzy name search — Physio Patients list', function (): void
 
         $ids = Livewire::test(PatientsList::class)
             ->set('search', 'husein')
-            ->set('statusFilter', 'active')
+            ->set('caseStatusFilter', 'open')
             ->get('patients')
             ->getCollection()
             ->pluck('id')

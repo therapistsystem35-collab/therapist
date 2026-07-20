@@ -9,7 +9,8 @@ use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
+use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
@@ -78,14 +79,27 @@ class PatientsList extends Page
     public string $draftSearch = '';
 
     /**
-     * Tri-state applied status filter, URL-tracked (updated on Apply).
-     *
-     *  - null       → show every patient (default)
-     *  - 'active'   → patients with at least one open case
-     *  - 'inactive' → patients with no open cases
+     * Applied case-status filter (updated on Apply).
      */
-    #[Url(as: 'status', history: false, keep: false)]
-    public ?string $statusFilter = null;
+    #[Url(as: 'case', history: false, keep: false)]
+    public string $caseStatusFilter = 'all';
+
+    /**
+     * Applied account-status filter (updated on Apply).
+     */
+    #[Url(as: 'account', history: false, keep: false)]
+    public string $accountStatusFilter = 'all';
+
+    public string $draftCaseStatusFilter = 'all';
+
+    public string $draftAccountStatusFilter = 'all';
+
+    protected IPhysioPatientListService $physioPatientListService;
+
+    public function boot(IPhysioPatientListService $physioPatientListService): void
+    {
+        $this->physioPatientListService = $physioPatientListService;
+    }
 
     /**
      * Encoded cursor for the patient list pagination, held as plain
@@ -214,11 +228,16 @@ class PatientsList extends Page
 
         $this->authorize('viewAny', Patient::class);
 
-        if ($this->statusFilter === '') {
-            $this->statusFilter = null;
-        }
-
+        $this->normalizeFilterDefaults();
+        $this->syncDraftsFromApplied();
         $this->draftSearch = $this->search;
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['caseStatusFilter', 'accountStatusFilter', 'search'], true)) {
+            $this->refreshFilteredList();
+        }
     }
 
     /**
@@ -250,19 +269,19 @@ class PatientsList extends Page
             : null;
 
         $search = $this->effectiveSearchTerm();
-        $status = $this->normalizedStatusFilter();
+        $filters = $this->appliedFilters();
 
-        $patients = app(IPatientRepository::class)->listForTherapist(
+        $patients = $this->physioPatientListService->listForTherapist(
             therapistUserId: $therapistUserId,
-            search: $search,
-            status: $status,
+            filters: $filters,
             perPage: self::PER_PAGE,
             cursor: $cursorObject,
         );
 
         $this->flushFilterApplyDebug('physio.patients', [
             'search' => $search ?? '*',
-            'status' => $status ?? '*',
+            'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
+            'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
             'logic' => 'AND between dimensions',
             'page' => $this->currentPage,
             'cursor' => $this->cursor,
@@ -293,16 +312,15 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countForTherapist(
-            therapistUserId: $therapistUserId,
-            search: $this->effectiveSearchTerm(),
-            status: $this->normalizedStatusFilter(),
+        return $this->physioPatientListService->countForTherapist(
+            $therapistUserId,
+            $this->appliedFilters(),
         );
     }
 
     /**
      * Unfiltered caseload size for this therapist (ignores table search
-     * and status pills). Drives the "Total Patients" stat card so the
+     * and status filters). Drives the "Total Patients" stat card so the
      * number stays stable while the therapist filters the table.
      */
     public function getCaseloadCountProperty(): int
@@ -313,30 +331,13 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countForTherapist(
-            therapistUserId: $therapistUserId,
-            search: null,
-            status: null,
-        );
+        return $this->physioPatientListService->countCaseloadForTherapist($therapistUserId);
     }
 
     /**
-     * Active patient count for this therapist, ignoring the table
-     * filters above. Drives the "Active Patients" stat card on the
-     * patients list page, so the number reflects the therapist's
-     * overall caseload — not the currently filtered subset (otherwise
-     * the card would flip to "0" when the therapist filtered to
-     * Inactive, which is a confusing UI signal).
-     *
-     * Memoised by Livewire for the render cycle AND by the
-     * repository's Redis cache (see PatientRepository::
-     * countActiveForTherapist). The cache key is busted by
-     * PatientService and UnlinkPatientFromTherapistAction on every
-     * mutation that can change the active count, alongside the
-     * inactive key — they must invalidate together so the two cards
-     * can never disagree mid-mutation.
+     * Open-case count for this therapist, ignoring table filters.
      */
-    public function getActiveCountProperty(): int
+    public function getOpenCaseCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -344,10 +345,13 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countActiveForTherapist($therapistUserId);
+        return $this->physioPatientListService->countOpenCasesForTherapist($therapistUserId);
     }
 
-    public function getInactiveCountProperty(): int
+    /**
+     * Closed-case count for this therapist, ignoring table filters.
+     */
+    public function getClosedCaseCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -355,7 +359,7 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countInactiveForTherapist($therapistUserId);
+        return $this->physioPatientListService->countClosedCasesForTherapist($therapistUserId);
     }
 
     /**
@@ -402,18 +406,42 @@ class PatientsList extends Page
         return strlen($raw) >= 2 ? $raw : null;
     }
 
-    /**
-     * Empty / "*" / unknown status → null (All = unrestricted *).
-     */
-    private function normalizedStatusFilter(): ?string
+    private function appliedFilters(): PhysioPatientListFilterData
     {
-        if ($this->statusFilter === null || $this->statusFilter === '' || $this->statusFilter === '*') {
-            return null;
+        return new PhysioPatientListFilterData(
+            search: $this->effectiveSearchTerm(),
+            caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true)
+                ? $this->caseStatusFilter
+                : null,
+            accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true)
+                ? $this->accountStatusFilter
+                : null,
+        );
+    }
+
+    private function normalizeFilterDefaults(): void
+    {
+        if ($this->caseStatusFilter === '' || $this->caseStatusFilter === '*') {
+            $this->caseStatusFilter = 'all';
         }
 
-        return in_array($this->statusFilter, ['active', 'inactive'], true)
-            ? $this->statusFilter
-            : null;
+        if ($this->accountStatusFilter === '' || $this->accountStatusFilter === '*') {
+            $this->accountStatusFilter = 'all';
+        }
+
+        if (! in_array($this->caseStatusFilter, ['all', 'open', 'closed'], true)) {
+            $this->caseStatusFilter = 'all';
+        }
+
+        if (! in_array($this->accountStatusFilter, ['all', 'active', 'disabled'], true)) {
+            $this->accountStatusFilter = 'all';
+        }
+    }
+
+    private function syncDraftsFromApplied(): void
+    {
+        $this->draftCaseStatusFilter = $this->caseStatusFilter;
+        $this->draftAccountStatusFilter = $this->accountStatusFilter;
     }
 
     /**
@@ -460,18 +488,28 @@ class PatientsList extends Page
     }
 
     /**
-     * Submit the deferred filter bar (search + status). One request
+     * Submit the deferred filter bar (search + case/account status). One request
      * rewinds the cursor and re-queries with AND-combined filters.
-     * Defaults (empty / All / "*") are unrestricted (*) per dimension.
      *
-     * @param  string|null|'__keep'  $statusFilter  Pass from Alpine pills; omit to keep current.
-     * @param  string|null  $draftSearchOverride  Pass the input value on Apply/Enter so debounced
-     *                                            wire:model cannot leave a stale draft on the server.
+     * @param  string|null  $draftSearchOverride  Pass the input value on Apply/Enter.
+     * @param  string|null  $draftCaseStatusOverride  Pass select value on Apply.
+     * @param  string|null  $draftAccountStatusOverride  Pass select value on Apply.
      */
-    public function applyFilters(mixed $statusFilter = '__keep', ?string $draftSearchOverride = null): void
-    {
+    public function applyFilters(
+        ?string $draftSearchOverride = null,
+        ?string $draftCaseStatusOverride = null,
+        ?string $draftAccountStatusOverride = null,
+    ): void {
         if ($draftSearchOverride !== null) {
             $this->draftSearch = $draftSearchOverride;
+        }
+
+        if ($draftCaseStatusOverride !== null) {
+            $this->draftCaseStatusFilter = $draftCaseStatusOverride;
+        }
+
+        if ($draftAccountStatusOverride !== null) {
+            $this->draftAccountStatusFilter = $draftAccountStatusOverride;
         }
 
         $pendingSearch = trim($this->draftSearch);
@@ -479,33 +517,30 @@ class PatientsList extends Page
             $pendingSearch = '';
         }
 
-        $pendingStatus = $statusFilter;
-        if ($pendingStatus === '__keep') {
-            $pendingStatus = $this->statusFilter;
+        $pendingCaseStatus = $this->draftCaseStatusFilter;
+        if ($pendingCaseStatus === '' || $pendingCaseStatus === '*') {
+            $pendingCaseStatus = 'all';
         }
 
-        if ($pendingStatus === '' || $pendingStatus === '*') {
-            $pendingStatus = null;
-        }
-
-        if ($pendingStatus !== null && ! in_array($pendingStatus, ['active', 'inactive'], true)) {
-            $pendingStatus = null;
+        $pendingAccountStatus = $this->draftAccountStatusFilter;
+        if ($pendingAccountStatus === '' || $pendingAccountStatus === '*') {
+            $pendingAccountStatus = 'all';
         }
 
         if ($this->shouldSkipDuplicateFilterApply('apply', [
             'search' => $pendingSearch,
-            'statusFilter' => $pendingStatus,
+            'caseStatusFilter' => $pendingCaseStatus,
+            'accountStatusFilter' => $pendingAccountStatus,
         ])) {
             return;
         }
 
-        // Live draft search is always on the server; Alpine passes status.
         $this->search = $pendingSearch;
+        $this->caseStatusFilter = $pendingCaseStatus;
+        $this->accountStatusFilter = $pendingAccountStatus;
 
-        if ($statusFilter !== '__keep') {
-            $this->statusFilter = $pendingStatus;
-        }
-
+        $this->normalizeFilterDefaults();
+        $this->syncDraftsFromApplied();
         $this->draftSearch = $this->search;
         $this->beginFilterApplyDebug();
         $this->refreshFilteredList();
@@ -515,14 +550,18 @@ class PatientsList extends Page
     {
         if ($this->shouldSkipDuplicateFilterApply('clear', [
             'search' => '',
-            'statusFilter' => null,
+            'caseStatusFilter' => 'all',
+            'accountStatusFilter' => 'all',
         ])) {
             return;
         }
 
         $this->search = '';
         $this->draftSearch = '';
-        $this->statusFilter = null;
+        $this->caseStatusFilter = 'all';
+        $this->accountStatusFilter = 'all';
+        $this->draftCaseStatusFilter = 'all';
+        $this->draftAccountStatusFilter = 'all';
         $this->beginFilterApplyDebug();
         $this->refreshFilteredList();
     }

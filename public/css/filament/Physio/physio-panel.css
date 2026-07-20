@@ -113,7 +113,8 @@
             .notif-page__header,
             .templates-page__header,
             .cases-page__header,
-            .analytics-page__header
+            .analytics-page__header,
+            .physio-patients-header
         ) {
         flex-direction: row;
         align-items: flex-end;
@@ -390,6 +391,7 @@
     .notif-page,
     .is-page,
     .patients-page,
+    .physio-patients-layout,
     .pp-page,
     .mh-page,
     .sh-page,

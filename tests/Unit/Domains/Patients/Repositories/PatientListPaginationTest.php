@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
@@ -102,14 +103,14 @@ it('filters patients by search term across name and email', function (): void {
 
     $result = app(IPatientRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
-        search: 'ahmad',
+        filters: new PhysioPatientListFilterData(search: 'ahmad'),
     );
 
     expect($result->count())->toBe(1)
         ->and($result->first()->user->first_name)->toBe('Ahmad');
 });
 
-it('filters patients by active status', function (): void {
+it('filters patients by open and closed case status', function (): void {
     $therapist = TherapistProfile::factory()->create();
 
     $activePatients = Patient::factory()->count(3)->create([
@@ -119,21 +120,24 @@ it('filters patients by active status', function (): void {
         Injury::factory()->forPatient($patient)->create(['status' => 'active']);
     }
 
+    $onHoldPatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
+    Injury::factory()->forPatient($onHoldPatient)->create(['status' => 'on_hold']);
+
     Patient::factory()->count(2)->create([
         'therapist_id' => $therapist->user_id,
     ]);
 
-    $active = app(IPatientRepository::class)->listForTherapist(
+    $open = app(IPatientRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
-        status: 'active',
+        filters: new PhysioPatientListFilterData(caseStatusFilter: 'open'),
     );
-    $inactive = app(IPatientRepository::class)->listForTherapist(
+    $closed = app(IPatientRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
-        status: 'inactive',
+        filters: new PhysioPatientListFilterData(caseStatusFilter: 'closed'),
     );
 
-    expect($active->count())->toBe(3)
-        ->and($inactive->count())->toBe(2);
+    expect($open->count())->toBe(4)
+        ->and($closed->count())->toBe(2);
 });
 
 it('hydrates Patient models (not users) when joining users', function (): void {

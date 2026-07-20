@@ -1111,14 +1111,14 @@ it('applies an immediate search override even when draftSearch is still stale', 
 
     Livewire::test(PatientsList::class)
         ->assertSet('draftSearch', '')
-        ->call('applyFilters', '__keep', 'OverrideMatch')
+        ->call('applyFilters', 'OverrideMatch')
         ->assertSet('search', 'OverrideMatch')
         ->assertSet('draftSearch', 'OverrideMatch')
         ->assertSet('cursor', null)
         ->assertSet('currentPage', 1);
 
     expect(Livewire::test(PatientsList::class)
-        ->call('applyFilters', '__keep', 'OverrideMatch')
+        ->call('applyFilters', 'OverrideMatch')
         ->get('totalCount'))->toBe(1);
 });
 
@@ -1137,7 +1137,7 @@ it('keeps filtered results when advancing to the next cursor page', function ():
     $this->actingAs($user);
 
     $component = Livewire::test(PatientsList::class)
-        ->call('applyFilters', '__keep', 'PagedFilter');
+        ->call('applyFilters', 'PagedFilter');
 
     expect($component->get('totalCount'))->toBe(25);
 
@@ -1181,10 +1181,10 @@ it('clears the cursor and resets currentPage when filters are applied', function
         ->assertSet('cursor', $encodedNext2)
         ->assertSet('currentPage', 2);
 
-    $component->call('applyFilters', 'inactive')
+    $component->call('applyFilters', null, 'closed')
         ->assertSet('cursor', null)
         ->assertSet('currentPage', 1)
-        ->assertSet('statusFilter', 'inactive');
+        ->assertSet('caseStatusFilter', 'closed');
 });
 
 it('exposes a totalCount that respects the same filters as the row query', function (): void {
@@ -1216,13 +1216,13 @@ it('exposes a totalCount that respects the same filters as the row query', funct
 
     expect($component->get('totalCount'))->toBe(10);
 
-    $component->set('statusFilter', 'active');
+    $component->set('caseStatusFilter', 'open');
     expect($component->get('totalCount'))->toBe(7);
 
-    $component->set('statusFilter', 'inactive');
+    $component->set('caseStatusFilter', 'closed');
     expect($component->get('totalCount'))->toBe(3);
 
-    $component->set('statusFilter', null);
+    $component->set('caseStatusFilter', 'all');
     expect($component->get('totalCount'))->toBe(10);
 });
 
@@ -1248,25 +1248,25 @@ it('keeps caseloadCount stable while totalCount follows table filters', function
     expect($component->get('caseloadCount'))->toBe(6)
         ->and($component->get('totalCount'))->toBe(6);
 
-    $component->call('applyFilters', 'active');
+    $component->call('applyFilters', null, 'open');
 
     expect($component->get('caseloadCount'))->toBe(6)
         ->and($component->get('totalCount'))->toBe(4);
 });
 
-it('normalizes an empty statusFilter string to null on apply', function (): void {
+it('normalizes empty filter sentinels to all on apply', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     $this->actingAs($user);
 
     Livewire::test(PatientsList::class)
-        ->set('statusFilter', '')
+        ->set('draftCaseStatusFilter', '')
         ->call('applyFilters')
-        ->assertSet('statusFilter', null);
+        ->assertSet('caseStatusFilter', 'all');
 });
 
-it('round-trips URL query params q and status into filter props', function (): void {
+it('round-trips URL query params q and case into filter props', function (): void {
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -1287,11 +1287,11 @@ it('round-trips URL query params q and status into filter props', function (): v
 
     $component = Livewire::withQueryParams([
         'q' => 'UrlRound',
-        'status' => 'active',
+        'case' => 'open',
     ])->test(PatientsList::class);
 
     expect($component->get('search'))->toBe('UrlRound')
-        ->and($component->get('statusFilter'))->toBe('active')
+        ->and($component->get('caseStatusFilter'))->toBe('open')
         ->and($component->get('totalCount'))->toBe(1)
         ->and($component->get('caseloadCount'))->toBe(2);
 });
@@ -1351,7 +1351,7 @@ it('re-queries the full list when search is cleared and applied', function (): v
         ->and($component->get('currentPage'))->toBe(1);
 });
 
-it('treats empty and all status as unrestricted and ANDs search with status', function (): void {
+it('treats all case/account defaults as unrestricted and ANDs search with case status', function (): void {
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -1386,22 +1386,20 @@ it('treats empty and all status as unrestricted and ANDs search with status', fu
     // Defaults / * → all three.
     $defaults = Livewire::test(PatientsList::class)
         ->set('draftSearch', '*')
-        ->call('applyFilters', null);
+        ->call('applyFilters');
 
     expect($defaults->get('totalCount'))->toBe(3)
-        ->and($defaults->get('statusFilter'))->toBeNull();
+        ->and($defaults->get('caseStatusFilter'))->toBe('all');
 
-    // status=active alone → two active patients.
-    $activeOnly = Livewire::test(PatientsList::class)
+    $openOnly = Livewire::test(PatientsList::class)
         ->set('draftSearch', '')
-        ->call('applyFilters', 'active');
+        ->call('applyFilters', null, 'open');
 
-    expect($activeOnly->get('totalCount'))->toBe(2);
+    expect($openOnly->get('totalCount'))->toBe(2);
 
-    // search=PhysioAnd AND status=active → only activeMatch (AND).
     $anded = Livewire::test(PatientsList::class)
         ->set('draftSearch', 'PhysioAnd')
-        ->call('applyFilters', 'active');
+        ->call('applyFilters', null, 'open');
 
     expect($anded->get('totalCount'))->toBe(1);
     expect(collect($anded->get('patients')->items())->pluck('id')->all())
