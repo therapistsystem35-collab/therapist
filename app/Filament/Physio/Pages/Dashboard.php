@@ -9,6 +9,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Panel;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 class Dashboard extends Page
 {
+    use RequiresActiveTherapistSubscription;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
 
     protected string $view = 'filament.physio.pages.dashboard';

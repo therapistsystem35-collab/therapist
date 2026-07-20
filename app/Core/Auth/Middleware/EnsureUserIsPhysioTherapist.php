@@ -42,11 +42,17 @@ class EnsureUserIsPhysioTherapist
         }
 
         if (TherapistSubscriptionGuard::isExpired($user)) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if (TherapistSubscriptionGuard::isAllowlistedWhenExpired($request)) {
+                return $next($request);
+            }
 
-            return redirect('/login')
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => TherapistSubscriptionGuard::blockedMessage(),
+                ], 403);
+            }
+
+            return redirect(TherapistSubscriptionGuard::subscriptionPath())
                 ->with('error', TherapistSubscriptionGuard::blockedMessage());
         }
 

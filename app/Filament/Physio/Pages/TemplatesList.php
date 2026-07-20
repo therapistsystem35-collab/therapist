@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Filament\Physio\Support\DummyPhysioTemplateCatalog;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Templates\EditTemplate;
 use App\Filament\Physio\Templates\PreviewTemplate;
 use App\Filament\Physio\Templates\TemplateDetails;
@@ -14,6 +15,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class TemplatesList extends Page
 {
+    use RequiresActiveTherapistSubscription;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationLabel = 'Templates';

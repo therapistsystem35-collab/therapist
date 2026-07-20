@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -17,6 +18,8 @@ use UnitEnum;
 
 class Billing extends Page
 {
+    use RequiresActiveTherapistSubscription;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
     protected static ?string $navigationLabel = 'Billing & Usage';

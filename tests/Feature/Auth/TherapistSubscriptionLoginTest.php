@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\Dashboard;
+use App\Filament\Physio\Pages\Subscription;
 use Illuminate\Support\Carbon;
+use Livewire\Livewire;
 
 it('allows therapist login when subscription_ends_at is in the future', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
@@ -31,7 +34,7 @@ it('allows therapist login when subscription_ends_at is in the future', function
     Carbon::setTestNow();
 });
 
-it('blocks therapist login when subscription_ends_at is in the past', function (): void {
+it('allows expired therapist login and redirects to subscription', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
@@ -45,24 +48,17 @@ it('blocks therapist login when subscription_ends_at is in the past', function (
         'subscription_ends_at' => now()->subDay(),
     ]);
 
-    $response = $this->post('/login', withTurnstile([
+    $this->post('/login', withTurnstile([
         'email' => 'expired.therapist@theralink.test',
         'password' => 'password',
-    ]));
+    ]))->assertRedirect(TherapistSubscriptionGuard::subscriptionPath());
 
-    $response
-        ->assertSessionHasErrors(['email'])
-        ->assertSessionHas('errors', fn ($errors) => str_contains(
-            (string) $errors->first('email'),
-            TherapistSubscriptionGuard::blockedMessage(),
-        ));
-
-    $this->assertGuest();
+    $this->assertAuthenticatedAs($therapist);
 
     Carbon::setTestNow();
 });
 
-it('logs out a therapist with an expired subscription on subsequent requests', function (): void {
+it('redirects expired therapists from the dashboard to subscription without logging them out', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
@@ -79,12 +75,87 @@ it('logs out a therapist with an expired subscription on subsequent requests', f
     $this->actingAs($therapist);
 
     $this->get('/physio-dashboard')
-        ->assertRedirect('/login')
+        ->assertRedirect(TherapistSubscriptionGuard::subscriptionPath())
         ->assertSessionHas('error', TherapistSubscriptionGuard::blockedMessage());
 
-    $this->assertGuest();
+    $this->assertAuthenticatedAs($therapist);
 
     Carbon::setTestNow();
+});
+
+it('allows expired therapists to open the subscription page', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'renew.therapist@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($therapist);
+
+    $this->get(TherapistSubscriptionGuard::subscriptionPath())->assertOk();
+
+    Livewire::test(Subscription::class)->assertSuccessful();
+
+    expect(Subscription::canAccess())->toBeTrue()
+        ->and(Dashboard::canAccess())->toBeFalse()
+        ->and(Dashboard::shouldRegisterNavigation())->toBeFalse()
+        ->and(Subscription::shouldRegisterNavigation())->toBeTrue();
+
+    Carbon::setTestNow();
+});
+
+it('returns 403 json for expired therapists on physio api routes', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'api.expired@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($therapist);
+
+    $this->getJson(route('physio.api.exercises'))
+        ->assertForbidden()
+        ->assertJson([
+            'message' => TherapistSubscriptionGuard::blockedMessage(),
+        ]);
+
+    $this->assertAuthenticatedAs($therapist);
+
+    Carbon::setTestNow();
+});
+
+it('still blocks inactive therapists at login', function (): void {
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'inactive.therapist@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => false,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->addDays(30),
+    ]);
+
+    $this->post('/login', withTurnstile([
+        'email' => 'inactive.therapist@theralink.test',
+        'password' => 'password',
+    ]))->assertRedirect('/login');
+
+    $this->assertGuest();
 });
 
 it('allows therapist login when subscription_ends_at is null', function (): void {

@@ -7,7 +7,6 @@ use App\Core\Auth\Responses\TwoFactorLoginResponse;
 use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -79,12 +78,6 @@ class FortifyServiceProvider extends ServiceProvider
             if (! $maintenanceLogin->canLogin((string) $user->email)) {
                 throw ValidationException::withMessages([
                     Fortify::username() => [$maintenanceLogin->maintenanceBlockedMessage()],
-                ]);
-            }
-
-            if (TherapistSubscriptionGuard::isExpired($user)) {
-                throw ValidationException::withMessages([
-                    Fortify::username() => [TherapistSubscriptionGuard::blockedMessage()],
                 ]);
             }
 

@@ -16,6 +16,7 @@ use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -26,6 +27,7 @@ class Exercises extends Page
 {
     use HandlesPhysioExerciseWrite;
     use NotifiesWithFilament;
+    use RequiresActiveTherapistSubscription;
 
     private const int PER_PAGE = ExerciseLibraryQueryData::DEFAULT_PER_PAGE;
 

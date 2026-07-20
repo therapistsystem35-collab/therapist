@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
 use BackedEnum;
 use UnitEnum;
 
 class Notifications extends BaseNotificationsPage
 {
+    use RequiresActiveTherapistSubscription;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';
 
     protected static ?int $navigationSort = 90;

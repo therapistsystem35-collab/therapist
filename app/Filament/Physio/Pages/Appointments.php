@@ -31,6 +31,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
@@ -41,6 +42,7 @@ use Throwable;
 class Appointments extends Page
 {
     use NotifiesWithFilament;
+    use RequiresActiveTherapistSubscription;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 

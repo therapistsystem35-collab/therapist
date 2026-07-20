@@ -19,6 +19,7 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Concerns\LogsFilterApplyDebug;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -33,6 +34,7 @@ use Livewire\Attributes\Url;
 class PatientsList extends Page
 {
     use LogsFilterApplyDebug;
+    use RequiresActiveTherapistSubscription;
 
     /**
      * Page size for the patient list. Centralised so the cursor query,

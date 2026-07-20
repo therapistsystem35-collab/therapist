@@ -13,6 +13,7 @@ use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountSe
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Users\Models\User;
 use BackedEnum;
 use DomainException;
 use Filament\Notifications\Notification;
@@ -38,6 +39,15 @@ class Subscription extends Page
     protected ITherapistSubscriptionAccountService $accountService;
 
     protected ISubscriptionRepository $subscriptionRepository;
+
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->isPhysioTherapist()
+            && (bool) $user->is_active;
+    }
 
     public function boot(
         SubscriptionPlanPreviewService $previewService,

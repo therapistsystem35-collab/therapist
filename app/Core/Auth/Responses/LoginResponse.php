@@ -41,6 +41,10 @@ class LoginResponse implements LoginResponseContract
         }
 
         if ($user->role === UserRole::Therapist && $user->isPhysioTherapist()) {
+            if (TherapistSubscriptionGuard::isExpired($user)) {
+                return TherapistSubscriptionGuard::subscriptionPath();
+            }
+
             return '/physio-dashboard';
         }
 
@@ -98,16 +102,6 @@ class LoginResponse implements LoginResponseContract
             return redirect('/login')
                 ->withInput($request->only('email'))
                 ->with('error', 'Your account is suspended. Contact your administrator.');
-        }
-
-        if ($user instanceof User && TherapistSubscriptionGuard::isExpired($user)) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect('/login')
-                ->withInput($request->only('email'))
-                ->with('error', TherapistSubscriptionGuard::blockedMessage());
         }
 
         if ($user && $user->isTherapist()) {

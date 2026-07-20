@@ -21,6 +21,7 @@ use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
@@ -37,6 +38,7 @@ use UnitEnum;
 
 class IncomeStatement extends Page
 {
+    use RequiresActiveTherapistSubscription;
     use ValidatesCustomDateRangeApply;
 
     private const PER_PAGE = 20;

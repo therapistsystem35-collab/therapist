@@ -14,6 +14,7 @@ use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PasswordChangeGuard;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -30,6 +31,8 @@ use UnitEnum;
 
 class Settings extends Page
 {
+    use RequiresActiveTherapistSubscription;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
     protected static ?string $navigationLabel = 'Settings';
@@ -39,11 +42,6 @@ class Settings extends Page
     protected static ?int $navigationSort = 99;
 
     protected string $view = 'filament.physio.pages.settings';
-
-    public static function canAccess(): bool
-    {
-        return auth()->user()?->isPhysioTherapist() ?? false;
-    }
 
     public string $formCurrency = 'USD';
 

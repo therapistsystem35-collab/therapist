@@ -8,6 +8,7 @@ use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Domains\Patients\Models\Patient;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
@@ -15,6 +16,7 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class Analysis extends Page
 {
+    use RequiresActiveTherapistSubscription;
     use ValidatesCustomDateRangeApply;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';

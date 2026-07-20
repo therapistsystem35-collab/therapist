@@ -6,6 +6,8 @@ use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\PanelNavigationSearchIndexBuilder;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Users\Models\User;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -65,6 +67,12 @@ class PhysioPanelProvider extends PanelProvider
                     ->label('Account Settings')
                     ->icon('heroicon-o-user-circle')
                     ->url(fn (): string => Settings::getUrl(['section' => 'account'], panel: 'physio'))
+                    ->visible(function (): bool {
+                        $user = filament()->auth()->user();
+
+                        return $user instanceof User
+                            && TherapistSubscriptionGuard::canUsePanelFeatures($user);
+                    })
                     ->sort(-10),
                 'logout' => fn (Action $action): Action => $action
                     ->label('Sign out'),
