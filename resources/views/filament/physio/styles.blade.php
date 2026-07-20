@@ -8,4 +8,7 @@
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
+{{-- LaralCN-UI (sidebar-01 trial): Vite Tailwind + theme tokens --}}
+@vite(['resources/css/app.css'])
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/laralcn-sidebar.css') }}?v={{ filemtime(public_path('css/filament/Physio/laralcn-sidebar.css')) }}">
 @include('filament.shared.loading-styles')
