@@ -52,11 +52,15 @@ class AdminPatientRepository implements IAdminPatientRepository
         $total = (clone $base)->count();
         $active = (clone $base)->where('users.is_active', true)->count();
         $disabled = (clone $base)->where('users.is_active', false)->count();
+        $open = $this->constrainHasOpenCase(clone $base)->count();
+        $closed = $this->constrainHasNoOpenCase(clone $base)->count();
 
         return [
             'total' => $total,
             'active' => $active,
             'disabled' => $disabled,
+            'open' => $open,
+            'closed' => $closed,
         ];
     }
 
@@ -130,6 +134,12 @@ class AdminPatientRepository implements IAdminPatientRepository
                         $q->whereHas('therapist', $therapistMatcher);
                     }
                 },
+            ])
+            // Person-grain Case Status badge (any open injury across relationships).
+            // Same predicate as Case Status filter / Open stat card.
+            ->withExists([
+                'patientInjuries as has_open_case' => static fn (Builder $injuryQuery) => $injuryQuery
+                    ->where('status', 'active'),
             ]);
 
         if ($therapistMatcher !== null) {
@@ -139,12 +149,20 @@ class AdminPatientRepository implements IAdminPatientRepository
             });
         }
 
-        // Account status = users.is_active (same as Patient Detail). Do not use
-        // patients.is_active here: Patient::$is_active is a computed injury accessor
-        // that shadows the column and breaks the admin filter/badge.
-        if ($filters->statusFilter === 'active') {
+        // Case Status — person grain: any injuries.status = 'active'
+        // (mirrors Physio pill predicate; Admin adapts to one-row-per-user).
+        if ($filters->caseStatusFilter === 'open') {
+            $this->constrainHasOpenCase($query);
+        } elseif ($filters->caseStatusFilter === 'closed') {
+            $this->constrainHasNoOpenCase($query);
+        }
+
+        // Account Status = users.is_active (auth-time source of truth).
+        // Do not use patients.is_active: Patient::$is_active is a computed injury
+        // accessor that shadows the column.
+        if ($filters->accountStatusFilter === 'active') {
             $query->where('users.is_active', true);
-        } elseif ($filters->statusFilter === 'disabled') {
+        } elseif ($filters->accountStatusFilter === 'disabled') {
             $query->where('users.is_active', false);
         }
 
@@ -184,5 +202,25 @@ class AdminPatientRepository implements IAdminPatientRepository
         }
 
         return $query;
+    }
+
+    /**
+     * Open case = at least one injury with status 'active' for this person.
+     * Same clinical vocabulary as Physio PatientsList (active / on_hold / closed).
+     */
+    private function constrainHasOpenCase(Builder $query): Builder
+    {
+        return $query->whereHas(
+            'patientInjuries',
+            static fn (Builder $injuryQuery) => $injuryQuery->where('status', 'active'),
+        );
+    }
+
+    private function constrainHasNoOpenCase(Builder $query): Builder
+    {
+        return $query->whereDoesntHave(
+            'patientInjuries',
+            static fn (Builder $injuryQuery) => $injuryQuery->where('status', 'active'),
+        );
     }
 }

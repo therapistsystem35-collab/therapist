@@ -810,12 +810,12 @@ svg.tl-policies-icon--card {
 }
 
 .tl-home-loader {
-    position: absolute;
+    position: fixed;
     inset: 0;
-    z-index: 5;
+    z-index: 1000; /* above .tl-nav (100) and .tl-skip-link (120) */
     display: grid;
     place-items: center;
-    background: var(--tl-surface);
+    background: var(--tl-page-bg); /* opaque #EBF5EE — nothing underneath shows through */
     opacity: 1;
     visibility: visible;
     transition: opacity 280ms ease, visibility 280ms ease;

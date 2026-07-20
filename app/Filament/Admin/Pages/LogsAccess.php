@@ -11,7 +11,9 @@ use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 /**
- * Sidebar entry that opens the private LogBull UI (via local fly proxy / Compose).
+ * Sidebar entry that opens the private LogBull UI (via fly proxy / Compose).
+ * Visible whenever LOGBULL_PROJECT_ID is set — local and Fly.
+ * Opens LOGBULL_UI_URL when set; otherwise http://127.0.0.1:4005/ (run fly proxy first on Fly).
  * No business logic — URL comes from config.
  */
 class LogsAccess extends Page
@@ -32,8 +34,7 @@ class LogsAccess extends Page
 
     public static function isUiAvailable(): bool
     {
-        return app()->environment('local')
-            && filled(config('logging.channels.logbull.project_id'));
+        return filled(config('logging.channels.logbull.project_id'));
     }
 
     public static function shouldRegisterNavigation(): bool

@@ -16,6 +16,7 @@ use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -241,20 +242,27 @@ class InjuryService implements IInjuryService
 
     private function forgetPatientStatusCountCache(Injury $injury): void
     {
-        $therapistProfileId = (int) (auth()->user()?->therapistProfile?->id ?? 0);
+        // Admin Patients Open/Closed cards share admin:patients:stats.
+        AdminPatientListCacheInvalidator::forget();
 
-        if ($therapistProfileId === 0) {
-            $therapistProfileId = (int) Patient::query()
+        $therapistUserId = (int) ($injury->therapist_id ?? 0);
+
+        if ($therapistUserId === 0) {
+            $therapistUserId = (int) (auth()->user()?->id ?? 0);
+        }
+
+        if ($therapistUserId === 0) {
+            $therapistUserId = (int) Patient::query()
                 ->where('user_id', $injury->user_id)
                 ->value('therapist_id');
         }
 
-        if ($therapistProfileId === 0) {
+        if ($therapistUserId === 0) {
             return;
         }
 
-        Cache::forget(PatientRepository::activePatientCountKey($therapistProfileId));
-        Cache::forget(PatientRepository::inactivePatientCountKey($therapistProfileId));
+        Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
+        Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
     }
 
     private function notifyCaseOpened(Injury $injury): void

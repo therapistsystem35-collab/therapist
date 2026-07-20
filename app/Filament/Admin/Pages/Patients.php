@@ -77,14 +77,18 @@ class Patients extends Page
 
     public string $therapistSearch = '';
 
-    public string $statusFilter = 'all';
+    public string $caseStatusFilter = 'all';
+
+    public string $accountStatusFilter = 'all';
 
     /** Draft filters — bound to the toolbar; copied into applied on Apply. */
     public string $draftSearch = '';
 
     public string $draftTherapistSearch = '';
 
-    public string $draftStatusFilter = 'all';
+    public string $draftCaseStatusFilter = 'all';
+
+    public string $draftAccountStatusFilter = 'all';
 
     private const int PER_PAGE = 25;
 
@@ -170,13 +174,15 @@ class Patients extends Page
     public function applyFilters(
         ?string $draftSearchOverride = null,
         ?string $draftTherapistSearchOverride = null,
+        ?string $draftCaseStatusOverride = null,
+        ?string $draftAccountStatusOverride = null,
     ): void {
         if (! $this->guardPatientSearchRateLimit()) {
             return;
         }
 
-        // Optional overrides flush text inputs immediately so Enter/Apply cannot
-        // race past wire:model.live.debounce and apply a stale draft.
+        // Optional overrides flush toolbar inputs immediately so Enter/Apply cannot
+        // race past wire:model.live (debounced text) or in-flight select sync.
         if ($draftSearchOverride !== null) {
             $this->draftSearch = $draftSearchOverride;
         }
@@ -185,22 +191,37 @@ class Patients extends Page
             $this->draftTherapistSearch = $draftTherapistSearchOverride;
         }
 
-        $nextStatus = $this->draftStatusFilter;
-        if ($nextStatus === '' || $nextStatus === '*') {
-            $nextStatus = 'all';
+        if ($draftCaseStatusOverride !== null) {
+            $this->draftCaseStatusFilter = $draftCaseStatusOverride;
+        }
+
+        if ($draftAccountStatusOverride !== null) {
+            $this->draftAccountStatusFilter = $draftAccountStatusOverride;
+        }
+
+        $nextCaseStatus = $this->draftCaseStatusFilter;
+        if ($nextCaseStatus === '' || $nextCaseStatus === '*') {
+            $nextCaseStatus = 'all';
+        }
+
+        $nextAccountStatus = $this->draftAccountStatusFilter;
+        if ($nextAccountStatus === '' || $nextAccountStatus === '*') {
+            $nextAccountStatus = 'all';
         }
 
         if ($this->shouldSkipDuplicateFilterApply('apply', [
             'search' => $this->wildcardText($this->draftSearch) ?? '',
             'therapistSearch' => $this->wildcardText($this->draftTherapistSearch) ?? '',
-            'statusFilter' => $nextStatus,
+            'caseStatusFilter' => $nextCaseStatus,
+            'accountStatusFilter' => $nextAccountStatus,
         ])) {
             return;
         }
 
         $this->search = $this->draftSearch;
         $this->therapistSearch = $this->draftTherapistSearch;
-        $this->statusFilter = $this->draftStatusFilter;
+        $this->caseStatusFilter = $this->draftCaseStatusFilter;
+        $this->accountStatusFilter = $this->draftAccountStatusFilter;
 
         $this->normalizeFilterDefaults();
         $this->syncDraftsFromApplied();
@@ -214,14 +235,16 @@ class Patients extends Page
         if ($this->shouldSkipDuplicateFilterApply('clear', [
             'search' => '',
             'therapistSearch' => '',
-            'statusFilter' => 'all',
+            'caseStatusFilter' => 'all',
+            'accountStatusFilter' => 'all',
         ])) {
             return;
         }
 
         $this->search = '';
         $this->therapistSearch = '';
-        $this->statusFilter = 'all';
+        $this->caseStatusFilter = 'all';
+        $this->accountStatusFilter = 'all';
         $this->therapistSuggestions = [];
         $this->syncDraftsFromApplied();
         $this->beginFilterApplyDebug();
@@ -232,7 +255,8 @@ class Patients extends Page
     {
         $this->draftSearch = $this->search;
         $this->draftTherapistSearch = $this->therapistSearch;
-        $this->draftStatusFilter = $this->statusFilter;
+        $this->draftCaseStatusFilter = $this->caseStatusFilter;
+        $this->draftAccountStatusFilter = $this->accountStatusFilter;
     }
 
     /**
@@ -244,8 +268,12 @@ class Patients extends Page
         $this->search = $this->wildcardText($this->search) ?? '';
         $this->therapistSearch = $this->wildcardText($this->therapistSearch) ?? '';
 
-        if ($this->statusFilter === '' || $this->statusFilter === '*') {
-            $this->statusFilter = 'all';
+        if ($this->caseStatusFilter === '' || $this->caseStatusFilter === '*') {
+            $this->caseStatusFilter = 'all';
+        }
+
+        if ($this->accountStatusFilter === '' || $this->accountStatusFilter === '*') {
+            $this->accountStatusFilter = 'all';
         }
     }
 
@@ -808,7 +836,8 @@ class Patients extends Page
         $filters = new AdminPatientFilterData(
             search: $this->wildcardText($this->search),
             therapistSearch: $this->wildcardText($this->therapistSearch),
-            statusFilter: in_array($this->statusFilter, ['active', 'disabled'], true) ? $this->statusFilter : null,
+            caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true) ? $this->caseStatusFilter : null,
+            accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true) ? $this->accountStatusFilter : null,
         );
 
         $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
@@ -822,7 +851,8 @@ class Patients extends Page
         $this->flushFilterApplyDebug('admin.patients', [
             'search' => $filters->search ?? '*',
             'therapistSearch' => $filters->therapistSearch ?? '*',
-            'statusFilter' => $filters->statusFilter ?? '*',
+            'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
+            'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
             'logic' => 'AND between dimensions',
             'page' => $this->getPage(),
         ], [

@@ -262,3 +262,37 @@ it('treats default dropdowns and empty search as unrestricted and ANDs active fi
     expect(collect($anded->get('therapists')->items())->pluck('id')->all())
         ->toBe([$activeStarter->id]);
 });
+
+it('applies select filters from DOM overrides when server draft is stale', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $active = TherapistProfile::factory()->create();
+    $active->user->update([
+        'first_name' => 'DomFlush',
+        'last_name' => 'Active',
+        'email' => 'dom.flush.active@example.test',
+        'is_active' => true,
+    ]);
+
+    $suspended = TherapistProfile::factory()->suspended()->create();
+    $suspended->user->update([
+        'first_name' => 'DomFlush',
+        'last_name' => 'Suspended',
+        'email' => 'dom.flush.suspended@example.test',
+    ]);
+
+    $this->actingAs($admin);
+
+    // Stale server draft still "active"; DOM override (Apply flush) sends "suspended".
+    $component = Livewire::test(Therapists::class)
+        ->set('draftSearch', 'DomFlush')
+        ->set('draftStatus', 'active')
+        ->set('draftPlanId', 'all')
+        ->set('draftEndingWithin', 'all')
+        ->call('applyFilters', 'DomFlush', 'suspended', 'all', 'all');
+
+    expect($component->get('status'))->toBe('suspended')
+        ->and($component->get('draftStatus'))->toBe('suspended')
+        ->and(collect($component->get('therapists')->items())->pluck('id')->all())
+        ->toBe([$suspended->id]);
+});

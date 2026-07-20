@@ -56,6 +56,9 @@
             submitApplyFilters() {
                 return window.tlRunFilterApply(this, () => $wire.applyFilters(
                     document.getElementById('therapist-search')?.value ?? '',
+                    document.getElementById('filter-status')?.value ?? '',
+                    document.getElementById('filter-subscription')?.value ?? '',
+                    document.getElementById('filter-ending')?.value ?? '',
                 ));
             },
             submitClearFilters() {

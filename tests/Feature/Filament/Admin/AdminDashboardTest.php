@@ -378,7 +378,7 @@ it('shows get-started messaging when therapist and patient counts are zero', fun
         ->toContain('admin-dashboard__stat-empty', false);
 });
 
-it('shows LogBull quick link only in local environment with project id configured', function (): void {
+it('shows LogBull quick link when project id is configured in local', function (): void {
     $admin = User::factory()->admin()->create();
 
     app()->detectEnvironment(fn (): string => 'local');
@@ -394,32 +394,23 @@ it('shows LogBull quick link only in local environment with project id configure
         ->toContain('https://logs.example.test');
 });
 
-it('hides LogBull quick link in local environment when project id is not configured', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    app()->detectEnvironment(fn (): string => 'local');
-    config(['logging.channels.logbull.project_id' => null]);
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)->not->toContain('Check logs');
-});
-
-it('hides LogBull quick link outside local environment even when project id is configured', function (): void {
+it('shows LogBull quick link when project id is configured in production', function (): void {
     $admin = User::factory()->admin()->create();
 
     app()->detectEnvironment(fn (): string => 'production');
     config([
         'logging.channels.logbull.project_id' => 'test-project-id',
-        'logging.channels.logbull.ui_url' => 'https://logs.example.test',
+        'logging.channels.logbull.ui_url' => null,
     ]);
 
     $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
 
-    expect($html)->not->toContain('Check logs');
+    expect($html)
+        ->toContain('Check logs')
+        ->toContain('http://127.0.0.1:4005');
 });
 
-it('hides LogBull quick link outside local environment when project id is not configured', function (): void {
+it('hides LogBull quick link when project id is not configured', function (): void {
     $admin = User::factory()->admin()->create();
 
     app()->detectEnvironment(fn (): string => 'production');

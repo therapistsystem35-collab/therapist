@@ -26,7 +26,13 @@
 
 @media (min-width: 720px) {
     .patients-page__stats {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .patients-page__stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
@@ -93,6 +99,18 @@
     color: #6b7280;
 }
 
+.patients-page__stat-icon--info {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.patients-page__status-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
 .patients-page__stat-icon svg {
     width: 1.1rem;
     height: 1.1rem;
@@ -123,23 +141,45 @@
 
 /* ── Toolbar ────────────────────────────────────────────────────── */
 .patients-page__toolbar {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
     background: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 12px;
-    padding: 0.95rem 1rem;
+    padding: 1rem 1.1rem;
 }
 
-@media (min-width: 900px) {
-    .patients-page__toolbar {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem auto;
-        align-items: end;
-    }
+.patients-page__filterbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    width: 100%;
 }
 
-.patients-page__filter--actions {
+.patients-page__filterbar-left {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.85rem 1rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.patients-page__filterbar-search {
+    flex: 1.35 1 240px;
+    min-width: min(100%, 220px);
+}
+
+.patients-page__filterbar-select {
+    flex: 0 0 11.5rem;
+    min-width: 10.5rem;
+}
+
+.patients-page__filterbar-actions {
+    flex: 0 0 auto;
+    min-width: fit-content;
+}
+
+.patients-page__filter--actions,
+.patients-page__filterbar-actions {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -148,14 +188,15 @@
 
 .patients-page__filter-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.5rem;
     align-items: center;
 }
 
+.patients-page__filterbar-actions .pcd-btn,
 .patients-page__filter--actions .pcd-btn {
-    min-height: 36px;
-    height: 36px;
+    min-height: 38px;
+    height: 38px;
     white-space: nowrap;
 }
 
@@ -163,6 +204,7 @@
     visibility: hidden;
     user-select: none;
     pointer-events: none;
+    min-height: 1rem;
 }
 
 .dark .patients-page__toolbar {
@@ -173,15 +215,14 @@
 .patients-page__filter {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.4rem;
     min-width: 0;
 }
 
 .patients-page__label {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     color: #6b7280;
 }
 
@@ -216,11 +257,12 @@
 .patients-page__input,
 .patients-page__select {
     width: 100%;
+    min-height: 38px;
     border: 1px solid #e5e7eb;
     background: #ffffff;
     border-radius: 0.65rem;
     padding: 0.55rem 0.75rem;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     color: #111827;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1185,9 +1227,27 @@
         /* Toolbar — mobile stack */
         @media (max-width: 639px) {
             .admin-patients-toolbar {
-                display: flex;
+                padding: 0.85rem;
+            }
+
+            .patients-page__filterbar-left {
                 flex-direction: column;
-                gap: 8px;
+                align-items: stretch;
+            }
+
+            .patients-page__filterbar-search,
+            .patients-page__filterbar-select,
+            .patients-page__filterbar-actions {
+                flex: 1 1 100%;
+                min-width: 100%;
+            }
+
+            .patients-page__filter-actions {
+                flex-wrap: wrap;
+            }
+
+            .patients-page__filterbar-actions .pcd-btn {
+                flex: 1 1 auto;
             }
 
             .admin-patients-toolbar input,

@@ -134,7 +134,8 @@ describe('deferred filter apply dedupe — admin patients', function (): void {
 
         expect($logs)->toBe(1)
             ->and($component->get('search'))->toBe('')
-            ->and($component->get('statusFilter'))->toBe('all');
+            ->and($component->get('caseStatusFilter'))->toBe('all')
+            ->and($component->get('accountStatusFilter'))->toBe('all');
     });
 });
 

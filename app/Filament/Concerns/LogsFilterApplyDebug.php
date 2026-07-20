@@ -12,7 +12,10 @@ use Illuminate\Support\Js;
  * Debug helper for Apply-filters: dumps conditions, SQL, and returned
  * row summaries to Laravel log + the browser DevTools console.
  *
- * Only active when config('app.debug') is true.
+ * Enabled when either:
+ * - `config('app.debug')` is true (local/dev), or
+ * - `config('app.filter_debug_logging')` is true (`FILTER_DEBUG_LOGGING`)
+ *   so Fly/production capture can run without full APP_DEBUG.
  */
 trait LogsFilterApplyDebug
 {
@@ -20,7 +23,7 @@ trait LogsFilterApplyDebug
 
     protected function beginFilterApplyDebug(): void
     {
-        if (! config('app.debug')) {
+        if (! $this->isFilterApplyDebugEnabled()) {
             return;
         }
 
@@ -35,7 +38,7 @@ trait LogsFilterApplyDebug
      */
     protected function flushFilterApplyDebug(string $screen, array $conditions, array $returned): void
     {
-        if (! $this->filterApplyDebugPending || ! config('app.debug')) {
+        if (! $this->filterApplyDebugPending || ! $this->isFilterApplyDebugEnabled()) {
             return;
         }
 
@@ -80,6 +83,11 @@ trait LogsFilterApplyDebug
                 window.__theralinkLastFilterApply = d;
             })();
         JS);
+    }
+
+    protected function isFilterApplyDebugEnabled(): bool
+    {
+        return (bool) config('app.debug') || (bool) config('app.filter_debug_logging');
     }
 
     /**

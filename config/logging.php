@@ -130,8 +130,8 @@ return [
             // Ingestion host (app → LogBull). Local Compose: http://logbull:4005.
             // Fly: http://thera-link-logbull.internal:4005 (set via secret; no public UI URL).
             'host' => env('LOGBULL_URL', 'http://localhost:4005'),
-            // Browser UI — set only for local Compose (LOGBULL_UI_URL=http://localhost:4005).
-            // Unset on Fly; admins use fly proxy (see docs/logbull-fly-access.md).
+            // Browser UI open target. Local Compose: LOGBULL_UI_URL=http://localhost:4005.
+            // Unset on Fly (defaults to http://127.0.0.1:4005/); run fly proxy first.
             'ui_url' => env('LOGBULL_UI_URL'),
             'access_proxy_command' => env(
                 'LOGBULL_ACCESS_COMMAND',

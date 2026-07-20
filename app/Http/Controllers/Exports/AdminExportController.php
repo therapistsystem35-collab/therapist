@@ -48,7 +48,8 @@ final class AdminExportController extends Controller
         $filters = new AdminPatientFilterData(
             search: $request->filled('search') ? (string) $request->query('search') : null,
             therapistSearch: $request->filled('therapist_search') ? (string) $request->query('therapist_search') : null,
-            statusFilter: $request->filled('status') ? (string) $request->query('status') : null,
+            caseStatusFilter: $request->filled('case_status') ? (string) $request->query('case_status') : null,
+            accountStatusFilter: $request->filled('account_status') ? (string) $request->query('account_status') : null,
         );
 
         return (new AdminPatientsExport($filters, $repository))->download();

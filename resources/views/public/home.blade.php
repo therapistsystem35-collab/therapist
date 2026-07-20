@@ -15,6 +15,22 @@
     <link rel="stylesheet" href="{{ asset('css/filament/public/home-plans.css') }}">
 </head>
 <body>
+    {{-- Full-viewport loader: first in body so it paints above nav/hero until scene ready. --}}
+    <div class="tl-home-loader" data-home-loader role="status" aria-label="Loading TheraLink">
+        <span class="tl-home-loader__logo-crop" aria-hidden="true">
+            <img
+                class="tl-home-loader__logo-img tl-home-loader__logo-img--silhouette"
+                src="{{ asset('Images/Logo-dashboards.png') }}"
+                alt=""
+            >
+            <img
+                class="tl-home-loader__logo-img tl-home-loader__logo-img--color"
+                src="{{ asset('Images/Logo-dashboards.png') }}"
+                alt=""
+            >
+        </span>
+    </div>
+
     @include('partials.public-nav')
 
     <section
@@ -50,21 +66,6 @@
                     <span class="tl-fallback-room__plant"></span>
                     <span class="tl-fallback-room__path"></span>
                 </div>
-            </div>
-
-            <div class="tl-home-loader" data-home-loader role="status" aria-label="Loading TheraLink">
-                <span class="tl-home-loader__logo-crop" aria-hidden="true">
-                    <img
-                        class="tl-home-loader__logo-img tl-home-loader__logo-img--silhouette"
-                        src="{{ asset('Images/Logo-dashboards.png') }}"
-                        alt=""
-                    >
-                    <img
-                        class="tl-home-loader__logo-img tl-home-loader__logo-img--color"
-                        src="{{ asset('Images/Logo-dashboards.png') }}"
-                        alt=""
-                    >
-                </span>
             </div>
 
             <div class="tl-hero__hud">

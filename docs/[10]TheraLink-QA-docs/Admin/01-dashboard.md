@@ -7,7 +7,7 @@
 - Placeholder widgets leaking implied data — revenue/subscription/insights sections are static placeholders; confirm no leftover demo/seed numbers look real enough for an admin to act on them.
 - Stat cards computed via cache — confirm no other role can reach this route (direct URL hit as Physio/Patient session must 403/redirect before any admin numbers partially render).
 - Cache key collision across environments — if `admin:patients:stats`/`admin:therapists:stats` aren't environment-namespaced, confirm staging can't read production's cached numbers or vice versa.
-- LogBull quick-link exposure — gated to `app()->environment('local')`; confirm it's truly invisible in production rendering, not just CSS-hidden, since LogBull has no separate auth layer beyond the SSH tunnel.
+- LogBull quick-link exposure — visible whenever `LOGBULL_PROJECT_ID` is set (local and Fly). Link targets `LOGBULL_UI_URL` or `http://127.0.0.1:4005/` (Fly: run `fly proxy` first). Confirm LogBull itself is not publicly reachable — only the private tunnel/proxy path.
 - Confirm dashboard stat totals can't be used to infer another therapist's private business volume by a lower-privileged actor who briefly gains admin-adjacent access (e.g. a shared admin account, weak session handling).
 - Verify no admin action can be triggered directly from this page's quick-links without a fresh CSRF token / re-auth check (e.g. a "suspend therapist" shortcut widget, if one exists).
 
