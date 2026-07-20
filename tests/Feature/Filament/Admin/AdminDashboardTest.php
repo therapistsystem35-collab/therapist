@@ -312,10 +312,58 @@ it('still marks unbuilt dashboard sections as preview or sample data', function 
         ->not->toContain('Pending verifications')
         ->not->toContain('>7<')
         ->toContain('Needs attention')
-        ->toContain('Coming soon')
-        ->toContain('Sample data')
-        ->toContain('Northside Physio')
-        ->toContain('admin-dashboard__insights--preview', false);
+        ->not->toContain('Coming soon')
+        ->not->toContain('Sample data')
+        ->not->toContain('Northside Physio')
+        ->not->toContain('admin-dashboard__insights--preview', false);
+});
+
+it('renders live attention metrics and audit-log recent activity', function (): void {
+    Carbon::setTestNow('2026-07-19 12:00:00');
+
+    $admin = User::factory()->admin()->create();
+
+    $expiredUser = User::factory()->therapist()->create(['account_claimed_at' => now()]);
+    TherapistProfile::factory()->physicalTherapist()->for($expiredUser)->create([
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    $pendingUser = User::factory()->therapist()->create(['account_claimed_at' => null]);
+    TherapistProfile::factory()->physicalTherapist()->for($pendingUser)->create([
+        'subscription_ends_at' => now()->addMonth(),
+    ]);
+
+    $subscription = Subscription::factory()->for($expiredUser, 'therapist')->create();
+    Payment::factory()->for($subscription)->create([
+        'amount' => 120,
+        'status' => PaymentStatus::Failed,
+        'failed_at' => now()->subHours(3),
+    ]);
+
+    app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class)->log(
+        'therapist.created',
+        TherapistProfile::query()->where('user_id', $pendingUser->id)->first(),
+        (int) $admin->id,
+        [],
+        ['plan_name' => 'Professional plan'],
+    );
+
+    Cache::flush();
+
+    $attentionStats = app(\App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService::class)->attentionStats();
+
+    expect($attentionStats['expired_subscriptions'])->toBe(1)
+        ->and($attentionStats['pending_activations'])->toBe(1)
+        ->and($attentionStats['payment_alerts'])->toBe(1);
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('Pending activations')
+        ->toContain('0.00 GB')
+        ->toContain('0.0 MB avg')
+        ->toContain('New therapist account created')
+        ->not->toContain('Awaiting approval or credential verification');
 });
 
 it('shows get-started messaging when therapist and patient counts are zero', function (): void {

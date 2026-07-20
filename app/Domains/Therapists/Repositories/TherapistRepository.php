@@ -204,4 +204,21 @@ class TherapistRepository implements ITherapistRepository
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
             ->count();
     }
+
+    public function countExpiredSubscriptions(): int
+    {
+        return TherapistProfile::query()
+            ->withLinkedUser()
+            ->whereNotNull('subscription_ends_at')
+            ->where('subscription_ends_at', '<=', now())
+            ->count();
+    }
+
+    public function countPendingActivation(): int
+    {
+        return TherapistProfile::query()
+            ->withLinkedUser()
+            ->whereHas('user', fn ($query) => $query->whereNull('account_claimed_at'))
+            ->count();
+    }
 }

@@ -38,4 +38,8 @@ interface ITherapistRepository
     public function countActiveSubscriptions(): int;
 
     public function countExpiringInSevenDayWindow(): int;
+
+    public function countExpiredSubscriptions(): int;
+
+    public function countPendingActivation(): int;
 }

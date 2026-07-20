@@ -117,6 +117,21 @@ class PaymentRepository implements IPaymentRepository
             ->sum('amount');
     }
 
+    public function countFailedOrOverdueSince(Carbon $since): int
+    {
+        return Payment::query()
+            ->whereIn('status', [PaymentStatus::Failed, PaymentStatus::Overdue])
+            ->where(function (Builder $query) use ($since): void {
+                $query->where('created_at', '>=', $since)
+                    ->orWhere('updated_at', '>=', $since)
+                    ->orWhere(function (Builder $failedQuery) use ($since): void {
+                        $failedQuery->whereNotNull('failed_at')
+                            ->where('failed_at', '>=', $since);
+                    });
+            })
+            ->count();
+    }
+
     /**
      * @param  array{status?: string|null, order?: string|null}  $filters
      * @return Builder<Payment>

@@ -13,24 +13,7 @@
         />
 
         @php
-            // Same byte formatter as admin Storage page (storage.blade.php).
-            $formatStorageBytes = static function (int $bytes): string {
-                if ($bytes <= 0) {
-                    return '0 B';
-                }
-
-                if ($bytes >= 1024 * 1024 * 1024) {
-                    return number_format($bytes / (1024 * 1024 * 1024), 1) . ' GB';
-                }
-
-                if ($bytes >= 1024 * 1024) {
-                    return number_format($bytes / (1024 * 1024), 1) . ' MB';
-                }
-
-                return number_format(max(1, (int) round($bytes / 1024)), 0) . ' KB';
-            };
-
-            $totalStorageUsedLabel = $formatStorageBytes((int) ($systemStats['total_used_bytes'] ?? 0));
+            $totalTherapistsForStorage = (int) ($systemStats['total_therapists'] ?? 0);
         @endphp
 
         <section aria-labelledby="admin-dash-stats-heading">
@@ -109,8 +92,8 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">{{ $totalStorageUsedLabel }}</p>
-                    <p class="admin-dashboard__stat-meta">Across {{ number_format((int) ($systemStats['total_therapists'] ?? 0)) }} therapists</p>
+                    <p class="admin-dashboard__stat-value">{{ $storageLabels['total_gb'] }}</p>
+                    <p class="admin-dashboard__stat-meta">{{ $storageLabels['average_mb'] }} · Across {{ number_format($totalTherapistsForStorage) }} therapists</p>
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -131,15 +114,14 @@
         <section aria-labelledby="admin-dash-insights-heading">
             <div class="admin-dashboard__section-head">
                 <h2 id="admin-dash-insights-heading" class="admin-dashboard__section-title">Needs attention</h2>
-                <span class="admin-dashboard__badge admin-dashboard__badge--neutral admin-dashboard__preview-badge">Coming soon</span>
             </div>
-            <div class="admin-dashboard__insights admin-dashboard__insights--preview">
+            <div class="admin-dashboard__insights">
                 <article class="admin-dashboard__insight">
                     <div class="admin-dashboard__insight-top">
                         <h3 class="admin-dashboard__insight-title">Expired subscriptions</h3>
                         <span class="admin-dashboard__badge admin-dashboard__badge--danger">Urgent</span>
                     </div>
-                    <p class="admin-dashboard__insight-value">3</p>
+                    <p class="admin-dashboard__insight-value">{{ number_format((int) ($attentionStats['expired_subscriptions'] ?? 0)) }}</p>
                     <p class="admin-dashboard__insight-hint">Accounts past renewal date — follow up to avoid access loss.</p>
                 </article>
 
@@ -148,8 +130,8 @@
                         <h3 class="admin-dashboard__insight-title">Payment alerts</h3>
                         <span class="admin-dashboard__badge admin-dashboard__badge--warning">Review</span>
                     </div>
-                    <p class="admin-dashboard__insight-value">2</p>
-                    <p class="admin-dashboard__insight-hint">Failed or disputed charges flagged in the last 48 hours.</p>
+                    <p class="admin-dashboard__insight-value">{{ number_format((int) ($attentionStats['payment_alerts'] ?? 0)) }}</p>
+                    <p class="admin-dashboard__insight-hint">Failed or overdue charges recorded in the last 48 hours.</p>
                 </article>
 
                 <article class="admin-dashboard__insight">
@@ -157,17 +139,17 @@
                         <h3 class="admin-dashboard__insight-title">High storage users</h3>
                         <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Monitor</span>
                     </div>
-                    <p class="admin-dashboard__insight-value">5</p>
-                    <p class="admin-dashboard__insight-hint">Therapists above 85% of their allocated quota.</p>
+                    <p class="admin-dashboard__insight-value">{{ number_format((int) ($attentionStats['high_storage_users'] ?? 0)) }}</p>
+                    <p class="admin-dashboard__insight-hint">Therapists at 80% or more of their allocated quota.</p>
                 </article>
 
                 <article class="admin-dashboard__insight">
                     <div class="admin-dashboard__insight-top">
-                        <h3 class="admin-dashboard__insight-title">New therapist requests</h3>
+                        <h3 class="admin-dashboard__insight-title">Pending activations</h3>
                         <span class="admin-dashboard__badge admin-dashboard__badge--success">New</span>
                     </div>
-                    <p class="admin-dashboard__insight-value">4</p>
-                    <p class="admin-dashboard__insight-hint">Awaiting approval or credential verification.</p>
+                    <p class="admin-dashboard__insight-value">{{ number_format((int) ($attentionStats['pending_activations'] ?? 0)) }}</p>
+                    <p class="admin-dashboard__insight-hint">Therapists who have not completed their first login yet.</p>
                 </article>
             </div>
         </section>
@@ -176,66 +158,30 @@
             <section class="admin-dashboard__panel" aria-labelledby="admin-dash-activity-heading">
                 <div class="admin-dashboard__panel-head">
                     <h2 id="admin-dash-activity-heading" class="admin-dashboard__panel-title">Recent activity</h2>
-                    <span class="admin-dashboard__badge admin-dashboard__badge--neutral admin-dashboard__preview-badge">Sample data</span>
                 </div>
-                <div class="admin-dashboard__panel-body admin-dashboard__panel-body--preview">
-                    <ul class="admin-dashboard__activity-list">
-                        <li class="admin-dashboard__activity-item">
-                            <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
-                            <div class="admin-dashboard__activity-main">
-                                <p class="admin-dashboard__activity-text">Subscription renewed — Northside Physio</p>
-                                <p class="admin-dashboard__activity-meta">Billing · Professional plan</p>
-                            </div>
-                            <div class="admin-dashboard__activity-aside">
-                                <p class="admin-dashboard__activity-time">12 min ago</p>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--success">OK</span>
-                            </div>
-                        </li>
-                        <li class="admin-dashboard__activity-item">
-                            <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
-                            <div class="admin-dashboard__activity-main">
-                                <p class="admin-dashboard__activity-text">New therapist account created</p>
-                                <p class="admin-dashboard__activity-meta">Dr. Morgan Ellis · Pending verification</p>
-                            </div>
-                            <div class="admin-dashboard__activity-aside">
-                                <p class="admin-dashboard__activity-time">1 hr ago</p>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--warning">Pending</span>
-                            </div>
-                        </li>
-                        <li class="admin-dashboard__activity-item">
-                            <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
-                            <div class="admin-dashboard__activity-main">
-                                <p class="admin-dashboard__activity-text">Storage threshold warning</p>
-                                <p class="admin-dashboard__activity-meta">Riverside Clinic · 87% of quota</p>
-                            </div>
-                            <div class="admin-dashboard__activity-aside">
-                                <p class="admin-dashboard__activity-time">3 hr ago</p>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--warning">Alert</span>
-                            </div>
-                        </li>
-                        <li class="admin-dashboard__activity-item">
-                            <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
-                            <div class="admin-dashboard__activity-main">
-                                <p class="admin-dashboard__activity-text">Admin updated platform settings</p>
-                                <p class="admin-dashboard__activity-meta">Session timeout &amp; notification defaults</p>
-                            </div>
-                            <div class="admin-dashboard__activity-aside">
-                                <p class="admin-dashboard__activity-time">5 hr ago</p>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Config</span>
-                            </div>
-                        </li>
-                        <li class="admin-dashboard__activity-item">
-                            <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
-                            <div class="admin-dashboard__activity-main">
-                                <p class="admin-dashboard__activity-text">Patient record export completed</p>
-                                <p class="admin-dashboard__activity-meta">Compliance request · Audit ID #4821</p>
-                            </div>
-                            <div class="admin-dashboard__activity-aside">
-                                <p class="admin-dashboard__activity-time">Yesterday</p>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--neutral">Export</span>
-                            </div>
-                        </li>
-                    </ul>
+                <div class="admin-dashboard__panel-body">
+                    @if ($recentActivity === [])
+                        <div class="admin-dashboard__activity-empty">
+                            <p class="admin-dashboard__activity-empty-title">No activity yet</p>
+                            <p class="admin-dashboard__activity-empty-copy">Audit events will appear here as admins and therapists use the platform.</p>
+                        </div>
+                    @else
+                        <ul class="admin-dashboard__activity-list">
+                            @foreach ($recentActivity as $activity)
+                                <li class="admin-dashboard__activity-item" wire:key="admin-dash-activity-{{ $loop->index }}">
+                                    <span class="admin-dashboard__activity-dot" aria-hidden="true"></span>
+                                    <div class="admin-dashboard__activity-main">
+                                        <p class="admin-dashboard__activity-text">{{ $activity['text'] }}</p>
+                                        <p class="admin-dashboard__activity-meta">{{ $activity['meta'] }}</p>
+                                    </div>
+                                    <div class="admin-dashboard__activity-aside">
+                                        <p class="admin-dashboard__activity-time">{{ $activity['time'] }}</p>
+                                        <span class="admin-dashboard__badge admin-dashboard__badge--{{ $activity['badge_variant'] }}">{{ $activity['badge_label'] }}</span>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
             </section>
 
