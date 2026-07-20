@@ -317,8 +317,18 @@ class Therapists extends Page
         }
 
         $allowedDurations = self::planDurations($plan);
+        $rawDuration = (string) ($this->createData['duration_months'] ?? '');
+        $usingDays = str_starts_with($rawDuration, 'd:');
 
-        if (! in_array((int) $this->createData['duration_months'], $allowedDurations, true)) {
+        if ($usingDays) {
+            $durationDays = (int) substr($rawDuration, 2);
+
+            if ((int) ($plan->duration_days ?? 0) !== $durationDays) {
+                $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
+
+                return;
+            }
+        } elseif (! in_array((int) $rawDuration, $allowedDurations, true)) {
             $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
 
             return;
@@ -329,6 +339,12 @@ class Therapists extends Page
         $includeDiscount = in_array((string) ($this->createData['include_discount'] ?? '0'), ['1', 'true'], true);
 
         if ($includeDiscount) {
+            if ($usingDays) {
+                $this->notifyCreateTherapistFailed('Discounts apply to month billing periods only.');
+
+                return;
+            }
+
             $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
 
             if ($eligibleDiscount === null) {
@@ -630,6 +646,9 @@ class Therapists extends Page
                 'id' => (int) $plan->id,
                 'price' => (float) $plan->price,
                 'durations' => self::planDurations($plan),
+                'duration_days' => $plan->duration_days !== null && (int) $plan->duration_days > 0
+                    ? (int) $plan->duration_days
+                    : null,
                 'discount' => $discountPayload,
             ];
         }

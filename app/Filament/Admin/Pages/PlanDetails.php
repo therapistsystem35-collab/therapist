@@ -59,6 +59,7 @@ class PlanDetails extends Page
         'has_3_month' => false,
         'has_6_month' => false,
         'has_12_month' => false,
+        'duration_days' => null,
     ];
 
     public array $createDiscountData = [
@@ -297,6 +298,8 @@ class PlanDetails extends Page
 
         $this->authorize('update', $plan);
 
+        $this->editData = SubscriptionPlans::normalizeDurationDaysFields($this->editData);
+
         try {
             $this->validate($this->editOnlyRules());
         } catch (ValidationException $e) {
@@ -377,12 +380,12 @@ class PlanDetails extends Page
         }
 
         $rules['editData.has_12_month'][] = function (string $attribute, mixed $value, \Closure $fail): void {
-            if (! SubscriptionPlanFieldGuard::payloadHasBillingPeriod($this->editData)) {
+            if (! SubscriptionPlanFieldGuard::payloadHasDuration($this->editData)) {
                 $fail(SubscriptionPlanFieldGuard::billingPeriodRequiredMessage());
             }
         };
 
-        return array_merge($rules, $this->discountRules());
+        return array_merge($rules, SubscriptionPlans::durationDaysRulesFor('editData'), $this->discountRules());
     }
 
     /**
@@ -455,7 +458,7 @@ class PlanDetails extends Page
             'createDiscountData.expiry_date.after' => 'The expiry date must be in the future.',
             'createDiscountData.billing_periods.required' => 'Select at least one billing period for this discount.',
             'createDiscountData.is_active.active_exists' => 'This plan already has an active discount. Deactivate it before creating a new one.',
-        ];
+        ] + SubscriptionPlans::durationDaysMessagesFor('editData');
     }
 
     private function formatMoney(float $amount): string
@@ -482,6 +485,8 @@ class PlanDetails extends Page
         foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
             $labels[$field] = str_replace('_', ' ', $field);
         }
+
+        $labels['duration_days'] = 'duration in days';
 
         $out = [];
         foreach ($labels as $field => $label) {
@@ -547,7 +552,7 @@ class PlanDetails extends Page
             'max_storage_mb' => 0,
             'desc' => '',
             'is_active' => true,
-        ], SubscriptionPlans::billingPeriodDefaults());
+        ], SubscriptionPlans::billingPeriodDefaults(), SubscriptionPlans::durationDaysFieldDefaults());
     }
 
     public function createDiscount(): void

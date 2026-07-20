@@ -24,13 +24,16 @@ class CreateTherapistDTO
 
         // Subscription
         public readonly int $planId,
-        public readonly int $durationMonths,
+        public readonly ?int $durationMonths = null,
+        public readonly ?int $durationDays = null,
         public readonly ?int $discountId = null,
         public readonly ?string $password = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
+        [$durationMonths, $durationDays] = self::resolveDuration($data);
+
         return new self(
             firstName: trim((string) $data['first_name']),
             middleName: self::optionalString($data, 'middle_name'),
@@ -42,12 +45,44 @@ class CreateTherapistDTO
             dateOfBirth: $data['date_of_birth'],
             clinicAddress: self::optionalString($data, 'clinic_address'),
             planId: (int) $data['plan_id'],
-            durationMonths: (int) $data['duration_months'],
+            durationMonths: $durationMonths,
+            durationDays: $durationDays,
             discountId: isset($data['discount_id']) && $data['discount_id'] !== '' && $data['discount_id'] !== null
                 ? (int) $data['discount_id']
                 : null,
             password: self::optionalString($data, 'password'),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: ?int, 1: ?int}
+     */
+    private static function resolveDuration(array $data): array
+    {
+        $raw = (string) ($data['duration_months'] ?? '');
+
+        if (str_starts_with($raw, 'd:')) {
+            $days = (int) substr($raw, 2);
+
+            return [null, $days > 0 ? $days : null];
+        }
+
+        if ($raw !== '') {
+            $months = (int) $raw;
+
+            return [$months > 0 ? $months : null, null];
+        }
+
+        $rawDays = $data['duration_days'] ?? null;
+
+        if ($rawDays !== null && $rawDays !== '') {
+            $days = (int) $rawDays;
+
+            return [null, $days > 0 ? $days : null];
+        }
+
+        return [null, null];
     }
 
     private static function optionalString(array $data, string $key): ?string

@@ -76,13 +76,18 @@ class TherapistService implements ITherapistService
             ]);
             $user->assignRole(UserRole::Therapist);
 
+            $usingDays = $dto->durationDays !== null && $dto->durationDays > 0;
+            $daysToAdd = $usingDays
+                ? $dto->durationDays
+                : SubscriptionDurationCalculator::daysFromMonths((int) $dto->durationMonths);
+
             $profileData = [
                 'type' => $dto->type->value,
                 'license_nb' => $dto->licenseNb,
                 'clinic_address' => $dto->clinicAddress,
                 'subscription_ends_at' => SubscriptionDurationCalculator::extendFromCurrent(
                     null,
-                    SubscriptionDurationCalculator::daysFromMonths($dto->durationMonths),
+                    $daysToAdd,
                 ),
             ];
 
@@ -95,19 +100,23 @@ class TherapistService implements ITherapistService
 
             // Re-validate the discount server-side: only an active, non-expired
             // discount that belongs to the chosen plan may be applied.
+            // Day-duration plans do not use month billing discounts.
             $discount = null;
-            if ($dto->discountId !== null) {
+            if ($dto->discountId !== null && ! $usingDays) {
                 $eligible = $this->discountRepository->findActiveForPlan($dto->planId);
                 if ($eligible !== null && (int) $eligible->id === $dto->discountId) {
                     $discount = $eligible;
                 }
             }
 
-            $totalPrice = $this->computeTotalPrice($plan, $dto->durationMonths, $discount);
+            $totalPrice = $usingDays
+                ? round(max((float) ($plan?->price ?? 0), 0.0), 2)
+                : $this->computeTotalPrice($plan, (int) $dto->durationMonths, $discount);
 
             $subscription = Subscription::create([
                 'therapist_id' => $user->id,
                 'plan_id' => $dto->planId,
+                'duration' => $usingDays ? null : $dto->durationMonths,
                 'plan_json' => $plan !== null ? $this->buildPlanSnapshot($plan) : null,
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,
@@ -399,6 +408,7 @@ class TherapistService implements ITherapistService
             'has_3_month' => (bool) $plan->has_3_month,
             'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
+            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
         ];
     }
 

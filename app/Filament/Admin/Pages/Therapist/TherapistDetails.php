@@ -152,6 +152,8 @@ class TherapistDetails extends Page
         'duration_months' => '',
         'include_discount' => '0',
         'discount_id' => '',
+        'extra_days' => null,
+        'extra_days_notes' => null,
     ];
 
     public array $manualDaysData = [
@@ -339,6 +341,14 @@ class TherapistDetails extends Page
 
         $this->planSubscriptionData = $data;
 
+        if (($this->planSubscriptionData['extra_days'] ?? '') === '') {
+            $this->planSubscriptionData['extra_days'] = null;
+        }
+
+        if (($this->planSubscriptionData['extra_days_notes'] ?? '') === '') {
+            $this->planSubscriptionData['extra_days_notes'] = null;
+        }
+
         $validator = Validator::make(
             ['planSubscriptionData' => $this->planSubscriptionData],
             $this->planSubscriptionRules(),
@@ -360,10 +370,30 @@ class TherapistDetails extends Page
             return;
         }
 
-        $durationMonths = (int) $this->planSubscriptionData['duration_months'];
+        $rawDuration = (string) ($this->planSubscriptionData['duration_months'] ?? '');
+        $durationMonths = null;
+        $durationDays = null;
 
-        if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
-            $this->failPlanSubscription('The selected duration is not available for this plan.');
+        if (str_starts_with($rawDuration, 'd:')) {
+            $durationDays = (int) substr($rawDuration, 2);
+        } elseif ($rawDuration !== '') {
+            $durationMonths = (int) $rawDuration;
+        }
+
+        if ($durationDays !== null && $durationDays > 0) {
+            if ((int) ($plan->duration_days ?? 0) !== $durationDays) {
+                $this->failPlanSubscription('The selected duration is not available for this plan.');
+
+                return;
+            }
+        } elseif ($durationMonths !== null && $durationMonths > 0) {
+            if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
+                $this->failPlanSubscription('The selected duration is not available for this plan.');
+
+                return;
+            }
+        } else {
+            $this->failPlanSubscription('Please select a subscription duration.');
 
             return;
         }
@@ -372,6 +402,12 @@ class TherapistDetails extends Page
         $includeDiscount = in_array((string) ($this->planSubscriptionData['include_discount'] ?? '0'), ['1', 'true'], true);
 
         if ($includeDiscount) {
+            if ($durationDays !== null) {
+                $this->failPlanSubscription('Discounts apply to month billing periods only.');
+
+                return;
+            }
+
             $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
 
             if ($eligibleDiscount === null) {
@@ -389,14 +425,17 @@ class TherapistDetails extends Page
             $discountId = (int) $eligibleDiscount->id;
         }
 
+        $planAssignmentData = new AssignPlanSubscriptionData(
+            therapistProfileId: (int) $this->therapistId,
+            therapistUserId: (int) $this->therapistUserId,
+            planId: $planId,
+            durationMonths: $durationMonths,
+            durationDays: $durationDays,
+            discountId: $discountId,
+        );
+
         try {
-            $this->assignPlanSubscriptionAction->execute(new AssignPlanSubscriptionData(
-                therapistProfileId: (int) $this->therapistId,
-                therapistUserId: (int) $this->therapistUserId,
-                planId: $planId,
-                durationMonths: $durationMonths,
-                discountId: $discountId,
-            ));
+            $this->assignPlanSubscriptionAction->execute($planAssignmentData);
         } catch (Throwable $throwable) {
             report($throwable);
             $this->failPlanSubscription(
@@ -408,15 +447,38 @@ class TherapistDetails extends Page
             return;
         }
 
+        $extraDaysFailed = false;
+        $extraDaysData = $this->assignPlanSubscriptionAction->resolveOptionalExtraDaysData(
+            $planAssignmentData,
+            $this->planSubscriptionData,
+        );
+
+        if ($extraDaysData !== null) {
+            try {
+                $this->assignManualDaysAction->execute($extraDaysData);
+            } catch (Throwable $throwable) {
+                report($throwable);
+                $extraDaysFailed = true;
+            }
+        }
+
         $this->resetPlanSubscriptionForm();
         $this->subscriptionTableVersion++;
         $this->loadTherapist((int) $this->therapistId);
         $this->dispatch('therapist-subscriptions-changed');
 
-        Notification::make()
-            ->title('Subscription assigned successfully')
-            ->success()
-            ->send();
+        if ($extraDaysFailed) {
+            Notification::make()
+                ->title('Subscription assigned, but extra days failed')
+                ->body('The plan was assigned successfully, but the optional extra days could not be added. You can retry via Add days.')
+                ->warning()
+                ->send();
+        } else {
+            Notification::make()
+                ->title('Subscription assigned successfully')
+                ->success()
+                ->send();
+        }
 
         $this->dispatch('close-plan-subscription-modal');
     }
@@ -645,6 +707,9 @@ class TherapistDetails extends Page
                 'name' => (string) $plan->name,
                 'price' => (float) $plan->price,
                 'durations' => $durations,
+                'duration_days' => $plan->duration_days !== null && (int) $plan->duration_days > 0
+                    ? (int) $plan->duration_days
+                    : null,
                 'discount' => $discountPayload,
             ];
         }
@@ -665,8 +730,24 @@ class TherapistDetails extends Page
             ],
             'planSubscriptionData.duration_months' => [
                 'required',
-                'integer',
-                'in:1,3,6,12',
+                'string',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $raw = (string) $value;
+
+                    if (preg_match('/^d:([1-9]\d{0,3})$/', $raw, $matches) === 1) {
+                        $days = (int) $matches[1];
+
+                        if ($days < 1 || $days > 1000) {
+                            $fail('Invalid duration selected.');
+                        }
+
+                        return;
+                    }
+
+                    if (! in_array($raw, ['1', '3', '6', '12'], true)) {
+                        $fail('Invalid duration selected.');
+                    }
+                },
             ],
             'planSubscriptionData.include_discount' => [
                 'nullable',
@@ -676,6 +757,17 @@ class TherapistDetails extends Page
                 'nullable',
                 'integer',
                 'exists:discount_subscription_plans,id',
+            ],
+            'planSubscriptionData.extra_days' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:1000',
+            ],
+            'planSubscriptionData.extra_days_notes' => [
+                'nullable',
+                'string',
+                'max:500',
             ],
         ];
     }
@@ -691,6 +783,10 @@ class TherapistDetails extends Page
             'planSubscriptionData.duration_months.required' => 'Please select a subscription duration.',
             'planSubscriptionData.duration_months.in' => 'Invalid duration selected.',
             'planSubscriptionData.discount_id.exists' => 'The selected discount is invalid.',
+            'planSubscriptionData.extra_days.integer' => 'Extra days must be a whole number.',
+            'planSubscriptionData.extra_days.min' => 'Extra days must be at least 1.',
+            'planSubscriptionData.extra_days.max' => 'Extra days cannot exceed 1000.',
+            'planSubscriptionData.extra_days_notes.max' => 'Notes must not exceed 500 characters.',
         ];
     }
 

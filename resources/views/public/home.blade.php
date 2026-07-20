@@ -52,23 +52,22 @@
                 </div>
             </div>
 
+            <div class="tl-home-loader" data-home-loader role="status" aria-label="Loading TheraLink">
+                <span class="tl-home-loader__logo-crop" aria-hidden="true">
+                    <img
+                        class="tl-home-loader__logo-img tl-home-loader__logo-img--silhouette"
+                        src="{{ asset('Images/Logo-dashboards.png') }}"
+                        alt=""
+                    >
+                    <img
+                        class="tl-home-loader__logo-img tl-home-loader__logo-img--color"
+                        src="{{ asset('Images/Logo-dashboards.png') }}"
+                        alt=""
+                    >
+                </span>
+            </div>
+
             <div class="tl-hero__hud">
-                <button type="button" class="tl-hero__skip" data-skip-intro>Skip intro</button>
-
-                <div class="tl-progress" aria-label="Hero chapter progress">
-                    <div class="tl-progress__rail" aria-hidden="true">
-                        <span class="tl-progress__fill" id="tl-progress-fill"></span>
-                    </div>
-                    <p class="tl-progress__current" id="tl-progress-current">Enter</p>
-                    <div class="tl-phase-nav" role="group" aria-label="Hero chapters">
-                        <button type="button" class="tl-phase-nav__button is-active" data-phase-dot="enter" aria-pressed="true">Enter</button>
-                        <button type="button" class="tl-phase-nav__button tl-phase-nav__button--frame" data-phase-dot="frame1" aria-pressed="false">Policies</button>
-                        <button type="button" class="tl-phase-nav__button tl-phase-nav__button--frame" data-phase-dot="frame2" aria-pressed="false">About</button>
-                        <button type="button" class="tl-phase-nav__button tl-phase-nav__button--frame" data-phase-dot="frame3" aria-pressed="false">Contact</button>
-                        <button type="button" class="tl-phase-nav__button" data-phase-dot="reveal" aria-pressed="false">TheraLink</button>
-                    </div>
-                </div>
-
                 <p class="tl-webgl-note" role="status">
                     Showing a stable therapist workspace for your current browser, motion, or data settings.
                 </p>
@@ -382,6 +381,7 @@
 
     @include('partials.public-footer')
 
+    <script src="{{ asset('js/filament/public/home-loader.js') }}"></script>
     <script src="{{ asset('js/vendor/three/0.158.0/three.min.js') }}"></script>
     {{-- Import map so the ESM post-processing addons resolve "three" to the single UMD instance above. --}}
     <script type="importmap" nonce="{{ $cspNonce }}">

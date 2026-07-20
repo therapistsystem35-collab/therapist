@@ -50,8 +50,39 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             throw new DomainException('Selected plan is invalid or inactive.');
         }
 
-        if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $data->durationMonths)) {
-            throw new DomainException('The selected duration is not available for this plan.');
+        $usingDays = $data->durationDays !== null && $data->durationDays > 0;
+        $usingMonths = $data->durationMonths !== null && $data->durationMonths > 0;
+
+        if ($usingDays === $usingMonths) {
+            throw new DomainException('Select either a billing period in months or the plan duration in days.');
+        }
+
+        if ($usingDays) {
+            if ((int) ($plan->duration_days ?? 0) !== $data->durationDays) {
+                throw new DomainException('The selected duration is not available for this plan.');
+            }
+
+            if ($data->discountId !== null) {
+                throw new DomainException('Discounts apply to month billing periods only.');
+            }
+
+            $daysToAdd = $data->durationDays;
+            $discount = null;
+            $totalPrice = round(max((float) $plan->price, 0.0), 2);
+            $storedDuration = null;
+        } else {
+            if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $data->durationMonths)) {
+                throw new DomainException('The selected duration is not available for this plan.');
+            }
+
+            $discount = $this->resolveDiscount($data->planId, $data->durationMonths, $data->discountId);
+            $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
+            $totalPrice = SubscriptionPlanPricing::computeTotal(
+                (float) $plan->price,
+                $data->durationMonths,
+                $discount,
+            );
+            $storedDuration = $data->durationMonths;
         }
 
         $this->planUsageGuard->assertFitsCurrentUsage(
@@ -60,27 +91,19 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             SubscriptionPlanUsageGuard::AUDIENCE_ADMIN,
         );
 
-        $discount = $this->resolveDiscount($data->planId, $data->durationMonths, $data->discountId);
-
-        $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
         // Assigning a plan resets the window: the new end date is measured from now
         // plus the selected duration, ignoring any remaining time on the old subscription.
         $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
-        $totalPrice = SubscriptionPlanPricing::computeTotal(
-            (float) $plan->price,
-            $data->durationMonths,
-            $discount,
-        );
 
         $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
 
-        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits): Subscription {
+        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits, $storedDuration): Subscription {
             $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);
 
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => $data->planId,
-                'duration' => $data->durationMonths,
+                'duration' => $storedDuration,
                 'plan_json' => $this->buildPlanSnapshot($plan),
                 'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
                 'discount_id' => $discount?->id,
@@ -108,10 +131,10 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'subscription_id' => (int) $subscription->id,
                 'plan_id' => $data->planId,
                 'duration_months' => $data->durationMonths,
+                'duration_days' => $data->durationDays,
                 'subscription_ends_at' => $newEndsAt->toIso8601String(),
             ],
         );
-
 
         return $subscription;
     }
@@ -172,7 +195,6 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             ],
         );
 
-
         return $subscription;
     }
 
@@ -210,6 +232,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             'has_3_month' => (bool) $plan->has_3_month,
             'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
+            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
         ];
     }
 

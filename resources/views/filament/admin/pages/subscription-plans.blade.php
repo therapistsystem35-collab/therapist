@@ -70,6 +70,7 @@
                 has_3_month: false,
                 has_6_month: false,
                 has_12_month: false,
+                duration_days: '',
             },
             plansById: @js($subscriptionPlanRowsById),
             syncPlansById() {
@@ -96,6 +97,7 @@
                     has_3_month: !!row.has_3_month,
                     has_6_month: !!row.has_6_month,
                     has_12_month: !!row.has_12_month,
+                    duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
                 };
             },
             resetEditPlanDraft() {
@@ -112,6 +114,7 @@
                     has_3_month: false,
                     has_6_month: false,
                     has_12_month: false,
+                    duration_days: '',
                 };
             },
             openEditPlanModal(plan) {

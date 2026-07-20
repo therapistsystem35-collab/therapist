@@ -132,3 +132,8 @@
         </label>
     </div>
 </div>
+
+@include('filament.admin.pages.partials.subscription-plan-extra-days-fields', [
+    'idPrefix' => $idPrefix,
+    'useAlpine' => true,
+])

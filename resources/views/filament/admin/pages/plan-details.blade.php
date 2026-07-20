@@ -25,6 +25,10 @@
                 $periods[] = '12 months';
             }
 
+            if ($p->duration_days !== null && (int) $p->duration_days > 0) {
+                $periods[] = ((int) $p->duration_days).' days';
+            }
+
             return $periods !== [] ? implode(', ', $periods) : 'None selected';
         };
 
@@ -212,6 +216,7 @@
                     has_3_month: !!row.has_3_month,
                     has_6_month: !!row.has_6_month,
                     has_12_month: !!row.has_12_month,
+                    duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
                 };
             },
             openEditPlanModal() {
