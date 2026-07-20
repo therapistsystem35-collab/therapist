@@ -16,13 +16,13 @@ final class SubscriptionHistoryTable extends Component
 {
     use WithPagination;
 
+    private const int PER_PAGE = 10;
+
     public string $subscriptionOrderFilter = 'newest';
 
     public string $subscriptionDateFilter = 'all';
 
     public string $subscriptionRecordTypeFilter = TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
-
-    public int $subscriptionPerPage = 10;
 
     private ITherapistSubscriptionHistoryService $historyService;
 
@@ -46,17 +46,11 @@ final class SubscriptionHistoryTable extends Component
         $this->resetPage();
     }
 
-    public function updatedSubscriptionPerPage(): void
-    {
-        $this->resetPage();
-    }
-
     public function clearFilters(): void
     {
         $this->subscriptionOrderFilter = 'newest';
         $this->subscriptionDateFilter = 'all';
         $this->subscriptionRecordTypeFilter = TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
-        $this->subscriptionPerPage = 10;
         $this->resetPage();
     }
 
@@ -79,10 +73,6 @@ final class SubscriptionHistoryTable extends Component
             ]);
         }
 
-        $perPage = in_array($this->subscriptionPerPage, [10, 25, 50], true)
-            ? $this->subscriptionPerPage
-            : 10;
-
         $order = $this->subscriptionOrderFilter === 'oldest' ? 'oldest' : 'newest';
         $recordType = in_array($this->subscriptionRecordTypeFilter, [
             TherapistSubscriptionHistoryService::RECORD_TYPE_ALL,
@@ -101,7 +91,7 @@ final class SubscriptionHistoryTable extends Component
         $paginator = $this->historyService->paginateForTherapist(
             (int) $therapistUserId,
             $filters,
-            $perPage,
+            self::PER_PAGE,
             $this->getPage(),
         );
 
@@ -110,7 +100,7 @@ final class SubscriptionHistoryTable extends Component
             $paginator = $this->historyService->paginateForTherapist(
                 (int) $therapistUserId,
                 $filters,
-                $perPage,
+                self::PER_PAGE,
                 $this->getPage(),
             );
         }

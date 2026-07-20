@@ -200,8 +200,10 @@ it('paginates subscription history', function (): void {
     $this->actingAs($user);
 
     Livewire::test(SubscriptionHistoryTable::class)
-        ->assertSet('subscriptionPerPage', 10)
-        ->assertSee('Paged History Plan');
+        ->assertSee('Paged History Plan')
+        ->assertSeeHtml('tl-pagination--numbered')
+        ->call('gotoPage', 2)
+        ->assertSet('paginators.page', 2);
 });
 
 it('shows empty state when filters match no rows', function (): void {
@@ -235,12 +237,10 @@ it('clears subscription history filters back to defaults', function (): void {
     Livewire::test(SubscriptionHistoryTable::class)
         ->set('subscriptionRecordTypeFilter', 'validity_days')
         ->set('subscriptionOrderFilter', 'oldest')
-        ->set('subscriptionPerPage', 25)
         ->assertDontSee('Clear History Plan')
         ->call('clearFilters')
         ->assertSet('subscriptionRecordTypeFilter', 'all')
         ->assertSet('subscriptionOrderFilter', 'newest')
         ->assertSet('subscriptionDateFilter', 'all')
-        ->assertSet('subscriptionPerPage', 10)
         ->assertSee('Clear History Plan');
 });

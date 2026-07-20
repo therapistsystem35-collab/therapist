@@ -39,14 +39,6 @@
                 @endforeach
             </select>
         </label>
-        <label class="physio-subscription-history__filter-field">
-            <span class="physio-subscription-history__filter-label">Per page</span>
-            <select class="physio-subscription-history__filter-input" wire:model.live="subscriptionPerPage">
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-            </select>
-        </label>
         <div class="physio-subscription-history__filter-field physio-subscription-history__filter-field--actions">
             <span class="physio-subscription-history__filter-label physio-subscription-history__filter-label--spacer" aria-hidden="true">&nbsp;</span>
             <button
@@ -145,7 +137,14 @@
 
         @if ($subscriptionsPaginator !== null && $subscriptionsPaginator->hasPages())
             <div class="physio-subscription-history__pagination">
-                {{ $subscriptionsPaginator->links() }}
+                <x-ui.pagination-numbered
+                    :total="$subscriptionsPaginator->total()"
+                    :per-page="$subscriptionsPaginator->perPage()"
+                    :current-page="$subscriptionsPaginator->currentPage()"
+                    :last-page="$subscriptionsPaginator->lastPage()"
+                    on-page="gotoPage"
+                    label="records"
+                />
             </div>
         @endif
     @endif
