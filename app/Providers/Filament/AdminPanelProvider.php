@@ -4,7 +4,6 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
-use App\Core\Filament\PanelNavigationSearchIndexBuilder;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
@@ -43,20 +42,23 @@ class AdminPanelProvider extends PanelProvider
                 'success' => '#4CAF93',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
+            ->darkMode(false)
+            ->topbar(false)
+            ->navigation(false)
             ->collapsibleNavigationGroups(true)
             ->navigationGroups([
                 NavigationGroup::make('People')
                     ->label('People')
-                    ->collapsible(),
+                    ->collapsed(),
                 NavigationGroup::make('Library')
                     ->label('Library')
-                    ->collapsible(),
+                    ->collapsed(),
                 NavigationGroup::make('Business')
                     ->label('Business')
-                    ->collapsible(),
+                    ->collapsed(),
                 NavigationGroup::make('System')
                     ->label('System')
-                    ->collapsible(),
+                    ->collapsed(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
@@ -88,15 +90,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.admin.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())
-            ->renderHook(
-                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
-                fn (): string => view('filament.shared.panel-page-search', [
-                    'pages' => app(PanelNavigationSearchIndexBuilder::class)->build(),
-                    'panelId' => filament()->getId(),
-                ])->render(),
-            )
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.admin.css-gate-body')->render())
+            ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.admin.laralcn.shell-open')->render())
+            ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.admin.laralcn.shell-close')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.panel-page-search-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.lebanon-phone-scripts')->render())

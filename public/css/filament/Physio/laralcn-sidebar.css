@@ -164,3 +164,19 @@
         padding-inline: 1.5rem;
     }
 }
+
+/* Smooth nav group collapse (also in app.css; kept here for cache-bust safety) */
+.physio-laralcn-shell .laralcn-collapsible-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 200ms ease-out;
+}
+
+.physio-laralcn-shell .laralcn-collapsible-content[data-state='open'] {
+    grid-template-rows: 1fr;
+}
+
+.physio-laralcn-shell .laralcn-collapsible-content__inner {
+    min-height: 0;
+    overflow: hidden;
+}

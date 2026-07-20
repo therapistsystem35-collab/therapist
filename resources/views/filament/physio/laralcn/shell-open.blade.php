@@ -5,7 +5,6 @@
 --}}
 @php
     use Filament\Facades\Filament;
-    use Filament\Navigation\NavigationItem;
     use App\Core\Filament\PanelNavigationSearchIndexBuilder;
     use App\Filament\Physio\Pages\Settings;
     use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
@@ -120,49 +119,10 @@
             </x-laralcn.sidebar.header>
 
             <x-laralcn.sidebar.content>
-                @foreach ($navGroups as $group)
-                    @php
-                        $groupLabel = $group->getLabel();
-                        $items = $group->getItems();
-                    @endphp
-                    <x-laralcn.sidebar.group>
-                        @if (filled($groupLabel))
-                            <x-laralcn.sidebar.group-label>{{ $groupLabel }}</x-laralcn.sidebar.group-label>
-                        @endif
-                        <x-laralcn.sidebar.menu>
-                            @foreach ($items as $item)
-                                @php
-                                    /** @var NavigationItem $item */
-                                    if ($item->isHidden()) {
-                                        continue;
-                                    }
-                                    $url = $item->getUrl();
-                                    if ($url === null) {
-                                        continue;
-                                    }
-                                    $label = $item->getLabel();
-                                    $isActive = $item->isActive();
-                                    $icon = $item->getIcon();
-                                @endphp
-                                <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
-                                    <x-laralcn.sidebar.menu-button
-                                        href="{{ $url }}"
-                                        :is-active="$isActive"
-                                        tooltip="{{ $label }}"
-                                    >
-                                        @if ($icon)
-                                            <x-filament::icon :icon="$icon" class="size-4 shrink-0" />
-                                        @endif
-                                        <span>{{ $label }}</span>
-                                    </x-laralcn.sidebar.menu-button>
-                                </x-laralcn.sidebar.menu-item>
-                            @endforeach
-                        </x-laralcn.sidebar.menu>
-                    </x-laralcn.sidebar.group>
-                    @if (! $loop->last)
-                        <x-laralcn.sidebar.separator />
-                    @endif
-                @endforeach
+                @include('filament.shared.laralcn.sidebar-nav-groups', [
+                    'navGroups' => $navGroups,
+                    'panelId' => $panelId,
+                ])
             </x-laralcn.sidebar.content>
 
             <x-laralcn.sidebar.footer>

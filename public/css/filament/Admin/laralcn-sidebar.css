@@ -1,0 +1,182 @@
+/* LaralCN sidebar-01 full shell (Admin) — replaces Filament sidebar + topbar chrome. */
+
+.admin-laralcn-shell {
+    --sidebar-width: 16rem;
+    --sidebar-width-icon: 3rem;
+    --sidebar-width-mobile: 18rem;
+    --sidebar: #f8fafc;
+    --sidebar-foreground: #0f172a;
+    --sidebar-primary: #3e6ab3;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e8eef7;
+    --sidebar-accent-foreground: #0f172a;
+    --sidebar-border: #e5e7eb;
+    --sidebar-ring: #3e6ab3;
+    --primary: #3e6ab3;
+    --primary-foreground: #ffffff;
+    --ring: #3e6ab3;
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --border: #e5e7eb;
+    --muted-foreground: #6b7280;
+    --accent: #f1f5f9;
+    --accent-foreground: #0f172a;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    min-height: 100svh;
+    min-width: 0;
+    width: 100%;
+}
+
+.admin-laralcn-shell__provider {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 100svh;
+    min-width: 0;
+    width: 100%;
+}
+
+.admin-laralcn-shell__inset {
+    background: var(--background);
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.admin-laralcn-shell__header {
+    background: var(--background);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    min-height: 3rem;
+    padding-block: 0.5rem;
+    padding-inline: 1rem;
+}
+
+@media (min-width: 768px) {
+    .admin-laralcn-shell__header {
+        padding-inline: 1.25rem;
+    }
+}
+
+.admin-laralcn-shell__header .panel-page-search {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 25;
+    width: 10.5rem;
+    max-width: min(10.5rem, calc(100% - 8rem));
+    transform: translate(-50%, -50%);
+}
+
+.admin-laralcn-shell__header .panel-page-search__field {
+    padding: 0.25rem 0.5rem;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+}
+
+.admin-laralcn-shell__header .panel-page-search__input {
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+.admin-laralcn-shell__header .panel-page-search__icon,
+.admin-laralcn-shell__header .panel-page-search__clear-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.admin-laralcn-shell__header .panel-page-search__clear {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.admin-laralcn-shell__header .panel-page-search__shortcut {
+    display: none !important;
+}
+
+.admin-laralcn-shell__header .panel-page-search__dropdown {
+    left: 50%;
+    right: auto;
+    width: 16rem;
+    max-width: min(16rem, calc(100vw - 2rem));
+    transform: translateX(-50%);
+}
+
+.admin-laralcn-shell__header-account [role="menu"] {
+    min-width: 11rem;
+    width: max-content;
+}
+
+.admin-laralcn-shell__body {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Hide any leftover Filament chrome — LaralCN owns sidebar + header */
+.fi-body:has([data-admin-laralcn-shell]) .fi-sidebar,
+.fi-body:has([data-admin-laralcn-shell]) .fi-sidebar-close-overlay,
+.fi-body:has([data-admin-laralcn-shell]) .fi-topbar,
+.fi-body:has([data-admin-laralcn-shell]) .fi-topbar-open-sidebar-btn,
+.fi-body:has([data-admin-laralcn-shell]) .fi-topbar-close-sidebar-btn,
+.fi-body:has([data-admin-laralcn-shell]) .fi-layout-sidebar-toggle-btn-ctn {
+    display: none !important;
+}
+
+.fi-body:has([data-admin-laralcn-shell]) .fi-layout {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    min-height: 100svh;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100%;
+}
+
+.fi-body:has([data-admin-laralcn-shell]) .fi-main-ctn,
+.fi-body:has([data-admin-laralcn-shell]) .fi-main {
+    margin: 0 !important;
+    padding-inline: 0 !important;
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.fi-body:has([data-admin-laralcn-shell]) .fi-main {
+    padding-block: 0;
+}
+
+.fi-body:has([data-admin-laralcn-shell]) .fi-page {
+    padding-inline: 1rem;
+    padding-block: 1rem;
+}
+
+@media (min-width: 768px) {
+    .fi-body:has([data-admin-laralcn-shell]) .fi-page {
+        padding-inline: 1.5rem;
+    }
+}
+
+/* Smooth nav group collapse (also in app.css; kept here for cache-bust safety) */
+.admin-laralcn-shell .laralcn-collapsible-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 200ms ease-out;
+}
+
+.admin-laralcn-shell .laralcn-collapsible-content[data-state='open'] {
+    grid-template-rows: 1fr;
+}
+
+.admin-laralcn-shell .laralcn-collapsible-content__inner {
+    min-height: 0;
+    overflow: hidden;
+}

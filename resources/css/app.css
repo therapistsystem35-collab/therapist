@@ -184,3 +184,19 @@ select:focus[data-flux-control] {
     --color-sidebar-ring: var(--sidebar-ring);
 }
 /* laralcn-ui:end */
+
+/* LaralCN collapsible — smooth height without @alpinejs/collapse */
+.laralcn-collapsible-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 200ms ease-out;
+}
+
+.laralcn-collapsible-content[data-state='open'] {
+    grid-template-rows: 1fr;
+}
+
+.laralcn-collapsible-content__inner {
+    min-height: 0;
+    overflow: hidden;
+}
