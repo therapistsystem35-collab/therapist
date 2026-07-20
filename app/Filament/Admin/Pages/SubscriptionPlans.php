@@ -61,6 +61,7 @@ class SubscriptionPlans extends Page
         'has_3_month' => false,
         'has_6_month' => false,
         'has_12_month' => false,
+        'duration_days' => null,
     ];
 
     public ?int $editingPlanId = null;
@@ -77,6 +78,7 @@ class SubscriptionPlans extends Page
         'has_3_month' => false,
         'has_6_month' => false,
         'has_12_month' => false,
+        'duration_days' => null,
     ];
 
     protected CreateSubscriptionPlanAction $createPlanAction;
@@ -133,6 +135,7 @@ class SubscriptionPlans extends Page
             'has_3_month' => (bool) $plan->has_3_month,
             'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
+            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
         ];
     }
 
@@ -155,6 +158,7 @@ class SubscriptionPlans extends Page
             'has_3_month' => $data['has_3_month'],
             'has_6_month' => $data['has_6_month'],
             'has_12_month' => $data['has_12_month'],
+            'duration_days' => $data['duration_days'],
         ];
     }
 
@@ -202,18 +206,89 @@ class SubscriptionPlans extends Page
         }
 
         $rules['createData.has_12_month'][] = function (string $attribute, mixed $value, \Closure $fail): void {
-            if (! SubscriptionPlanFieldGuard::payloadHasBillingPeriod($this->createData)) {
+            if (! SubscriptionPlanFieldGuard::payloadHasDuration($this->createData)) {
                 $fail(SubscriptionPlanFieldGuard::billingPeriodRequiredMessage());
             }
         };
 
         $rules['editData.has_12_month'][] = function (string $attribute, mixed $value, \Closure $fail): void {
-            if (! SubscriptionPlanFieldGuard::payloadHasBillingPeriod($this->editData)) {
+            if (! SubscriptionPlanFieldGuard::payloadHasDuration($this->editData)) {
                 $fail(SubscriptionPlanFieldGuard::billingPeriodRequiredMessage());
             }
         };
 
-        return $rules;
+        return array_merge(
+            $rules,
+            self::durationDaysRulesFor('createData'),
+            self::durationDaysRulesFor('editData'),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function durationDaysFieldDefaults(): array
+    {
+        return [
+            'duration_days' => null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeDurationDaysFields(array $data): array
+    {
+        if (! array_key_exists('duration_days', $data) || $data['duration_days'] === '' || (int) $data['duration_days'] <= 0) {
+            $data['duration_days'] = null;
+        } else {
+            $data['duration_days'] = (int) $data['duration_days'];
+        }
+
+        unset($data['extra_days'], $data['extra_days_notes'], $data['therapist_profile_id'], $data['therapist_label']);
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function durationDaysRulesFor(string $prefix): array
+    {
+        $c = self::planFieldConstraints();
+
+        return [
+            $prefix.'.duration_days' => [
+                'nullable',
+                'integer',
+                'min:'.$c['duration_days_min'],
+                'max:'.$c['duration_days_max'],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function durationDaysMessagesFor(string $prefix): array
+    {
+        return [
+            $prefix.'.duration_days.integer' => 'Duration in days must be a whole number.',
+            $prefix.'.duration_days.min' => 'Duration in days must be at least 1.',
+            $prefix.'.duration_days.max' => 'Duration in days cannot exceed 1000.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return array_merge(
+            self::durationDaysMessagesFor('createData'),
+            self::durationDaysMessagesFor('editData'),
+        );
     }
 
     /**
@@ -233,6 +308,8 @@ class SubscriptionPlans extends Page
         foreach (self::billingPeriodFieldNames() as $field) {
             $labels[$field] = str_replace('_', ' ', $field);
         }
+
+        $labels['duration_days'] = 'duration in days';
 
         $out = [];
         foreach ($labels as $field => $label) {
@@ -269,6 +346,8 @@ class SubscriptionPlans extends Page
     public function createPlan(): void
     {
         $this->authorize('create', SubscriptionPlan::class);
+
+        $this->createData = self::normalizeDurationDaysFields($this->createData);
 
         try {
             $this->validate($this->createOnlyRules());
@@ -313,6 +392,8 @@ class SubscriptionPlans extends Page
         $plan = $this->planRepository->findById($this->editingPlanId);
 
         $this->authorize('update', $plan);
+
+        $this->editData = self::normalizeDurationDaysFields($this->editData);
 
         try {
             $this->validate($this->editOnlyRules());
@@ -441,7 +522,7 @@ class SubscriptionPlans extends Page
             'max_storage_mb' => 1024,
             'desc' => '',
             'is_active' => true,
-        ], self::billingPeriodDefaults());
+        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults());
     }
 
     private function resetEditData(): void
@@ -454,6 +535,6 @@ class SubscriptionPlans extends Page
             'max_storage_mb' => 0,
             'desc' => '',
             'is_active' => true,
-        ], self::billingPeriodDefaults());
+        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults());
     }
 }

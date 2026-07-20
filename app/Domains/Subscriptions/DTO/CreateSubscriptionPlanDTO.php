@@ -17,10 +17,16 @@ final class CreateSubscriptionPlanDTO
         public readonly bool $has3Month,
         public readonly bool $has6Month,
         public readonly bool $has12Month,
+        public readonly ?int $durationDays = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
+        $rawDurationDays = $data['duration_days'] ?? $data['extra_days'] ?? null;
+        $durationDays = ($rawDurationDays === null || $rawDurationDays === '')
+            ? null
+            : (int) $rawDurationDays;
+
         return new self(
             name: trim((string) $data['name']),
             price: (float) $data['price'],
@@ -32,6 +38,7 @@ final class CreateSubscriptionPlanDTO
             has3Month: (bool) ($data['has_3_month'] ?? false),
             has6Month: (bool) ($data['has_6_month'] ?? false),
             has12Month: (bool) ($data['has_12_month'] ?? false),
+            durationDays: ($durationDays !== null && $durationDays > 0) ? $durationDays : null,
         );
     }
 
@@ -48,6 +55,7 @@ final class CreateSubscriptionPlanDTO
             'has_3_month' => $this->has3Month,
             'has_6_month' => $this->has6Month,
             'has_12_month' => $this->has12Month,
+            'duration_days' => $this->durationDays,
         ];
     }
 }

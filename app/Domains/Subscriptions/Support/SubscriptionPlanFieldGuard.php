@@ -12,9 +12,6 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 final class SubscriptionPlanFieldGuard
 {
     /**
-     * Shared numeric / textual constraints exposed to the UI hints
-     * and enforced by Livewire rules, JS, and domain guards.
-     *
      * @return array<string, int|float>
      */
     public static function constraints(): array
@@ -27,6 +24,8 @@ final class SubscriptionPlanFieldGuard
             'price_lt' => 5000,
             'max_patients_lt' => 5000,
             'max_storage_mb_max' => 102400,
+            'duration_days_min' => 1,
+            'duration_days_max' => 1000,
         ];
     }
 
@@ -40,7 +39,7 @@ final class SubscriptionPlanFieldGuard
 
     public static function billingPeriodRequiredMessage(): string
     {
-        return 'At least one billing period must be enabled.';
+        return 'Enable at least one billing period, or set Duration in days.';
     }
 
     public static function hasAnyBillingPeriod(
@@ -50,6 +49,25 @@ final class SubscriptionPlanFieldGuard
         bool $has12Month,
     ): bool {
         return $has1Month || $has3Month || $has6Month || $has12Month;
+    }
+
+    public static function hasDurationDays(?int $durationDays): bool
+    {
+        return $durationDays !== null && $durationDays > 0;
+    }
+
+    /**
+     * Plans may define duration via month billing periods and/or duration_days.
+     */
+    public static function hasDurationConfigured(
+        bool $has1Month,
+        bool $has3Month,
+        bool $has6Month,
+        bool $has12Month,
+        ?int $durationDays = null,
+    ): bool {
+        return self::hasAnyBillingPeriod($has1Month, $has3Month, $has6Month, $has12Month)
+            || self::hasDurationDays($durationDays);
     }
 
     /**
@@ -65,6 +83,36 @@ final class SubscriptionPlanFieldGuard
         );
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public static function payloadDurationDays(array $payload): ?int
+    {
+        $raw = $payload['duration_days'] ?? $payload['extra_days'] ?? null;
+
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        $days = (int) $raw;
+
+        return $days > 0 ? $days : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public static function payloadHasDuration(array $payload): bool
+    {
+        return self::hasDurationConfigured(
+            self::payloadBool($payload, 'has_1_month'),
+            self::payloadBool($payload, 'has_3_month'),
+            self::payloadBool($payload, 'has_6_month'),
+            self::payloadBool($payload, 'has_12_month'),
+            self::payloadDurationDays($payload),
+        );
+    }
+
     public function assertValidCreate(CreateSubscriptionPlanDTO $dto): void
     {
         $this->assertSharedFields(
@@ -77,6 +125,7 @@ final class SubscriptionPlanFieldGuard
             has3Month: $dto->has3Month,
             has6Month: $dto->has6Month,
             has12Month: $dto->has12Month,
+            durationDays: $dto->durationDays,
         );
 
         if (SubscriptionPlan::query()->where('name', $dto->name)->exists()) {
@@ -96,6 +145,7 @@ final class SubscriptionPlanFieldGuard
             has3Month: $dto->has3Month,
             has6Month: $dto->has6Month,
             has12Month: $dto->has12Month,
+            durationDays: $dto->durationDays,
         );
 
         if (SubscriptionPlan::query()
@@ -116,6 +166,7 @@ final class SubscriptionPlanFieldGuard
         bool $has3Month,
         bool $has6Month,
         bool $has12Month,
+        ?int $durationDays = null,
     ): void {
         $constraints = self::constraints();
 
@@ -145,7 +196,14 @@ final class SubscriptionPlanFieldGuard
             throw new InvalidSubscriptionPlanDataException('Description must not exceed 1000 characters.');
         }
 
-        if (! self::hasAnyBillingPeriod($has1Month, $has3Month, $has6Month, $has12Month)) {
+        if ($durationDays !== null && (
+            $durationDays < $constraints['duration_days_min']
+            || $durationDays > $constraints['duration_days_max']
+        )) {
+            throw new InvalidSubscriptionPlanDataException('Duration in days must be between 1 and 1000.');
+        }
+
+        if (! self::hasDurationConfigured($has1Month, $has3Month, $has6Month, $has12Month, $durationDays)) {
             throw new InvalidSubscriptionPlanDataException(self::billingPeriodRequiredMessage());
         }
     }

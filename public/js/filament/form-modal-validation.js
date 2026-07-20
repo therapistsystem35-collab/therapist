@@ -44,6 +44,25 @@
             errors.push(messages.email || 'Please enter a valid email address.');
         }
 
+        if (rule.integer || rule.min !== undefined || rule.max !== undefined) {
+            if (rule.integer && !/^-?\d+$/.test(str)) {
+                errors.push(messages.integer || 'Must be a whole number.');
+            } else {
+                const num = Number(str);
+
+                if (Number.isNaN(num)) {
+                    errors.push(messages.integer || 'Must be a valid number.');
+                } else {
+                    if (rule.min !== undefined && num < rule.min) {
+                        errors.push(messages.min || `Must be at least ${rule.min}.`);
+                    }
+                    if (rule.max !== undefined && num > rule.max) {
+                        errors.push(messages.max || `Must not exceed ${rule.max}.`);
+                    }
+                }
+            }
+        }
+
         if (rule.in && !rule.in.includes(str) && !rule.in.includes(Number(str))) {
             errors.push(messages.in || 'Invalid selection.');
         }

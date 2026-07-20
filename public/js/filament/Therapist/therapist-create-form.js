@@ -153,10 +153,19 @@
             onPlanChange(value) {
                 this.selectedPlanId = value || '';
                 const plan = this.plans[String(this.selectedPlanId)];
-                this.availableDurations = plan ? (plan.durations || []) : [];
+                this.availableDurations = this.buildDurationOptions(plan);
                 this.planDiscount = plan ? (plan.discount || null) : null;
                 this.durationValue = '';
                 this.includeDiscount = false;
+
+                if (this.availableDurations.length === 1) {
+                    this.durationValue = this.availableDurations[0].value;
+                }
+
+                if (this.isDaysDuration(this.durationValue)) {
+                    this.includeDiscount = false;
+                }
+
                 validator.clearFieldError('duration_months');
                 this.syncErrors();
             },
@@ -169,7 +178,43 @@
                 this.includeDiscount = false;
             },
 
-            durationLabel(months) {
+            buildDurationOptions(plan) {
+                if (!plan) {
+                    return [];
+                }
+
+                const options = (plan.durations || []).map((months) => ({
+                    value: String(months),
+                    label: months === 1 ? '1 month' : months + ' months',
+                    kind: 'months',
+                }));
+
+                const days = Number(plan.duration_days || 0);
+
+                if (days > 0) {
+                    options.push({
+                        value: 'd:' + days,
+                        label: days === 1 ? '1 day' : days + ' days',
+                        kind: 'days',
+                    });
+                }
+
+                return options;
+            },
+
+            isDaysDuration(value) {
+                return typeof value === 'string' && value.indexOf('d:') === 0;
+            },
+
+            durationLabel(value) {
+                if (this.isDaysDuration(value)) {
+                    const days = parseInt(String(value).slice(2), 10) || 0;
+
+                    return days === 1 ? '1 day' : days + ' days';
+                }
+
+                const months = parseInt(value, 10) || 0;
+
                 return months === 1 ? '1 month' : months + ' months';
             },
 
@@ -182,9 +227,14 @@
 
             estimatedTotal() {
                 const plan = this.plans[String(this.selectedPlanId)];
-                if (!plan) {
+                if (!plan || !this.durationValue) {
                     return null;
                 }
+
+                if (this.isDaysDuration(this.durationValue)) {
+                    return Math.max(Number(plan.price) || 0, 0);
+                }
+
                 const months = parseInt(this.durationValue, 10);
                 if (!months) {
                     return null;
@@ -247,6 +297,15 @@
                     data[el.name] = el.value;
                 });
 
+                data.duration_months = this.durationValue || data.duration_months;
+                data.plan_id = this.selectedPlanId || data.plan_id;
+                data.include_discount = (this.selectedPlanId && this.planDiscount && this.includeDiscount && !this.isDaysDuration(this.durationValue))
+                    ? '1'
+                    : '0';
+                data.discount_id = (data.include_discount === '1' && this.planDiscount)
+                    ? String(this.planDiscount.id)
+                    : '';
+
                 return data;
             },
 
@@ -304,8 +363,8 @@
                 }
 
                 // Duration must be one of the durations the chosen plan offers.
-                const months = parseInt(data.duration_months, 10);
-                if (!this.availableDurations.includes(months)) {
+                const allowedValues = this.availableDurations.map((opt) => opt.value);
+                if (!allowedValues.includes(String(data.duration_months))) {
                     validator.clientErrors = {
                         ...validator.clientErrors,
                         duration_months: ['The selected duration is not available for this plan.'],

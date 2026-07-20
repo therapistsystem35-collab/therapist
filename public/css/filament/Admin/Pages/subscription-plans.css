@@ -986,3 +986,140 @@
     line-height: 1.45;
 }
 
+
+/* Plan create/edit — searchable therapist combobox (Extra days group) */
+.tm-therapist-combobox {
+    position: relative;
+    width: 100%;
+}
+
+.tm-therapist-combobox__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tm-therapist-combobox__value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #111827;
+    font-size: 0.875rem;
+}
+
+.tm-therapist-combobox__value--placeholder {
+    color: #9ca3af;
+}
+
+.tm-therapist-combobox__chevron {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    color: #6b7280;
+    transform: rotate(90deg);
+    transition: transform 0.15s ease;
+}
+
+.tm-therapist-combobox__trigger--open .tm-therapist-combobox__chevron {
+    transform: rotate(-90deg);
+}
+
+.tm-therapist-combobox__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 0.35rem);
+    bottom: auto;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    max-height: 16rem;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+.tm-therapist-combobox__search {
+    padding: 0.5rem;
+    border-bottom: 1px solid #f3f4f6;
+    flex-shrink: 0;
+}
+
+.tm-therapist-combobox__search-input {
+    width: 100%;
+}
+
+.tm-therapist-combobox__list {
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+.tm-therapist-combobox__option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    border: none;
+    border-radius: 0.35rem;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.8125rem;
+    color: #111827;
+}
+
+.tm-therapist-combobox__option:hover {
+    background: #f3f4f6;
+}
+
+.tm-therapist-combobox__option-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tm-therapist-combobox__option-meta {
+    flex-shrink: 0;
+    color: #9ca3af;
+    font-size: 0.6875rem;
+}
+
+.tm-therapist-combobox__empty {
+    margin: 0;
+    padding: 0.85rem 0.75rem;
+    font-size: 0.8125rem;
+    color: #6b7280;
+    text-align: center;
+}
+
+.dark .tm-therapist-combobox__value {
+    color: #e2e8f0;
+}
+
+.dark .tm-therapist-combobox__panel {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.dark .tm-therapist-combobox__option {
+    color: #e2e8f0;
+}
+
+.dark .tm-therapist-combobox__option:hover {
+    background: rgba(148, 163, 184, 0.12);
+}

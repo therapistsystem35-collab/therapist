@@ -166,6 +166,46 @@ it('assigns plan when patient and storage usage are within plan limits', functio
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
 });
 
+it('assigns a plan using duration_days and prices the plan once', function (): void {
+    $this->freezeTime();
+
+    $profile = TherapistProfile::factory()->create([
+        'subscription_ends_at' => now()->addDays(3),
+    ]);
+    $plan = planForAssignment([
+        'has_1_month' => false,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'price' => 15,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+    ]);
+
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(3);
+
+    /** @var TherapistSubscriptionAssignmentService $service */
+    $service = app(TherapistSubscriptionAssignmentService::class);
+
+    $subscription = $service->assignPlan(new AssignPlanSubscriptionData(
+        therapistProfileId: (int) $profile->id,
+        therapistUserId: (int) $profile->user_id,
+        planId: (int) $plan->id,
+        durationMonths: null,
+        durationDays: 3,
+        discountId: null,
+    ));
+
+    $profile->refresh();
+
+    expect($subscription)->toBeInstanceOf(Subscription::class)
+        ->and($subscription->duration)->toBeNull()
+        ->and((float) $subscription->total_price)->toBe(15.0)
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($subscription->plan_json['duration_days'] ?? null)->toBe(3);
+});
+
 it('cancels the previous active subscription when assigning a new plan', function (): void {
     $profile = TherapistProfile::factory()->create([
         'subscription_ends_at' => now()->addDays(10),

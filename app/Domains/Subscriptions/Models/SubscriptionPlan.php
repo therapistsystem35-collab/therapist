@@ -29,6 +29,7 @@ class SubscriptionPlan extends Model
         'has_3_month',
         'has_6_month',
         'has_12_month',
+        'duration_days',
     ];
 
     protected function casts(): array
@@ -42,6 +43,7 @@ class SubscriptionPlan extends Model
             'has_3_month' => 'boolean',
             'has_6_month' => 'boolean',
             'has_12_month' => 'boolean',
+            'duration_days' => 'integer',
         ];
     }
 

@@ -149,3 +149,9 @@
         @enderror
     </div>
 </div>
+
+@include('filament.admin.pages.partials.subscription-plan-extra-days-fields', [
+    'idPrefix' => $idPrefix,
+    'wirePrefix' => $wirePrefix,
+    'useAlpine' => false,
+])

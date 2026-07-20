@@ -19,4 +19,38 @@ final class AssignPlanSubscriptionToTherapistAction
     {
         return $this->assignmentService->assignPlan($data);
     }
+
+    /**
+     * Build a manual-days DTO when optional extra days were provided on the plan form.
+     * Returns null when the field is blank or not a positive integer — callers must skip.
+     *
+     * @param  array<string, mixed>  $formData
+     */
+    public function resolveOptionalExtraDaysData(
+        AssignPlanSubscriptionData $planData,
+        array $formData,
+    ): ?AssignManualDaysSubscriptionData
+    {
+        $rawDays = $formData['extra_days'] ?? null;
+
+        if ($rawDays === null || $rawDays === '') {
+            return null;
+        }
+
+        $days = (int) $rawDays;
+
+        if ($days <= 0) {
+            return null;
+        }
+
+        $rawNotes = $formData['extra_days_notes'] ?? null;
+        $notes = is_string($rawNotes) ? trim($rawNotes) : null;
+
+        return new AssignManualDaysSubscriptionData(
+            therapistProfileId: $planData->therapistProfileId,
+            therapistUserId: $planData->therapistUserId,
+            days: $days,
+            notes: ($notes !== null && $notes !== '') ? $notes : null,
+        );
+    }
 }

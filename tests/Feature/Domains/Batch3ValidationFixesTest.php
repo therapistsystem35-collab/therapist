@@ -305,7 +305,26 @@ describe('Batch 3 — subscription plan billing periods', function (): void {
             has3Month: false,
             has6Month: false,
             has12Month: false,
-        )))->toThrow(InvalidSubscriptionPlanDataException::class, 'At least one billing period');
+        )))->toThrow(InvalidSubscriptionPlanDataException::class, 'billing period');
+    });
+
+    it('allows create via domain guard when extra days are set without billing months', function (): void {
+        $plan = app(CreateSubscriptionPlanAction::class)->execute(new CreateSubscriptionPlanDTO(
+            name: 'Days Guard Plan',
+            price: 10.0,
+            maxPatients: 50,
+            maxStorageMb: 1024,
+            desc: null,
+            isActive: true,
+            has1Month: false,
+            has3Month: false,
+            has6Month: false,
+            has12Month: false,
+            extraDays: 30,
+        ));
+
+        expect($plan->name)->toBe('Days Guard Plan')
+            ->and($plan->has_1_month)->toBeFalse();
     });
 });
 

@@ -58,8 +58,8 @@
                             x-bind:class="{ 'is-invalid': fieldInvalid('duration_months') }"
                         >
                             <option value="" disabled x-text="selectedPlanId ? 'Select duration…' : 'Choose a plan first…'"></option>
-                            <template x-for="m in availableDurations" :key="m">
-                                <option :value="m" x-text="durationLabel(m)"></option>
+                            <template x-for="opt in availableDurations" :key="opt.value">
+                                <option :value="opt.value" x-text="opt.label"></option>
                             </template>
                         </select>
                         @error('planSubscriptionData.duration_months')
@@ -68,7 +68,7 @@
                         <x-form-field-error field="duration_months" wire-key="planSubscriptionData.duration_months" />
                     </div>
 
-                    <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount" x-cloak>
+                    <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount && !isDaysDuration(durationValue)" x-cloak>
                         <label class="tm-label">Discount</label>
                         <div class="at-discount">
                             <div class="at-discount__info">
@@ -99,12 +99,78 @@
                         </p>
                     </div>
 
+                    <div class="tm-field tm-field--full" x-show="selectedPlanId && durationValue && isDaysDuration(durationValue)" x-cloak>
+                        <p class="at-estimate">
+                            Estimated total: <strong x-text="'$' + formatMoney(estimatedTotal())"></strong>
+                        </p>
+                    </div>
+
                     <div class="tm-field tm-field--full" x-show="selectedPlanId && durationValue" x-cloak>
                         <p class="tm-hint">
-                            Subscription access will extend by
-                            <strong x-text="durationLabel(parseInt(durationValue, 10) || 0)"></strong>
-                            (30 days per month) from the current end date.
+                            Subscription access will last
+                            <strong x-text="durationLabel(durationValue)"></strong>
+                            <span x-text="durationHintSuffix()"></span>
+                            from now.
                         </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tm-section">
+                <p class="tm-section__title">Extra days</p>
+                <p class="tm-hint tm-hint--section">
+                    Optionally extend access further after the plan duration is applied.
+                </p>
+                <div class="tm-grid">
+                    <div class="tm-field">
+                        <label for="td-ps-extra-days" class="tm-label">
+                            Extra days
+                            <span class="tm-hint">Optional · 1–1000</span>
+                        </label>
+                        <input
+                            id="td-ps-extra-days"
+                            name="extra_days"
+                            type="number"
+                            min="1"
+                            max="1000"
+                            step="1"
+                            x-model="extraDays"
+                            x-on:input="onFieldInput('extra_days', $event)"
+                            x-on:blur="onFieldBlur('extra_days', $event)"
+                            placeholder="e.g. 30"
+                            class="tm-input @error('planSubscriptionData.extra_days') is-invalid @enderror"
+                            x-bind:class="{ 'is-invalid': fieldInvalid('extra_days') }"
+                        />
+                        @error('planSubscriptionData.extra_days')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                        <x-form-field-error field="extra_days" wire-key="planSubscriptionData.extra_days" />
+                        <p class="tm-hint">Adds days on top of the plan duration. Leave blank to skip.</p>
+                    </div>
+
+                    <div class="tm-field tm-field--full" x-data="{ notesCount: 0 }">
+                        <label for="td-ps-extra-days-notes" class="tm-label">
+                            Notes
+                            <span class="tm-hint">Optional · up to 500 characters</span>
+                        </label>
+                        <textarea
+                            id="td-ps-extra-days-notes"
+                            name="extra_days_notes"
+                            rows="3"
+                            maxlength="500"
+                            x-model="extraDaysNotes"
+                            x-init="notesCount = $el.value.length"
+                            x-on:input="notesCount = $event.target.value.length; onFieldInput('extra_days_notes', $event)"
+                            x-on:blur="onFieldBlur('extra_days_notes', $event)"
+                            placeholder="Optional reason or internal note"
+                            class="tm-input @error('planSubscriptionData.extra_days_notes') is-invalid @enderror"
+                            x-bind:class="{ 'is-invalid': fieldInvalid('extra_days_notes') }"
+                        ></textarea>
+                        @error('planSubscriptionData.extra_days_notes')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                        <x-form-field-error field="extra_days_notes" wire-key="planSubscriptionData.extra_days_notes" />
+                        <p class="tm-hint"><span x-text="notesCount">0</span> / 500 characters</p>
                     </div>
                 </div>
             </div>

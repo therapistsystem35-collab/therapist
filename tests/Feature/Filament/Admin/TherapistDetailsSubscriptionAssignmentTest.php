@@ -58,13 +58,121 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
         ->and($subscription->duration)->toBe(1)
         ->and($profile->max_patients)->toBe(75)
         ->and($profile->max_storage)->toBe(2048)
-        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1)
+        ->and(AddValidityDay::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
 
     $payment = Payment::query()->where('subscription_id', $subscription?->id)->first();
 
     expect($payment)->not->toBeNull()
         ->and($payment?->invoice_number)->toStartWith('INV-')
         ->and($payment?->provider_response)->toBeArray();
+});
+
+it('assigns a plan with optional extra days via the existing manual-days flow', function (): void {
+    $this->freezeTime();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create([
+        'subscription_ends_at' => now()->addDays(10),
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Starter Plus',
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
+    ]);
+
+    $planEndsAt = SubscriptionDurationCalculator::fromNow(
+        SubscriptionDurationCalculator::daysFromMonths(1),
+    );
+    $fromDate = SubscriptionDurationCalculator::extensionBase($planEndsAt);
+    $expectedEndsAt = $fromDate->copy()->addDays(14);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => '1',
+            'include_discount' => '0',
+            'discount_id' => '',
+            'extra_days' => '14',
+            'extra_days_notes' => 'Courtesy bonus days',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+
+    $planSubscription = Subscription::query()
+        ->where('therapist_id', $profile->user_id)
+        ->whereNotNull('plan_id')
+        ->first();
+    $manualSubscription = Subscription::query()
+        ->where('therapist_id', $profile->user_id)
+        ->whereNull('plan_id')
+        ->first();
+    $validityDay = AddValidityDay::query()->where('therapist_id', $profile->user_id)->first();
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(2)
+        ->and($planSubscription)->not->toBeNull()
+        ->and((int) $planSubscription->plan_id)->toBe((int) $plan->id)
+        ->and($manualSubscription)->not->toBeNull()
+        ->and($manualSubscription->plan_id)->toBeNull()
+        ->and(data_get($manualSubscription->plan_json, 'type'))->toBe('manual_extension')
+        ->and(data_get($manualSubscription->plan_json, 'days_added'))->toBe(14)
+        ->and($manualSubscription->notes)->toBe('Courtesy bonus days')
+        ->and($validityDay)->not->toBeNull()
+        ->and($validityDay->days)->toBe(14)
+        ->and((int) $validityDay->therapist_id)->toBe((int) $profile->user_id)
+        ->and((int) $validityDay->therapist_profile_id)->toBe((int) $profile->id)
+        ->and($validityDay->notes)->toBe('Courtesy bonus days')
+        ->and($validityDay->from_date?->toDateTimeString())->toBe($fromDate->toDateTimeString())
+        ->and($validityDay->to_date?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString());
+});
+
+it('assigns a plan when extra_days is omitted or blank without creating manual days', function (): void {
+    $this->freezeTime();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'has_1_month' => true,
+        'has_3_month' => false,
+        'has_6_month' => false,
+        'has_12_month' => false,
+    ]);
+
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
+        SubscriptionDurationCalculator::daysFromMonths(1),
+    );
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => '1',
+            'include_discount' => '0',
+            'discount_id' => '',
+            'extra_days' => '',
+            'extra_days_notes' => '',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1)
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->whereNull('plan_id')->count())->toBe(0)
+        ->and(AddValidityDay::query()->where('therapist_id', $profile->user_id)->count())->toBe(0)
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString());
 });
 
 it('rejects plan assignment when therapist has more patients than the plan allows', function (): void {

@@ -127,8 +127,25 @@ final class TherapistValidationRules
             ];
             $rules["{$prefix}.duration_months"] = [
                 'required',
-                'integer',
-                'in:1,3,6,12',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $raw = is_int($value) || is_float($value)
+                        ? (string) (int) $value
+                        : trim((string) $value);
+
+                    if (preg_match('/^d:([1-9]\d{0,3})$/', $raw, $matches) === 1) {
+                        $days = (int) $matches[1];
+
+                        if ($days < 1 || $days > 1000) {
+                            $fail('Invalid duration selected.');
+                        }
+
+                        return;
+                    }
+
+                    if (! in_array($raw, ['1', '3', '6', '12'], true)) {
+                        $fail('Invalid duration selected.');
+                    }
+                },
             ];
             $rules["{$prefix}.include_discount"] = [
                 'nullable',

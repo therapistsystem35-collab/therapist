@@ -381,15 +381,15 @@
                         x-bind:class="{ 'is-invalid': fieldInvalid('duration_months') }"
                     >
                         <option value="" disabled x-text="selectedPlanId ? 'Select duration…' : 'Choose a plan first…'"></option>
-                        <template x-for="m in availableDurations" :key="m">
-                            <option :value="m" x-text="durationLabel(m)"></option>
+                        <template x-for="opt in availableDurations" :key="opt.value">
+                            <option :value="opt.value" x-text="opt.label"></option>
                         </template>
                     </select>
                     <x-form-field-error field="duration_months" wire-key="createData.duration_months" />
                 </div>
 
                 {{-- Discount: only rendered when the chosen plan has an active, non-expired discount --}}
-                <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount" x-cloak>
+                <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount && !isDaysDuration(durationValue)" x-cloak>
                     <label class="tm-label">Discount</label>
                     <div class="at-discount">
                         <div class="at-discount__info">
@@ -403,6 +403,12 @@
                         </label>
                     </div>
                     <p class="at-estimate" x-show="estimatedTotal() !== null" x-cloak>
+                        Estimated total: <strong x-text="'$' + formatMoney(estimatedTotal())"></strong>
+                    </p>
+                </div>
+
+                <div class="tm-field tm-field--full" x-show="selectedPlanId && durationValue && isDaysDuration(durationValue)" x-cloak>
+                    <p class="at-estimate">
                         Estimated total: <strong x-text="'$' + formatMoney(estimatedTotal())"></strong>
                     </p>
                 </div>

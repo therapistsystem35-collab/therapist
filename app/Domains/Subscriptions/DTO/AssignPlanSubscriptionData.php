@@ -10,7 +10,8 @@ readonly class AssignPlanSubscriptionData
         public int $therapistProfileId,
         public int $therapistUserId,
         public int $planId,
-        public int $durationMonths,
+        public ?int $durationMonths = null,
+        public ?int $durationDays = null,
         public ?int $discountId = null,
     ) {}
 }

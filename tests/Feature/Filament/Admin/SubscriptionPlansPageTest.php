@@ -350,3 +350,92 @@ it('does not load client-side plan filter javascript', function () {
         ->assertOk()
         ->assertDontSee('PlanStatusFilterJS', false);
 });
+
+it('creates a plan with only duration in days and no billing months', function (): void {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload([
+            'name' => 'Days Only Plan',
+            'has_1_month' => false,
+            'has_3_month' => false,
+            'has_6_month' => false,
+            'has_12_month' => false,
+            'duration_days' => 3,
+        ]))
+        ->call('createPlan')
+        ->assertHasNoErrors()
+        ->assertDispatched('close-add-subscription-plan-modal');
+
+    $plan = SubscriptionPlan::query()->where('name', 'Days Only Plan')->first();
+
+    expect($plan)->not->toBeNull()
+        ->and($plan->duration_days)->toBe(3)
+        ->and($plan->has_1_month)->toBeFalse()
+        ->and($plan->has_3_month)->toBeFalse()
+        ->and($plan->has_6_month)->toBeFalse()
+        ->and($plan->has_12_month)->toBeFalse();
+});
+
+it('rejects a plan with neither billing months nor duration days', function (): void {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload([
+            'name' => 'No Duration Plan',
+            'has_1_month' => false,
+            'has_3_month' => false,
+            'has_6_month' => false,
+            'has_12_month' => false,
+            'duration_days' => null,
+        ]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.has_12_month']);
+
+    expect(SubscriptionPlan::query()->where('name', 'No Duration Plan')->exists())->toBeFalse();
+});
+
+it('rejects invalid duration days on plan create', function (): void {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload([
+            'name' => 'Bad Days Plan',
+            'has_1_month' => false,
+            'has_3_month' => false,
+            'has_6_month' => false,
+            'has_12_month' => false,
+            'duration_days' => 1001,
+        ]))
+        ->call('createPlan')
+        ->assertHasErrors(['createData.duration_days']);
+
+    expect(SubscriptionPlan::query()->where('name', 'Bad Days Plan')->exists())->toBeFalse();
+});
+
+it('updates a plan with duration in days', function (): void {
+    actingAsAdmin();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Editable Days Plan',
+        'price' => 9.0,
+        'has_1_month' => true,
+    ]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('editingPlanId', $plan->id)
+        ->set('editData', validPlanEditPayload($plan->id, [
+            'name' => 'Editable Days Plan Plus',
+            'has_1_month' => false,
+            'has_3_month' => false,
+            'has_6_month' => false,
+            'has_12_month' => false,
+            'duration_days' => 14,
+        ]))
+        ->call('updatePlan')
+        ->assertHasNoErrors()
+        ->assertDispatched('close-edit-subscription-plan-modal');
+
+    expect($plan->fresh()->name)->toBe('Editable Days Plan Plus')
+        ->and($plan->fresh()->duration_days)->toBe(14);
+});

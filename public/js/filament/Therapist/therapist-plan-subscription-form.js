@@ -9,10 +9,20 @@
             rules: {
                 plan_id: { required: true },
                 duration_months: { required: true },
+                extra_days: { integer: true, min: 1, max: 1000 },
+                extra_days_notes: { maxLength: 500 },
             },
             messages: {
                 plan_id: { required: 'Please select a subscription plan.' },
                 duration_months: { required: 'Please select a subscription duration.' },
+                extra_days: {
+                    integer: 'Extra days must be a whole number.',
+                    min: 'Extra days must be at least 1.',
+                    max: 'Extra days cannot exceed 1000.',
+                },
+                extra_days_notes: {
+                    maxLength: 'Notes must not exceed 500 characters.',
+                },
             },
         });
 
@@ -26,6 +36,8 @@
             availableDurations: [],
             planDiscount: null,
             includeDiscount: false,
+            extraDays: '',
+            extraDaysNotes: '',
 
             pageScope() {
                 let el = this.$el?.parentElement;
@@ -82,10 +94,20 @@
             onPlanChange(value) {
                 this.selectedPlanId = value || '';
                 const plan = this.plans[String(this.selectedPlanId)];
-                this.availableDurations = plan ? (plan.durations || []) : [];
+                this.availableDurations = this.buildDurationOptions(plan);
                 this.planDiscount = plan ? (plan.discount || null) : null;
                 this.durationValue = '';
                 this.includeDiscount = false;
+
+                if (this.availableDurations.length === 1) {
+                    this.durationValue = this.availableDurations[0].value;
+                }
+
+                if (this.isDaysDuration(this.durationValue)) {
+                    this.includeDiscount = false;
+                    this.planDiscount = null;
+                }
+
                 validator.clearFieldError('duration_months');
                 this.syncErrors();
             },
@@ -96,10 +118,54 @@
                 this.availableDurations = [];
                 this.planDiscount = null;
                 this.includeDiscount = false;
+                this.extraDays = '';
+                this.extraDaysNotes = '';
             },
 
-            durationLabel(months) {
+            buildDurationOptions(plan) {
+                if (!plan) {
+                    return [];
+                }
+
+                const options = (plan.durations || []).map((months) => ({
+                    value: String(months),
+                    label: months === 1 ? '1 month' : months + ' months',
+                    kind: 'months',
+                }));
+
+                const days = Number(plan.duration_days || 0);
+
+                if (days > 0) {
+                    options.push({
+                        value: 'd:' + days,
+                        label: days === 1 ? '1 day' : days + ' days',
+                        kind: 'days',
+                    });
+                }
+
+                return options;
+            },
+
+            isDaysDuration(value) {
+                return typeof value === 'string' && value.indexOf('d:') === 0;
+            },
+
+            durationLabel(value) {
+                if (this.isDaysDuration(value)) {
+                    const days = parseInt(String(value).slice(2), 10) || 0;
+
+                    return days === 1 ? '1 day' : days + ' days';
+                }
+
+                const months = parseInt(value, 10) || 0;
+
                 return months === 1 ? '1 month' : months + ' months';
+            },
+
+            durationHintSuffix() {
+                return this.isDaysDuration(this.durationValue)
+                    ? ''
+                    : ' (30 days per month)';
             },
 
             formatMoney(amount) {
@@ -113,8 +179,12 @@
             estimatedTotal() {
                 const plan = this.plans[String(this.selectedPlanId)];
 
-                if (!plan) {
+                if (!plan || !this.durationValue) {
                     return null;
+                }
+
+                if (this.isDaysDuration(this.durationValue)) {
+                    return Math.max(Number(plan.price) || 0, 0);
                 }
 
                 const months = parseInt(this.durationValue, 10);
@@ -169,6 +239,8 @@
                     duration_months: '',
                     include_discount: '0',
                     discount_id: '',
+                    extra_days: '',
+                    extra_days_notes: '',
                 };
 
                 if (!form) {
@@ -189,6 +261,8 @@
                 data.discount_id = (this.selectedPlanId && this.planDiscount && this.includeDiscount)
                     ? String(this.planDiscount.id)
                     : '';
+                data.extra_days = String(this.extraDays ?? '').trim();
+                data.extra_days_notes = String(this.extraDaysNotes ?? '').trim();
 
                 return data;
             },
@@ -239,11 +313,10 @@
                     return;
                 }
 
-                const months = parseInt(data.duration_months, 10);
                 const plan = this.plans[String(data.plan_id)];
-                const allowedDurations = plan ? (plan.durations || []) : this.availableDurations;
+                const allowedValues = this.buildDurationOptions(plan).map((opt) => opt.value);
 
-                if (!allowedDurations.includes(months)) {
+                if (!allowedValues.includes(String(data.duration_months))) {
                     validator.clientErrors = {
                         ...validator.clientErrors,
                         duration_months: ['The selected duration is not available for this plan.'],
