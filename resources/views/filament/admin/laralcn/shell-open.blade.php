@@ -147,7 +147,7 @@
         </x-laralcn.sidebar>
 
         <div class="admin-laralcn-shell__inset relative flex min-h-svh flex-1 flex-col bg-background min-w-0">
-            <header class="admin-laralcn-shell__header relative flex h-12 shrink-0 items-center gap-2 border-b border-border px-5 py-2.5 md:px-6">
+            <header class="admin-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border px-6 py-3 md:px-8">
                 <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
                     <x-laralcn.sidebar.trigger class="-ml-1" />
                     <x-laralcn.separator orientation="vertical" class="mr-1 h-4" />
