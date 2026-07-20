@@ -314,49 +314,101 @@
             </div>
 
             {{-- Patient records (always visible, above tabs) --}}
-            <div id="section-patient-records" class="pp-card">
-                <div class="pp-card-head" style="margin-bottom:14px;">
+            <div id="section-patient-records" class="pp-card pp-card--records">
+                <div class="pp-card-head pp-card-head--records">
                     <div>
                         <p class="pp-section-label">Patient records</p>
-                        <p class="pp-section-sub">Click a folder to view and manage records.</p>
+                        <p class="pp-section-sub">Open a folder to view and manage records.</p>
                     </div>
                 </div>
 
-                <div class="pp-folder-grid">
-                    <a href="{{ $casesUrl }}" class="pp-folder pp-folder--cases">
-                        <div class="pp-folder-icon pp-folder-icon--cases"><x-physio.icon name="folder" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Cases</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $cases->count() > 0 ? '#207FBF' : '#9ca3af' }};">{{ $cases->count() > 0 ? $cases->count().' '.($cases->count() === 1 ? 'case' : 'cases') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Injury &amp; rehab episodes</p>
-                    </a>
+                @php
+                    $casesCount = $cases->count();
+                    $recordFolders = [
+                        [
+                            'href' => $casesUrl,
+                            'variant' => 'cases',
+                            'icon' => 'note',
+                            'title' => 'Cases',
+                            'count' => $casesCount > 0
+                                ? $casesCount.' '.($casesCount === 1 ? 'case' : 'cases')
+                                : 'Not filled',
+                            'filled' => $casesCount > 0,
+                            'desc' => 'Injury & rehab episodes',
+                        ],
+                        [
+                            'href' => $medicalHistoryUrl,
+                            'variant' => 'medical',
+                            'icon' => 'heart-monitor',
+                            'title' => 'Medical History',
+                            'count' => $medicalCount > 0
+                                ? $medicalCount.' '.($medicalCount === 1 ? 'record' : 'records')
+                                : 'Not filled',
+                            'filled' => $medicalCount > 0,
+                            'desc' => 'Chronic diseases, allergies',
+                        ],
+                        [
+                            'href' => $surgicalHistoryUrl,
+                            'variant' => 'surgical',
+                            'icon' => 'scissors',
+                            'title' => 'Surgical History',
+                            'count' => $surgicalCount > 0
+                                ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records')
+                                : 'Not filled',
+                            'filled' => $surgicalCount > 0,
+                            'desc' => 'Past surgeries & dates',
+                        ],
+                        [
+                            'href' => $rehabilitationUrl,
+                            'variant' => 'rehab',
+                            'icon' => 'activity',
+                            'title' => 'Rehabilitation',
+                            'count' => $rehabCount > 0
+                                ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records')
+                                : 'Not filled',
+                            'filled' => $rehabCount > 0,
+                            'desc' => 'Previous rehab records',
+                        ],
+                        [
+                            'href' => $patientFilesUrl,
+                            'variant' => 'documents',
+                            'icon' => 'files',
+                            'title' => 'Documents',
+                            'count' => $documentsCount.' '.($documentsCount === 1 ? 'file' : 'files'),
+                            'filled' => $documentsCount > 0,
+                            'desc' => 'Scans, reports, uploads',
+                        ],
+                    ];
+                @endphp
 
-                    <a href="{{ $medicalHistoryUrl }}" class="pp-folder pp-folder--medical">
-                        <div class="pp-folder-icon pp-folder-icon--medical"><x-physio.icon name="heart-monitor" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Medical History</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $medicalCount > 0 ? '#d97706' : '#9ca3af' }};">{{ $medicalCount > 0 ? $medicalCount.' '.($medicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Chronic diseases, allergies</p>
-                    </a>
-
-                    <a href="{{ $surgicalHistoryUrl }}" class="pp-folder pp-folder--surgical">
-                        <div class="pp-folder-icon pp-folder-icon--surgical"><x-physio.icon name="scissors" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Surgical History</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $surgicalCount > 0 ? '#db2777' : '#9ca3af' }};">{{ $surgicalCount > 0 ? $surgicalCount.' '.($surgicalCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Past surgeries &amp; dates</p>
-                    </a>
-
-                    <a href="{{ $rehabilitationUrl }}" class="pp-folder pp-folder--rehab">
-                        <div class="pp-folder-icon pp-folder-icon--rehab"><x-physio.icon name="activity" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Rehabilitation</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $rehabCount > 0 ? '#059669' : '#9ca3af' }};">{{ $rehabCount > 0 ? $rehabCount.' '.($rehabCount === 1 ? 'record' : 'records') : 'Not filled' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Previous rehab records</p>
-                    </a>
-
-                    <a href="{{ $patientFilesUrl }}" class="pp-folder pp-folder--documents">
-                        <div class="pp-folder-icon pp-folder-icon--documents"><x-physio.icon name="files" class="pp-icon pp-icon--folder" aria-hidden="true" /></div>
-                        <p style="font-size:13px;font-weight:500;margin:0 0 3px;">Documents</p>
-                        <p style="font-size:11px;font-weight:500;margin:0 0 4px;color:{{ $documentsCount > 0 ? '#374151' : '#9ca3af' }};">{{ $documentsCount }} {{ $documentsCount === 1 ? 'file' : 'files' }}</p>
-                        <p style="font-size:11px;color:#9ca3af;margin:0;">Scans, reports, uploads</p>
-                    </a>
+                <div class="pp-folder-grid" role="list">
+                    @foreach ($recordFolders as $folder)
+                        <a
+                            href="{{ $folder['href'] }}"
+                            class="pp-folder pp-folder--{{ $folder['variant'] }}"
+                            role="listitem"
+                            wire:key="patient-record-folder-{{ $folder['variant'] }}"
+                        >
+                            <span class="pp-folder-visual" aria-hidden="true">
+                                <span class="pp-folder-visual__tab"></span>
+                                <span class="pp-folder-visual__body">
+                                    <x-physio.icon
+                                        :name="$folder['icon']"
+                                        class="pp-folder-visual__glyph"
+                                    />
+                                </span>
+                            </span>
+                            <span class="pp-folder-meta">
+                                <span class="pp-folder-title">{{ $folder['title'] }}</span>
+                                <span @class([
+                                    'pp-folder-count',
+                                    'pp-folder-count--filled' => $folder['filled'],
+                                    'pp-folder-count--empty' => ! $folder['filled'],
+                                ])>{{ $folder['count'] }}</span>
+                                <span class="pp-folder-desc">{{ $folder['desc'] }}</span>
+                            </span>
+                        </a>
+                    @endforeach
                 </div>
             </div>
 

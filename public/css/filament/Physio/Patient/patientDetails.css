@@ -178,31 +178,201 @@
 .pp-divider { border: none; border-top: 1px solid #f3f4f6; margin: 18px 0; }
 .pp-more-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 
-/* folder cards */
-.pp-folder-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.pp-folder { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; cursor: pointer; transition: box-shadow .12s, background .1s, border-color .12s; text-decoration: none; color: inherit; display: block; width: 100%; text-align: left; }
-.pp-folder:hover { background: #f9fafb; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-.pp-folder--cases { border-left-width: 3px; border-left-color: #207fbf; }
-.pp-folder--cases:hover { border-left-color: #1a6fa8; }
-.pp-folder--medical { border-left-width: 3px; border-left-color: #d97706; }
-.pp-folder--medical:hover { border-left-color: #b45309; }
-.pp-folder--surgical { border-left-width: 3px; border-left-color: #db2777; }
-.pp-folder--surgical:hover { border-left-color: #be185d; }
-.pp-folder--rehab { border-left-width: 3px; border-left-color: #059669; }
-.pp-folder--rehab:hover { border-left-color: #047857; }
-.pp-folder--documents { border-left-width: 3px; border-left-color: #6b7280; }
-.pp-folder--documents:hover { border-left-color: #4b5563; }
-.pp-folder-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-.pp-folder-icon--cases { background: #e6f1fb; }
-.pp-folder-icon--cases .pp-icon { color: #207FBF; }
-.pp-folder-icon--medical { background: #fef3c7; }
-.pp-folder-icon--medical .pp-icon { color: #d97706; }
-.pp-folder-icon--surgical { background: #fce7f3; }
-.pp-folder-icon--surgical .pp-icon { color: #db2777; }
-.pp-folder-icon--rehab { background: #d1fae5; }
-.pp-folder-icon--rehab .pp-icon { color: #059669; }
-.pp-folder-icon--documents { background: #f3f4f6; }
-.pp-folder-icon--documents .pp-icon { color: #6b7280; }
+/* Patient record folders — file-manager tiles (not bordered cards) */
+.pp-card--records {
+    --pp-folder-gap: 0.75rem;
+}
+
+.pp-card-head--records {
+    margin-bottom: 1rem;
+}
+
+.pp-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--pp-folder-gap);
+}
+
+.pp-folder {
+    --folder-tab: #60a5fa;
+    --folder-face: #93c5fd;
+    --folder-edge: #3b82f6;
+    --folder-ink: #ffffff;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.85rem 0.5rem 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 0.875rem;
+    background: transparent;
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.pp-folder:hover,
+.pp-folder:focus-visible {
+    background: #f8fafc;
+    border-color: #e5e7eb;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    outline: none;
+}
+
+.pp-folder:focus-visible {
+    border-color: #207fbf;
+}
+
+.pp-folder--cases {
+    --folder-tab: #5ba3d9;
+    --folder-face: #8ec4e8;
+    --folder-edge: #207fbf;
+    --folder-ink: #ffffff;
+}
+
+.pp-folder--medical {
+    --folder-tab: #f0b429;
+    --folder-face: #fcd34d;
+    --folder-edge: #d97706;
+    --folder-ink: #ffffff;
+}
+
+.pp-folder--surgical {
+    --folder-tab: #f472b6;
+    --folder-face: #f9a8d4;
+    --folder-edge: #db2777;
+    --folder-ink: #ffffff;
+}
+
+.pp-folder--rehab {
+    --folder-tab: #34d399;
+    --folder-face: #6ee7b7;
+    --folder-edge: #059669;
+    --folder-ink: #ffffff;
+}
+
+.pp-folder--documents {
+    --folder-tab: #9ca3af;
+    --folder-face: #d1d5db;
+    --folder-edge: #6b7280;
+    --folder-ink: #ffffff;
+}
+
+.pp-folder-visual {
+    position: relative;
+    width: 4.75rem;
+    height: 3.65rem;
+    flex-shrink: 0;
+    filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.12));
+    transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+.pp-folder:hover .pp-folder-visual,
+.pp-folder:focus-visible .pp-folder-visual {
+    filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+    transform: scale(1.04);
+}
+
+.pp-folder-visual__tab {
+    position: absolute;
+    top: 0;
+    left: 0.2rem;
+    width: 1.85rem;
+    height: 0.72rem;
+    background: linear-gradient(180deg, var(--folder-tab) 0%, var(--folder-edge) 100%);
+    border-radius: 0.4rem 0.5rem 0 0;
+    clip-path: polygon(0 0, 72% 0, 100% 100%, 0 100%);
+}
+
+.pp-folder-visual__body {
+    position: absolute;
+    inset: 0.5rem 0 0;
+    overflow: hidden;
+    background: linear-gradient(165deg, var(--folder-face) 0%, var(--folder-edge) 100%);
+    border-radius: 0.15rem 0.55rem 0.5rem 0.5rem;
+}
+
+.pp-folder-visual__glyph {
+    position: absolute;
+    z-index: 1;
+    top: 52%;
+    left: 50%;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    padding: 0;
+    color: #ffffff;
+    opacity: 1;
+    display: block;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.pp-folder-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 0;
+    width: 100%;
+}
+
+.pp-folder-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: #111827;
+}
+
+.pp-folder-count {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.pp-folder-count--filled {
+    color: var(--folder-edge);
+}
+
+.pp-folder-count--empty {
+    color: #9ca3af;
+}
+
+.pp-folder-desc {
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    color: #9ca3af;
+    max-width: 9.5rem;
+}
+
+.dark .pp-folder:hover,
+.dark .pp-folder:focus-visible {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.18);
+    box-shadow: none;
+}
+
+.dark .pp-folder-title {
+    color: #f8fafc;
+}
+
+.dark .pp-folder-desc {
+    color: #94a3b8;
+}
+
+.dark .pp-folder-count--empty {
+    color: #64748b;
+}
 
 /* inline SVG icons (Heroicons via x-physio.icon) */
 .pp-icon {
@@ -383,17 +553,25 @@ svg.pp-icon {
     }
 }
 
+@media (max-width: 1100px) {
+    .pp-folder-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 768px) {
     .pp-page { padding: 0.125rem 0 0.5rem; }
     .pp-grid-2,
     .pp-grid-3 { grid-template-columns: 1fr; }
-    .pp-folder-grid { grid-template-columns: 1fr 1fr; }
+    .pp-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pp-header { flex-direction: column; align-items: stretch; gap: 12px; }
     .pp-patient-info-grid { grid-template-columns: 1fr; }
     .pp-stat-tile { padding: 1rem 1.1rem; }
 }
 @media (max-width: 480px) {
-    .pp-folder-grid { grid-template-columns: 1fr; }
+    .pp-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pp-folder-visual {
+        width: 4.1rem;
+        height: 3.15rem;
+    }
 }
 
 /* ─────────────────────────────────────────────────────────
