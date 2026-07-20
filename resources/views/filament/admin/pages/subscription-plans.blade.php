@@ -360,6 +360,76 @@
             </section>
 
             @if ($hasFilteredPlans)
+                @php
+                    $comparisonTiers = $this->plans
+                        ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string => (string) $plan->name)
+                        ->values()
+                        ->all();
+
+                    $comparisonHighlight = $this->plans
+                        ->first(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->is_active)
+                        ?->name;
+
+                    $comparisonRows = [
+                        [
+                            'feature' => 'Status',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string => $plan->is_active ? 'Active' : 'Inactive')
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => 'Price',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string => $formatPrice($plan))
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => 'Storage limit',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string => $formatStorage((int) $plan->max_storage_mb))
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => 'Max patients',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string => 'Up to '.number_format((int) $plan->max_patients))
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => '1 month',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_1_month)
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => '3 months',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_3_month)
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => '6 months',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_6_month)
+                                ->values()
+                                ->all(),
+                        ],
+                        [
+                            'feature' => '12 months',
+                            'values' => $this->plans
+                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_12_month)
+                                ->values()
+                                ->all(),
+                        ],
+                    ];
+                @endphp
+
                 <section
                     id="subscription-plans-comparison-section"
                     class="subscription-plans-page__comparison"
@@ -374,49 +444,12 @@
                         </div>
                     </div>
 
-                    <div class="subscription-plans-page__table-wrap">
-                        <table class="subscription-plans-page__table">
-                            <thead>
-                                <tr>
-                                    <th>Feature</th>
-                                    @foreach ($this->plans as $plan)
-                                        @php
-                                            $isActive = (bool) $plan->is_active;
-                                            $badge = $isActive ? 'success' : 'neutral';
-                                            $label = $isActive ? 'Active' : 'Inactive';
-                                        @endphp
-                                        <th wire:key="subscription-plan-comparison-head-{{ $plan->id }}">
-                                            <div class="subscription-plans-page__table-tier">
-                                                <span class="subscription-plans-page__table-tier-name">{{ $plan->name }}</span>
-                                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $badge }}">{{ $label }}</span>
-                                            </div>
-                                        </th>
-                                    @endforeach
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                <tr>
-                                    <td>Price</td>
-                                    @foreach ($this->plans as $plan)
-                                        <td wire:key="subscription-plan-comparison-price-{{ $plan->id }}">{{ $formatPrice($plan) }}</td>
-                                    @endforeach
-                                </tr>
-                                <tr>
-                                    <td>Storage limit</td>
-                                    @foreach ($this->plans as $plan)
-                                        <td wire:key="subscription-plan-comparison-storage-{{ $plan->id }}">{{ $formatStorage((int) $plan->max_storage_mb) }}</td>
-                                    @endforeach
-                                </tr>
-                                <tr>
-                                    <td>Max patients</td>
-                                    @foreach ($this->plans as $plan)
-                                        <td wire:key="subscription-plan-comparison-patients-{{ $plan->id }}">Up to {{ number_format((int) $plan->max_patients) }}</td>
-                                    @endforeach
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <x-blatui.comparison-table
+                        class="subscription-plans-page__comparison-table max-w-full"
+                        :highlight="$comparisonHighlight"
+                        :tiers="$comparisonTiers"
+                        :rows="$comparisonRows"
+                    />
                 </section>
             @endif
 

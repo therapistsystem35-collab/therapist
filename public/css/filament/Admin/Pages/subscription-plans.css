@@ -804,6 +804,12 @@
     text-overflow: ellipsis;
 }
 
+.subscription-plans-page__comparison-table {
+    --primary: var(--admin-primary, #3e6ab3);
+    --primary-foreground: #ffffff;
+    margin-top: 0.75rem;
+}
+
 .subscription-plans-page__table-wrap {
     width: 100%;
     max-width: 100%;
