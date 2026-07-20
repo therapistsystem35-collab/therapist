@@ -30,18 +30,26 @@ class LogsAccess extends Page
 
     protected static ?int $navigationSort = 32;
 
+    public static function isUiAvailable(): bool
+    {
+        return app()->environment('local')
+            && filled(config('logging.channels.logbull.project_id'));
+    }
+
     public static function shouldRegisterNavigation(): bool
     {
-        return filled(config('logging.channels.logbull.project_id'));
+        return static::isUiAvailable();
     }
 
     public static function canAccess(): bool
     {
-        return filled(config('logging.channels.logbull.project_id'));
+        return static::isUiAvailable();
     }
 
     public static function getLogBullUiUrl(): string
     {
+        abort_unless(static::isUiAvailable(), 404);
+
         $url = config('logging.channels.logbull.ui_url');
 
         if (! filled($url)) {
@@ -78,6 +86,8 @@ class LogsAccess extends Page
 
     public function mount(): void
     {
+        abort_unless(static::isUiAvailable(), 404);
+
         $this->redirect(static::getLogBullUiUrl(), navigate: false);
     }
 

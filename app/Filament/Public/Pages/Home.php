@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Public\Pages;
 
+use App\Http\Controllers\PublicSite\HomeController;
 use Filament\Pages\Page;
 use Filament\Pages\PageConfiguration;
 use Filament\Panel;
@@ -15,6 +16,6 @@ final class Home extends Page
 
     public static function registerRoutes(Panel $panel, ?PageConfiguration $configuration = null): void
     {
-        Route::view('/', 'public.home')->name('pages.home');
+        Route::get('/', HomeController::class)->name('pages.home');
     }
 }

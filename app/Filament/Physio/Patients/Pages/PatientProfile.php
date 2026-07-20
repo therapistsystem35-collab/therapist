@@ -22,11 +22,13 @@ use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
+use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
@@ -611,7 +613,7 @@ class PatientProfile extends Page
 
         try {
             app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
-        } catch (PatientHasClinicalDataException $exception) {
+        } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
             $this->unlinkBlockedMessage = $exception->getMessage();
             $this->showUnlinkBlockedModal = true;
 
@@ -628,10 +630,10 @@ class PatientProfile extends Page
         $patientId = $this->resolvePatientId();
         $this->authorizePatientOwnership($patientId);
 
-        $counts = app(IPatientService::class)->describeRelationshipClinicalData($patientId);
-
-        if (! $counts->isEmpty()) {
-            $this->unlinkBlockedMessage = $counts->toBlockingMessage();
+        try {
+            app(IPatientRepository::class)->assertUnlinkAllowed($patientId);
+        } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
+            $this->unlinkBlockedMessage = $exception->getMessage();
             $this->showUnlinkBlockedModal = true;
 
             return;

@@ -56,6 +56,17 @@
                 this.deleteModalOpen = false;
                 $wire.closeDeleteModal();
             },
+            filterApplySubmitting: false,
+            filterClearSubmitting: false,
+            submitApplyFilters() {
+                return window.tlRunFilterApply(this, () => $wire.applyFilters(
+                    document.getElementById('patient-search')?.value ?? '',
+                    document.getElementById('therapist-search')?.value ?? '',
+                ));
+            },
+            submitClearFilters() {
+                return window.tlRunFilterClear(this, () => $wire.clearFilters());
+            },
         }"
         x-on:close-admin-add-patient-modal.window="closeCreateModal()"
         x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen || blockedModalOpen) ? 'hidden' : ''"
@@ -150,7 +161,7 @@
                         class="patients-page__input"
                         placeholder="Search by name, email or phone..."
                         wire:model.live.debounce.300ms="draftSearch"
-                        x-on:keydown.enter.prevent="$wire.applyFilters($el.value, document.getElementById('therapist-search')?.value ?? '')"
+                        x-on:keydown.enter.prevent="submitApplyFilters()"
                     />
                 </div>
 
@@ -164,7 +175,7 @@
                         class="patients-page__input"
                         placeholder="Search therapist by name, phone or email..."
                         wire:model.live.debounce.300ms="draftTherapistSearch"
-                        x-on:keydown.enter.prevent="$wire.applyFilters(document.getElementById('patient-search')?.value ?? '', $el.value)"
+                        x-on:keydown.enter.prevent="submitApplyFilters()"
                         aria-describedby="therapist-search-hint"
                         title="Free-text filter — type to match; picking a suggestion is optional."
                     />
@@ -192,7 +203,8 @@
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                            x-on:click="$wire.applyFilters(document.getElementById('patient-search')?.value ?? '', document.getElementById('therapist-search')?.value ?? '')"
+                            x-on:click="submitApplyFilters()"
+                            x-bind:disabled="filterApplySubmitting"
                             wire:loading.attr="disabled"
                             wire:target="applyFilters,clearFilters"
                         >
@@ -201,7 +213,8 @@
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                            wire:click="clearFilters"
+                            x-on:click="submitClearFilters()"
+                            x-bind:disabled="filterClearSubmitting"
                             wire:loading.attr="disabled"
                             wire:target="applyFilters,clearFilters"
                         >
@@ -254,8 +267,8 @@
                                         tabindex="0"
                                         data-href="{{ $patientDetailsUrl }}"
                                         aria-label="View {{ $patientName }}"
-                                        onclick="if (event.target.closest('a, button, input, label, summary, .patients-page__row-actions')) return; window.location.href = this.dataset.href;"
-                                        onkeydown="if (event.key !== 'Enter' && event.key !== ' ') return; if (event.target !== this) return; event.preventDefault(); window.location.href = this.dataset.href;"
+                                        x-on:click="if ($event.target.closest('a, button, input, label, summary, .patients-page__row-actions')) return; window.location.href = $el.dataset.href;"
+                                        x-on:keydown="if ($event.key !== 'Enter' && $event.key !== ' ') return; if ($event.target !== $el) return; $event.preventDefault(); window.location.href = $el.dataset.href;"
                                     @else
                                         class="patients-page__row"
                                     @endif

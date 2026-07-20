@@ -54,6 +54,14 @@
                 this.forceCreateStateSubmitting = false;
                 this.createPatientDirectlySubmitting = false;
             },
+            filterApplySubmitting: false,
+            filterClearSubmitting: false,
+            submitApplyFilters(callback) {
+                return this.runWire('filterApplySubmitting', callback);
+            },
+            submitClearFilters(callback) {
+                return this.runWire('filterClearSubmitting', callback);
+            },
         }"
         x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
         x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
@@ -194,7 +202,7 @@
                            color:#111827; outline:none;"
                     x-on:focus="$el.style.borderColor='#207FBF'"
                     x-on:blur="$el.style.borderColor='#e5e7eb'"
-                    x-on:keydown.enter.prevent="$wire.applyFilters(draftStatus, $refs.filterInput.value)"
+                    x-on:keydown.enter.prevent="$root.submitApplyFilters(() => $wire.applyFilters(draftStatus, $refs.filterInput.value))"
                     aria-describedby="patient-filter-hint"
                 >
                 @if (strlen(trim($draftSearch)) === 1)
@@ -210,7 +218,8 @@
                     class="min-h-[44px] md:min-h-0"
                     style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
                            background:#207FBF; color:#ffffff; border:none; cursor:pointer; white-space:nowrap;"
-                    x-on:click="$wire.applyFilters(draftStatus, $refs.filterInput.value)"
+                    x-on:click="$root.submitApplyFilters(() => $wire.applyFilters(draftStatus, $refs.filterInput.value))"
+                    x-bind:disabled="$root.filterApplySubmitting"
                     wire:loading.attr="disabled"
                     wire:target="applyFilters,clearFilters"
                 >
@@ -221,10 +230,10 @@
                     class="min-h-[44px] md:min-h-0"
                     style="font-size:13px; font-weight:500; padding:8px 16px; border-radius:8px;
                            background:#ffffff; color:#6b7280; border:1px solid #e5e7eb; cursor:pointer; white-space:nowrap;"
-                    wire:click="clearFilters"
+                    x-on:click="draftStatus = null; $root.submitClearFilters(() => $wire.clearFilters())"
+                    x-bind:disabled="$root.filterClearSubmitting"
                     wire:loading.attr="disabled"
                     wire:target="applyFilters,clearFilters"
-                    x-on:click="draftStatus = null"
                 >
                     Clear
                 </button>

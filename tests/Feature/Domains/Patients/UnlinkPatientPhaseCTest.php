@@ -27,7 +27,7 @@ it('blocks unlink when relationship-scoped cases exist', function (): void {
     expect(Patient::find($patient->id))->not->toBeNull();
 });
 
-it('blocks unlink when relationship-scoped appointments exist', function (): void {
+it('allows unlink when only relationship-scoped appointments exist', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
@@ -40,11 +40,13 @@ it('blocks unlink when relationship-scoped appointments exist', function (): voi
         'type' => 'followup',
     ]);
 
-    expect(fn () => app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id))
-        ->toThrow(PatientHasClinicalDataException::class, '1 appointment');
+    app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
+
+    expect(Patient::find($patient->id))->toBeNull()
+        ->and(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
 });
 
-it('blocks unlink when relationship-scoped form entries exist', function (): void {
+it('allows unlink when only relationship-scoped form entries exist', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
@@ -54,8 +56,10 @@ it('blocks unlink when relationship-scoped form entries exist', function (): voi
         'filled_at' => now(),
     ]);
 
-    expect(fn () => app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id))
-        ->toThrow(PatientHasClinicalDataException::class, '1 assessment');
+    app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
+
+    expect(Patient::find($patient->id))->toBeNull()
+        ->and(FormEntry::query()->where('patient_user_id', $patient->user_id)->exists())->toBeTrue();
 });
 
 it('does not block unlink for user-level medication history from another therapist context', function (): void {

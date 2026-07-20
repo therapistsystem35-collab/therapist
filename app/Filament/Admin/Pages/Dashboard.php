@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
+use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Therapists\Services\TherapistService;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -49,19 +52,66 @@ class Dashboard extends Page
         return '';
     }
 
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+    }
+
     /**
      * @return array{
      *     therapistStats: array{total: int, active: int, expiring_soon: int},
      *     patientStats: array{total: int, active: int, disabled: int},
      *     systemStats: array{total_used_bytes: int, at_limit_count: int, near_limit_count: int, total_therapists: int},
+     *     subscriptionStats: array{active_count: int, expiring_seven_days: int},
+     *     monthlyRevenue: array{
+     *         current_amount: float,
+     *         prior_amount: float,
+     *         current_label: string,
+     *         prior_label: string,
+     *         has_prior_data: bool,
+     *         change_label: string|null,
+     *         change_positive: bool,
+     *     },
+     *     attentionStats: array{
+     *         expired_subscriptions: int,
+     *         payment_alerts: int,
+     *         high_storage_users: int,
+     *         pending_activations: int,
+     *     },
+     *     recentActivity: list<array{
+     *         text: string,
+     *         meta: string,
+     *         time: string,
+     *         badge_label: string,
+     *         badge_variant: string,
+     *     }>,
+     *     storageLabels: array{
+     *         total_gb: string,
+     *         average_mb: string,
+     *     },
      * }
      */
     protected function getViewData(): array
     {
+        $systemStats = app(StorageService::class)->getSystemStats();
+        $totalUsedBytes = (int) ($systemStats['total_used_bytes'] ?? 0);
+        $totalTherapists = (int) ($systemStats['total_therapists'] ?? 0);
+
         return [
             'therapistStats' => app(TherapistService::class)->stats(),
             'patientStats'   => app(AdminPatientService::class)->stats(),
-            'systemStats'    => app(StorageService::class)->getSystemStats(),
+            'systemStats'    => $systemStats,
+            'subscriptionStats' => app(TherapistService::class)->subscriptionDashboardStats(),
+            'monthlyRevenue' => app(IAdminBillingService::class)->monthlyRevenueDashboardStats(),
+            'attentionStats' => app(IAdminDashboardService::class)->attentionStats(),
+            'recentActivity' => app(IAdminDashboardService::class)->recentActivity(),
+            'storageLabels' => [
+                'total_gb' => AdminDashboardMetricFormatter::formatStorageGb($totalUsedBytes),
+                'average_mb' => AdminDashboardMetricFormatter::formatAverageStorageMbPerTherapist(
+                    $totalUsedBytes,
+                    $totalTherapists,
+                ),
+            ],
         ];
     }
 }

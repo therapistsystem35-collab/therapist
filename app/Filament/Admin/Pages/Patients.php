@@ -9,6 +9,7 @@ use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
@@ -18,11 +19,13 @@ use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -36,6 +39,7 @@ use UnitEnum;
 
 class Patients extends Page
 {
+    use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
     use WithPagination;
     /** @var list<string> */
@@ -167,6 +171,10 @@ class Patients extends Page
         ?string $draftSearchOverride = null,
         ?string $draftTherapistSearchOverride = null,
     ): void {
+        if (! $this->guardPatientSearchRateLimit()) {
+            return;
+        }
+
         // Optional overrides flush text inputs immediately so Enter/Apply cannot
         // race past wire:model.live.debounce and apply a stale draft.
         if ($draftSearchOverride !== null) {
@@ -175,6 +183,19 @@ class Patients extends Page
 
         if ($draftTherapistSearchOverride !== null) {
             $this->draftTherapistSearch = $draftTherapistSearchOverride;
+        }
+
+        $nextStatus = $this->draftStatusFilter;
+        if ($nextStatus === '' || $nextStatus === '*') {
+            $nextStatus = 'all';
+        }
+
+        if ($this->shouldSkipDuplicateFilterApply('apply', [
+            'search' => $this->wildcardText($this->draftSearch) ?? '',
+            'therapistSearch' => $this->wildcardText($this->draftTherapistSearch) ?? '',
+            'statusFilter' => $nextStatus,
+        ])) {
+            return;
         }
 
         $this->search = $this->draftSearch;
@@ -190,6 +211,14 @@ class Patients extends Page
 
     public function clearFilters(): void
     {
+        if ($this->shouldSkipDuplicateFilterApply('clear', [
+            'search' => '',
+            'therapistSearch' => '',
+            'statusFilter' => 'all',
+        ])) {
+            return;
+        }
+
         $this->search = '';
         $this->therapistSearch = '';
         $this->statusFilter = 'all';
@@ -308,6 +337,15 @@ class Patients extends Page
             $this->deletingTherapistName = '';
             $this->deletingRelationshipCount = 1;
             $this->showBlockedModal = true;
+        } catch (PatientHasClaimedAccountException $exception) {
+            $this->showDeleteModal = false;
+            $this->deleteConfirmText = '';
+            $this->unlinkBlockedMessage = $exception->getMessage();
+            $this->deletingEncryptedPatientId = '';
+            $this->deletingPatientName = '';
+            $this->deletingTherapistName = '';
+            $this->deletingRelationshipCount = 1;
+            $this->showBlockedModal = true;
         }
     }
 
@@ -378,6 +416,10 @@ class Patients extends Page
 
     public function searchPatient(): void
     {
+        if (! $this->guardPatientSearchRateLimit()) {
+            return;
+        }
+
         $this->validate([
             'addForm_phone' => ['nullable', 'string', 'min:4'],
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
@@ -386,31 +428,24 @@ class Patients extends Page
             'addForm_phone.min' => 'Enter at least 4 digits of phone number to search.',
         ]);
 
-        $filledFields = collect([
-            'phone' => ! blank($this->addForm_phone)
-                && strlen((string) preg_replace('/\D+/', '', $this->addForm_phone)) >= 4,
-            'firstName' => ! blank($this->addForm_firstName),
-            'lastName' => ! blank($this->addForm_lastName),
-            'dob' => ! blank($this->addForm_dob),
-            'email' => ! blank($this->addForm_email),
-        ])->filter()->count();
-
-        if ($filledFields < 2) {
-            $this->addError(
-                'addForm_phone',
-                'Fill in at least 2 fields (phone, name, date of birth, or email) to search.',
-            );
-
-            return;
-        }
-
-        $result = $this->service->searchUsersForCreate([
+        $criteria = [
             'phone' => $this->addForm_phone,
             'firstName' => $this->addForm_firstName,
             'lastName' => $this->addForm_lastName,
             'dob' => $this->addForm_dob,
             'email' => $this->addForm_email,
-        ]);
+        ];
+
+        if (! $this->service->hasSufficientSearchCriteria($criteria)) {
+            $this->addError(
+                'addForm_phone',
+                $this->service->insufficientSearchCriteriaMessage(),
+            );
+
+            return;
+        }
+
+        $result = $this->service->searchUsersForCreate($criteria);
 
         $this->searchState = $result['state'];
         $this->searchResults = $result['results'];
@@ -816,6 +851,22 @@ class Patients extends Page
             ->success()
             ->duration(3000)
             ->send();
+    }
+
+    private function guardPatientSearchRateLimit(): bool
+    {
+        if (AdminPatientSearchRateLimiter::attempt()) {
+            return true;
+        }
+
+        Notification::make()
+            ->title('Too many searches')
+            ->body('Please wait a moment before searching again.')
+            ->warning()
+            ->duration(5000)
+            ->send();
+
+        return false;
     }
 
     private function refreshTherapistSuggestions(): void

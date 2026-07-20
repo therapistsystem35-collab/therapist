@@ -18,6 +18,7 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -33,6 +34,7 @@ use Livewire\Attributes\Url;
 
 class PatientsList extends Page
 {
+    use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
     use RequiresActiveTherapistSubscription;
 
@@ -472,25 +474,36 @@ class PatientsList extends Page
             $this->draftSearch = $draftSearchOverride;
         }
 
-        // Live draft search is always on the server; Alpine passes status.
-        $this->search = trim($this->draftSearch);
-
-        if ($this->search === '*') {
-            $this->search = '';
+        $pendingSearch = trim($this->draftSearch);
+        if ($pendingSearch === '*') {
+            $pendingSearch = '';
         }
+
+        $pendingStatus = $statusFilter;
+        if ($pendingStatus === '__keep') {
+            $pendingStatus = $this->statusFilter;
+        }
+
+        if ($pendingStatus === '' || $pendingStatus === '*') {
+            $pendingStatus = null;
+        }
+
+        if ($pendingStatus !== null && ! in_array($pendingStatus, ['active', 'inactive'], true)) {
+            $pendingStatus = null;
+        }
+
+        if ($this->shouldSkipDuplicateFilterApply('apply', [
+            'search' => $pendingSearch,
+            'statusFilter' => $pendingStatus,
+        ])) {
+            return;
+        }
+
+        // Live draft search is always on the server; Alpine passes status.
+        $this->search = $pendingSearch;
 
         if ($statusFilter !== '__keep') {
-            $this->statusFilter = ($statusFilter === '' || $statusFilter === null || $statusFilter === '*')
-                ? null
-                : (string) $statusFilter;
-        }
-
-        if ($this->statusFilter === '' || $this->statusFilter === '*') {
-            $this->statusFilter = null;
-        }
-
-        if ($this->statusFilter !== null && ! in_array($this->statusFilter, ['active', 'inactive'], true)) {
-            $this->statusFilter = null;
+            $this->statusFilter = $pendingStatus;
         }
 
         $this->draftSearch = $this->search;
@@ -500,6 +513,13 @@ class PatientsList extends Page
 
     public function clearFilters(): void
     {
+        if ($this->shouldSkipDuplicateFilterApply('clear', [
+            'search' => '',
+            'statusFilter' => null,
+        ])) {
+            return;
+        }
+
         $this->search = '';
         $this->draftSearch = '';
         $this->statusFilter = null;

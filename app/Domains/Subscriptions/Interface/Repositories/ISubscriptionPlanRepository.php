@@ -26,6 +26,11 @@ interface ISubscriptionPlanRepository
     /**
      * @return Collection<int, SubscriptionPlan>
      */
+    public function listActiveForPublicDisplay(): Collection;
+
+    /**
+     * @return Collection<int, SubscriptionPlan>
+     */
     public function listFiltered(ListSubscriptionPlansData $data): Collection;
 
     public function countSubscriptionsForPlan(int $planId): int;

@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add patient"
-    subtitle="Fill in at least 2 fields to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
+    subtitle="Fill in at least 1 field to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
     alpine-show="createModalOpen"
     alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
@@ -253,22 +253,21 @@
     </div>
 
     @if (! $addExistingSelected)
-        <div class="tm-section">
+        <div class="tm-section" x-data="{ hasGuardian: @entangle('addForm_hasGuardian') }">
             <div class="tm-field tm-field--full">
                 <label for="admin-ap-has-guardian" class="tm-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-weight:400; cursor:pointer;">
                     <input
                         id="admin-ap-has-guardian"
                         name="has_guardian"
                         type="checkbox"
-                        wire:model.live="addForm_hasGuardian"
+                        x-model="hasGuardian"
                         style="margin-top:0.2rem; flex-shrink:0;"
                     />
                     <span>This patient has a guardian or someone responsible for them</span>
                 </label>
             </div>
 
-            @if ($addForm_hasGuardian)
-                <div class="tm-grid" style="margin-top:0.75rem;">
+            <div class="tm-grid" style="margin-top:0.75rem;" x-show="hasGuardian" x-cloak>
                     <div class="tm-field">
                         <label for="admin-ap-guardian-first-name" class="tm-label">
                             Guardian first name <span class="tm-required">*</span>
@@ -317,6 +316,8 @@
                             type="tel"
                             data-lebanon-phone
                             data-wire-model="addForm_guardianPhone"
+                            data-wire-model-blur
+                            value="{{ $addForm_guardianPhone ?? '' }}"
                             placeholder="+961 81 234 567"
                             autocomplete="off"
                             maxlength="15"
@@ -350,7 +351,6 @@
                         @enderror
                     </div>
                 </div>
-            @endif
         </div>
     @endif
 

@@ -7,6 +7,7 @@ namespace App\Domains\Therapists\Repositories;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -182,5 +183,42 @@ class TherapistRepository implements ITherapistRepository
             'active' => $active,
             'expiring_soon' => $expiringSoon,
         ];
+    }
+
+    public function countActiveSubscriptions(): int
+    {
+        return TherapistProfile::query()
+            ->withLinkedUser()
+            ->whereNotNull('subscription_ends_at')
+            ->where('subscription_ends_at', '>', now())
+            ->count();
+    }
+
+    public function countExpiringInSevenDayWindow(): int
+    {
+        [$windowStart, $windowEnd] = SubscriptionExpiryNotificationWindow::sevenDayWindowBounds();
+
+        return TherapistProfile::query()
+            ->whereNotNull('subscription_ends_at')
+            ->whereBetween('subscription_ends_at', [$windowStart, $windowEnd])
+            ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
+            ->count();
+    }
+
+    public function countExpiredSubscriptions(): int
+    {
+        return TherapistProfile::query()
+            ->withLinkedUser()
+            ->whereNotNull('subscription_ends_at')
+            ->where('subscription_ends_at', '<=', now())
+            ->count();
+    }
+
+    public function countPendingActivation(): int
+    {
+        return TherapistProfile::query()
+            ->withLinkedUser()
+            ->whereHas('user', fn ($query) => $query->whereNull('account_claimed_at'))
+            ->count();
     }
 }

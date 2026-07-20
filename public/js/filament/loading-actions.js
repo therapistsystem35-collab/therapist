@@ -17,6 +17,14 @@ window.tlRunWire = window.tlRunWire || function tlRunWire(ctx, flag, callback) {
     });
 };
 
+window.tlRunFilterApply = window.tlRunFilterApply || function tlRunFilterApply(ctx, callback) {
+    return window.tlRunWire(ctx, 'filterApplySubmitting', callback);
+};
+
+window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(ctx, callback) {
+    return window.tlRunWire(ctx, 'filterClearSubmitting', callback);
+};
+
 (function initTheraLinkCssGate() {
     if (window.__tlCssGateInitialized) {
         return;

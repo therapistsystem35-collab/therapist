@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
+use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -36,18 +37,16 @@ it('soft-deletes the patient row when unlinking so it disappears from the therap
         ->and($restored->deleted_at)->not->toBeNull();
 });
 
-it('preserves user account state when orphan cleanup soft-deletes the user', function (): void {
+it('blocks unlink when the patient has claimed their account', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
     User::query()->where('id', $patient->user_id)->update(['account_claimed_at' => now()]);
 
-    app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id);
+    expect(fn () => app(UnlinkPatientFromTherapistAction::class)->execute($patient->id, (int) $therapist->user_id))
+        ->toThrow(PatientHasClaimedAccountException::class, 'This patient has an active account and cannot be removed.');
 
-    $user = User::withTrashed()->find($patient->user_id);
-    expect($user)->not->toBeNull()
-        ->and($user?->hasClaimedAccount())->toBeTrue()
-        ->and($user?->deleted_at)->not->toBeNull();
+    expect(Patient::find($patient->id))->not->toBeNull();
 });
 
 it('keeps other therapists pivot rows intact when one therapist unlinks', function (): void {

@@ -1,4 +1,4 @@
-<script nonce="{{ $cspNonce }}">
+<script nonce="{{ $cspNonce }}" data-navigate-once>
     (() => {
         const register = () => {
             Alpine.data('panelPageSearch', ({ pages }) => ({

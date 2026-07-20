@@ -110,7 +110,11 @@
         }
     @endphp
 
-    <script nonce="{{ $cspNonce }}">window.adminPlanSubscriptionsPayload = {!! json_encode($subscriptionsById, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!};</script>
+    <script
+        type="application/json"
+        id="admin-plan-subscriptions-payload"
+        wire:key="admin-plan-subscriptions-{{ $plan->id }}-{{ count($subscriptionsById) }}-{{ implode('-', array_keys($subscriptionsById)) }}"
+    >@json($subscriptionsById)</script>
 
     <div
         class="plan-details-page"
@@ -121,7 +125,18 @@
             deleteConfirming: false,
             viewSubscriptionOpen: false,
             viewingSubscription: null,
-            subscriptionsById: window.adminPlanSubscriptionsPayload || {},
+            subscriptionsById: @js($subscriptionsById),
+            syncSubscriptionsById() {
+                var el = document.getElementById('admin-plan-subscriptions-payload');
+                if (!el || !el.textContent) {
+                    return;
+                }
+                try {
+                    this.subscriptionsById = JSON.parse(el.textContent);
+                } catch (error) {
+                    // keep existing map
+                }
+            },
             discountCreateModalOpen: false,
             discountCreateSubmitting: false,
             viewDiscountOpen: false,
@@ -247,6 +262,12 @@
                 }
             },
         }"
+        x-init="
+            syncSubscriptionsById();
+            const onSubscriptionsPayloadUpdated = () => syncSubscriptionsById();
+            document.addEventListener('livewire:morph.updated', onSubscriptionsPayloadUpdated);
+            document.addEventListener('livewire:navigated', onSubscriptionsPayloadUpdated);
+        "
         x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
         x-on:close-delete-subscription-plan-modal.window="deleteModalOpen = false; deleteConfirming = false"
         x-on:close-add-discount-modal.window="discountCreateModalOpen = false"

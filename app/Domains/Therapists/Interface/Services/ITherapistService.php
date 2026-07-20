@@ -31,4 +31,9 @@ interface ITherapistService
      * @return array{total: int, active: int, expiring_soon: int}
      */
     public function stats(): array;
+
+    /**
+     * @return array{active_count: int, expiring_seven_days: int}
+     */
+    public function subscriptionDashboardStats(): array;
 }

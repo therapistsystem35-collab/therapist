@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use Illuminate\Database\Eloquent\Collection;
 
 class SubscriptionPlanPreviewService
 {
@@ -33,6 +34,8 @@ class SubscriptionPlanPreviewService
             );
         }
 
+        $plans = $this->sortPlansForPublicTierDisplay($plans);
+
         return [
             'periods' => SubscriptionPlanPricing::billingPeriodMonths(),
             'plans' => $plans
@@ -40,6 +43,23 @@ class SubscriptionPlanPreviewService
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * Paid tiers first (lowest price first), contact/custom plans last.
+     *
+     * @param  Collection<int, SubscriptionPlan>  $plans
+     * @return Collection<int, SubscriptionPlan>
+     */
+    private function sortPlansForPublicTierDisplay(Collection $plans): Collection
+    {
+        return $plans
+            ->sortBy(static fn (SubscriptionPlan $plan): array => [
+                (float) $plan->price <= 0 ? 1 : 0,
+                (float) $plan->price > 0 ? (float) $plan->price : PHP_FLOAT_MAX,
+                (int) $plan->id,
+            ])
+            ->values();
     }
 
     /**

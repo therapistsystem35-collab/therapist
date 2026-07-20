@@ -34,4 +34,17 @@ interface IAdminPatientService
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void;
 
     public function searchUsersForCreate(array $criteria): array;
+
+    /**
+     * Whether the Add Patient search criteria clear the minimum-fields gate.
+     *
+     * Counted fields: phone (≥4 digits), first name, last name, DOB, email.
+     * Middle name and gender never count.
+     */
+    public function hasSufficientSearchCriteria(array $criteria): bool;
+
+    /**
+     * User-facing message when {@see hasSufficientSearchCriteria()} is false.
+     */
+    public function insufficientSearchCriteriaMessage(): string;
 }

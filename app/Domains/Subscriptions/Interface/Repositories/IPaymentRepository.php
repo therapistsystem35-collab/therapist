@@ -67,4 +67,8 @@ interface IPaymentRepository
      * }
      */
     public function statsGlobal(): array;
+
+    public function sumPaidRevenueForCalendarMonth(int $year, int $month): float;
+
+    public function countFailedOrOverdueSince(\Illuminate\Support\Carbon $since): int;
 }

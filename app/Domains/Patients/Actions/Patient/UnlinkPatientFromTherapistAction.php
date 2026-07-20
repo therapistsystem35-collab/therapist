@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -44,11 +44,7 @@ class UnlinkPatientFromTherapistAction
             ->where('user_id', $therapistUserId)
             ->value('id');
 
-        $clinicalCounts = $this->patientRepository->describeRelationshipClinicalData($patientId);
-
-        if (! $clinicalCounts->isEmpty()) {
-            throw new PatientHasClinicalDataException($clinicalCounts);
-        }
+        $this->patientRepository->assertUnlinkAllowed($patientId);
 
         $oldValues = [
             'patient_id' => (int) $patient->id,
@@ -86,6 +82,7 @@ class UnlinkPatientFromTherapistAction
         Cache::forget(PatientRepository::activePatientCountKey($therapistUserId));
         Cache::forget(PatientRepository::inactivePatientCountKey($therapistUserId));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        AdminPatientListCacheInvalidator::forget();
 
         $this->cleanupOrphanedPatientUserAction->execute($userId, $actorUserId);
     }

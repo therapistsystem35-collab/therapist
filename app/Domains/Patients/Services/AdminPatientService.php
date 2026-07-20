@@ -16,6 +16,7 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
@@ -28,6 +29,12 @@ use RuntimeException;
 class AdminPatientService implements IAdminPatientService
 {
     private const MAX_SEARCH_RESULTS = 20;
+
+    /**
+     * Minimum filled identifying fields required before Add Patient search runs.
+     * Phone counts only with ≥4 digits; middle name / gender never count.
+     */
+    private const MIN_FILLED_SEARCH_FIELDS = 1;
 
     public const STATS_CACHE_KEY = 'admin:patients:stats';
 
@@ -153,6 +160,42 @@ class AdminPatientService implements IAdminPatientService
             $user,
             auth()->id(),
         );
+    }
+
+    public function hasSufficientSearchCriteria(array $criteria): bool
+    {
+        return $this->countFilledSearchFields($criteria) >= self::MIN_FILLED_SEARCH_FIELDS;
+    }
+
+    public function insufficientSearchCriteriaMessage(): string
+    {
+        return 'Fill in at least 1 field (phone, name, date of birth, or email) to search.';
+    }
+
+    /**
+     * Count identifying fields that contribute to the Add Patient search gate.
+     *
+     * @param  array{
+     *     phone?: string,
+     *     firstName?: string,
+     *     lastName?: string,
+     *     dob?: string,
+     *     email?: string,
+     * }  $criteria
+     */
+    public function countFilledSearchFields(array $criteria): int
+    {
+        $phone = (string) ($criteria['phone'] ?? '');
+        $phoneCounts = $phone !== ''
+            && strlen((string) preg_replace('/\D+/', '', $phone)) >= 4;
+
+        return collect([
+            'phone' => $phoneCounts,
+            'firstName' => ! blank($criteria['firstName'] ?? null),
+            'lastName' => ! blank($criteria['lastName'] ?? null),
+            'dob' => ! blank($criteria['dob'] ?? null),
+            'email' => ! blank($criteria['email'] ?? null),
+        ])->filter()->count();
     }
 
     public function searchUsersForCreate(array $criteria): array
@@ -392,7 +435,6 @@ class AdminPatientService implements IAdminPatientService
 
     private function forgetAdminPatientListCaches(): void
     {
-        cache()->forget(self::STATS_CACHE_KEY);
-        cache()->forget(self::TOTAL_COUNT_CACHE_KEY);
+        AdminPatientListCacheInvalidator::forget();
     }
 }

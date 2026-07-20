@@ -51,6 +51,16 @@
                     this.deleteConfirming = false;
                 }
             },
+            filterApplySubmitting: false,
+            filterClearSubmitting: false,
+            submitApplyFilters() {
+                return window.tlRunFilterApply(this, () => $wire.applyFilters(
+                    document.getElementById('therapist-search')?.value ?? '',
+                ));
+            },
+            submitClearFilters() {
+                return window.tlRunFilterClear(this, () => $wire.clearFilters());
+            },
         }"
         x-on:close-create-therapist-modal.window="closeCreateTherapistModalFromServer()"
         x-on:close-delete-therapist-modal.window="closeDeleteModal()"
@@ -108,7 +118,7 @@
                                 class="therapists-page__input"
                                 placeholder="Search by name or email..."
                                 wire:model.live.debounce.300ms="draftSearch"
-                                x-on:keydown.enter.prevent="$wire.applyFilters($el.value)"
+                                x-on:keydown.enter.prevent="submitApplyFilters()"
                             />
                         </div>
 
@@ -147,7 +157,8 @@
                                 <button
                                     type="button"
                                     class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                                    x-on:click="$wire.applyFilters(document.getElementById('therapist-search')?.value ?? '')"
+                                    x-on:click="submitApplyFilters()"
+                                    x-bind:disabled="filterApplySubmitting"
                                     wire:loading.attr="disabled"
                                     wire:target="applyFilters,clearFilters"
                                 >
@@ -156,7 +167,8 @@
                                 <button
                                     type="button"
                                     class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                                    wire:click="clearFilters"
+                                    x-on:click="submitClearFilters()"
+                                    x-bind:disabled="filterClearSubmitting"
                                     wire:loading.attr="disabled"
                                     wire:target="applyFilters,clearFilters"
                                 >
@@ -329,14 +341,4 @@
 
         @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>
-
-    <script nonce="{{ $cspNonce }}">
-        // Scroll to top of table after Livewire page change
-        window.addEventListener('page-changed', () => {
-            const section = document.getElementById('therapists-table-section');
-            if (section) {
-                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
-    </script>
 </x-filament::page>

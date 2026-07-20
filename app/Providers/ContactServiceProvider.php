@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Domains\Contact\Services\ContactSubmissionService;
+use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
+use App\Domains\Contact\Support\ContactPageData;
+use App\Http\Controllers\PublicSite\ContactController;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class ContactServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(IContactSubmissionService::class, ContactSubmissionService::class);
+    }
+
+    public function boot(): void
+    {
+        RateLimiter::for('contact', function (Request $request): array {
+            $submittedEmail = $request->input('email');
+            $email = is_string($submittedEmail)
+                ? mb_strtolower(trim($submittedEmail))
+                : '';
+            $emailKey = hash('sha256', $email);
+            $ipKey = hash('sha256', (string) $request->ip());
+
+            $response = function (Request $limitedRequest, array $headers) {
+                $data = app(ContactPageData::class)->make(
+                    $limitedRequest,
+                    $limitedRequest->all(),
+                    ContactController::RATE_LIMIT_MESSAGE,
+                );
+
+                return response()
+                    ->view('public.contact', $data, 429)
+                    ->withHeaders($headers);
+            };
+
+            return [
+                Limit::perHour(5)
+                    ->by('contact-email:'.$emailKey)
+                    ->response($response),
+                Limit::perDay(20)
+                    ->by('contact-ip:'.$ipKey)
+                    ->response($response),
+            ];
+        });
+    }
+}

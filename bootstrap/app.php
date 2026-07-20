@@ -41,6 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->append(\App\Http\Middleware\ApplySecurityHeaders::class);
 
+        $middleware->web(prepend: [
+            \App\Http\Middleware\ForceHttpsUrls::class,
+        ]);
+
         $middleware->web(append: [
             \App\Http\Middleware\AssignCspNonce::class,
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,

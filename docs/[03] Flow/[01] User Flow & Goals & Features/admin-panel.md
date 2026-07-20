@@ -16,11 +16,16 @@ Corrections vs first draft: assign patient lives under Patients; discounts are c
 
 - create therapist
 - edit therapist
-- delete therapist
+- delete therapist (hard-delete; mistake-account only — guarded, see flow chart)
 - search / filter therapists
 - activate / deactivate therapist
 - view therapist details
 - resend activation link
+
+**Delete guard (Jul 2026):** blocks when the therapist has any `patients` row (including
+soft-deleted), any `injuries`, any `appointment_schedules`, or any `transactions` under their
+`users.id`. Only a zero-footprint account (profile + subscription/quota/tokens only) may be
+hard-deleted; admin sees a specific blocking reason otherwise.
 
 ### 1.1 Therapist limits (on therapist details)
 

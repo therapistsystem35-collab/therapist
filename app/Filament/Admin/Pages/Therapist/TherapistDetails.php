@@ -31,10 +31,12 @@ use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
+use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use App\Filament\Concerns\NotifiesWithFilament;
 use BackedEnum;
 use Illuminate\Validation\Rule;
@@ -42,6 +44,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use Illuminate\Validation\ValidationException;
@@ -50,6 +53,7 @@ use Throwable;
 class TherapistDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
+    use MapsTherapistDuplicateUserFields;
     use NotifiesWithFilament;
 
     public const ADJUST_STORAGE_QUOTA_ENABLED = false;
@@ -866,10 +870,28 @@ class TherapistDetails extends Page
             'clinic_address' => $this->editData['clinic_address'],
         ]);
 
-        $this->updateAction->execute(
-            (int) $this->therapistId,
-            $dto,
-        );
+        try {
+            $this->updateAction->execute(
+                (int) $this->therapistId,
+                $dto,
+            );
+        } catch (InvalidTherapistDataException $exception) {
+            $this->notifyUpdateTherapistFailed($exception->getMessage());
+
+            return;
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->notifyUpdateTherapistFailed($this->duplicateUserFieldMessage($exception));
+
+            return;
+        } catch (Throwable $throwable) {
+            report($throwable);
+
+            $this->notifyUpdateTherapistFailed(
+                'An unexpected error occurred while updating the therapist. Please try again.',
+            );
+
+            return;
+        }
 
         $newPassword = trim((string) ($this->editData['password'] ?? ''));
 
@@ -888,6 +910,15 @@ class TherapistDetails extends Page
             static::getUrl(['therapist_id' => encrypt((int) $this->therapistId)]),
             navigate: true,
         );
+    }
+
+    private function notifyUpdateTherapistFailed(?string $message = null): void
+    {
+        Notification::make()
+            ->title('Could not update therapist')
+            ->body($message ?? 'Please correct the errors and try again.')
+            ->danger()
+            ->send();
     }
 
     public function resetEditForm(): void

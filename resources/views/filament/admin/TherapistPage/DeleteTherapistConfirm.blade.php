@@ -10,8 +10,8 @@
         <strong class="tm-confirm-name" x-text="pendingDeleteTherapistName || 'this therapist'"></strong>?
     </p>
     <p class="tm-confirm-hint">
-        The therapist profile and their subscriptions will be removed when deletion is allowed.
-        If this therapist has patients, appointments, cases, payments, or other clinical records, deletion will be blocked.
+        The therapist profile, subscriptions, and all related records will be permanently removed when deletion is allowed.
+        Deletion is blocked while this therapist has active linked patients.
     </p>
 
     <x-slot name="footer">

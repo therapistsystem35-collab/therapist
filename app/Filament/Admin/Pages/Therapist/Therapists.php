@@ -15,10 +15,13 @@ use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
+use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
+use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
+use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -33,7 +36,9 @@ use UnitEnum;
 
 class Therapists extends Page
 {
+    use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
+    use MapsTherapistDuplicateUserFields;
     use WithPagination;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
@@ -130,6 +135,30 @@ class Therapists extends Page
             $this->draftSearch = $draftSearchOverride;
         }
 
+        $nextStatus = $this->draftStatus;
+        if ($nextStatus === '' || $nextStatus === '*') {
+            $nextStatus = 'all';
+        }
+
+        $nextPlanId = $this->draftPlanId;
+        if ($nextPlanId === '' || $nextPlanId === '*') {
+            $nextPlanId = 'all';
+        }
+
+        $nextEndingWithin = $this->draftEndingWithin;
+        if ($nextEndingWithin === '' || $nextEndingWithin === '*') {
+            $nextEndingWithin = 'all';
+        }
+
+        if ($this->shouldSkipDuplicateFilterApply('apply', [
+            'search' => $this->wildcardText($this->draftSearch) ?? '',
+            'status' => $nextStatus,
+            'planId' => $nextPlanId,
+            'endingWithin' => $nextEndingWithin,
+        ])) {
+            return;
+        }
+
         $this->search = $this->draftSearch;
         $this->status = $this->draftStatus;
         $this->planId = $this->draftPlanId;
@@ -143,6 +172,15 @@ class Therapists extends Page
 
     public function clearFilters(): void
     {
+        if ($this->shouldSkipDuplicateFilterApply('clear', [
+            'search' => '',
+            'status' => 'all',
+            'planId' => 'all',
+            'endingWithin' => 'all',
+        ])) {
+            return;
+        }
+
         $this->search = '';
         $this->status = 'all';
         $this->planId = 'all';
@@ -311,6 +349,10 @@ class Therapists extends Page
             $this->notifyCreateTherapistFailed($this->duplicateUserFieldMessage($exception));
 
             return;
+        } catch (InvalidTherapistDataException $exception) {
+            $this->notifyCreateTherapistFailed($exception->getMessage());
+
+            return;
         } catch (Throwable $throwable) {
             report($throwable);
 
@@ -356,19 +398,13 @@ class Therapists extends Page
             ->send();
     }
 
-    private function duplicateUserFieldMessage(UniqueConstraintViolationException $exception): string
+    private function notifyUpdateTherapistFailed(?string $message = null): void
     {
-        $message = $exception->getMessage();
-
-        if (str_contains($message, 'users_phone_unique') || str_contains($message, '(phone)')) {
-            return 'This phone number is already registered.';
-        }
-
-        if (str_contains($message, 'users_email_unique') || str_contains($message, '(email)')) {
-            return 'This email is already registered.';
-        }
-
-        return 'A therapist with these account details already exists.';
+        Notification::make()
+            ->title('Could not update therapist')
+            ->body($message ?? 'Please correct the errors and try again.')
+            ->danger()
+            ->send();
     }
 
     // ── Called from edit form submit ──
@@ -435,7 +471,25 @@ class Therapists extends Page
 
         $dto = UpdateTherapistDTO::fromArray($payload);
 
-        $this->updateAction->execute($therapistId, $dto);
+        try {
+            $this->updateAction->execute($therapistId, $dto);
+        } catch (InvalidTherapistDataException $exception) {
+            $this->notifyUpdateTherapistFailed($exception->getMessage());
+
+            return;
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->notifyUpdateTherapistFailed($this->duplicateUserFieldMessage($exception));
+
+            return;
+        } catch (Throwable $throwable) {
+            report($throwable);
+
+            $this->notifyUpdateTherapistFailed(
+                'An unexpected error occurred while updating the therapist. Please try again.',
+            );
+
+            return;
+        }
 
         Notification::make()
             ->title('Therapist updated')

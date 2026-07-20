@@ -42,6 +42,8 @@ class TherapistService implements ITherapistService
 {
     public const STATS_CACHE_KEY = 'admin:therapists:stats';
 
+    public const SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY = 'admin:dashboard:subscription_stats';
+
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
         private readonly IAuditLogService $auditLogService,
@@ -329,8 +331,8 @@ class TherapistService implements ITherapistService
             ['therapist_user_id' => $userId],
         );
 
-        // cascadeOnDelete on user_id handles profile deletion
-        $profile->user->delete();
+        // Hard-delete so DB-level cascadeOnDelete() constraints actually fire.
+        $profile->user->forceDelete();
 
         $this->forgetStatsCache();
     }
@@ -357,9 +359,20 @@ class TherapistService implements ITherapistService
         });
     }
 
+    public function subscriptionDashboardStats(): array
+    {
+        return cache()->remember(self::SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY, 60, function (): array {
+            return [
+                'active_count' => $this->therapistRepository->countActiveSubscriptions(),
+                'expiring_seven_days' => $this->therapistRepository->countExpiringInSevenDayWindow(),
+            ];
+        });
+    }
+
     private function forgetStatsCache(): void
     {
         cache()->forget(self::STATS_CACHE_KEY);
+        cache()->forget(self::SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY);
     }
 
     private function systemUserId(): ?int
