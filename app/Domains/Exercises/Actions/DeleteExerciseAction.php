@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\DeleteExerciseData;
+use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Events\ExerciseDeleted;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -16,6 +18,8 @@ class DeleteExerciseAction
     public function __construct(
         private readonly IExerciseRepository $exerciseRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly DeleteExerciseDocumentFileAction $deleteDocumentFileAction,
+        private readonly IExerciseDocumentService $exerciseDocumentService,
     ) {}
 
     public function execute(DeleteExerciseData $data): void
@@ -30,6 +34,14 @@ class DeleteExerciseAction
             throw ExerciseCannotBeDeleted::sessionExercisesStillLinked();
         }
 
+        $actorId = auth()->id() !== null ? (int) auth()->id() : null;
+        foreach ($this->exerciseDocumentService->listForExercise($data->id) as $document) {
+            $this->deleteDocumentFileAction->execute(new DeleteExerciseDocumentData(
+                documentId: (int) $document->id,
+                deletedBy: $actorId,
+            ));
+        }
+
         event(new ExerciseDeleted($exercise));
 
         $this->exerciseRepository->delete($exercise);
@@ -37,7 +49,7 @@ class DeleteExerciseAction
         $this->auditLogService->log(
             'exercise.deleted',
             $exercise,
-            auth()->id() !== null ? (int) auth()->id() : null,
+            $actorId,
             [],
             ['exercise_id' => $data->id],
         );

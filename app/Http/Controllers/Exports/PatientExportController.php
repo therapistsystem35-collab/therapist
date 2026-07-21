@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Exports;
 
 use App\Core\Export\ExportResponse;
+use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -20,11 +21,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class PatientExportController extends Controller
 {
     public function caseReport(
-        int $injuryId,
+        string $injuryId,
         RenderPatientCaseReportAction $action,
         IPatientPortalRepository $repository,
         IAuditLogService $auditLogService,
     ): StreamedResponse {
+        $injuryId = EncryptedId::decode($injuryId);
+
         $userId = (int) auth()->id();
         abort_unless(auth()->user()?->isPatient(), 403);
 
@@ -54,11 +57,13 @@ final class PatientExportController extends Controller
     }
 
     public function sessionReport(
-        int $sessionId,
+        string $sessionId,
         RenderPatientSessionReportAction $action,
         IPatientPortalRepository $repository,
         IAuditLogService $auditLogService,
     ): StreamedResponse {
+        $sessionId = EncryptedId::decode($sessionId);
+
         $userId = (int) auth()->id();
         abort_unless(auth()->user()?->isPatient(), 403);
 

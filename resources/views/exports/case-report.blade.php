@@ -121,9 +121,7 @@
         <table class="header-table">
             <tr>
                 <td>
-                    @if (file_exists(public_path('Images/Logo.png')))
-                        <img src="{{ public_path('Images/Logo.png') }}" class="logo" alt="TheraLink">
-                    @endif
+                    @include('exports.partials.logo')
                 </td>
                 <td class="clinic-info">
                     <div class="clinic-name">TheraLink Clinic</div>

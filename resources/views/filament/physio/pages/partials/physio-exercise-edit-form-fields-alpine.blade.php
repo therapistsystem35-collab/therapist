@@ -106,6 +106,19 @@
         </div>
 
         <div class="tm-field tm-field--full">
+            <label for="physio-library-edit-video-url" class="tm-label">Video URL</label>
+            <input
+                id="physio-library-edit-video-url"
+                name="video_url"
+                type="url"
+                maxlength="2048"
+                class="tm-input"
+                x-model="editDraft.video_url"
+                placeholder="https://…"
+            />
+        </div>
+
+        <div class="tm-field tm-field--full">
             <label class="tm-label" for="physio-library-edit-active">Status</label>
             <label class="exercise-toggle" for="physio-library-edit-active">
                 <input id="physio-library-edit-active" type="checkbox" x-model="editDraft.is_active" />

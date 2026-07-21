@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
@@ -16,7 +17,7 @@ class TherapistDetail extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static ?string $slug = 'therapist/{patientId}';
+    protected static ?string $slug = 'therapist/{encryptedPatientId}';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -27,15 +28,17 @@ class TherapistDetail extends Page
     #[Locked]
     public int $patientId = 0;
 
-    public function mount(int $patientId): void
+    public function mount(string $encryptedPatientId): void
     {
         abort_unless(auth()->user()?->isPatient(), 403);
 
-        $patient = Patient::query()->find($patientId);
+        $decodedPatientId = EncryptedId::decode($encryptedPatientId);
+
+        $patient = Patient::query()->find($decodedPatientId);
         abort_unless($patient instanceof Patient, 404);
 
         abort_unless(
-            app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), $patientId),
+            app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), $decodedPatientId),
             403,
         );
 
@@ -44,7 +47,7 @@ class TherapistDetail extends Page
             403,
         );
 
-        $this->patientId = $patientId;
+        $this->patientId = $decodedPatientId;
     }
 
     public function getTitle(): string

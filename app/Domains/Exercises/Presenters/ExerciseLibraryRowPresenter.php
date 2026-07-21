@@ -20,6 +20,7 @@ final class ExerciseLibraryRowPresenter
             'name' => $exercise->name,
             'desc' => (string) ($exercise->desc ?? ''),
             'instructions' => (string) ($exercise->instructions ?? ''),
+            'video_url' => (string) ($exercise->video_url ?? ''),
             'target_munscle' => (string) ($exercise->target_munscle ?? ''),
             'body_area' => (string) ($exercise->body_area ?? ''),
             'difficulety_klevel' => (string) ($exercise->difficulety_klevel ?? ''),
@@ -73,6 +74,7 @@ final class ExerciseLibraryRowPresenter
         $row['is_active'] = (bool) $exercise->is_active;
         $row['is_default'] = (bool) $exercise->is_default;
         $row['images_count'] = (int) ($exercise->images_count ?? 0);
+        $row['documents_count'] = (int) ($exercise->documents_count ?? 0);
         $row['user_id'] = $exercise->user_id !== null ? (int) $exercise->user_id : null;
         $sessionExerciseCount = (int) ($exercise->session_exercises_count ?? 0);
         $row['session_exercise_count'] = $sessionExerciseCount;

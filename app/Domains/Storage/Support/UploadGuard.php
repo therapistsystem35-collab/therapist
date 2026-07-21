@@ -51,7 +51,22 @@ final class UploadGuard
      */
     public static function assertWithinRateLimit(int $therapistProfileId): void
     {
-        $rateLimitKey = "upload:therapist:{$therapistProfileId}";
+        self::assertWithinRateLimitKey("upload:therapist:{$therapistProfileId}");
+    }
+
+    /**
+     * @throws UploadRateLimitException
+     */
+    public static function assertWithinAdminRateLimit(int $adminUserId): void
+    {
+        self::assertWithinRateLimitKey("upload:admin:{$adminUserId}");
+    }
+
+    /**
+     * @throws UploadRateLimitException
+     */
+    private static function assertWithinRateLimitKey(string $rateLimitKey): void
+    {
         $allowed = RateLimiter::attempt(
             $rateLimitKey,
             $maxAttempts = 20,

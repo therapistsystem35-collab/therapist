@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -71,7 +72,7 @@ it('adds no-store headers to inline patient pdf responses', function (): void {
     ]);
 
     $response = $this->actingAs($patientUser)
-        ->get(route('filament.patient.report.case.view', $case->id))
+        ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 

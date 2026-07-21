@@ -406,7 +406,7 @@
 
               <input type="file"
                      wire:model="caseUploadFile"
-                     accept=".pdf,.jpg,.jpeg,.png"
+                     accept=".pdf,.jpg,.jpeg,.png,.webp"
                      class="pcd-input pcd-input--file">
 
               @error('caseUploadFile')

@@ -15,6 +15,7 @@
     $descMax = (int) ($limits['descMax'] ?? 1000);
     $instructionsMax = (int) ($limits['instructionsMax'] ?? 4000);
     $equipmentMax = (int) ($limits['equipmentMax'] ?? 150);
+    $videoUrlMax = (int) ($limits['videoUrlMax'] ?? 2048);
 
     $bodyAreas = $filterOptions['body_areas'] ?? [];
     $difficulties = $filterOptions['difficulties'] ?? [];
@@ -82,6 +83,20 @@
             @error("{$wirePrefix}.instructions")
                 <span class="tm-error">{{ $message }}</span>
             @enderror
+        </div>
+
+        <div class="tm-field tm-field--full">
+            <label for="{{ $idPrefix }}-video-url" class="tm-label">Video URL <span class="tm-hint">Optional</span></label>
+            <input
+                id="{{ $idPrefix }}-video-url"
+                name="video_url"
+                type="url"
+                maxlength="{{ $videoUrlMax }}"
+                class="tm-input @error("{$wirePrefix}.video_url") is-invalid @enderror"
+                wire:model.blur="{{ $wirePrefix }}.video_url"
+                placeholder="https://…"
+            />
+            @error("{$wirePrefix}.video_url") <span class="tm-error">{{ $message }}</span> @enderror
         </div>
 
         <div class="tm-field">

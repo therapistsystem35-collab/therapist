@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -40,7 +41,7 @@ describe('case report view route', function (): void {
         ]);
 
         $this->actingAs($patientUser)
-            ->get(route('filament.patient.report.case.view', $case->id))
+            ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline; filename="case-report-'.$case->id.'-'.now()->format('Y-m-d').'.pdf"');
@@ -55,7 +56,7 @@ describe('case report view route', function (): void {
         ]);
 
         $this->actingAs($patientUser)
-            ->get(route('filament.patient.report.case.view', $case->id))
+            ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
             ->assertOk();
 
         expect(AuditLog::query()
@@ -75,7 +76,7 @@ describe('case report view route', function (): void {
         ]);
 
         $this->actingAs($otherUser)
-            ->get(route('filament.patient.report.case.view', $case->id))
+            ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
             ->assertForbidden();
     });
 
@@ -94,7 +95,7 @@ describe('case report view route', function (): void {
         ]);
 
         $this->actingAs($pendingUser)
-            ->get(route('filament.patient.report.case.view', $case->id))
+            ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
             ->assertForbidden();
     });
 
@@ -108,7 +109,7 @@ describe('case report view route', function (): void {
         ]);
 
         $this->actingAs($patientUser)
-            ->get(route('filament.patient.report.case.view', $case->id))
+            ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
             ->assertForbidden();
     });
 
@@ -127,7 +128,7 @@ describe('session report view route', function (): void {
         $session = WorkoutSession::factory()->create(['injury_id' => $case->id]);
 
         $this->actingAs($patientUser)
-            ->get(route('filament.patient.report.session.view', $session->id))
+            ->get(route('filament.patient.report.session.view', EncryptedId::encode($session->id)))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'inline; filename="session-report-'.$session->id.'-'.now()->format('Y-m-d').'.pdf"');
@@ -141,7 +142,7 @@ describe('session report view route', function (): void {
         $session = WorkoutSession::factory()->create(['injury_id' => $case->id]);
 
         $this->actingAs($patientUser)
-            ->get(route('filament.patient.report.session.view', $session->id))
+            ->get(route('filament.patient.report.session.view', EncryptedId::encode($session->id)))
             ->assertOk();
 
         expect(AuditLog::query()
@@ -160,7 +161,7 @@ describe('session report view route', function (): void {
         $session = WorkoutSession::factory()->create(['injury_id' => $case->id]);
 
         $this->actingAs($otherUser)
-            ->get(route('filament.patient.report.session.view', $session->id))
+            ->get(route('filament.patient.report.session.view', EncryptedId::encode($session->id)))
             ->assertForbidden();
     });
 
@@ -178,7 +179,7 @@ describe('session report view route', function (): void {
         $session = WorkoutSession::factory()->create(['injury_id' => $case->id]);
 
         $this->actingAs($pendingUser)
-            ->get(route('filament.patient.report.session.view', $session->id))
+            ->get(route('filament.patient.report.session.view', EncryptedId::encode($session->id)))
             ->assertForbidden();
     });
 

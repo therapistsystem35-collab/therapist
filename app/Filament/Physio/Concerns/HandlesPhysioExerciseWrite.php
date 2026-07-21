@@ -114,6 +114,7 @@ trait HandlesPhysioExerciseWrite
             bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
             difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
             equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
+            videoUrl: $this->trimmedOrNull($validated['video_url'] ?? null),
             userId: $user->isAdmin()
                 ? ($exercise->user_id !== null ? (int) $exercise->user_id : null)
                 : $therapistUserId,
@@ -158,6 +159,7 @@ trait HandlesPhysioExerciseWrite
             'name' => ['required', 'string', 'min:1', 'max:255'],
             'desc' => ['nullable', 'string', 'max:5000'],
             'instructions' => ['nullable', 'string', 'max:65000'],
+            'video_url' => ['nullable', 'url', 'max:2048'],
             'target_munscle' => ['required', 'string', 'in:'.implode(',', ExerciseTargetMuscles::physioValidationValues())],
             'body_area' => ['required', 'string', 'in:'.implode(',', ExerciseBodyAreas::physioValidationValues())],
             'difficulety_klevel' => ['required', 'string', 'in:'.implode(',', ExerciseDifficultyLevels::physioValidationValues())],
@@ -178,7 +180,7 @@ trait HandlesPhysioExerciseWrite
             }
         }
 
-        foreach (['desc', 'instructions', 'target_munscle', 'equipment_needed'] as $key) {
+        foreach (['desc', 'instructions', 'video_url', 'target_munscle', 'equipment_needed'] as $key) {
             if (! array_key_exists($key, $payload)) {
                 continue;
             }

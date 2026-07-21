@@ -113,7 +113,7 @@
                                 </p>
                             </div>
                             <a
-                                href="{{ \App\Filament\Patient\Pages\CaseDetail::getUrl(['injuryId' => $injury->id], panel: 'patient') }}"
+                                href="{{ \App\Filament\Patient\Pages\CaseDetail::getUrl(['encryptedInjuryId' => \App\Core\Support\EncryptedId::encode($injury->id)], panel: 'patient') }}"
                                 class="td-case-btn"
                             >
                                 View case

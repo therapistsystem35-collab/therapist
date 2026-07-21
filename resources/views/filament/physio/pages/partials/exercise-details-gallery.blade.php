@@ -1,8 +1,8 @@
 <section class="exercise-details-gallery" aria-labelledby="exercise-gallery-heading">
     <div class="exercise-details-gallery__toolbar">
         <div class="exercise-details-gallery__intro">
-            <h2 id="exercise-gallery-heading" class="exercise-details-gallery__title">Images</h2>
-            <p class="exercise-details-gallery__lead">Reference photos for this exercise.</p>
+            <h2 id="exercise-gallery-heading" class="exercise-details-gallery__title">Attachments</h2>
+            <p class="exercise-details-gallery__lead">Images, PDFs, and supporting documents (up to 5).</p>
         </div>
         @if ($canEdit)
             <button
@@ -11,108 +11,45 @@
                 x-on:click="openUploadImageModalPatternA()"
             >
                 <x-physio.icon name="upload" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                <span class="pcd-btn__label">Upload image</span>
+                <span class="pcd-btn__label">Upload attachment</span>
             </button>
         @endif
     </div>
 
-    <div
-        class="exercise-details-gallery__body"
-        x-data="{
-            galleryIndex: 0,
-            get galleryImages() {
-                return Array.isArray($wire.images) ? $wire.images : [];
-            },
-            get galleryCount() {
-                return this.galleryImages.length;
-            },
-            get currentSlide() {
-                if (this.galleryCount === 0) return null;
-                var i = this.galleryIndex;
-                if (i < 0) i = 0;
-                if (i >= this.galleryCount) i = this.galleryCount - 1;
-                return this.galleryImages[i] || null;
-            },
-            goPrev() {
-                if (this.galleryCount <= 1) return;
-                this.galleryIndex = (this.galleryIndex - 1 + this.galleryCount) % this.galleryCount;
-            },
-            goNext() {
-                if (this.galleryCount <= 1) return;
-                this.galleryIndex = (this.galleryIndex + 1) % this.galleryCount;
-            },
-            goTo(i) {
-                if (i < 0 || i >= this.galleryCount) return;
-                this.galleryIndex = i;
-            },
-            snapToLatest() {
-                this.galleryIndex = Math.max(0, this.galleryCount - 1);
-            },
-        }"
-        x-on:exercise-images-updated.window="snapToLatest()"
-    >
-        <div class="exercise-details-gallery__frame" x-show="galleryCount > 0" x-cloak>
-            <div class="exercise-details-gallery__stage">
-                <template x-if="currentSlide">
-                    <img
-                        class="exercise-details-gallery__image"
-                        x-bind:src="currentSlide.url"
-                        x-bind:alt="'Exercise image ' + (galleryIndex + 1)"
-                        loading="lazy"
-                    />
-                </template>
+    <div class="exercise-details-gallery__body">
+        @if ($documents !== [])
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($documents as $document)
+                    <article class="exercise-details-gallery__frame" wire:key="exercise-document-{{ $document['id'] }}">
+                        @if ($document['is_image'])
+                            <img class="exercise-details-gallery__image" src="{{ $document['url'] }}" alt="{{ $document['file_name'] }}" loading="lazy" />
+                        @else
+                            <div class="exercise-details-gallery__stage"><x-heroicon-o-document class="size-10" /></div>
+                        @endif
+                        <div class="p-4">
+                            <a href="{{ $document['url'] }}" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:underline">{{ $document['file_name'] }}</a>
+                            <p class="tm-hint">{{ strtoupper($document['category']) }} @if($document['file_size']) · {{ $document['file_size'] }} @endif</p>
+                            @if ($canEdit)
+                                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red mt-3" wire:click="deleteExerciseDocument({{ $document['id'] }})" wire:confirm="Delete this attachment?">Delete</button>
+                            @endif
+                        </div>
+                    </article>
+                @endforeach
             </div>
-
-            <div class="exercise-details-gallery__controls" x-show="galleryCount > 1" x-cloak>
-                <button
-                    type="button"
-                    class="exercise-details-gallery__nav"
-                    x-on:click="goPrev()"
-                    aria-label="Previous image"
-                >
-                    <x-heroicon-o-chevron-left class="size-5" />
-                </button>
-                <p class="exercise-details-gallery__counter">
-                    <span x-text="galleryIndex + 1"></span>
-                    <span aria-hidden="true">/</span>
-                    <span x-text="galleryCount"></span>
-                </p>
-                <button
-                    type="button"
-                    class="exercise-details-gallery__nav"
-                    x-on:click="goNext()"
-                    aria-label="Next image"
-                >
-                    <x-heroicon-o-chevron-right class="size-5" />
-                </button>
-            </div>
-
-            <div class="exercise-details-gallery__dots" x-show="galleryCount > 1" x-cloak role="tablist" aria-label="Gallery slides">
-                <template x-for="(slide, i) in galleryImages" :key="slide.id">
-                    <button
-                        type="button"
-                        class="exercise-details-gallery__dot"
-                        x-bind:class="{ 'is-active': galleryIndex === i }"
-                        x-on:click="goTo(i)"
-                        x-bind:aria-label="'Show image ' + (i + 1)"
-                        x-bind:aria-current="galleryIndex === i ? 'true' : 'false'"
-                    ></button>
-                </template>
-            </div>
-        </div>
-
-        <div class="exercise-details-gallery__empty" x-show="galleryCount === 0">
+        @else
+        <div class="exercise-details-gallery__empty">
             <div class="exercise-details-gallery__empty-icon" aria-hidden="true">
                 <x-heroicon-o-photo class="size-8" />
             </div>
-            <h3 class="exercise-details-gallery__empty-title">No images yet</h3>
+            <h3 class="exercise-details-gallery__empty-title">No attachments yet</h3>
             <p class="exercise-details-gallery__empty-text">
                 @if ($canEdit)
-                    Upload a photo to help illustrate this exercise.
+                    Upload an image, PDF, or supporting document.
                 @else
-                    Images will appear here when available.
+                    Attachments will appear here when available.
                 @endif
             </p>
         </div>
+        @endif
     </div>
 </section>

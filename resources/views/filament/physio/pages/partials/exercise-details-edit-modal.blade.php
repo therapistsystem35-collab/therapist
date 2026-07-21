@@ -110,6 +110,19 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
+                        <label for="physio-edit-exercise-video-url" class="tm-label">Video URL</label>
+                        <input
+                            id="physio-edit-exercise-video-url"
+                            type="url"
+                            maxlength="2048"
+                            class="tm-input @error('editData.video_url') is-invalid @enderror"
+                            wire:model.blur="editData.video_url"
+                            placeholder="https://…"
+                        />
+                        @error('editData.video_url') <span class="tm-error">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
                         <label class="tm-label" for="physio-edit-exercise-active">Status</label>
                         <label class="exercise-toggle" for="physio-edit-exercise-active">
                             <input id="physio-edit-exercise-active" type="checkbox" wire:model.blur="editData.is_active" />

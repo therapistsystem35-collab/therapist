@@ -120,6 +120,36 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
+                        <label for="physio-exercise-video-url" class="tm-label">Video URL</label>
+                        <input
+                            id="physio-exercise-video-url"
+                            type="url"
+                            maxlength="2048"
+                            wire:model.blur="createData.video_url"
+                            class="tm-input @error('createData.video_url') is-invalid @enderror"
+                            placeholder="https://…"
+                        />
+                        @error('createData.video_url') <span class="tm-error">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <x-loading.upload-progress>
+                            <label for="physio-exercise-attachments" class="tm-label">Attachments</label>
+                            <input
+                                id="physio-exercise-attachments"
+                                type="file"
+                                multiple
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                                class="tm-input tm-input--file @error('createDocuments') is-invalid @enderror @error('createDocuments.*') is-invalid @enderror"
+                                wire:model="createDocuments"
+                            />
+                            @error('createDocuments') <span class="tm-error">{{ $message }}</span> @enderror
+                            @error('createDocuments.*') <span class="tm-error">{{ $message }}</span> @enderror
+                            <p class="tm-hint">Optional · PDF, JPEG, PNG, or WebP — max 5 files, 25 MB each</p>
+                        </x-loading.upload-progress>
+                    </div>
+
+                    <div class="tm-field tm-field--full">
                         <label class="tm-label" for="physio-exercise-active">Status</label>
                         <label class="exercise-toggle" for="physio-exercise-active">
                             <input id="physio-exercise-active" type="checkbox" wire:model.blur="createData.is_active" />

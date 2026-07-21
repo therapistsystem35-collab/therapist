@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Actions;
 
+use App\Core\Export\ExportLogoHelper;
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -25,19 +26,7 @@ class ExportIncomeStatementAction
         string $currency,
         float $lbpRate = 90000.0,
     ): DomPdf {
-        // Base64 encoding is used here (matching ExportAnalyticsReportAction) so that
-        // the logo renders reliably in DomPDF regardless of the server file-path context.
-        // case-report.blade.php and patient-record.blade.php use public_path() directly
-        // instead; both approaches work — this one is consistent with the analytics export.
-        $logoDataUri = '';
-        $logoPath    = public_path('Images/Logo.png');
-
-        if (is_string($logoPath) && file_exists($logoPath)) {
-            $contents = @file_get_contents($logoPath);
-            if ($contents !== false) {
-                $logoDataUri = 'data:image/png;base64,'.base64_encode($contents);
-            }
-        }
+        $logoDataUri = ExportLogoHelper::logoDataUri();
 
         $totalExpenses = $statement->totalExpenses;
 

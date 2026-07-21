@@ -179,7 +179,7 @@ it('streams a patient case report and writes a download audit log', function ():
     ]);
 
     $response = $this->actingAs($patientUser)
-        ->get('/patient-dashboard/exports/case/'.$case->id);
+        ->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)));
 
     $response->assertOk()
         ->assertHeader('content-type', 'application/pdf');

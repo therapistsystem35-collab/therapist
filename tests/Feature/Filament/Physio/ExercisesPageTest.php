@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -10,7 +11,22 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\ExerciseDetails;
 use App\Filament\Physio\Pages\Exercises;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
+
+/**
+ * Minimal PNG (1×1) so mime sniffing works without GD jpeg/webp extensions.
+ */
+function fakePhysioCreateExercisePng(string $name = 'pose.png'): \Illuminate\Http\Testing\File
+{
+    $png = base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        true,
+    );
+
+    return TemporaryUploadedFile::fake()->createWithContent($name, (string) $png, 'image/png');
+}
 
 it('allows physio therapists to create an exercise', function (): void {
     $user = User::factory()->therapist()->create();
@@ -42,6 +58,50 @@ it('allows physio therapists to create an exercise', function (): void {
         ->and((int) $row->user_id)->toBe((int) $user->getKey())
         ->and((bool) $row->is_default)->toBeFalse()
         ->and((bool) $row->is_active)->toBeTrue();
+});
+
+it('uploads attachments when creating an exercise from the library modal', function (): void {
+    Storage::fake('local');
+    Storage::fake('r2');
+    config(['livewire.temporary_file_upload.disk' => 'local']);
+
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'max_storage' => 100,
+        'storage_used_bytes' => 0,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->set('createData', [
+            'name' => 'Create With Attachment',
+            'desc' => 'Has image',
+            'instructions' => '',
+            'video_url' => '',
+            'target_munscle' => 'Not specified',
+            'body_area' => 'shoulder',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => '',
+            'is_active' => true,
+        ])
+        ->set('createDocuments', [fakePhysioCreateExercisePng('create-pose.png')])
+        ->call('submitCreateExercise')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertDispatched('close-create-exercise-modal');
+
+    $row = Exercise::query()->where('name', 'Create With Attachment')->first();
+    expect($row)->not->toBeNull();
+
+    $document = ExerciseDocument::query()->where('exercise_id', $row->getKey())->first();
+    expect($document)->not->toBeNull()
+        ->and($document->category)->toBe('image')
+        ->and($document->file_name)->toBe('create-pose.png')
+        ->and($document->file_path)->toStartWith('exercises/'.$user->getKey().'/'.$row->getKey().'/');
+
+    Storage::disk('r2')->assertExists((string) $document->file_path);
 });
 
 it('allows physio therapists to create an inactive custom exercise', function (): void {

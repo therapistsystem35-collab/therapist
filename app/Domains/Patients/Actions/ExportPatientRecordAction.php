@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
+use App\Core\Export\ExportLogoHelper;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Models\FormEntry;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -70,6 +71,7 @@ class ExportPatientRecordAction
             'rehabilitation' => $patient->previousRehabilation,
             'cases' => $patient->injuries,
             'formEntries' => $formEntries,
+            'logoDataUri' => ExportLogoHelper::logoDataUri(),
         ])->setPaper('A4', 'portrait');
 
         return $pdf;

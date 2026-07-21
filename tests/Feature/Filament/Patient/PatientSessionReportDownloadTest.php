@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -47,7 +48,7 @@ it('downloads a session report via the direct export route', function (): void {
 
     $this->actingAs($patientUser);
 
-    $response = $this->get('/patient-dashboard/exports/session/'.$session->id);
+    $response = $this->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)));
 
     $response->assertOk()
         ->assertHeader('content-type', 'application/pdf');
@@ -69,7 +70,7 @@ it('rejects download for a session outside the viewer approved relationships', f
 
     $this->actingAs($otherUser);
 
-    $this->get('/patient-dashboard/exports/session/'.$session->id)
+    $this->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
         ->assertForbidden();
 });
 
@@ -104,12 +105,12 @@ it('rejects download for pending or declined relationships', function (): void {
 
     $this->actingAs($pendingUser);
 
-    $this->get('/patient-dashboard/exports/session/'.$pendingSession->id)
+    $this->get(route('filament.patient.exports.session', EncryptedId::encode($pendingSession->id)))
         ->assertForbidden();
 
     $this->actingAs($declinedUser);
 
-    $this->get('/patient-dashboard/exports/session/'.$declinedSession->id)
+    $this->get(route('filament.patient.exports.session', EncryptedId::encode($declinedSession->id)))
         ->assertForbidden();
 });
 
@@ -125,7 +126,7 @@ it('writes an audit log when a session report is downloaded directly', function 
     ]);
 
     $this->actingAs($patientUser)
-        ->get('/patient-dashboard/exports/session/'.$session->id)
+        ->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
         ->assertOk();
 
     expect(AuditLog::query()

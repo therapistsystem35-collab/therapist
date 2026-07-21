@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Export\ExportLogoHelper;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdf;
@@ -42,6 +43,7 @@ final class RenderPatientSessionReportAction
             'totalSessions' => $caseSessions->count(),
             'therapist' => $injury?->therapist,
             'therapistProfile' => $injury?->therapist?->therapistProfile,
+            'logoDataUri' => ExportLogoHelper::logoDataUri(),
         ])->setPaper('A4', 'portrait');
     }
 

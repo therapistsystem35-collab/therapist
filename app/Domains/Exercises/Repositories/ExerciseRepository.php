@@ -24,6 +24,7 @@ class ExerciseRepository implements IExerciseRepository
         'name',
         'desc',
         'instructions',
+        'video_url',
         'target_munscle',
         'body_area',
         'difficulety_klevel',
@@ -39,6 +40,7 @@ class ExerciseRepository implements IExerciseRepository
         'name',
         'desc',
         'instructions',
+        'video_url',
         'target_munscle',
         'body_area',
         'difficulety_klevel',
@@ -56,6 +58,7 @@ class ExerciseRepository implements IExerciseRepository
         'name',
         'desc',
         'instructions',
+        'video_url',
         'target_munscle',
         'body_area',
         'difficulety_klevel',
@@ -75,6 +78,11 @@ class ExerciseRepository implements IExerciseRepository
     public function findById(int $id): ?Exercise
     {
         return Exercise::query()->find($id);
+    }
+
+    public function findByIdForUpdate(int $id): ?Exercise
+    {
+        return Exercise::query()->lockForUpdate()->find($id);
     }
 
     /**
@@ -165,7 +173,7 @@ class ExerciseRepository implements IExerciseRepository
             'active' => (int) Exercise::query()->where('is_active', true)->count(),
             'inactive' => (int) Exercise::query()->where('is_active', false)->count(),
             'default_library' => (int) Exercise::query()->where('is_default', true)->count(),
-            'with_images' => (int) Exercise::query()->has('images')->count(),
+            'with_images' => (int) Exercise::query()->has('documents')->count(),
         ];
     }
 
@@ -173,7 +181,7 @@ class ExerciseRepository implements IExerciseRepository
     {
         return Exercise::query()
             ->select(self::ADMIN_CARD_COLUMNS)
-            ->withCount('images')
+            ->withCount(['images', 'documents'])
             ->with([
                 'createrUser:id,first_name,middle_name,last_name,email',
             ])
@@ -185,7 +193,7 @@ class ExerciseRepository implements IExerciseRepository
     {
         $builder = Exercise::query()
             ->select(self::ADMIN_CARD_COLUMNS)
-            ->withCount('images')
+            ->withCount(['images', 'documents'])
             ->with([
                 'createrUser:id,first_name,middle_name,last_name,email',
             ]);

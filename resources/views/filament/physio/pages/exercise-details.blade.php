@@ -69,13 +69,13 @@
                 },
                 openUploadImageModalPatternA() {
                     if (this.imageUploadSubmitting) return;
-                    $wire.resetUploadImageForm();
+                    $wire.resetUploadDocumentForm();
                     this.uploadImageModalOpen = true;
                 },
                 closeUploadImageModalPatternA() {
                     if (this.imageUploadSubmitting) return;
                     this.uploadImageModalOpen = false;
-                    $wire.resetUploadImageForm();
+                    $wire.resetUploadDocumentForm();
                 },
                 async confirmDeleteExercisePatternA() {
                     if (this.deleteSubmitting) return;
@@ -92,7 +92,7 @@
                     if (this.imageUploadSubmitting) return;
                     if (!formEl || !formEl.reportValidity()) return;
                     this.imageUploadSubmitting = true;
-                    $wire.uploadExerciseImage().finally(() => { this.imageUploadSubmitting = false; });
+                    $wire.uploadExerciseDocument().finally(() => { this.imageUploadSubmitting = false; });
                 },
             }
         )"
@@ -209,6 +209,14 @@
             </ul>
 
             <div class="exercise-details-overview__body">
+                @if (filled($e['video_url'] ?? null))
+                    <article class="exercise-details-block">
+                        <h3 class="exercise-details-block__title">Video</h3>
+                        <a href="{{ $e['video_url'] }}" target="_blank" rel="noopener noreferrer" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue">
+                            Watch exercise video
+                        </a>
+                    </article>
+                @endif
                 <article class="exercise-details-block">
                     <h3 class="exercise-details-block__title">Description</h3>
                     @if ($descriptionText !== '')

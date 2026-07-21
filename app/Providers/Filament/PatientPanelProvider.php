@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
 use App\Http\Controllers\Exports\PatientExportController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -68,31 +69,33 @@ class PatientPanelProvider extends PanelProvider
                 EnsureUserIsPatient::class,
             ])
             ->authenticatedRoutes(function (): void {
-                Route::get('/view/case/{injuryId}', function (int $injuryId) {
+                Route::get('/view/case/{injuryId}', function (string $injuryId) {
+                    $decodedInjuryId = EncryptedId::decode($injuryId);
+
                     $result = app(IPatientReportViewService::class)
-                        ->getCaseReportForViewing($injuryId, (int) auth()->id());
+                        ->getCaseReportForViewing($decodedInjuryId, (int) auth()->id());
 
                     return response($result['pdf']->output(), 200, [
                         'Content-Type' => 'application/pdf',
                         'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
                     ]);
-                })->where('injuryId', '[0-9]+')->name('report.case.view');
+                })->name('report.case.view');
 
-                Route::get('/view/session/{sessionId}', function (int $sessionId) {
+                Route::get('/view/session/{sessionId}', function (string $sessionId) {
+                    $decodedSessionId = EncryptedId::decode($sessionId);
+
                     $result = app(IPatientReportViewService::class)
-                        ->getSessionReportForViewing($sessionId, (int) auth()->id());
+                        ->getSessionReportForViewing($decodedSessionId, (int) auth()->id());
 
                     return response($result['pdf']->output(), 200, [
                         'Content-Type' => 'application/pdf',
                         'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
                     ]);
-                })->where('sessionId', '[0-9]+')->name('report.session.view');
+                })->name('report.session.view');
 
                 Route::get('/exports/case/{injuryId}', [PatientExportController::class, 'caseReport'])
-                    ->where('injuryId', '[0-9]+')
                     ->name('exports.case');
                 Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])
-                    ->where('sessionId', '[0-9]+')
                     ->name('exports.session');
             })
             // Hooks must use null/global scope (not panel id). Filament matches

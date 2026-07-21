@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Patient\Pages;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
@@ -73,6 +74,7 @@ class CaseDetail extends Page
                 'therapist',
                 'workoutSessions' => fn ($q) => $q->orderBy('session_date')->orderBy('id'),
                 'workoutSessions.sessionExercises.exercise',
+                'workoutSessions.sessionExercises.exercise.documents',
             ])
             ->findOrFail($this->injuryId);
     }
@@ -83,5 +85,18 @@ class CaseDetail extends Page
         return Patient::query()
             ->with(['therapist.therapistProfile'])
             ->findOrFail($this->patientId);
+    }
+
+    public function exerciseDocumentUrl(int $documentId, bool $download = true): string
+    {
+        abort_unless(auth()->user()?->isPatient(), 403);
+
+        return app(IExerciseDocumentService::class)->temporaryUrlForPatient(
+            documentId: $documentId,
+            authenticatedUserId: (int) auth()->id(),
+            patientId: $this->patientId,
+            injuryId: $this->injuryId,
+            download: $download,
+        );
     }
 }

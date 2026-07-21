@@ -12,6 +12,7 @@ final class ExerciseFieldGuard
         string $name,
         ?string $targetMuscle,
         ?string $difficultyLevel,
+        ?string $videoUrl = null,
     ): void {
         $trimmedName = trim($name);
 
@@ -25,6 +26,11 @@ final class ExerciseFieldGuard
 
         if ($difficultyLevel !== null && ! in_array($difficultyLevel, ExerciseDifficultyLevels::values(), true)) {
             throw new InvalidExerciseDataException('Difficulty level is not a valid preset value.');
+        }
+
+        $trimmedVideoUrl = trim((string) $videoUrl);
+        if ($trimmedVideoUrl !== '' && (strlen($trimmedVideoUrl) > 2048 || filter_var($trimmedVideoUrl, FILTER_VALIDATE_URL) === false)) {
+            throw new InvalidExerciseDataException('Video URL must be a valid URL with at most 2048 characters.');
         }
     }
 }

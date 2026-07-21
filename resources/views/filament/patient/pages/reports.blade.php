@@ -212,7 +212,7 @@
                                             </div>
                                         @elseif ($isCaseActive)
                                             <a
-                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
+                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
                                                 class="pt-therapist-card-btn pt-therapist-card-btn--primary"
                                                 aria-label="View files and details for {{ $therapistName }}"
                                             >
@@ -220,7 +220,7 @@
                                             </a>
                                         @else
                                             <a
-                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
+                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
                                                 class="pt-therapist-card-btn btn-outline-muted"
                                                 aria-label="View past record for {{ $therapistName }}"
                                             >

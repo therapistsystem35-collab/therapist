@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Exercises\Models;
+
+use App\Domains\Users\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ExerciseDocument extends Model
+{
+    use HasFactory;
+
+    public const array CATEGORIES = ['image', 'pdf', 'document'];
+
+    protected $fillable = [
+        'exercise_id', 'file_path', 'file_name', 'file_type', 'file_size',
+        'formatted_file_size', 'file_hash', 'category', 'uploaded_by',
+    ];
+
+    protected function casts(): array
+    {
+        return ['exercise_id' => 'integer', 'file_size' => 'integer', 'uploaded_by' => 'integer'];
+    }
+
+    public function exercise(): BelongsTo
+    {
+        return $this->belongsTo(Exercise::class, 'exercise_id');
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    public function isImage(): bool
+    {
+        return $this->category === 'image';
+    }
+}

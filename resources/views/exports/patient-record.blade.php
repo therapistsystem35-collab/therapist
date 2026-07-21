@@ -1,6 +1,6 @@
 {{-- Patient record PDF export. Rendered by dompdf — pure HTML + inline CSS only.
      dompdf does not support external CSS, modern flexbox, or grid (use table layout).
-     The Logo MUST be referenced via public_path(), not asset()/url(). --}}
+     Logo is embedded via ExportLogoHelper base64 data URI (see exports.partials.logo). --}}
 @php
     use Carbon\Carbon;
 
@@ -124,9 +124,7 @@
         <table class="header-table">
             <tr>
                 <td>
-                    @if (file_exists(public_path('Images/Logo.png')))
-                        <img src="{{ public_path('Images/Logo.png') }}" class="logo" alt="TheraLink">
-                    @endif
+                    @include('exports.partials.logo')
                 </td>
                 <td class="clinic-info">
                     <div class="clinic-name">TheraLink Clinic</div>

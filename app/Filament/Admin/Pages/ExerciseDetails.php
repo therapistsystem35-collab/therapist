@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
+use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
+use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseData;
+use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
+use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
@@ -23,6 +29,8 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Throwable;
 use UnitEnum;
 
@@ -30,6 +38,7 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesAdminExercisePayload;
+    use WithFileUploads;
 
     protected static ?string $slug = 'exercise-details';
 
@@ -65,6 +74,14 @@ class ExerciseDetails extends Page
     /** @var array<string, mixed> */
     public array $editData = [];
 
+    /** @var TemporaryUploadedFile|null */
+    public $uploadDocument = null;
+
+    public string $uploadCategory = 'image';
+
+    /** @var list<array<string, mixed>> */
+    public array $documents = [];
+
     public function mount(
         ITherapistUserSelectRepository $therapistUserSelectRepository,
         ?int $exerciseId = null,
@@ -82,9 +99,10 @@ class ExerciseDetails extends Page
         }
 
         $exercise = Exercise::query()
-            ->withCount(['images', 'sessionExercises'])
+            ->withCount(['images', 'documents', 'sessionExercises'])
             ->with([
                 'createrUser:id,first_name,middle_name,last_name,email',
+                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             ])
             ->find($exerciseId);
 
@@ -97,6 +115,7 @@ class ExerciseDetails extends Page
         $this->exerciseId = $exerciseId;
         $this->exerciseName = (string) $exercise->name;
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($exercise);
+        $this->documents = $this->mapDocuments($exercise->documents);
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
         $this->syncEditDataFromExercise();
     }
@@ -144,6 +163,70 @@ class ExerciseDetails extends Page
         $this->syncEditDataFromExercise();
     }
 
+    public function resetUploadDocumentForm(): void
+    {
+        $this->resetValidation(['uploadDocument', 'uploadCategory']);
+        $this->uploadDocument = null;
+        $this->uploadCategory = 'image';
+    }
+
+    public function uploadExerciseDocument(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        $this->authorize('update', $exercise);
+
+        $this->validate([
+            'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadCategory' => ['required', 'in:image,pdf,document'],
+        ]);
+
+        if (! $this->uploadDocument instanceof TemporaryUploadedFile) {
+            $this->addError('uploadDocument', 'Please wait for the file to finish processing, then try again.');
+
+            return;
+        }
+
+        try {
+            app(UploadExerciseDocumentFileAction::class)->execute(new UploadExerciseDocumentFileData(
+                exerciseId: $this->exerciseId,
+                uploadedBy: (int) auth()->id(),
+                file: $this->uploadDocument,
+                category: $this->uploadCategory,
+                uploaderIsAdmin: true,
+            ));
+
+            $this->resetUploadDocumentForm();
+            $this->refreshDocuments();
+            $this->dispatch('close-upload-exercise-document-modal');
+            Notification::make()->title('Attachment uploaded successfully')->success()->send();
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->addError('uploadDocument', $exception->getMessage());
+            Notification::make()->title($exception->getMessage())->danger()->send();
+        }
+    }
+
+    public function deleteExerciseDocument(int $documentId): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        $this->authorize('update', $exercise);
+
+        $document = app(IExerciseDocumentService::class)->findById($documentId);
+        abort_unless($document !== null && (int) $document->exercise_id === $this->exerciseId, 404);
+
+        app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
+            documentId: $documentId,
+            deletedBy: (int) auth()->id(),
+        ));
+
+        $this->refreshDocuments();
+        Notification::make()->title('Attachment deleted')->success()->send();
+    }
+
     public function updateExercise(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -184,6 +267,7 @@ class ExerciseDetails extends Page
             bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
             difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
             equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
+            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
             userId: $createrUserId,
             isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
@@ -328,9 +412,10 @@ class ExerciseDetails extends Page
     private function refreshExerciseDetails(): void
     {
         $fresh = Exercise::query()
-            ->withCount(['images', 'sessionExercises'])
+            ->withCount(['images', 'documents', 'sessionExercises'])
             ->with([
                 'createrUser:id,first_name,middle_name,last_name,email',
+                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             ])
             ->find($this->exerciseId);
 
@@ -339,9 +424,39 @@ class ExerciseDetails extends Page
         }
 
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($fresh);
+        $this->documents = $this->mapDocuments($fresh->documents);
         $this->exerciseName = (string) $fresh->name;
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
         $this->syncEditDataFromExercise();
+    }
+
+    private function refreshDocuments(): void
+    {
+        $this->documents = $this->mapDocuments(
+            app(IExerciseDocumentService::class)->listForExercise($this->exerciseId),
+        );
+    }
+
+    /**
+     * @param iterable<int, ExerciseDocument> $documents
+     * @return list<array<string, mixed>>
+     */
+    private function mapDocuments(iterable $documents): array
+    {
+        $rows = [];
+        foreach ($documents as $document) {
+            $rows[] = [
+                'id' => (int) $document->id,
+                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, ! $document->isImage()),
+                'file_name' => (string) ($document->file_name ?? 'Attachment'),
+                'file_type' => (string) $document->file_type,
+                'file_size' => (string) ($document->formatted_file_size ?? ''),
+                'category' => (string) $document->category,
+                'is_image' => $document->isImage(),
+            ];
+        }
+
+        return $rows;
     }
 
     public function getTitle(): string

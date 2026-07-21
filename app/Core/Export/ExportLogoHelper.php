@@ -6,9 +6,22 @@ namespace App\Core\Export;
 
 final class ExportLogoHelper
 {
+    public const LOGO_RELATIVE_PATH = 'Images/Logo-dashboards.png';
+
+    /** Display width in PDF headers (px at 96 DPI). */
+    public const DISPLAY_WIDTH = 90;
+
+    /** Matching height for 3509×2481 source aspect ratio. */
+    public const DISPLAY_HEIGHT = 64;
+
+    public static function logoPath(): string
+    {
+        return public_path(self::LOGO_RELATIVE_PATH);
+    }
+
     public static function logoDataUri(): string
     {
-        $logoPath = public_path('Images/Logo.png');
+        $logoPath = self::logoPath();
 
         if (! is_string($logoPath) || ! file_exists($logoPath)) {
             return '';

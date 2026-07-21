@@ -24,6 +24,7 @@ class Exercise extends Model
         'name',
         'desc',
         'instructions',
+        'video_url',
         'target_munscle',
         'body_area',
         'difficulety_klevel',
@@ -51,6 +52,11 @@ class Exercise extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ExerciseImage::class, 'exercise_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ExerciseDocument::class, 'exercise_id');
     }
 
     public function sessionExercises(): HasMany

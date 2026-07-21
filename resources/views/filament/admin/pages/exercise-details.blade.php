@@ -39,7 +39,7 @@
 
     $isActive = (bool) ($e['is_active'] ?? false);
     $isDefault = (bool) ($e['is_default'] ?? false);
-    $imagesCount = (int) ($e['images_count'] ?? 0);
+    $documentsCount = (int) ($e['documents_count'] ?? 0);
     $canDelete = (bool) ($e['can_delete'] ?? false);
     $deleteDisabledTitle = 'Cannot delete: this exercise is used in one or more workout sessions';
 @endphp
@@ -54,11 +54,22 @@
 
     <div
         class="admin-exercise-details"
-        x-data="adminExerciseDetailsPage(@js($adminExerciseDetailsAlpinePayload))"
+        x-data="Object.assign(adminExerciseDetailsPage(@js($adminExerciseDetailsAlpinePayload)), {
+            uploadDocumentModalOpen: false,
+            documentUploadSubmitting: false,
+            openUploadDocumentModal() { this.uploadDocumentModalOpen = true; $wire.resetUploadDocumentForm(); },
+            closeUploadDocumentModal() { if (!this.documentUploadSubmitting) { this.uploadDocumentModalOpen = false; $wire.resetUploadDocumentForm(); } },
+            submitUploadDocument(formEl) {
+                if (this.documentUploadSubmitting || !formEl.reportValidity()) return;
+                this.documentUploadSubmitting = true;
+                $wire.uploadExerciseDocument().finally(() => { this.documentUploadSubmitting = false; });
+            },
+        })"
         x-on:close-edit-exercise-details-modal.window="closeEditModal()"
         x-on:close-delete-exercise-details-modal.window="deleteModalOpen = false"
         x-on:admin-exercise-details-updated.window="if ($event.detail.exercise) { exercise = $event.detail.exercise }"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen) ? 'hidden' : ''"
+        x-on:close-upload-exercise-document-modal.window="uploadDocumentModalOpen = false; documentUploadSubmitting = false"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || uploadDocumentModalOpen) ? 'hidden' : ''"
     >
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -142,8 +153,8 @@
                             <dd x-text="libraryTypeLabel">{{ $isDefault ? 'Default (built-in stock entry)' : 'Custom entry' }}</dd>
                         </div>
                         <div class="admin-exercise-details__row">
-                            <dt>Images attached</dt>
-                            <dd x-text="formatImagesCount()">{{ number_format($imagesCount) }}</dd>
+                            <dt>Attachments</dt>
+                            <dd>{{ number_format($documentsCount) }}</dd>
                         </div>
                         <div class="admin-exercise-details__row">
                             <dt>Exercise ID</dt>
@@ -163,6 +174,15 @@
                 </section>
 
                 <section class="admin-exercise-details__card admin-exercise-details__card--full">
+                    <h3 class="admin-exercise-details__card-title">Video</h3>
+                    @if (filled($e['video_url'] ?? null))
+                        <a href="{{ $e['video_url'] }}" target="_blank" rel="noopener noreferrer" class="text-primary-600 hover:underline">{{ $e['video_url'] }}</a>
+                    @else
+                        <p class="admin-exercise-details__body">{{ $dash }}</p>
+                    @endif
+                </section>
+
+                <section class="admin-exercise-details__card admin-exercise-details__card--full">
                     <h3 class="admin-exercise-details__card-title">Audit</h3>
                     <dl class="admin-exercise-details__dl admin-exercise-details__dl--inline">
                         <div class="admin-exercise-details__row">
@@ -176,6 +196,34 @@
                     </dl>
                 </section>
             </div>
+
+            <section class="admin-exercise-details__card admin-exercise-details__card--full">
+                <div class="admin-exercise-details__sessions-head">
+                    <div>
+                        <h3 class="admin-exercise-details__card-title">Attachments</h3>
+                        <p class="admin-exercise-details__sessions-intro">Images, PDFs, and documents. Maximum 5 per exercise.</p>
+                    </div>
+                    @if (count($documents) < 5)
+                        <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue" x-on:click="openUploadDocumentModal()">Upload attachment</button>
+                    @endif
+                </div>
+                @if ($documents === [])
+                    <p class="admin-exercise-details__body">No attachments yet.</p>
+                @else
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($documents as $document)
+                            <article class="rounded-xl border border-gray-200 p-4" wire:key="admin-exercise-document-{{ $document['id'] }}">
+                                @if ($document['is_image'])
+                                    <img src="{{ $document['url'] }}" alt="{{ $document['file_name'] }}" class="mb-3 h-36 w-full rounded-lg object-cover" loading="lazy" />
+                                @endif
+                                <a href="{{ $document['url'] }}" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:underline">{{ $document['file_name'] }}</a>
+                                <p class="text-sm text-gray-500">{{ strtoupper($document['category']) }} @if($document['file_size']) · {{ $document['file_size'] }} @endif</p>
+                                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red mt-3" wire:click="deleteExerciseDocument({{ $document['id'] }})" wire:confirm="Delete this attachment?">Delete</button>
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
 
             <section class="admin-exercise-details__card admin-exercise-details__card--full admin-exercise-details__sessions-section" aria-label="Session exercise usage" wire:ignore>
                 <div class="admin-exercise-details__sessions-head">
@@ -193,6 +241,39 @@
 
         @include('filament.admin.pages.partials.edit-exercise-details-modal')
         @include('filament.admin.pages.partials.delete-exercise-details-confirm')
+
+        <x-form-modal
+            title="Upload attachment"
+            subtitle="Add a PDF, JPEG, PNG, or WebP file."
+            alpine-show="uploadDocumentModalOpen"
+            alpine-close-method="closeUploadDocumentModal"
+            lock-when="documentUploadSubmitting"
+            dialog-id="admin-upload-exercise-document"
+        >
+            <form x-on:submit.prevent="submitUploadDocument($el)">
+                <fieldset class="tm-form-body" x-bind:disabled="documentUploadSubmitting">
+                    <div class="tm-field">
+                        <label for="admin-exercise-document-category" class="tm-label">Category</label>
+                        <select id="admin-exercise-document-category" wire:model="uploadCategory" class="tm-input" required>
+                            <option value="image">Image</option>
+                            <option value="pdf">PDF</option>
+                            <option value="document">Document</option>
+                        </select>
+                    </div>
+                    <div class="tm-field">
+                        <x-loading.upload-progress>
+                            <label for="admin-exercise-document-file" class="tm-label">File</label>
+                            <input id="admin-exercise-document-file" type="file" wire:model="uploadDocument" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" class="tm-input tm-input--file" required />
+                            @error('uploadDocument') <span class="tm-error">{{ $message }}</span> @enderror
+                        </x-loading.upload-progress>
+                    </div>
+                </fieldset>
+                <div class="tm-footer">
+                    <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeUploadDocumentModal()">Cancel</button>
+                    <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="documentUploadSubmitting">Upload</button>
+                </div>
+            </form>
+        </x-form-modal>
     </div>
 
 </x-filament::page>

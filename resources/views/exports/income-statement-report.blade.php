@@ -58,9 +58,7 @@
         <table class="header-table">
             <tr>
                 <td style="width: 100px;">
-                    @if ($logoDataUri !== '')
-                        <img src="{{ $logoDataUri }}" class="logo" alt="TheraLink">
-                    @endif
+                    @include('exports.partials.logo')
                 </td>
                 <td class="header-right">
                     <div class="title">Income Statement</div>
