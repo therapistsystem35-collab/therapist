@@ -169,6 +169,38 @@ final class PatientIdentityService implements IPatientIdentityService
         return $this->userHasGuardianLink($user);
     }
 
+    public function requiresGuardianPhoneTransferConfirmation(
+        User $targetUser,
+        int $actorUserId,
+        ?string $oldPhone,
+        ?string $newPhone,
+    ): bool {
+        if ($targetUser->hasClaimedAccount()) {
+            return false;
+        }
+
+        if ($actorUserId === (int) $targetUser->id) {
+            return false;
+        }
+
+        if (! $this->guardianActorLinkedToTargetUser($actorUserId, (int) $targetUser->id)) {
+            return false;
+        }
+
+        $oldNormalized = trim((string) ($oldPhone ?? ''));
+        $newNormalized = trim((string) ($newPhone ?? ''));
+
+        if ($newNormalized === '') {
+            return false;
+        }
+
+        if ($oldNormalized === '') {
+            return true;
+        }
+
+        return $oldNormalized !== $newNormalized;
+    }
+
     public function shouldSendHandoffActivation(User $user): bool
     {
         if ($user->hasClaimedAccount()) {
@@ -266,10 +298,15 @@ final class PatientIdentityService implements IPatientIdentityService
             return true;
         }
 
+        return $this->guardianActorLinkedToTargetUser($actorUserId, (int) $user->id);
+    }
+
+    private function guardianActorLinkedToTargetUser(int $actorUserId, int $targetUserId): bool
+    {
         return GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
             ->where('guardian_patients.guardian_user_id', $actorUserId)
-            ->where('patients.user_id', $user->id)
+            ->where('patients.user_id', $targetUserId)
             ->exists();
     }
 

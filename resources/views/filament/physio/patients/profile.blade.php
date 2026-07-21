@@ -425,14 +425,8 @@
             {{-- ═══ A. Identity & Contact ═══ --}}
             <div id="section-patient-info" class="pp-card">
                 @php
-                    $portalUser = $patient->user;
                     $portalActivation = $this->portalActivationContext;
-                    $portalActivated = $this->portalActivationComplete;
-                    $awaitingFirstLogin = $portalUser?->wasProvisionedWithAdminPassword() ?? false;
-                    $portalEnabled = ! $portalActivated && ! $awaitingFirstLogin && (
-                        $portalUser?->hasPendingActivationToken() === true
-                        || ($portalActivation?->lastSentAtIso !== null)
-                    );
+                    $portalBadge = $this->portalAccessBadge;
                 @endphp
 
                 <div class="pp-card-head">
@@ -441,17 +435,17 @@
                         <p class="pp-section-sub">Portal profile and emergency contact</p>
                     </div>
                     <div class="pp-portal-head-badges">
-                        @if ($portalActivated)
+                        @if ($portalBadge === \App\Domains\PatientPortal\Enums\PortalAccessBadge::Active)
                             <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
                                 <span class="pp-portal-badge__dot"></span>
                                 Portal active
                             </span>
-                        @elseif ($awaitingFirstLogin)
-                            <span class="pp-portal-badge pp-portal-badge--pending" title="Admin set password — awaiting first login">
+                        @elseif ($portalBadge === \App\Domains\PatientPortal\Enums\PortalAccessBadge::AwaitingFirstLogin)
+                            <span class="pp-portal-badge pp-portal-badge--pending" title="Password set — awaiting first login">
                                 <span class="pp-portal-badge__dot"></span>
                                 Awaiting first login
                             </span>
-                        @elseif ($portalEnabled)
+                        @elseif ($portalBadge === \App\Domains\PatientPortal\Enums\PortalAccessBadge::ActivationPending)
                             <span class="pp-portal-badge pp-portal-badge--pending" title="Activation message sent, awaiting first login">
                                 <span class="pp-portal-badge__dot"></span>
                                 Activation pending

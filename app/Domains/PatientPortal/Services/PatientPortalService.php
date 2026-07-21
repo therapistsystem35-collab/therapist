@@ -13,6 +13,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -81,6 +82,18 @@ final class PatientPortalService implements IPatientPortalService
         }
 
         return $this->activationService->hasCompletedActivation($patientUser);
+    }
+
+    public function resolvePortalAccessBadge(int $patientId): PortalAccessBadge
+    {
+        $patient = $this->repository->findWithUser($patientId);
+        $patientUser = $patient->user;
+
+        if ($patientUser === null) {
+            return PortalAccessBadge::NotActivated;
+        }
+
+        return $this->activationService->resolvePortalAccessBadge($patientUser);
     }
 
     public function activationTargetHasClaimedAccount(int $patientId): bool

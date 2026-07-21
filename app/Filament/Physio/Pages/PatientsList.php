@@ -747,8 +747,10 @@ class PatientsList extends Page
      *                 truncated subset would be honest here — the
      *                 correct row might be the one we cut off)
      */
-    public function searchPatient(): void
+    public function searchPatient(?array $formPayload = null): void
     {
+        $this->hydrateAddPatientFormFromPayload($formPayload);
+
         // Phone is optional — the therapist may register a patient
         // with only name (+ optional DOB) at the first encounter. The
         // validate() call only fences format/length on whatever WAS
@@ -900,7 +902,7 @@ class PatientsList extends Page
      * Phone is optional when a complete guardian set is provided.
      * Email, middle name remain optional.
      */
-    public function createNewPatient(): void
+    public function createNewPatient(?array $formPayload = null): void
     {
         if ($this->searchState !== 'notfound') {
             return;
@@ -908,6 +910,7 @@ class PatientsList extends Page
 
         $this->authorize('create', Patient::class);
 
+        $this->hydrateAddPatientFormFromPayload($formPayload);
         $this->syncGuardianFieldsWithCheckbox();
         $this->normalizeAddFormPhonesForValidation();
 
@@ -985,10 +988,11 @@ class PatientsList extends Page
         );
     }
 
-    public function createPatientDirectly(): void
+    public function createPatientDirectly(?array $formPayload = null): void
     {
         $this->authorize('create', Patient::class);
 
+        $this->hydrateAddPatientFormFromPayload($formPayload);
         $this->syncGuardianFieldsWithCheckbox();
         $this->normalizeAddFormPhonesForValidation();
 
@@ -1209,6 +1213,29 @@ class PatientsList extends Page
         );
     }
 
+    /**
+     * @param  array<string, mixed>|null  $formPayload
+     */
+    private function hydrateAddPatientFormFromPayload(?array $formPayload): void
+    {
+        if ($formPayload === null) {
+            return;
+        }
+
+        $this->addForm_phone = (string) ($formPayload['phone'] ?? '');
+        $this->addForm_firstName = (string) ($formPayload['firstName'] ?? '');
+        $this->addForm_lastName = (string) ($formPayload['lastName'] ?? '');
+        $this->addForm_middleName = (string) ($formPayload['middleName'] ?? '');
+        $this->addForm_dob = (string) ($formPayload['dob'] ?? '');
+        $this->addForm_gender = (string) ($formPayload['gender'] ?? '');
+        $this->addForm_email = (string) ($formPayload['email'] ?? '');
+        $this->addForm_hasGuardian = (bool) ($formPayload['hasGuardian'] ?? false);
+        $this->addForm_guardianFirstName = (string) ($formPayload['guardianFirstName'] ?? '');
+        $this->addForm_guardianLastName = (string) ($formPayload['guardianLastName'] ?? '');
+        $this->addForm_guardianPhone = (string) ($formPayload['guardianPhone'] ?? '');
+        $this->addForm_guardianRelationship = (string) ($formPayload['guardianRelationship'] ?? '');
+    }
+
     private function syncGuardianFieldsWithCheckbox(): void
     {
         if ($this->addForm_hasGuardian) {
@@ -1225,7 +1252,7 @@ class PatientsList extends Page
     {
         $normalizer = app(PhoneE164Normalizer::class);
 
-        $this->addForm_phone = $normalizer->format($this->addForm_phone) ?? '';
+        $this->addForm_phone = $normalizer->formatOrBlank($this->addForm_phone) ?? '';
 
         if ($this->addForm_hasGuardian) {
             $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';

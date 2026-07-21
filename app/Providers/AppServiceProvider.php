@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
@@ -288,6 +289,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
+        Event::listen(Login::class, IndexAuthenticatedSessionForRevocationListener::class);
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);
         Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
         Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);

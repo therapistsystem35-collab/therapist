@@ -3,7 +3,13 @@
 
     var root = document.getElementById('tl-public-plans');
 
-    if (!root || !window.matchMedia || !window.requestAnimationFrame) {
+    if (!root) {
+        return;
+    }
+
+    document.documentElement.classList.add('tl-plans-interactive');
+
+    if (!window.matchMedia || !window.requestAnimationFrame) {
         return;
     }
 

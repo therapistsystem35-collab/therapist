@@ -20,6 +20,11 @@ Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReports
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
 
+Schedule::job(new \App\Domains\PatientPortal\Jobs\ResendDuePatientActivationLinksJob)
+    ->hourly()
+    ->name('resend-due-patient-activation-links')
+    ->withoutOverlapping();
+
 Schedule::call(function (): void {
     $disk = (string) config('livewire.temporary_file_upload.disk', 'local');
     $files = Storage::disk($disk)->allFiles('livewire-tmp');

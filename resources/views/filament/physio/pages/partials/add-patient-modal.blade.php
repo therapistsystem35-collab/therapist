@@ -50,7 +50,7 @@
                     id="ap-first-name"
                     name="first_name"
                     type="text"
-                    wire:model="addForm_firstName"
+                    wire:model.blur="addForm_firstName"
                     placeholder="First name"
                     autocomplete="off"
                     maxlength="100"
@@ -67,7 +67,7 @@
                     id="ap-last-name"
                     name="last_name"
                     type="text"
-                    wire:model="addForm_lastName"
+                    wire:model.blur="addForm_lastName"
                     placeholder="Last name"
                     autocomplete="off"
                     maxlength="100"
@@ -86,7 +86,7 @@
                     id="ap-middle-name"
                     name="middle_name"
                     type="text"
-                    wire:model="addForm_middleName"
+                    wire:model.blur="addForm_middleName"
                     placeholder="Middle name"
                     autocomplete="off"
                     maxlength="100"
@@ -103,7 +103,7 @@
                     id="ap-dob"
                     name="date_of_birth"
                     type="date"
-                    wire:model="addForm_dob"
+                    wire:model.blur="addForm_dob"
                     min="1900-01-01"
                     max="{{ now()->subDay()->toDateString() }}"
                     class="tm-input @error('addForm_dob') is-invalid @enderror"
@@ -118,7 +118,7 @@
                 <select
                     id="ap-gender"
                     name="gender"
-                    wire:model="addForm_gender"
+                    wire:model.blur="addForm_gender"
                     class="tm-input @error('addForm_gender') is-invalid @enderror"
                 >
                     <option value="">— Select —</option>
@@ -138,7 +138,7 @@
                     id="ap-email"
                     name="email"
                     type="email"
-                    wire:model="addForm_email"
+                    wire:model.blur="addForm_email"
                     placeholder="email@example.com"
                     autocomplete="off"
                     maxlength="255"
@@ -151,22 +151,21 @@
         </div>
     </div>
 
-    <div class="tm-section">
+    <div class="tm-section" x-data="{ hasGuardian: @entangle('addForm_hasGuardian').defer }">
         <div class="tm-field tm-field--full">
             <label for="ap-has-guardian" class="tm-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-weight:400; cursor:pointer;">
                 <input
                     id="ap-has-guardian"
                     name="has_guardian"
                     type="checkbox"
-                    wire:model.live="addForm_hasGuardian"
+                    x-model="hasGuardian"
                     style="margin-top:0.2rem; flex-shrink:0;"
                 />
                 <span>This patient has a guardian or someone responsible for them</span>
             </label>
         </div>
 
-        @if ($addForm_hasGuardian)
-            <div class="tm-grid" style="margin-top:0.75rem;">
+        <div class="tm-grid" style="margin-top:0.75rem;" x-show="hasGuardian" x-cloak>
                 <div class="tm-field">
                     <label for="ap-guardian-first-name" class="tm-label">
                         Guardian first name <span class="tm-required">*</span>
@@ -175,7 +174,7 @@
                         id="ap-guardian-first-name"
                         name="guardian_first_name"
                         type="text"
-                        wire:model="addForm_guardianFirstName"
+                        wire:model.blur="addForm_guardianFirstName"
                         placeholder="Guardian first name"
                         autocomplete="off"
                         maxlength="100"
@@ -194,7 +193,7 @@
                         id="ap-guardian-last-name"
                         name="guardian_last_name"
                         type="text"
-                        wire:model="addForm_guardianLastName"
+                        wire:model.blur="addForm_guardianLastName"
                         placeholder="Guardian last name"
                         autocomplete="off"
                         maxlength="100"
@@ -215,6 +214,7 @@
                         type="tel"
                         data-lebanon-phone
                         data-wire-model="addForm_guardianPhone"
+                        data-wire-model-blur
                         placeholder="+961 81 234 567"
                         autocomplete="off"
                         maxlength="15"
@@ -232,7 +232,7 @@
                     <select
                         id="ap-guardian-relationship"
                         name="guardian_relationship"
-                        wire:model="addForm_guardianRelationship"
+                        wire:model.blur="addForm_guardianRelationship"
                         class="tm-input @error('addForm_guardianRelationship') is-invalid @enderror"
                     >
                         <option value="">— Select —</option>
@@ -248,7 +248,6 @@
                     @enderror
                 </div>
             </div>
-        @endif
     </div>
 
     {{--

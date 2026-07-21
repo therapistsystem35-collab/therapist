@@ -17,30 +17,73 @@
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
             runWire(flag, callback) {
-                if (this[flag]) {
-                    return undefined;
-                }
+                return window.tlRunWire(this, flag, callback);
+            },
+            collectAddPatientFormPayload() {
+                const value = (id) => {
+                    const element = document.getElementById(id);
 
-                this[flag] = true;
+                    return element ? String(element.value ?? '') : '';
+                };
 
-                const invoke = () => Promise.resolve(callback());
-                const wire = this.$wire;
-                const pending = wire && typeof wire.$commit === 'function'
-                    ? wire.$commit().then(invoke)
-                    : invoke();
+                const checked = (id) => document.getElementById(id)?.checked ?? false;
 
-                return pending.finally(() => {
-                    this[flag] = false;
-                });
+                const phoneValue = (id) => {
+                    const input = document.getElementById(id);
+
+                    if (!input) {
+                        return '';
+                    }
+
+                    let clean = '';
+
+                    if (window.TheraLinkLebanonPhoneInput) {
+                        clean = window.TheraLinkLebanonPhoneInput.getE164(input);
+                    } else {
+                        clean = String(input.value || '').replace(/\s/g, '');
+                    }
+
+                    const digits = clean.replace(/\D/g, '');
+
+                    if (digits.length < 7) {
+                        return '';
+                    }
+
+                    return clean;
+                };
+
+                return {
+                    phone: phoneValue('ap-phone'),
+                    firstName: value('ap-first-name'),
+                    lastName: value('ap-last-name'),
+                    middleName: value('ap-middle-name'),
+                    dob: value('ap-dob'),
+                    gender: value('ap-gender'),
+                    email: value('ap-email'),
+                    hasGuardian: checked('ap-has-guardian'),
+                    guardianFirstName: value('ap-guardian-first-name'),
+                    guardianLastName: value('ap-guardian-last-name'),
+                    guardianPhone: phoneValue('ap-guardian-phone'),
+                    guardianRelationship: value('ap-guardian-relationship'),
+                };
             },
             submitPatientSearch() {
-                return this.runWire('patientSearchSubmitting', () => $wire.searchPatient());
+                return this.runWire(
+                    'patientSearchSubmitting',
+                    () => $wire.searchPatient(this.collectAddPatientFormPayload()),
+                );
             },
             submitCreatePatient() {
-                return this.runWire('patientCreateSubmitting', () => $wire.createNewPatient());
+                return this.runWire(
+                    'patientCreateSubmitting',
+                    () => $wire.createNewPatient(this.collectAddPatientFormPayload()),
+                );
             },
             submitCreatePatientDirectly() {
-                return this.runWire('createPatientDirectlySubmitting', () => $wire.createPatientDirectly());
+                return this.runWire(
+                    'createPatientDirectlySubmitting',
+                    () => $wire.createPatientDirectly(this.collectAddPatientFormPayload()),
+                );
             },
             resetPatientSearchState() {
                 return this.runWire('patientStateSubmitting', () => $wire.set('searchState', 'idle'));

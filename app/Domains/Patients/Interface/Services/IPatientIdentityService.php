@@ -24,5 +24,12 @@ interface IPatientIdentityService
 
     public function requiresGuardianHandoffConfirmation(User $user, string $submittedPhone): bool;
 
+    public function requiresGuardianPhoneTransferConfirmation(
+        User $targetUser,
+        int $actorUserId,
+        ?string $oldPhone,
+        ?string $newPhone,
+    ): bool;
+
     public function shouldSendHandoffActivation(User $user): bool;
 }

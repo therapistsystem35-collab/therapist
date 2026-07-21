@@ -6,6 +6,7 @@ namespace App\Filament\Concerns;
 
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\Patient;
 use Filament\Notifications\Notification;
@@ -177,6 +178,17 @@ trait ManagesPatientPortalActivation
         }
 
         return $this->patientPortalService->hasCompletedActivation((int) $patient->id);
+    }
+
+    public function getPortalAccessBadgeProperty(): PortalAccessBadge
+    {
+        $patient = $this->resolvePatientForPortalActivation();
+
+        if ($patient === null) {
+            return PortalAccessBadge::NotActivated;
+        }
+
+        return $this->patientPortalService->resolvePortalAccessBadge((int) $patient->id);
     }
 
     public function getCanResendPortalActivationProperty(): bool

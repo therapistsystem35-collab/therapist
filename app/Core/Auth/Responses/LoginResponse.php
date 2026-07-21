@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Responses;
 
+use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
@@ -12,6 +13,7 @@ use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -185,6 +187,8 @@ class LoginResponse implements LoginResponseContract
 
             $this->notifyTherapistsPortalActivated($user);
 
+            $this->revokeGuardianSessionsOnPatientClaim($user);
+
             $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
 
             app(IPatientPortalService::class)
@@ -229,6 +233,53 @@ class LoginResponse implements LoginResponseContract
             GuardianPatient::query()
                 ->whereIn('patient_id', $patientIds)
                 ->delete();
+        }
+    }
+
+    private function revokeGuardianSessionsOnPatientClaim(User $patientUser): void
+    {
+        $patientIds = Patient::query()
+            ->where('user_id', $patientUser->id)
+            ->pluck('id');
+
+        if ($patientIds->isEmpty()) {
+            return;
+        }
+
+        $guardianUserIds = GuardianPatient::query()
+            ->whereIn('patient_id', $patientIds)
+            ->pluck('guardian_user_id');
+
+        $transferredGuardianIds = AuditLog::query()
+            ->where('action', 'patient.guardian_portal_access_transferred')
+            ->where('entity_type', (new Patient)->getMorphClass())
+            ->whereIn('entity_id', $patientIds)
+            ->get()
+            ->map(static fn (AuditLog $log): ?int => isset($log->old_values['guardian_user_id'])
+                ? (int) $log->old_values['guardian_user_id']
+                : null)
+            ->filter();
+
+        $guardianUserIds = $guardianUserIds
+            ->merge($transferredGuardianIds)
+            ->unique()
+            ->filter(static fn (mixed $id): bool => $id !== null && (int) $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id);
+
+        if ($guardianUserIds->isEmpty()) {
+            return;
+        }
+
+        $revokeAction = app(RevokeUserSessionsAction::class);
+
+        foreach ($guardianUserIds as $guardianUserId) {
+            $guardian = User::query()->find($guardianUserId);
+
+            if ($guardian === null) {
+                continue;
+            }
+
+            $revokeAction->execute($guardian, rotateRememberToken: true);
         }
     }
 

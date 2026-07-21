@@ -241,6 +241,15 @@
     color: #94A3B8;
 }
 
+.pt-label-optional {
+    margin-left: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #94A3B8;
+}
+
 .pt-input--textarea {
     min-height: 5.5rem;
     resize: vertical;
@@ -397,6 +406,13 @@
     line-height: 1.5;
 }
 
+.pt-prof-danger-hint {
+    margin: -0.5rem 0 1rem;
+    font-size: 0.75rem;
+    color: #b45309;
+    line-height: 1.45;
+}
+
 .pt-prof-danger-btn {
     display: inline-flex;
     align-items: center;
@@ -409,6 +425,17 @@
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
+}
+
+.pt-prof-danger-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    background: #fff;
+    border-color: #fecaca;
+}
+
+.pt-field--modal {
+    margin-top: 1rem;
 }
 
 .pt-prof-danger-btn:hover {

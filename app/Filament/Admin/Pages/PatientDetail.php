@@ -12,6 +12,7 @@ use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
@@ -353,15 +354,12 @@ class PatientDetail extends Page
             default => $user?->gender,
         };
 
-        $portalActivated = $patientId > 0 && $this->patientPortalService->hasCompletedActivation($patientId);
+        $portalBadge = $patientId > 0
+            ? $this->patientPortalService->resolvePortalAccessBadge($patientId)
+            : PortalAccessBadge::NotActivated;
         $activationContext = $patientId > 0
             ? $this->patientPortalService->activationContext($patientId)
             : null;
-        $awaitingFirstLogin = $user !== null && $user->wasProvisionedWithAdminPassword();
-        $portalPending = ! $portalActivated && ! $awaitingFirstLogin && (
-            $user?->hasPendingActivationToken() === true
-            || $activationContext?->lastSentAtIso !== null
-        );
 
         $guardianLinks = $contextPatient !== null
             ? GuardianPatient::query()
@@ -397,9 +395,9 @@ class PatientDetail extends Page
                 'portal_access' => 'Not yet activated',
                 'created_by' => $createdByName !== '' ? $createdByName : null,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
-                'has_claimed_account' => $portalActivated,
-                'awaiting_first_login' => $awaitingFirstLogin,
-                'portal_pending' => $portalPending,
+                'has_claimed_account' => $portalBadge === PortalAccessBadge::Active,
+                'awaiting_first_login' => $portalBadge === PortalAccessBadge::AwaitingFirstLogin,
+                'portal_pending' => $portalBadge === PortalAccessBadge::ActivationPending,
                 'portal_enabled_at' => $user?->portal_enabled_at,
             ],
             'guardianLinks' => $guardianLinks,

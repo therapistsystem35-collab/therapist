@@ -20,6 +20,7 @@ use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Interface\Services\IRehabilitationService;
 use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\MedicalHistoryRepository;
@@ -37,6 +38,7 @@ use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Services\PatientSearchService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Services\PhysioPatientListService;
+use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Services\SurgicalHistoryService;
 use Illuminate\Support\ServiceProvider;
 

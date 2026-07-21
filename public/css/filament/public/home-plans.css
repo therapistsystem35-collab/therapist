@@ -7,11 +7,15 @@
 }
 
 .tl-content-theme .tl-public-plans__billing-bar {
-    display: flex;
+    display: none;
     flex-direction: column;
     align-items: center;
     gap: 0.75rem;
     margin-bottom: clamp(28px, 3vw, 38px);
+}
+
+html.tl-plans-interactive .tl-content-theme .tl-public-plans__billing-bar {
+    display: flex;
 }
 
 @media (min-width: 640px) {
@@ -335,6 +339,15 @@
 @media (min-width: 1080px) and (hover: hover) and (pointer: fine) {
     .tl-content-theme .tl-public-plans__card--recommended:hover {
         transform: translateY(-4px) scale(1.015);
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1079px) {
+    .tl-content-theme .tl-public-plans__cta {
+        padding-right: 12px;
+        padding-left: 12px;
+        font-size: var(--tl-type-small);
+        white-space: nowrap;
     }
 }
 

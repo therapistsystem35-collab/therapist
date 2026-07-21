@@ -1442,6 +1442,38 @@ it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with cu
 });
 
 describe('add patient modal — guardian capture', function (): void {
+    it('hydrates add form fields from a browser payload before direct create', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', [
+                'phone' => '',
+                'firstName' => 'ali',
+                'lastName' => 'el ali',
+                'middleName' => '',
+                'dob' => '2009-02-01',
+                'gender' => 'male',
+                'email' => '',
+                'hasGuardian' => true,
+                'guardianFirstName' => 'father',
+                'guardianLastName' => 'ali',
+                'guardianPhone' => '+96181992222',
+                'guardianRelationship' => 'father',
+            ])
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(Patient::query()->whereHas('user', fn ($query) => $query
+            ->where('first_name', 'ali')
+            ->where('last_name', 'el ali')
+            ->where('date_of_birth', '2009-02-01')
+            ->where('gender', 'male'))->exists())->toBeTrue();
+    });
+
     it('requires all four guardian fields when the guardian checkbox is checked', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -1500,6 +1532,32 @@ describe('add patient modal — guardian capture', function (): void {
 
         expect($link->relationship)->toBe('mother')
             ->and(User::query()->find($link->guardian_user_id)?->phone)->toBe('+96170111555');
+    });
+
+    it('treats a Lebanon mask prefix-only patient phone as blank when guardian details are provided', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', [
+                'phone' => '+961',
+                'firstName' => 'ali',
+                'lastName' => 'ali',
+                'middleName' => '',
+                'dob' => '2000-01-01',
+                'gender' => 'male',
+                'email' => '',
+                'hasGuardian' => true,
+                'guardianFirstName' => 'ali',
+                'guardianLastName' => 'dad',
+                'guardianPhone' => '+96181992222',
+                'guardianRelationship' => 'father',
+            ])
+            ->assertHasNoErrors()
+            ->assertRedirect();
     });
 
     it('surfaces a friendly error when neither patient phone nor guardian details are provided', function (): void {

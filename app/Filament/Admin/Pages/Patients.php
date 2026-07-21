@@ -993,7 +993,7 @@ class Patients extends Page
     {
         $normalizer = app(PhoneE164Normalizer::class);
 
-        $this->addForm_phone = $normalizer->format($this->addForm_phone) ?? '';
+        $this->addForm_phone = $normalizer->formatOrBlank($this->addForm_phone) ?? '';
 
         if ($this->addForm_hasGuardian) {
             $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';

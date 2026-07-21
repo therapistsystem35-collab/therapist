@@ -28,4 +28,25 @@ final class PhoneE164Normalizer
 
         return '+'.$digits;
     }
+
+    /**
+     * Normalize to E.164 or return null when the value is blank / incomplete
+     * (e.g. Lebanon mask prefix-only "+961" with no subscriber digits).
+     */
+    public function formatOrBlank(?string $phone): ?string
+    {
+        $trimmed = trim((string) ($phone ?? ''));
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $digits = $this->patientSearchService->normalizePhone($trimmed);
+
+        if ($digits === '' || strlen($digits) < 7) {
+            return null;
+        }
+
+        return '+'.$digits;
+    }
 }

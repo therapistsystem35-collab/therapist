@@ -8,6 +8,7 @@ use App\Core\Auth\Models\DeviceFingerprint;
 use App\Core\Auth\Models\Session;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
+use SessionHandlerInterface;
 
 final class RevokeUserSessionsAction
 {
@@ -29,6 +30,12 @@ final class RevokeUserSessionsAction
         $sessionIds = $sessionsQuery->pluck('id')->all();
 
         if ($sessionIds !== []) {
+            $handler = $this->sessionHandler();
+
+            foreach ($sessionIds as $sessionId) {
+                $handler->destroy((string) $sessionId);
+            }
+
             DeviceFingerprint::query()
                 ->whereIn('session_id', $sessionIds)
                 ->update(['session_id' => null]);
@@ -49,5 +56,10 @@ final class RevokeUserSessionsAction
         }
 
         return count($sessionIds);
+    }
+
+    private function sessionHandler(): SessionHandlerInterface
+    {
+        return app('session')->getHandler();
     }
 }
