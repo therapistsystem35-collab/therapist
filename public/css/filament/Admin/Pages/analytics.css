@@ -1,11 +1,18 @@
 /* Admin analytics page — scoped layout */
 .admin-analytics {
     --admin-dash-primary: #3e6ab3;
+    --admin-dash-primary-hover: #355f9d;
     --admin-dash-primary-soft: #eaf0f8;
     --admin-dash-border: #e5e7eb;
     --admin-dash-muted: #6b7280;
     --admin-dash-text: #111827;
     --admin-dash-surface: #ffffff;
+    --admin-dash-success: #15803d;
+    --admin-dash-warning-bg: #fef3c7;
+    --admin-dash-warning-text: #92400e;
+    --admin-dash-danger-bg: #fee2e2;
+    --admin-dash-danger-text: #991b1b;
+    --admin-dash-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     --admin-dash-radius: 1rem;
     width: 100%;
     display: flex;
@@ -19,6 +26,11 @@
     --admin-dash-text: #f8fafc;
     --admin-dash-surface: #0f172a;
     --admin-dash-primary-soft: rgba(62, 106, 179, 0.2);
+    --admin-dash-success: #4ade80;
+    --admin-dash-warning-bg: rgba(245, 158, 11, 0.15);
+    --admin-dash-warning-text: #fbbf24;
+    --admin-dash-danger-bg: rgba(220, 38, 38, 0.15);
+    --admin-dash-danger-text: #f87171;
 }
 
 .admin-analytics__header {
@@ -54,7 +66,7 @@
     border-radius: var(--admin-dash-radius);
     border: 1px solid var(--admin-dash-border);
     background: var(--admin-dash-surface);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--admin-dash-shadow);
     padding: 1.25rem;
 }
 
@@ -117,6 +129,15 @@
     cursor: not-allowed;
 }
 
+.admin-analytics__action-btn:active:not(:disabled) {
+    background: var(--admin-dash-primary-soft);
+}
+
+.admin-analytics__action-btn--primary:active:not(:disabled) {
+    background: var(--admin-dash-primary-hover);
+    border-color: var(--admin-dash-primary-hover);
+}
+
 .admin-analytics__action-btn--primary {
     border-color: var(--admin-dash-primary);
     background: var(--admin-dash-primary);
@@ -124,8 +145,8 @@
 }
 
 .admin-analytics__action-btn--primary:hover {
-    background: #355f9d;
-    border-color: #355f9d;
+    background: var(--admin-dash-primary-hover);
+    border-color: var(--admin-dash-primary-hover);
     color: #ffffff;
 }
 
@@ -205,6 +226,15 @@
     outline-offset: 2px;
 }
 
+.admin-analytics__period-pills button:active:not(:disabled) {
+    background: var(--admin-dash-primary-soft);
+}
+
+.admin-analytics__period-pills button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .admin-analytics__period-pills button.is-active {
     border-color: var(--admin-dash-primary);
     background: var(--admin-dash-primary-soft);
@@ -258,7 +288,7 @@
     border-radius: var(--admin-dash-radius);
     border: 1px solid var(--admin-dash-border);
     background: var(--admin-dash-surface);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--admin-dash-shadow);
 }
 
 .admin-analytics__stat-label {
@@ -283,11 +313,11 @@
 }
 
 .admin-analytics__stat-trend.is-positive {
-    color: #15803d;
+    color: var(--admin-dash-success);
 }
 
-.dark .admin-analytics__stat-trend.is-positive {
-    color: #4ade80;
+.admin-analytics__stat-trend.is-negative {
+    color: var(--admin-dash-danger-text);
 }
 
 .admin-analytics__charts {
@@ -431,23 +461,13 @@
 }
 
 .admin-analytics__badge--warning {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--admin-dash-warning-bg);
+    color: var(--admin-dash-warning-text);
 }
 
 .admin-analytics__badge--danger {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.dark .admin-analytics__badge--warning {
-    background: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
-}
-
-.dark .admin-analytics__badge--danger {
-    background: rgba(220, 38, 38, 0.15);
-    color: #f87171;
+    background: var(--admin-dash-danger-bg);
+    color: var(--admin-dash-danger-text);
 }
 
 .admin-analytics__live-region {
@@ -460,6 +480,14 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+}
+
+@media (max-width: 767px) {
+    .admin-analytics__period-pills button,
+    .admin-analytics__action-btn,
+    .admin-analytics__date-range input[type="date"] {
+        min-height: 44px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

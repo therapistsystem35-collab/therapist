@@ -12,7 +12,7 @@
     @php
         $notifications = $this->notifications;
         $tabCounts = $this->tabCounts;
-        $unreadCount = $tabCounts['unread'] ?? 0;
+        $globalUnreadCount = $this->globalUnreadCount;
         $totalFilteredCount = $this->totalFilteredCount;
         $pinnedSecurityAlerts = $notifications
             ->filter(static fn ($notification): bool => $notification->type === 'security' && $notification->isUnread())
@@ -83,7 +83,7 @@
                 :title="$this->panelTitle"
                 :subtitle="$this->panelSubtitle"
             >
-                @if ($unreadCount > 0)
+                @if ($globalUnreadCount > 0)
                     <x-slot:actions>
                         <button
                             type="button"
@@ -103,7 +103,7 @@
                     <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
                 </div>
 
-                @if ($unreadCount > 0)
+                @if ($globalUnreadCount > 0)
                     <div class="notif-page__header-actions">
                         <button
                             type="button"
@@ -130,7 +130,7 @@
                     <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
                 </div>
 
-                @if ($unreadCount > 0)
+                @if ($globalUnreadCount > 0)
                     <div class="notif-page__header-actions">
                         <button
                             type="button"
@@ -167,6 +167,7 @@
                         <select
                             class="notif-filter-select"
                             wire:change="setTab($event.target.value)"
+                            wire:key="notif-type-filter-{{ $activeTab }}-{{ $tabCounts['total'] ?? 0 }}-{{ $tabCounts['unread'] ?? 0 }}"
                             aria-label="Filter by notification type"
                         >
                             @foreach ($typeFilterOptions as $tabKey => $tabLabel)
@@ -339,16 +340,16 @@
                     </button>
                     <button
                         type="button"
-                        wire:click="$set('selectedIds', [])"
+                        wire:click="cancelSelection"
                         @class([
                             'pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
                             'notif-bulk-bar__btn notif-bulk-bar__btn--deselect' => ! $usePcdActions,
                         ])
                     >
                         @if ($usePcdActions)
-                            <span class="pcd-btn__label">Clear</span>
+                            <span class="pcd-btn__label">Cancel</span>
                         @else
-                            Clear
+                            Cancel
                         @endif
                     </button>
                 </div>
@@ -430,13 +431,13 @@
 
         <x-confirm-modal
             title="Mark all as read?"
-            subtitle="All {{ $unreadCount }} unread notifications will be marked as read."
+            subtitle="All {{ $globalUnreadCount }} unread notifications will be marked as read."
             alpine-show="$store.notifModals.markAllConfirmOpen"
             lock-when="$store.notifModals.markAllConfirming"
             dialog-id="notif-mark-all-read"
         >
             <p class="tm-confirm-text">
-                This will mark all <strong class="tm-confirm-name">{{ $unreadCount }}</strong>
+                This will mark all <strong class="tm-confirm-name">{{ $globalUnreadCount }}</strong>
                 unread notification(s) as read. This cannot be undone.
             </p>
 

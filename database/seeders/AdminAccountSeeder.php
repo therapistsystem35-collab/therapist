@@ -16,6 +16,7 @@ use Illuminate\Database\Seeder;
  * Panel:    /admin-dashboard
  *
  * php artisan db:seed --class=AdminAccountSeeder
+ * php artisan db:seed --class=AdminNotificationTestSeeder
  */
 class AdminAccountSeeder extends Seeder
 {

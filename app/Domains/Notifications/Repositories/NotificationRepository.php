@@ -161,7 +161,7 @@ final class NotificationRepository implements INotificationRepository
 
         return [
             'total'    => $makeBase()->count(),
-            'unread'   => $makeBase()->whereNull('read_at')->count(),
+            'unread'   => $makeBase()->unread()->count(),
             'system'   => $makeBase()->whereIn('type', $systemTypes)->count(),
             'activity' => $makeBase()->whereNotIn('type', $systemTypes)->count(),
         ];
